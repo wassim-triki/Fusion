@@ -67,6 +67,7 @@ Rule: **sans for the system, serif for the human,** visible but scarce. If unsur
 | Role | Use for |
 |---|---|
 | `type-display` (Lora) | a rare arrival or milestone moment |
+| `type-moment` / `type-moment-figure` (Lora) | a page's one moment written large and the figures under it (the Year's next step, the release; D-105) |
 | `type-page-title` (Lora) | the single `h1` of a page or workspace |
 | `type-section-title` (Lora, D-47) | a major task section |
 | `type-subsection-title` | a subdivision inside a section |

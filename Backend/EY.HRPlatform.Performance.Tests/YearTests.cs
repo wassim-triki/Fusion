@@ -1,7 +1,9 @@
 using EY.HRPlatform.Performance.Domain.Audit;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Notifications;
+using EY.HRPlatform.Performance.Domain.Objectives;
 using EY.HRPlatform.Performance.Domain.Plans;
+using EY.HRPlatform.Performance.Domain.Progress;
 using EY.HRPlatform.Performance.Domain.Population;
 using EY.HRPlatform.Performance.Domain.Settings;
 using EY.HRPlatform.Performance.Features.Cycles;
@@ -67,7 +69,7 @@ public sealed class YearTests
         Assert.Equal(YearStandings.NotStarted, Standing(planning, "Nour"));
         Assert.Equal(YearStandings.Submitted, Standing(planning, "Sami"));
         Assert.Equal(["Yasmine"], Names(year.Steps[1]));
-        Assert.Equal(YearStandings.Quiet, Standing(year.Steps[1], "Yasmine"));
+        Assert.Equal(YearStandings.Never, Standing(year.Steps[1], "Yasmine"));
         Assert.True(year.Steps[1].Estimated);
         Assert.Equal(cycle(w).PlanningDeadline.AddDays(1), year.Steps[1].Start);
 
@@ -161,12 +163,78 @@ public sealed class YearTests
         Assert.Equal(new HashSet<Guid> { w.Nour, w.Yasmine }, byNour.Value.Skipped.ToHashSet());
 
         // By standing, a nudge reaches everyone in it at the caller's reach, not only the faces on screen.
-        var notStarted = await handler.Handle(new(w.Cycle.Id, [], [YearStandings.NotStarted, YearStandings.Quiet], new CycleVisibilityActor(w.Lina, false, null)), default);
+        var notStarted = await handler.Handle(new(w.Cycle.Id, [], [YearStandings.NotStarted, YearStandings.Never], new CycleVisibilityActor(w.Lina, false, null)), default);
         Assert.Equal(1, notStarted.Value.Nudged);
         Assert.Equal(2, await db.Notifications.CountAsync(n => n.RecipientEmployeeId == w.Nour));
         Assert.Equal(1, await db.Notifications.CountAsync(n => n.RecipientEmployeeId == w.Yasmine));
         var empty = await handler.Handle(new(w.Cycle.Id, [], [], new CycleVisibilityActor(w.Lina, false, null)), default);
         Assert.True(empty.IsFailure);
+    }
+
+    [Fact]
+    public async Task A_count_opens_its_people_at_the_viewers_reach_and_no_further()
+    {
+        var w = await World.ArrangeAsync();
+        await using var db = w.Store.NewContext();
+        var handler = new GetYearPeopleHandler(db);
+        string[] planning = [YearStandings.NotStarted, YearStandings.Submitted, YearStandings.Never];
+
+        var hr = (await handler.Handle(new(w.Cycle.Id, planning, new CycleVisibilityActor(Guid.NewGuid(), true, "Tenant")), default)).Value;
+        Assert.Equal(["Nour", "Sami", "Yasmine"], hr.Select(p => p.Name));
+        Assert.Equal("Karim", hr.Single(p => p.Name == "Yasmine").ManagerName);
+        var onlyNever = (await handler.Handle(new(w.Cycle.Id, [YearStandings.Never], new CycleVisibilityActor(Guid.NewGuid(), true, "Tenant")), default)).Value;
+        Assert.Equal(["Yasmine"], onlyNever.Select(p => p.Name));
+
+        // A manager gets their own people, never another manager's; an employee only themselves.
+        var lina = (await handler.Handle(new(w.Cycle.Id, planning, new CycleVisibilityActor(w.Lina, false, null)), default)).Value;
+        Assert.Equal(["Nour", "Sami"], lina.Select(p => p.Name));
+        var nour = (await handler.Handle(new(w.Cycle.Id, planning, new CycleVisibilityActor(w.Nour, false, null)), default)).Value;
+        Assert.Equal(["Nour"], nour.Select(p => p.Name));
+
+        // Another company's administrator finds no such year.
+        await using var elsewhere = w.Store.NewContext(new TestTenantContext(Guid.NewGuid()));
+        var other = await new GetYearPeopleHandler(elsewhere).Handle(new(w.Cycle.Id, planning, new CycleVisibilityActor(Guid.NewGuid(), true, "Tenant")), default);
+        Assert.True(other.IsFailure);
+    }
+
+    [Fact]
+    public async Task A_manager_reads_their_people_by_goal_state_and_hr_the_company_goals_that_came_along()
+    {
+        var w = await World.ArrangeAsync();
+        var tenant = w.Store.TenantId;
+        await using (var arrange = w.Store.NewContext())
+        {
+            var plan = await arrange.EmployeePlans.SingleAsync(p => p.EmployeeId == w.Yasmine);
+            Objective Goal(string title, ObjectiveStatus status)
+            {
+                var goal = Objective.CreateEmployee(tenant, w.Cycle.Id, plan.Id, w.Yasmine, title, null, null, Start, End,
+                    ObjectiveMeasurement.ManualPercentage(), 50m, Start, End, Start, End);
+                goal.ReportStatus(status, DateTime.UtcNow);
+                return goal;
+            }
+            var last = PerformanceCycle.CreateDraft(tenant, "2025", Start.AddYears(-1), Start.AddDays(-1), Start.AddYears(-1).AddDays(20)).Activated();
+            last.Close();
+            var company = Objective.CreateStrategic(tenant, last.Id, "Grow the company", null, w.Karim, last.StartDate, last.EndDate,
+                ObjectiveMeasurement.ManualPercentage(), last.StartDate, last.EndDate);
+            company.Publish();
+            arrange.Cycles.Add(last);
+            arrange.Objectives.AddRange(Goal("Ship the API", ObjectiveStatus.OffTrack), Goal("Write the runbooks", ObjectiveStatus.AtRisk),
+                company, company.CarryInto(w.Cycle.Id, null, Start, End));
+            await arrange.SaveChangesAsync();
+        }
+        await using var db = w.Store.NewContext();
+
+        var karim = (await new GetYearHandler(db).Handle(new(w.Cycle.Id, new CycleVisibilityActor(w.Karim, false, null)), default)).Value;
+        var yasmine = Assert.Single(karim.Steps[1].Groups.SelectMany(g => g.People));
+        Assert.Equal((YearStandings.Never, ObjectiveStatus.OffTrack, "Ship the API", 0),
+            (yasmine.Standing, yasmine.GoalState, yasmine.GoalTitle, yasmine.MoreGoals));
+        Assert.Null(karim.CompanyGoals);
+
+        var hr = (await new GetYearHandler(db).Handle(new(w.Cycle.Id, new CycleVisibilityActor(Guid.NewGuid(), true, "Tenant")), default)).Value;
+        var goals = Assert.IsType<YearCompanyGoalsDto>(hr.CompanyGoals);
+        Assert.Equal((0, "2025", "Grow the company"), (goals.Published, goals.FromYear, Assert.Single(goals.Carried).Title));
+        // The company never reads a person's goal state.
+        Assert.All(hr.Steps.SelectMany(s => s.Groups).SelectMany(g => g.People), p => Assert.Null(p.GoalState));
     }
 
     private static string[] Names(YearStepDto step) => step.Groups.SelectMany(g => g.People).Select(p => p.Name).OrderBy(n => n).ToArray();

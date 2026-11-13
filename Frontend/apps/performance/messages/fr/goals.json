@@ -310,5 +310,11 @@
   },
   "Carried": {
     "from": "Reporté de {year} · {progress} % atteint"
+  },
+  "Starters": {
+    "title": "Des objectifs pour commencer",
+    "from": "Suggérés d'après votre poste et les objectifs au-dessus de vous",
+    "add": "Ajouter",
+    "addTitle": "Ouvre l'objectif pour le terminer ; rien n'est enregistré avant l'ajout"
   }
 }

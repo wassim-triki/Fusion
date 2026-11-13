@@ -116,6 +116,8 @@ export interface OneOnOneSuggestionDto {
   percent: number | null;
   by: string | null;
   dueDate: string | null;
+  /** For an update request: the goal it asks about. */
+  goalTitle: string | null;
 }
 
 export interface OneOnOneMeetingDto {

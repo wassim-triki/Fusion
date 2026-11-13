@@ -37,4 +37,18 @@ public sealed class ObjectiveCoachController(IMediator mediator, IPerformanceAcc
             policy.CanPublishStrategy(User));
         return MapResult(await mediator.Send(new RunObjectiveCoachCommand(cycleId, request, actor), cancellationToken));
     }
+
+    /// <summary>Goals to start the caller's own empty plan from (D-59).</summary>
+    [HttpPost("starters")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<PlanStarterDto>>>> Starters(Guid cycleId, CancellationToken cancellationToken)
+    {
+        if (!policy.CanEnterPerformance(User) || !policy.CanManageOwnParticipation(User)) return CapabilityForbidden();
+        var actor = new GoalActorContext(
+            User.GetEmployeeId() ?? Guid.Empty,
+            policy.CanAdministerCycles(User),
+            policy.CanManageOrganizationalObjectives(User),
+            policy.CanReviewDirectReports(User),
+            policy.CanPublishStrategy(User));
+        return MapResult(await mediator.Send(new SuggestPlanStartersCommand(cycleId, actor), cancellationToken));
+    }
 }

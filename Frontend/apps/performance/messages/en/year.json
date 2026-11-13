@@ -111,6 +111,16 @@
       "flagged": "Calibration flagged them",
       "stillWriting": "Still writing",
       "follow": "They follow once written"
+    },
+    "companyGoals": {
+      "set": "Set the company's goals",
+      "use": "{count, plural, =1 {Use this one} =2 {Use these two} =3 {Use these three} other {Use these #}}",
+      "useTitle": "Publishes them as they are; everyone sees them on Goals",
+      "used": "{count, plural, one {# company goal is} other {# company goals are}} published; everyone sees them on Goals",
+      "failed": "The goals couldn't be published.",
+      "writeNew": "Write new ones",
+      "write": "Write the company's goals",
+      "from": "From {name}"
     }
   },
   "MovePreview": {
@@ -172,8 +182,7 @@
     "withTheirManager": "With their manager",
     "approved": "Approved",
     "stillPlanning": "Still planning",
-    "updated": "Updated in the last 30 days",
-    "quiet": "Not updated in 30 days",
+    "updated": "Updated this month",
     "notInRound": "Not in this round",
     "selfReview": "Writing their self-review",
     "yoursToWrite": "Yours to write",
@@ -183,7 +192,13 @@
     "acknowledged": "Acknowledged",
     "closedWithoutResult": "Closed without a result",
     "andMore": "and {count} more",
-    "flaggedForALook": "Flagged for a look"
+    "flaggedForALook": "Flagged for a look",
+    "lastMonth": "Last month",
+    "earlier": "Earlier",
+    "never": "Never",
+    "noUpdateYet": "No update yet",
+    "goalAndMore": "{goal}, and {count} more",
+    "openPeople": "{count, plural, one {Open the # person in {label}} other {Open the # people in {label}}}"
   },
   "YearYou": {
     "yourGoals": "Your goals",
@@ -313,6 +328,29 @@
       "byNameHint": "Click a face, with a reason",
       "pickDate": "Pick a date",
       "leaveOutCount": "Leave out {count, plural, one {# person} other {# people}}"
+    }
+  },
+  "People": {
+    "loading": "Loading the people",
+    "count": "{count, plural, one {# person} other {# people}}",
+    "theirManager": "their manager",
+    "openReview": "Open the review",
+    "stands": {
+      "notStarted": "Hasn't started a plan",
+      "drafting": "{dated, select, yes {Writing their plan, last touched {day}} other {Writing their plan}}",
+      "submitted": "{dated, select, yes {Plan with {manager} since {day}} other {Plan with {manager}}}",
+      "returned": "{dated, select, yes {Plan sent back {day}} other {Plan sent back}}",
+      "updated": "Last update {day}",
+      "lastMonth": "Last update {day}",
+      "earlier": "Last update {day}",
+      "never": "No goal update yet",
+      "selfReview": "Writing their self-review",
+      "withManager": "{dated, select, yes {Review with {manager} since {day}} other {Review with {manager}}}",
+      "reviewed": "Reviewed",
+      "flagged": "Flagged for a look",
+      "released": "{dated, select, yes {Results out {day}, not read yet} other {Not read yet}}",
+      "acknowledged": "{dated, select, yes {Acknowledged {day}} other {Acknowledged}}",
+      "closed": "Closed without a result"
     }
   }
 }

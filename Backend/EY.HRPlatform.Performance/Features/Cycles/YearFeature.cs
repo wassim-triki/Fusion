@@ -3,12 +3,14 @@ using EY.HRPlatform.Performance.Domain.Common;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Objectives;
 using EY.HRPlatform.Performance.Domain.Plans;
+using EY.HRPlatform.Performance.Domain.Progress;
 using EY.HRPlatform.Performance.Domain.Reviews;
 using EY.HRPlatform.Performance.Features.Calibration;
 using EY.HRPlatform.Performance.Features.Failures;
 using EY.HRPlatform.Performance.Features.Reviews;
 using EY.HRPlatform.Performance.Features.Security.Policies;
 using EY.HRPlatform.Performance.Infrastructure.Audit;
+using EY.HRPlatform.Performance.Infrastructure.Core;
 using EY.HRPlatform.Performance.Infrastructure.Notifications;
 using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.Performance.Models;
@@ -21,6 +23,10 @@ namespace EY.HRPlatform.Performance.Features.Cycles;
 
 /// <summary>The year for one viewer: administrators see the company, a manager their people, anyone else themselves.</summary>
 public sealed record GetYearQuery(Guid CycleId, CycleVisibilityActor Actor) : IQuery<Result<YearDto>>;
+
+/// <summary>The people in these standings, within the viewer's reach of the year.</summary>
+public sealed record GetYearPeopleQuery(Guid CycleId, IReadOnlyList<string> Standings, CycleVisibilityActor Actor)
+    : IQuery<Result<IReadOnlyList<YearPersonDto>>>;
 
 /// <summary>Moves the year on to <see cref="To"/> as previewed. Administrators only.</summary>
 public sealed record MoveYearOnCommand(Guid CycleId, CyclePhase To, uint ExpectedVersion, CycleVisibilityActor Actor) : ICommand<Result<YearDto>>;
@@ -36,8 +42,11 @@ public static class YearStandings
     public const string Drafting = "drafting";
     public const string Submitted = "submitted";
     public const string Returned = "returned";
+    /// <summary>Goal updates, by the person's latest: in the last 30 days, the 30 before, earlier, or never.</summary>
     public const string Updated = "updated";
-    public const string Quiet = "quiet";
+    public const string LastMonth = "lastMonth";
+    public const string Earlier = "earlier";
+    public const string Never = "never";
     public const string SelfReview = "selfReview";
     public const string WithManager = "withManager";
     /// <summary>The manager's review is in and ready to release (as rated, or looked at in calibration).</summary>
@@ -114,7 +123,7 @@ public static class YearStandings
             {
                 step = CyclePhase.Execution;
                 var last = updates.GetValueOrDefault(p.EmployeeId);
-                standing = last >= recent ? Updated : Quiet;
+                standing = last == default ? Never : last >= recent ? Updated : last >= recent.AddDays(-RecentDays) ? LastMonth : Earlier;
                 since = last == default ? plan.ApprovedAt : last;
             }
             else
@@ -130,7 +139,25 @@ public static class YearStandings
         return people;
     }
 
-    public static YearPersonDto ToDto(Person person) => new(person.EmployeeId, person.Name, person.UnitName, person.Standing, person.Since);
+    public static YearPersonDto ToDto(Person person) => new(person.EmployeeId, person.Name, person.UnitName, person.Standing, person.Since)
+    {
+        ReviewId = person.ReviewId,
+        ManagerName = person.ManagerName,
+    };
+
+    /// <summary>Core HR's keys for people's pages; none when Core HR doesn't answer (a face then opens nothing).</summary>
+    public static async Task<IReadOnlyDictionary<Guid, string>> KeysAsync(ICoreWorkforceClient? workforce, IEnumerable<Guid> employeeIds,
+        CancellationToken token)
+    {
+        var ids = employeeIds.Distinct().ToList();
+        if (workforce is null || ids.Count == 0) return new Dictionary<Guid, string>();
+        try
+        {
+            return (await workforce.ResolveAsync(PerformanceClock.UtcNow, ids, token))
+                .GroupBy(s => s.EmployeeId).ToDictionary(g => g.Key, g => g.First().StableEmployeeKey);
+        }
+        catch (HttpRequestException) { return new Dictionary<Guid, string>(); }
+    }
 }
 
 /// <summary>Builds <see cref="YearDto"/>: the steps on their dates, the people in each within the viewer's scope, HR's next move.</summary>
@@ -148,22 +175,65 @@ public static class YearComposer
     public const string BlockerNoDraftRound = "noDraftRound";
     public const string BlockerNothingReady = "nothingReady";
 
+    /// <summary>The people of the year at the viewer's reach: the company for administrators, a manager's own people, else themselves.</summary>
+    public static (string Scope, List<YearStandings.Person> Seen, List<YearStandings.Person> People) Reach(
+        List<YearStandings.Person> everyone, CycleVisibilityActor actor)
+    {
+        // A flag is calibration detail: outside HR's company view it reads as reviewed.
+        var seen = actor.IsAdministrator ? everyone
+            : everyone.Select(p => p.Standing == YearStandings.Flagged ? p with { Standing = YearStandings.Reviewed } : p).ToList();
+        return actor.IsAdministrator ? (ScopeCompany, seen, seen)
+            : seen.Any(p => p.ManagerEmployeeId == actor.EmployeeId)
+                ? (ScopeTeam, seen, seen.Where(p => p.ManagerEmployeeId == actor.EmployeeId).ToList())
+                : (ScopeYou, seen, seen.Where(p => p.EmployeeId == actor.EmployeeId).ToList());
+    }
+
+    /// <summary>
+    /// Each person's worst goal state in their approved plan, with the goal in it and how many more share it (a
+    /// manager's team by goal state, B-405).
+    /// </summary>
+    private static async Task<Dictionary<Guid, (ObjectiveStatus State, string Title, int More)>> GoalStatesAsync(PerformanceDbContext db,
+        Guid cycleId, IReadOnlyCollection<Guid> employeeIds, CancellationToken token)
+    {
+        var goals = await (from objective in db.Objectives.AsNoTracking()
+                           join plan in db.EmployeePlans.AsNoTracking() on objective.EmployeePlanId equals plan.Id
+                           where plan.CycleId == cycleId && plan.State == PlanLifecycleState.Approved && employeeIds.Contains(plan.EmployeeId)
+                                 && objective.State != ObjectiveLifecycleState.Archived && objective.CurrentStatus != null
+                           orderby objective.CreatedAt
+                           select new { plan.EmployeeId, objective.Title, Status = objective.CurrentStatus!.Value }).ToListAsync(token);
+        return goals.GroupBy(g => g.EmployeeId).ToDictionary(g => g.Key, g =>
+        {
+            var worst = g.Max(x => x.Status);
+            var inIt = g.Where(x => x.Status == worst).ToList();
+            return (worst, inIt[0].Title, inIt.Count - 1);
+        });
+    }
+
+    /// <summary>The company's goals while plans are written: what's published, and last year's drafts that came along.</summary>
+    private static async Task<YearCompanyGoalsDto> CompanyGoalsAsync(PerformanceDbContext db, Guid cycleId, CancellationToken token)
+    {
+        var goals = await db.Objectives.AsNoTracking().Include(o => o.Measurement)
+            .Where(o => o.CycleId == cycleId && o.OwnershipScope == ObjectiveOwnershipScope.Company && o.State != ObjectiveLifecycleState.Archived)
+            .OrderBy(o => o.Title).ToListAsync(token);
+        var carried = goals.Where(o => o.State == ObjectiveLifecycleState.Draft && o.CarriedFromObjectiveId != null).ToList();
+        var sourceId = carried.FirstOrDefault()?.CarriedFromObjectiveId;
+        var fromYear = sourceId is null ? null : await (from objective in db.Objectives.AsNoTracking()
+                                                        join year in db.Cycles.AsNoTracking() on objective.CycleId equals year.Id
+                                                        where objective.Id == sourceId
+                                                        select year.Name).FirstOrDefaultAsync(token);
+        return new YearCompanyGoalsDto(goals.Count(o => o.State == ObjectiveLifecycleState.Published), fromYear,
+            carried.Select(o => new YearCompanyGoalDto(o.Id, o.Title, PerformanceMappers.MeasurementSummary(o), o.Version)).ToList());
+    }
+
     public static async Task<YearDto> ComposeAsync(PerformanceDbContext db, PerformanceCycle cycle, CycleVisibilityActor actor,
-        CancellationToken token)
+        CancellationToken token, ICoreWorkforceClient? workforce = null)
     {
         var today = PerformanceClock.Today;
         var now = PerformanceClock.UtcNow;
         var evidence = await YearPhases.EvidenceAsync(db, cycle.Id, token);
         var phase = YearPhase.Of(cycle, today, evidence);
         var everyone = await YearStandings.LoadAsync(db, cycle.Id, now, token);
-
-        // A flag is calibration detail: outside HR's company view it reads as reviewed.
-        var seen = actor.IsAdministrator ? everyone
-            : everyone.Select(p => p.Standing == YearStandings.Flagged ? p with { Standing = YearStandings.Reviewed } : p).ToList();
-        var (scope, people) = actor.IsAdministrator ? (ScopeCompany, seen)
-            : seen.Any(p => p.ManagerEmployeeId == actor.EmployeeId)
-                ? (ScopeTeam, seen.Where(p => p.ManagerEmployeeId == actor.EmployeeId).ToList())
-                : (ScopeYou, seen.Where(p => p.EmployeeId == actor.EmployeeId).ToList());
+        var (scope, seen, people) = Reach(everyone, actor);
 
         var rounds = await db.ReviewRounds.AsNoTracking().Where(r => r.CycleId == cycle.Id && r.LaunchedAt != null)
             .Select(r => r.LaunchedAt!.Value).ToListAsync(token);
@@ -176,12 +246,35 @@ public static class YearComposer
         var steps = Steps(cycle, phase, today, rounds.Count == 0 ? null : DateOnly.FromDateTime(rounds.Min()),
             firstRelease is null ? null : DateOnly.FromDateTime(firstRelease.Value), people, scope == ScopeCompany, opensOn);
 
+        // The faces open their people (B-465); a manager's people carry their goals' state while goals run.
+        var keys = await YearStandings.KeysAsync(workforce, steps.SelectMany(s => s.Groups).SelectMany(g => g.People).Select(p => p.EmployeeId), token);
+        var goalStates = scope == ScopeTeam
+            ? await GoalStatesAsync(db, cycle.Id, people.Where(p => p.Step == CyclePhase.Execution).Select(p => p.EmployeeId).ToList(), token)
+            : [];
+        steps = steps.Select(step => step with
+        {
+            Groups = step.Groups.Select(group => group with
+            {
+                People = group.People.Select(person => person with
+                {
+                    EmployeeKey = keys.GetValueOrDefault(person.EmployeeId),
+                    GoalState = goalStates.TryGetValue(person.EmployeeId, out var goal) ? goal.State : null,
+                    GoalTitle = goalStates.TryGetValue(person.EmployeeId, out goal) && goal.State != ObjectiveStatus.OnTrack ? goal.Title : null,
+                    MoreGoals = goalStates.TryGetValue(person.EmployeeId, out goal) ? goal.More : 0,
+                }).ToList(),
+            }).ToList(),
+        }).ToList();
+
         var move = actor.IsAdministrator && phase is not null ? await NextMoveAsync(db, cycle, phase.Value, today, everyone, token) : null;
         var review = actor.IsAdministrator && phase == CyclePhase.Review ? await ReviewRoundAsync(db, cycle, today, token) : null;
         var me = seen.FirstOrDefault(p => p.EmployeeId == actor.EmployeeId) is { } self
             ? new YearMeDto(self.EmployeeId, self.Step, self.Standing, self.Since, self.ManagerEmployeeId, self.ManagerName) : null;
         return new YearDto(cycle.Id, cycle.Name, cycle.StartDate, cycle.EndDate, today, cycle.State, phase, cycle.PlanningClosedOn,
-            scope, people.Count, steps, move, me, cycle.Version) { Review = review };
+            scope, people.Count, steps, move, me, cycle.Version)
+        {
+            Review = review,
+            CompanyGoals = actor.IsAdministrator && phase == CyclePhase.Planning ? await CompanyGoalsAsync(db, cycle.Id, token) : null,
+        };
     }
 
     /// <summary>
@@ -358,14 +451,33 @@ public static class YearComposer
     }
 }
 
-public sealed class GetYearHandler(PerformanceDbContext db) : IQueryHandler<GetYearQuery, Result<YearDto>>
+public sealed class GetYearHandler(PerformanceDbContext db, ICoreWorkforceClient? workforce = null) : IQueryHandler<GetYearQuery, Result<YearDto>>
 {
     public async Task<Result<YearDto>> Handle(GetYearQuery request, CancellationToken token)
     {
         var cycle = await CyclePolicy.Visible(db.Cycles.AsNoTracking(), db.Participants.AsNoTracking(), db.PerformanceReviews.AsNoTracking(), request.Actor)
             .FirstOrDefaultAsync(c => c.Id == request.CycleId, token);
         if (cycle is null) return Result.Failure<YearDto>(PerformanceErrors.NotFound("Cycle", request.CycleId));
-        return await YearComposer.ComposeAsync(db, cycle, request.Actor, token);
+        return await YearComposer.ComposeAsync(db, cycle, request.Actor, token, workforce);
+    }
+}
+
+/// <summary>
+/// Everyone in these standings at the viewer's reach, by name (B-465): what a step's count opens. The same reach as the
+/// year itself, so a manager gets their own people and anyone else only themselves.
+/// </summary>
+public sealed class GetYearPeopleHandler(PerformanceDbContext db, ICoreWorkforceClient? workforce = null)
+    : IQueryHandler<GetYearPeopleQuery, Result<IReadOnlyList<YearPersonDto>>>
+{
+    public async Task<Result<IReadOnlyList<YearPersonDto>>> Handle(GetYearPeopleQuery request, CancellationToken token)
+    {
+        var cycle = await CyclePolicy.Visible(db.Cycles.AsNoTracking(), db.Participants.AsNoTracking(), db.PerformanceReviews.AsNoTracking(), request.Actor)
+            .FirstOrDefaultAsync(c => c.Id == request.CycleId, token);
+        if (cycle is null) return Result.Failure<IReadOnlyList<YearPersonDto>>(PerformanceErrors.NotFound("Cycle", request.CycleId));
+        var everyone = await YearStandings.LoadAsync(db, cycle.Id, PerformanceClock.UtcNow, token);
+        var people = YearComposer.Reach(everyone, request.Actor).People.Where(p => request.Standings.Contains(p.Standing)).ToList();
+        var keys = await YearStandings.KeysAsync(workforce, people.Select(p => p.EmployeeId), token);
+        return people.Select(p => YearStandings.ToDto(p) with { EmployeeKey = keys.GetValueOrDefault(p.EmployeeId) }).ToList();
     }
 }
 
@@ -485,7 +597,7 @@ public sealed class NudgeHandler(PerformanceDbContext db, IPerformanceAudit audi
             => new(person.EmployeeId, "plan", $"/performance/goals?cycle={cycleId}"),
         YearStandings.Submitted when person.ManagerEmployeeId is Guid manager
             => new(manager, "approve", PerformanceNotificationTemplates.TeamPath),
-        YearStandings.Quiet => new(person.EmployeeId, "progress", $"/performance/goals?cycle={cycleId}"),
+        YearStandings.LastMonth or YearStandings.Earlier or YearStandings.Never => new(person.EmployeeId, "progress", $"/performance/goals?cycle={cycleId}"),
         YearStandings.SelfReview => new(person.EmployeeId, "selfReview", PerformanceNotificationTemplates.ReviewPath(person.ReviewId!.Value)),
         YearStandings.WithManager when person.ManagerEmployeeId is Guid manager
             => new(manager, "review", PerformanceNotificationTemplates.ReviewPath(person.ReviewId!.Value)),

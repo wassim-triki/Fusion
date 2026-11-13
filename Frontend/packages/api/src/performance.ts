@@ -190,9 +190,12 @@ export type YearStepState = "Done" | "Current" | "Ahead";
 
 export type YearStanding =
   | "notStarted" | "drafting" | "submitted" | "returned"
-  | "updated" | "quiet"
+  | "updated" | "lastMonth" | "earlier" | "never"
   | "selfReview" | "withManager" | "reviewed" | "flagged"
   | "released" | "acknowledged" | "closed";
+
+/** Whose latest goal update is older than 30 days, or who never made one. */
+export const YEAR_NOT_UPDATED: YearStanding[] = ["lastMonth", "earlier", "never"];
 
 /** A person in a step of the year: their standing in it and since when. */
 export interface YearPersonDto {
@@ -201,7 +204,22 @@ export interface YearPersonDto {
   unitName: string | null;
   standing: YearStanding;
   since: string | null;
+  /** Core HR's key for the person's page, when Core HR answered. */
+  employeeKey: string | null;
+  /** Their review in the year, once a round opened one. */
+  reviewId: string | null;
+  managerName: string | null;
+  /** For a manager's own people while goals run: the worst state among their goals, the goal in it, how many more share it. */
+  goalState: ObjectiveStatus | null;
+  goalTitle: string | null;
+  moreGoals: number;
 }
+
+/** A company goal that came along from last year as a draft. */
+export interface YearCompanyGoalDto { id: string; title: string; measure: string; version: number }
+
+/** The company's goals while plans are written: how many are published, and last year's drafts ready to use. */
+export interface YearCompanyGoalsDto { published: number; fromYear: string | null; carried: YearCompanyGoalDto[] }
 
 /** The people of one standing inside a step: the count, and faces (all, or the first few for a company). */
 export interface YearGroupDto {
@@ -337,6 +355,8 @@ export interface YearDto {
   version: number;
   /** The running review round, for administrators while the year is in Review. */
   review: YearReviewRoundDto | null;
+  /** The company's goals, for administrators while the year is in Planning. */
+  companyGoals: YearCompanyGoalsDto | null;
 }
 
 export interface NudgeResultDto {
@@ -1111,6 +1131,9 @@ export interface CoachMeasureDto {
 }
 
 /** At most one suggestion of each kind; a missing one means AI abstained. */
+/** A goal to start an empty plan from (D-59): its title, and the goal it would support. */
+export interface PlanStarterDto { title: string; parentObjectiveId: string | null; parentTitle: string | null }
+
 export interface ObjectiveCoachResultDto {
   outcome: "Suggested" | "NothingToSuggest";
   title: string | null;
@@ -1978,6 +2001,8 @@ export const performancePaths = {
   yearSetup: () => "/performance/cycles/setup",
   launch: (id: string) => `/performance/cycles/${id}/launch`,
   year: (id: string) => `/performance/cycles/${id}/year`,
+  yearPeople: (id: string, standings: YearStanding[]) =>
+    `/performance/cycles/${id}/year/people?${standings.map((s) => `standings=${s}`).join("&")}`,
   yearMove: (id: string) => `/performance/cycles/${id}/move-on`,
   nudges: (id: string) => `/performance/cycles/${id}/nudges`,
   strategy: (cycleId: string) => `/performance/cycles/${cycleId}/strategy`,
@@ -2214,6 +2239,9 @@ export function createPerformanceApi(client: ApiClient) {
     launchYear: (id: string, expectedVersion: number) =>
       client.post<YearLaunchDto>(performancePaths.launch(id), { expectedVersion }),
     year: (id: string, signal?: AbortSignal) => client.get<YearDto>(performancePaths.year(id), { signal }),
+    /** Everyone in these standings at the caller's reach: what a step's count opens. */
+    yearPeople: (id: string, standings: YearStanding[], signal?: AbortSignal) =>
+      client.get<YearPersonDto[]>(performancePaths.yearPeople(id, standings), { signal }),
     moveYearOn: (id: string, expectedVersion: number, to: CyclePhase) =>
       client.post<YearDto>(performancePaths.yearMove(id), { expectedVersion, to }),
     /** Nudges named people, or everyone at the caller's reach in these standings. */
@@ -2258,6 +2286,8 @@ export function createPerformanceApi(client: ApiClient) {
       client.get<GoalsOverviewDto>(performancePaths.goals(cycleId), { signal }),
     getAlignmentMap: (cycleId: string, signal?: AbortSignal) =>
       client.get<AlignmentMapDto>(performancePaths.alignmentMap(cycleId), { signal }),
+    planStarters: (cycleId: string, signal?: AbortSignal) =>
+      client.post<PlanStarterDto[]>(`${performancePaths.objectiveCoach(cycleId)}/starters`, {}, { signal }),
     coachObjective: (cycleId: string, request: ObjectiveCoachRequest, signal?: AbortSignal) =>
       client.post<ObjectiveCoachResultDto>(performancePaths.objectiveCoach(cycleId), request, { signal }),
     getGoal: (cycleId: string, objectiveId: string, signal?: AbortSignal) =>

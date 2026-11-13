@@ -226,7 +226,9 @@
       "InProgress": "قيد التنفيذ",
       "Done": "مُنجز"
     },
-    "growthBy": "بحلول {day}"
+    "growthBy": "بحلول {day}",
+    "yourRequestOn": "طلبك لتحديث <goal>{title}</goal>",
+    "theirRequestOn": "طلب {name} لتحديث <goal>{title}</goal>"
   },
   "CalendarLink": {
     "title": "اجتماعاتك الفردية في تطبيق التقويم",

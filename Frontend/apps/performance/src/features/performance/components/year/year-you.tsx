@@ -33,7 +33,7 @@ export function YearYou({ cycleId, phase, employeeId }: { cycleId: string; phase
       <section className="grid gap-3.5 rounded-surface bg-card px-6 py-[22px]">
         <div className="flex items-center">
           <h2 className="type-section-title text-foreground">{t("yourGoals")}</h2>
-          <span className="ms-auto text-sm text-muted-foreground">
+          <span className="ms-auto type-body text-muted-foreground">
             {goals.length === 0 ? null : approved ? t("done", { progress: Math.round(plan.data!.plan!.planProgress) }) : t("weights")}
           </span>
         </div>
@@ -78,13 +78,13 @@ function GoalRow({ goal, cycleId, weighting }: { goal: PlanObjectiveDto; cycleId
   return (
     <Link
       href={objectiveHref({ cycleId, objectiveId: goal.id })}
-      className="-mx-3 grid grid-cols-[minmax(0,1fr)_220px] items-center gap-6 rounded-xl px-3 py-2.5 hover:bg-inlay"
+      className="-mx-3 grid grid-cols-[minmax(0,1fr)_220px] items-center gap-6 rounded-inset px-3 py-2.5 hover:bg-inlay"
     >
       <div className="grid min-w-0 gap-1">
-        <span className="type-narrative truncate text-[17px] text-foreground">{goal.title}</span>
-        <span className="truncate text-sm text-muted-foreground">{goal.measurementSummary}</span>
+        <span className="type-narrative truncate text-foreground">{goal.title}</span>
+        <span className="truncate type-body text-muted-foreground">{goal.measurementSummary}</span>
         {goal.directionPath.length ? (
-          <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+          <span className="flex min-w-0 items-center gap-1.5 type-control text-muted-foreground">
             <CornerLeftUp aria-hidden className="size-3.5 shrink-0" />
             <b className="truncate font-medium text-foreground/80">{goal.directionPath.at(-1)}</b>
             {goal.directionPath.length > 1 ? <span className="truncate">{t("under", { goal: goal.directionPath[0]! })}</span> : null}
@@ -92,16 +92,16 @@ function GoalRow({ goal, cycleId, weighting }: { goal: PlanObjectiveDto; cycleId
         ) : null}
       </div>
       {weighting ? (
-        <span className="justify-self-end text-[15px] font-semibold tabular-nums">{goal.planWeight === null ? "–" : `${Math.round(goal.planWeight)}%`}</span>
+        <span className="justify-self-end type-subsection-title tabular-nums">{goal.planWeight === null ? "–" : `${Math.round(goal.planWeight)}%`}</span>
       ) : (
         <div className="grid gap-[7px]">
           <div className="flex items-center justify-between">
             {status ? (
               <GoalState status={goal.status!} since={goal.statusSince} />
             ) : (
-              <span className="text-[13px] text-muted-foreground">{goal.lastProgressAt ? t("updated", { day: dayMonth(goal.lastProgressAt, locale) }) : t("noUpdateYet")}</span>
+              <span className="type-control text-muted-foreground">{goal.lastProgressAt ? t("updated", { day: dayMonth(goal.lastProgressAt, locale) }) : t("noUpdateYet")}</span>
             )}
-            <span className="text-sm tabular-nums">{progress}%</span>
+            <span className="type-body tabular-nums">{progress}%</span>
           </div>
           <Bar value={progress} tone={status?.bar ?? "primary"} label={goal.title} />
         </div>

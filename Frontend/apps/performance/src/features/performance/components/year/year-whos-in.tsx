@@ -93,20 +93,20 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-end gap-[18px]">
-        <span className="font-editorial text-[46px] font-medium leading-none tabular-nums" aria-live="polite">
+        <span className="type-moment tabular-nums" aria-live="polite">
           {shown}
-          <small className="ms-2 font-sans text-sm font-medium text-muted-foreground">
+          <small className="ms-2 font-sans type-subsection-title text-muted-foreground">
             {company ? t("ofAt", { total: everyone.length, company, day: dayMonth(startDate, locale) }) : t("ofOn", { total: everyone.length, day: dayMonth(startDate, locale) })}
           </small>
         </span>
-        <span className="ms-auto text-xs text-muted-foreground">{t("fromCoreHrKept")}</span>
+        <span className="ms-auto type-meta text-muted-foreground">{t("fromCoreHrKept")}</span>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="me-1 text-[13px] text-muted-foreground">{t("leaveOut")}</span>
-        {who.leaveOut.length === 0 ? <span className="me-1 text-[12.5px] text-muted-foreground">{t("nobodyOut")}</span> : null}
+        <span className="me-1 type-control text-muted-foreground">{t("leaveOut")}</span>
+        {who.leaveOut.length === 0 ? <span className="me-1 type-meta text-muted-foreground">{t("nobodyOut")}</span> : null}
         {who.leaveOut.map((rule) => (
-          <span key={rule} className="inline-flex h-[34px] items-center gap-2 rounded-control bg-inlay pe-1.5 ps-3 text-[13.5px] font-semibold animate-in fade-in-0 zoom-in-95 duration-200">
+          <span key={rule} className="inline-flex h-[34px] items-center gap-2 rounded-control bg-inlay pe-1.5 ps-3 type-control-strong animate-in fade-in-0 zoom-in-95 duration-200">
             {ruleLabel(rule)}
             <span className="font-medium tabular-nums text-muted-foreground">{caught(rule)}</span>
             <button type="button" onClick={() => removeRule(rule)} aria-label={t("removeRule", { rule: ruleLabel(rule) })} title={t("bringBack")}
@@ -123,7 +123,7 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
           const inCount = group.people.filter((p) => isIn(who, p)).length;
           return (
             <div key={group.id} className="grid content-start gap-2">
-              <div className="flex items-baseline gap-2 text-[13px]">
+              <div className="flex items-baseline gap-2 type-control">
                 <b className="font-semibold">{group.name}</b>
                 <span className="tabular-nums text-muted-foreground">{t("inOf", { count: inCount, total: group.people.length })}</span>
               </div>
@@ -144,7 +144,7 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
                     </Face>
                   );
                 })}
-                {group.people.length > FACES ? <span className="ms-1 self-center text-[12.5px] text-muted-foreground">{t("andMore", { count: group.people.length - FACES })}</span> : null}
+                {group.people.length > FACES ? <span className="ms-1 self-center type-meta text-muted-foreground">{t("andMore", { count: group.people.length - FACES })}</span> : null}
               </div>
             </div>
           );
@@ -153,18 +153,18 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
 
       {who.exceptions.length > 0 ? (
         <div className="grid gap-0.5">
-          <span className="px-2.5 pb-1 text-[12.5px] text-muted-foreground">{t("byName")}</span>
+          <span className="px-2.5 pb-1 type-meta text-muted-foreground">{t("byName")}</span>
           {who.exceptions.map((named) => {
             const person = byId.get(named.employeeId);
             if (!person) return null;
             return (
               <div key={named.employeeId} className="flex items-center gap-3 rounded-inset px-2.5 py-2 hover:bg-inlay animate-in fade-in-0 duration-200">
                 <PersonAvatar name={person.name} photo={person.photoUrl ? photos.get(person.photoUrl) : null} size="sm" />
-                <div className="grid flex-1 gap-px text-[13.5px]">
+                <div className="grid flex-1 gap-px type-control">
                   <b className="font-semibold">
                     {person.name} <span className="font-medium text-muted-foreground">{named.in ? t("isIn") : t("isLeftOut")}</span>
                   </b>
-                  <span className="text-[12.5px] text-muted-foreground">“{named.reason}”</span>
+                  <span className="type-meta text-muted-foreground">“{named.reason}”</span>
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => undo(named.employeeId)}>{t("undo")}</Button>
               </div>
@@ -174,12 +174,12 @@ export function WhosIn({ setup, startDate, who, onWho, joinersJoin, onJoiners }:
       ) : null}
 
       {setup.cannotBeIn.length > 0 ? (
-        <span className="text-[13px] text-muted-foreground">
+        <span className="type-control text-muted-foreground">
           {t("cannotBeIn", { count: setup.cannotBeIn.length })} {setup.cannotBeIn.slice(0, 3).map((p) => p.name).join(", ")}
         </span>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-x-7 gap-y-2.5 pt-1 text-[13.5px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-7 gap-y-2.5 pt-1 type-control text-muted-foreground">
         <span className="inline-flex items-center gap-2.5">
           {t("joiners")}
           <Segmented size="sm" tone="quiet" label={t("joiners")} value={joinersJoin ? "in" : "next"} onChange={(value) => onJoiners(value === "in")}
@@ -212,7 +212,7 @@ function Face({ person, photo, inYear, named, open, title, onOpen, children }: {
             !inYear && "scale-[0.86] opacity-20 grayscale",
             named?.in && "shadow-[0_0_0_2px_var(--card),0_0_0_3.5px_var(--primary)]",
             named && !named.in && "shadow-[0_0_0_2px_var(--card),0_0_0_3.5px_color-mix(in_oklab,var(--muted-foreground)_60%,transparent)]")}>
-          <PersonAvatar name={person.name} photo={photo} size="sm" className="size-7 text-[10px]" />
+          <PersonAvatar name={person.name} photo={photo} size="sm" className="size-7 type-meta" />
         </button>
       </PopoverTrigger>
       {children}
@@ -235,17 +235,17 @@ function FaceCard({ person, photo, inYear, named, detail, onDecide, onUndo, onCa
   const [reason, setReason] = useState("");
   const first = firstName(person.name);
   return (
-    <PopoverContent align="start" className="grid w-[290px] gap-2.5 rounded-[18px] p-3.5">
+    <PopoverContent align="start" className="grid w-[290px] gap-2.5 rounded-control p-3.5">
       <div className="flex items-center gap-2.5">
         <PersonAvatar name={person.name} photo={photo} size="md" />
         <div className="grid">
           <b className="font-semibold">{person.name}</b>
-          {detail ? <span className="text-[12.5px] text-muted-foreground">{detail}</span> : null}
+          {detail ? <span className="type-meta text-muted-foreground">{detail}</span> : null}
         </div>
       </div>
       {named ? (
         <>
-          <span className="text-[13px]">{named.in ? t("inByName", { why: named.reason }) : t("outByName", { why: named.reason })}</span>
+          <span className="type-control">{named.in ? t("inByName", { why: named.reason }) : t("outByName", { why: named.reason })}</span>
           <Button size="sm" variant="secondary" onClick={onUndo}>{t("undo")}</Button>
         </>
       ) : (
@@ -276,42 +276,42 @@ function AddRule({ setup, startDate, rules, onAdd }: { setup: YearSetupDto; star
   const types = [...new Set(everyone.map((p) => p.employmentType).filter((x): x is string => !!x))]
     .map((type) => `employmentType:${type}`).filter((rule) => !rules.includes(rule) && counted(rule) > 0);
   const add = (rule: string) => { onAdd(rule); setOpen(false); };
-  const item = "grid gap-px rounded-inset px-2.5 py-[9px] text-start text-[13.5px] font-medium hover:bg-inlay focus-visible:bg-inlay outline-none";
+  const item = "grid gap-px rounded-inset px-2.5 py-[9px] text-start type-control-label hover:bg-inlay focus-visible:bg-inlay outline-none";
 
   return (
     <Popover open={open} onOpenChange={(next) => { setOpen(next); if (next) { setView("menu"); setAfter(""); } }}>
       <PopoverTrigger asChild>
-        <button type="button" className="inline-flex h-[34px] items-center gap-1.5 rounded-control px-3 text-[13.5px] font-semibold text-primary-ink shadow-[inset_0_0_0_1px_var(--border)] hover:bg-inlay">
+        <button type="button" className="inline-flex h-[34px] items-center gap-1.5 rounded-control px-3 type-control-strong text-primary-ink shadow-[inset_0_0_0_1px_var(--border)] hover:bg-inlay">
           <Plus aria-hidden className="size-[15px]" />
           {t("leaveOutMore")}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="grid w-[300px] gap-0 rounded-[16px] p-1.5">
+      <PopoverContent align="start" className="grid w-[300px] gap-0 rounded-inset p-1.5">
         {view === "menu" ? (
           <>
             {types.map((rule) => (
               <button key={rule} type="button" className={item} onClick={() => add(rule)}>
                 <span>{rule.slice("employmentType:".length)}</span>
-                <small className="text-xs text-muted-foreground">{t("rule.byType", { count: counted(rule) })}</small>
+                <small className="type-meta text-muted-foreground">{t("rule.byType", { count: counted(rule) })}</small>
               </button>
             ))}
             {!rules.includes("onLeave") && counted("onLeave") > 0 ? (
               <button type="button" className={item} onClick={() => add("onLeave")}>
                 <span>{t("rule.onLeave", { day: dayMonth(startDate, locale) })}</span>
-                <small className="text-xs text-muted-foreground">{t("rule.byLeave", { count: counted("onLeave") })}</small>
+                <small className="type-meta text-muted-foreground">{t("rule.byLeave", { count: counted("onLeave") })}</small>
               </button>
             ) : null}
             <button type="button" className={cn(item, "flex items-center justify-between")} onClick={() => setView("unit")}>
-              <span className="grid gap-px"><span>{t("rule.aUnit")}</span><small className="text-xs text-muted-foreground">{t("rule.aUnitHint")}</small></span>
+              <span className="grid gap-px"><span>{t("rule.aUnit")}</span><small className="type-meta text-muted-foreground">{t("rule.aUnitHint")}</small></span>
               <ChevronRight aria-hidden className="size-4 text-muted-foreground rtl:rotate-180" />
             </button>
             <button type="button" className={cn(item, "flex items-center justify-between")} onClick={() => setView("started")}>
-              <span className="grid gap-px"><span>{t("rule.started")}</span><small className="text-xs text-muted-foreground">{t("rule.byStart")}</small></span>
+              <span className="grid gap-px"><span>{t("rule.started")}</span><small className="type-meta text-muted-foreground">{t("rule.byStart")}</small></span>
               <ChevronRight aria-hidden className="size-4 text-muted-foreground rtl:rotate-180" />
             </button>
             <button type="button" className={item} onClick={() => setOpen(false)}>
               <span>{t("rule.byName")}</span>
-              <small className="text-xs text-muted-foreground">{t("rule.byNameHint")}</small>
+              <small className="type-meta text-muted-foreground">{t("rule.byNameHint")}</small>
             </button>
           </>
         ) : view === "unit" ? (
@@ -320,7 +320,7 @@ function AddRule({ setup, startDate, rules, onAdd }: { setup: YearSetupDto; star
             {setup.divisions.filter((d) => !rules.includes(`unit:${d.id}`)).map((division) => (
               <button key={division.id} type="button" className={cn(item, "flex items-center justify-between")} onClick={() => add(`unit:${division.id}`)}>
                 <span>{division.name}</span>
-                <small className="text-xs tabular-nums text-muted-foreground">{t("people", { count: counted(`unit:${division.id}`) })}</small>
+                <small className="type-meta tabular-nums text-muted-foreground">{t("people", { count: counted(`unit:${division.id}`) })}</small>
               </button>
             ))}
           </>
@@ -340,7 +340,7 @@ function AddRule({ setup, startDate, rules, onAdd }: { setup: YearSetupDto; star
 
 function Back({ onClick, label }: { onClick: () => void; label: string }) {
   return (
-    <button type="button" onClick={onClick} className="flex items-center gap-1.5 rounded-inset px-2 py-1.5 text-[12.5px] font-semibold text-muted-foreground hover:bg-inlay">
+    <button type="button" onClick={onClick} className="flex items-center gap-1.5 rounded-inset px-2 py-1.5 type-meta-strong text-muted-foreground hover:bg-inlay">
       <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
       {label}
     </button>

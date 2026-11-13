@@ -65,6 +65,15 @@ public sealed class CyclesController(IMediator mediator, IPerformanceAccessPolic
         return MapResult(await mediator.Send(new GetYearQuery(cycleId, VisibilityActor()), cancellationToken));
     }
 
+    /// <summary>Everyone in these standings at the caller's reach of the year (B-465): what a step's count opens.</summary>
+    [HttpGet("{cycleId:guid}/year/people")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<YearPersonDto>>>> YearPeople(Guid cycleId, [FromQuery] string[] standings,
+        CancellationToken cancellationToken)
+    {
+        if (!policy.CanEnterPerformance(User)) return CapabilityForbidden();
+        return MapResult(await mediator.Send(new GetYearPeopleQuery(cycleId, standings, VisibilityActor()), cancellationToken));
+    }
+
 
     /// <summary>Moves the year on to the step the year's next move previews (D-58); the preview itself is the year's <c>nextMove</c>.</summary>
     [HttpPost("{cycleId:guid}/move-on")]

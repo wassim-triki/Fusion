@@ -2,7 +2,7 @@
 
 import { createContext, createElement, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { fusionAttentionQueryKeys, performanceQueryKeys, type CyclePhase, type YearStanding } from "@repo/api";
+import { fusionAttentionQueryKeys, performanceQueryKeys, type CyclePhase, type YearCompanyGoalDto, type YearStanding } from "@repo/api";
 import { useApiMutation, useApiQuery, type ApiMutationInvalidation } from "@repo/api/query";
 import { useApis } from "./use-performance";
 
@@ -67,7 +67,25 @@ export function useYearCommands(cycleId: string | null) {
     (who: { employeeIds?: string[]; standings?: YearStanding[] }) => performance.nudge(cycleId as string, who),
     { invalidateQueries: [{ queryKey: fusionAttentionQueryKeys.all() }] }
   );
-  return { move, nudge };
+  // Last year's company goals came along as drafts; using them publishes each as it is.
+  const useCarriedGoals = useApiMutation(
+    async (goals: YearCompanyGoalDto[]) => {
+      for (const goal of goals) await performance.publishStrategy(cycleId as string, goal.id, goal.version);
+      return goals.length;
+    },
+    { invalidateQueries }
+  );
+  return { move, nudge, useCarriedGoals };
+}
+
+/** Everyone in these standings at the viewer's reach (B-465): what a step's count opens. Null while nothing is open. */
+export function useYearPeople(cycleId: string, standings: YearStanding[] | null) {
+  const { performance } = useApis();
+  return useApiQuery(
+    [...performanceQueryKeys.year(cycleId), "people", ...(standings ?? [])],
+    (signal) => performance.yearPeople(cycleId, standings ?? [], signal),
+    { enabled: Boolean(standings?.length) }
+  );
 }
 
 /** The server-composed workspace for the selected Cycle: switchable Cycles, capabilities, destinations. */

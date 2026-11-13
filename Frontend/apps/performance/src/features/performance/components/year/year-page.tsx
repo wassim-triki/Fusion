@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
-import type { CyclePhase, FusionWorkItem, YearDto, YearPersonDto, YearReleaseDto, YearStanding, YearStepDto } from "@repo/api";
+import { YEAR_NOT_UPDATED, type CyclePhase, type FusionWorkItem, type ObjectiveStatus, type YearDto, type YearPersonDto, type YearReleaseDto, type YearStanding, type YearStepDto } from "@repo/api";
 import { useFusionWork, useTenantSummary } from "@repo/api/query";
 import { Button } from "@repo/ds/components/ui/button";
 import { dateFormatter } from "@repo/ds/lib/dates";
-import { Bell, Check, Clock, FastForward } from "@repo/ds/icons";
+import { Bell, Check, Clock, FastForward, Target } from "@repo/ds/icons";
 import { AsyncButton, InPlacePreview, PageContainer, PageEmpty, PageSkeleton, PreviewRow } from "@repo/ds/shell";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { reportPerformanceFailure } from "../../api/performance-failure";
@@ -20,6 +20,7 @@ import { appHref, day, dayMonth, daysBetween, firstName } from "./year-words";
 import { YearYou } from "./year-you";
 import { FlowSection, StepFlow, type FlowColumn, type FlowTone } from "./step-flow";
 import { em, NextCard, type NextColumn } from "./year-next";
+import { YearPeoplePanel, type PeopleOpen } from "./year-people";
 import { ReleaseMoment, useReleaseRun } from "./year-release";
 import { calibrationHref, newReviewRoundHref } from "@/lib/performance-routes";
 
@@ -97,6 +98,8 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
   const caretAt = yearPosition(year.startDate, year.endDate, year.today);
   // Once released, the moment stays on screen as the year moves on, until it's closed (B-433).
   const [released, setReleased] = useState<{ count: number; release: YearReleaseDto; roundId: string | null } | null>(null);
+  // A step's count opens its people (B-465).
+  const [people, setPeople] = useState<PeopleOpen | null>(null);
 
   const openPreview = async () => {
     await refetch();
@@ -109,7 +112,7 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
         <div className="flex items-end gap-4 pt-2">
           <div className="grid gap-1">
             <h1 className="type-display text-foreground">{year.name}</h1>
-            <span className="text-sm text-muted-foreground">{t("dates", { start: longDay(year.startDate), end: longDay(year.endDate) })}</span>
+            <span className="type-body text-muted-foreground">{t("dates", { start: longDay(year.startDate), end: longDay(year.endDate) })}</span>
           </div>
           {/* A round coming up opens from its own card ("Open it today"), not from the header. */}
           {move && !moving && !(move.kind === "launchRound" && move.canMove && move.opensOn) ? (
@@ -130,8 +133,9 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
           <MovePreview year={year} caretAt={caretAt} cancellable={!resultsDay} onDone={() => setPreviewing(false)}
             onReleased={(count, release, roundId) => { setReleased({ count, release, roundId }); setPreviewing(false); }} />
         ) : (
-          <NextStep year={year} caretAt={caretAt} onPreview={() => void openPreview()} />
+          <NextStep year={year} caretAt={caretAt} onPreview={() => void openPreview()} onPeople={setPeople} />
         )}
+        <YearPeoplePanel cycleId={year.cycleId} open={people} onClose={() => setPeople(null)} />
         {year.scope === "Team" && current ? <PhaseSteps year={year} phase={current} /> : null}
         {year.scope === "You" && current && year.me ? <YearYou cycleId={year.cycleId} phase={current} employeeId={year.me.employeeId} /> : null}
       </div>
@@ -155,21 +159,21 @@ function Caret({ at, preview = false }: { at: number; preview?: boolean }) {
   return (
     <span
       aria-hidden
-      className="absolute -top-[9px] size-[18px] -translate-x-1/2 rotate-45 rounded-[4px] bg-card transition-[inset-inline-start] duration-700"
+      className="absolute -top-[9px] size-[18px] -translate-x-1/2 rotate-45 rounded-detail bg-card transition-[inset-inline-start] duration-700"
       style={{ insetInlineStart: `clamp(34px, ${at * 100}%, calc(100% - 34px))`, boxShadow: preview ? "-1.5px -1.5px 0 0 var(--primary)" : undefined }}
     />
   );
 }
 
-function NextStep({ year, caretAt, onPreview }: { year: YearDto; caretAt: number; onPreview: () => void }) {
-  const { body, ...next } = useNext(year, onPreview);
+function NextStep({ year, caretAt, onPreview, onPeople }: { year: YearDto; caretAt: number; onPreview: () => void; onPeople: (open: PeopleOpen) => void }) {
+  const { body, ...next } = useNext(year, onPreview, onPeople);
   return <NextCard caret={<Caret at={caretAt} />} {...next}>{body}</NextCard>;
 }
 
-const BIG = "h-12 px-[22px] text-[15px]";
+const BIG = "h-12 px-[22px] type-label";
 
 /** What the viewer does next: HR's move through the year, else their own work, else who it waits on (D-49), else nothing. */
-function useNext(year: YearDto, onPreview: () => void): Next {
+function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOpen) => void): Next {
   const t = useTranslations("year.NextStep");
   const locale = useLocale();
   const commands = useYearCommands(year.cycleId);
@@ -195,13 +199,16 @@ function useNext(year: YearDto, onPreview: () => void): Next {
   // The phase's people as the card's columns; the steps section below gives way to them for a company (D-105).
   const col = (key: string, over: Partial<NextColumn> = {}): NextColumn | null => {
     const c = flow.find((f) => f.key === key);
-    return c ? { key: c.key, number: c.count, label: c.label, tone: c.tone, faces: c.people.map((p) => p.name), count: c.count, ...over } : null;
+    return c ? {
+      key: c.key, number: c.count, label: c.label, tone: c.tone, faces: c.people, count: c.count,
+      onOpen: () => onPeople({ label: c.label, standings: c.standings }), ...over,
+    } : null;
   };
   const cols = (...list: (NextColumn | null)[]) => list.filter((c): c is NextColumn => c !== null);
   const byKey = (...keys: string[]) => cols(...keys.map((key) => col(key)));
-  const lit = (key: string) => phaseColumns.map((c) => (c.key === key ? { ...c, here: true } : c));
+  const lit = (...keys: string[]) => phaseColumns.map((c) => (keys.includes(c.key) ? { ...c, here: true } : c));
   const phaseColumns = phase === "Planning" ? cols(col("notStarted"), col("writing", { tone: "wa" }), col("withManager"), col("approved"))
-    : phase === "Execution" ? byKey("stillPlanning", "quiet", "updated")
+    : phase === "Execution" ? byKey("stillPlanning", "updated", "lastMonth", "earlier", "never")
       : phase === "Review" ? byKey("notInRound", "selfReview", "withManager", "reviewed", "flagged")
         : cols(...flow.map((c) => col(c.key)));
 
@@ -252,9 +259,9 @@ function useNext(year: YearDto, onPreview: () => void): Next {
           </Button>
         ),
         columns: cols(
-          opens.selfReview ? { key: "self", number: opens.people, label: t("round.selfReviews"), tone: "pr", when: t("round.everyone"), faces: opens.peopleFaces, count: opens.people } : null,
+          opens.selfReview ? { key: "self", number: opens.people, label: t("round.selfReviews"), tone: "pr", when: t("round.everyone"), faces: opens.peopleFaces.map((name) => ({ name })), count: opens.people } : null,
           opens.peerInput ? { key: "peers", number: opens.peers, label: t("round.peers"), tone: "mu", when: t("round.threeEach") } : null,
-          { key: "managers", number: opens.managers, label: t("round.managers"), tone: "mu", faces: opens.managerFaces, count: opens.managers,
+          { key: "managers", number: opens.managers, label: t("round.managers"), tone: "mu", faces: opens.managerFaces.map((name) => ({ name })), count: opens.managers,
             when: opens.selfReview ? t("round.onceSelf") : t("round.reviewsDue", { day: day(opens.managerDue, locale) }) },
           { key: "calibration", number: day(opens.managerDue, locale), label: t("round.calibration"), tone: "mu", when: t("round.youAndManagers") },
         ),
@@ -289,11 +296,11 @@ function useNext(year: YearDto, onPreview: () => void): Next {
           action: <Button className={BIG} onClick={onPreview}>{t("releaseCount", { count: move.affected })}</Button>,
           columns: cols(
             { key: "ready", number: move.affected, label: t("release.ready"), tone: "ok", here: true, when: t("release.eachTold"),
-              faces: release.asRatedFaces.map((p) => p.name), count: move.affected },
+              faces: release.asRatedFaces, count: move.affected },
             release.toLookAt ? { key: "look", number: release.toLookAt, label: t("release.afterALook"), tone: "pr", when: t("release.flagged"),
               action: <Button asChild size="sm" variant="outline"><Link href={calibrationHref(review.roundId)}>{t("lookAtThem")}</Link></Button> } : null,
             release.stillWriting ? { key: "writing", number: release.stillWriting, label: t("release.stillWriting"), tone: "mu", when: t("release.follow"),
-              faces: release.stillWritingFaces.map((p) => p.name), count: release.stillWriting } : null,
+              faces: release.stillWritingFaces, count: release.stillWriting } : null,
           ),
         };
       }
@@ -322,6 +329,45 @@ function useNext(year: YearDto, onPreview: () => void): Next {
       return quiet();
     }
     if (phase === "Planning") {
+      // Before anything else, the company's own goals (B-405): people write their plans under them.
+      const goals = year.companyGoals;
+      if (goals && goals.published === 0) {
+        const carried = goals.carried;
+        const write = (
+          <Button asChild variant={carried.length ? "outline" : "default"} className={BIG}>
+            <Link href="/goals?tab=company">{t(carried.length ? "companyGoals.writeNew" : "companyGoals.write")}</Link>
+          </Button>
+        );
+        return {
+          eyebrow: t("yourNextStep"),
+          when: upcoming,
+          headline: t("companyGoals.set"),
+          action: carried.length ? (
+            <>
+              <AsyncButton className={BIG} title={t("companyGoals.useTitle")} pending={commands.useCarriedGoals.isLoading}
+                onClick={() => void commands.useCarriedGoals.mutateAsync(carried)
+                  .then((published) => { toast.success(t("companyGoals.used", { count: published })); })
+                  .catch((error) => reportPerformanceFailure(error, t("companyGoals.failed")))}>
+                {t("companyGoals.use", { count: carried.length })}
+              </AsyncButton>
+              {write}
+            </>
+          ) : write,
+          body: carried.length ? (
+            <div className="grid gap-2">
+              {goals.fromYear ? <span className="type-body text-muted-foreground">{t("companyGoals.from", { name: goals.fromYear })}</span> : null}
+              {carried.map((goal) => (
+                <div key={goal.id} className="flex items-center gap-3 rounded-inset bg-inlay px-3.5 py-2.5">
+                  <Target aria-hidden className="size-[17px] shrink-0 text-muted-foreground" />
+                  <span className="type-narrative min-w-0 truncate text-foreground">{goal.title}</span>
+                  <span className="ms-auto shrink-0 type-body text-muted-foreground">{goal.measure}</span>
+                </div>
+              ))}
+            </div>
+          ) : undefined,
+          columns: phaseColumns,
+        };
+      }
       const notForward = count("Planning", "notStarted", "drafting", "returned");
       const waiting = count("Planning", "submitted");
       if (notForward > 0)
@@ -345,14 +391,14 @@ function useNext(year: YearDto, onPreview: () => void): Next {
       return quiet();
     }
     if (phase === "Execution") {
-      const quietPeople = count("Execution", "quiet");
+      const quietPeople = count("Execution", ...YEAR_NOT_UPDATED);
       if (quietPeople > 0)
         return {
           eyebrow: t("yourNextStep"),
           when: upcoming,
           headline: t.rich("notUpdated", { count: quietPeople, em }),
-          action: nudge("Execution:quiet", ["quiet"], t("nudgeTheCount", { count: quietPeople }), t("reminder.goal")),
-          columns: lit("quiet"),
+          action: nudge("Execution:quiet", YEAR_NOT_UPDATED, t("nudgeTheCount", { count: quietPeople }), t("reminder.goal")),
+          columns: lit(...YEAR_NOT_UPDATED),
         };
       return quiet(move?.blocker === "noDraftRound" ? {
         action: <Button asChild variant="outline" className={BIG}><Link href={newReviewRoundHref()}>{t("draftTheRound")}</Link></Button>,
@@ -393,8 +439,8 @@ function useNext(year: YearDto, onPreview: () => void): Next {
       body: item.subject ? (
         <div className="flex items-center gap-3">
           <PersonInitials name={item.subject.displayName} size="md" />
-          <span className="text-sm font-semibold text-foreground">{item.subject.displayName}</span>
-          {item.dueOn && item.context ? <span className="ms-auto text-sm text-muted-foreground">{item.context}</span> : null}
+          <span className="type-subsection-title text-foreground">{item.subject.displayName}</span>
+          {item.dueOn && item.context ? <span className="ms-auto type-body text-muted-foreground">{item.context}</span> : null}
         </div>
       ) : undefined,
     };
@@ -414,8 +460,8 @@ function useNext(year: YearDto, onPreview: () => void): Next {
         <div className="flex items-center gap-3">
           <PersonInitials name={manager} size="lg" />
           <div className="grid">
-            <b className="text-sm font-semibold text-foreground">{manager}</b>
-            <span className="text-sm text-muted-foreground">{nudged.has("me") ? t("nudgedOne", { name: first }) : upcoming}</span>
+            <b className="type-subsection-title text-foreground">{manager}</b>
+            <span className="type-body text-muted-foreground">{nudged.has("me") ? t("nudgedOne", { name: first }) : upcoming}</span>
           </div>
         </div>
       ),
@@ -483,7 +529,7 @@ function MovePreview({ year, caretAt, cancellable, onDone, onReleased }: {
     >
       <Caret at={caretAt} preview />
       {!move.canMove && move.blocker ? (
-        <div className="flex items-center gap-3 rounded-inset bg-inlay px-3.5 py-3 text-sm">
+        <div className="flex items-center gap-3 rounded-inset bg-inlay px-3.5 py-3 type-body">
           <span className="text-foreground">{t(`blocker.${move.blocker}`)}</span>
           {move.blocker === "noDraftRound" ? (
             <Button asChild size="sm" variant="outline" className="ms-auto"><Link href={newReviewRoundHref()}>{t("draftTheRound")}</Link></Button>
@@ -511,7 +557,7 @@ function MovePreview({ year, caretAt, cancellable, onDone, onReleased }: {
         ) : null}
       </div>
       {move.kind === "release" ? null : (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="flex items-center gap-2 type-body text-muted-foreground">
           <Bell aria-hidden className="size-[15px]" />
           {t("oneNotificationEach")}
         </div>
@@ -526,14 +572,25 @@ function Faces({ people }: { people: YearPersonDto[] }) {
 
 // ── The phase's steps with the people in each (D-55, D-56) ────────────────────────────────────────
 
-function useColumns(year: YearDto, phase: CyclePhase): FlowColumn[] {
+/** A column of the year's people, with the standings it gathers (what its count opens). */
+type YearColumn = FlowColumn & { standings: YearStanding[] };
+
+const GOAL_STATES: { status: ObjectiveStatus; tone: FlowTone; head: "ok" | "warn" | "bad" }[] = [
+  { status: "OnTrack", tone: "ok", head: "ok" },
+  { status: "AtRisk", tone: "wa", head: "warn" },
+  { status: "OffTrack", tone: "no", head: "bad" },
+];
+
+function useColumns(year: YearDto, phase: CyclePhase): YearColumn[] {
   const t = useTranslations("year.PhaseSteps");
+  const state = useTranslations("objective.GoalState");
   const team = year.scope === "Team";
   const step = (p: CyclePhase) => year.steps.find((s) => s.phase === p)!;
-  const of = (key: string, label: string, tone: FlowTone, groups: YearStepDto["groups"], here = false): FlowColumn => ({
+  const of = (key: string, label: string, tone: FlowTone, groups: YearStepDto["groups"], here = false): YearColumn => ({
     key, label, tone, here,
     count: groups.reduce((n, g) => n + g.count, 0),
     people: groups.flatMap((g) => g.people),
+    standings: [...new Set(groups.map((g) => g.standing))],
   });
   const pick = (p: CyclePhase, ...standings: YearStanding[]) => step(p).groups.filter((g) => standings.includes(g.standing));
   const all = (...phases: CyclePhase[]) => phases.flatMap((p) => step(p).groups);
@@ -553,11 +610,29 @@ function useColumns(year: YearDto, phase: CyclePhase): FlowColumn[] {
     }
     return columns;
   }
+  if (phase === "Execution" && team) {
+    // A manager's people by their goals' state, worst first to the end (B-405): the goal that's in it under the name.
+    const running = step("Execution").groups.flatMap((g) => g.people);
+    const by = (key: string, label: string, tone: FlowTone, people: YearPersonDto[]): YearColumn => ({
+      key, label, tone, count: people.length, standings: [],
+      people: people.map((p) => ({
+        ...p,
+        detail: p.goalTitle ? (p.moreGoals > 0 ? t("goalAndMore", { goal: p.goalTitle, count: p.moreGoals }) : p.goalTitle) : undefined,
+      })),
+    });
+    return [
+      of("stillPlanning", t("stillPlanning"), "mu", all("Planning")),
+      ...GOAL_STATES.map(({ status, tone, head }) => ({ ...by(status, state(status), tone, running.filter((p) => p.goalState === status)), stateHead: head })),
+      by("noState", t("noUpdateYet"), "mu", running.filter((p) => !p.goalState)),
+    ].filter((column) => !["stillPlanning", "noState"].includes(column.key) || notEmpty(column));
+  }
   if (phase === "Execution") {
     return [
       of("stillPlanning", t("stillPlanning"), "mu", all("Planning")),
       of("updated", t("updated"), "ok", pick("Execution", "updated")),
-      of("quiet", t("quiet"), "wa", pick("Execution", "quiet")),
+      of("lastMonth", t("lastMonth"), "pr", pick("Execution", "lastMonth")),
+      of("earlier", t("earlier"), "wa", pick("Execution", "earlier")),
+      of("never", t("never"), "mu", pick("Execution", "never")),
     ].filter((column) => column.key !== "stillPlanning" || notEmpty(column));
   }
   if (phase === "Review") {
@@ -566,7 +641,7 @@ function useColumns(year: YearDto, phase: CyclePhase): FlowColumn[] {
       of("selfReview", t("selfReview"), "mu", pick("Review", "selfReview")),
       of("withManager", team ? t("yoursToWrite") : t("withTheirManager"), "pr", pick("Review", "withManager"), team),
       of("reviewed", t("reviewed"), "ok", [...pick("Review", "reviewed"), ...all("ResultsOut")]),
-      { ...of("flagged", t("flaggedForALook"), "wa", pick("Review", "flagged")), stateHead: true },
+      { ...of("flagged", t("flaggedForALook"), "wa", pick("Review", "flagged")), stateHead: "warn" as const },
     ].filter((column) => !["notInRound", "flagged"].includes(column.key) || notEmpty(column));
   }
   return [
@@ -594,7 +669,7 @@ function PhaseSteps({ year, phase }: { year: YearDto; phase: CyclePhase }) {
 
   return (
     <FlowSection title={title} right={right}>
-      <StepFlow columns={columns} total={year.total} named={team} />
+      <StepFlow columns={columns} total={year.total} named={team} arrows={!(team && phase === "Execution")} />
     </FlowSection>
   );
 }

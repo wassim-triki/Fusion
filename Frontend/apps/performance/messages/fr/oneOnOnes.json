@@ -226,7 +226,9 @@
       "InProgress": "En cours",
       "Done": "Fait"
     },
-    "growthBy": "d’ici le {day}"
+    "growthBy": "d’ici le {day}",
+    "yourRequestOn": "Votre demande de mise à jour sur <goal>{title}</goal>",
+    "theirRequestOn": "La demande de mise à jour de {name} sur <goal>{title}</goal>"
   },
   "CalendarLink": {
     "title": "Vos tête-à-tête dans votre agenda",

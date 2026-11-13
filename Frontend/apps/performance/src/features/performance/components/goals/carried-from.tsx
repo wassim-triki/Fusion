@@ -9,7 +9,7 @@ export function CarriedFrom({ goal }: { goal: Pick<PlanObjectiveDto, "carriedFro
   const t = useTranslations("goals.Carried");
   if (!goal.carriedFrom) return null;
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted-foreground">
+    <span className="inline-flex min-w-0 items-center gap-1.5 type-meta text-muted-foreground">
       <History aria-hidden className="size-[13px] shrink-0" />
       <span className="truncate">
         {t("from", { year: goal.carriedFrom.cycleName, progress: Math.round(goal.carriedFrom.progress) })}

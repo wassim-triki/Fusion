@@ -117,7 +117,7 @@ describe("1:1s workspace", () => {
     state.start = {
       with: karim,
       defaultCadence: "EveryTwoWeeks",
-      suggestions: [{ kind: "Objective", sourceId: "o1", cycleId: "c1", label: "Ship the gateway", status: "AtRisk", href: "/x", at: null, percent: null, by: null, dueDate: null }],
+      suggestions: [{ kind: "Objective", sourceId: "o1", cycleId: "c1", label: "Ship the gateway", status: "AtRisk", href: "/x", at: null, percent: null, by: null, dueDate: null, goalTitle: null }],
     };
     render(<OneOnOnesWorkspace />);
     expect(screen.getByRole("heading", { name: "1:1s with Karim Haddad" })).toBeTruthy();
@@ -141,7 +141,7 @@ describe("the meeting page", () => {
       upcoming: meeting({
         agenda: [item()],
         suggestions: [{ kind: "Objective", sourceId: "o1", cycleId: "c1", label: "Integrate the vendor API", status: "AtRisk", href: "/x",
-          at: "2030-01-02T10:00:00Z", percent: 42, by: null, dueDate: null }],
+          at: "2030-01-02T10:00:00Z", percent: 42, by: null, dueDate: null, goalTitle: null }],
       }),
     });
     state.commands.addAgendaItem!.mutateAsync = vi.fn(async () => series());

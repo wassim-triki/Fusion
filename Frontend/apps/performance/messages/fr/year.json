@@ -111,6 +111,16 @@
       "flagged": "Signalés au calibrage",
       "stillWriting": "En cours d'écriture",
       "follow": "Suivent une fois écrits"
+    },
+    "companyGoals": {
+      "set": "Fixer les objectifs de l'entreprise",
+      "use": "{count, plural, =1 {Utiliser celui-ci} =2 {Utiliser ces deux} =3 {Utiliser ces trois} other {Utiliser ces #}}",
+      "useTitle": "Les publie tels quels ; tout le monde les voit dans Objectifs",
+      "used": "{count, plural, one {# objectif d'entreprise publié} other {# objectifs d'entreprise publiés}} ; tout le monde les voit dans Objectifs",
+      "failed": "Les objectifs n'ont pas pu être publiés.",
+      "writeNew": "En écrire de nouveaux",
+      "write": "Écrire les objectifs de l'entreprise",
+      "from": "De {name}"
     }
   },
   "MovePreview": {
@@ -172,8 +182,7 @@
     "withTheirManager": "Chez leur manager",
     "approved": "Approuvés",
     "stillPlanning": "Encore en planification",
-    "updated": "Mis à jour ces 30 derniers jours",
-    "quiet": "Sans mise à jour depuis 30 jours",
+    "updated": "Mis à jour ce mois-ci",
     "notInRound": "Hors de cette campagne",
     "selfReview": "Rédigent leur auto-évaluation",
     "yoursToWrite": "À rédiger par vous",
@@ -183,7 +192,13 @@
     "acknowledged": "Confirmés",
     "closedWithoutResult": "Clôturés sans résultat",
     "andMore": "et {count} de plus",
-    "flaggedForALook": "Signalées pour un regard"
+    "flaggedForALook": "Signalées pour un regard",
+    "lastMonth": "Le mois dernier",
+    "earlier": "Plus tôt",
+    "never": "Jamais",
+    "noUpdateYet": "Pas encore de mise à jour",
+    "goalAndMore": "{goal}, et {count} de plus",
+    "openPeople": "{count, plural, one {Ouvrir la personne dans {label}} other {Ouvrir les # personnes dans {label}}}"
   },
   "YearYou": {
     "yourGoals": "Vos objectifs",
@@ -313,6 +328,29 @@
       "byNameHint": "Cliquez sur un visage, avec une raison",
       "pickDate": "Choisir une date",
       "leaveOutCount": "Exclure {count, plural, one {# personne} other {# personnes}}"
+    }
+  },
+  "People": {
+    "loading": "Chargement des personnes",
+    "count": "{count, plural, one {# personne} other {# personnes}}",
+    "theirManager": "son manager",
+    "openReview": "Ouvrir l'évaluation",
+    "stands": {
+      "notStarted": "N'a pas commencé son plan",
+      "drafting": "{dated, select, yes {Rédige son plan, modifié le {day}} other {Rédige son plan}}",
+      "submitted": "{dated, select, yes {Plan chez {manager} depuis le {day}} other {Plan chez {manager}}}",
+      "returned": "{dated, select, yes {Plan renvoyé le {day}} other {Plan renvoyé}}",
+      "updated": "Dernière mise à jour le {day}",
+      "lastMonth": "Dernière mise à jour le {day}",
+      "earlier": "Dernière mise à jour le {day}",
+      "never": "Aucune mise à jour d'objectif",
+      "selfReview": "Rédige son auto-évaluation",
+      "withManager": "{dated, select, yes {Évaluation chez {manager} depuis le {day}} other {Évaluation chez {manager}}}",
+      "reviewed": "Évalué",
+      "flagged": "Signalé pour un regard",
+      "released": "{dated, select, yes {Résultats publiés le {day}, pas encore lus} other {Pas encore lus}}",
+      "acknowledged": "{dated, select, yes {Pris en compte le {day}} other {Pris en compte}}",
+      "closed": "Clos sans résultat"
     }
   }
 }

@@ -3,15 +3,20 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@repo/ds";
-import { StateWord } from "@repo/ds/shell";
+import { StateWord, type StateTone } from "@repo/ds/shell";
 import { PersonInitials } from "@repo/performance-ui";
+import { personHref } from "./year-next";
 
-export type FlowTone = "ok" | "pr" | "wa" | "mu";
+export type FlowTone = "ok" | "pr" | "wa" | "no" | "mu";
 
 export interface FlowPerson {
   employeeId: string;
   name: string;
   unitName?: string | null;
+  /** Core HR's key: the person's row opens their page. */
+  employeeKey?: string | null;
+  /** Said under the name in place of the unit: the goal that's at risk or off track. */
+  detail?: ReactNode;
 }
 
 /** One step people move through (D-55): its count, a share bar, the faces in it. */
@@ -24,11 +29,11 @@ export interface FlowColumn {
   here?: boolean;
   /** Before anyone reached it (D-56): an outline of where people will go, this many places drawn. */
   ghost?: number;
-  /** The label as a state word with its glyph ("Flagged for a look", "To look at"). */
-  stateHead?: boolean;
+  /** The label as a state word with its mark ("Flagged for a look", "At risk"). */
+  stateHead?: StateTone;
 }
 
-const SHARE: Record<FlowTone, string> = { ok: "bg-success", pr: "bg-primary", wa: "bg-primary", mu: "bg-muted-foreground/55" };
+const SHARE: Record<FlowTone, string> = { ok: "bg-success", pr: "bg-primary", wa: "bg-warning", no: "bg-destructive", mu: "bg-muted-foreground/55" };
 
 /** A titled section of a flow's steps side by side, the way the Year page draws a phase. */
 export function FlowSection({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
@@ -36,42 +41,47 @@ export function FlowSection({ title, right, children }: { title: string; right?:
     <section className="grid gap-3.5 rounded-surface bg-card px-6 py-[22px]">
       <div className="flex items-center">
         <h2 className="type-section-title text-foreground">{title}</h2>
-        {right ? <span className="ms-auto text-sm text-muted-foreground">{right}</span> : null}
+        {right ? <span className="ms-auto type-body text-muted-foreground">{right}</span> : null}
       </div>
       {children}
     </section>
   );
 }
 
-export function StepFlow({ columns, total, named = false }: { columns: FlowColumn[]; total: number; named?: boolean }) {
+export function StepFlow({ columns, total, named = false, arrows = true }: {
+  columns: FlowColumn[];
+  total: number;
+  named?: boolean;
+  /** Steps people move through in order carry an arrow between them; states side by side don't. */
+  arrows?: boolean;
+}) {
   return (
     <div className="grid auto-cols-[minmax(0,1fr)] grid-flow-col">
       {columns.map((column, index) => (
-        <StepColumn key={column.key} column={column} total={total} first={index === 0} named={named} />
+        <StepColumn key={column.key} column={column} total={total} first={index === 0} named={named} arrow={arrows} />
       ))}
     </div>
   );
 }
 
-function StepColumn({ column, total, first, named }: { column: FlowColumn; total: number; first: boolean; named: boolean }) {
+function StepColumn({ column, total, first, named, arrow }: { column: FlowColumn; total: number; first: boolean; named: boolean; arrow: boolean }) {
   const t = useTranslations("year.PhaseSteps");
   const ghost = column.ghost !== undefined;
   const share = ghost || !total ? 0 : (column.count / total) * 100;
   const more = column.count - column.people.length;
+  const ink = column.here ? "text-primary-ink" : ghost ? "text-muted-foreground/70" : null;
   return (
     <div className={cn("relative grid content-start gap-3 px-[18px] pb-1 pt-0.5", !first && "shadow-[-1px_0_0_var(--border)]")}>
-      {!first ? (
+      {!first && arrow ? (
         <span aria-hidden className="absolute -start-[5px] top-3.5 size-2 rotate-45 border-e-[1.5px] border-t-[1.5px] border-muted-foreground bg-card opacity-80 rtl:-rotate-[135deg]" />
       ) : null}
       <div className="grid gap-0.5">
         {column.stateHead && !ghost ? (
-          <StateWord tone="warn" className="text-[13px]">{column.label}</StateWord>
+          <StateWord tone={column.stateHead} className="type-control">{column.label}</StateWord>
         ) : (
-          <span className={cn("text-[13px]", column.here ? "font-semibold text-primary-ink" : ghost ? "text-muted-foreground/70" : "text-muted-foreground")}>{column.label}</span>
+          <span className={cn(column.here ? "type-control-strong" : "type-control", ink ?? "text-muted-foreground")}>{column.label}</span>
         )}
-        <span className={cn("text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] tabular-nums", column.here ? "text-primary-ink" : ghost ? "text-muted-foreground/70" : "text-foreground")}>
-          {column.count}
-        </span>
+        <span className={cn("type-metric-md", ink ?? "text-foreground")}>{column.count}</span>
       </div>
       <div className="h-1 overflow-hidden rounded-full bg-inlay">
         <i className={cn("block h-full rounded-full transition-[width] duration-500", SHARE[column.tone])} style={{ width: `${share}%` }} />
@@ -85,15 +95,7 @@ function StepColumn({ column, total, first, named }: { column: FlowColumn; total
       ) : named ? (
         column.people.length ? (
           <div className="grid">
-            {column.people.map((person) => (
-              <div key={person.employeeId} className="-mx-2 flex items-center gap-2.5 rounded-xl px-2 py-[7px]">
-                <PersonInitials name={person.name} size="md" />
-                <div className="grid min-w-0">
-                  <b className="truncate text-[13.5px] font-semibold text-foreground">{person.name}</b>
-                  {person.unitName ? <span className="truncate text-sm text-muted-foreground">{person.unitName}</span> : null}
-                </div>
-              </div>
-            ))}
+            {column.people.map((person) => <NamedPerson key={person.employeeId} person={person} />)}
           </div>
         ) : null
       ) : column.people.length ? (
@@ -101,9 +103,29 @@ function StepColumn({ column, total, first, named }: { column: FlowColumn; total
           <div className="flex flex-wrap items-center gap-1.5">
             {column.people.map((person) => <PersonInitials key={person.employeeId} name={person.name} size="md" />)}
           </div>
-          {more > 0 ? <span className="text-[12.5px] text-muted-foreground">{t("andMore", { count: more })}</span> : null}
+          {more > 0 ? <span className="type-meta text-muted-foreground">{t("andMore", { count: more })}</span> : null}
         </>
       ) : null}
     </div>
+  );
+}
+
+/** A person by name in their step; the row opens their page when Core HR gave their key (B-465). */
+function NamedPerson({ person }: { person: FlowPerson }) {
+  const row = "-mx-2 flex items-center gap-2.5 rounded-inset px-2 py-[7px]";
+  const body = (
+    <>
+      <PersonInitials name={person.name} size="md" />
+      <div className="grid min-w-0">
+        <b className="truncate type-control-strong text-foreground">{person.name}</b>
+        {person.detail ? <span className="truncate type-control text-muted-foreground">{person.detail}</span>
+          : person.unitName ? <span className="truncate type-control text-muted-foreground">{person.unitName}</span> : null}
+      </div>
+    </>
+  );
+  return person.employeeKey ? (
+    <a href={personHref(person.employeeKey)} className={cn(row, "outline-none hover:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring")}>{body}</a>
+  ) : (
+    <div className={row}>{body}</div>
   );
 }

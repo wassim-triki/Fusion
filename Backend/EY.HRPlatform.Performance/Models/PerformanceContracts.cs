@@ -277,7 +277,30 @@ public sealed record StatusMixDto(int OnTrack, int AtRisk, int OffTrack, int NoS
 public enum YearStepState { Done = 0, Current = 1, Ahead = 2 }
 
 /// <summary>A person in a step of the year: their standing in it and since when.</summary>
-public sealed record YearPersonDto(Guid EmployeeId, string Name, string? UnitName, string Standing, DateTime? Since);
+public sealed record YearPersonDto(Guid EmployeeId, string Name, string? UnitName, string Standing, DateTime? Since)
+{
+    /// <summary>Core HR's key for the person's page, when Core HR answered.</summary>
+    public string? EmployeeKey { get; init; }
+    /// <summary>Their review in the year, once a round opened one.</summary>
+    public Guid? ReviewId { get; init; }
+    public string? ManagerName { get; init; }
+    /// <summary>
+    /// For a manager's own people while goals run: the worst state among their goals, the goal that's in it when it's
+    /// at risk or off track, and how many more of theirs share that state.
+    /// </summary>
+    public EY.HRPlatform.Performance.Domain.Progress.ObjectiveStatus? GoalState { get; init; }
+    public string? GoalTitle { get; init; }
+    public int MoreGoals { get; init; }
+}
+
+/// <summary>A company goal that came along from last year as a draft, with how it's measured.</summary>
+public sealed record YearCompanyGoalDto(Guid Id, string Title, string Measure, uint Version);
+
+/// <summary>
+/// The company's goals while plans are written, for the administrator: how many are published, and last year's that
+/// came along as drafts, ready to use as they are.
+/// </summary>
+public sealed record YearCompanyGoalsDto(int Published, string? FromYear, IReadOnlyList<YearCompanyGoalDto> Carried);
 
 /// <summary>The people of one standing inside a step: the count, and faces (all of them, or the first few for a company).</summary>
 public sealed record YearGroupDto(string Standing, int Count, IReadOnlyList<YearPersonDto> People);
@@ -353,6 +376,8 @@ public sealed record YearDto(Guid CycleId, string Name, DateOnly StartDate, Date
 {
     /// <summary>The running review round, for administrators while the year is in Review.</summary>
     public YearReviewRoundDto? Review { get; init; }
+    /// <summary>The company's goals, for administrators while the year is in Planning.</summary>
+    public YearCompanyGoalsDto? CompanyGoals { get; init; }
 }
 
 public sealed record MoveYearOnRequest([property: System.Text.Json.Serialization.JsonRequired] uint ExpectedVersion, CyclePhase To);
@@ -434,6 +459,9 @@ public sealed record StrategicObjectiveDto(
 {
     public uint Version { get; init; }
 }
+
+/// <summary>A goal to start an empty plan from (D-59): its title, and the goal it would support.</summary>
+public sealed record PlanStarterDto(string Title, Guid? ParentObjectiveId, string? ParentTitle);
 
 public sealed record CreateStrategicObjectiveRequest(
     string Title,

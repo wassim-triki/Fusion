@@ -226,7 +226,9 @@
       "InProgress": "Under way",
       "Done": "Done"
     },
-    "growthBy": "by {day}"
+    "growthBy": "by {day}",
+    "yourRequestOn": "Your update request on <goal>{title}</goal>",
+    "theirRequestOn": "{name}'s update request on <goal>{title}</goal>"
   },
   "CalendarLink": {
     "title": "Your 1:1s in your calendar app",

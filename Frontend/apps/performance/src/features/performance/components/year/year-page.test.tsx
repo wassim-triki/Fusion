@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { FusionWorkItem, YearDto, YearGroupDto, YearStepDto } from "@repo/api";
+import type { FusionWorkItem, YearDto, YearGroupDto, YearPersonDto, YearStepDto } from "@repo/api";
 import { YearPage } from "./year-page";
 
 const m = vi.hoisted(() => ({
@@ -15,6 +15,9 @@ const m = vi.hoisted(() => ({
   praise: [] as unknown[],
   search: "",
   release: vi.fn(),
+  useCarried: vi.fn(),
+  people: [] as YearPersonDto[],
+  asked: null as string[] | null,
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(m.search) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -31,10 +34,20 @@ vi.mock("../../api/use-workspace", () => ({
     isLoading: false, error: null, refetch: vi.fn(),
   }),
   useYear: () => ({ data: m.year, isLoading: false, error: null, refetch: m.refetch }),
-  useYearCommands: () => ({ move: { mutateAsync: m.move, isLoading: false }, nudge: { mutateAsync: m.nudge, isLoading: false } }),
+  useYearCommands: () => ({
+    move: { mutateAsync: m.move, isLoading: false }, nudge: { mutateAsync: m.nudge, isLoading: false },
+    useCarriedGoals: { mutateAsync: m.useCarried, isLoading: false },
+  }),
+  useYearPeople: (_cycle: string, standings: string[] | null) => {
+    m.asked = standings;
+    return { data: standings ? m.people : undefined, isLoading: false, error: null, refetch: vi.fn() };
+  },
 }));
 
-const person = (name: string, standing: YearGroupDto["standing"]) => ({ employeeId: name, name, unitName: "Engineering", standing, since: null });
+const person = (name: string, standing: YearGroupDto["standing"], more: Partial<YearPersonDto> = {}): YearPersonDto => ({
+  employeeId: name, name, unitName: "Engineering", standing, since: null, employeeKey: null, reviewId: null, managerName: null,
+  goalState: null, goalTitle: null, moreGoals: 0, ...more,
+});
 const group = (standing: YearGroupDto["standing"], names: string[], count = names.length): YearGroupDto =>
   ({ standing, count, people: names.map((name) => person(name, standing)) });
 const step = (phase: YearStepDto["phase"], start: string, end: string, state: YearStepDto["state"], groups: YearGroupDto[] = []): YearStepDto =>
@@ -55,7 +68,7 @@ function year(overrides: Partial<YearDto> & { planning?: YearGroupDto[]; executi
       from: "Planning", to: "Execution", kind: "closePlanning", canMove: true, blocker: null, roundId: null,
       planningDeadline: "2026-05-07", affected: 57, people: [person("Mehdi Kacem", "drafting")], opensOn: null, opens: null, release: null,
     },
-    me: null, version: 4, review: null, ...rest,
+    me: null, version: 4, review: null, companyGoals: null, ...rest,
   };
 }
 
@@ -67,6 +80,9 @@ beforeEach(() => {
   m.refetch.mockReset().mockResolvedValue({});
   m.search = "";
   m.release.mockReset();
+  m.useCarried.mockReset().mockResolvedValue(3);
+  m.people = [];
+  m.asked = null;
 });
 
 describe("The Year page", () => {
@@ -80,6 +96,64 @@ describe("The Year page", () => {
     expect(screen.getByText("and 97 more")).toBeTruthy();
     // The columns replace the separate steps section.
     expect(screen.queryByText("0 of 99 put forward")).toBeNull();
+  });
+
+  it("before plans, the administrator sets the company's goals: last year's as they are, or new ones (B-405)", async () => {
+    const carried = ["Build a resilient cloud platform", "Grow recurring revenue", "Make Carthage a place to grow"]
+      .map((title, i) => ({ id: `c${i}`, title, measure: "From 20% to 85%", version: 2 }));
+    m.year = year({ planning: [group("notStarted", ["Amira Khelifi"], 99)], companyGoals: { published: 0, fromYear: "FY2026", carried } });
+    render(<YearPage />);
+    expect(screen.getByRole("heading", { name: "Set the company's goals" })).toBeTruthy();
+    expect(screen.getByText("From FY2026")).toBeTruthy();
+    expect(screen.getByText("Grow recurring revenue")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Write new ones" }).getAttribute("href")).toBe("/goals?tab=company");
+    fireEvent.click(screen.getByRole("button", { name: "Use these three" }));
+    await waitFor(() => expect(m.useCarried).toHaveBeenCalledWith(carried));
+  });
+
+  it("with company goals published, the step is the plans again", () => {
+    m.year = year({ planning: [group("notStarted", ["Amira Khelifi"], 99)], companyGoals: { published: 3, fromYear: null, carried: [] } });
+    render(<YearPage />);
+    expect(screen.getByRole("heading", { name: "99 people haven't put a plan forward" })).toBeTruthy();
+  });
+
+  it("goal updates read in four columns by age; a count opens its people, a face the person (B-405, B-465)", async () => {
+    m.year = year({
+      phase: "Execution", today: "2026-10-20", nextMove: null,
+      execution: [group("updated", ["Aicha Bouazizi"], 61), group("lastMonth", ["Sofiene Jebali"], 24), group("earlier", ["Elyes Jaziri"], 11),
+        { standing: "never", count: 3, people: [person("Mouna Trabelsi", "never", { employeeKey: "EMP-9" })] }],
+    });
+    render(<YearPage />);
+    expect(screen.getByRole("heading", { name: "38 people haven't updated a goal in 30 days" })).toBeTruthy();
+    for (const label of ["Updated this month", "Last month", "Earlier", "Never"]) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Mouna Trabelsi" }).getAttribute("href")).toBe("/core/people/EMP-9?tab=performance");
+    fireEvent.click(screen.getByRole("button", { name: "Nudge the 38" }));
+    await waitFor(() => expect(m.nudge).toHaveBeenCalledWith({ standings: ["lastMonth", "earlier", "never"] }));
+
+    m.people = [person("Mouna Trabelsi", "never", { employeeKey: "EMP-9" }), person("Rania Ayari", "never", { reviewId: "rv1" })];
+    fireEvent.click(screen.getByRole("button", { name: "Open the 3 people in Never" }));
+    expect(m.asked).toEqual(["never"]);
+    expect(await screen.findByText("Rania Ayari")).toBeTruthy();
+    expect(screen.getAllByText("No goal update yet").length).toBe(2);
+    expect(screen.getByRole("link", { name: "Open the review" }).getAttribute("href")).toBe("/reviews/rv1");
+  });
+
+  it("a manager's team reads by goal state while goals run, the goal in trouble under the name (B-405)", () => {
+    m.administers = false;
+    m.year = year({
+      scope: "Team", total: 3, phase: "Execution", today: "2026-10-20", nextMove: null,
+      execution: [{ standing: "updated", count: 3, people: [
+        person("Salah Ben Hassine", "updated", { goalState: "OnTrack" }),
+        person("Aicha Bouazizi", "updated", { goalState: "AtRisk", goalTitle: "Automate the regression suite", employeeKey: "EMP-3" }),
+        person("Fares Lachheb", "updated", { goalState: "OffTrack", goalTitle: "Launch the self-service portal", moreGoals: 2 }),
+      ] }],
+    });
+    render(<YearPage />);
+    for (const label of ["On track", "At risk", "Off track"]) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText("Automate the regression suite")).toBeTruthy();
+    expect(screen.getByText("Launch the self-service portal, and 2 more")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Aicha Bouazizi/ }).getAttribute("href")).toBe("/core/people/EMP-3?tab=performance");
+    expect(screen.queryByText("Updated this month")).toBeNull();
   });
 
   it("with nothing for the administrator, the card says what's next for the company and when (D-106)", () => {

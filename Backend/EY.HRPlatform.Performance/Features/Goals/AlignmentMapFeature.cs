@@ -66,7 +66,9 @@ public sealed class GetAlignmentMapHandler(PerformanceDbContext db, ICoreWorkfor
         var countsByParent = counts.GroupBy(row => row.Parent).ToDictionary(group => group.Key, group => group.ToList());
 
         // A company goal reads as the mean of the goals straight under it: its units' goals on the map and every
-        // put-forward personal goal under it, whoever may read them (only the figure leaves the server).
+        // put-forward personal goal under it, whoever may read them. Only the figure leaves the server, in whole
+        // percents (B-406): a company's progress is one number for everyone, and a goal the viewer can't open is
+        // then known no closer than the rounding allows.
         var companyIds = direction.Where(o => o.OwnershipScope == ObjectiveOwnershipScope.Company).Select(o => o.Id).ToHashSet();
         var personalUnderCompany = companyIds.Count == 0 ? [] : await db.Objectives.AsNoTracking()
             .Where(objective => objective.CycleId == cycle.Id
@@ -96,7 +98,7 @@ public sealed class GetAlignmentMapHandler(PerformanceDbContext db, ICoreWorkfor
             if (children.Count > 0)
             {
                 var progress = children.Select(child => Math.Min(ProgressCalc.For(child, graph).Progress, 100m)).Average();
-                reported = new ProgressCalc.Reported(children.Any(child => ProgressCalc.For(child, graph).HasProgress), decimal.Round(progress, 2), null);
+                reported = new ProgressCalc.Reported(children.Any(child => ProgressCalc.For(child, graph).HasProgress), decimal.Round(progress, 0), null);
                 line = MeanLine(children.Select(child => lines[child.Id]).ToList());
             }
             var rows = countsByParent.GetValueOrDefault(objective.Id) ?? [];
@@ -152,13 +154,13 @@ public sealed class GetAlignmentMapHandler(PerformanceDbContext db, ICoreWorkfor
         return Result.Success(new AlignmentMapDto(cycle.Id, nodes));
     }
 
-    /// <summary>The mean of several lines: at each of their updates, every line's latest value so far (0 before its first).</summary>
+    /// <summary>The mean of several lines, in whole percents: at each of their updates, every line's latest value so far (0 before its first).</summary>
     private static IReadOnlyList<ProgressPointDto> MeanLine(IReadOnlyList<IReadOnlyList<ProgressPointDto>> children)
     {
         var at = children.SelectMany(line => line).Select(point => point.At).Distinct().Order().ToList();
         return at.Select(day => new ProgressPointDto(day, decimal.Round(children
                 .Select(line => Math.Min(line.LastOrDefault(point => point.At <= day)?.Progress ?? 0m, 100m))
-                .Average(), 2)))
+                .Average(), 0)))
             .ToList();
     }
 

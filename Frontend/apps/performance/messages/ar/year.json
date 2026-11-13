@@ -111,6 +111,16 @@
       "flagged": "أشارت إليها المعايرة",
       "stillWriting": "قيد الكتابة",
       "follow": "تلحق بعد كتابتها"
+    },
+    "companyGoals": {
+      "set": "حدّد أهداف الشركة",
+      "use": "{count, plural, =1 {استخدم هذا الهدف} =2 {استخدم هذين الهدفين} =3 {استخدم هذه الثلاثة} other {استخدم هذه الـ#}}",
+      "useTitle": "تُنشر كما هي؛ يراها الجميع في الأهداف",
+      "used": "{count, plural, one {نُشر هدف واحد للشركة} other {نُشرت # أهداف للشركة}}؛ يراها الجميع في الأهداف",
+      "failed": "تعذّر نشر الأهداف.",
+      "writeNew": "اكتب أهدافًا جديدة",
+      "write": "اكتب أهداف الشركة",
+      "from": "من {name}"
     }
   },
   "MovePreview": {
@@ -172,8 +182,7 @@
     "withTheirManager": "لدى مديرهم",
     "approved": "معتمدة",
     "stillPlanning": "ما زالوا يخططون",
-    "updated": "حُدّثت خلال آخر 30 يومًا",
-    "quiet": "لم تُحدَّث منذ 30 يومًا",
+    "updated": "حُدّث هذا الشهر",
     "notInRound": "خارج هذه الجولة",
     "selfReview": "يكتبون تقييمهم الذاتي",
     "yoursToWrite": "عليك كتابتها",
@@ -183,7 +192,13 @@
     "acknowledged": "تم تأكيدها",
     "closedWithoutResult": "أُغلقت دون نتيجة",
     "andMore": "و{count} آخرون",
-    "flaggedForALook": "مُعلَّمة للمراجعة"
+    "flaggedForALook": "مُعلَّمة للمراجعة",
+    "lastMonth": "الشهر الماضي",
+    "earlier": "قبل ذلك",
+    "never": "أبدًا",
+    "noUpdateYet": "لا تحديث بعد",
+    "goalAndMore": "{goal}، و{count} أخرى",
+    "openPeople": "{count, plural, one {افتح الشخص في {label}} other {افتح # أشخاص في {label}}}"
   },
   "YearYou": {
     "yourGoals": "أهدافك",
@@ -313,6 +328,29 @@
       "byNameHint": "انقر على وجه، مع السبب",
       "pickDate": "اختر تاريخًا",
       "leaveOutCount": "استبعاد {count, plural, one {شخص واحد} other {# أشخاص}}"
+    }
+  },
+  "People": {
+    "loading": "جارٍ تحميل الأشخاص",
+    "count": "{count, plural, one {شخص واحد} other {# أشخاص}}",
+    "theirManager": "المدير",
+    "openReview": "افتح التقييم",
+    "stands": {
+      "notStarted": "لم يبدأ خطته",
+      "drafting": "{dated, select, yes {يكتب خطته، آخر تعديل {day}} other {يكتب خطته}}",
+      "submitted": "{dated, select, yes {الخطة لدى {manager} منذ {day}} other {الخطة لدى {manager}}}",
+      "returned": "{dated, select, yes {أُعيدت الخطة {day}} other {أُعيدت الخطة}}",
+      "updated": "آخر تحديث {day}",
+      "lastMonth": "آخر تحديث {day}",
+      "earlier": "آخر تحديث {day}",
+      "never": "لا تحديث للأهداف بعد",
+      "selfReview": "يكتب تقييمه الذاتي",
+      "withManager": "{dated, select, yes {التقييم لدى {manager} منذ {day}} other {التقييم لدى {manager}}}",
+      "reviewed": "تم التقييم",
+      "flagged": "بحاجة إلى نظرة",
+      "released": "{dated, select, yes {صدرت النتائج {day}، لم تُقرأ بعد} other {لم تُقرأ بعد}}",
+      "acknowledged": "{dated, select, yes {تم الإقرار {day}} other {تم الإقرار}}",
+      "closed": "أُغلق بلا نتيجة"
     }
   }
 }

@@ -53,7 +53,7 @@ export function YearTimeline({
           return (
             <span
               key={step.phase}
-              className={cn("absolute top-0 whitespace-nowrap text-[13px]", on ? "font-semibold text-foreground" : "text-muted-foreground", last && "-translate-x-full")}
+              className={cn("absolute top-0 whitespace-nowrap type-control", on ? "font-semibold text-foreground" : "text-muted-foreground", last && "-translate-x-full")}
               style={{ insetInlineStart: `${(last ? 1 : pos(step.start)) * 100}%` }}
             >
               {phaseWord(step.phase)}
@@ -80,7 +80,7 @@ export function YearTimeline({
       <div className="absolute top-[30px] h-6 w-0 transition-[inset-inline-start] duration-700" style={{ insetInlineStart: `${at * 100}%` }}>
         <span aria-hidden className="absolute inset-y-0 -start-px w-0.5 rounded-full bg-foreground" />
         <span
-          className="absolute top-[30px] start-0 whitespace-nowrap rounded-full bg-foreground px-[9px] py-0.5 text-xs font-semibold text-background"
+          className="absolute top-[30px] start-0 whitespace-nowrap rounded-full bg-foreground px-[9px] py-0.5 type-meta-strong text-background"
           style={{ transform: `translateX(${at < 0.05 ? "-14px" : at > 0.95 ? "calc(-100% + 14px)" : "-50%"})` }}
         >
           {t("today", { day: dayMonth(today, locale) })}
@@ -88,7 +88,7 @@ export function YearTimeline({
       </div>
       <div className="relative mt-10 h-4" aria-hidden>
         {months.map((month) => (
-          <span key={month} className="absolute -translate-x-1/2 text-[11.5px] text-muted-foreground" style={{ insetInlineStart: `${pos(month) * 100}%` }}>
+          <span key={month} className="absolute -translate-x-1/2 type-meta text-muted-foreground" style={{ insetInlineStart: `${pos(month) * 100}%` }}>
             {monthLabel(month)}
           </span>
         ))}

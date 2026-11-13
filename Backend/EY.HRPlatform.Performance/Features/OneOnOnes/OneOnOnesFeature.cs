@@ -92,6 +92,8 @@ public sealed record OneOnOneSuggestionDto(AgendaSourceKind Kind, Guid SourceId,
     public decimal? Percent { get; init; }
     public Guid? By { get; init; }
     public DateOnly? DueDate { get; init; }
+    /// <summary>For an update request: the goal it asks about, so the line can say whose request it is in the reader's words.</summary>
+    public string? GoalTitle { get; init; }
 }
 
 /// <summary>The caller's own private note on a meeting; nobody else's is ever returned.</summary>
@@ -248,7 +250,11 @@ public sealed class OneOnOneSuggestions(PerformanceDbContext db)
                 r.ObjectiveId is Guid objectiveId
                     ? PerformanceNotificationTemplates.ObjectivePath(cycle.Id, objectiveId)
                     : PerformanceNotificationTemplates.PlanPath(cycle.Id, plan.Id),
-                r.RequestedAt) { By = r.RequestedByEmployeeId }));
+                r.RequestedAt)
+            {
+                By = r.RequestedByEmployeeId,
+                GoalTitle = r.ObjectiveId is Guid goal ? titles.GetValueOrDefault(goal) : null,
+            }));
         }
 
         var feedbackViewer = FeedbackViewer.For(viewer.EmployeeId, isAdministrator: false, viewer.ReviewsReports, viewerReportIds);

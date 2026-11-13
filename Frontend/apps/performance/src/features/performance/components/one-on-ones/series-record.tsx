@@ -114,7 +114,7 @@ function MeetingPage({ series }: { series: OneOnOneSeriesDto }) {
                 </button>
               } />
               {series.can.write ? (
-                <button type="button" className="text-sm text-foreground underline-offset-4 hover:underline" onClick={() => setMoving(true)}>
+                <button type="button" className="type-body text-foreground underline-offset-4 hover:underline" onClick={() => setMoving(true)}>
                   {t("moveIt")}
                 </button>
               ) : null}
@@ -148,7 +148,7 @@ function MeetingPage({ series }: { series: OneOnOneSeriesDto }) {
               <section className="grid gap-1.5 rounded-surface bg-card px-6 py-[22px]">
                 <div className="mb-1.5 flex items-center gap-3">
                   <h2 className="type-section-title text-foreground">{t("lastTime", { day: dayMonth(lastWritable.scheduledAt, locale) })}</h2>
-                  <span className="ms-auto text-sm text-muted-foreground">{t("stillOpen")}</span>
+                  <span className="ms-auto type-body text-muted-foreground">{t("stillOpen")}</span>
                 </div>
                 <AgendaList series={series} meeting={lastWritable} me={me} other={other} writable={series.can.write} />
               </section>
@@ -200,7 +200,7 @@ function MeetingWhen({ meeting, first, cadence }: { meeting: OneOnOneMeetingDto;
 /** A quiet label with its glyph: Fusion saying how something came about. */
 function Mark({ icon, children, tone = "muted" }: { icon: ReactNode; children: ReactNode; tone?: "muted" | "ok" }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-[12.5px] font-medium", tone === "ok" ? "text-success" : "text-muted-foreground")}>
+    <span className={cn("inline-flex items-center gap-1.5 type-meta-strong", tone === "ok" ? "text-success" : "text-muted-foreground")}>
       <span aria-hidden className="shrink-0">{icon}</span>
       {children}
     </span>
@@ -219,7 +219,7 @@ function AgendaList({ series, meeting, me, other, writable }: {
   const t = useTranslations("oneOnOnes.Meeting");
   const entries = agendaEntries(meeting);
   const [open, setOpen] = useState<string | null>(null);
-  if (entries.length === 0) return <p className="px-3.5 py-3 text-sm text-muted-foreground">{t("nothingOnIt")}</p>;
+  if (entries.length === 0) return <p className="px-3.5 py-3 type-body text-muted-foreground">{t("nothingOnIt")}</p>;
   return (
     <div className="grid">
       {entries.map((entry, i) => (
@@ -278,13 +278,13 @@ function AgendaRow({ entry, first, open, onOpen, series, meeting, me, other, wri
       )}
       onClick={open ? undefined : onOpen}
     >
-      <span aria-hidden className={cn("grid size-[30px] place-items-center rounded-[9px] text-muted-foreground", open ? "bg-card" : "bg-inlay",
+      <span aria-hidden className={cn("grid size-[30px] place-items-center rounded-nested text-muted-foreground", open ? "bg-card" : "bg-inlay",
         kind === "Objective" && entry.kind === "suggestion" && "text-warning")}>
         <SourceIcon kind={kind} entry={entry} />
       </span>
       <div className="grid min-w-0 gap-[3px]">
-        <button type="button" className="text-start text-[14.5px] text-foreground" onClick={open ? onOpen : undefined} aria-expanded={open}>
-          <EntryTitle entry={entry} />
+        <button type="button" className="text-start type-body text-foreground" onClick={open ? onOpen : undefined} aria-expanded={open}>
+          <EntryTitle entry={entry} series={series} me={me} />
         </button>
         <EntrySource entry={entry} series={series} me={me} />
         {open ? (
@@ -329,13 +329,23 @@ function SourceIcon({ kind, entry }: { kind: string | null; entry: Entry }) {
   }
 }
 
-function EntryTitle({ entry }: { entry: Entry }) {
+/** A goal's title inside a line: words a person wrote, in the serif (D-47). */
+const goal = (chunks: ReactNode) => <span className="type-narrative">{chunks}</span>;
+
+function EntryTitle({ entry, series, me }: { entry: Entry; series: OneOnOneSeriesDto; me: OneOnOnePersonDto }) {
   const t = useTranslations("oneOnOnes.Meeting");
   const text = useAgendaText();
   if (entry.kind === "item") return <>{text(entry.item)}</>;
   const s = entry.suggestion;
   if (s.kind === "Objective")
-    return <><span className="font-editorial text-[15px]">{s.label}</span> {t(s.status === "OffTrack" ? "isOffTrack" : "isAtRisk")}</>;
+    return <>{goal(s.label)} {t(s.status === "OffTrack" ? "isOffTrack" : "isAtRisk")}</>;
+  if (s.kind === "UpdateRequest" && s.goalTitle) {
+    // Whose request it is, in the reader's words (B-425): "Your update request on …", "Mariam's update request on …".
+    const asker = s.by === series.manager.employeeId ? series.manager : s.by === series.report.employeeId ? series.report : null;
+    return s.by === me.employeeId || !asker
+      ? t.rich("yourRequestOn", { title: s.goalTitle, goal })
+      : t.rich("theirRequestOn", { name: firstName(asker.displayName), title: s.goalTitle, goal });
+  }
   return <>{s.label}</>;
 }
 
@@ -379,8 +389,8 @@ function EntrySource({ entry, series, me }: { entry: Entry; series: OneOnOneSeri
     }
   }
   return (
-    <span className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
-      {by && nameOf(by) ? <PersonInitials name={nameOf(by)} size="xs" className="size-4 text-[0.5rem]" /> : null}
+    <span className="flex items-center gap-1.5 type-meta text-muted-foreground">
+      {by && nameOf(by) ? <PersonInitials name={nameOf(by)} size="xs" className="size-4 type-meta" /> : null}
       {line}
     </span>
   );
@@ -500,8 +510,8 @@ function Earlier({ meetings }: { meetings: OneOnOneMeetingDto[] }) {
               disabled={meeting.state === "NotHeld" || noted.length === 0}
               className="group flex w-full items-center gap-3 py-3 text-start disabled:cursor-default"
             >
-              <span className="w-24 shrink-0 text-sm tabular-nums text-foreground">{dayMonth(meeting.scheduledAt, locale)}</span>
-              <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+              <span className="w-24 shrink-0 type-body tabular-nums text-foreground">{dayMonth(meeting.scheduledAt, locale)}</span>
+              <span className="min-w-0 flex-1 truncate type-body text-muted-foreground">
                 {meeting.state === "NotHeld" ? t("notHeld") : noted.length === 0 ? t("nothingNoted") : noted.map((item) => text(item)).join(" · ")}
               </span>
               {noted.length > 0 ? <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=closed]:-rotate-90" aria-hidden /> : null}
@@ -509,8 +519,8 @@ function Earlier({ meetings }: { meetings: OneOnOneMeetingDto[] }) {
             <CollapsibleContent className="grid gap-3 pb-4 ps-[108px]">
               {noted.map((item) => (
                 <div key={item.id} className="grid gap-1">
-                  <span className="text-sm font-medium text-foreground">{text(item)}</span>
-                  <Said className="text-[14px]">{item.note}</Said>
+                  <span className="type-subsection-title text-foreground">{text(item)}</span>
+                  <Said className="type-body">{item.note}</Said>
                 </div>
               ))}
             </CollapsibleContent>
@@ -536,8 +546,8 @@ function GrowthCard({ series, other }: { series: OneOnOneSeriesDto; other: OneOn
       <h2 className="type-section-title text-foreground">{mine ? t("yourGrowth") : t("theirGrowth", { name: firstName(other.displayName) })}</h2>
       {goals.map((goal, index) => (
         <div key={`${goal.title}-${index}`} className="grid gap-0.5">
-          <span className="font-editorial text-[14px] text-foreground">{goal.title}</span>
-          <span className="text-sm text-muted-foreground">
+          <span className="type-narrative text-foreground">{goal.title}</span>
+          <span className="type-body text-muted-foreground">
             {[t(`growth.${goal.status}`), goal.targetDate && goal.status !== "Done" ? t("growthBy", { day: dayMonth(goal.targetDate, locale) }) : null]
               .filter(Boolean)
               .join(" · ")}
@@ -560,7 +570,7 @@ function GoalsCard({ series, other }: { series: OneOnOneSeriesDto; other: OneOnO
     <section className="grid gap-3 rounded-surface bg-card px-5 py-[18px]">
       <h2 className="type-section-title text-foreground">{title}</h2>
       {goals.length === 0 ? (
-        <span className="text-sm text-muted-foreground">
+        <span className="type-body text-muted-foreground">
           {context?.planDue ? t("noPlanDue", { day: dayMonth(context.planDue, locale) }) : t("noPlan")}
         </span>
       ) : (
@@ -571,12 +581,12 @@ function GoalsCard({ series, other }: { series: OneOnOneSeriesDto; other: OneOnO
             className="grid gap-1.5 text-start"
             onClick={() => record.open({ cycleId: goal.cycleId, objectiveId: goal.id })}
           >
-            <span className="font-editorial text-[14px] text-foreground hover:underline">{goal.title}</span>
+            <span className="type-narrative text-foreground hover:underline">{goal.title}</span>
             {context?.planApproved ? (
               <span className="flex items-center gap-2.5">
                 {goal.status ? <GoalState status={goal.status} /> : <StateWord tone="muted">{t("noUpdate")}</StateWord>}
                 <span className="flex-1"><Bar value={goal.percent ?? 0} tone={goal.status ? BAR[goal.status] : "muted"} size="sm" label={goal.title} /></span>
-                <span className="text-sm tabular-nums text-muted-foreground">{Math.round(goal.percent ?? 0)}%</span>
+                <span className="type-body tabular-nums text-muted-foreground">{Math.round(goal.percent ?? 0)}%</span>
               </span>
             ) : null}
           </button>
@@ -596,7 +606,7 @@ function ActionsCard({ series }: { series: OneOnOneSeriesDto }) {
   return (
     <section className="grid gap-2.5 rounded-surface bg-card px-5 py-[18px]">
       <h2 className="type-section-title text-foreground">{t("actions")}</h2>
-      {actions.length === 0 ? <span className="text-sm text-muted-foreground">{t("noActions")}</span> : (
+      {actions.length === 0 ? <span className="type-body text-muted-foreground">{t("noActions")}</span> : (
         <div className="grid">
           {actions.map((action, i) => {
             const late = !action.done && action.dueDate ? daysBetween(action.dueDate, today) : 0;
@@ -604,7 +614,7 @@ function ActionsCard({ series }: { series: OneOnOneSeriesDto }) {
               <div key={action.id} id={`action-${action.id}`}
                 className={cn("group grid scroll-mt-24 grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2.5 py-[9px]", i > 0 && "border-t border-border")}>
                 <PersonInitials name={nameOf(action.ownerEmployeeId)} size="xs" />
-                <span className={cn("text-sm", action.done ? "text-muted-foreground line-through" : "text-foreground")}>{action.text}</span>
+                <span className={cn("type-body", action.done ? "text-muted-foreground line-through" : "text-foreground")}>{action.text}</span>
                 {series.can.write && !action.done ? (
                   <button
                     type="button"
@@ -638,7 +648,7 @@ function ActionState({ late, due, locale }: { late: number; due: string | null; 
           : due ? <StateWord tone="muted">{t("due", { day: dayMonth(due, locale) })}</StateWord>
           : <StateWord tone="muted">{t("open")}</StateWord>}
       </span>
-      <span className="hidden text-[13px] font-semibold text-success group-hover:inline-flex group-hover:items-center group-hover:gap-1">
+      <span className="hidden type-control-strong text-success group-hover:inline-flex group-hover:items-center group-hover:gap-1">
         <Check className="size-3.5" aria-hidden />{t("done")}
       </span>
     </>
@@ -663,7 +673,7 @@ function AboutCard({ series, other }: { series: OneOnOneSeriesDto; other: OneOnO
         <h2 className="type-section-title text-foreground">{t("about", { name: firstName(other.displayName) })}</h2>
         <dl className="grid gap-2">
           {props.filter(([, v]) => v).map(([k, v]) => (
-            <div key={k} className="flex items-baseline justify-between gap-3 text-sm">
+            <div key={k} className="flex items-baseline justify-between gap-3 type-body">
               <dt className="text-muted-foreground">{k}</dt>
               <dd className="text-end font-medium text-foreground">{v}</dd>
             </div>
@@ -679,10 +689,10 @@ function AboutCard({ series, other }: { series: OneOnOneSeriesDto; other: OneOnO
       <Link href={appHref(`/performance/feedback?tab=praise&praise=${praise.id}`)} className="flex items-start gap-3">
         <PersonInitials name={praise.authorName} size="sm" />
         <span className="grid gap-0.5">
-          <span className="text-sm text-muted-foreground">
+          <span className="type-body text-muted-foreground">
             {t("praised", { author: firstName(praise.authorName), name: firstName(report.displayName), day: dayMonth(praise.at, locale) })}
           </span>
-          <Said className="text-[14.5px]">{praise.message}</Said>
+          <Said className="type-body">{praise.message}</Said>
         </span>
       </Link>
     </section>

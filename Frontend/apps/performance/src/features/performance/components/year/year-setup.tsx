@@ -47,7 +47,7 @@ export function YearSetupCrumbs() {
   const name = setup.data?.year.name;
   return (
     <nav aria-label={t("crumbs")}>
-      <ol className="flex min-w-0 items-center gap-2 text-sm">
+      <ol className="flex min-w-0 items-center gap-2 type-body">
         <li><Link href="/" className="text-muted-foreground transition-colors hover:text-foreground">{t("crumbPerformance")}</Link></li>
         <li className="flex items-center gap-2">
           <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground/70 rtl:rotate-180" />
@@ -142,7 +142,7 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
       <div className="grid max-w-[1180px] gap-[18px]">
         <div className="flex flex-wrap items-end gap-4 pt-2">
           <div className="grid gap-1">
-            <h1 className="type-display text-[40px] text-foreground">
+            <h1 className="type-moment text-foreground">
               {t.rich("titleEditable", { name: () => <YearName name={year.name} fallback={setup.year.name} onName={(name) => set({ name })} /> })}
             </h1>
             <span className="text-muted-foreground">{t("dates", { start: longDay(year.startDate), end: longDay(year.endDate) })}</span>
@@ -159,7 +159,7 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
           </div>
         </div>
         {blocked ? (
-          <p className="-mt-2 text-end text-[13px] text-muted-foreground">{t("lastYearRunning", { name: setup.lastYearName ?? "" })}</p>
+          <p className="-mt-2 text-end type-control text-muted-foreground">{t("lastYearRunning", { name: setup.lastYearName ?? "" })}</p>
         ) : null}
 
         <Section title={t("when")} aside={setup.lastYearName ? t("fromLastYear", { name: setup.lastYearName }) : null}>
@@ -195,8 +195,8 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
   return (
     <section className="grid gap-5 rounded-surface bg-card px-7 pb-6 pt-[26px]">
       <div className="flex items-baseline gap-3.5">
-        <h2 className="font-editorial text-[26px] font-medium leading-tight tracking-[-0.01em] text-foreground">{title}</h2>
-        {aside ? <span className="ms-auto text-xs text-muted-foreground">{aside}</span> : null}
+        <h2 className="type-page-title text-foreground">{title}</h2>
+        {aside ? <span className="ms-auto type-meta text-muted-foreground">{aside}</span> : null}
       </div>
       {children}
     </section>
@@ -241,7 +241,7 @@ function WhatComesAlong({ setup, dropped, onToggle }: { setup: YearSetupDto; dro
   if (!setup.lastYearName) {
     return (
       <Section title={t("whatComesAlong")}>
-        <span className="text-sm text-muted-foreground">{t("firstYear")}</span>
+        <span className="type-body text-muted-foreground">{t("firstYear")}</span>
         <SettingsLine />
       </Section>
     );
@@ -250,7 +250,7 @@ function WhatComesAlong({ setup, dropped, onToggle }: { setup: YearSetupDto; dro
     <Section title={t("whatComesAlong")} aside={t("fromYear", { name: setup.lastYearName })}>
       <div className="grid items-start gap-8 md:grid-cols-2">
         <div className="grid gap-0.5">
-          <span className="px-2.5 pb-1 text-[12.5px] text-muted-foreground">{t("companyGoals")}</span>
+          <span className="px-2.5 pb-1 type-meta text-muted-foreground">{t("companyGoals")}</span>
           {setup.companyGoals.length > 0 ? setup.companyGoals.map((goal) => {
             const kept = !dropped.includes(goal.id);
             return (
@@ -259,17 +259,17 @@ function WhatComesAlong({ setup, dropped, onToggle }: { setup: YearSetupDto; dro
                 <span className={cn("grid size-5 shrink-0 place-items-center rounded-detail", kept ? "bg-primary text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--muted-foreground)]")}>
                   {kept ? <Check aria-hidden className="size-3.5" /> : null}
                 </span>
-                <span className={cn("flex-1 font-editorial text-[14.5px] font-medium", kept ? "text-foreground" : "text-muted-foreground line-through")}>{goal.title}</span>
-                {goal.ownerName ? <span className="text-[12.5px] text-muted-foreground">{goal.ownerName}</span> : null}
+                <span className={cn("flex-1 type-narrative", kept ? "text-foreground" : "text-muted-foreground line-through")}>{goal.title}</span>
+                {goal.ownerName ? <span className="type-meta text-muted-foreground">{goal.ownerName}</span> : null}
               </button>
             );
-          }) : <span className="px-2.5 text-sm text-muted-foreground">{t("noCompanyGoals", { name: setup.lastYearName })}</span>}
+          }) : <span className="px-2.5 type-body text-muted-foreground">{t("noCompanyGoals", { name: setup.lastYearName })}</span>}
         </div>
         <div className="grid content-start gap-3.5">
           {setup.unfinishedGoals > 0 ? (
             <div className="flex items-center gap-3 rounded-inset bg-inlay px-3.5 py-3">
               <AvatarStack names={setup.unfinishedOwners.map((p) => p.name)} size="xs" max={4} />
-              <span className="text-sm">
+              <span className="type-body">
                 <b className="font-semibold">{t("unfinished", { count: setup.unfinishedGoals })}</b>
                 <span className="text-muted-foreground">{t("intoDrafts")}</span>
               </span>
@@ -285,7 +285,7 @@ function WhatComesAlong({ setup, dropped, onToggle }: { setup: YearSetupDto; dro
 function SettingsLine() {
   const t = useTranslations("year.YearSetup");
   return (
-    <span className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+    <span className="flex items-center gap-2 type-meta text-muted-foreground">
       <Settings aria-hidden className="size-[15px] shrink-0" />
       <span>
         {t("settingsAsTheyAre")}{" "}

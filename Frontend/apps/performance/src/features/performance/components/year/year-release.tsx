@@ -94,12 +94,12 @@ export function ReleaseMoment({ release, affected, roundId, insteadOf, run, rele
           ) : (
             <span className="type-eyebrow text-primary-ink">{phase === "running" ? t("releasing") : t("eyebrow")}</span>
           )}
-          <h2 className="font-editorial text-[3.375rem] leading-[1.05] font-medium tracking-[-0.02em] text-balance text-foreground">
+          <h2 className="type-moment text-balance text-foreground">
             {phase === "before" ? t("headline", { count: affected })
               : phase === "running" ? <><span className="tabular-nums text-success">{run!.done}</span> {t("ofOut", { total: run!.total })}</>
                 : t("areOut", { count: released!.count })}
           </h2>
-          <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+          <span className="inline-flex items-center gap-2 type-body text-muted-foreground">
             {phase === "before" ? (insteadOf ? <><Clock aria-hidden className="size-4" />{insteadOf}</> : null)
               : phase === "running" ? <><Clock aria-hidden className="size-4" />{t("keepOpen")}</>
                 : <><Bell aria-hidden className="size-4" />{t("told")}</>}
@@ -116,7 +116,7 @@ export function ReleaseMoment({ release, affected, roundId, insteadOf, run, rele
           </div>
         ) : phase === "running" ? (
           <div className="grid w-[260px] shrink-0 justify-items-end gap-2.5">
-            <span className="font-editorial text-xl tabular-nums text-foreground">{t("toGo", { count: run!.total - run!.done })}</span>
+            <span className="type-section-title tabular-nums text-foreground">{t("toGo", { count: run!.total - run!.done })}</span>
             <div className="h-2 w-full overflow-hidden rounded-full bg-inlay">
               <i className="block h-full rounded-full bg-success transition-[width] duration-300" style={{ width: `${share * 100}%` }} />
             </div>
@@ -153,9 +153,9 @@ export function ReleaseMoment({ release, affected, roundId, insteadOf, run, rele
 function Column({ number, label, when, first = false, children }: { number: number; label: string; when: string; first?: boolean; children?: ReactNode }) {
   return (
     <div className={cn("grid content-start gap-1.5 pt-[22px] pb-1", first ? "pe-7" : "border-s border-border px-7 last:pe-0")}>
-      <span className="font-editorial text-[2.75rem] leading-none font-medium tabular-nums text-foreground">{number}</span>
-      <b className="mt-1 text-[15px] font-semibold text-foreground">{label}</b>
-      <span className="text-sm text-muted-foreground">{when}</span>
+      <span className="type-moment tabular-nums text-foreground">{number}</span>
+      <b className="mt-1 type-subsection-title text-foreground">{label}</b>
+      <span className="type-body text-muted-foreground">{when}</span>
       {children ? <div className="mt-3 grid">{children}</div> : null}
     </div>
   );
@@ -176,7 +176,7 @@ function Mix({ release, share }: { release: YearReleaseDto; share: number }) {
           </span>
         ))}
       </div>
-      <div className="flex flex-wrap gap-x-[18px] gap-y-1.5 text-sm">
+      <div className="flex flex-wrap gap-x-[18px] gap-y-1.5 type-body">
         {release.mix.map((m, i) => (
           <span key={m.value} className="inline-flex items-center gap-[7px]">
             <i className={cn("size-2.5 rounded-full", tone(i))} />
@@ -210,7 +210,7 @@ function HoldButton({ label, holding, disabled, onHeld }: { label: string; holdi
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   return (
     <Button size="lg" disabled={disabled} aria-label={label}
-      className="relative h-[52px] w-[270px] justify-center overflow-hidden px-[26px] text-base select-none touch-none"
+      className="relative h-[52px] w-[270px] justify-center overflow-hidden px-[26px] type-body select-none touch-none"
       onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
       onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !event.repeat) { event.preventDefault(); start(); } }}
       onKeyUp={(event) => { if (event.key === "Enter" || event.key === " ") stop(); }}

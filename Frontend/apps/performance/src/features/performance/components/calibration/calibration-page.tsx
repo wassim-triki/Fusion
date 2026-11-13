@@ -102,13 +102,13 @@ function Calibration({ data }: { data: CalibrationDto }) {
             {data.flagged.length === 0 && inCount > 0 ? (
               <NextCard title={t("allReadyAsRated", { count: inCount - data.released })} due={resultsOn ? t("resultsOut", { day: day(resultsOn, locale) }) : undefined}
                 action={<><Button variant="outline" onClick={() => show("everyone")}>{t("lookAtEveryone")}</Button>{releaseButton(data.ready.count)}</>}>
-                <span className="inline-flex items-center gap-2 text-sm text-muted-foreground"><Sparkles aria-hidden className="size-4 text-primary-ink" />{t("checkedAsTheyCame")}</span>
+                <span className="inline-flex items-center gap-2 type-body text-muted-foreground"><Sparkles aria-hidden className="size-4 text-primary-ink" />{t("checkedAsTheyCame")}</span>
               </NextCard>
             ) : data.flagged.length > 0 && open.length === 0 ? (
               <NextCard title={t("allReady", { count: data.ready.count })} due={resultsOn ? t("resultsOut", { day: day(resultsOn, locale) }) : undefined}
                 action={releaseButton(data.ready.count)}>
                 {data.writing.count ? (
-                  <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-2 type-body text-muted-foreground">
                     <AvatarStack names={data.writing.people.map((p) => p.name)} size="sm" max={2} />
                     {t("stillWritingGoOut", { count: data.writing.count })}
                   </span>
@@ -144,7 +144,7 @@ function flow(data: CalibrationDto, word: (key: "writing" | "ready" | "toLookAt"
     { key: "writing", label: word("writing"), tone: "mu", count: data.writing.count, people: faces(data.writing) },
     { key: "ready", label: word("ready"), tone: "ok", count: data.ready.count + data.released, people: faces(data.ready) },
     data.toLookAt.count
-      ? { key: "toLookAt", label: word("toLookAt"), tone: "wa", count: data.toLookAt.count, people: faces(data.toLookAt), here: true, stateHead: true }
+      ? { key: "toLookAt", label: word("toLookAt"), tone: "wa", count: data.toLookAt.count, people: faces(data.toLookAt), here: true, stateHead: "warn" }
       : { key: "toLookAt", label: word("toLookAt"), tone: "wa", count: 0, people: [], ghost: 2 },
   ];
 }
@@ -152,7 +152,7 @@ function flow(data: CalibrationDto, word: (key: "writing" | "ready" | "toLookAt"
 function ViewTab({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" role="tab" aria-selected={on} onClick={onClick}
-      className={cn("rounded-[14px] px-3.5 py-1.5 text-sm transition-colors", on ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+      className={cn("rounded-inset px-3.5 py-1.5 type-body transition-colors", on ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
       {children}
     </button>
   );
@@ -164,9 +164,9 @@ function NextCard({ title, due, action, children }: { title: string; due?: strin
     <section aria-live="polite" className="grid gap-4 rounded-surface bg-card px-[26px] py-6 animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
       <div className="flex items-start justify-between gap-[18px]">
         <div className="grid gap-2">
-          <span className="text-[12.5px] text-muted-foreground">{t("yourNextStep")}</span>
-          <h2 className="text-2xl font-semibold leading-tight tracking-[-0.01em] text-foreground">{title}</h2>
-          {due ? <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground"><Clock aria-hidden className="size-[15px]" />{due}</span> : null}
+          <span className="type-meta text-muted-foreground">{t("yourNextStep")}</span>
+          <h2 className="type-metric text-foreground">{title}</h2>
+          {due ? <span className="inline-flex items-center gap-1.5 type-control text-muted-foreground"><Clock aria-hidden className="size-[15px]" />{due}</span> : null}
         </div>
         {action ? <div className="flex shrink-0 items-center gap-2.5">{action}</div> : null}
       </div>
@@ -181,11 +181,11 @@ function DecidedRow({ card, level, onUndo }: { card: CalibrationCardDto; level: 
   return (
     <div className="flex items-center gap-3 rounded-inset bg-card py-3 pe-[18px] ps-3.5 animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
       <PersonInitials name={card.name} size="md" />
-      <b className="text-sm font-semibold text-foreground">{card.name}</b>
-      <span className="text-sm text-foreground">{decision.kept ? t("kept", { level: level(card.rating) }) : t("fromTo", { from: level(card.rating), to: level(decision.rating) })}</span>
-      {decision.reason ? <q className="truncate font-serif text-[13.5px] text-muted-foreground">{decision.reason}</q> : null}
-      <span className="ms-auto shrink-0 text-sm text-muted-foreground">{t("managerTold", { name: firstName(card.reviewerName) })}</span>
-      <button type="button" onClick={onUndo} className="shrink-0 text-sm font-medium text-primary-ink hover:underline">{t("undo")}</button>
+      <b className="type-subsection-title text-foreground">{card.name}</b>
+      <span className="type-body text-foreground">{decision.kept ? t("kept", { level: level(card.rating) }) : t("fromTo", { from: level(card.rating), to: level(decision.rating) })}</span>
+      {decision.reason ? <q className="truncate font-serif type-control text-muted-foreground">{decision.reason}</q> : null}
+      <span className="ms-auto shrink-0 type-body text-muted-foreground">{t("managerTold", { name: firstName(card.reviewerName) })}</span>
+      <button type="button" onClick={onUndo} className="shrink-0 type-subsection-title text-primary-ink hover:underline">{t("undo")}</button>
     </div>
   );
 }
@@ -199,7 +199,7 @@ function ThinYear({ year, resultsOn }: { year: YearDto; resultsOn: string | null
   const at = yearPosition(year.startDate, year.endDate, year.today);
   return (
     <div className="flex items-center gap-3.5">
-      <span className="shrink-0 text-sm"><b className="font-semibold text-foreground">{year.name}</b> <span className="text-muted-foreground">{year.phase ? phase(year.phase) : ""}</span></span>
+      <span className="shrink-0 type-body"><b className="font-semibold text-foreground">{year.name}</b> <span className="text-muted-foreground">{year.phase ? phase(year.phase) : ""}</span></span>
       <div className="relative flex h-1.5 flex-1 gap-[3px]" aria-hidden>
         {year.steps.map((step) => {
           const width = (Math.max(1, daysBetween(step.start, step.end)) / span) * 100;
@@ -213,7 +213,7 @@ function ThinYear({ year, resultsOn }: { year: YearDto; resultsOn: string | null
         })}
         <span className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-foreground" style={{ insetInlineStart: `${at * 100}%` }} />
       </div>
-      {resultsOn ? <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] text-muted-foreground"><Clock aria-hidden className="size-[15px]" />{t("resultsOut", { day: day(resultsOn, locale) })}</span> : null}
+      {resultsOn ? <span className="inline-flex shrink-0 items-center gap-1.5 type-control text-muted-foreground"><Clock aria-hidden className="size-[15px]" />{t("resultsOut", { day: day(resultsOn, locale) })}</span> : null}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   createPerformanceApi,
   createPlatformApiClient,
   performanceQueryKeys,
+  YEAR_NOT_UPDATED,
   type CyclePhase,
   type YearDto,
   type YearPersonDto,
@@ -26,7 +27,7 @@ import { HomeLink } from "./home-card";
 /** The one number to act on in each phase, by the standings that make it (the Year page's nudges reach them). */
 const ACT: Record<CyclePhase, YearStanding[]> = {
   Planning: ["notStarted", "drafting", "returned"],
-  Execution: ["quiet"],
+  Execution: YEAR_NOT_UPDATED,
   Review: ["selfReview", "withManager"],
   ResultsOut: ["released"],
 };

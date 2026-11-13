@@ -149,15 +149,21 @@ describe("Home for a manager and an administrator (D-110, D-115)", () => {
           groups: [
             { standing: "updated", count: 52, people: [] },
             {
-              standing: "quiet",
+              standing: "earlier",
               count: 38,
               people: [
                 {
                   employeeId: "a",
                   name: "Aicha Bouazizi",
                   unitName: "QA",
-                  standing: "quiet",
+                  standing: "earlier",
                   since: null,
+                  employeeKey: null,
+                  reviewId: null,
+                  managerName: null,
+                  goalState: null,
+                  goalTitle: null,
+                  moreGoals: 0,
                 },
               ],
             },
@@ -190,7 +196,7 @@ describe("Home for a manager and an administrator (D-110, D-115)", () => {
     expect(screen.getByText("and 37 more")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Nudge them" }));
     await waitFor(() =>
-      expect(m.nudge).toHaveBeenCalledWith("c", { standings: ["quiet"] })
+      expect(m.nudge).toHaveBeenCalledWith("c", { standings: ["lastMonth", "earlier", "never"] })
     );
     expect(await screen.findByText("38 reminded")).toBeTruthy();
   });

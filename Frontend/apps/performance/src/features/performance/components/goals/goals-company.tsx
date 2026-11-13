@@ -71,7 +71,7 @@ function Standing({ node, big = false }: { node: AlignmentMapNodeDto; big?: bool
   return (
     <div className="grid justify-items-end gap-[3px] text-end">
       {node.hasProgress ? (
-        <span className={cn("tabular-nums", big ? "type-metric" : "text-[15px] font-semibold")}>{Math.round(node.progress)}%</span>
+        <span className={cn("tabular-nums", big ? "type-metric" : "type-subsection-title")}>{Math.round(node.progress)}%</span>
       ) : (
         <span className="type-control text-muted-foreground">{t("noUpdateYet")}</span>
       )}
@@ -87,10 +87,10 @@ function SubLane({ node, mine, faces, year, onOpen }: { node: AlignmentMapNodeDt
   return (
     <button type="button" onClick={onOpen} className={cn(WIDE, row, "py-[9px]", mine ? "bg-primary/[0.09]" : "hover:bg-foreground/[0.035]")}>
       <div className="relative flex min-w-0 items-center gap-[11px] ps-6">
-        <span aria-hidden className="absolute start-[5px] -top-3.5 bottom-1/2 w-3 rounded-es-lg border-b-[1.5px] border-s-[1.5px] border-foreground/10" />
+        <span aria-hidden className="absolute start-[5px] -top-3.5 bottom-1/2 w-3 rounded-es-inset border-b-[1.5px] border-s-[1.5px] border-foreground/10" />
         <PersonInitials name={node.ownerName} size="sm" />
         <div className="grid min-w-0 gap-0.5">
-          <span className="type-narrative truncate text-[14.5px] font-medium leading-[1.3] text-foreground">{node.title}</span>
+          <span className="type-narrative truncate text-foreground">{node.title}</span>
           <span className="flex min-w-0 items-center gap-2 type-control text-muted-foreground">
             <span className="truncate">
               {node.kind === "Personal" ? t("straightUnder", { name: node.ownerName ?? "" }) : [node.orgUnitName, firstName(node.ownerName)].filter(Boolean).join(", ")}
@@ -143,7 +143,7 @@ export function CompanyGoals({ tree, myUnitId, drafts, cycle, onOpen, onOpenUnit
             <div key={company.id} className={cn("grid", index > 0 && "mt-2 border-t border-border pt-2")}>
               <button type="button" onClick={() => onOpen(company.id)} className={cn(WIDE, row, "py-4 hover:bg-foreground/[0.035]")}>
                 <div className="grid min-w-0 gap-1">
-                  <span className="type-narrative text-[17px] font-medium leading-[1.3] text-foreground">{company.title}</span>
+                  <span className="type-narrative text-foreground">{company.title}</span>
                   {company.measure ? <span className="type-control text-muted-foreground">{company.measure}</span> : null}
                   <span className="flex items-center gap-[7px] type-control text-muted-foreground">
                     <PersonInitials name={company.ownerName} size="xs" />
@@ -180,7 +180,7 @@ export function CompanyGoals({ tree, myUnitId, drafts, cycle, onOpen, onOpenUnit
               <button key={draft.id} type="button" onClick={() => onOpen(draft.id)}
                 className="-mx-3 flex items-center gap-3 rounded-inset px-3 py-3 text-start outline-none hover:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring">
                 <div className="grid min-w-0 gap-0.5">
-                  <span className="type-narrative truncate text-[15px] text-foreground">{draft.title}</span>
+                  <span className="type-narrative truncate text-foreground">{draft.title}</span>
                   <span className="truncate type-control text-muted-foreground">
                     {[draft.ownershipScope === "Company" ? t("company") : draft.orgUnitName, draft.accountablePersonName].filter(Boolean).join(", ")}
                   </span>
@@ -222,12 +222,12 @@ export function UnitGoals({ tree, unitId, cycle, onOpen, onOpenCompany, add }: {
           <div key={goal.id} className="grid gap-[18px]">
             <section className="grid grid-cols-[minmax(0,1fr)_440px] items-end gap-[34px] rounded-surface bg-card px-6 py-[22px]">
               <div className="grid min-w-0 gap-2.5">
-                <button type="button" onClick={() => onOpen(goal.id)} className="justify-self-start rounded-xl text-start outline-none hover:underline hover:decoration-foreground/30 hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">
+                <button type="button" onClick={() => onOpen(goal.id)} className="justify-self-start rounded-inset text-start outline-none hover:underline hover:decoration-foreground/30 hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="type-display text-foreground">{goal.title}</span>
                 </button>
                 {goal.measure ? <span className="text-muted-foreground">{goal.measure}</span> : null}
                 {parent ? (
-                  <span className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted-foreground">
+                  <span className="flex min-w-0 items-center gap-1.5 type-meta text-muted-foreground">
                     <ArrowUp aria-hidden className="size-3.5 shrink-0" />
                     <button type="button" onClick={onOpenCompany} className="truncate rounded-detail font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                       {parent.title}
@@ -262,7 +262,7 @@ export function UnitGoals({ tree, unitId, cycle, onOpen, onOpenCompany, add }: {
                       <div className="flex min-w-0 items-center gap-3">
                         <PersonInitials name={person.ownerName} size="md" />
                         <div className="grid min-w-0 gap-px">
-                          <span className="type-narrative truncate text-[15px] font-medium leading-[1.3] text-foreground">{person.title}</span>
+                          <span className="type-narrative truncate text-foreground">{person.title}</span>
                           <span className="truncate type-control text-muted-foreground">{person.isOwn ? t("you") : person.ownerName}</span>
                         </div>
                       </div>
@@ -289,7 +289,7 @@ function Outline({ label, action }: { label: string; action?: ReactNode }) {
     <section aria-label={label} className="grid gap-4 rounded-surface px-6 py-[22px] ring-[1.5px] ring-inset ring-border">
       <div className="grid grid-cols-[minmax(0,1fr)_240px] items-center gap-[22px]">
         <div className="grid gap-2">
-          <span className="text-[15px] text-muted-foreground">{label}</span>
+          <span className="type-body text-muted-foreground">{label}</span>
           <span aria-hidden className="h-2.5 w-[46%] rounded-full bg-muted-foreground/15" />
         </div>
         <span aria-hidden className="bar-stripes h-2 rounded-full" />

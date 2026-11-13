@@ -86,6 +86,7 @@ export function PlanGoalComposer({
   standaloneAllowed,
   teamName,
   objective,
+  starter,
   otherWeightTotal,
   onCreate,
   onUpdate,
@@ -98,6 +99,8 @@ export function PlanGoalComposer({
   /** The author's own team; a new aligned objective starts on that team's objective. */
   teamName?: string | null;
   objective?: PlanObjectiveDto;
+  /** A suggested goal to start from (D-59): its title and the goal it would support, marked as suggested. */
+  starter?: { title: string; parentObjectiveId: string | null };
   /** Combined weight of the plan's other objectives — the allocation before this objective is committed. */
   otherWeightTotal: number;
   onCreate: (
@@ -141,14 +144,14 @@ export function PlanGoalComposer({
     setParentId(
       objective
         ? (objective.parentObjectiveId ?? "")
-        : (targets.find(
+        : (targets.find((t) => t.id === starter?.parentObjectiveId)?.id ?? targets.find(
             (t) =>
               t.ownershipScope !== "Company" &&
               teamName != null &&
               t.orgUnitName === teamName
           )?.id ?? "")
     );
-    setTitle(objective?.title ?? "");
+    setTitle(objective?.title ?? starter?.title ?? "");
     setDescription(objective?.description ?? "");
     setWeight(
       objective?.planWeight != null ? String(objective.planWeight) : ""
@@ -165,7 +168,11 @@ export function PlanGoalComposer({
         ? { from: objective.startDate, to: objective.endDate ?? undefined }
         : null
     );
-    setAiFilled({ title: false, measure: false, parent: false });
+    setAiFilled({
+      title: !objective && Boolean(starter),
+      measure: false,
+      parent: !objective && targets.some((t) => t.id === starter?.parentObjectiveId),
+    });
     // Seed only when the composer opens; later target refetches must not overwrite the author's choice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, objective]);

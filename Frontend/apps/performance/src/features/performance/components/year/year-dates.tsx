@@ -113,7 +113,7 @@ export function YearDates({ year, lastYear, lastYearName, days, onMove, onPick }
     const between = days.holidays.find((h) => h.date > at && h.date < to);
     const why = days.isRestDay(at) ? t("aWeekday", { weekday: dateFormatter({ weekday: "long" }, locale).format(new Date(`${at}T00:00:00`)) }) : holiday?.name ?? "";
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-inset bg-inlay py-2.5 pe-3 ps-4 text-[13.5px] animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
+      <div className="flex flex-wrap items-center gap-3 rounded-inset bg-inlay py-2.5 pe-3 ps-4 type-control animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
         <TriangleAlert aria-hidden className="size-[18px] text-warning" />
         <span>
           <b className="font-semibold">{t("landsOn", { moment: name(offKey), day: day(at, locale) })}</b>
@@ -123,7 +123,7 @@ export function YearDates({ year, lastYear, lastYearName, days, onMove, onPick }
         </span>
         {to !== at && !days.isOff(to) ? (
           <button type="button" onClick={() => onPick(offKey, to)}
-            className="ms-auto inline-flex h-8 items-center rounded-control bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+            className="ms-auto inline-flex h-8 items-center rounded-control bg-primary px-3 type-control-strong text-primary-foreground transition-colors hover:bg-primary/90">
             {t("moveMoment", { moment: name(offKey), day: day(to, locale) })}
           </button>
         ) : null}
@@ -139,20 +139,20 @@ export function YearDates({ year, lastYear, lastYearName, days, onMove, onPick }
           <span /><span />
           <div className="relative h-4">
             {monthStarts(start, end).map((month) => (
-              <span key={month} className="absolute -translate-x-1/2 text-[11.5px] text-muted-foreground rtl:translate-x-1/2" style={{ insetInlineStart: `${pos(month)}%` }}>
+              <span key={month} className="absolute -translate-x-1/2 type-meta text-muted-foreground rtl:translate-x-1/2" style={{ insetInlineStart: `${pos(month)}%` }}>
                 {monthName.format(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1))}
               </span>
             ))}
           </div>
-          <span className="text-[12.5px] text-muted-foreground">{lastYearName}</span>
+          <span className="type-meta text-muted-foreground">{lastYearName}</span>
         </div>
 
         {STEPS.map((step) => (
           <div key={step.phase} className="grid">
             <div className={cn(row, "min-h-[30px] pt-2.5")}>
               <span>
-                <b className="text-sm font-semibold">{phaseWord(step.phase)}</b>
-                <small className="ms-1.5 text-[12.5px] text-muted-foreground">{t("days", { count: daysBetween(on(year, step.from), on(year, step.to)) })}</small>
+                <b className="type-subsection-title">{phaseWord(step.phase)}</b>
+                <small className="ms-1.5 type-meta text-muted-foreground">{t("days", { count: daysBetween(on(year, step.from), on(year, step.to)) })}</small>
               </span>
             </div>
             {step.rows.map((key) => {
@@ -164,12 +164,12 @@ export function YearDates({ year, lastYear, lastYearName, days, onMove, onPick }
               return (
                 <div key={key} className="grid">
                   <div className={row}>
-                    <span className="text-[13.5px]">{name(key)}</span>
+                    <span className="type-control">{name(key)}</span>
                     {fixed ? (
-                      <span className="text-[13.5px] font-medium tabular-nums text-muted-foreground">{dayYear(at, locale)}</span>
+                      <span className="type-control-label tabular-nums text-muted-foreground">{dayYear(at, locale)}</span>
                     ) : (
                       <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}
-                        className={cn("inline-flex h-[34px] items-center gap-2 justify-self-start rounded-control bg-inlay px-3 text-[13.5px] font-semibold tabular-nums outline-none",
+                        className={cn("inline-flex h-[34px] items-center gap-2 justify-self-start rounded-control bg-inlay px-3 type-control-strong tabular-nums outline-none",
                           "shadow-[inset_0_0_0_1px_var(--border)] hover:shadow-[inset_0_0_0_1.5px_var(--primary)] focus-visible:shadow-[inset_0_0_0_1.5px_var(--primary)]",
                           isOpen && "shadow-[inset_0_0_0_1.5px_var(--primary)]", bad && "text-warning")}>
                         {bad ? <TriangleAlert aria-hidden className="size-[15px]" /> : <CalendarDays aria-hidden className="size-[15px]" />}
@@ -177,7 +177,7 @@ export function YearDates({ year, lastYear, lastYearName, days, onMove, onPick }
                       </button>
                     )}
                     <div className="relative h-[26px]">
-                      <span aria-hidden className="absolute top-[9px] h-2 rounded-[3px] bg-inlay"
+                      <span aria-hidden className="absolute top-[9px] h-2 rounded-detail bg-inlay"
                         style={{ insetInlineStart: `${pos(on(year, step.from))}%`, width: `${pos(on(year, step.to)) - pos(on(year, step.from))}%` }} />
                       {holidaysIn.map((h) => (
                         <i key={h.date} title={`${h.name}, ${day(h.date, locale)}`}
@@ -198,7 +198,7 @@ export function YearDates({ year, lastYear, lastYearName, days, onMove, onPick }
                           style={{ insetInlineStart: `${pos(at)}%` }} />
                       )}
                     </div>
-                    <span className="text-[12.5px] tabular-nums text-muted-foreground">{last ? day(last, locale) : null}</span>
+                    <span className="type-meta tabular-nums text-muted-foreground">{last ? day(last, locale) : null}</span>
                   </div>
                   {isOpen ? (
                     <div className="ms-[206px] grid grid-cols-3 gap-4 pb-3.5 pt-1.5 animate-in fade-in-0 slide-in-from-top-1 duration-200">
@@ -241,11 +241,11 @@ function Month({ month, year, lastYear, selected, days, name, onPick, onSelect }
   const heading = dateFormatter({ month: "long" }, locale).format(new Date(`${first}T00:00:00`));
   return (
     <div className="grid content-start gap-1">
-      <span className="ps-0.5 text-[12.5px] font-semibold">
+      <span className="ps-0.5 type-meta-strong">
         {heading}<b className="ms-1 font-medium text-muted-foreground">{month.slice(0, 4)}</b>
       </span>
       <div className="grid grid-cols-7 gap-0.5">
-        {weekdays.map((w, i) => <span key={i} aria-hidden className="h-3.5 text-center text-[9.5px] text-muted-foreground">{w}</span>)}
+        {weekdays.map((w, i) => <span key={i} aria-hidden className="h-3.5 text-center type-meta text-muted-foreground">{w}</span>)}
         {Array.from({ length: lead }, (_, i) => <span key={`l${i}`} />)}
         {Array.from({ length: count }, (_, i) => {
           const iso = `${month}-${String(i + 1).padStart(2, "0")}`;
@@ -262,7 +262,7 @@ function Month({ month, year, lastYear, selected, days, name, onPick, onSelect }
           return (
             <button key={iso} type="button" tabIndex={act ? 0 : -1} onClick={act} title={tip || undefined} disabled={!act}
               aria-label={`${day(iso, locale)}${tip ? `, ${tip}` : ""}`}
-              className={cn("relative grid h-[22px] place-items-center rounded-[7px] text-[11px] tabular-nums text-foreground outline-none disabled:cursor-default",
+              className={cn("relative grid h-[22px] place-items-center rounded-detail type-meta tabular-nums text-foreground outline-none disabled:cursor-default",
                 outside && "text-[color-mix(in_oklab,var(--muted-foreground)_40%,transparent)]",
                 rest && !moment && "bg-[repeating-linear-gradient(135deg,transparent_0_3px,color-mix(in_oklab,var(--muted-foreground)_9%,transparent)_3px_4px)] text-[color-mix(in_oklab,var(--muted-foreground)_75%,transparent)]",
                 holiday && "text-muted-foreground after:absolute after:bottom-0.5 after:size-1 after:rounded-full after:bg-warning",

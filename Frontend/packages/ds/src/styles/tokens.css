@@ -351,6 +351,23 @@
     font-optical-sizing: auto;
     text-wrap: balance;
 }
+/* A page's one moment written large (D-105): the Year's next step, the release. Its figures sit under it. */
+@utility type-moment {
+    font-family: var(--font-editorial);
+    font-size: 2.875rem;
+    line-height: 1.06;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    font-optical-sizing: auto;
+}
+@utility type-moment-figure {
+    font-family: var(--font-editorial);
+    font-size: 2.125rem;
+    line-height: 1;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    font-optical-sizing: auto;
+}
 @utility type-page-title {
     font-family: var(--font-editorial);
     font-size: 1.5rem;

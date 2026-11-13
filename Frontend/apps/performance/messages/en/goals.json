@@ -310,5 +310,11 @@
   },
   "Carried": {
     "from": "Carried from {year} · {progress}% there"
+  },
+  "Starters": {
+    "title": "Goals to start from",
+    "from": "Suggested from your job and the goals above you",
+    "add": "Add",
+    "addTitle": "Opens the goal for you to finish; nothing is saved until you add it"
   }
 }

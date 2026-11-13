@@ -11,7 +11,7 @@ import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { PageContainer, PageHeader, StatusBadge } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { PersonInitials } from "@repo/performance-ui";
-import { ArrowRight, CalendarCheck, Check, ChevronRight, Flag, MessageSquare, Plus, RefreshCw, Sparkles, Star, Target } from "@repo/ds/icons";
+import { ArrowRight, CalendarCheck, ChevronRight, Plus } from "@repo/ds/icons";
 import { useOneOnOne, useOneOnOnes } from "../../api/use-conversations";
 import { ContentUnavailable } from "../content-unavailable";
 import { PlanDocument, SidebarSection } from "../plan/plan-layout";
@@ -19,6 +19,7 @@ import { CalendarLink } from "./calendar-link";
 import { formatDay, shortDay, useAgendaText, useOneOnOneWords } from "./one-on-one-lib";
 import { RhythmScale, RhythmStrip, SourceWell, TimeBlock } from "./one-on-one-parts";
 import { StartOneOnOnesDialog, StartWithManager } from "./start-one-on-ones";
+import { em, NextCard, type NextColumn } from "../year/year-next";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@repo/ds/lib/use-format";
 
@@ -142,12 +143,10 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
 
 // ── Next up ────────────────────────────────────────────────────────────────────
 
-const SINCE_ICON: Record<AgendaSourceKind, typeof Target> = {
-  Objective: Target, UpdateRequest: RefreshCw, Feedback: MessageSquare, Praise: Star, Action: Check, Starter: Sparkles,
-};
-
-
-/** The one conversation that matters now: when, with whom, what's on the agenda and what changed since last time. */
+/**
+ * The one conversation that matters now (B-425), written like the Year's next step (D-105): when, with whom, the way
+ * in, the first lines of the agenda, and what came up since you met in columns under a rule.
+ */
 function NextUp({ row, isManager }: { row: OneOnOneRowDto; isManager: boolean }) {
   const w = useOneOnOneWords();
   const format = useFormat();
@@ -155,82 +154,53 @@ function NextUp({ row, isManager }: { row: OneOnOneRowDto; isManager: boolean })
   const series = useOneOnOne(row.seriesId);
   const meeting = series.data?.upcoming ?? null;
   const agenda = meeting?.agenda ?? [];
+  const suggestions = meeting?.suggestions ?? [];
   const counts = new Map<AgendaSourceKind, number>();
-  for (const s of meeting?.suggestions ?? []) counts.set(s.kind, (counts.get(s.kind) ?? 0) + 1);
+  for (const s of suggestions) counts.set(s.kind, (counts.get(s.kind) ?? 0) + 1);
   const href = `/one-on-ones/${row.seriesId}`;
   const agendaText = useAgendaText();
   const names = series.data ? new Map([[series.data.manager.employeeId, series.data.manager.displayName], [series.data.report.employeeId, series.data.report.displayName]]) : new Map<string, string>();
+  const at = w.timeBlock(row.nextMeetingAt!);
+  const first = row.with.displayName.trim().split(/\s+/)[0] ?? row.with.displayName;
+  const since = [...counts.entries()].map(([kind, count]) => t(`since.${kind}`, { count })).join(", ");
+
+  const columns: NextColumn[] = [
+    { key: "agenda", number: row.agendaCount, label: t("onTheAgenda"), tone: "pr", here: row.agendaCount > 0,
+      when: row.agendaCount > 0 ? undefined : t("nothingYet") },
+    { key: "since", number: suggestions.length, label: row.lastMetAt ? t("sinceYouMet", { lastMetAt: shortDay(row.lastMetAt, format.locale) }) : t("readyToDiscuss"),
+      tone: "mu", when: series.isLoading ? undefined : since || t("nothingNew") },
+    { key: "actions", number: row.openActions, label: t("openActions"), tone: row.overdueActions > 0 ? "no" : "ok",
+      when: row.overdueActions > 0 ? t("overdueCount", { count: row.overdueActions }) : undefined },
+  ];
 
   return (
-    <section aria-labelledby="next-up" className="rounded-surface border border-primary-ring bg-card p-6">
-      <div className="flex flex-wrap items-start gap-5">
-        <TimeBlock iso={row.nextMeetingAt!} size="lg" />
-        <div className="min-w-0 flex-1">
-          <p className="type-meta text-primary-ink">{t("nextUp", { howSoon: w.howSoon(row.nextMeetingAt!) })}</p>
-          <div className="mt-2 flex items-center gap-3">
-            <PersonInitials name={row.with.displayName} size="lg" />
-            <div className="min-w-0">
-              <h2 id="next-up" className="truncate type-section-title text-foreground">{row.with.displayName}</h2>
-              <p className="truncate type-meta text-muted-foreground">
-                {[row.with.jobTitle, isManager ? null : t("yourManager"), w.cadence[row.cadence].toLowerCase()].filter(Boolean).join(" · ")}
-              </p>
-            </div>
-          </div>
-        </div>
-        <Button asChild>
-          <Link href={href}>
-            {t("open11")} <ArrowRight className="size-4" data-icon="inline-end" />
-          </Link>
+    <NextCard
+      caret={null}
+      eyebrow={t("nextUp")}
+      when={`${at.day}, ${at.time}`}
+      headline={t.rich("headline", { name: first, howSoon: w.howSoon(row.nextMeetingAt!).toLowerCase(), em })}
+      sub={[row.with.jobTitle, isManager ? null : t("yourManager"), w.cadence[row.cadence].toLowerCase()].filter(Boolean).join(", ")}
+      action={
+        <Button asChild className="h-12 px-[22px] type-label">
+          <Link href={href}>{t("open11")} <ArrowRight className="size-4" data-icon="inline-end" /></Link>
         </Button>
-      </div>
-
-      <div className="mt-5 grid gap-6 border-t border-primary-ring pt-5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <div className="min-w-0">
-          <p className="type-meta text-muted-foreground">{t("onTheAgenda")}{row.agendaCount > 0 ? ` · ${row.agendaCount}` : ""}</p>
-          {series.isLoading ? (
-            <div className="mt-3 space-y-2"><Skeleton className="h-5 w-3/4" /><Skeleton className="h-5 w-1/2" /></div>
-          ) : agenda.length === 0 ? (
-            <p className="mt-3 type-body-secondary text-muted-foreground">{t("nothingYet")}</p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {agenda.slice(0, 3).map((item) => (
-                <li key={item.id} className="flex items-center gap-2.5">
-                  {item.sourceKind ? <SourceWell kind={item.sourceKind} size="sm" /> : <PersonInitials name={names.get(item.authorEmployeeId)} size="xs" className="mx-0.5" />}
-                  <span className={cn("min-w-0 truncate type-body", item.discussed ? "text-muted-foreground line-through" : "text-foreground")}>{agendaText(item)}</span>
-                </li>
-              ))}
-              {agenda.length > 3 ? <li className="ps-9 type-meta text-muted-foreground">{t("more", { value: agenda.length - 3 })}</li> : null}
-            </ul>
-          )}
-        </div>
-        <div className="min-w-0">
-          <p className="type-meta text-muted-foreground">{row.lastMetAt ? t("sinceYouMet", { lastMetAt: shortDay(row.lastMetAt, format.locale) }) : t("readyToDiscuss")}</p>
-          {series.isLoading ? (
-            <Skeleton className="mt-3 h-7 w-2/3" />
-          ) : counts.size === 0 && row.overdueActions === 0 ? (
-            <p className="mt-3 type-body-secondary text-muted-foreground">{t("nothingNew")}</p>
-          ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {row.overdueActions > 0 ? (
-                <span className="inline-flex h-7 items-center gap-1.5 rounded-control-sm bg-destructive/12 px-2.5 type-meta-strong text-destructive">
-                  <Flag className="size-3.5" aria-hidden />
-                  {t("action", { overdueActions: row.overdueActions })}{row.overdueActions === 1 ? "" : t("s")} {t("overdue")}
-                </span>
-              ) : null}
-              {[...counts.entries()].map(([kind, count]) => {
-                const Icon = SINCE_ICON[kind];
-                return (
-                  <span key={kind} className="inline-flex h-7 items-center gap-1.5 rounded-control-sm bg-inlay px-2.5 type-meta-strong text-foreground">
-                    <Icon className="size-3.5 text-muted-foreground" aria-hidden />
-                    {t(`since.${kind}`, { count })}
-                  </span>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
+      }
+      columns={columns}
+    >
+      {series.isLoading ? (
+        <div className="grid gap-2"><Skeleton className="h-5 w-3/4" /><Skeleton className="h-5 w-1/2" /></div>
+      ) : agenda.length > 0 ? (
+        <ul className="grid gap-2">
+          {agenda.slice(0, 3).map((item) => (
+            <li key={item.id} className="flex items-center gap-3 rounded-inset bg-inlay px-3.5 py-2.5">
+              {item.sourceKind ? <SourceWell kind={item.sourceKind} size="sm" /> : <PersonInitials name={names.get(item.authorEmployeeId)} size="xs" className="mx-0.5" />}
+              <span className={cn("min-w-0 truncate type-body", item.discussed ? "text-muted-foreground line-through" : "text-foreground")}>{agendaText(item)}</span>
+            </li>
+          ))}
+          {agenda.length > 3 ? <li className="ps-3.5 type-meta text-muted-foreground">{t("more", { value: agenda.length - 3 })}</li> : null}
+        </ul>
+      ) : null}
+    </NextCard>
   );
 }
 

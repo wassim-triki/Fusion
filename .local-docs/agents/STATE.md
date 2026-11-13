@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** Performance without the year in the top bar and Settings › Values as cards (queue row 15: B-435, B-430), 2026-11-13, In review. Before it: the explorer for them (row 14).
+**Last finished:** the Performance stack (B-479), all built 2026-11-13; In review for the 1:1s list and the units with no goal. Before it: Performance without the year in the top bar (B-435, B-430).
 
 ## Active work
 
@@ -21,4 +21,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 | 20 | Core HR, chapter 2: drawings | B-374, B-380, B-384, B-385, B-386 | People and invitations, Roles and a role's page, Approvals, Changes and approvals, Change history. Explorer, then a build session. |
 | 21 | Core HR, chapter 3: drawings | B-339, B-387, B-388, B-377, B-372, B-383 | Brand, Reports, Core HR's front page; polish of the person page, the Make a change panel and Team. Explorer, then a build session; B-396 closes when accepted. |
 
-In review: none. Ready leftovers: B-481 (an ended year's Goals offers adding), B-406 (units with no goal as outlines with Nudge), B-425 (the 1:1s list page), B-442 (Help at the foot, needs sources), B-478 (leavers during the year).
+In review: B-479 (the 1:1s list, units with no goal). Ready leftovers: B-442 (Help at the foot, needs sources), B-478 (leavers during the year).

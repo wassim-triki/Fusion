@@ -118,10 +118,10 @@ function PlanHead({ plan, first, decided, onApproved }: { plan: EmployeePlanDto;
     <div className="flex flex-wrap items-center gap-[18px] pe-8">
       <PersonInitials name={plan.employee.name} size="xl" />
       <div className="grid min-w-0 gap-1">
-        <h1 className="font-editorial text-[28px] leading-[1.15] font-medium tracking-[-0.01em] text-foreground">
+        <h1 className="type-display text-foreground">
           {t("title", { name: first, year: plan.cycleName })}
         </h1>
-        <span className="text-[14px] text-muted-foreground">
+        <span className="type-body text-muted-foreground">
           {when}
           {" · "}
           {t("goals", { count: plan.objectives.length })}
@@ -137,7 +137,7 @@ function PlanHead({ plan, first, decided, onApproved }: { plan: EmployeePlanDto;
 function Decided({ first }: { first: string }) {
   const t = useTranslations("plan.PlanPanel");
   return (
-    <div className="flex items-center gap-2 rounded-inset bg-card px-[18px] py-4 text-[14px] font-semibold text-success animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
+    <div className="flex items-center gap-2 rounded-inset bg-card px-[18px] py-4 type-subsection-title text-success animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
       <Check aria-hidden className="size-[17px]" />
       {t("decided", { firstName: first })}
     </div>
@@ -158,7 +158,7 @@ function WeightBar({ goals, shares, onOpen }: { goals: PlanObjectiveDto[]; share
             onClick={() => onOpen(goal.id)}
             title={`${goal.title}, ${Math.round(share)}%`}
             style={{ flex: Math.max(share, 4) }}
-            className="flex min-w-0 items-center gap-2 overflow-hidden rounded-[10px] bg-card px-3.5 text-[13px] whitespace-nowrap outline-none hover:ring-[1.5px] hover:ring-primary/60 hover:ring-inset focus-visible:ring-2 focus-visible:ring-ring dark:bg-inlay"
+            className="flex min-w-0 items-center gap-2 overflow-hidden rounded-detail bg-card px-3.5 type-control whitespace-nowrap outline-none hover:ring-[1.5px] hover:ring-primary/60 hover:ring-inset focus-visible:ring-2 focus-visible:ring-ring dark:bg-inlay"
           >
             <b className="font-bold tabular-nums text-foreground">{Math.round(share)}%</b>
             <span className="truncate text-muted-foreground">{goal.title}</span>
@@ -222,20 +222,20 @@ function PlanLane({ goal, cycleId, share, running, change, first, onOpen }: {
       onClick={onOpen}
       className={cn(
         LANE,
-        "rounded-[18px] px-2.5 py-[18px] text-start outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-inlay",
+        "rounded-inset px-2.5 py-[18px] text-start outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-inlay",
         !first && "shadow-[0_-1px_0_var(--border)]"
       )}
     >
       <div className="grid min-w-0 gap-2">
-        <span className="text-[16.5px] leading-[1.3] font-semibold text-foreground">{goal.title}</span>
-        {goal.description ? <span className="line-clamp-2 text-[13px] leading-[1.45] text-muted-foreground">{goal.description}</span> : null}
+        <span className="type-panel-title text-foreground">{goal.title}</span>
+        {goal.description ? <span className="line-clamp-2 type-control text-muted-foreground">{goal.description}</span> : null}
         <CarriedFrom goal={goal} />
-        <span className="flex flex-wrap items-baseline gap-x-1.5 text-[13.5px] text-foreground">
+        <span className="flex flex-wrap items-baseline gap-x-1.5 type-control text-foreground">
           <Target aria-hidden className="size-[14px] shrink-0 translate-y-[2px] text-primary-ink" />
           {measureWords(goal, t as never, locale)}
         </span>
         <span className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted-foreground" title={goal.directionPath.join(" › ")}>
+          <span className="inline-flex min-w-0 items-center gap-1.5 type-meta text-muted-foreground" title={goal.directionPath.join(" › ")}>
             <ArrowUp aria-hidden className="size-[13px] shrink-0" />
             {parent ? (
               <span className="truncate">
@@ -244,7 +244,7 @@ function PlanLane({ goal, cycleId, share, running, change, first, onOpen }: {
             ) : t("ownGoal")}
           </span>
           {change ? (
-            <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary/15 px-[9px] py-[3px] text-[12.5px] font-semibold text-primary-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-detail bg-primary/15 px-[9px] py-[3px] type-meta-strong text-primary-ink">
               <Pencil aria-hidden className="size-[13px]" />
               {changeWords(change, t as never)}
             </span>
@@ -255,8 +255,8 @@ function PlanLane({ goal, cycleId, share, running, change, first, onOpen }: {
         <div className="flex gap-1">
           {milestones.map((m) => (
             <div key={m.id} className="grid min-w-0 flex-1 gap-[5px]">
-              <i aria-hidden className={cn("h-2 rounded-[3px]", running && m.isCompleted ? "bg-success" : "bg-muted-foreground/20")} />
-              <span title={m.title} className="truncate text-[11.5px] text-muted-foreground">
+              <i aria-hidden className={cn("h-2 rounded-detail", running && m.isCompleted ? "bg-success" : "bg-muted-foreground/20")} />
+              <span title={m.title} className="truncate type-meta text-muted-foreground">
                 {m.dueDate ? `${m.title}, ${dayMonth(m.dueDate, locale)}` : m.title}
               </span>
             </div>
@@ -264,21 +264,21 @@ function PlanLane({ goal, cycleId, share, running, change, first, onOpen }: {
         </div>
       ) : (
         <div className="grid gap-1">
-          <div className="flex justify-between text-[11.5px] tabular-nums text-muted-foreground">
+          <div className="flex justify-between type-meta tabular-nums text-muted-foreground">
             <span>{ends(goal).from}</span>
             <span className="font-semibold text-foreground">{ends(goal).to}</span>
           </div>
           <GoalLine start={goal.startDate} end={goal.endDate} today={today} updates={running ? updates : []} status={running ? goal.status : null}
             height={50} ghost={!running} pace={running} />
-          <div className="flex justify-between text-[11.5px] text-muted-foreground">
+          <div className="flex justify-between type-meta text-muted-foreground">
             <span>{dayMonth(goal.startDate, locale)}</span>
             <span>{dayMonth(goal.endDate, locale)}</span>
           </div>
         </div>
       )}
       <div className="grid justify-items-end gap-0.5 text-end">
-        <b className="font-editorial text-[30px] leading-none font-medium tabular-nums text-foreground">{Math.round(share)}%</b>
-        <small className="text-[12px] text-muted-foreground">{t("ofThePlan")}</small>
+        <b className="type-display tabular-nums text-foreground">{Math.round(share)}%</b>
+        <small className="type-meta text-muted-foreground">{t("ofThePlan")}</small>
         {running && goal.status ? <GoalState status={goal.status} since={goal.statusSince} className="mt-1" /> : null}
       </div>
     </button>
@@ -292,7 +292,7 @@ function DevelopmentLine({ cycleId, employeeId }: { cycleId: string; employeeId:
   const goals = useDevelopmentPlan(cycleId, employeeId).data?.goals ?? [];
   if (goals.length === 0) return null;
   return (
-    <div className="flex items-start gap-3 px-2.5 py-1 text-[14px]">
+    <div className="flex items-start gap-3 px-2.5 py-1 type-body">
       <Lightbulb aria-hidden className="mt-0.5 size-[17px] shrink-0 text-muted-foreground" />
       <span>
         <b className="font-semibold text-foreground">{t("development")}</b>{" "}
@@ -315,13 +315,13 @@ function LastNote({ plan, first }: { plan: EmployeePlanDto; first: string }) {
   const changed = plan.state === "Submitted" ? plan.changesSinceReturn?.length ?? 0 : 0;
   return (
     <div className="grid gap-2 rounded-inset bg-card px-4 py-3.5 dark:bg-inlay">
-      <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+      <span className="flex items-center gap-2 type-control text-muted-foreground">
         <PersonInitials name={sentBack.actorName} size="xs" />
         {yours ? t("yourNote", { day: dayMonth(sentBack.decidedAt, locale) }) : t("theirNote", { name: sentBack.actorName ?? "", day: dayMonth(sentBack.decidedAt, locale) })}
       </span>
-      {sentBack.feedback ? <Said className="font-editorial text-[15.5px] leading-[1.5] italic">“{sentBack.feedback}”</Said> : null}
+      {sentBack.feedback ? <Said className="type-narrative italic">“{sentBack.feedback}”</Said> : null}
       {sentBack.changeRequests.map((request) => (
-        <span key={request.id} className="grid gap-0.5 text-[13.5px]">
+        <span key={request.id} className="grid gap-0.5 type-control">
           <span className="text-muted-foreground">{request.objectiveTitle}: {request.text}</span>
           {request.reply ? (
             <span className="flex items-center gap-2">
@@ -332,7 +332,7 @@ function LastNote({ plan, first }: { plan: EmployeePlanDto; first: string }) {
         </span>
       ))}
       {plan.state === "Submitted" ? (
-        <span className="flex items-center gap-2 text-[13.5px] text-foreground">
+        <span className="flex items-center gap-2 type-control text-foreground">
           <PersonInitials name={plan.employee.name} size="xs" />
           {changed > 0 ? t("changedSince", { firstName: first, count: changed }) : t("nothingChanged", { firstName: first })}
         </span>
@@ -351,9 +351,9 @@ function PanelLoading() {
           <Skeleton className="h-4 w-56" />
         </div>
       </div>
-      <Skeleton className="h-11 w-full rounded-[10px]" />
+      <Skeleton className="h-11 w-full rounded-detail" />
       {[0, 1, 2].map((i) => (
-        <Skeleton key={i} className="h-[92px] w-full rounded-[18px]" />
+        <Skeleton key={i} className="h-[92px] w-full rounded-inset" />
       ))}
     </div>
   );

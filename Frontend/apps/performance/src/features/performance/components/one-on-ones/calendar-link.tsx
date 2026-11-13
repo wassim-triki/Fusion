@@ -39,7 +39,7 @@ export function CalendarLink({ trigger }: { trigger: ReactElement }) {
         <p className="type-label text-foreground">{t("title")}</p>
         {url ? (
           <div className="flex gap-2">
-            <Input readOnly value={url} aria-label={t("link")} onFocus={(event) => event.target.select()} className="h-8 flex-1 text-xs" />
+            <Input readOnly value={url} aria-label={t("link")} onFocus={(event) => event.target.select()} className="h-8 flex-1 type-meta" />
             <Button
               size="sm"
               variant="outline"
@@ -52,7 +52,7 @@ export function CalendarLink({ trigger }: { trigger: ReactElement }) {
             </Button>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{on ? t("on") : t("off")}</p>
+          <p className="type-body text-muted-foreground">{on ? t("on") : t("off")}</p>
         )}
         <div className="flex flex-wrap gap-2">
           <AsyncButton size="sm" variant={on ? "outline" : "default"} pending={commands.create.isLoading} onClick={() => void make()}>

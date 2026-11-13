@@ -1,7 +1,4 @@
 {
-  "MapSkeleton": {
-    "loadingTheAlignmentMap": "جارٍ تحميل خريطة الارتباط"
-  },
   "DirectionNode": {
     "personal": "{total} شخصية",
     "hideThem": "{counts}. إخفاؤها",
@@ -26,100 +23,6 @@
     "published": "نُشر توجه الشركة.",
     "updated": "حُدّث الهدف.",
     "savedDraft": "حُفظ هدف الشركة كمسودة."
-  },
-  "ObjectiveWorkspace": {
-    "workingScope": "نطاق العمل"
-  },
-  "ObjectiveBlockView": {
-    "organizationalAlignment": "الارتباط التنظيمي",
-    "alignedObjectives": "الأهداف المرتبطة",
-    "theseOrganizationalObjectivesSupportThe": "تدعم هذه الأهداف التنظيمية التوجه الاستراتيجي للشركة."
-  },
-  "SubjectCard": {
-    "accountable": "المسؤول",
-    "objective": "هدف {value}"
-  },
-  "SubjectMenu": {
-    "objectiveActions": "إجراءات الهدف",
-    "viewDetails": "عرض التفاصيل",
-    "edit": "تعديل",
-    "publishDirection": "نشر التوجه",
-    "resumeEditing": "استئناف التعديل",
-    "removeDraft": "حذف المسودة"
-  },
-  "DirectionStrip": {
-    "alignedTo": "مرتبط بـ",
-    "objective": "هدف {value}"
-  },
-  "ObjectiveRow": {
-    "openObjective": "فتح الهدف",
-    "organizationalUnit": "الوحدة",
-    "accountable": "المسؤول",
-    "child": "فرعي",
-    "objective": "هدف",
-    "objectives": "أهداف"
-  },
-  "RowMenu": {
-    "objectiveActions": "إجراءات الهدف",
-    "viewDetails": "عرض التفاصيل",
-    "addAlignedObjective": "إضافة هدف مرتبط",
-    "resumeEditing": "استئناف التعديل",
-    "removeDraft": "حذف المسودة"
-  },
-  "AddAligned": {
-    "addAlignedObjective": "إضافة هدف مرتبط"
-  },
-  "GroupHeader": {
-    "direct": "مباشرة",
-    "objective": "هدف",
-    "objectives": "أهداف"
-  },
-  "EmptyChildren": {
-    "noAlignedChildObjectivesYet": "لا أهداف فرعية مرتبطة بعد.",
-    "noDownstreamObjectivesYet": "لا أهداف تابعة بعد."
-  },
-  "ContextHeader": {
-    "directlyAssigned": "مسندة مباشرة"
-  },
-  "FocusTrail": {
-    "direction": "التوجه",
-    "directionPath": "مسار التوجه"
-  },
-  "EmptyUnitContext": {
-    "noObjectiveForYet": "لا هدف لـ{name} بعد",
-    "defineAnObjectiveAlignedTo": "حدّد هدفًا مرتبطًا بـ",
-    "createObjectiveFor": "إنشاء هدف لـ{name}"
-  },
-  "DirectionSelector": {
-    "alignUnder": "الربط تحت"
-  },
-  "NoPublishedDirection": {
-    "companyDirection": "توجه الشركة",
-    "establishCompanyDirection": "حدّد توجه الشركة",
-    "defineTheStrategicObjectiveThat": "حدّد الهدف الاستراتيجي الذي سترتبط به الأهداف التنظيمية خلال هذه الدورة.",
-    "createCompanyObjective": "إنشاء هدف للشركة",
-    "goToCycleSetup": "الانتقال إلى إعداد الدورة",
-    "setTheStrategicDirection": "حدّد التوجه الاستراتيجي",
-    "defineTheCompanysFocusFor": "حدّد تركيز الشركة لدورة الأداء.",
-    "enableOrganizationalAlignment": "مكّن الارتباط التنظيمي",
-    "helpTeamsAlignTheirGoals": "ساعد الفرق على ربط أهدافها بما يهم أكثر.",
-    "createSharedFocus": "أنشئ تركيزًا مشتركًا",
-    "makeTheOrganizationsPrioritiesClear": "اجعل أولويات الشركة واضحة طوال الدورة.",
-    "organizationalAlignment": "الارتباط التنظيمي",
-    "organizationalObjectivesWillAppearHere": "ستظهر الأهداف التنظيمية هنا بعد تحديد توجه الشركة.",
-    "alignedObjectivesWillAppearHere": "ستظهر الأهداف المرتبطة هنا",
-    "onceYouCreateTheCompany": "بعد إنشاء هدف الشركة، يمكنك إضافة أهداف تنظيمية تدعم التوجه الاستراتيجي."
-  },
-  "PersonLine": {
-    "unassigned": "غير مسند"
-  },
-  "MeasurementFact": {
-    "measurement": "القياس"
-  },
-  "ProgressFact": {
-    "calculatedProgress": "التقدم المحسوب",
-    "notStarted": "لم يبدأ",
-    "progress": "التقدم"
   },
   "OrgComposerHost": {
     "thisObjectiveCantBeEdited": "لا يمكن تعديل هذا الهدف."
@@ -198,13 +101,6 @@
     "searchTeamMembers": "البحث في أعضاء الفريق…",
     "noEligibleTeamMembersMatch": "لا أعضاء مؤهلين يطابقون بحثك.",
     "noEligibleTeamMembers": "لا أعضاء مؤهلين."
-  },
-  "WorkingScopeSelector": {
-    "organizationWide": "على مستوى الشركة",
-    "searchOrganization": "البحث في الهيكل التنظيمي…",
-    "searchWorkingScope": "البحث في نطاق العمل",
-    "loadingOrganization": "جارٍ تحميل الهيكل التنظيمي…",
-    "noOrganizationalUnitsMatch": "لا وحدات مطابقة."
   },
   "lib": {
     "state": {
@@ -306,7 +202,14 @@
     "yourTeamUnder": "أهداف فريقك المرتبطة به",
     "goalsUnder": "الأهداف المرتبطة به",
     "people": "{count, plural, one {شخص واحد} other {# أشخاص}}",
-    "othersGoals": "{count, plural, one {هدف آخر لا يمكنك فتحه} other {# أهداف أخرى لا يمكنك فتحها}}"
+    "othersGoals": "{count, plural, one {هدف آخر لا يمكنك فتحه} other {# أهداف أخرى لا يمكنك فتحها}}",
+    "noGoalYet": "لا هدف بعد",
+    "nudgeHead": "ذكّر {name}",
+    "nudgeTitle": "يتلقى {name} تذكيرًا واحدًا لتحديد هدف الوحدة",
+    "nudged": "تم التذكير",
+    "nudgedHead": "تم تذكير {name}",
+    "nudgeFailed": "تعذّر إرسال التذكير.",
+    "yoursToSet": "عليك تحديده"
   },
   "Carried": {
     "from": "منقول من {year} · تحقق {progress}%"

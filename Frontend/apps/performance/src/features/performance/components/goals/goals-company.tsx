@@ -1,10 +1,15 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import type { AlignmentMapNodeDto, GoalNodeDto } from "@repo/api";
+import { toast } from "sonner";
+import type { AlignmentMapNodeDto, GoalNodeDto, UnitWithoutGoalDto } from "@repo/api";
+import { Button } from "@repo/ds/components/ui/button";
+import { useAuth } from "@repo/auth";
+import { useApis } from "../../api/use-performance";
+import { reportPerformanceFailure } from "../../api/performance-failure";
 import { cn } from "@repo/ds";
-import { ArrowUp, Plus } from "@repo/ds/icons";
+import { ArrowUp, Bell, Check, Plus } from "@repo/ds/icons";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { GoalLine, GoalMonths } from "@repo/performance-ui";
 import { GoalState } from "../objective-record/goal-state";
@@ -116,17 +121,19 @@ function SubLane({ node, mine, faces, year, onOpen }: { node: AlignmentMapNodeDt
  * those goals indented under it on the same months: the units' (yours marked) and anyone's straight under it, people's
  * goals as faces and a count. People who set direction see what is still a draft below, and add from here.
  */
-export function CompanyGoals({ tree, myUnitId, drafts, cycle, onOpen, onOpenUnit, onAddUnitGoal }: {
+export function CompanyGoals({ tree, myUnitId, drafts, cycle, onOpen, onOpenUnit, onAddUnitGoal, unitsWithoutGoal = [] }: {
   tree: GoalTree;
   myUnitId: string | null;
   /** Goals not yet published, for the people who can publish them. */
   drafts: GoalNodeDto[];
-  cycle: { startDate: string; endDate: string };
+  cycle: { id: string; startDate: string; endDate: string };
   onOpen: (id: string) => void;
   /** Your own unit's goal leads to its tab. */
   onOpenUnit: () => void;
   /** Offered to people who may set a unit's goals. */
   onAddUnitGoal?: (parentId: string) => void;
+  /** Units with no goal yet, as outlines with a nudge to their head (D-98); for whoever sets the company's direction. */
+  unitsWithoutGoal?: UnitWithoutGoalDto[];
 }) {
   const t = useTranslations("goals.Company");
   const year: Year = { start: cycle.startDate, end: cycle.endDate, today: todayIso() };
@@ -170,6 +177,11 @@ export function CompanyGoals({ tree, myUnitId, drafts, cycle, onOpen, onOpenUnit
               ) : null}
             </div>
           ))}
+          {unitsWithoutGoal.length > 0 ? (
+            <div className="mt-2 grid border-t border-border pt-2">
+              {unitsWithoutGoal.map((unit) => <UnitOutline key={unit.orgUnitId} unit={unit} cycleId={cycle.id} />)}
+            </div>
+          ) : null}
         </section>
       )}
       {drafts.length > 0 ? (
@@ -280,6 +292,45 @@ export function UnitGoals({ tree, unitId, cycle, onOpen, onOpenCompany, add }: {
         );
       })}
     </>
+  );
+}
+
+/** A unit with no goal yet (D-98): an outline on the year's lane, its head, and one nudge to them. */
+function UnitOutline({ unit, cycleId }: { unit: UnitWithoutGoalDto; cycleId: string }) {
+  const t = useTranslations("goals.Company");
+  const { performance } = useApis();
+  const { user } = useAuth();
+  const mine = Boolean(unit.headEmployeeId) && unit.headEmployeeId === user?.employeeId;
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const head = firstName(unit.headName);
+  const nudge = () => {
+    setState("sending");
+    performance.nudgeUnitGoal(cycleId, unit.orgUnitId)
+      .then(() => { setState("sent"); toast.success(t("nudgedHead", { name: head })); })
+      .catch((error) => { setState("idle"); reportPerformanceFailure(error, t("nudgeFailed")); });
+  };
+  return (
+    <div className={cn(WIDE, "py-[9px]")}>
+      <div className="flex min-w-0 items-center gap-[11px] ps-6">
+        <PersonInitials name={unit.headName} size="sm" />
+        <div className="grid min-w-0 gap-0.5">
+          <span className="type-body text-muted-foreground">{t("noGoalYet")}</span>
+          <span className="truncate type-control text-muted-foreground">{[unit.name, head].filter(Boolean).join(", ")}</span>
+        </div>
+      </div>
+      <span aria-hidden className="h-[34px] rounded-inset border-[1.5px] border-dashed border-muted-foreground/35" />
+      <div className="justify-self-end">
+        {mine ? (
+          <span className="type-control-label text-muted-foreground">{t("yoursToSet")}</span>
+        ) : state === "sent" ? (
+          <span className="inline-flex items-center gap-1.5 type-control-label text-muted-foreground"><Check aria-hidden className="size-4" />{t("nudged")}</span>
+        ) : unit.headEmployeeId ? (
+          <Button size="sm" variant="outline" disabled={state === "sending"} title={t("nudgeTitle", { name: head })} onClick={nudge}>
+            <Bell aria-hidden className="size-4" />{t("nudgeHead", { name: head })}
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

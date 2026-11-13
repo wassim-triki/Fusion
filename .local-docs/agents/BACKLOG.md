@@ -26,6 +26,10 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-479** Performance leftovers, all built 2026-11-13; the stack closes when these two are accepted · Performance
+      Look at `http://localhost:3000/performance/one-on-ones` as Mariam Gharbi, a manager (`mariam.gharbi@midyear-14.example.test`, local password): the next 1:1 now reads like the Year page's next step (who and when large, the first agenda lines, then what's on the agenda, since you met and actions open in columns) (B-425). Then Goals › Company as Amira Khelifi, the administrator (`amira.khelifi@midyear-14.example.test`), at the foot of the company goals: each unit with no goal yet as an outline with Nudge {head} (B-406; a unit you head yourself says Yours to set). Screens: `plans/B-479-screens/one-on-ones.png`, `goals-units.png`.
+      Built from no drawing: the 1:1s list had none (only the meeting page was drawn), so its next 1:1 takes the Year's next-step card. The outlines sit once at the foot of the company goals, not under each company goal (a unit without a goal has no company goal above it).
+
 ## Ready
 
 
@@ -36,10 +40,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkthrough-2026-11-09.md`; the B-numbers on notes trace to them). One item per surface: notes are evidence for rethinking the surface as a whole, not a list of fixes; functions sit apart from visuals. (D) = needs discussion.
 
-- [ ] **B-479** Performance leftovers: what's left of the redesign (B-390, built and accepted slice by slice, closed 2026-11-13), small pieces and two pages to draw, to take as a whole · Performance · 2026-11-13
-  - [ ] **B-406** Goals' pages, still left: a unit with no goal under a company goal as an outline with Nudge (D-98). Found 2026-11-13: Performance knows no unit's head (Core HR's unit context carries none), so it needs which units count (departments, as Insights reads them), the head from the year's people (whoever in the unit reports outside it), a nudge of its own with its notification words, and a check that the head may set the unit's goals; the plan page a manager approves on keeps its older layout (only "Changed since you asked" is new); the AI starters (built 2026-11-13) read the job and the goals above, not yet the person's 1:1s (D-59 names them); wording keys of the deleted My plan page and Organization-direction list still in `plan.json` and `goals.json` · Performance · 2026-11-10
-  - [ ] **B-425** 1:1s, left from slice 6: the 1:1s list page keeps its older layout (only the calendar link is new); port the drawing (`archive/plans/B-412-goals-conversations.html`) · Performance · 2026-11-11
-  - [ ] **B-481** Goals for an ended year still offers "Add a company goal" (and the unit tab its add): an ended year is read-only, so its pages offer nothing to add · Performance · 2026-11-13
 - [ ] **B-397** Stack 2 · Fusion-wide · Shell, `@repo/ds`, all our apps · 2026-11-09
           Decisions and rules are settled first, on their own page, per situation: [page](https://claude.ai/artifact/Kq91ddwjiTPb4BrEEVzCLF), [plan](plans/B-397-foundation.md), waiting on the user; applying them to Core HR comes with B-396; Home after Performance, since it surfaces what matters from both.
   - **Foundation**

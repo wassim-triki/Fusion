@@ -1189,7 +1189,12 @@ export interface ProgressPointDto {
 export interface AlignmentMapDto {
   cycleId: string;
   nodes: AlignmentMapNodeDto[];
+  /** Units with people in the year and no goal of their own, for whoever sets the company's direction (D-98). */
+  unitsWithoutGoal: UnitWithoutGoalDto[];
 }
+
+/** A unit with no goal yet: who heads it (whoever most of it reports to) and how many of the year's people are in it. */
+export interface UnitWithoutGoalDto { orgUnitId: string; name: string; headEmployeeId: string | null; headName: string | null; people: number }
 
 export interface AlignmentTargetDto {
   id: string;
@@ -2284,6 +2289,9 @@ export function createPerformanceApi(client: ApiClient) {
 
     getGoals: (cycleId: string, signal?: AbortSignal) =>
       client.get<GoalsOverviewDto>(performancePaths.goals(cycleId), { signal }),
+    /** Reminds a unit with no goal yet, through its head. */
+    nudgeUnitGoal: (cycleId: string, orgUnitId: string) =>
+      client.post<NudgeResultDto>(`/performance/cycles/${cycleId}/goals/units/${orgUnitId}/nudge`, {}),
     getAlignmentMap: (cycleId: string, signal?: AbortSignal) =>
       client.get<AlignmentMapDto>(performancePaths.alignmentMap(cycleId), { signal }),
     planStarters: (cycleId: string, signal?: AbortSignal) =>

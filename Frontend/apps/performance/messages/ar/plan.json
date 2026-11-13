@@ -1,9 +1,4 @@
 {
-  "PlanPage": {
-    "youreNotPartOf": "لست مشمولًا في {selected}",
-    "youreNotPartOfA": "لست مشمولًا في أي دورة أداء",
-    "noPerformanceCycleYet": "لا دورة أداء بعد"
-  },
   "OwnerChangeRequest": {
     "askedForAChange": "طلب {reviewerName} تغييرًا",
     "addressed": "تمت المعالجة",
@@ -113,55 +108,6 @@
   },
   "TargetSummary": {
     "companyStrategy": "استراتيجية الشركة"
-  },
-  "MyPlanWorkspace": {
-    "myPlan": "خطتي"
-  },
-  "MyPlan": {
-    "planUnavailable": "الخطة غير متاحة",
-    "youAreNotPartOf": "لست مشمولًا في هذه الدورة. عندما تضيفك مؤسستك، تُفتح خطتك هنا.",
-    "objectiveAdded": "أُضيف الهدف.",
-    "objectiveUpdated": "حُدّث الهدف.",
-    "couldNotSubmitYourPlan": "تعذّر إرسال خطتك.",
-    "couldNotMarkTheChange": "تعذّر تعليم التغيير كمعالج.",
-    "couldNotRemoveTheObjective": "تعذّر حذف الهدف.",
-    "resubmitted": "أُعيد إرسال الخطة للمراجعة.",
-    "submitted": "أُرسلت الخطة للمراجعة."
-  },
-  "ObjectiveLedger": {
-    "noObjectivesYetAddThe": "لا أهداف بعد. أضف الهدف الأول لبدء بناء خطتك.",
-    "objectives": "الأهداف",
-    "addObjective": "إضافة هدف",
-    "yourReviewer": "مراجعك"
-  },
-  "SubmitPlanAction": {
-    "yourReviewer": "مراجعك",
-    "saved": "حُفظت {lastSavedAt}",
-    "resubmitPlan": "إعادة إرسال الخطة",
-    "submitPlan": "إرسال الخطة",
-    "resubmitYourPlan": "إعادة إرسال خطتك؟",
-    "submitYourPlan": "إرسال خطتك؟",
-    "your": "",
-    "objective": "{objectiveCount} أهداف",
-    "s": "",
-    "goTo": "تذهب إلى",
-    "you": ". ",
-    "cantEditThem": "لا يمكنك تعديلها",
-    "whileThePlanIsIn": "أثناء مراجعة الخطة.",
-    "keepEditing": "متابعة التعديل",
-    "resubmit": "إعادة الإرسال",
-    "submit": "إرسال"
-  },
-  "PlanNotStarted": {
-    "createYourPlan": "أنشئ خطة {cycleName}",
-    "defineYourObjectivesAndAlign": "حدّد أهدافك واربطها بفريقك.",
-    "startMyPlan": "بدء خطتي",
-    "objectives": "الأهداف",
-    "pillars": {
-      "set": "حدّد أهدافًا ذات معنى",
-      "align": "ارتبط بفريقك",
-      "track": "تابع التقدم"
-    }
   },
   "PlanStateBadge": {
     "draft": "مسودة",

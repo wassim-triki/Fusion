@@ -25,6 +25,7 @@ function node(id: string, kind: AlignmentMapNodeDto["kind"], parentId: string | 
 // company → unit a → unit b → unit c (three deep), plus personal objectives under a.
 const dto = {
   cycleId: "c1",
+  unitsWithoutGoal: [],
   nodes: [
     node("co", "Company", null),
     node("a", "OrgUnit", "co", { personal: { total: 4, onTrack: 2, atRisk: 1, offTrack: 0, noStatus: 1, readable: 1 } }),

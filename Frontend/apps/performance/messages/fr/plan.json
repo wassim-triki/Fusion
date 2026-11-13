@@ -1,9 +1,4 @@
 {
-  "PlanPage": {
-    "youreNotPartOf": "Vous ne faites pas partie de {selected}",
-    "youreNotPartOfA": "Vous ne faites partie d’aucun cycle de performance",
-    "noPerformanceCycleYet": "Pas encore de cycle de performance"
-  },
   "OwnerChangeRequest": {
     "askedForAChange": "{reviewerName} a demandé une modification",
     "addressed": "Traitée",
@@ -113,55 +108,6 @@
   },
   "TargetSummary": {
     "companyStrategy": "Stratégie de l’entreprise"
-  },
-  "MyPlanWorkspace": {
-    "myPlan": "Mon plan"
-  },
-  "MyPlan": {
-    "planUnavailable": "Plan indisponible",
-    "youAreNotPartOf": "Vous ne faites pas partie de ce cycle. Quand votre organisation vous ajoutera, votre plan s’ouvrira ici.",
-    "objectiveAdded": "Objectif ajouté.",
-    "objectiveUpdated": "Objectif mis à jour.",
-    "couldNotSubmitYourPlan": "Impossible de soumettre votre plan.",
-    "couldNotMarkTheChange": "Impossible de marquer la modification comme traitée.",
-    "couldNotRemoveTheObjective": "Impossible de supprimer l’objectif.",
-    "resubmitted": "Plan soumis à nouveau pour revue.",
-    "submitted": "Plan soumis pour revue."
-  },
-  "ObjectiveLedger": {
-    "noObjectivesYetAddThe": "Aucun objectif pour l’instant. Ajoutez le premier pour commencer votre plan.",
-    "objectives": "Objectifs",
-    "addObjective": "Ajouter un objectif",
-    "yourReviewer": "Votre évaluateur"
-  },
-  "SubmitPlanAction": {
-    "yourReviewer": "votre évaluateur",
-    "saved": "Enregistré {lastSavedAt}",
-    "resubmitPlan": "Soumettre à nouveau le plan",
-    "submitPlan": "Soumettre le plan",
-    "resubmitYourPlan": "Soumettre à nouveau votre plan ?",
-    "submitYourPlan": "Soumettre votre plan ?",
-    "your": "Vos",
-    "objective": "{objectiveCount} objectif(s)",
-    "s": "s",
-    "goTo": "vont à",
-    "you": ". Vous",
-    "cantEditThem": "ne pouvez pas les modifier",
-    "whileThePlanIsIn": "pendant la revue du plan.",
-    "keepEditing": "Continuer la saisie",
-    "resubmit": "Soumettre à nouveau",
-    "submit": "Soumettre"
-  },
-  "PlanNotStarted": {
-    "createYourPlan": "Créez votre plan {cycleName}",
-    "defineYourObjectivesAndAlign": "Définissez vos objectifs et alignez-les sur votre équipe.",
-    "startMyPlan": "Commencer mon plan",
-    "objectives": "Objectifs",
-    "pillars": {
-      "set": "Fixer des objectifs pertinents",
-      "align": "S’aligner sur votre équipe",
-      "track": "Suivre l’avancement"
-    }
   },
   "PlanStateBadge": {
     "draft": "Brouillon",

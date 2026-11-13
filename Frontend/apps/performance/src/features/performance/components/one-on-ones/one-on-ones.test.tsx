@@ -80,7 +80,7 @@ describe("1:1s workspace", () => {
       startWithReports: [{ with: { employeeId: "rim", displayName: "Rim Mahjoub", jobTitle: null } }],
     });
     render(<OneOnOnesWorkspace />);
-    const next = screen.getByRole("heading", { name: "Nour Trabelsi", level: 2 }).closest("section")!;
+    const next = screen.getByRole("heading", { name: /^Nour\b.*in 2 hours/, level: 2 }).closest("section")!;
     expect(within(next).getByRole("link", { name: /Open 1:1/ }).getAttribute("href")).toBe("/one-on-ones/s1");
     expect(screen.getAllByRole("link").some((link) => link.getAttribute("href") === "/one-on-ones/s2")).toBe(true);
     expect(screen.getByText(/1 overdue/)).toBeTruthy();
@@ -95,7 +95,7 @@ describe("1:1s workspace", () => {
       myActions: [{ seriesId: "s3", actionId: "a1", text: "Send the estimate", with: karim, dueDate: "2020-01-01", overdue: true }],
     });
     render(<OneOnOnesWorkspace />);
-    expect(screen.getByRole("heading", { name: "Karim Haddad", level: 2 })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^Karim\b/, level: 2 })).toBeTruthy();
     expect(screen.queryByText("With your manager")).toBeNull();
     expect(screen.queryByText("This week")).toBeNull();
     expect(screen.queryByText(/open action/)).toBeNull();

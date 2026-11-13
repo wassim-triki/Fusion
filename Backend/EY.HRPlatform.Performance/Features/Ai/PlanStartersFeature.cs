@@ -26,7 +26,9 @@ public sealed record SuggestPlanStartersCommand(Guid CycleId, GoalActorContext A
 public static class PlanStarterVersions
 {
     public const string Contract = "plan-starters/1";
-    public const string Prompt = "plan-starters-prompt/1";
+    public const string Prompt = "plan-starters-prompt/2";
+    /// <summary>Talking points from the person's 1:1s with their manager the starters read, newest first.</summary>
+    public const int MaxTalkingPoints = 8;
     public const string Feature = "plan-starters";
     public const int MaxStarters = 4;
 }
@@ -47,7 +49,7 @@ public sealed class SuggestPlanStartersHandler(
     : ICommandHandler<SuggestPlanStartersCommand, Result<IReadOnlyList<PlanStarterDto>>>
 {
     internal const string Instructions =
-        "You help a person start their performance plan for the year. From their job title, their unit and the goals they may support, "
+        "You help a person start their performance plan for the year. From their job title, their unit, the goals they may support and the talking points of their 1:1s with their manager, "
         + "propose up to four distinct goals this person could own. Each is one outcome in at most 100 characters, specific to the job, "
         + "written in the language of the goals given, with no person names and no invented figures. "
         + "For each, pick the one key from allowedParents the goal most clearly supports, or null when none fits. Never pick a key that is not in allowedParents. "
@@ -89,6 +91,17 @@ public sealed class SuggestPlanStartersHandler(
             .ToList();
         var byKey = targets.ToDictionary(item => item.Key, item => item.Target);
 
+        // What came up in their 1:1s with their manager (D-59): the shared talking points and actions, never private notes.
+        var series = await db.OneOnOneSeries.AsNoTracking().Where(x => x.ReportEmployeeId == me).Select(x => x.Id).ToListAsync(token);
+        var points = await (from item in db.OneOnOneAgendaItems.AsNoTracking()
+                            join meeting in db.OneOnOneMeetings.AsNoTracking() on item.MeetingId equals meeting.Id
+                            where series.Contains(meeting.SeriesId) && item.SourceKind == null
+                            orderby item.FirstAddedAt descending
+                            select item.Text).Take(PlanStarterVersions.MaxTalkingPoints).ToListAsync(token);
+        var actions = await db.OneOnOneActionItems.AsNoTracking().Where(a => series.Contains(a.SeriesId))
+            .OrderByDescending(a => a.CreatedAt).Select(a => a.Text).Take(PlanStarterVersions.MaxTalkingPoints).ToListAsync(token);
+        var talkingPoints = points.Concat(actions).Distinct(StringComparer.OrdinalIgnoreCase).Take(PlanStarterVersions.MaxTalkingPoints).ToList();
+
         var started = Stopwatch.GetTimestamp();
         StartersAnswer answer;
         try
@@ -97,6 +110,7 @@ public sealed class SuggestPlanStartersHandler(
             {
                 contractVersion = PlanStarterVersions.Contract,
                 person = new { jobTitle = participant.JobTitle, unitName = participant.OrgUnitName },
+                talkingPoints,
                 allowedParents = targets.Select(item => new
                 {
                     key = item.Key,
@@ -118,7 +132,7 @@ public sealed class SuggestPlanStartersHandler(
         }
         catch (AiProviderException exception)
         {
-            await RecordAsync(cycle.Id, targets.Count, 0, "Failed", exception.Category, started, token);
+            await RecordAsync(cycle.Id, targets.Count + talkingPoints.Count, 0, "Failed", exception.Category, started, token);
             logger.LogInformation("Plan starters failed: {Category} ({Provider}/{Model})", exception.Category, ai.ProviderName, ai.Model);
             return Fail(PerformanceErrors.AiUnavailable());
         }
@@ -133,7 +147,7 @@ public sealed class SuggestPlanStartersHandler(
             .Take(PlanStarterVersions.MaxStarters)
             .Select(starter => new PlanStarterDto(starter.Title, starter.Parent?.Id, starter.Parent?.Title))
             .ToList();
-        await RecordAsync(cycle.Id, targets.Count, starters.Count, starters.Count > 0 ? "Suggested" : "Abstained", null, started, token);
+        await RecordAsync(cycle.Id, targets.Count + talkingPoints.Count, starters.Count, starters.Count > 0 ? "Suggested" : "Abstained", null, started, token);
         return starters;
     }
 

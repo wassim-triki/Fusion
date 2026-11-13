@@ -50,6 +50,7 @@
   "YearNudge.review": "{actor} nudged you: write the reviews waiting for you",
   "YearNudge.peerInput": "{actor} nudged you: give your view, a colleague's review waits on it",
   "YearNudge.acknowledge": "{actor} nudged you: read and acknowledge your review",
+  "YearNudge.unitGoal": "{actor} nudged you: set your unit's goals",
   "YearNudge.context": "A nudge from {actor}",
   "YearNudge.subject": "A nudge from {actor}",
   "YearNudge.lead": "{actor} nudged you toward your next step in the year.",

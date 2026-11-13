@@ -572,7 +572,14 @@ public sealed record AlignmentMapNodeDto(
 public sealed record ProgressPointDto(DateTime At, decimal Progress);
 
 /// <summary>The cycle's published direction as a tree, shaped for the alignment map (D-06, S-15).</summary>
-public sealed record AlignmentMapDto(Guid CycleId, IReadOnlyList<AlignmentMapNodeDto> Nodes);
+public sealed record AlignmentMapDto(Guid CycleId, IReadOnlyList<AlignmentMapNodeDto> Nodes)
+{
+    /// <summary>Units with people in the year and no goal of their own, for whoever sets the company's direction (D-98).</summary>
+    public IReadOnlyList<UnitWithoutGoalDto> UnitsWithoutGoal { get; init; } = [];
+}
+
+/// <summary>A unit with no goal yet: who heads it (whoever most of it reports to), and how many of the year's people are in it.</summary>
+public sealed record UnitWithoutGoalDto(Guid OrgUnitId, string Name, Guid? HeadEmployeeId, string? HeadName, int People);
 
 /// <summary>The whole cycle's objective graph plus operational counts for the Goals area.</summary>
 public sealed record GoalsOverviewDto(

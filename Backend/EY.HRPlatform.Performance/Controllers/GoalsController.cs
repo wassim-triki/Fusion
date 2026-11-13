@@ -44,6 +44,14 @@ public sealed class GoalsController(IMediator mediator, IPerformanceAccessPolicy
         return MapResult(await mediator.Send(new GetAlignmentMapQuery(cycleId, Actor), cancellationToken));
     }
 
+    /// <summary>Reminds a unit with no goal yet, through its head (D-98).</summary>
+    [HttpPost("units/{orgUnitId:guid}/nudge")]
+    public async Task<ActionResult<ApiResponse<NudgeResultDto>>> NudgeUnit(Guid cycleId, Guid orgUnitId, CancellationToken cancellationToken)
+    {
+        if (!policy.CanEnterPerformance(User) || !(policy.CanAdministerCycles(User) || policy.CanPublishStrategy(User))) return CapabilityForbidden();
+        return MapResult(await mediator.Send(new NudgeUnitGoalCommand(cycleId, orgUnitId, Actor), cancellationToken));
+    }
+
     [HttpGet("{objectiveId:guid}")]
     public async Task<ActionResult<ApiResponse<GoalDetailDto>>> Detail(Guid cycleId, Guid objectiveId, CancellationToken cancellationToken)
     {

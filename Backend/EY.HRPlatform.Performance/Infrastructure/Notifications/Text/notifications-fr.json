@@ -50,6 +50,7 @@
   "YearNudge.review": "{actor} vous relance : rédigez les évaluations qui vous attendent",
   "YearNudge.peerInput": "{actor} vous relance : donnez votre avis, la revue d'un collègue l'attend",
   "YearNudge.acknowledge": "{actor} vous relance : lisez et confirmez votre évaluation",
+  "YearNudge.unitGoal": "{actor} vous relance : fixez les objectifs de votre unité",
   "YearNudge.context": "Une relance de {actor}",
   "YearNudge.subject": "Une relance de {actor}",
   "YearNudge.lead": "{actor} vous relance vers votre prochaine étape de l’année.",

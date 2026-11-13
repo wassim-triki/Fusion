@@ -31,7 +31,7 @@
     "inYourCalendar": "In your calendar"
   },
   "NextUp": {
-    "nextUp": "Next up · {howSoon}",
+    "nextUp": "Your next 1:1",
     "open11": "Open 1:1",
     "onTheAgenda": "On the agenda",
     "nothingYet": "Nothing yet",
@@ -39,9 +39,6 @@
     "sinceYouMet": "Since you met · {lastMetAt}",
     "readyToDiscuss": "Ready to discuss",
     "nothingNew": "Nothing new",
-    "action": "{overdueActions} action",
-    "s": "s",
-    "overdue": "overdue",
     "yourManager": "your manager",
     "since": {
       "Objective": "{count, plural, one {# objective at risk} other {# objectives at risk}}",
@@ -50,7 +47,10 @@
       "Praise": "{count} praise",
       "Action": "{count, plural, one {# late action} other {# late actions}}",
       "Starter": "{count} starters"
-    }
+    },
+    "headline": "<em>{name}</em>, {howSoon}",
+    "openActions": "Actions open",
+    "overdueCount": "{count, plural, one {# late} other {# late}}"
   },
   "RhythmTable": {
     "person": "Person",

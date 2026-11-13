@@ -31,7 +31,7 @@
     "inYourCalendar": "Dans votre agenda"
   },
   "NextUp": {
-    "nextUp": "Prochain · {howSoon}",
+    "nextUp": "Votre prochain 1:1",
     "open11": "Ouvrir l’entretien",
     "onTheAgenda": "À l’ordre du jour",
     "nothingYet": "Rien pour l’instant",
@@ -39,9 +39,6 @@
     "sinceYouMet": "Depuis votre dernier entretien · {lastMetAt}",
     "readyToDiscuss": "Prêt à être discuté",
     "nothingNew": "Rien de nouveau",
-    "action": "{overdueActions} action",
-    "s": "s",
-    "overdue": "en retard",
     "yourManager": "votre manager",
     "since": {
       "Objective": "{count, plural, one {# objectif à risque} other {# objectifs à risque}}",
@@ -50,7 +47,10 @@
       "Praise": "{count} reconnaissance(s)",
       "Action": "{count, plural, one {# action en retard} other {# actions en retard}}",
       "Starter": "{count} pour commencer"
-    }
+    },
+    "headline": "<em>{name}</em>, {howSoon}",
+    "openActions": "Actions ouvertes",
+    "overdueCount": "{count, plural, one {# en retard} other {# en retard}}"
   },
   "RhythmTable": {
     "person": "Auteur",

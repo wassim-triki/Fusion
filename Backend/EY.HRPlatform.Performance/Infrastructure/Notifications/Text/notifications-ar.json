@@ -50,6 +50,7 @@
   "YearNudge.review": "{actor} يذكّرك: اكتب التقييمات التي تنتظرك",
   "YearNudge.peerInput": "{actor} يذكّرك: أبدِ رأيك، مراجعة زميل بانتظاره",
   "YearNudge.acknowledge": "{actor} يذكّرك: اقرأ تقييمك وأكّده",
+  "YearNudge.unitGoal": "{actor} يذكّرك: حدّد أهداف وحدتك",
   "YearNudge.context": "تذكير من {actor}",
   "YearNudge.subject": "تذكير من {actor}",
   "YearNudge.lead": "{actor} يذكّرك بخطوتك التالية في السنة.",

@@ -1,7 +1,4 @@
 {
-  "MapSkeleton": {
-    "loadingTheAlignmentMap": "Loading the alignment map"
-  },
   "DirectionNode": {
     "personal": "{total} personal",
     "hideThem": "{counts}. Hide them",
@@ -26,100 +23,6 @@
     "published": "Company direction published.",
     "updated": "Objective updated.",
     "savedDraft": "Company objective saved as draft."
-  },
-  "ObjectiveWorkspace": {
-    "workingScope": "Working scope"
-  },
-  "ObjectiveBlockView": {
-    "organizationalAlignment": "Organizational alignment",
-    "alignedObjectives": "Aligned objectives",
-    "theseOrganizationalObjectivesSupportThe": "These organizational objectives support the company's strategic direction."
-  },
-  "SubjectCard": {
-    "accountable": "Accountable",
-    "objective": "{value} objective"
-  },
-  "SubjectMenu": {
-    "objectiveActions": "Objective actions",
-    "viewDetails": "View details",
-    "edit": "Edit",
-    "publishDirection": "Publish direction",
-    "resumeEditing": "Resume editing",
-    "removeDraft": "Remove draft"
-  },
-  "DirectionStrip": {
-    "alignedTo": "Aligned to",
-    "objective": "{value} objective"
-  },
-  "ObjectiveRow": {
-    "openObjective": "Open objective",
-    "organizationalUnit": "Unit",
-    "accountable": "Accountable",
-    "child": "child",
-    "objective": "objective",
-    "objectives": "objectives"
-  },
-  "RowMenu": {
-    "objectiveActions": "Objective actions",
-    "viewDetails": "View details",
-    "addAlignedObjective": "Add aligned objective",
-    "resumeEditing": "Resume editing",
-    "removeDraft": "Remove draft"
-  },
-  "AddAligned": {
-    "addAlignedObjective": "Add aligned objective"
-  },
-  "GroupHeader": {
-    "direct": "direct",
-    "objective": "objective",
-    "objectives": "objectives"
-  },
-  "EmptyChildren": {
-    "noAlignedChildObjectivesYet": "No aligned child objectives yet.",
-    "noDownstreamObjectivesYet": "No downstream objectives yet."
-  },
-  "ContextHeader": {
-    "directlyAssigned": "directly assigned"
-  },
-  "FocusTrail": {
-    "direction": "Direction",
-    "directionPath": "Direction path"
-  },
-  "EmptyUnitContext": {
-    "noObjectiveForYet": "No objective for {name} yet",
-    "defineAnObjectiveAlignedTo": "Define an objective aligned to",
-    "createObjectiveFor": "Create objective for {name}"
-  },
-  "DirectionSelector": {
-    "alignUnder": "Align under"
-  },
-  "NoPublishedDirection": {
-    "companyDirection": "Company direction",
-    "establishCompanyDirection": "Establish company direction",
-    "defineTheStrategicObjectiveThat": "Define the strategic objective that organizational objectives will align to during this cycle.",
-    "createCompanyObjective": "Create company objective",
-    "goToCycleSetup": "Go to Cycle setup",
-    "setTheStrategicDirection": "Set the strategic direction",
-    "defineTheCompanysFocusFor": "Define the company's focus for the performance cycle.",
-    "enableOrganizationalAlignment": "Enable organizational alignment",
-    "helpTeamsAlignTheirGoals": "Help teams align their objectives to what matters most.",
-    "createSharedFocus": "Create shared focus",
-    "makeTheOrganizationsPrioritiesClear": "Make the company's priorities clear across the cycle.",
-    "organizationalAlignment": "Organizational alignment",
-    "organizationalObjectivesWillAppearHere": "Organizational objectives will appear here once company direction has been established.",
-    "alignedObjectivesWillAppearHere": "Aligned objectives will appear here",
-    "onceYouCreateTheCompany": "Once you create the company objective, you can add organizational objectives that support the strategic direction."
-  },
-  "PersonLine": {
-    "unassigned": "Unassigned"
-  },
-  "MeasurementFact": {
-    "measurement": "Measurement"
-  },
-  "ProgressFact": {
-    "calculatedProgress": "Calculated progress",
-    "notStarted": "Not started",
-    "progress": "Progress"
   },
   "OrgComposerHost": {
     "thisObjectiveCantBeEdited": "This objective can’t be edited."
@@ -198,13 +101,6 @@
     "searchTeamMembers": "Search team members…",
     "noEligibleTeamMembersMatch": "No eligible team members match your search.",
     "noEligibleTeamMembers": "No eligible team members."
-  },
-  "WorkingScopeSelector": {
-    "organizationWide": "Company-wide",
-    "searchOrganization": "Search organization…",
-    "searchWorkingScope": "Search working scope",
-    "loadingOrganization": "Loading organization…",
-    "noOrganizationalUnitsMatch": "No units match."
   },
   "lib": {
     "state": {
@@ -306,7 +202,14 @@
     "yourTeamUnder": "Your team’s goals under it",
     "goalsUnder": "Goals under it",
     "people": "{count, plural, one {# person} other {# people}}",
-    "othersGoals": "{count, plural, one {# more goal you can’t open} other {# more goals you can’t open}}"
+    "othersGoals": "{count, plural, one {# more goal you can’t open} other {# more goals you can’t open}}",
+    "noGoalYet": "No goal yet",
+    "nudgeHead": "Nudge {name}",
+    "nudgeTitle": "{name} gets one reminder to set the unit's goal",
+    "nudged": "Nudged",
+    "nudgedHead": "Nudged {name}",
+    "nudgeFailed": "The nudge couldn't be sent.",
+    "yoursToSet": "Yours to set"
   },
   "Carried": {
     "from": "Carried from {year} · {progress}% there"

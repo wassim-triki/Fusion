@@ -31,7 +31,7 @@
     "inYourCalendar": "في تقويمك"
   },
   "NextUp": {
-    "nextUp": "التالي · {howSoon}",
+    "nextUp": "لقاؤك الفردي القادم",
     "open11": "فتح اللقاء الفردي",
     "onTheAgenda": "على جدول الأعمال",
     "nothingYet": "لا شيء بعد",
@@ -39,9 +39,6 @@
     "sinceYouMet": "منذ لقائكما · {lastMetAt}",
     "readyToDiscuss": "جاهز للنقاش",
     "nothingNew": "لا جديد",
-    "action": "{overdueActions} إجراءات",
-    "s": "",
-    "overdue": "متأخرة",
     "yourManager": "مديرك",
     "since": {
       "Objective": "{count, plural, one {هدف واحد في خطر} two {هدفان في خطر} other {# أهداف في خطر}}",
@@ -50,7 +47,10 @@
       "Praise": "{count} إشادات",
       "Action": "{count, plural, one {إجراء متأخر} two {إجراءان متأخران} other {# إجراءات متأخرة}}",
       "Starter": "{count} للبداية"
-    }
+    },
+    "headline": "<em>{name}</em>، {howSoon}",
+    "openActions": "إجراءات مفتوحة",
+    "overdueCount": "{count, plural, one {# متأخر} other {# متأخرة}}"
   },
   "RhythmTable": {
     "person": "الشخص",

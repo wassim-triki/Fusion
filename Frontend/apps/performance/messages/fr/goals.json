@@ -1,7 +1,4 @@
 {
-  "MapSkeleton": {
-    "loadingTheAlignmentMap": "Chargement de la carte d’alignement"
-  },
   "DirectionNode": {
     "personal": "{total} personnels",
     "hideThem": "{counts}. Les masquer",
@@ -26,100 +23,6 @@
     "published": "Orientation de l’entreprise publiée.",
     "updated": "Objectif mis à jour.",
     "savedDraft": "Objectif d’entreprise enregistré en brouillon."
-  },
-  "ObjectiveWorkspace": {
-    "workingScope": "Périmètre de travail"
-  },
-  "ObjectiveBlockView": {
-    "organizationalAlignment": "Alignement organisationnel",
-    "alignedObjectives": "Objectifs alignés",
-    "theseOrganizationalObjectivesSupportThe": "Ces objectifs organisationnels soutiennent l’orientation stratégique de l’entreprise."
-  },
-  "SubjectCard": {
-    "accountable": "Responsable",
-    "objective": "Objectif {value}"
-  },
-  "SubjectMenu": {
-    "objectiveActions": "Actions sur l’objectif",
-    "viewDetails": "Voir le détail",
-    "edit": "Modifier",
-    "publishDirection": "Publier l’orientation",
-    "resumeEditing": "Reprendre la modification",
-    "removeDraft": "Supprimer le brouillon"
-  },
-  "DirectionStrip": {
-    "alignedTo": "Aligné sur",
-    "objective": "Objectif {value}"
-  },
-  "ObjectiveRow": {
-    "openObjective": "Ouvrir l’objectif",
-    "organizationalUnit": "Unité",
-    "accountable": "Responsable",
-    "child": "enfant",
-    "objective": "objectif",
-    "objectives": "objectifs"
-  },
-  "RowMenu": {
-    "objectiveActions": "Actions sur l’objectif",
-    "viewDetails": "Voir le détail",
-    "addAlignedObjective": "Ajouter un objectif aligné",
-    "resumeEditing": "Reprendre la modification",
-    "removeDraft": "Supprimer le brouillon"
-  },
-  "AddAligned": {
-    "addAlignedObjective": "Ajouter un objectif aligné"
-  },
-  "GroupHeader": {
-    "direct": "direct",
-    "objective": "objectif",
-    "objectives": "objectifs"
-  },
-  "EmptyChildren": {
-    "noAlignedChildObjectivesYet": "Aucun objectif enfant aligné pour l’instant.",
-    "noDownstreamObjectivesYet": "Aucun objectif en aval pour l’instant."
-  },
-  "ContextHeader": {
-    "directlyAssigned": "affecté directement"
-  },
-  "FocusTrail": {
-    "direction": "Orientation",
-    "directionPath": "Chemin d’orientation"
-  },
-  "EmptyUnitContext": {
-    "noObjectiveForYet": "Aucun objectif pour {name} pour l’instant",
-    "defineAnObjectiveAlignedTo": "Définissez un objectif aligné sur",
-    "createObjectiveFor": "Créer un objectif pour {name}"
-  },
-  "DirectionSelector": {
-    "alignUnder": "Aligner sous"
-  },
-  "NoPublishedDirection": {
-    "companyDirection": "Orientation de l’entreprise",
-    "establishCompanyDirection": "Établir l’orientation de l’entreprise",
-    "defineTheStrategicObjectiveThat": "Définissez l’objectif stratégique sur lequel les objectifs organisationnels s’aligneront pendant ce cycle.",
-    "createCompanyObjective": "Créer un objectif d’entreprise",
-    "goToCycleSetup": "Aller à la préparation du cycle",
-    "setTheStrategicDirection": "Définir l’orientation stratégique",
-    "defineTheCompanysFocusFor": "Définissez le cap de l’entreprise pour le cycle de performance.",
-    "enableOrganizationalAlignment": "Permettre l’alignement organisationnel",
-    "helpTeamsAlignTheirGoals": "Aidez les équipes à aligner leurs objectifs sur l’essentiel.",
-    "createSharedFocus": "Créer un cap commun",
-    "makeTheOrganizationsPrioritiesClear": "Rendez les priorités de l’entreprise claires tout au long du cycle.",
-    "organizationalAlignment": "Alignement organisationnel",
-    "organizationalObjectivesWillAppearHere": "Les objectifs organisationnels apparaîtront ici une fois l’orientation de l’entreprise établie.",
-    "alignedObjectivesWillAppearHere": "Les objectifs alignés apparaîtront ici",
-    "onceYouCreateTheCompany": "Une fois l’objectif d’entreprise créé, vous pourrez ajouter des objectifs organisationnels qui soutiennent l’orientation stratégique."
-  },
-  "PersonLine": {
-    "unassigned": "Non affecté"
-  },
-  "MeasurementFact": {
-    "measurement": "Mesure"
-  },
-  "ProgressFact": {
-    "calculatedProgress": "Avancement calculé",
-    "notStarted": "Non commencé",
-    "progress": "Avancement"
   },
   "OrgComposerHost": {
     "thisObjectiveCantBeEdited": "Cet objectif ne peut pas être modifié."
@@ -198,13 +101,6 @@
     "searchTeamMembers": "Rechercher des membres de l’équipe…",
     "noEligibleTeamMembersMatch": "Aucun membre éligible de l’équipe ne correspond à votre recherche.",
     "noEligibleTeamMembers": "Aucun membre éligible dans l’équipe."
-  },
-  "WorkingScopeSelector": {
-    "organizationWide": "Toute l’entreprise",
-    "searchOrganization": "Rechercher une unité…",
-    "searchWorkingScope": "Rechercher un périmètre de travail",
-    "loadingOrganization": "Chargement de l’organisation…",
-    "noOrganizationalUnitsMatch": "Aucune unité organisationnelle ne correspond."
   },
   "lib": {
     "state": {
@@ -306,7 +202,14 @@
     "yourTeamUnder": "Les objectifs de votre équipe",
     "goalsUnder": "Objectifs rattachés",
     "people": "{count, plural, one {# personne} other {# personnes}}",
-    "othersGoals": "{count, plural, one {# autre objectif que vous ne pouvez pas ouvrir} other {# autres objectifs que vous ne pouvez pas ouvrir}}"
+    "othersGoals": "{count, plural, one {# autre objectif que vous ne pouvez pas ouvrir} other {# autres objectifs que vous ne pouvez pas ouvrir}}",
+    "noGoalYet": "Pas encore d'objectif",
+    "nudgeHead": "Relancer {name}",
+    "nudgeTitle": "{name} reçoit un rappel pour fixer l'objectif de l'unité",
+    "nudged": "Relancé",
+    "nudgedHead": "{name} relancé",
+    "nudgeFailed": "La relance n'a pas pu être envoyée.",
+    "yoursToSet": "À vous de le fixer"
   },
   "Carried": {
     "from": "Reporté de {year} · {progress} % atteint"

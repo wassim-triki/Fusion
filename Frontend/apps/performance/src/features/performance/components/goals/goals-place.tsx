@@ -114,8 +114,10 @@ export function GoalsPlace() {
     </div>
   );
   const open = (objectiveId: string) => record.open({ cycleId: running.id, objectiveId });
-  const canAddUnitGoal = (capabilities?.administers ?? false) || (capabilities?.managesOrgObjectives ?? false);
-  const canAddCompanyGoal = (capabilities?.administers ?? false) || (capabilities?.publishesStrategy ?? false);
+  // An ended year is read-only (B-481): its pages offer nothing to add; the server refuses it too.
+  const ended = running.state === "Closed";
+  const canAddUnitGoal = !ended && ((capabilities?.administers ?? false) || (capabilities?.managesOrgObjectives ?? false));
+  const canAddCompanyGoal = !ended && ((capabilities?.administers ?? false) || (capabilities?.publishesStrategy ?? false));
   const addUnitGoal = (parentId: string | null) =>
     setUnitComposer({ mode: "create", alignment: parentId ? { mode: "aligned", parentId } : null, orgUnitId: unit?.orgUnitId ?? null });
 
@@ -168,6 +170,7 @@ export function GoalsPlace() {
             onOpen={open}
             onOpenUnit={() => router.push(address({ tab: "unit" }), { scroll: false })}
             onAddUnitGoal={canAddUnitGoal ? addUnitGoal : undefined}
+            unitsWithoutGoal={ended ? [] : map.data.unitsWithoutGoal}
           />
         )}
       </>

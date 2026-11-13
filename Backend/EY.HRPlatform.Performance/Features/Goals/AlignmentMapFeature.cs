@@ -151,7 +151,10 @@ public sealed class GetAlignmentMapHandler(PerformanceDbContext db, ICoreWorkfor
             });
         }
 
-        return Result.Success(new AlignmentMapDto(cycle.Id, nodes));
+        return Result.Success(new AlignmentMapDto(cycle.Id, nodes)
+        {
+            UnitsWithoutGoal = UnitsWithoutGoal.CanSee(request.Actor) && cycle.IsActive ? await UnitsWithoutGoal.ListAsync(db, cycle.Id, cancellationToken) : [],
+        });
     }
 
     /// <summary>The mean of several lines, in whole percents: at each of their updates, every line's latest value so far (0 before its first).</summary>

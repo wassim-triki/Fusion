@@ -14,6 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| — | Queue empty | — | The next rows come from the In review verdicts below and the Ready lane; ask the user which first. |
+| — | Queue empty | — | The next rows come from the Ready lane (and B-477's call); ask the user which first. |
 
-Still In review (the user's verdicts land as Ready children): B-395 (the demo in two acts), B-474 (Day one, the sidebar's foot), B-473 (Around the company, first week), B-472 (Home every day), B-450 (a team member's plan as a wide panel), B-451 (one goal drawer), B-453 (the Year's next step), B-466 with B-467, B-468 (setting up a year), B-405, B-424, B-431, B-434, B-440/B-446, B-447, and the shared pieces B-456, B-449. Ready leftovers: B-470 (old plan parts), B-442 (Help at the foot, needs sources), B-443, B-444, B-448, B-469.
+Nothing in review: everything was accepted 2026-11-13. Ready leftovers: B-470 (old plan parts), B-442 (Help at the foot, needs sources), B-443, B-444, B-448, B-469.

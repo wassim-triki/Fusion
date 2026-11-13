@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** Demo 1:1 histories made real (B-476, closed ○), 2026-11-13. Before it: the demo in two acts (B-395, In review).
+**Last finished:** The October plan page's parts deleted (B-470, closed ○), 2026-11-13. Before it: demo 1:1 histories (B-476).
 
 ## Active work
 
@@ -16,4 +16,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 |---|---|---|---|
 | — | Queue empty | — | The next rows come from the Ready lane (and B-477's call); ask the user which first. |
 
-Nothing in review: everything was accepted 2026-11-13. Ready leftovers: B-470 (old plan parts), B-442 (Help at the foot, needs sources), B-443, B-444, B-448, B-469.
+Nothing in review: everything was accepted 2026-11-13. Ready leftovers: B-442 (Help at the foot, needs sources), B-443, B-444, B-448, B-469.

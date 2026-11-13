@@ -163,24 +163,6 @@
       "track": "Suivre l’avancement"
     }
   },
-  "PlanApprovedStatus": {
-    "approvedItAsAdministrator": "{approver} l’a approuvé en tant qu’administrateur",
-    "approvedByAdministration": "Approuvé par l’administration",
-    "approvedBy": "Approuvé par {approver}",
-    "youApprovedPlanAsAdministrator": "Vous avez approuvé le plan de {whose} en tant qu’administrateur",
-    "youApprovedPlan": "Vous avez approuvé le plan de {whose}",
-    "approvedLocked": "Approuvé et verrouillé"
-  },
-  "PlanDirectionSection": {
-    "noDirectionLinkedYet": "Aucune orientation liée pour l’instant",
-    "direction": "Orientation",
-    "open": "Ouvrir {title}"
-  },
-  "PlanReviewerSection": {
-    "noReviewerAssigned": "Aucun évaluateur affecté",
-    "reviewer": "Évaluateur",
-    "returned": "A renvoyé votre plan"
-  },
   "PlanStateBadge": {
     "draft": "Brouillon",
     "submitted": "Soumis",
@@ -188,98 +170,6 @@
   },
   "NotStartedBadge": {
     "notStarted": "Non commencé"
-  },
-  "PlanWeightStrip": {
-    "weight": "Poids",
-    "ofPlanWeightAllocated": "du poids du plan réparti"
-  },
-  "PlanObjectiveRow": {
-    "alignedTo": "Aligné sur",
-    "standaloneRoleObjective": "Objectif de poste autonome",
-    "actionsFor": "Actions pour {title}",
-    "editObjective": "Modifier l’objectif",
-    "removeObjective": "Supprimer l’objectif",
-    "view": "Voir {title}",
-    "measurement": "Mesure",
-    "target": "Cible",
-    "milestones": "Jalons",
-    "singlePercentage": "Pourcentage unique",
-    "measure": "Mesure",
-    "duration": "Durée",
-    "weight": "Poids",
-    "updateProgress": "Mettre à jour l’avancement",
-    "view2": "Lecture",
-    "direction": "orientation"
-  },
-  "MilestoneStrip": {
-    "ofDone": "{done} sur {length} faits",
-    "milestone": "{length} jalon",
-    "milestones": "{length} jalons"
-  },
-  "ExecutionState": {
-    "ofMilestone": "{done} jalon sur {total}",
-    "s": "s",
-    "completed": "terminé(s)",
-    "updated": "mis à jour",
-    "overdue": "· {overdue} en retard",
-    "nextDue": "· prochaine échéance le {nextDue}",
-    "updated2": "Mis à jour {updated}",
-    "milestoneProgress": "Avancement des jalons",
-    "currentProgress": "Avancement actuel",
-    "currentValue": "Valeur actuelle"
-  },
-  "PlanProgressCard": {
-    "noProgressReportedYet": "Aucun avancement communiqué pour l’instant",
-    "planProgress": "Avancement du plan",
-    "weightedAcrossObjectives": "Pondéré sur {length} objectifs"
-  },
-  "StatusMixLine": {
-    "onTrack": "{onTrack} en bonne voie",
-    "atRisk": "{atRisk} à risque",
-    "offTrack": "{offTrack} hors trajectoire",
-    "notReported": "{notReported} non communiqués"
-  },
-  "ObjectiveProgressRing": {
-    "overallProgress": "avancement global"
-  },
-  "PlanRail": {
-    "status": "Statut",
-    "planProgressBeginsOnceYou": "L’avancement du plan commence dès que vous mettez à jour vos objectifs.",
-    "startsOnceThePlanIs": "Commence une fois le plan approuvé",
-    "planProgress": "Avancement du plan"
-  },
-  "StatusBody": {
-    "yourReviewer": "votre évaluateur",
-    "submitted": "Soumis",
-    "returnedForChanges": "Renvoyé pour modifications",
-    "draft": "Brouillon",
-    "notStarted": "Non commencé",
-    "due": "Échéance",
-    "inReview": "En revue",
-    "waitingForYourDecision": "En attente de votre décision",
-    "isReviewing": "examine le plan",
-    "approved": "Approuvé",
-    "readOnlyWhileInReview": "Lecture seule pendant la revue",
-    "they": "Cette personne",
-    "you": "Vous"
-  },
-  "ReturnNote": {
-    "yourReviewer": "Votre évaluateur",
-    "you": "Vous",
-    "ofChange": "{addressed} modification sur {total}",
-    "s": "s",
-    "addressed": "traitée(s)",
-    "by": "par {subjectFirstName}",
-    "revised": "Révisé"
-  },
-  "ResubmissionOutcome": {
-    "addressedOfChange": "{who} a traité {addressed} modification(s) sur {length}",
-    "s": "s",
-    "objectiveRemoved": "Objectif supprimé · « {text} »"
-  },
-  "ClampedText": {
-    "showLess": "Afficher moins",
-    "readMore": "Lire la suite"
   },
   "PlanRecordPage": {
     "sPlan": "Plan de {name}",
@@ -296,21 +186,6 @@
     "approvePlan": "Approuver le plan",
     "planApprovedByAdministration": "Plan approuvé par l’administration.",
     "couldNotApproveThePlan": "Impossible d’approuver le plan."
-  },
-  "PlanSubmissionChecks": {
-    "check": "{passedCount} vérification(s)",
-    "s": "s",
-    "passed": "réussie(s)",
-    "hideChecks": "Masquer les vérifications",
-    "viewChecks": "Voir les vérifications",
-    "check2": "{length} vérification(s)",
-    "need": "demande(nt)",
-    "attention": "votre attention",
-    "submissionChecks": "Vérifications avant soumission"
-  },
-  "TargetRange": {
-    "decreaseTo": "réduire à",
-    "increaseTo": "augmenter à"
   },
   "checks": {
     "objective": {

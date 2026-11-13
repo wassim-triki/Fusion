@@ -163,24 +163,6 @@
       "track": "تابع التقدم"
     }
   },
-  "PlanApprovedStatus": {
-    "approvedItAsAdministrator": "اعتمدها {approver} بصفته مسؤولًا",
-    "approvedByAdministration": "اعتمدتها الإدارة",
-    "approvedBy": "اعتمدها {approver}",
-    "youApprovedPlanAsAdministrator": "اعتمدتَ خطة {whose} بصفتك مسؤولًا",
-    "youApprovedPlan": "اعتمدتَ خطة {whose}",
-    "approvedLocked": "معتمدة ومقفلة"
-  },
-  "PlanDirectionSection": {
-    "noDirectionLinkedYet": "لا توجه مرتبط بعد",
-    "direction": "التوجه",
-    "open": "فتح {title}"
-  },
-  "PlanReviewerSection": {
-    "noReviewerAssigned": "لا مراجع مسند",
-    "reviewer": "المراجع",
-    "returned": "أعاد خطتك"
-  },
   "PlanStateBadge": {
     "draft": "مسودة",
     "submitted": "مُرسلة",
@@ -188,98 +170,6 @@
   },
   "NotStartedBadge": {
     "notStarted": "لم تبدأ"
-  },
-  "PlanWeightStrip": {
-    "weight": "الوزن",
-    "ofPlanWeightAllocated": "من وزن الخطة موزّع"
-  },
-  "PlanObjectiveRow": {
-    "alignedTo": "مرتبط بـ",
-    "standaloneRoleObjective": "هدف وظيفي مستقل",
-    "actionsFor": "إجراءات {title}",
-    "editObjective": "تعديل الهدف",
-    "removeObjective": "حذف الهدف",
-    "view": "عرض {title}",
-    "measurement": "القياس",
-    "target": "الهدف",
-    "milestones": "المراحل",
-    "singlePercentage": "نسبة واحدة",
-    "measure": "المقياس",
-    "duration": "المدة",
-    "weight": "الوزن",
-    "updateProgress": "تحديث التقدم",
-    "view2": "عرض",
-    "direction": "التوجه"
-  },
-  "MilestoneStrip": {
-    "ofDone": "{done} من {length} منجزة",
-    "milestone": "{length} مرحلة",
-    "milestones": "{length} مراحل"
-  },
-  "ExecutionState": {
-    "ofMilestone": "{done} من {total} مراحل",
-    "s": "",
-    "completed": "مكتملة",
-    "updated": "محدّثة",
-    "overdue": "· {overdue} متأخرة",
-    "nextDue": "· الاستحقاق التالي {nextDue}",
-    "updated2": "حُدّث {updated}",
-    "milestoneProgress": "تقدم المراحل",
-    "currentProgress": "التقدم الحالي",
-    "currentValue": "القيمة الحالية"
-  },
-  "PlanProgressCard": {
-    "noProgressReportedYet": "لم يُبلّغ عن أي تقدم بعد",
-    "planProgress": "تقدم الخطة",
-    "weightedAcrossObjectives": "موزون عبر {length} أهداف"
-  },
-  "StatusMixLine": {
-    "onTrack": "{onTrack} على المسار",
-    "atRisk": "{atRisk} في خطر",
-    "offTrack": "{offTrack} خارج المسار",
-    "notReported": "{notReported} بلا تحديث"
-  },
-  "ObjectiveProgressRing": {
-    "overallProgress": "التقدم الإجمالي"
-  },
-  "PlanRail": {
-    "status": "الحالة",
-    "planProgressBeginsOnceYou": "يبدأ تقدم الخطة بمجرد تحديث أهدافك.",
-    "startsOnceThePlanIs": "يبدأ بعد اعتماد الخطة",
-    "planProgress": "تقدم الخطة"
-  },
-  "StatusBody": {
-    "yourReviewer": "مراجعك",
-    "submitted": "مُرسلة",
-    "returnedForChanges": "أُعيدت للتعديل",
-    "draft": "مسودة",
-    "notStarted": "لم تبدأ",
-    "due": "الاستحقاق",
-    "inReview": "قيد المراجعة",
-    "waitingForYourDecision": "بانتظار قرارك",
-    "isReviewing": "يراجعها",
-    "approved": "معتمدة",
-    "readOnlyWhileInReview": "للقراءة فقط أثناء المراجعة",
-    "they": "هم",
-    "you": "أنت"
-  },
-  "ReturnNote": {
-    "yourReviewer": "مراجعك",
-    "you": "أنت",
-    "ofChange": "{addressed} من {total} تغييرات",
-    "s": "",
-    "addressed": "عولجت",
-    "by": "بواسطة {subjectFirstName}",
-    "revised": "مُعدّلة"
-  },
-  "ResubmissionOutcome": {
-    "addressedOfChange": "عالج {who} {addressed} من {length} تغييرات",
-    "s": "",
-    "objectiveRemoved": "حُذف الهدف · «{text}»"
-  },
-  "ClampedText": {
-    "showLess": "عرض أقل",
-    "readMore": "قراءة المزيد"
   },
   "PlanRecordPage": {
     "sPlan": "خطة {name}",
@@ -296,21 +186,6 @@
     "approvePlan": "اعتماد الخطة",
     "planApprovedByAdministration": "اعتمدت الإدارة الخطة.",
     "couldNotApproveThePlan": "تعذّر اعتماد الخطة."
-  },
-  "PlanSubmissionChecks": {
-    "check": "{passedCount} فحوصات",
-    "s": "",
-    "passed": "ناجحة",
-    "hideChecks": "إخفاء الفحوصات",
-    "viewChecks": "عرض الفحوصات",
-    "check2": "{length} فحوصات",
-    "need": "تحتاج إلى",
-    "attention": "انتباه",
-    "submissionChecks": "فحوصات الإرسال"
-  },
-  "TargetRange": {
-    "decreaseTo": "خفض إلى",
-    "increaseTo": "زيادة إلى"
   },
   "checks": {
     "objective": {

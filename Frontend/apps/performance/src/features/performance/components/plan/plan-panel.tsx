@@ -20,7 +20,7 @@ import { RequestUpdateAction } from "../update-requests/update-requests";
 import { planShares, todayIso } from "../goals/goals-you";
 import { dayMonth, firstName as firstOf } from "../year/year-words";
 import { ExceptionalApproval, PlanDecision } from "./plan-decision";
-import { latestReturn } from "./plan-rail";
+import { latestReturn } from "./plan-lib";
 
 const LANE = "grid grid-cols-[minmax(0,1fr)_340px_104px] items-center gap-[26px]";
 

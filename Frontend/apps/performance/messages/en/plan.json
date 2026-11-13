@@ -163,24 +163,6 @@
       "track": "Track progress"
     }
   },
-  "PlanApprovedStatus": {
-    "approvedItAsAdministrator": "{approver} approved it as administrator",
-    "approvedByAdministration": "Approved by administration",
-    "approvedBy": "Approved by {approver}",
-    "youApprovedPlanAsAdministrator": "You approved {whose} plan as administrator",
-    "youApprovedPlan": "You approved {whose} plan",
-    "approvedLocked": "Approved & locked"
-  },
-  "PlanDirectionSection": {
-    "noDirectionLinkedYet": "No direction linked yet",
-    "direction": "Direction",
-    "open": "Open {title}"
-  },
-  "PlanReviewerSection": {
-    "noReviewerAssigned": "No reviewer assigned",
-    "reviewer": "Reviewer",
-    "returned": "Returned your plan"
-  },
   "PlanStateBadge": {
     "draft": "Draft",
     "submitted": "Submitted",
@@ -188,98 +170,6 @@
   },
   "NotStartedBadge": {
     "notStarted": "Not started"
-  },
-  "PlanWeightStrip": {
-    "weight": "Weight",
-    "ofPlanWeightAllocated": "of plan weight allocated"
-  },
-  "PlanObjectiveRow": {
-    "alignedTo": "Aligned to",
-    "standaloneRoleObjective": "Standalone role objective",
-    "actionsFor": "Actions for {title}",
-    "editObjective": "Edit objective",
-    "removeObjective": "Remove objective",
-    "view": "View {title}",
-    "measurement": "Measurement",
-    "target": "Target",
-    "milestones": "Milestones",
-    "singlePercentage": "Single percentage",
-    "measure": "Measure",
-    "duration": "Duration",
-    "weight": "Weight",
-    "updateProgress": "Update progress",
-    "view2": "View",
-    "direction": "direction"
-  },
-  "MilestoneStrip": {
-    "ofDone": "{done} of {length} done",
-    "milestone": "{length} milestone",
-    "milestones": "{length} milestones"
-  },
-  "ExecutionState": {
-    "ofMilestone": "{done} of {total} milestone",
-    "s": "s",
-    "completed": "completed",
-    "updated": "updated",
-    "overdue": "· {overdue} overdue",
-    "nextDue": "· next due {nextDue}",
-    "updated2": "Updated {updated}",
-    "milestoneProgress": "Milestone progress",
-    "currentProgress": "Current progress",
-    "currentValue": "Current value"
-  },
-  "PlanProgressCard": {
-    "noProgressReportedYet": "No progress reported yet",
-    "planProgress": "Plan progress",
-    "weightedAcrossObjectives": "Weighted across {length} objectives"
-  },
-  "StatusMixLine": {
-    "onTrack": "{onTrack} on track",
-    "atRisk": "{atRisk} at risk",
-    "offTrack": "{offTrack} off track",
-    "notReported": "{notReported} not reported"
-  },
-  "ObjectiveProgressRing": {
-    "overallProgress": "overall progress"
-  },
-  "PlanRail": {
-    "status": "Status",
-    "planProgressBeginsOnceYou": "Plan progress begins once you update your objectives.",
-    "startsOnceThePlanIs": "Starts once the plan is approved",
-    "planProgress": "Plan progress"
-  },
-  "StatusBody": {
-    "yourReviewer": "your reviewer",
-    "submitted": "Submitted",
-    "returnedForChanges": "Returned for changes",
-    "draft": "Draft",
-    "notStarted": "Not started",
-    "due": "Due",
-    "inReview": "In review",
-    "waitingForYourDecision": "Waiting for your decision",
-    "isReviewing": "is reviewing",
-    "approved": "Approved",
-    "readOnlyWhileInReview": "Read-only while in review",
-    "they": "They",
-    "you": "You"
-  },
-  "ReturnNote": {
-    "yourReviewer": "Your reviewer",
-    "you": "You",
-    "ofChange": "{addressed} of {total} change",
-    "s": "s",
-    "addressed": "addressed",
-    "by": "by {subjectFirstName}",
-    "revised": "Revised"
-  },
-  "ResubmissionOutcome": {
-    "addressedOfChange": "{who} addressed {addressed} of {length} change",
-    "s": "s",
-    "objectiveRemoved": "Objective removed · “{text}”"
-  },
-  "ClampedText": {
-    "showLess": "Show less",
-    "readMore": "Read more"
   },
   "PlanRecordPage": {
     "sPlan": "{name}'s plan",
@@ -296,21 +186,6 @@
     "approvePlan": "Approve plan",
     "planApprovedByAdministration": "Plan approved by administration.",
     "couldNotApproveThePlan": "Could not approve the plan."
-  },
-  "PlanSubmissionChecks": {
-    "check": "{passedCount} check",
-    "s": "s",
-    "passed": "passed",
-    "hideChecks": "Hide checks",
-    "viewChecks": "View checks",
-    "check2": "{length} check",
-    "need": "need",
-    "attention": "attention",
-    "submissionChecks": "Submission checks"
-  },
-  "TargetRange": {
-    "decreaseTo": "decrease to",
-    "increaseTo": "increase to"
   },
   "checks": {
     "objective": {

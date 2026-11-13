@@ -1,19 +1,5 @@
-import type { PlanLifecycleState, PlanReadinessDto } from "@repo/api";
-import { formatNumber } from "@repo/ds/lib/numbers";
+import type { EmployeePlanDto, PlanDecisionDto, PlanReadinessDto } from "@repo/api";
 import { english, type Say } from "@/i18n/say";
-
-export const PLAN_STATE_TONE: Record<PlanLifecycleState, "muted" | "warning" | "success"> = {
-  Draft: "muted",
-  Submitted: "warning",
-  Approved: "success",
-};
-
-/** The tone for a running weight total against the 100% target. */
-export function weightTone(total: number): "success" | "warning" | "danger" {
-  if (total === 100) return "success";
-  if (total > 100) return "danger";
-  return "warning";
-}
 
 export function initials(name: string | null | undefined): string {
   if (!name) return "?";
@@ -28,78 +14,6 @@ export function initials(name: string | null | undefined): string {
 export function pct(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, "");
 }
-
-/** A measurement number on its own: grouped, float noise trimmed, compact from a million ("1.2m"). */
-export function formatMeasureNumber(value: number): string {
-  return Math.abs(value) >= 1_000_000
-    ? formatNumber(value, { notation: "compact", maximumFractionDigits: 1 })
-    : formatNumber(value, { maximumFractionDigits: 2 });
-}
-
-/** Symbol units hug the number (45%, $3, 2x, 5kg); anything wordier is a label read once, apart from it. */
-export function isSymbolUnit(unit: string): boolean {
-  const trimmed = unit.trim();
-  return !/^\p{L}/u.test(trimmed) || trimmed.length <= 2;
-}
-
-/** A raw measurement value with its optional unit suffix ("45%", "12 days"); an em dash when unset. */
-export function formatMeasureValue(value: number | null, unit: string | null): string {
-  if (value === null) return "—";
-  const number = formatMeasureNumber(value);
-  const label = unit?.trim();
-  if (!label) return number;
-  if (label === "$" || label === "€" || label === "£") return `${label}${number}`;
-  return !/^\p{L}/u.test(label) || label.length === 1 ? `${number}${label}` : `${number} ${label}`;
-}
-
-/**
- * Derived objective/plan progress for normal display — always a whole percent. Progress is computed and
- * rolled up at full precision (the raw measurement value carries its own precision elsewhere), but the
- * rows, bars and donuts read as whole percentages: "calculate precisely, display simply", so the HR UI
- * never shows floating-point noise like 66.6666667%.
- */
-export function progressPct(value: number): string {
-  return String(Math.round(value));
-}
-
-/**
- * Derived progress for a detail view, where a finer figure is genuinely useful — one decimal at most
- * (83.3%, never 83.333%). Trims the decimal when it rounds to a whole number so it stays clean.
- */
-export function progressPctDetail(value: number): string {
-  return String(Math.round(value * 10) / 10);
-}
-
-/**
- * Non-judgmental progress colour. Fusion has no on-track/off-track health model, so the tone never
- * encodes "good" or "bad" — it echoes the objective's identity instead: a completed objective reads as
- * genuine success (green), an in-flight aligned objective carries the Fusion accent, and a standalone
- * objective keeps the same info blue its identity uses everywhere else.
- */
-export type ProgressTone = "success" | "primary" | "info";
-
-export function objectiveProgressTone(isAligned: boolean, derivedProgress: number): ProgressTone {
-  if (derivedProgress >= 100) return "success";
-  return isAligned ? "primary" : "info";
-}
-
-export const PROGRESS_TONE_VAR: Record<ProgressTone, string> = {
-  success: "var(--success)",
-  primary: "var(--primary)",
-  info: "var(--info)",
-};
-
-export const PROGRESS_TONE_TEXT: Record<ProgressTone, string> = {
-  success: "text-success",
-  primary: "text-primary",
-  info: "text-info",
-};
-
-export const PROGRESS_TONE_BG: Record<ProgressTone, string> = {
-  success: "bg-success",
-  primary: "bg-primary",
-  info: "bg-info",
-};
 
 /**
  * One submission condition, derived from the plan's real readiness facts — never a hard-coded list.
@@ -163,4 +77,16 @@ export function planChecks(readiness: PlanReadinessDto, say: Say = english("plan
     });
   }
   return checks;
+}
+
+/** The latest return while the plan is back in Draft because of it. */
+export function activeReturn(plan: EmployeePlanDto | null): PlanDecisionDto | null {
+  if (!plan || plan.state !== "Draft") return null;
+  const last = plan.history.at(-1);
+  return last?.kind === "Returned" ? last : null;
+}
+
+/** The latest return of all, which a resubmitted plan answers. */
+export function latestReturn(plan: EmployeePlanDto | null): PlanDecisionDto | null {
+  return [...(plan?.history ?? [])].reverse().find((h) => h.kind === "Returned") ?? null;
 }

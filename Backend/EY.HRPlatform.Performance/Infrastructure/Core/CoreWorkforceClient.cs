@@ -45,6 +45,9 @@ public interface ICoreWorkforceClient
 
     /// <summary>The company's job families and levels, and which levels each family's jobs use.</summary>
     Task<JobCatalogue> GetJobCatalogueAsync(CancellationToken cancellationToken);
+
+    /// <summary>The company's working days (0 = Sunday), as Core HR's settings hold them.</summary>
+    Task<IReadOnlyList<int>> GetWorkingDaysAsync(CancellationToken cancellationToken);
 }
 
 public sealed class CoreWorkforceClient(
@@ -133,6 +136,12 @@ public sealed class CoreWorkforceClient(
     {
         using var response = await SendAsync($"{BasePath}/job-catalogue", new { }, cancellationToken);
         return await response.Content.ReadFromJsonAsync<JobCatalogue>(cancellationToken: cancellationToken) ?? new JobCatalogue([], [], []);
+    }
+
+    public async Task<IReadOnlyList<int>> GetWorkingDaysAsync(CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync($"{BasePath}/working-days", new { }, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<int[]>(cancellationToken: cancellationToken) ?? [];
     }
 
     private Task<IReadOnlyList<WorkforceSnapshot>> PostAsync<TRequest>(

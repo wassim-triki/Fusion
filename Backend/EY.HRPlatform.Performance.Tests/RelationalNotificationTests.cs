@@ -231,5 +231,7 @@ public sealed class RelationalNotificationTests
             => throw new NotSupportedException();
         public Task<JobCatalogue> GetJobCatalogueAsync(CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<IReadOnlyList<int>> GetWorkingDaysAsync(CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<int>>([1, 2, 3, 4, 5]);
     }
 }

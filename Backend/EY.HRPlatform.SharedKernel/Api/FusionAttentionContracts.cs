@@ -4,7 +4,8 @@ namespace EY.HRPlatform.SharedKernel.Api;
 // Each module serves its own items at `GET /api/{module}/work`, composing display text in English.
 
 /// <summary>The person a work item concerns, when it isn't the viewer; <paramref name="EmployeeId"/> when the module knows it.</summary>
-public sealed record FusionWorkSubjectDto(string DisplayName, Guid? EmployeeId = null);
+/// <summary>Who a work item is about; <paramref name="PhotoUrl"/> when the module knows their photo (B-437).</summary>
+public sealed record FusionWorkSubjectDto(string DisplayName, Guid? EmployeeId = null, string? PhotoUrl = null);
 
 /// <summary>
 /// One line of what the work is about, shown in the row (a plan's goals, the goals off track). <paramref name="Tone"/> is

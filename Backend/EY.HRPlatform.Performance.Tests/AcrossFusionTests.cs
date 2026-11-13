@@ -129,13 +129,22 @@ public sealed class AcrossFusionTests
         var busy = new[] { new DateTime(2026, 11, 13, 10, 0, 0, DateTimeKind.Utc) };
         // On leave Monday 16th only.
         var leave = new WorkforceLeaveSnapshot(new DateOnly(2026, 11, 16), new DateOnly(2026, 11, 16), new DateOnly(2026, 11, 17), false);
-        var slots = OneOnOneFreeTimes.Find(now, TimeZoneInfo.Utc, busy, [leave, null]);
+        var slots = OneOnOneFreeTimes.Find(now, TimeZoneInfo.Utc, busy, [leave, null], [1, 2, 3, 4, 5]);
         Assert.Equal(
         [
             new DateTime(2026, 11, 13, 9, 0, 0, DateTimeKind.Utc),   // Friday: 10:00 taken, the next morning time
             new DateTime(2026, 11, 13, 15, 30, 0, DateTimeKind.Utc),
             new DateTime(2026, 11, 17, 10, 0, 0, DateTimeKind.Utc),  // the weekend and the day of leave skipped
         ], slots);
+
+        // A company that works Sunday to Thursday (B-436): Friday and Saturday are off, Sunday is offered.
+        var sundayToThursday = OneOnOneFreeTimes.Find(now, TimeZoneInfo.Utc, [], [null, null], [0, 1, 2, 3, 4]);
+        Assert.Equal(
+        [
+            new DateTime(2026, 11, 15, 10, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 15, 15, 30, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 16, 10, 0, 0, DateTimeKind.Utc),
+        ], sundayToThursday);
     }
 
     [Fact]

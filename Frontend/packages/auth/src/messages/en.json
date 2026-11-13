@@ -143,7 +143,7 @@
         },
         "reports": {
           "label": "Reports",
-          "path": "Core HR › Reports",
+          "path": "Insights › Reports",
           "keywords": "reports analytics export headcount"
         },
         "hire": {
@@ -195,6 +195,11 @@
           "label": "Settings",
           "path": "Settings",
           "keywords": "language theme dark light notifications email"
+        },
+        "insights": {
+          "label": "Insights",
+          "path": "Insights",
+          "keywords": "insights dashboard charts headcount people performance figures"
         }
       }
     },

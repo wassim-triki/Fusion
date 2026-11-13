@@ -28,13 +28,9 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## Ready
 
-- [ ] **B-436** 1:1s' free times assume a Monday-to-Friday week in the company's time zone: read the company's working days from Core HR (Settings › working days) instead · Performance · 2026-11-12
-- [ ] **B-437** Slice 10 leftovers (B-434): the removed person-summary sections' message keys (`SummaryOneOnOne`, `SummaryFeedback`, `SummaryPraise`, `SummaryReviews`) still in `@repo/performance-ui`'s catalogues; Home's Needs you rows show the person's initials, not their photo (`home-row.tsx` › `Mark`) · Performance, shell · 2026-11-12
 
-- [ ] **B-448** Insights' leftovers from slice 13 (B-447): the period picker takes today or a year (People) and a year (Performance), not yet any month or a range (D-88); People has no scope picker (a department, a unit or a manager's people) and Performance's scope lists units, not a manager's people; Insights isn't in the top bar's search as a page of its own (its Reports are); headcount's line draws from Core HR's first record, which for an imported company starts at the oldest first day · Insights · 2026-11-12
+- [ ] **B-448** Insights' pickers (left from slice 13, B-447): the period picker takes today or a year (People) and a year (Performance), not yet any month or a range (D-88); People has no scope picker (a department, a unit or a manager's people) and Performance's scope lists units, not a manager's people · Insights · 2026-11-12
 
-- [ ] **B-429** Demo presets after the roles model: the build's last accounts step made Omar Mansour, the manager who rates generously, a reviewer without Core HR's team view through a custom access profile; custom profiles are gone (`POST core-access/profiles` → 405), so since 2026-11-11 the step logs and Omar keeps the team view. Give him that story through Roles, or drop it from the preset story and `data/README.md` · tooling · 2026-11-11
-- [ ] **B-469** A review draft declines too easily on a thin year: with 4 things in Aicha Bouazizi's year (`sitting-2`), 5 of 6 self-review drafts and all 3 of her manager's came back "too little" (audit, 2026-11-13). The rule drops any answer under two cited sentences, and forward-looking questions ("what next year?") have nothing to cite. Let one cited sentence through, or tell the model which questions it may answer from goals alone; the page now says why and offers Try again (B-461) · Performance · 2026-11-13
 
 ### After the walkthrough (B-331): three stacks
 

@@ -18,20 +18,6 @@
     "PraiseReactions": {
       "reactions": "Reactions"
     },
-    "SummaryOneOnOne": {
-      "next11": "Next 1:1",
-      "notScheduled": "Not scheduled"
-    },
-    "SummaryFeedback": {
-      "feedback": "Feedback",
-      "noFeedbackYet": "No feedback yet",
-      "aColleague": "A colleague",
-      "managerOnly": "Manager only"
-    },
-    "SummaryPraise": {
-      "praise": "Praise",
-      "noPraiseYet": "No praise yet"
-    },
     "SummaryDevelopment": {
       "development": "Development",
       "noDevelopmentGoalsYet": "No development goals yet",
@@ -66,14 +52,6 @@
       "noObjectivesSharedYet": "No objectives shared yet",
       "alignedTo": "Aligned to {alignedTo}",
       "standalone": "Standalone"
-    },
-    "SummaryReviews": {
-      "due": "Due {dueDate}",
-      "inProgress": "In progress",
-      "finalized": "Finalized {finalizedAt}",
-      "finalized2": "Finalized",
-      "reviews": "Reviews",
-      "noReviewsYet": "No reviews yet"
     },
     "words": {
       "objectiveStatus": {

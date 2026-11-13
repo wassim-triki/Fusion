@@ -98,6 +98,9 @@ export function PeopleInsights() {
   );
 }
 
+/** How far back the headcount line reaches. */
+const HEADCOUNT_YEARS = 5;
+
 function PeopleFigures({ data, end }: { data: FrontPageDto; end: string }) {
   const t = useTranslations("insights.people");
   const tTime = useTranslations("overview.front.tenure");
@@ -106,7 +109,12 @@ function PeopleFigures({ data, end }: { data: FrontPageDto; end: string }) {
   const show = (title: string, people: FrontPerson[]) => setOpen({ title, people });
 
   const here = useMemo(() => peopleOn(data.people, end), [data.people, end]);
-  const months = useMemo(() => growthMonths(data).filter((m) => m.date <= end), [data, end]);
+  // The last five years at most (B-448): an imported company's first record is its longest-serving person's first day,
+  // decades back, which would flatten the line into the bottom of the chart.
+  const months = useMemo(() => {
+    const from = `${Number(end.slice(0, 4)) - HEADCOUNT_YEARS}${end.slice(4)}`;
+    return growthMonths(data).filter((m) => m.date <= end && m.date >= from);
+  }, [data, end]);
   const departments = useMemo(() => groupPeople(here, "department", end), [here, end]);
   const tenure = useMemo(() => groupPeople(here, "time", end).filter((g) => g.key !== "unknown"), [here, end]);
   const quarters = useMemo(() => joinersByQuarter(data, end), [data, end]);

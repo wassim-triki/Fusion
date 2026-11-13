@@ -244,14 +244,16 @@ public sealed class GetPersonSummaryHandler(PerformanceDbContext db, ICoreWorkfo
         if (audience is null) return null;
         string zone;
         WorkforceSnapshot? manager;
+        IReadOnlyList<int> workingDays;
         try
         {
             zone = (await audience.ReadAsync([], token)).TimeZone;
             manager = (await workforce.ResolveAsync(PerformanceClock.UtcNow, [me], token)).SingleOrDefault(p => p.EmployeeId == me);
+            workingDays = await workforce.GetWorkingDaysAsync(token);
         }
         catch (HttpRequestException) { return null; }
         if (manager is null) return null;
-        var slots = await OneOnOneFreeTimes.ForAsync(db, OneOnOneFreeTimes.Zone(zone), manager, person, PerformanceClock.UtcNow, token);
+        var slots = await OneOnOneFreeTimes.ForAsync(db, OneOnOneFreeTimes.Zone(zone), workingDays, manager, person, PerformanceClock.UtcNow, token);
         return slots.Count == 0 ? null : new(slots, $"/one-on-ones/with/{person.EmployeeId}/book");
     }
 

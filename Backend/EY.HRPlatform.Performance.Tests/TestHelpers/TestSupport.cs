@@ -143,6 +143,15 @@ public sealed class FakeCoreWorkforceClient : ICoreWorkforceClient
         return Task.FromResult(Catalogue);
     }
 
+    /// <summary>The company's working days (0 = Sunday); Monday to Friday unless a test sets them.</summary>
+    public int[] WorkingDays { get; set; } = [1, 2, 3, 4, 5];
+
+    public Task<IReadOnlyList<int>> GetWorkingDaysAsync(CancellationToken cancellationToken)
+    {
+        ThrowIfUnavailable();
+        return Task.FromResult<IReadOnlyList<int>>(WorkingDays);
+    }
+
     public WorkforceSnapshot Add(
         string name,
         bool isActive = true,

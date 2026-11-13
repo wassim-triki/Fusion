@@ -1,4 +1,6 @@
+using EY.HRPlatform.CoreHR.Features.People.Changes;
 using EY.HRPlatform.CoreHR.Features.Workforce.Dtos;
+using EY.HRPlatform.CoreHR.Infrastructure.Persistence;
 using EY.HRPlatform.CoreHR.Features.Workforce.Services;
 using EY.HRPlatform.SharedKernel.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -93,6 +95,16 @@ public sealed class InternalWorkforceSnapshotsController(
             return Unauthorized();
 
         return Ok(await workforceSnapshotService.GetJobCatalogueAsync(cancellationToken));
+    }
+
+    /// <summary>The company's working days (0 = Sunday), for Performance's 1:1 free times (B-436).</summary>
+    [HttpPost("working-days")]
+    public async Task<ActionResult<int[]>> GetWorkingDays([FromServices] CoreHRDbContext db, CancellationToken cancellationToken)
+    {
+        if (!await authorizer.AuthorizeAsync(Request, cancellationToken))
+            return Unauthorized();
+
+        return Ok(await LeaveReader.WorkWeekAsync(db, cancellationToken));
     }
 
     [HttpPost("search")]

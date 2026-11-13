@@ -22,7 +22,7 @@ export interface FusionWorkItem {
   /** Absolute in-app path where the work is done, e.g. `/performance/reviews/{id}`. */
   href: string;
   /** The person the work concerns, when it isn't the viewer. */
-  subject?: { displayName: string; employeeId?: string | null } | null;
+  subject?: { displayName: string; employeeId?: string | null; photoUrl?: string | null } | null;
   /** Module navigation path the item is counted under in the sidebar, e.g. `/performance/team`. */
   section?: string | null;
   /** The path the work belongs to, so the home can show where it stands. */

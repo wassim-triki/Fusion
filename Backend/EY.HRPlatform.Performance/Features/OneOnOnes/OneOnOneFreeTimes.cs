@@ -7,7 +7,7 @@ namespace EY.HRPlatform.Performance.Features.OneOnOnes;
 
 /// <summary>
 /// Times two people are both free for a 1:1 (B-434, D-84), from what Fusion knows: neither has a 1:1 then, neither is on
-/// leave that day, on a weekday in the company's time zone. One morning and one afternoon time a day, from tomorrow.
+/// leave that day, on one of the company's working days (Core HR's settings, B-436) in its time zone. One morning and one afternoon time a day, from tomorrow.
 /// </summary>
 public static class OneOnOneFreeTimes
 {
@@ -29,13 +29,13 @@ public static class OneOnOneFreeTimes
     /// person already has; <paramref name="leaves"/> each person's current or next leave.
     /// </summary>
     public static IReadOnlyList<DateTime> Find(DateTime now, TimeZoneInfo zone, IReadOnlyCollection<DateTime> busy,
-        IReadOnlyCollection<WorkforceLeaveSnapshot?> leaves, int count = Offered)
+        IReadOnlyCollection<WorkforceLeaveSnapshot?> leaves, IReadOnlyCollection<int> workingDays, int count = Offered)
     {
         var found = new List<DateTime>();
         var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(now, DateTimeKind.Utc), zone)).AddDays(1);
         for (var i = 0; i < DaysAhead && found.Count < count; i++, day = day.AddDays(1))
         {
-            if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) continue;
+            if (!workingDays.Contains((int)day.DayOfWeek)) continue;
             if (leaves.Any(leave => leave is not null && day >= leave.From && (leave.Until is null || day <= leave.Until))) continue;
             foreach (var part in new[] { Mornings, Afternoons })
             {
@@ -53,8 +53,8 @@ public static class OneOnOneFreeTimes
     }
 
     /// <summary>The free times of two people, reading their upcoming 1:1s.</summary>
-    public static async Task<IReadOnlyList<DateTime>> ForAsync(PerformanceDbContext db, TimeZoneInfo zone, WorkforceSnapshot first,
-        WorkforceSnapshot second, DateTime now, CancellationToken token)
+    public static async Task<IReadOnlyList<DateTime>> ForAsync(PerformanceDbContext db, TimeZoneInfo zone, IReadOnlyCollection<int> workingDays,
+        WorkforceSnapshot first, WorkforceSnapshot second, DateTime now, CancellationToken token)
     {
         var ids = new[] { first.EmployeeId, second.EmployeeId };
         var horizon = now.AddDays(DaysAhead + 2);
@@ -63,6 +63,6 @@ public static class OneOnOneFreeTimes
                           where meeting.State == OneOnOneMeetingState.Upcoming && meeting.ScheduledAt > now && meeting.ScheduledAt < horizon
                                 && (ids.Contains(series.ManagerEmployeeId) || ids.Contains(series.ReportEmployeeId))
                           select meeting.ScheduledAt).ToListAsync(token);
-        return Find(now, zone, busy, [first.Leave, second.Leave]);
+        return Find(now, zone, busy, [first.Leave, second.Leave], workingDays);
     }
 }

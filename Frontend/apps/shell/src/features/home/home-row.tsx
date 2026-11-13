@@ -13,6 +13,7 @@ import {
   type FusionWorkLine,
 } from "@repo/api";
 import { Button, cn } from "@repo/ds";
+import { usePhoto } from "@repo/api/query";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
 import { Check, CircleCheck, MessagesSquare } from "@repo/ds/icons";
 import { dateFormatter } from "@repo/ds/lib/dates";
@@ -108,10 +109,15 @@ function useAnswer(item: FusionWorkItem) {
   };
 }
 
+/** The person's photo when their module knows it, else their initials (B-437). */
+function SubjectFace({ name, photoUrl }: { name: string; photoUrl: string | null }) {
+  const photo = usePhoto(photoUrl);
+  return <PersonAvatar name={name} photo={photo} size="md" />;
+}
+
 /** The person the row is about, or the module's mark when it's the viewer's own work. */
 function Mark({ item }: { item: FusionWorkItem }) {
-  if (item.subject)
-    return <PersonAvatar name={item.subject.displayName} size="md" />;
+  if (item.subject) return <SubjectFace name={item.subject.displayName} photoUrl={item.subject.photoUrl ?? null} />;
   const Icon = FUSION_MODULE_ICONS[item.module];
   return (
     <span

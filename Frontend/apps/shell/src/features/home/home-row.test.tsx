@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({ post: vi.fn(), invalidate: vi.fn() }));
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: m.invalidate }),
 }));
+vi.mock("@repo/api/query", () => ({ usePhoto: () => null }));
 vi.mock("@repo/api", async (original) => ({
   ...(await original<object>()),
   createPlatformApiClient: () => ({ post: m.post }),

@@ -18,20 +18,6 @@
     "PraiseReactions": {
       "reactions": "التفاعلات"
     },
-    "SummaryOneOnOne": {
-      "next11": "اللقاء الفردي القادم",
-      "notScheduled": "غير مجدول"
-    },
-    "SummaryFeedback": {
-      "feedback": "الملاحظات",
-      "noFeedbackYet": "لا ملاحظات بعد",
-      "aColleague": "زميل",
-      "managerOnly": "للمدير فقط"
-    },
-    "SummaryPraise": {
-      "praise": "الإشادات",
-      "noPraiseYet": "لا إشادات بعد"
-    },
     "SummaryDevelopment": {
       "development": "التطوير",
       "noDevelopmentGoalsYet": "لا أهداف تطوير بعد",
@@ -66,14 +52,6 @@
       "noObjectivesSharedYet": "لا أهداف مشتركة بعد",
       "alignedTo": "مرتبط بـ{alignedTo}",
       "standalone": "مستقل"
-    },
-    "SummaryReviews": {
-      "due": "مستحق في {dueDate}",
-      "inProgress": "قيد التنفيذ",
-      "finalized": "اكتمل في {finalizedAt}",
-      "finalized2": "مكتمل",
-      "reviews": "التقييمات",
-      "noReviewsYet": "لا تقييمات بعد"
     },
     "words": {
       "objectiveStatus": {

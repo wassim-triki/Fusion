@@ -18,20 +18,6 @@
     "PraiseReactions": {
       "reactions": "Réactions"
     },
-    "SummaryOneOnOne": {
-      "next11": "Prochain entretien individuel",
-      "notScheduled": "Non planifié"
-    },
-    "SummaryFeedback": {
-      "feedback": "Feedback",
-      "noFeedbackYet": "Aucun feedback pour l’instant",
-      "aColleague": "Un collègue",
-      "managerOnly": "Manager uniquement"
-    },
-    "SummaryPraise": {
-      "praise": "Reconnaissances",
-      "noPraiseYet": "Aucune reconnaissance pour l’instant"
-    },
     "SummaryDevelopment": {
       "development": "Développement",
       "noDevelopmentGoalsYet": "Aucun objectif de développement pour l’instant",
@@ -66,14 +52,6 @@
       "noObjectivesSharedYet": "Aucun objectif partagé pour l’instant",
       "alignedTo": "Aligné sur {alignedTo}",
       "standalone": "Autonome"
-    },
-    "SummaryReviews": {
-      "due": "Échéance le {dueDate}",
-      "inProgress": "En cours",
-      "finalized": "Finalisée le {finalizedAt}",
-      "finalized2": "Finalisé",
-      "reviews": "Évaluations",
-      "noReviewsYet": "Aucune évaluation pour l’instant"
     },
     "words": {
       "objectiveStatus": {

@@ -173,12 +173,15 @@ public sealed class ReviewDraftHttpTests
         await using var db = factory.Store.NewContext();
         Assert.Contains("Abstained", (await db.AuditEntries.SingleAsync(entry => entry.Action == PerformanceAuditActions.AiGenerated)).Summary);
 
-        // Enough sources but one usable sentence is an abstention too.
+        // Enough sources but no usable sentence is an abstention too; one cited sentence is a draft (B-469).
         var (_, other) = await ArrangeAsync(factory);
-        factory.Ai.Answer = Answer(("Aicha moved testing to a nightly suite.", [1]), ("Uncited.", []));
+        factory.Ai.Answer = Answer(("Uncited.", []), ("Also uncited.", []));
         using var reviewer = factory.CreateAuthenticatedClient(employeeId: other.ReviewerEmployeeId, permissions: Reviewer);
         var thin = await Data(await reviewer.PostAsJsonAsync($"/api/performance/reviews/{other.Id}/draft", new { kind = "summary" }));
         Assert.Equal("Abstained", thin.GetProperty("outcome").GetString());
+        factory.Ai.Answer = Answer(("Aicha moved testing to a nightly suite.", [1]), ("Uncited.", []));
+        var one = await Data(await reviewer.PostAsJsonAsync($"/api/performance/reviews/{other.Id}/draft", new { kind = "summary" }));
+        Assert.Equal(("Drafted", 1), (one.GetProperty("outcome").GetString(), one.GetProperty("sentences").GetArrayLength()));
     }
 
     [Fact]

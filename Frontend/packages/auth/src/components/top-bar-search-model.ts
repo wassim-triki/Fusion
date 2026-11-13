@@ -9,6 +9,7 @@ import {
   canApproveCoreChanges,
   canManageCoreEmployees,
   canProposeCoreChanges,
+  canSeeInsights,
   canViewCoreAccessProfiles,
   canViewCoreOrganization,
   canViewCoreReports,
@@ -47,7 +48,7 @@ export const ICON_HUE: Partial<Record<SearchIcon, SearchHue>> = {
 };
 
 export type PageId =
-  | "home" | "people" | "orgChart" | "profile" | "team" | "changes" | "organization" | "jobs" | "places" | "reports"
+  | "home" | "people" | "orgChart" | "profile" | "team" | "changes" | "organization" | "jobs" | "places" | "insights" | "reports"
   | "hire" | "roles" | "coreSettings" | "plan" | "oneOnOnes" | "feedback" | "reviews" | "teamPerformance" | "cycle"
   | "settings";
 
@@ -94,6 +95,7 @@ export function searchPages(user: AuthUser | null, rights: SearchRights): Search
     core && canViewCoreOrganization(user) && { id: "organization", href: "/core/organization", icon: "team" },
     core && canViewCoreOrganization(user) && { id: "jobs", href: "/core/organization/jobs", icon: "job" },
     core && canViewCoreOrganization(user) && { id: "places", href: "/core/organization/places", icon: "place" },
+    canSeeInsights(user) && { id: "insights", href: "/core/insights", icon: "report" },
     core && canViewCoreReports(user) && { id: "reports", href: "/core/insights/reports", icon: "report" },
     rights.manageEmployees && { id: "hire", href: "/core/people/add", icon: "hire" },
     core && canViewCoreAccessProfiles(user) && { id: "roles", href: "/core/settings/roles", icon: "roles" },

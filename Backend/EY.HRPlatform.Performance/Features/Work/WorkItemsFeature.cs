@@ -65,8 +65,26 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
             if (actor.ReviewsReports) await OneOnOnesToBookAsync(actor.EmployeeId, items, token);
         }
         if (actor.Calibrates || actor.Administers) await RoundsAsync(actor, items, token);
+        var photos = await PhotosAsync(items, token);
         return Result.Success<IReadOnlyList<FusionWorkItemDto>>(items
-            .Select(item => ActionLabels.TryGetValue(item.Kind, out var label) ? item with { ActionLabel = label } : item).ToList());
+            .Select(item => ActionLabels.TryGetValue(item.Kind, out var label) ? item with { ActionLabel = label } : item)
+            .Select(item => item.Subject is { EmployeeId: { } id } subject && photos.TryGetValue(id, out var photo)
+                ? item with { Subject = subject with { PhotoUrl = photo } } : item)
+            .ToList());
+    }
+
+    /// <summary>The photos of the people the items are about, in one Core HR read; none when Core HR can't answer (B-437).</summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> PhotosAsync(IReadOnlyList<FusionWorkItemDto> items, CancellationToken token)
+    {
+        var ids = items.Select(item => item.Subject?.EmployeeId).OfType<Guid>().Distinct().ToList();
+        if (workforce is null || ids.Count == 0) return new Dictionary<Guid, string>();
+        try
+        {
+            return (await workforce.ResolveAsync(PerformanceClock.UtcNow, ids, token))
+                .Where(person => !string.IsNullOrEmpty(person.PhotoUrl))
+                .ToDictionary(person => person.EmployeeId, person => person.PhotoUrl!);
+        }
+        catch (HttpRequestException) { return new Dictionary<Guid, string>(); }
     }
 
     /// <summary>What each kind's button does, said as the outcome (DESIGN §8), never a bare "Open".</summary>
@@ -291,9 +309,15 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
             catch (HttpRequestException) { }
         }
         var zone = OneOnOneFreeTimes.Zone(zoneId);
+        IReadOnlyList<int>? workingDays = null;
+        if (zoneId is not null)
+        {
+            try { workingDays = await workforce.GetWorkingDaysAsync(token); }
+            catch (HttpRequestException) { }
+        }
         foreach (var report in unbooked)
         {
-            var slots = zoneId is null ? [] : await OneOnOneFreeTimes.ForAsync(db, zone, me, report, now, token);
+            var slots = workingDays is null ? [] : await OneOnOneFreeTimes.ForAsync(db, zone, workingDays, me, report, now, token);
             items.Add(new FusionWorkItemDto(Id("one-on-one-book", report.EmployeeId), Module, "one-on-one-book",
                 $"No 1:1s with {FirstName(report.DisplayName)} yet", slots.Count > 0 ? "Times you're both free" : null, null,
                 PerformanceNotificationTemplates.OneOnOnesPath, new FusionWorkSubjectDto(report.DisplayName, report.EmployeeId), Sections.OneOnOnes)

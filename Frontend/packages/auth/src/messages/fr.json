@@ -143,7 +143,7 @@
         },
         "reports": {
           "label": "Rapports",
-          "path": "Core HR › Rapports",
+          "path": "Analyses › Rapports",
           "keywords": "rapports analyses export effectifs"
         },
         "hire": {
@@ -195,6 +195,11 @@
           "label": "Paramètres",
           "path": "Paramètres",
           "keywords": "langue thème sombre clair notifications e-mail"
+        },
+        "insights": {
+          "label": "Analyses",
+          "path": "Analyses",
+          "keywords": "analyses tableau de bord graphiques effectifs performance chiffres"
         }
       }
     },

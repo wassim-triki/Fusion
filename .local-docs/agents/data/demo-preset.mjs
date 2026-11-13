@@ -83,7 +83,7 @@ function personas(people) {
   return [
     pick(P.AMIRA, "Tenant administrator, HR, manager"),
     pick(P.MARIAM, "Manager (reviews Aicha)"),
-    pick(P.OMAR, "Manager, rates generously, no core.team.view"),
+    pick(P.OMAR, "Manager, rates generously"),
     pick(P.AICHA, "Employee"),
     pick(P.LEILA, "Employee"),
     pick(P.KHALED, "Employee"),

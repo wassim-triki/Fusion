@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-470.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-471.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -26,6 +26,10 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-450** The plan page (`/performance/cycles/{c}/plans/{p}`), a manager reading a plan before deciding, was never redrawn in B-390: slice 5 only added "what changed", so a plan opened from Home's Needs you lands on the October page. Redraw it in the Goals language (or drop it for the goals opened in place, decided when drawn), with B-378's note on how a plan's goals and weights read · Performance · 2026-11-13
+      Drawn and picked 2026-11-13: D-109, a wide panel over where the manager was, `plans/B-466-redraws.html` › A plan, before deciding.
+      User, 2026-11-13: "all I'm seeing is the same old one"; it's one surface for the plan's owner and its reviewer, and both "really need a big polish like we did with the rest".
+      Built 2026-11-13 (queue row 8): look at Team as Mariam Gharbi, the manager, on `planning` (`mariam.gharbi@planning-8.example.test`), Look at it on Aicha Bouazizi’s row: the plan opens as a wide panel over Team, with Send back with a note and Approve the plan at the top. Screen in `plans/B-450-screens/`. Beyond the drawing: approving has no Undo (the server can’t reopen an approved plan), and the per-goal change requests a manager could draft (D-09) are gone from this surface; a send-back is the note.
 - [ ] **B-451** One goal drawer: viewing a goal, its details, its updates and updating its progress merged into one drawer, keeping what worked in the original objective drawer (its updates UI especially, which the user liked) and what works in the B-406 goal panel and progress dialog (line over the year against the pace, path up to the company's goal, the rail with prefilled How it's going, milestones, toast with undo). Changes D-63 (the dialog) once drawn; draw it first, the original drawer beside today's panel · Performance · 2026-11-13
       Drawn and picked 2026-11-13: D-108, `plans/B-466-redraws.html` › One goal drawer.
       User, 2026-11-13, as Aicha on Goals: Update progress opens the drawer and the dialog at once (fixed on its own 2026-11-13: the dialog comes alone from the page's button); after updating, "the updates UI is kind of lacking … I really like the UI we had for the updates in the drawer that we had in my original implementation … a consolidation you have to make there"; "one clean UI, one clean representation of information and functionality".
@@ -95,6 +99,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
       Look at your menu (your face, top right) on any page and flip Appearance.
 
 ## Ready
+- [ ] **B-470** Delete the October plan page’s parts left without a user since B-450: `PlanRail` (with its test and the plan-direction, approved-status, progress-card and submission-checks pieces only it draws), `PlanObjectiveRow`, `PlanWeightStrip`, and their messages · cleanup · 2026-11-13
 
 - [ ] **B-436** 1:1s' free times assume a Monday-to-Friday week in the company's time zone: read the company's working days from Core HR (Settings › working days) instead · Performance · 2026-11-12
 - [ ] **B-437** Slice 10 leftovers (B-434): raw text sizes flagged by the design-role lint in `team/team-year.tsx`, `person-performance-tab.tsx` and `home-work-in-place.tsx`; message keys of the removed person-summary sections (`SummaryOneOnOne`, `SummaryFeedback`, `SummaryPraise`, `SummaryReviews`) still in `@repo/performance-ui`'s catalogues; Home's in-place row shows initials, not the person's photo · Performance, shell · 2026-11-12
@@ -103,9 +108,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 - [ ] **B-429** Demo presets after the roles model: the build's last accounts step made Omar Mansour, the manager who rates generously, a reviewer without Core HR's team view through a custom access profile; custom profiles are gone (`POST core-access/profiles` → 405), so since 2026-11-11 the step logs and Omar keeps the team view. Give him that story through Roles, or drop it from the preset story and `data/README.md` · tooling · 2026-11-11
 - [ ] **B-469** A review draft declines too easily on a thin year: with 4 things in Aicha Bouazizi's year (`sitting-2`), 5 of 6 self-review drafts and all 3 of her manager's came back "too little" (audit, 2026-11-13). The rule drops any answer under two cited sentences, and forward-looking questions ("what next year?") have nothing to cite. Let one cited sentence through, or tell the model which questions it may answer from goals alone; the page now says why and offers Try again (B-461) · Performance · 2026-11-13
-- [ ] **B-450** The plan page (`/performance/cycles/{c}/plans/{p}`), a manager reading a plan before deciding, was never redrawn in B-390: slice 5 only added "what changed", so a plan opened from Home's Needs you lands on the October page. Redraw it in the Goals language (or drop it for the goals opened in place, decided when drawn), with B-378's note on how a plan's goals and weights read · Performance · 2026-11-13
-      Drawn and picked 2026-11-13: D-109, a wide panel over where the manager was, `plans/B-466-redraws.html` › A plan, before deciding.
-      User, 2026-11-13: "all I'm seeing is the same old one"; it's one surface for the plan's owner and its reviewer, and both "really need a big polish like we did with the rest".
 
 ### After the walkthrough (B-331): three stacks
 

@@ -4,22 +4,6 @@
     "youreNotPartOfA": "You're not part of a performance cycle",
     "noPerformanceCycleYet": "No performance cycle yet"
   },
-  "ChangeRequestDraft": {
-    "whatShouldChange": "What should change",
-    "cancel": "Cancel",
-    "saveChange": "Save change",
-    "changeToRequest": "Change to request",
-    "editTheChange": "Edit the change",
-    "removeTheChange": "Remove the change",
-    "requestAChange": "Request a change"
-  },
-  "ChangeRequestOutcome": {
-    "youAsked": "You asked",
-    "reply": "Reply ·",
-    "objectiveRemoved": "Objective removed",
-    "changed": "Changed",
-    "notChanged": "Not changed"
-  },
   "OwnerChangeRequest": {
     "askedForAChange": "{reviewerName} asked for a change",
     "addressed": "Addressed",
@@ -299,47 +283,7 @@
   },
   "PlanRecordPage": {
     "sPlan": "{name}'s plan",
-    "plan": "Plan",
-    "planUnavailable": "Plan unavailable"
-  },
-  "PlanReview": {
-    "planUnavailable": "Plan unavailable",
-    "theEmployee": "the employee"
-  },
-  "ReviewStateBadge": {
-    "approved": "Approved",
-    "returned": "Returned",
-    "submitted": "Submitted"
-  },
-  "ReviewHeading": {
-    "employee": "Employee",
-    "trackingExecution": "Tracking execution"
-  },
-  "ObjectiveLedgerReadOnly": {
-    "objectives": "Objectives"
-  },
-  "ReviewDecision": {
-    "returnWithChange": "Return with {length} change",
-    "returnWithChanges": "Return with {length} changes",
-    "returnPlan": "Return plan",
-    "requestChanges": "Request changes",
-    "theWholePlanReopensFor": "The whole plan reopens for {firstName} to revise and resubmit.",
-    "aNoteForTheWhole": "A note for the whole plan (optional)",
-    "whatShouldChange": "What should {firstName} change?",
-    "cancel": "Cancel",
-    "planReturnedToForChanges": "Plan returned to {firstName} for changes.",
-    "approvePlan": "Approve plan",
-    "approveThisPlan": "Approve this plan?",
-    "approving": "Approving",
-    "locksSPlan": "locks {firstName}'s plan",
-    "asTheAgreedBaselineFor": "as the agreed baseline for",
-    "it": ". It",
-    "cantBeEditedAfterward": "can't be edited afterward",
-    "withoutAnAdministrator": "without an administrator.",
-    "planApprovedAndLocked": "Plan approved and locked.",
-    "couldNotReturnThePlan": "Could not return the plan.",
-    "couldNotApproveThePlan": "Could not approve the plan.",
-    "objective": "Objective"
+    "plan": "Plan"
   },
   "ExceptionalApproval": {
     "approveAsAdministrator": "Approve as administrator",
@@ -352,12 +296,6 @@
     "approvePlan": "Approve plan",
     "planApprovedByAdministration": "Plan approved by administration.",
     "couldNotApproveThePlan": "Could not approve the plan."
-  },
-  "PlanSurfaceSkeleton": {
-    "loadingYourPlan": "Loading your plan"
-  },
-  "PlanEmptySkeleton": {
-    "loadingYourPlan": "Loading your plan"
   },
   "PlanSubmissionChecks": {
     "check": "{passedCount} check",
@@ -389,14 +327,50 @@
       "over": "Plan weight is over by {over}%"
     }
   },
-  "leaveGuard": "Leave without sending your change requests?",
-  "PlanChanges": {
-    "title": "Changed since you asked",
-    "putForwardAgain": "Put forward again {day}",
-    "youAsked": "You asked, {day}",
-    "nothingChanged": "No goal was added, removed or changed",
-    "added": "New",
-    "removed": "Removed",
-    "none": "none"
+  "PlanDecision": {
+    "sendBack": "Send back with a note",
+    "approve": "Approve the plan",
+    "approveSays": "{firstName} is told and can start updating the goals",
+    "approved": "Plan approved; {firstName} is told",
+    "couldNotApprove": "Could not approve the plan.",
+    "sendBackTitle": "Send the plan back to {firstName}",
+    "sendBackSays": "The plan goes back to {firstName} with your note, to change and send again.",
+    "whatShouldChange": "What should {firstName} change?",
+    "cancel": "Cancel",
+    "sendBackConfirm": "Send back to {firstName}",
+    "sentBack": "Plan sent back to {firstName} with your note",
+    "couldNotSendBack": "Could not send the plan back."
+  },
+  "PlanPanel": {
+    "sPlan": "{name}'s plan",
+    "plan": "Plan",
+    "description": "The plan's goals, their weights and the decision on it",
+    "unavailable": "This plan isn't available to you",
+    "couldNotLoad": "The plan could not be loaded",
+    "tryAgain": "Try again",
+    "title": "{name}'s {year} plan",
+    "sent": "Sent {day}",
+    "sentAgain": "Sent {day}, the {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} time",
+    "approvedOn": "Approved {day}",
+    "notSent": "Not sent yet",
+    "goals": "{count, plural, one {# goal} other {# goals}}",
+    "weighted": "{total}% weighted",
+    "decided": "Approved; {firstName} is told and can start updating the goals",
+    "ofThePlan": "of the plan",
+    "ownGoal": "Their own; supports nothing above it",
+    "milestonesBy": "{count, plural, one {# milestone} other {# milestones}} by {day}",
+    "chgAdded": "New since it was sent back",
+    "chgRemoved": "Taken out",
+    "chgChanged": "Changed since it was sent back",
+    "chgMeasure": "Measure changed since it was sent back",
+    "chgTitle": "Renamed since it was sent back",
+    "chgWeight": "Weight {before} → {after}",
+    "development": "Development:",
+    "devBy": "{title} by {day}",
+    "yourNote": "Your note, {day}, when you sent it back",
+    "theirNote": "{name}'s note, {day}, when the plan went back",
+    "answered": "{firstName} answered: {reply}",
+    "changedSince": "{firstName} changed {count, plural, one {# goal} other {# goals}} since",
+    "nothingChanged": "{firstName} sent it again without changing a goal"
   }
 }

@@ -1,65 +1,47 @@
 "use client";
 
-import { PageContainer, PagePermissionNotice } from "@repo/ds/shell";
-import { useCycle, usePlanDetail } from "../../api/use-performance";
-import { useWorkspaceContext } from "../../api/use-workspace";
-import { performanceFailure } from "../../api/performance-failure";
-import { ContentUnavailable } from "../content-unavailable";
-import { PlanReview } from "./plan-review";
-import { PlanPageSkeleton } from "./plan-skeleton";
-import { useRecentRecord } from "@repo/api/react";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useRecentRecord } from "@repo/api/react";
+import TeamPerformancePage from "@/app/(pages)/team/page";
+import { usePlanDetail } from "../../api/use-performance";
+import { PlanPanel } from "./plan-panel";
 
 /**
- * One plan, addressed by its own Cycle. The owner is sent to Goals, You; the
- * responsible reviewer and administrators see the same plan presented for a decision. What each may do
- * comes from the server's capabilities on the plan, never from this page.
+ * One plan, addressed by its own Cycle, opened as a wide panel (D-109). Opened from a page in Performance, the
+ * address is intercepted and the panel lies over that page, closing back to it; opened directly (Home, a
+ * notification) it lies over Team. Its owner is sent to Goals, You. What each viewer may do comes from the
+ * server's capabilities on the plan.
  */
 export function PlanRecordPage({ cycleId, planId }: { cycleId: string; planId: string }) {
+  return (
+    <>
+      <TeamPerformancePage />
+      <PlanPanelHost cycleId={cycleId} planId={planId} direct />
+    </>
+  );
+}
+
+export function PlanPanelHost({ cycleId, planId, direct = false }: { cycleId: string; planId: string; direct?: boolean }) {
   const t = useTranslations("plan.PlanRecordPage");
-  const context = useWorkspaceContext();
-  const canRead = Boolean(context.data);
-  const cycle = useCycle(canRead ? cycleId : null);
-  const plan = usePlanDetail(canRead ? cycleId : null, planId);
-  // Someone else's plan is a record people return to; your own lives at My Plan.
+  const router = useRouter();
+  const plan = usePlanDetail(cycleId, planId).data;
+  const own = plan?.isOwner ?? false;
+  // Someone else's plan is a record people return to; your own lives in Goals, You.
   useRecentRecord(
     "performance",
-    plan.data && !plan.data.isOwner
+    plan && !own
       ? {
-          label: plan.data.employee.name ? t("sPlan", { name: plan.data.employee.name }) : t("plan"),
-          kind: `${plan.data.cycleName} plan`,
+          label: plan.employee.name ? t("sPlan", { name: plan.employee.name }) : t("plan"),
+          kind: `${plan.cycleName} plan`,
           href: `/performance/cycles/${cycleId}/plans/${planId}`,
         }
       : null,
   );
-
-  if (context.isLoading || (canRead && (cycle.isLoading || plan.isLoading))) return <PlanPageSkeleton />;
-  if (context.error || performanceFailure(cycle.error).unavailable || performanceFailure(plan.error).unavailable) {
-    return (
-      <PageContainer>
-        <PagePermissionNotice title={t("planUnavailable")} />
-      </PageContainer>
-    );
-  }
-  if (cycle.error) return <ContentUnavailable error={cycle.error} onRetry={cycle.refetch} />;
-  if (!cycle.data) return <PlanPageSkeleton />;
-
-  // Your own plan lives in Goals, You.
-  if (plan.data?.isOwner) return <ToGoals cycleId={cycleId} />;
-
-  return (
-    <PageContainer width="wide">
-      <PlanReview cycle={cycle.data.cycle} planId={planId} />
-    </PageContainer>
-  );
-}
-
-function ToGoals({ cycleId }: { cycleId: string }) {
-  const router = useRouter();
   useEffect(() => {
-    router.replace(`/goals?tab=you&cycle=${encodeURIComponent(cycleId)}`);
-  }, [router, cycleId]);
-  return <PlanPageSkeleton />;
+    if (own) router.replace(`/goals?tab=you&cycle=${encodeURIComponent(cycleId)}`);
+  }, [own, router, cycleId]);
+  if (own) return null;
+  return <PlanPanel key={planId} cycleId={cycleId} planId={planId} onClose={() => (direct ? router.replace("/team") : router.back())} />;
 }

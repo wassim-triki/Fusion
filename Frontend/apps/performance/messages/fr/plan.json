@@ -4,22 +4,6 @@
     "youreNotPartOfA": "Vous ne faites partie d’aucun cycle de performance",
     "noPerformanceCycleYet": "Pas encore de cycle de performance"
   },
-  "ChangeRequestDraft": {
-    "whatShouldChange": "Ce qui doit changer",
-    "cancel": "Annuler",
-    "saveChange": "Enregistrer la modification",
-    "changeToRequest": "Modification à demander",
-    "editTheChange": "Modifier la demande",
-    "removeTheChange": "Retirer la demande",
-    "requestAChange": "Demander une modification"
-  },
-  "ChangeRequestOutcome": {
-    "youAsked": "Vous avez demandé",
-    "reply": "Réponse ·",
-    "objectiveRemoved": "Objectif supprimé",
-    "changed": "Modifié",
-    "notChanged": "Non modifié"
-  },
   "OwnerChangeRequest": {
     "askedForAChange": "{reviewerName} a demandé une modification",
     "addressed": "Traitée",
@@ -299,47 +283,7 @@
   },
   "PlanRecordPage": {
     "sPlan": "Plan de {name}",
-    "plan": "Plan",
-    "planUnavailable": "Plan indisponible"
-  },
-  "PlanReview": {
-    "planUnavailable": "Plan indisponible",
-    "theEmployee": "le collaborateur"
-  },
-  "ReviewStateBadge": {
-    "approved": "Approuvé",
-    "returned": "Renvoyé",
-    "submitted": "Soumis"
-  },
-  "ReviewHeading": {
-    "employee": "Collaborateur",
-    "trackingExecution": "Suivi de l’exécution"
-  },
-  "ObjectiveLedgerReadOnly": {
-    "objectives": "Objectifs"
-  },
-  "ReviewDecision": {
-    "returnWithChange": "Renvoyer avec {length} modification",
-    "returnWithChanges": "Renvoyer avec {length} modifications",
-    "returnPlan": "Renvoyer le plan",
-    "requestChanges": "Demander des modifications",
-    "theWholePlanReopensFor": "L’ensemble du plan est rouvert pour que {firstName} le révise et le soumette à nouveau.",
-    "aNoteForTheWhole": "Une note pour l’ensemble du plan (facultatif)",
-    "whatShouldChange": "Que doit modifier {firstName} ?",
-    "cancel": "Annuler",
-    "planReturnedToForChanges": "Plan renvoyé à {firstName} pour modifications.",
-    "approvePlan": "Approuver le plan",
-    "approveThisPlan": "Approuver ce plan ?",
-    "approving": "L’approbation",
-    "locksSPlan": "verrouille le plan de {firstName}",
-    "asTheAgreedBaselineFor": "comme référence convenue pour",
-    "it": ". Il",
-    "cantBeEditedAfterward": "ne pourra plus être modifié ensuite",
-    "withoutAnAdministrator": "sans un administrateur.",
-    "planApprovedAndLocked": "Plan approuvé et verrouillé.",
-    "couldNotReturnThePlan": "Impossible de renvoyer le plan.",
-    "couldNotApproveThePlan": "Impossible d’approuver le plan.",
-    "objective": "Objectif"
+    "plan": "Plan"
   },
   "ExceptionalApproval": {
     "approveAsAdministrator": "Approuver en tant qu’administrateur",
@@ -352,12 +296,6 @@
     "approvePlan": "Approuver le plan",
     "planApprovedByAdministration": "Plan approuvé par l’administration.",
     "couldNotApproveThePlan": "Impossible d’approuver le plan."
-  },
-  "PlanSurfaceSkeleton": {
-    "loadingYourPlan": "Chargement de votre plan"
-  },
-  "PlanEmptySkeleton": {
-    "loadingYourPlan": "Chargement de votre plan"
   },
   "PlanSubmissionChecks": {
     "check": "{passedCount} vérification(s)",
@@ -389,14 +327,50 @@
       "over": "Le poids du plan dépasse de {over} %"
     }
   },
-  "leaveGuard": "Quitter sans envoyer vos demandes de modification ?",
-  "PlanChanges": {
-    "title": "Modifié depuis votre demande",
-    "putForwardAgain": "Soumis de nouveau le {day}",
-    "youAsked": "Vous avez demandé, {day}",
-    "nothingChanged": "Aucun objectif ajouté, retiré ou modifié",
-    "added": "Nouveau",
-    "removed": "Retiré",
-    "none": "aucun"
+  "PlanDecision": {
+    "sendBack": "Renvoyer avec une note",
+    "approve": "Approuver le plan",
+    "approveSays": "{firstName} est prévenu(e) et peut commencer à suivre ses objectifs",
+    "approved": "Plan approuvé ; {firstName} est prévenu(e)",
+    "couldNotApprove": "Impossible d'approuver le plan.",
+    "sendBackTitle": "Renvoyer le plan à {firstName}",
+    "sendBackSays": "Le plan revient à {firstName} avec votre note, pour le modifier et le renvoyer.",
+    "whatShouldChange": "Que doit changer {firstName} ?",
+    "cancel": "Annuler",
+    "sendBackConfirm": "Renvoyer à {firstName}",
+    "sentBack": "Plan renvoyé à {firstName} avec votre note",
+    "couldNotSendBack": "Impossible de renvoyer le plan."
+  },
+  "PlanPanel": {
+    "sPlan": "Plan de {name}",
+    "plan": "Plan",
+    "description": "Les objectifs du plan, leurs poids et la décision",
+    "unavailable": "Ce plan ne vous est pas accessible",
+    "couldNotLoad": "Le plan n'a pas pu être chargé",
+    "tryAgain": "Réessayer",
+    "title": "Plan {year} de {name}",
+    "sent": "Envoyé le {day}",
+    "sentAgain": "Envoyé le {day}, {count}e envoi",
+    "approvedOn": "Approuvé le {day}",
+    "notSent": "Pas encore envoyé",
+    "goals": "{count, plural, one {# objectif} other {# objectifs}}",
+    "weighted": "{total} % pondéré",
+    "decided": "Approuvé ; {firstName} est prévenu(e) et peut commencer à suivre ses objectifs",
+    "ofThePlan": "du plan",
+    "ownGoal": "Objectif propre ; ne soutient rien au-dessus",
+    "milestonesBy": "{count, plural, one {# jalon} other {# jalons}} d'ici le {day}",
+    "chgAdded": "Nouveau depuis le renvoi",
+    "chgRemoved": "Retiré",
+    "chgChanged": "Modifié depuis le renvoi",
+    "chgMeasure": "Mesure modifiée depuis le renvoi",
+    "chgTitle": "Renommé depuis le renvoi",
+    "chgWeight": "Poids {before} → {after}",
+    "development": "Développement :",
+    "devBy": "{title} d'ici le {day}",
+    "yourNote": "Votre note du {day}, au renvoi",
+    "theirNote": "Note de {name} du {day}, au renvoi",
+    "answered": "{firstName} a répondu : {reply}",
+    "changedSince": "{firstName} a modifié {count, plural, one {# objectif} other {# objectifs}} depuis",
+    "nothingChanged": "{firstName} l'a renvoyé sans modifier d'objectif"
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -23,7 +24,7 @@ import { Section, StateWord, type StateTone } from "@repo/ds/shell";
 import { initials, PersonInitials, STATUS_STROKE } from "@repo/performance-ui";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { GoalState } from "../objective-record/goal-state";
-import { firstName } from "../year/year-words";
+import { appHref, firstName } from "../year/year-words";
 
 /** The page's words, loosely typed for the helper that picks among them. */
 type Say = (key: string, values?: Record<string, string | number>) => string;
@@ -191,7 +192,12 @@ function PersonRow({ person, photo, cycleId }: { person: TeamYearPersonDto; phot
       </Button>
     ) : (
       <Button size="sm" variant={due.kind === "plan-decision" ? "default" : "outline"} asChild>
-        <a href={due.href}>{due.kind === "plan-decision" ? t("lookAtIt") : due.actionLabel ?? t("open")}</a>
+        {due.kind === "plan-decision" ? (
+          // The plan opens as a wide panel over Team (D-109).
+          <Link href={appHref(due.href)} scroll={false}>{t("lookAtIt")}</Link>
+        ) : (
+          <a href={due.href}>{due.actionLabel ?? t("open")}</a>
+        )}
       </Button>
     );
   } else {

@@ -4,22 +4,6 @@
     "youreNotPartOfA": "لست مشمولًا في أي دورة أداء",
     "noPerformanceCycleYet": "لا دورة أداء بعد"
   },
-  "ChangeRequestDraft": {
-    "whatShouldChange": "ما الذي يجب تغييره",
-    "cancel": "إلغاء",
-    "saveChange": "حفظ التغيير",
-    "changeToRequest": "التغيير المطلوب",
-    "editTheChange": "تعديل التغيير",
-    "removeTheChange": "حذف التغيير",
-    "requestAChange": "طلب تغيير"
-  },
-  "ChangeRequestOutcome": {
-    "youAsked": "طلبتَ",
-    "reply": "الرد ·",
-    "objectiveRemoved": "حُذف الهدف",
-    "changed": "تغيّر",
-    "notChanged": "لم يتغير"
-  },
   "OwnerChangeRequest": {
     "askedForAChange": "طلب {reviewerName} تغييرًا",
     "addressed": "تمت المعالجة",
@@ -299,47 +283,7 @@
   },
   "PlanRecordPage": {
     "sPlan": "خطة {name}",
-    "plan": "الخطة",
-    "planUnavailable": "الخطة غير متاحة"
-  },
-  "PlanReview": {
-    "planUnavailable": "الخطة غير متاحة",
-    "theEmployee": "الموظف"
-  },
-  "ReviewStateBadge": {
-    "approved": "معتمدة",
-    "returned": "مُعادة",
-    "submitted": "مُرسلة"
-  },
-  "ReviewHeading": {
-    "employee": "الموظف",
-    "trackingExecution": "متابعة التنفيذ"
-  },
-  "ObjectiveLedgerReadOnly": {
-    "objectives": "الأهداف"
-  },
-  "ReviewDecision": {
-    "returnWithChange": "إعادة مع {length} تغيير",
-    "returnWithChanges": "إعادة مع {length} تغييرات",
-    "returnPlan": "إعادة الخطة",
-    "requestChanges": "طلب تعديلات",
-    "theWholePlanReopensFor": "تُفتح الخطة كاملة لـ{firstName} لتعديلها وإعادة إرسالها.",
-    "aNoteForTheWhole": "ملاحظة للخطة كاملة (اختياري)",
-    "whatShouldChange": "ما الذي يجب أن يغيّره {firstName}؟",
-    "cancel": "إلغاء",
-    "planReturnedToForChanges": "أُعيدت الخطة إلى {firstName} للتعديل.",
-    "approvePlan": "اعتماد الخطة",
-    "approveThisPlan": "اعتماد هذه الخطة؟",
-    "approving": "الاعتماد",
-    "locksSPlan": "يقفل خطة {firstName}",
-    "asTheAgreedBaselineFor": "كأساس متفق عليه لـ",
-    "it": ". ",
-    "cantBeEditedAfterward": "لا يمكن تعديلها بعد ذلك",
-    "withoutAnAdministrator": "دون مسؤول.",
-    "planApprovedAndLocked": "اعتُمدت الخطة وأُقفلت.",
-    "couldNotReturnThePlan": "تعذّرت إعادة الخطة.",
-    "couldNotApproveThePlan": "تعذّر اعتماد الخطة.",
-    "objective": "الهدف"
+    "plan": "الخطة"
   },
   "ExceptionalApproval": {
     "approveAsAdministrator": "الاعتماد بصفة مسؤول",
@@ -352,12 +296,6 @@
     "approvePlan": "اعتماد الخطة",
     "planApprovedByAdministration": "اعتمدت الإدارة الخطة.",
     "couldNotApproveThePlan": "تعذّر اعتماد الخطة."
-  },
-  "PlanSurfaceSkeleton": {
-    "loadingYourPlan": "جارٍ تحميل خطتك"
-  },
-  "PlanEmptySkeleton": {
-    "loadingYourPlan": "جارٍ تحميل خطتك"
   },
   "PlanSubmissionChecks": {
     "check": "{passedCount} فحوصات",
@@ -389,14 +327,50 @@
       "over": "يتجاوز وزن الخطة بـ{over}%"
     }
   },
-  "leaveGuard": "المغادرة دون إرسال طلبات التغيير؟",
-  "PlanChanges": {
-    "title": "ما تغيّر منذ طلبك",
-    "putForwardAgain": "قُدّمت مجددًا {day}",
-    "youAsked": "طلبتَ، {day}",
-    "nothingChanged": "لم يُضف أو يُحذف أو يُعدَّل أي هدف",
-    "added": "جديد",
-    "removed": "حُذف",
-    "none": "لا شيء"
+  "PlanDecision": {
+    "sendBack": "إعادة مع ملاحظة",
+    "approve": "اعتماد الخطة",
+    "approveSays": "يُبلَّغ {firstName} ويمكنه البدء في تحديث الأهداف",
+    "approved": "اعتُمدت الخطة؛ أُبلغ {firstName}",
+    "couldNotApprove": "تعذّر اعتماد الخطة.",
+    "sendBackTitle": "إعادة الخطة إلى {firstName}",
+    "sendBackSays": "تعود الخطة إلى {firstName} مع ملاحظتك، لتعديلها وإرسالها مجددًا.",
+    "whatShouldChange": "ما الذي يجب أن يغيّره {firstName}؟",
+    "cancel": "إلغاء",
+    "sendBackConfirm": "إعادة إلى {firstName}",
+    "sentBack": "أُعيدت الخطة إلى {firstName} مع ملاحظتك",
+    "couldNotSendBack": "تعذّرت إعادة الخطة."
+  },
+  "PlanPanel": {
+    "sPlan": "خطة {name}",
+    "plan": "الخطة",
+    "description": "أهداف الخطة وأوزانها والقرار بشأنها",
+    "unavailable": "هذه الخطة غير متاحة لك",
+    "couldNotLoad": "تعذّر تحميل الخطة",
+    "tryAgain": "أعد المحاولة",
+    "title": "خطة {name} لعام {year}",
+    "sent": "أُرسلت في {day}",
+    "sentAgain": "أُرسلت في {day}، للمرة {count}",
+    "approvedOn": "اعتُمدت في {day}",
+    "notSent": "لم تُرسل بعد",
+    "goals": "{count, plural, one {هدف واحد} other {# أهداف}}",
+    "weighted": "موزونة بنسبة {total}%",
+    "decided": "اعتُمدت؛ أُبلغ {firstName} ويمكنه البدء في تحديث الأهداف",
+    "ofThePlan": "من الخطة",
+    "ownGoal": "هدف خاص؛ لا يدعم ما فوقه",
+    "milestonesBy": "{count, plural, one {مرحلة واحدة} other {# مراحل}} بحلول {day}",
+    "chgAdded": "جديد منذ الإعادة",
+    "chgRemoved": "حُذف",
+    "chgChanged": "تغيّر منذ الإعادة",
+    "chgMeasure": "تغيّر المقياس منذ الإعادة",
+    "chgTitle": "أُعيدت تسميته منذ الإعادة",
+    "chgWeight": "الوزن {before} ← {after}",
+    "development": "التطوير:",
+    "devBy": "{title} بحلول {day}",
+    "yourNote": "ملاحظتك في {day}، عند الإعادة",
+    "theirNote": "ملاحظة {name} في {day}، عند الإعادة",
+    "answered": "ردّ {firstName}: {reply}",
+    "changedSince": "غيّر {firstName} {count, plural, one {هدفًا واحدًا} other {# أهداف}} منذ ذلك",
+    "nothingChanged": "أعاد {firstName} إرسالها دون تغيير أي هدف"
   }
 }

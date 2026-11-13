@@ -731,7 +731,13 @@ public sealed record PlanObjectiveDto(
 
     /// <summary>The goal's grade from its measure, 0.0 to 1.0 (D-38).</summary>
     public decimal Grade { get; init; }
+
+    /// <summary>Set when the goal was carried from last year's: that year and how far it got (D-83, B-444).</summary>
+    public CarriedGoalDto? CarriedFrom { get; init; }
 }
+
+/// <summary>Where a carried goal came from: the year's name and its progress there, 0 to 100.</summary>
+public sealed record CarriedGoalDto(string CycleName, decimal Progress);
 
 /// <summary>Live readiness of a plan for submission — the whole-plan invariants, computed continuously.</summary>
 public sealed record PlanReadinessDto(

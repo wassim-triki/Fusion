@@ -24,6 +24,7 @@ import { PlanGoalComposer } from "../plan/goal-composer";
 import { activeReturn } from "../plan/plan-lib";
 import { openRequestsFor } from "../update-requests/update-requests";
 import { dayMonth, firstName, fullDay } from "../year/year-words";
+import { CarriedFrom } from "./carried-from";
 
 export const todayIso = () => {
   const now = new Date();
@@ -31,6 +32,7 @@ export const todayIso = () => {
 };
 
 /** Each goal's share of the plan: its weight, or an even share before any weight exists. */
+
 export function planShares(goals: Pick<PlanObjectiveDto, "id" | "planWeight">[]): Map<string, number> {
   const even = goals.length ? 100 / goals.length : 0;
   return new Map(goals.map((goal) => [goal.id, goal.planWeight ?? even]));
@@ -401,6 +403,7 @@ function Lane({ goal, cycleId, share, even, running, today, open, requests, onOp
       <div className="grid min-w-0 gap-1">
         <span className="type-narrative text-[17px] font-medium leading-[1.3] text-foreground">{goal.title}</span>
         <span className="text-[13px] text-muted-foreground">{goal.measurementSummary}</span>
+        <CarriedFrom goal={goal} />
         {parent ? (
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted-foreground">
             <ArrowUp aria-hidden className="size-3.5 shrink-0" />

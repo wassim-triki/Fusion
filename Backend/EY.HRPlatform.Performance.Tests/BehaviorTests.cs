@@ -1,3 +1,4 @@
+using EY.HRPlatform.Performance.Features.Plans;
 using EY.HRPlatform.Performance.Domain.Common;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Objectives;
@@ -235,6 +236,13 @@ public sealed class BehaviorTests
         Assert.Equal(66m, goal.Measurement!.Baseline);
         Assert.Equal(100m, goal.PlanWeight);
         Assert.Equal(1, launched.Value.CarriedGoals);
+
+        // Nour's plan says where the goal came from and how far it got there (B-444).
+        var nextCycle = await check.Cycles.AsNoTracking().SingleAsync(c => c.Id == next.Id);
+        var shown = await PlansComposer.BuildPlanAsync(check, workforce, nextCycle, await check.EmployeePlans.AsNoTracking().SingleAsync(p => p.Id == draftPlan.Id),
+            PlanAlignmentPolicy.Optional, new PlanActorContext(nour, IsAdmin: false, CanReviewReports: false), default);
+        var carried = Assert.Single(shown.Objectives).CarriedFrom;
+        Assert.Equal(("FY2025", Math.Round(unfinished.DerivedProgress)), (carried!.CycleName, carried.Progress));
     }
 
     [Fact]

@@ -49,6 +49,7 @@ public static class PlansComposer
     {
         var graph = await GoalsComposer.LoadGraphAsync(db, workforce, cycle, cancellationToken, new CycleViewer(actor.ToGoalActor(), null));
         var dto = BuildPlan(cycle, plan, graph, alignmentPolicy, actor);
+        dto = await WithCarriedAsync(db, dto, graph, plan.Id, cancellationToken);
         if (plan.ResponsibleManagerId is null) return dto;
 
         var reviewer = await db.Participants.AsNoTracking()
@@ -58,6 +59,29 @@ public static class PlansComposer
         return reviewer is null
             ? dto
             : dto with { ResponsibleReviewerBasis = reviewer.ReviewerBasis, ResponsibleReviewerAsOf = reviewer.ReviewerAsOf };
+    }
+
+    /// <summary>
+    /// Each goal carried from last year says where it came from and how far it got there (D-83, B-444), read from the
+    /// goal it was carried from: same tenant, same owner's earlier plan.
+    /// </summary>
+    private static async Task<EmployeePlanDto> WithCarriedAsync(PerformanceDbContext db, EmployeePlanDto dto, GoalsComposer.Graph graph,
+        Guid planId, CancellationToken cancellationToken)
+    {
+        var sources = graph.All.Where(o => o.EmployeePlanId == planId && o.CarriedFromObjectiveId != null)
+            .ToDictionary(o => o.Id, o => o.CarriedFromObjectiveId!.Value);
+        if (sources.Count == 0) return dto;
+        var ids = sources.Values.Distinct().ToList();
+        var from = await (from objective in db.Objectives.AsNoTracking()
+                          join year in db.Cycles.AsNoTracking() on objective.CycleId equals year.Id
+                          where ids.Contains(objective.Id)
+                          select new { objective.Id, year.Name, objective.DerivedProgress }).ToDictionaryAsync(o => o.Id, cancellationToken);
+        return dto with
+        {
+            Objectives = dto.Objectives.Select(goal => sources.TryGetValue(goal.Id, out var source) && from.TryGetValue(source, out var earlier)
+                ? goal with { CarriedFrom = new CarriedGoalDto(earlier.Name, decimal.Round(earlier.DerivedProgress, 0)) }
+                : goal).ToList(),
+        };
     }
 
     public static EmployeePlanDto BuildPlan(

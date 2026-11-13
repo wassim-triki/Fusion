@@ -307,5 +307,8 @@
     "goalsUnder": "Goals under it",
     "people": "{count, plural, one {# person} other {# people}}",
     "othersGoals": "{count, plural, one {# more goal you can’t open} other {# more goals you can’t open}}"
+  },
+  "Carried": {
+    "from": "Carried from {year} · {progress}% there"
   }
 }

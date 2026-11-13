@@ -979,6 +979,8 @@ export interface PlanObjectiveDto {
   planWeightIsSet: boolean;
   /** The goal's grade from its measure, 0 to 1 (D-38). */
   grade: number;
+  /** Set when the goal was carried from last year's: that year and how far it got there, 0 to 100 (D-83). */
+  carriedFrom?: { cycleName: string; progress: number } | null;
 }
 
 export interface PlanReadinessDto {

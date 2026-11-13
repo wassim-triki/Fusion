@@ -21,6 +21,7 @@ import { planShares, todayIso } from "../goals/goals-you";
 import { dayMonth, firstName as firstOf } from "../year/year-words";
 import { ExceptionalApproval, PlanDecision } from "./plan-decision";
 import { latestReturn } from "./plan-lib";
+import { CarriedFrom } from "../goals/carried-from";
 
 const LANE = "grid grid-cols-[minmax(0,1fr)_340px_104px] items-center gap-[26px]";
 
@@ -228,6 +229,7 @@ function PlanLane({ goal, cycleId, share, running, change, first, onOpen }: {
       <div className="grid min-w-0 gap-2">
         <span className="text-[16.5px] leading-[1.3] font-semibold text-foreground">{goal.title}</span>
         {goal.description ? <span className="line-clamp-2 text-[13px] leading-[1.45] text-muted-foreground">{goal.description}</span> : null}
+        <CarriedFrom goal={goal} />
         <span className="flex flex-wrap items-baseline gap-x-1.5 text-[13.5px] text-foreground">
           <Target aria-hidden className="size-[14px] shrink-0 translate-y-[2px] text-primary-ink" />
           {measureWords(goal, t as never, locale)}

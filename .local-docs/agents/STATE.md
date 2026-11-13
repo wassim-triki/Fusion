@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** Small fixes batch (B-436, B-437, B-469, B-429 closed ○; B-448 narrowed to its pickers), 2026-11-13. Before it: demo companies finish their setup (B-477).
+**Last finished:** Carried goals say where they came from (B-444), 2026-11-13, In review. Before it: the small fixes batch.
 
 ## Active work
 
@@ -16,4 +16,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 |---|---|---|---|
 | — | Queue empty | — | The next rows come from the Ready lane ; ask the user which first. |
 
-Nothing in review: everything was accepted 2026-11-13. Ready leftovers: B-448 (Insights' pickers), B-442 (Help at the foot, needs sources), B-443, B-444.
+In review: B-444 (carried goals). Ready leftovers: B-448 (Insights' pickers), B-442 (Help at the foot, needs sources), B-443.

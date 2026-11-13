@@ -307,5 +307,8 @@
     "goalsUnder": "الأهداف المرتبطة به",
     "people": "{count, plural, one {شخص واحد} other {# أشخاص}}",
     "othersGoals": "{count, plural, one {هدف آخر لا يمكنك فتحه} other {# أهداف أخرى لا يمكنك فتحها}}"
+  },
+  "Carried": {
+    "from": "منقول من {year} · تحقق {progress}%"
   }
 }

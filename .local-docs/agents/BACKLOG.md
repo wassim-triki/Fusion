@@ -26,6 +26,9 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-444** Carried goals say where they came from (D-83), built 2026-11-13: a goal carried into next year's plan reads "Carried from FY2026 · 66% there" under its measure, on Goals › You and in the plan panel; the plan's goals carry `carriedFrom` (the earlier year's name and the goal's progress there) · Performance
+      Look at it after a year launches with unfinished goals: on `nextcycle` as Amira Khelifi, the administrator (`amira.khelifi@nextcycle-5.example.test`, local password), Launch FY2027 from Set up the year (this spends the preset: `demo-preset.mjs reset nextcycle` rebuilds it), then Aicha Bouazizi (`aicha.bouazizi@nextcycle-5.example.test`) on Goals › You. No screen taken (launching would spend the demo preset).
+      Beyond the item: no stripes on the carried goal's bar; the line says it in words instead.
 ## Ready
 
 
@@ -150,7 +153,6 @@ Prep for the demo, not active work.
 
 - [ ] **B-442** Help at the sidebar's foot (D-93's second half; the setup half shipped with B-474): search help, what's new with a count, asking the people team with who answers. Nothing feeds it yet: no help articles, no release notes, no "who answers" setting; decide the sources before building · shell · 2026-11-12
 - [ ] **B-443** Joiners and leavers during the year (D-91): the setup's "Who joins during the year" is stored on the year (`JoinersJoin`) but nothing adds a joiner from their first day or takes a leaver out with their goals closed yet; a daily reconcile against Core HR, like the 1:1 one · Performance · 2026-11-12
-- [ ] **B-444** Carried goals shown as carried (D-83): a goal carried into next year's draft keeps `CarriedFromObjectiveId` but Goals and the plan draw it like any other; stripe it and say where it came from ("From FY2027, 66% of 85%") · Performance · 2026-11-12
 
 Each is a project of its own: a decision page first, then sessions.
 

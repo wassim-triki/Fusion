@@ -1,6 +1,6 @@
 import type { DevelopmentGoalStatus, PersonSummaryDevelopmentDto } from "@repo/api";
 import { cn } from "@repo/ds";
-import { Section } from "@repo/ds/shell";
+import { EmptyPart, Section } from "@repo/ds/shell";
 import type { RenderSummaryLink } from "./summary-lib";
 import { useTranslations } from "next-intl";
 import { usePerformanceWords } from "./use-words";
@@ -21,7 +21,7 @@ export function SummaryDevelopment({ development, renderLink }: { development: P
       action={renderLink({ href: development.href, className: "type-label text-foreground hover:underline", children: words.t("openDevelopment") })}
     >
       {development.goals.length === 0 ? (
-        <p className="type-body-secondary text-muted-foreground">{t("noDevelopmentGoalsYet")}</p>
+        <EmptyPart title={t("noDevelopmentGoalsYet")} />
       ) : (
         <ul className="divide-y divide-border">
           {development.goals.map((goal, index) => (

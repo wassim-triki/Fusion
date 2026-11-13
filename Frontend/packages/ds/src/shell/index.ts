@@ -17,6 +17,7 @@ export type { LanguageMenuValue } from "./language-menu";
 export { TopBar } from "./top-bar";
 export type { TopBarProps } from "./top-bar";
 export { AppBreadcrumb } from "./app-breadcrumb";
+export { EmptyChart, EmptyFiltered, EmptyGhost, EmptyNote, EmptyPage, EmptyPart, EmptySearch, EmptyWaiting } from "./empty-state";
 export { BreadcrumbOverridesProvider, useBreadcrumbLabel, useBreadcrumbOverridesMap } from "./breadcrumb-overrides";
 export type { AppBreadcrumbProps } from "./app-breadcrumb";
 export { PageContainer, PageHeader, PageToolbar } from "./page";
@@ -27,7 +28,6 @@ export type {
 } from "./page";
 export { TableFilterToolbar } from "./table-filter-toolbar";
 export {
-  PageEmpty,
   PageListSkeleton,
   PageLoading,
   PagePermissionNotice,

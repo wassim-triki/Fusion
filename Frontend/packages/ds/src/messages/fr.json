@@ -290,6 +290,11 @@
         "orgChart": "Organigramme"
       },
       "away": "Absent"
+    },
+    "empty": {
+      "filtered": "Rien ne correspond à ces filtres.",
+      "clearFilters": "Effacer les filtres",
+      "searched": "Aucun résultat pour « {query} »."
     }
   }
 }

@@ -10,7 +10,7 @@ import { cn, showStatus } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ds/components/ui/popover";
 import { Briefcase, ClipboardList, Measurement, Scale as ScaleIcon, X } from "@repo/ds/icons";
-import { AsyncButton, FlowSteps, PageContainer, PageEmpty, PagePermissionNotice, PageSkeleton, useBreadcrumbLabel } from "@repo/ds/shell";
+import { AsyncButton, FlowSteps, PageContainer, EmptyPage, PagePermissionNotice, PageSkeleton, useBreadcrumbLabel } from "@repo/ds/shell";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { useReview } from "../../api/use-reviews";
 import { usePeerCommands, useReviewActions, useReviewYear } from "../../api/use-review-work";
@@ -56,7 +56,7 @@ export function ReviewPage() {
 function ReviewFor({ record }: { record: PerformanceReviewDto }) {
   const t = useTranslations("reviews.Review");
   if (record.lens === "Administrator") return <AdministratorView record={record} written={<WrittenReview record={record} side="manager" readOnly />} />;
-  if (record.state === "Closed") return <PageEmpty headingLevel={1} title={t("closed")} description={record.closeReason ?? undefined} />;
+  if (record.state === "Closed") return <EmptyPage headingLevel={1} title={t("closed")} description={record.closeReason ?? undefined} />;
   if (record.lens === "Subject") {
     if (record.state === "Finalized") return <ReviewLetter record={record} />;
     return <WrittenReview record={record} side="self" readOnly={!record.canEditSelfAssessment} />;

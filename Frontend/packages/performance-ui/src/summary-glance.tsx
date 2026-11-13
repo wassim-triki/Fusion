@@ -2,6 +2,7 @@ import type { PersonSummaryCycleDto, PersonSummaryReviewsDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import { percent, reviewSteps } from "./summary-lib";
 import { useTranslations } from "next-intl";
+import { EmptyPart } from "@repo/ds/shell";
 import { usePerformanceWords } from "./use-words";
 
 const RING = 88;
@@ -65,8 +66,8 @@ export function PlanDial({ cycle }: { cycle: PersonSummaryCycleDto }) {
 function PlanFact({ cycle }: { cycle: PersonSummaryCycleDto | null }) {
   const t = useTranslations("performanceUi.PlanFact");
   const words = usePerformanceWords();
-  if (!cycle) return <p className="type-body-secondary text-muted-foreground">{t("noCycleYet")}</p>;
-  if (!cycle.isParticipant) return <p className="type-body-secondary text-muted-foreground">{t("notPartOf", { cycleName: cycle.cycleName })}</p>;
+  if (!cycle) return <EmptyPart title={t("noCycleYet")} />;
+  if (!cycle.isParticipant) return <EmptyPart title={t("notPartOf", { cycleName: cycle.cycleName })} />;
   return (
     <div className="flex items-center gap-4">
       <PlanDial cycle={cycle} />
@@ -86,7 +87,17 @@ export function ReviewStepTrack({ reviews }: { reviews: PersonSummaryReviewsDto 
   const t = useTranslations("performanceUi.ReviewStepTrack");
   const words = usePerformanceWords();
   const current = reviews.current;
-  if (!current) return <p className="type-body-secondary text-muted-foreground">{t("noReviewInProgress")}</p>;
+  // No review yet: the track's own shape, striped (D-120 E2).
+  if (!current) {
+    return (
+      <div className="space-y-2.5">
+        <div aria-hidden className="flex items-center gap-1">
+          {[0, 1, 2, 3].map((step) => <span key={step} className="h-1.5 flex-1 rounded-full bar-stripes" />)}
+        </div>
+        <p className="type-meta text-muted-foreground">{t("noReviewInProgress")}</p>
+      </div>
+    );
+  }
   const steps = reviewSteps(current);
   const at = steps.indexOf(current.state as (typeof steps)[number]);
   return (
@@ -118,7 +129,7 @@ export function ReviewStepTrack({ reviews }: { reviews: PersonSummaryReviewsDto 
 /** Released results over time, oldest to newest, so the latest sits at the end of the line. */
 export function ResultsOverTime({ reviews }: { reviews: PersonSummaryReviewsDto }) {
   const t = useTranslations("performanceUi.ResultsOverTime");
-  if (reviews.history.length === 0) return <p className="type-body-secondary text-muted-foreground">{t("noReleasedResultsYet")}</p>;
+  if (reviews.history.length === 0) return <EmptyPart title={t("noReleasedResultsYet")} />;
   const ordered = [...reviews.history].reverse().slice(-4);
   return (
     <ol className="flex flex-wrap items-end gap-x-5 gap-y-2">

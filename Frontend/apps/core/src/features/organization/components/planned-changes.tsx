@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Skeleton, cn } from "@repo/ds";
+import { EmptyNote } from "@repo/ds/shell";
 import type { OrganizationChangeDto, WorkforceChangeDto } from "@repo/api";
 import { CalendarTile, changeDay, useDescribeChange } from "@/features/people/changes/coming-up";
 import { useOrganizationEvents } from "./organization-words";
@@ -83,7 +84,11 @@ export function PlannedChanges({
           ))}
         </ul>
       ) : (
-        <p className="px-3 pb-3 type-body text-muted-foreground">{t("none")}</p>
+        // Nothing planned: the list's own row, its calendar tile striped (D-120).
+        <div className="flex items-center gap-4 px-2 pb-2">
+          <span aria-hidden className="h-12 w-11 shrink-0 rounded-control bar-stripes" />
+          <EmptyNote>{t("none")}</EmptyNote>
+        </div>
       )}
     </section>
   );

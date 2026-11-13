@@ -10,7 +10,7 @@ import { useFusionWork, useTenantSummary } from "@repo/api/query";
 import { Button } from "@repo/ds/components/ui/button";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { Bell, Check, Clock, FastForward, Target } from "@repo/ds/icons";
-import { AsyncButton, InPlacePreview, PageContainer, PageEmpty, PageSkeleton, PreviewRow } from "@repo/ds/shell";
+import { AsyncButton, InPlacePreview, PageContainer, EmptyPage, PageSkeleton, PreviewRow } from "@repo/ds/shell";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { useWorkspaceContext, useYear, useYearCommands } from "../../api/use-workspace";
@@ -46,7 +46,7 @@ export function YearPage() {
   if (!selected || selected.state === "Draft") {
     return (
       <PageContainer>
-        <PageEmpty
+        <EmptyPage
           headingLevel={1}
           title={selected ? t("beingSetUp", { name: selected.name }) : t("noYear")}
           description={administers ? undefined : t("noYearYet")}

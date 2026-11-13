@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@repo/ds";
-import { PageContainer, PageEmpty } from "@repo/ds/shell";
+import { PageContainer, EmptyPage } from "@repo/ds/shell";
 import { ApiError } from "@repo/api";
 import { useCompanyImport } from "../api/use-company-import";
 import { useCanImport } from "./import-drop";
@@ -42,7 +42,7 @@ export default function ImportSession({ id }: { id: string }) {
   if (query.error instanceof ApiError && query.error.status === 404)
     return (
       <PageContainer>
-        <PageEmpty title={t("gone.title")} action={<Button asChild><Link href="/import">{t("gone.action")}</Link></Button>} />
+        <EmptyPage title={t("gone.title")} action={<Button asChild><Link href="/import">{t("gone.action")}</Link></Button>} />
       </PageContainer>
     );
   if (query.error) return <PageContainer><PageFailure error={query.error} onRetry={() => void query.refetch()} /></PageContainer>;

@@ -1,6 +1,6 @@
 import type { PersonSummaryCycleDto } from "@repo/api";
 import { cn } from "@repo/ds";
-import { Section } from "@repo/ds/shell";
+import { EmptyPart, Section } from "@repo/ds/shell";
 import { ObjectiveStatusBadge } from "./objective-status";
 import { percent, weightPercent, type RenderSummaryLink } from "./summary-lib";
 import { useTranslations } from "next-intl";
@@ -29,7 +29,7 @@ export function SummaryObjectives({ cycle, renderLink }: { cycle: PersonSummaryC
       }
     >
       {!cycle.isParticipant ? (
-        <p className="type-body-secondary text-muted-foreground">{t("notPartOf", { cycleName: cycle.cycleName })}</p>
+        <EmptyPart title={t("notPartOf", { cycleName: cycle.cycleName })} />
       ) : cycle.objectives.length === 0 ? (
         <p className="type-body-secondary text-muted-foreground">{t("noObjectivesSharedYet")}</p>
       ) : (

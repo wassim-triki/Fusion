@@ -1,10 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { User } from "@repo/ds/icons";
 import { useFieldVisibility } from "@repo/api/query";
 import { PageFailure, useAuth } from "@repo/auth";
-import { PageContainer, PageEmpty, PageHeader } from "@repo/ds/shell";
+import { PageContainer, EmptyPage, PageHeader } from "@repo/ds/shell";
 import PeopleProfileWorkspace from "@/features/people/components/people-profile-workspace";
 import { WorkerProfileSkeleton } from "@/features/people/components/worker-profile/worker-profile-skeleton";
 import { useEmployeeDetailsById } from "@/features/people/api/use-employees";
@@ -26,7 +25,7 @@ export function MyProfile() {
     return (
       <PageContainer className="space-y-6">
         <PageHeader title={t("title")} description={t("noLink")} />
-        <PageEmpty icon={User} title={t("noLinkTitle")} description={t("noLinkDescription")} />
+        <EmptyPage title={t("noLinkTitle")} description={t("noLinkDescription")} />
       </PageContainer>
     );
   }
@@ -36,7 +35,7 @@ export function MyProfile() {
     return (
       <PageContainer className="space-y-6">
         <PageHeader title={t("title")} />
-        <PageEmpty icon={User} title={t("notFound")} description={t("notFoundDescription")} />
+        <EmptyPage title={t("notFound")} description={t("notFoundDescription")} />
       </PageContainer>
     );
   }

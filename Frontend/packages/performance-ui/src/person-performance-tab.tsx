@@ -11,7 +11,7 @@ import type {
   PersonSummaryOneOnOneDto,
 } from "@repo/api";
 import { Button, cn } from "@repo/ds";
-import { Section, StateWord, type StateTone } from "@repo/ds/shell";
+import { EmptyPart, Section, StateWord, type StateTone } from "@repo/ds/shell";
 import { QuickPicks } from "@repo/ds/choice";
 import { GoalLine } from "./goal-line";
 import { AvatarStack, PersonInitials } from "./people";
@@ -72,7 +72,7 @@ export function PersonPerformanceTab({ state, renderLink, onBook }: PersonPerfor
     ...(summary.feedback?.items ?? []).map((item) => ({ id: item.id, text: item.message, by: item.author.name, at: item.sentAt })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 2);
   const nothing = !cycle && !summary.reviews && !summary.praise && !summary.feedback && !summary.oneOnOne && !summary.oneOnOneBooking;
-  if (nothing) return <p className="type-body-secondary text-muted-foreground">{t("nothingToSee")}</p>;
+  if (nothing) return <EmptyPart title={t("nothingToSee")} />;
 
   return (
     <div className="grid gap-[18px]">
@@ -103,7 +103,7 @@ export function PersonPerformanceTab({ state, renderLink, onBook }: PersonPerfor
                 ))}
               </div>
             ) : (
-              <p className="type-body-secondary text-muted-foreground">{t("nothingSaidYet")}</p>
+              <EmptyPart title={t("nothingSaidYet")} />
             )}
           </Section>
         ) : null}
@@ -201,7 +201,7 @@ function Goals({ cycle, renderLink }: { cycle: PersonSummaryCycleDto; renderLink
       action={cycle.planHref ? renderLink({ href: cycle.planHref, className: linkClass, children: words.t("openPlan") }) : null}
     >
       {cycle.objectives.length === 0 ? (
-        <p className="type-body-secondary text-muted-foreground">{t("noGoalsYet")}</p>
+        <EmptyPart title={t("noGoalsYet")} />
       ) : (
         <div className="grid">
           {cycle.objectives.map((goal, index) => {

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { PageFailure } from "@repo/auth";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Activity, Blocks, Building2, CalendarDays, Plus } from "@repo/ds/icons";
+import { Activity, Blocks, CalendarDays, Plus } from "@repo/ds/icons";
 import { Button } from "@repo/ds/components/ui/button";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import {
@@ -20,7 +20,7 @@ import {
   type SortingState,
 } from "@repo/ds/data-table";
 import { cn } from "@repo/ds/lib/utils";
-import { PageContainer, PageEmpty, PageHeader } from "@repo/ds/shell";
+import { PageContainer, EmptyPage, PageHeader } from "@repo/ds/shell";
 import type {
   OverviewFilter,
   TenantOverviewQuery,
@@ -437,8 +437,7 @@ function ActivationCell({ row }: { row: TenantOverviewRow }) {
 function TenantsEmpty() {
   const t = useTranslations("tenants.overview");
   return (
-    <PageEmpty
-      icon={Building2}
+    <EmptyPage
       title={t("empty.title")}
       description={t("empty.description")}
       action={

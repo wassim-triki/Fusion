@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { PageContainer, PageEmpty, TeamBand, TeamBandSkeleton } from "@repo/ds/shell";
+import { PageContainer, EmptyPage, TeamBand, TeamBandSkeleton } from "@repo/ds/shell";
 import { useTeamBand } from "@repo/api/query";
 import { PageFailure } from "@repo/auth";
 import { ContentUnavailable } from "@/features/performance/components/content-unavailable";
@@ -32,8 +32,8 @@ export default function TeamPerformancePage() {
   if (detail.error) return <ContentUnavailable error={detail.error} onRetry={detail.refetch} />;
 
   let body;
-  if (!team || team.members.length === 0) body = <PageEmpty title={t("noReports")} />;
-  else if (!cycle || cycle.state === "Draft") body = <PageEmpty title={t("noYear")} />;
+  if (!team || team.members.length === 0) body = <EmptyPage title={t("noReports")} />;
+  else if (!cycle || cycle.state === "Draft") body = <EmptyPage title={t("noYear")} />;
   else if (year.error) body = <PageFailure error={year.error} onRetry={year.refetch} />;
   else if (!year.data) body = <div aria-busy className="h-72 animate-pulse rounded-surface bg-card" />;
   else {

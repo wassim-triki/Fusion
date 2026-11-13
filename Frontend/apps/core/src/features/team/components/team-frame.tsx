@@ -4,8 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth, canEnterPerformance, PageFailure } from "@repo/auth";
 import { useTeamBand } from "@repo/api/query";
-import { PageContainer, PageEmpty, TeamBand, TeamBandSkeleton } from "@repo/ds/shell";
-import { Users } from "@repo/ds/icons";
+import { PageContainer, EmptyPage, TeamBand, TeamBandSkeleton } from "@repo/ds/shell";
 
 export type TeamTab = "overview" | "orgChart";
 export type TeamBandData = ReturnType<typeof useTeamBand>;
@@ -52,7 +51,7 @@ export function TeamFrame({ tab, children }: { tab: TeamTab; children: (band: Te
         praiseHref={performance && band.members.length > 0 ? "/performance/feedback?compose=praise" : undefined}
       />
       {band.members.length === 0 ? (
-        <PageEmpty className="mt-8" icon={Users} title={t("noTeam")} />
+        <EmptyPage className="mt-8" title={t("noTeam")} />
       ) : (
         children(band)
       )}

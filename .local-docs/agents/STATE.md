@@ -7,10 +7,10 @@
 **B-397 overnight run** (row 16, unattended, started 2026-11-13). Brief: `plans/B-397-overnight.md`. Phases, a commit each:
 1. Sweeps B-347, B-375, B-382, B-394. — *done, committed* (LOG entry "phase 1"; follow-up B-483).
 2. Decisions D-119–D-124 in `design/decisions.md` + DESIGN.md rules. — *done, committed with 3a*
-3. Builds: a top bar (*done, committed*) · b empty states (*next*) · c loading · d entity panel · e invitation page · f edges.
+3. Builds: a top bar (*done*) · b empty states (*done*) · c loading (*next*) · c loading · d entity panel · e invitation page · f edges.
 4. Close: suites (Core HR, Performance full), cold builds, screens, board, LOG summary.
 
-Where it stands: phase 1 committed (44042945); decisions written; 3a committed (top bar). Next 3b: `EmptyState` family in `@repo/ds/shell` (D-120), replace `PageEmpty` (10 uses), then the board's named offenders. Frontend stopped; backends up.
+Where it stands: phase 1 committed (44042945); decisions written; 3a and 3b committed. Next 3c: loading shapes (D-121) for Home, Brand, the import, Organization, Roles; then 3d RecordPanel, 3e invitation page, 3f edges, 4 close. Frontend stopped; backends up.
 
 ## Next
 

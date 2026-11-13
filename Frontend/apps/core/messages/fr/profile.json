@@ -250,6 +250,7 @@
     "aboutFailed": "Ce n'a pas été enregistré.",
     "aboutEmptySelf": "Quelques mots sur vous : ce sur quoi vous travaillez, ce qu'on peut vous demander.",
     "aboutEmpty": "Rien pour l'instant.",
+    "aboutWrite": "Écrire quelques mots",
     "aboutPromptSelf": "Ce sur quoi vous travaillez, ce qu'on peut vous demander",
     "aboutPrompt": "Ce sur quoi {name} travaille, ce qu'on peut lui demander",
     "tagsPrompt": "Saisissez-en un, puis Entrée",

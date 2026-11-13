@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { EmployeeProfileFieldDto, PersonPerformanceSummaryDto } from "@repo/api";
 import { Button, Skeleton, Textarea, cn } from "@repo/ds";
-import { Section, Said } from "@repo/ds/shell";
+import { EmptyPart, Section, Said } from "@repo/ds/shell";
 import { ArrowRight, BarChart3, BriefcaseBusiness, Inbox, MapPin, Users } from "@repo/ds/icons";
 import { toast } from "sonner";
 import { useRefusal } from "@/i18n/words";
@@ -274,9 +274,9 @@ function AboutSection({
       id="profile-about"
       title={t("about")}
       action={
-        canEdit && !editing ? (
+        canEdit && !editing && view.about ? (
           <Button writes variant="ghost" size="sm" onClick={() => { setDraft(view.about ?? ""); setEditing(true); }}>
-            {view.about ? t("edit") : t("add")}
+            {t("edit")}
           </Button>
         ) : undefined
       }
@@ -307,7 +307,13 @@ function AboutSection({
       ) : view.about ? (
         <Said>{view.about}</Said>
       ) : fields.length === 0 ? (
-        <p className="type-body text-muted-foreground">{isSelf ? t("aboutEmptySelf") : t("aboutEmpty")}</p>
+        // An empty About stays in its place, striped, with the way to fill it for whoever can (D-120 E2).
+        <EmptyPart
+          title={isSelf ? t("aboutEmptySelf") : t("aboutEmpty")}
+          action={canEdit ? (
+            <Button writes variant="outline" size="sm" onClick={() => { setDraft(""); setEditing(true); }}>{t("aboutWrite")}</Button>
+          ) : undefined}
+        />
       ) : null}
       {fields.length > 0 ? (
         <div className={cn((editing || view.about) && "mt-5 border-t border-border pt-5")}>

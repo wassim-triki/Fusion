@@ -19,10 +19,10 @@ import {
 } from "@repo/auth";
 import { Button, Skeleton } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
-import { PageContainer, Section } from "@repo/ds/shell";
+import { EmptyNote, PageContainer, Section } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { OverviewContentSkeleton } from "@/shell/route-skeletons";
-import { ArrowRight, BriefcaseBusiness, ChartNoAxesCombined, ChevronDown, Plus, Users } from "@repo/ds/icons";
+import { ArrowRight, BriefcaseBusiness, ChartNoAxesCombined, ChevronDown, CircleCheck, Plus, Users } from "@repo/ds/icons";
 import { TimeBar } from "@/features/organization/components/time-bar";
 import { UpcomingRow } from "@/features/people/components/worker-profile/overview-tab";
 import {
@@ -536,12 +536,11 @@ export function FrontPageContent({ data }: { data: FrontPageDto }) {
             ))}
           </ul>
         ) : (
-          <p className="type-body text-muted-foreground">
-            {t("nothingPlanned")}
-          </p>
+          <EmptyNote>{t("nothingPlanned")}</EmptyNote>
         )}
       </Section>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      {/* Peers end together (D-124). */}
+      <div className="grid items-stretch gap-6 lg:grid-cols-2">
         <Section
           title={t("records")}
           meta={t("count", { count: data.recordsToComplete.length })}
@@ -586,9 +585,10 @@ export function FrontPageContent({ data }: { data: FrontPageDto }) {
               ))}
             </ul>
           ) : (
-            <p className="type-body text-muted-foreground">
+            <EmptyNote className="flex items-center gap-2">
+              <CircleCheck aria-hidden className="size-4 text-success" />
               {t("recordsComplete")}
-            </p>
+            </EmptyNote>
           )}
         </Section>
         <Section
@@ -659,7 +659,7 @@ export function FrontPageContent({ data }: { data: FrontPageDto }) {
               ))}
             </ul>
           ) : (
-            <p className="type-body text-muted-foreground">{t("noRoles")}</p>
+            <EmptyNote>{t("noRoles")}</EmptyNote>
           )}
         </Section>
       </div>

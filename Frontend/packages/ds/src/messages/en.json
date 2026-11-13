@@ -290,6 +290,11 @@
         "orgChart": "Org chart"
       },
       "away": "On leave"
+    },
+    "empty": {
+      "filtered": "Nothing matches these filters.",
+      "clearFilters": "Clear filters",
+      "searched": "Nothing found for “{query}”."
     }
   }
 }

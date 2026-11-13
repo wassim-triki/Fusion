@@ -9,7 +9,7 @@ import { Button } from "@repo/ds/components/ui/button";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { Segmented } from "@repo/ds/choice";
 import { Building2, ListView, MapView, Plus, User, Users } from "@repo/ds/icons";
-import { LinkTabs, PageContainer, PageEmpty, PageSkeleton, type LinkTab } from "@repo/ds/shell";
+import { LinkTabs, PageContainer, EmptyPage, PageSkeleton, type LinkTab } from "@repo/ds/shell";
 import { useAlignmentMap, useCurrentCycle, useGoals } from "../../api/use-performance";
 import { useWorkforceMe } from "../../api/use-workforce-me";
 import { useWorkspaceContext } from "../../api/use-workspace";
@@ -87,7 +87,7 @@ export function GoalsPlace() {
   if (!running) {
     return (
       <PageContainer>
-        <PageEmpty headingLevel={1} title={t("noYearYet")} />
+        <EmptyPage headingLevel={1} title={t("noYearYet")} />
       </PageContainer>
     );
   }

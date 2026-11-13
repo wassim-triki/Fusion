@@ -1,13 +1,12 @@
-import type { ComponentType, ReactNode } from "react";
-import { Inbox, Lock } from "../icons";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "../lib/utils";
 import { Skeleton } from "../components/ui/skeleton";
 import { PageContainer, type PageContainerProps } from "./page";
 import { PageStateDrawing, type PageStateDrawingKind } from "./page-state-drawings";
+import { EmptyPage } from "./empty-state";
 
 interface BaseStateProps {
-  icon?: ComponentType<{ className?: string }>;
   title: string;
   description?: string;
   action?: ReactNode;
@@ -15,47 +14,12 @@ interface BaseStateProps {
   headingLevel?: 1 | 2 | 3;
 }
 
-function StateShell({
-  icon: Icon,
-  title,
-  description,
-  action,
-  className,
-  headingLevel = 3,
-}: BaseStateProps) {
-  const Heading = headingLevel === 1 ? "h1" : headingLevel === 2 ? "h2" : "h3";
-
-  return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center rounded-surface border border-dashed border-border px-6 py-14 text-center",
-        className
-      )}
-    >
-      {Icon ? (
-        <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted">
-          <Icon className="h-5 w-5 text-muted-foreground" />
-        </span>
-      ) : null}
-      <Heading className="text-base font-semibold text-foreground">
-        {title}
-      </Heading>
-      {description ? (
-        <p className="mt-1 max-w-md text-sm text-muted-foreground">{description}</p>
-      ) : null}
-      {action ? <div className="mt-4">{action}</div> : null}
-    </div>
-  );
-}
-
-/** Empty state: explains what's missing and what to do next. */
-export function PageEmpty(props: BaseStateProps) {
-  return <StateShell icon={props.icon ?? Inbox} {...props} />;
-}
-
-/** A standing notice that isn't a failure, like a cycle that hasn't started or a view narrowed to someone's team. */
-export function PagePermissionNotice(props: Omit<BaseStateProps, "icon">) {
-  return <StateShell icon={Lock} {...props} />;
+/**
+ * A standing notice that isn't a failure, like a cycle that hasn't started or a view narrowed to someone's team: the
+ * empty page's look (D-120), no box and no icon.
+ */
+export function PagePermissionNotice({ title, description, action, className, headingLevel }: BaseStateProps) {
+  return <EmptyPage title={title} description={description} action={action} className={className} headingLevel={headingLevel} />;
 }
 
 const OPEN_SEARCH_EVENT = "fusion:open-search";
@@ -86,7 +50,7 @@ export interface PageStateProps {
 
 /**
  * One family for every way a page or a piece of one fails (B-302): plain words, one small drawing, a next step. No
- * status codes, no box; the frame stays around it. Ordinary empty states stay with {@link PageEmpty}.
+ * status codes, no box; the frame stays around it. Ordinary empty states are the `empty-state` family (D-120).
  */
 export function PageState({
   drawing,

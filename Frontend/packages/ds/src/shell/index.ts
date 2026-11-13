@@ -67,6 +67,7 @@ export { FlowSteps } from "./flow-steps";
 export type { FlowStep } from "./flow-steps";
 export { InPlacePreview, PreviewRow } from "./in-place-preview";
 export { Panel, PanelBody, PanelContent, PanelDescription, PanelFooter, PanelHeader, PanelTitle } from "./panel";
+export { RECORD_PANEL_WIDTH, RecordPanel, RecordPanelBody, RecordPanelFact, RecordPanelFacts, RecordPanelFooter, RecordPanelGroup, RecordPanelHeader, RecordPanelMark, recordPanelFloating } from "./record-panel";
 export { LinkTabs } from "./link-tabs";
 export { Said } from "./said";
 export type { SaidProps } from "./said";

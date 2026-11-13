@@ -38,6 +38,7 @@ import type { UnitStaffingDto } from "@repo/api";
 import { useStaffingAccess } from "../api/use-staffing";
 import { FilterFieldChip, isFilterActive, matchesField, type DataTableFilterField, type DataTableFilterState } from "@repo/ds/data-table";
 import { Segmented } from "@repo/ds/choice";
+import { RecordPanelHeader, RecordPanelMark } from "@repo/ds/shell";
 import { AlertTriangle, ArrowRight, ArrowLeftRight, Ban, CalendarDays, ChevronRight, Clock3, FileOutput, History, MoreHorizontal, Network, Pencil, Plus, Search, Settings2, Upload, Wrench, X } from "@repo/ds/icons";
 import { canManageCoreOrganization, canViewCoreOrganization, canViewTenantAdministration, useAuth, PageRefusal } from "@repo/auth";
 import type {
@@ -148,35 +149,28 @@ function InspectorContent({
 
   return (
       <div className="flex h-full min-h-0 flex-col">
-        <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
-          <div className="min-w-0">
-            <p className="truncate text-base font-semibold">
-              {unit?.name ??
-                model.byId.get(selectedId)?.name ??
-                t("unit")}
-            </p>
-            <p className="mt-1 truncate text-xs text-muted-foreground">
-              {unit ? `${unit.typeName} · ${unit.code}` : t("loadingDetails")}
-            </p>
-            {unitPages ? (
-              <Link
-                href={`/organization/units/${encodeURIComponent(selectedId)}${asOf === today ? "" : `?asOf=${asOf}`}`}
-                className="mt-2 inline-flex items-center gap-1 type-meta font-medium text-primary-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {t("openPage")}
-                <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />
-              </Link>
-            ) : null}
-          </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("closeInspector")}
-            onClick={onClose}
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
+        {/* The entity panel's header (D-122): the unit's mark, its type, its name, its code, close. */}
+        <RecordPanelHeader
+          mark={<RecordPanelMark><Network /></RecordPanelMark>}
+          eyebrow={unit?.typeName ?? t("unit")}
+          title={unit?.name ?? model.byId.get(selectedId)?.name ?? t("unit")}
+          meta={unit ? (
+            <span className="flex items-center gap-3">
+              <span>{unit.code}</span>
+              {unitPages ? (
+                <Link
+                  href={`/organization/units/${encodeURIComponent(selectedId)}${asOf === today ? "" : `?asOf=${asOf}`}`}
+                  className="inline-flex items-center gap-1 font-medium text-primary-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {t("openPage")}
+                  <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />
+                </Link>
+              ) : null}
+            </span>
+          ) : t("loadingDetails")}
+          onClose={onClose}
+          closeLabel={t("closeInspector")}
+        />
         <div className="flex min-h-0 flex-1 flex-col">
           <Segmented
             label={t("tabs.label")}

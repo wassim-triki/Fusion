@@ -24,7 +24,7 @@ import {
   cn,
 } from "@repo/ds";
 import { FilterChips, Segmented } from "@repo/ds/choice";
-import { PagePermissionNotice } from "@repo/ds/shell";
+import { PagePermissionNotice, RecordPanel, RecordPanelBody, RecordPanelFact, RecordPanelFacts, RecordPanelFooter, RecordPanelGroup, RecordPanelHeader, RecordPanelMark, recordPanelFloating } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { canAccessEmployeeRoster } from "@/lib/employee-roster-access";
 import { useOrgChart, useOrgChartBranches, useOrgChartChanges, useOrgChartSearch, useReviewProgress, type ChartHistoryWindow } from "../api/use-org-chart";
@@ -889,30 +889,21 @@ function PersonPanel({
   const flag = tree.flags.get(person.employeeKey);
   const flagManager = flag?.managerKey ? tree.people.get(flag.managerKey)?.displayName ?? "" : "";
   const dotted = person.dottedLineManagerKeys.map((key) => tree.people.get(key)).filter((p): p is OrgChartPersonDto => Boolean(p));
-  const fact = (label: string, value: React.ReactNode) => (
-    <div className="grid grid-cols-[80px_1fr] gap-2.5 border-b py-2.5 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{value}</dd>
-    </div>
-  );
   const personLink = (target: OrgChartPersonDto) => (
     <button type="button" className="text-start font-semibold hover:underline" onClick={() => onGoTo(target.employeeKey)}>{target.displayName}</button>
   );
+  // The entity panel (D-122): the change panel's frame, floating over the stage at its width.
   return (
-    <aside
-      data-oc-overlay
-      aria-label={person.displayName}
-      className="absolute inset-y-3 end-3 z-20 flex w-[320px] cursor-default flex-col gap-4 overflow-auto rounded-surface border bg-popover p-[18px] shadow-overlay"
-    >
-      <Button variant="ghost" size="icon-sm" aria-label={t("close")} onClick={onClose} className="absolute end-3 top-3">
-        <X className="size-4" />
-      </Button>
-      <div className="grid gap-2.5">
-        <OrgAvatar id={person.employeeKey} size="xl" ctx={ctx} />
-        <div>
-          <h2 className="type-panel-title">{person.displayName}</h2>
-          {person.jobTitle ? <p className="type-body-secondary">{person.jobTitle}</p> : null}
-        </div>
+    <RecordPanel data-oc-overlay aria-label={person.displayName} className={recordPanelFloating} style={{ width: CHANGE_PANEL_WIDTH }}>
+      <RecordPanelHeader
+        mark={<OrgAvatar id={person.employeeKey} size="md" ctx={ctx} />}
+        eyebrow={person.unit?.name}
+        title={person.displayName}
+        meta={person.jobTitle}
+        onClose={onClose}
+        closeLabel={t("close")}
+      />
+      <RecordPanelBody>
         {flag ? (
           <span className="inline-flex items-center gap-1.5 text-xs">
             <i className="oc-swatch" style={{ background: flag.kind === "leave" ? "var(--destructive)" : "var(--info)" }} />
@@ -924,39 +915,39 @@ function PersonPanel({
             {t("joined", { year: String(person.startYear) })}
           </span>
         ) : null}
-      </div>
-      {coming.length ? (
-        <section className="grid gap-3 border-t pt-3.5">
-          <h3 className="type-label font-semibold">{tc("coming.title")}</h3>
-          {coming.map((item) => (
-            <ComingUpCard key={item.id} compact change={item} canChange={item.details.isReportingOnly ? canChangeLines : canChangeAll} onEdit={onEdit} />
-          ))}
-        </section>
-      ) : null}
-      <dl className="grid border-t">
-        {person.unit ? fact(t("unit"), (
-          <>
-            {person.unit.name}
-            {person.unit.divisionName && person.unit.divisionName !== person.unit.name ? (
-              <span className="block text-muted-foreground">{person.unit.divisionName}</span>
-            ) : null}
-          </>
-        )) : null}
-        {fact(t("manager"), manager ? personLink(manager) : <span className="text-muted-foreground">{t("top")}</span>)}
-        {dotted.length ? fact(t("dotted"), <span className="grid">{dotted.map((m) => <span key={m.employeeKey}>{personLink(m)}</span>)}</span>) : null}
-        {fact(t("team"), person.directCount
-          ? person.totalCount > person.directCount
-            ? t("teamCountAll", { direct: person.directCount, total: person.totalCount })
-            : t("teamCount", { direct: person.directCount })
-          : <span className="text-muted-foreground">{t("noReports")}</span>)}
-        {person.workLocation ? fact(t("location"), person.workLocation) : null}
-        {person.startYear ? fact(t("since"), String(person.startYear)) : null}
-        {person.workEmail ? fact(t("email"), person.workEmail) : null}
-      </dl>
+        {coming.length ? (
+          <RecordPanelGroup title={tc("coming.title")}>
+            {coming.map((item) => (
+              <ComingUpCard key={item.id} compact change={item} canChange={item.details.isReportingOnly ? canChangeLines : canChangeAll} onEdit={onEdit} />
+            ))}
+          </RecordPanelGroup>
+        ) : null}
+        <RecordPanelFacts>
+          {person.unit ? (
+            <RecordPanelFact label={t("unit")}>
+              {person.unit.name}
+              {person.unit.divisionName && person.unit.divisionName !== person.unit.name ? (
+                <span className="block text-muted-foreground">{person.unit.divisionName}</span>
+              ) : null}
+            </RecordPanelFact>
+          ) : null}
+          <RecordPanelFact label={t("manager")}>{manager ? personLink(manager) : <span className="text-muted-foreground">{t("top")}</span>}</RecordPanelFact>
+          {dotted.length ? <RecordPanelFact label={t("dotted")}><span className="grid">{dotted.map((m) => <span key={m.employeeKey}>{personLink(m)}</span>)}</span></RecordPanelFact> : null}
+          <RecordPanelFact label={t("team")}>
+            {person.directCount
+              ? person.totalCount > person.directCount
+                ? t("teamCountAll", { direct: person.directCount, total: person.totalCount })
+                : t("teamCount", { direct: person.directCount })
+              : <span className="text-muted-foreground">{t("noReports")}</span>}
+          </RecordPanelFact>
+          {person.workLocation ? <RecordPanelFact label={t("location")}>{person.workLocation}</RecordPanelFact> : null}
+          {person.startYear ? <RecordPanelFact label={t("since")}>{String(person.startYear)}</RecordPanelFact> : null}
+          {person.workEmail ? <RecordPanelFact label={t("email")}>{person.workEmail}</RecordPanelFact> : null}
+        </RecordPanelFacts>
+      </RecordPanelBody>
       {showCentre || profileHref || canChangeLines || canAddRole ? (
-        <div className="flex flex-wrap gap-2">
-          {showCentre ? <Button variant="outline" size="sm" onClick={() => onCentre(person.employeeKey)}>{t("centre")}</Button> : null}
-          {profileHref ? <Button asChild variant="outline" size="sm"><Link href={profileHref}>{t("openProfile")}</Link></Button> : null}
+        <RecordPanelFooter>
+          {profileHref ? <Button asChild size="sm"><Link href={profileHref}>{t("openProfile")}</Link></Button> : null}
           {canChangeLines ? (
             <Button variant="outline" size="sm" onClick={onChangeJob}>
               <ArrowLeftRight className="size-3.5" /> {canChangeAll ? tc("menu.changeJob") : tc("menu.changeManager")}
@@ -967,9 +958,10 @@ function PersonPanel({
               <Briefcase className="size-3.5" /> {t("addRole")}
             </Button>
           ) : null}
-        </div>
+          {showCentre ? <Button variant="ghost" size="sm" className="ms-auto" onClick={() => onCentre(person.employeeKey)}>{t("centre")}</Button> : null}
+        </RecordPanelFooter>
       ) : null}
-    </aside>
+    </RecordPanel>
   );
 }
 
@@ -987,42 +979,36 @@ function RolePanel({
   const t = useTranslations("orgChart");
   const format = useFormat();
   const manager = tree.people.get(role.managerKey);
-  const fact = (label: string, value: React.ReactNode) => (
-    <div className="grid grid-cols-[96px_1fr] gap-2.5 border-b py-2.5 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{value}</dd>
-    </div>
-  );
   return (
-    <aside
-      data-oc-overlay
-      aria-label={role.jobTitle}
-      className="absolute inset-y-3 end-3 z-20 flex w-[320px] cursor-default flex-col gap-4 overflow-auto rounded-surface border bg-popover p-[18px] shadow-overlay"
-    >
-      <Button variant="ghost" size="icon-sm" aria-label={t("panel.close")} onClick={onClose} className="absolute end-3 top-3">
-        <X className="size-4" />
-      </Button>
-      <div className="grid gap-2.5">
-        <span className="grid size-[52px] place-items-center rounded-control bg-primary-tint text-primary"><Briefcase className="size-6" /></span>
-        <div>
-          <h2 className="type-panel-title">{role.jobTitle}</h2>
-          <p className="type-body-secondary">{role.status === "OnHold" ? t("role.onHold") : t("role.kind")}</p>
-        </div>
-      </div>
-      <dl className="grid border-t">
-        {fact(t("role.team"), manager ? (
-          <button type="button" className="text-start font-semibold hover:underline" onClick={() => onGoTo(manager.employeeKey)}>{manager.displayName}</button>
-        ) : null)}
-        {role.unit ? fact(t("panel.unit"), role.unit.name) : null}
-        {fact(t("role.targetStart"), role.targetStartDate
-          ? format.date(role.targetStartDate, { year: "always" })
-          : <span className="text-muted-foreground">{t("role.noStart")}</span>)}
-      </dl>
+    <RecordPanel data-oc-overlay aria-label={role.jobTitle} className={recordPanelFloating} style={{ width: CHANGE_PANEL_WIDTH }}>
+      <RecordPanelHeader
+        mark={<RecordPanelMark><Briefcase /></RecordPanelMark>}
+        eyebrow={role.status === "OnHold" ? t("role.onHold") : t("role.kind")}
+        title={role.jobTitle}
+        meta={role.unit?.name}
+        onClose={onClose}
+        closeLabel={t("panel.close")}
+      />
+      <RecordPanelBody>
+        <RecordPanelFacts>
+          <RecordPanelFact label={t("role.team")}>
+            {manager ? (
+              <button type="button" className="text-start font-semibold hover:underline" onClick={() => onGoTo(manager.employeeKey)}>{manager.displayName}</button>
+            ) : null}
+          </RecordPanelFact>
+          {role.unit ? <RecordPanelFact label={t("panel.unit")}>{role.unit.name}</RecordPanelFact> : null}
+          <RecordPanelFact label={t("role.targetStart")}>
+            {role.targetStartDate
+              ? format.date(role.targetStartDate, { year: "always" })
+              : <span className="text-muted-foreground">{t("role.noStart")}</span>}
+          </RecordPanelFact>
+        </RecordPanelFacts>
+      </RecordPanelBody>
       {canEdit ? (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => onEdit(role)}>{t("role.edit")}</Button>
-        </div>
+        <RecordPanelFooter>
+          <Button size="sm" onClick={() => onEdit(role)}>{t("role.edit")}</Button>
+        </RecordPanelFooter>
       ) : null}
-    </aside>
+    </RecordPanel>
   );
 }

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { QuickPicks } from "@repo/ds/choice";
 import { Button, DatePicker, Skeleton, Spinner, Textarea, cn } from "@repo/ds";
-import { StatusBadge } from "@repo/ds/shell";
+import { RecordPanelHeader, StatusBadge } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import type {
   ChangeApprovalType,
@@ -14,7 +14,7 @@ import type {
   PeopleProfileDto,
   WorkforceChangeDto,
 } from "@repo/api";
-import { Check, MessageSquare, Pencil, Sparkles, Stamp, Target, Undo2, UserRound, X } from "@repo/ds/icons";
+import { Check, MessageSquare, Pencil, Sparkles, Stamp, Target, Undo2, UserRound } from "@repo/ds/icons";
 import { useCompanyWorkWeek } from "@repo/api/query";
 import { useRefusal } from "@/i18n/words";
 import { JobPicker, PlacePicker } from "@/features/catalog/components/catalog-pickers";
@@ -75,21 +75,18 @@ export function ChangePanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-start gap-3.5 border-b px-[22px] pb-4 pt-5">
-        {person ? <Monogram name={person.identity.displayName} size="lg" /> : <Skeleton className="size-11 rounded-full" />}
-        <div className="min-w-0 flex-1">
-          <p className="type-meta text-muted-foreground">{title}</p>
-          <h2 className="truncate text-lg font-semibold leading-snug">{person?.identity.displayName ?? <Skeleton className="h-5 w-40" />}</h2>
-          {person ? (
-            <p className="truncate type-meta text-muted-foreground">
-              {kind === "start"
-                ? t("start.former", { title: person.work?.jobTitle ?? "" })
-                : [person.work?.jobTitle, person.work?.organizationName].filter(Boolean).join(", ")}
-            </p>
-          ) : null}
-        </div>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={t("close")} onClick={onClose}><X className="size-4" /></Button>
-      </header>
+      <RecordPanelHeader
+        mark={person ? <Monogram name={person.identity.displayName} photoUrl={person.identity.photoUrl} size="lg" /> : <Skeleton className="size-11 rounded-full" />}
+        eyebrow={title}
+        title={person?.identity.displayName ?? <Skeleton className="h-5 w-40" />}
+        meta={person
+          ? kind === "start"
+            ? t("start.former", { title: person.work?.jobTitle ?? "" })
+            : [person.work?.jobTitle, person.work?.organizationName].filter(Boolean).join(", ")
+          : null}
+        onClose={onClose}
+        closeLabel={t("close")}
+      />
       {!person ? (
         <div className="grid gap-3 p-[22px]"><Skeleton className="h-12" /><Skeleton className="h-24" /><Skeleton className="h-10" /></div>
       ) : kind === "end" ? (

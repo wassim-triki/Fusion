@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** Performance leftovers, the build (queue row 13: B-405, B-465, B-406, B-425), 2026-11-13, three pieces In review. Before it: Insights' pickers (B-448).
+**Last finished:** the explorer for Performance's top bar and Settings › Values (queue row 14: B-435, B-430), 2026-11-13, [published](https://claude.ai/artifact/1DJxkC6SuZv2RhLS3p4DR6) from the account the user logged into that day; waiting on the user's picks. Before it: Performance leftovers, the build (row 13).
 
 ## Active work
 
@@ -14,8 +14,7 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 14 | Performance leftovers, the two drawings | B-435, B-430 | An explorer (memory `ui-decisions-shown-per-situation`): Performance's top bar without the strip that repeats the Year page (what it keeps: the year picker? the phase?), and Settings › Values with a reason to be a page (where each value shows, how often it's named in praise). Variants drawn, labels only; the user picks. No code. |
-| 15 | Performance leftovers, built from the picks | B-435, B-430 | Port the picked drawings literally (memory `port-accepted-drawings-closely`); B-479 closes when they're accepted. |
+| 15 | Performance leftovers, built from the picks | B-435, B-430 | First read the picks from [the explorer](https://claude.ai/artifact/1DJxkC6SuZv2RhLS3p4DR6) (`ArtifactData get picks/main`; on "not found", ask for `/login` with that account) and save them to `plans/B-435-bar-values.answers.json`; the drawing is `plans/B-435-bar-values.html`. Port the picked drawings literally (memory `port-accepted-drawings-closely`); B-479 closes when they're accepted. |
 | 16 | Fusion-wide, the sweeps | B-397: B-347, B-382, B-375, B-394 | Evidence-settled, across our apps (shell, Core HR, Performance, `@repo/ds`): no AI tells (em dashes, dot-strung stat lines, fluffy words; tab titles first), a person's photo wherever they appear (about 40 of 45 avatar uses pass none), the facet filter's hover radius, optimistic updates where the walk saw lag (the org chart's move, invitations). Audit, fix, one commit. |
 | 17 | Fusion-wide, the drawings | B-418, B-376, B-379, B-373, B-333 | An explorer: empty states (a family, per situation), loading shapes that match their page, sections' edges lined up, one panel for any entity's details (the Make a change panel's template), the invitation page. Variants, the user picks. Read the B-397 page (`plans/B-397-foundation.md`) first. |
 | 18 | Fusion-wide, built from the picks | B-418, B-376, B-379, B-373, B-333 | Port the picks; may take two sessions (empty states and loading shapes are product-wide). B-397 closes when they're accepted. |

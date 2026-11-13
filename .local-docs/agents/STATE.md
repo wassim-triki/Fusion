@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** Home every day built (queue row 9, B-472), 2026-11-13, In review. Before it: the Home rework scoped and drawn (B-378).
+**Last finished:** Around the company and a joiner's first week (queue row 10, B-473), 2026-11-13, In review. Before it: Home every day (B-472).
 
 ## Active work
 
@@ -14,8 +14,7 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 10 | Around the company and first week | B-473 | D-114, D-117 (first week); praise list and reactions exist in Performance; joiners, anniversaries, leave from Core HR's upcoming. |
 | 11 | Day one | B-474 (B-442) | D-117: the guide's fixes from B-378's day-one notes, the sidebar's foot (D-93). Drawing for the foot: `archive/plans/B-412-ending.html` › foot. |
 | 12 | The demo in two acts | B-395 | `lateyear` preset + "meanwhile" script, rehearsal, screens; shows a little of the HR side (questions, competencies, scale). Near the jury date. |
 
-Still In review (the user's verdicts land as Ready children): B-472 (Home every day), B-450 (a team member's plan as a wide panel), B-451 (one goal drawer), B-453 (the Year's next step), B-466 with B-467, B-468 (setting up a year), B-405, B-424, B-431, B-434, B-440/B-446, B-447, and the shared pieces B-456, B-449. Ready leftovers: B-476 (midyear's 515-days-late 1:1 action), B-470 (old plan parts), B-442, B-443, B-444, B-448, B-469.
+Still In review (the user's verdicts land as Ready children): B-473 (Around the company, first week), B-472 (Home every day), B-450 (a team member's plan as a wide panel), B-451 (one goal drawer), B-453 (the Year's next step), B-466 with B-467, B-468 (setting up a year), B-405, B-424, B-431, B-434, B-440/B-446, B-447, and the shared pieces B-456, B-449. Ready leftovers: B-476 (midyear's 515-days-late 1:1 action), B-470 (old plan parts), B-442, B-443, B-444, B-448, B-469.

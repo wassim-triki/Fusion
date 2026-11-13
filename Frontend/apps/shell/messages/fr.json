@@ -217,13 +217,6 @@
         "ResultsOut": "Résultats"
       }
     },
-    "praise": {
-      "title": "Reconnaissances",
-      "give": "Féliciter",
-      "failed": "Impossible de charger les reconnaissances",
-      "loading": "Chargement des reconnaissances",
-      "empty": "Aucune reconnaissance pour l’instant"
-    },
     "setup": {
       "loading": "Chargement du guide",
       "title": "Configurer {company}",
@@ -305,21 +298,31 @@
     },
     "firstWeek": {
       "title": "Votre première semaine",
+      "loading": "Chargement de votre première semaine",
+      "failed": "Votre première semaine n’a pas été chargée",
+      "manager": "Votre responsable",
+      "noManager": "Pas encore de responsable",
+      "team": "Votre équipe, {count, plural, one {# personne} other {# personnes}}",
+      "firstOneOnOne": "Votre premier 1:1",
+      "firstOneOnOneWith": "Votre premier 1:1 avec {name}",
+      "booked": "Prévu le {when}",
+      "notBooked": "Pas encore planifié",
+      "book": "Planifier",
+      "open": "Ouvrir",
+      "plan": "Votre plan de l’année",
+      "planToWrite": "Vos objectifs {year}, à écrire",
+      "planReturned": "Renvoyé avec une note",
+      "planSent": "Envoyé, en attente d’approbation",
+      "planSentTo": "Envoyé à {name}",
+      "planApproved": "Approuvé",
+      "write": "Écrire votre plan",
+      "continue": "Continuer",
+      "tasks": "Tâches d’arrivée",
       "progress": "{done} sur {total}",
       "markDone": "Fait",
       "undo": "Annuler",
       "doneOn": "Fait {day}",
       "by": "Pour le {day}"
-    },
-    "manager": {
-      "title": "Votre responsable",
-      "loading": "Chargement de votre responsable",
-      "failed": "Votre responsable n’a pas été chargé",
-      "retry": "Réessayer",
-      "none": "Aucun responsable attribué",
-      "openProfile": "Voir le profil",
-      "alsoReporting": "Rattachés aussi à {name}",
-      "more": "et {count} de plus"
     },
     "peerInput": {
       "asked": "Demandé par {name} le {day}",
@@ -408,6 +411,32 @@
         "Execution": "Exécution",
         "Review": "Évaluation",
         "ResultsOut": "Résultats"
+      }
+    },
+    "around": {
+      "title": "Chez {company}",
+      "titlePlain": "Dans l’entreprise",
+      "loading": "Chargement de la semaine de l’entreprise",
+      "failed": "Les moments de la semaine n’ont pas été chargés",
+      "praiseFailed": "Impossible de charger les reconnaissances",
+      "praiseLoading": "Chargement des reconnaissances",
+      "quiet": "Une semaine calme : pas d’arrivée, d’anniversaire ni de reconnaissance",
+      "today": "Aujourd’hui",
+      "joins": "{name} arrive",
+      "joined": "{name} est arrivé·e",
+      "anniversary": "{name}, {years, plural, one {# an} other {# ans}}",
+      "back": "{name} est de retour",
+      "daysOff": "après {days} jours d’absence",
+      "weeksOff": "après {weeks} semaines d’absence",
+      "answer": {
+        "Joins": "Bienvenue",
+        "Anniversary": "Bravo",
+        "Back": "Dire bonjour"
+      },
+      "answerLabel": {
+        "Joins": "Souhaiter la bienvenue à {name}",
+        "Anniversary": "Féliciter {name}",
+        "Back": "Dire bonjour à {name}"
       }
     }
   },

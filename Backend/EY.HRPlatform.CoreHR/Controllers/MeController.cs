@@ -48,6 +48,21 @@ public sealed class MeController(ISender sender, ICoreAccessPolicyService access
     }
 
     /// <summary>
+    /// Around the company on Home (D-114): the company's joiners, anniversaries and people back from leave this week, as the
+    /// directory shows them. Any linked member reads the same moments; the caller's own are left out.
+    /// </summary>
+    [HttpGet("around")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<CompanyMomentDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAround(CancellationToken cancellationToken)
+    {
+        if (User.GetTenantId() is null || User.GetEmployeeId() is not { } employeeId)
+            return NotFound(ApiResponse.Failure("No linked employee record."));
+        var moments = await sender.Send(new AroundTheCompanyQuery(employeeId, DateOnly.FromDateTime(DateTime.UtcNow)), cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<CompanyMomentDto>>.Success(moments));
+    }
+
+    /// <summary>
     /// "Do you work at …? Yes" (D-10): the activating administrator becomes the company's first person. Only for
     /// someone who can bring the company in, without a person here yet, while the company has nobody.
     /// </summary>

@@ -217,13 +217,6 @@
         "ResultsOut": "Results out"
       }
     },
-    "praise": {
-      "title": "Praise",
-      "give": "Give praise",
-      "failed": "Praise couldn't be loaded",
-      "loading": "Loading praise",
-      "empty": "No praise yet"
-    },
     "setup": {
       "loading": "Loading the setup guide",
       "title": "Set up {company}",
@@ -305,21 +298,31 @@
     },
     "firstWeek": {
       "title": "Your first week",
+      "loading": "Loading your first week",
+      "failed": "Your first week didn't load",
+      "manager": "Your manager",
+      "noManager": "No manager yet",
+      "team": "Your team, {count, plural, one {# person} other {# people}}",
+      "firstOneOnOne": "Your first 1:1",
+      "firstOneOnOneWith": "Your first 1:1 with {name}",
+      "booked": "Booked for {when}",
+      "notBooked": "Not booked yet",
+      "book": "Book it",
+      "open": "Open",
+      "plan": "Your plan for the year",
+      "planToWrite": "Your goals for {year}, to write",
+      "planReturned": "Sent back with a note",
+      "planSent": "Sent, waiting for approval",
+      "planSentTo": "Sent to {name}",
+      "planApproved": "Approved",
+      "write": "Write your plan",
+      "continue": "Continue",
+      "tasks": "Joining tasks",
       "progress": "{done} of {total} done",
       "markDone": "Done",
       "undo": "Undo",
       "doneOn": "Done {day}",
       "by": "By {day}"
-    },
-    "manager": {
-      "title": "Your manager",
-      "loading": "Loading your manager",
-      "failed": "Your manager did not load",
-      "retry": "Try again",
-      "none": "No manager assigned",
-      "openProfile": "Open profile",
-      "alsoReporting": "Also reporting to {name}",
-      "more": "and {count} more"
     },
     "peerInput": {
       "asked": "{name} asked {day}",
@@ -408,6 +411,32 @@
         "Execution": "Execution",
         "Review": "Review",
         "ResultsOut": "Results out"
+      }
+    },
+    "around": {
+      "title": "Around {company}",
+      "titlePlain": "Around the company",
+      "loading": "Loading the company's week",
+      "failed": "This week's moments didn't load",
+      "praiseFailed": "Praise couldn't be loaded",
+      "praiseLoading": "Loading praise",
+      "quiet": "A quiet week: no joiners, anniversaries or praise yet",
+      "today": "Today",
+      "joins": "{name} joins",
+      "joined": "{name} joined",
+      "anniversary": "{name}, {years, plural, one {# year} other {# years}}",
+      "back": "{name} is back",
+      "daysOff": "after {days} days off",
+      "weeksOff": "after {weeks} weeks off",
+      "answer": {
+        "Joins": "Welcome",
+        "Anniversary": "Congrats",
+        "Back": "Say hi"
+      },
+      "answerLabel": {
+        "Joins": "Welcome {name} with praise",
+        "Anniversary": "Congratulate {name} with praise",
+        "Back": "Say hi to {name} with praise"
       }
     }
   },

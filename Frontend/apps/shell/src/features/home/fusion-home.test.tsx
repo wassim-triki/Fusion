@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   summary: null as PersonPerformanceSummaryDto | null,
   guide: { pending: false, steps: [] as { key: string; done: boolean }[], doneCount: 0, open: null as string | null, people: 1, faces: [] as { key: string; name: string; photoUrl: string | null }[] },
   guideEnabled: [] as boolean[],
+  around: [] as unknown[],
 }));
 
 vi.mock("@repo/api", async (importOriginal) => ({
@@ -120,6 +121,7 @@ vi.mock("@repo/api/query", () => ({
   useCompanyWorkWeek: () => ({ data: { workingDays: [1, 2, 3, 4, 5] }, error: null }),
   useMyManager: () => ({ data: mocks.manager }),
   useMyTeam: () => ({ data: undefined }),
+  useAroundTheCompany: () => ({ data: mocks.around, isLoading: false, error: null, refetch: vi.fn() }),
   useApiQuery: () => ({ data: undefined, isLoading: false }),
   useSetupGuide: (options: { enabled: boolean }) => {
     mocks.guideEnabled.push(options.enabled);
@@ -162,6 +164,7 @@ describe("FusionHome", () => {
     mocks.manager = { manager: null, isFirstWeek: false, teammates: [], teammateCount: 0 };
     mocks.praise = { data: { items: [], next: null }, error: null };
     mocks.praiseEnabled = [];
+    mocks.around = [];
     mocks.react.mockClear();
     mocks.upcoming = { items: [], modules: [{ key: "performance", label: "Performance", status: "ready" }] };
     mocks.summary = null;
@@ -358,7 +361,7 @@ describe("FusionHome", () => {
       reviews: null, development: null, praise: null, feedback: null, oneOnOne: null,
     } as unknown as PersonPerformanceSummaryDto;
     render(<FusionHome />);
-    await screen.findByRole("heading", { name: "Praise" });
+    await screen.findByRole("heading", { name: "Around Carthage Digital Group" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole("heading", { name: "Your year" })).toBeNull();
   });
@@ -381,8 +384,13 @@ describe("FusionHome", () => {
     expect(mocks.requested).toEqual(["core"]);
   });
 
-  it("shows the company's praise beside the work and reacts in place", () => {
+  it("shows the company's week and its praise beside the work, each answered in place (D-114)", () => {
     mocks.work = { modules: ready, items: [] };
+    mocks.around = [
+      { kind: "Joins", date: "2099-01-05", employeeId: "rs", employeeKey: "E-RS", displayName: "Rania Sahli", jobTitle: "Product Analyst", photoUrl: null, years: null, daysOff: null },
+      { kind: "Anniversary", date: "2099-01-06", employeeId: "ta", employeeKey: "E-TA", displayName: "Tarek Ayari", jobTitle: "UX Design Manager", photoUrl: null, years: 4, daysOff: null },
+      { kind: "Back", date: "2099-01-07", employeeId: "ks", employeeKey: "E-KS", displayName: "Khaled Sassi", jobTitle: null, photoUrl: null, years: null, daysOff: 22 },
+    ];
     mocks.praise = {
       data: {
         next: null,
@@ -395,7 +403,14 @@ describe("FusionHome", () => {
       error: null,
     };
     render(<FusionHome />);
-    expect(screen.getByRole("heading", { name: "Praise" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Around Carthage Digital Group" })).toBeTruthy();
+    expect(screen.getByText("Rania Sahli joins")).toBeTruthy();
+    expect(screen.getByText("Tarek Ayari, 4 years")).toBeTruthy();
+    expect(screen.getByText("Khaled Sassi is back")).toBeTruthy();
+    expect(screen.getByText(/after 3 weeks off$/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Welcome Rania Sahli with praise" }).getAttribute("href")).toBe("/performance/feedback?tab=praise&compose=praise&to=rs");
+    expect(screen.getByRole("link", { name: "Congratulate Tarek Ayari with praise" }).textContent).toBe("Congrats");
+    expect(screen.getByRole("link", { name: "Say hi to Khaled Sassi with praise" })).toBeTruthy();
     expect(screen.getByText("Ownership")).toBeTruthy();
     for (const link of screen.getAllByRole("link", { name: "Give praise" })) expect(link.getAttribute("href")).toBe("/performance/feedback?tab=praise&compose=praise");
     expect(screen.getByText("To you")).toBeTruthy();
@@ -411,21 +426,23 @@ describe("FusionHome", () => {
     expect(screen.getByText("Praise couldn't be loaded")).toBeTruthy();
   });
 
-  it("gives an ordinary Core HR joiner their manager beside their day without Performance", () => {
+  it("gives an ordinary Core HR joiner their first week with their manager, and the company's week without answers, without Performance", () => {
     mocks.user = { ...employee, moduleEntitlements: ["CoreHR"] };
     mocks.manager = { manager: { employeeKey: "E-MG", displayName: "Mariam Gharbi", jobTitle: "VP, Product", photoUrl: null, unit: "Product", place: null }, isFirstWeek: true, teammates: [], teammateCount: 0 };
     mocks.work = { modules: [ready[0]!], items: [] };
+    mocks.around = [{ kind: "Joins", date: "2099-01-05", employeeId: "rs", employeeKey: "E-RS", displayName: "Rania Sahli", jobTitle: null, photoUrl: null, years: null, daysOff: null }];
     render(<FusionHome />);
-    expect(screen.getByRole("heading", { name: "Your manager" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Your first week" })).toBeTruthy();
     expect(screen.getByText("Mariam Gharbi")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Praise" })).toBeNull();
+    expect(screen.queryByText("Your plan for the year")).toBeNull();
+    expect(screen.getByText("Rania Sahli joins")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /with praise/ })).toBeNull();
   });
 
   it("has no praise and asks for none without Performance", () => {
     mocks.user = { ...employee, moduleEntitlements: ["CoreHR"] };
     mocks.work = { modules: [ready[0]!], items: [] };
     render(<FusionHome />);
-    expect(screen.queryByRole("heading", { name: "Praise" })).toBeNull();
     expect(mocks.praiseEnabled.every((enabled) => !enabled)).toBe(true);
     expect(screen.queryByRole("link", { name: "Give praise" })).toBeNull();
   });

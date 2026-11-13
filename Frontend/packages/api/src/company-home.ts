@@ -19,21 +19,36 @@ export interface MyTeammateDto {
 export interface MyManagerDto {
   manager: MyManagerCardDto | null;
   isFirstWeek: boolean;
-  /** Filled only during the first week: up to three, plus how many in all. */
+  /** Filled only during the first week: up to eight, plus how many in all. */
   teammates: MyTeammateDto[];
   teammateCount: number;
+}
+
+/** One of the company's moments this week (D-114); `daysOff` in calendar days, never the leave's type. */
+export interface CompanyMomentDto {
+  kind: "Joins" | "Anniversary" | "Back";
+  date: string;
+  employeeId: string;
+  employeeKey: string;
+  displayName: string;
+  jobTitle: string | null;
+  photoUrl: string | null;
+  years: number | null;
+  daysOff: number | null;
 }
 
 export const companyHomeKeys = {
   workWeek: (tenantId: string) => ["company-work-week", tenantId] as const,
   manager: (tenantId: string, userId: string) => ["my-manager", tenantId, userId] as const,
   administrators: (tenantId: string) => ["company-administrators", tenantId] as const,
+  around: (tenantId: string, userId: string) => ["company-around", tenantId, userId] as const,
 };
 
 export function createCompanyHomeApi(client: ApiClient) {
   return {
     workWeek: (signal?: AbortSignal) => client.get<CompanyWorkWeekDto>("/corehr/settings/work-week", { signal }),
     manager: (signal?: AbortSignal) => client.get<MyManagerDto>("/corehr/me/manager", { signal }),
+    around: (signal?: AbortSignal) => client.get<CompanyMomentDto[]>("/corehr/me/around", { signal }),
     administrators: (signal?: AbortSignal) =>
       client.get<CompanyAdministratorsDto>("/identity/tenant-context/administrators", { signal }),
   };

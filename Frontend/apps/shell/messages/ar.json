@@ -217,13 +217,6 @@
         "ResultsOut": "النتائج"
       }
     },
-    "praise": {
-      "title": "الإشادات",
-      "give": "قدّم إشادة",
-      "failed": "تعذّر تحميل الإشادات",
-      "loading": "جارٍ تحميل الإشادات",
-      "empty": "لا إشادات بعد"
-    },
     "setup": {
       "loading": "جارٍ تحميل دليل الإعداد",
       "title": "إعداد {company}",
@@ -305,21 +298,31 @@
     },
     "firstWeek": {
       "title": "أسبوعك الأول",
+      "loading": "جارٍ تحميل أسبوعك الأول",
+      "failed": "تعذّر تحميل أسبوعك الأول",
+      "manager": "مديرك",
+      "noManager": "لا مدير بعد",
+      "team": "فريقك، {count, plural, one {شخص واحد} other {# أشخاص}}",
+      "firstOneOnOne": "أول اجتماع ثنائي",
+      "firstOneOnOneWith": "أول اجتماع ثنائي مع {name}",
+      "booked": "محجوز يوم {when}",
+      "notBooked": "لم يُحجز بعد",
+      "book": "احجزه",
+      "open": "فتح",
+      "plan": "خطتك للسنة",
+      "planToWrite": "أهدافك لـ{year}، للكتابة",
+      "planReturned": "أُعيدت مع ملاحظة",
+      "planSent": "أُرسلت، بانتظار الموافقة",
+      "planSentTo": "أُرسلت إلى {name}",
+      "planApproved": "تمت الموافقة",
+      "write": "اكتب خطتك",
+      "continue": "تابع",
+      "tasks": "مهام الانضمام",
       "progress": "{done} من {total}",
       "markDone": "تم",
       "undo": "تراجع",
       "doneOn": "تم يوم {day}",
       "by": "قبل {day}"
-    },
-    "manager": {
-      "title": "مديرك",
-      "loading": "جارٍ تحميل مديرك",
-      "failed": "تعذر تحميل مديرك",
-      "retry": "إعادة المحاولة",
-      "none": "لم يتم تعيين مدير",
-      "openProfile": "فتح الملف الشخصي",
-      "alsoReporting": "يتبعون أيضًا {name}",
-      "more": "و{count} آخرون"
     },
     "peerInput": {
       "asked": "طلبه {name} في {day}",
@@ -408,6 +411,32 @@
         "Execution": "التنفيذ",
         "Review": "التقييم",
         "ResultsOut": "النتائج"
+      }
+    },
+    "around": {
+      "title": "في {company}",
+      "titlePlain": "في الشركة",
+      "loading": "جارٍ تحميل أسبوع الشركة",
+      "failed": "تعذّر تحميل مناسبات الأسبوع",
+      "praiseFailed": "تعذّر تحميل الإشادات",
+      "praiseLoading": "جارٍ تحميل الإشادات",
+      "quiet": "أسبوع هادئ: لا منضمّين ولا ذكريات ولا إشادات بعد",
+      "today": "اليوم",
+      "joins": "{name} ينضم",
+      "joined": "انضم {name}",
+      "anniversary": "{name}، {years, plural, one {سنة واحدة} two {سنتان} few {# سنوات} other {# سنة}}",
+      "back": "{name} عاد",
+      "daysOff": "بعد {days} أيام غياب",
+      "weeksOff": "بعد {weeks} أسابيع غياب",
+      "answer": {
+        "Joins": "رحّب",
+        "Anniversary": "هنّئ",
+        "Back": "سلّم"
+      },
+      "answerLabel": {
+        "Joins": "رحّب بـ{name}",
+        "Anniversary": "هنّئ {name}",
+        "Back": "سلّم على {name}"
       }
     }
   },

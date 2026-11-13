@@ -14,7 +14,7 @@ namespace EY.HRPlatform.CoreHR.Features.People;
 public sealed record MyManagerCardDto(string EmployeeKey, string DisplayName, string? JobTitle, string? PhotoUrl, string? Unit, string? Place);
 /// <summary>Someone else whose primary manager today is the caller's: name, job and photo only.</summary>
 public sealed record MyTeammateDto(string EmployeeKey, string DisplayName, string? JobTitle, string? PhotoUrl);
-/// <summary>Teammates are filled only during the first week, the only time Home shows them; up to three, plus the count.</summary>
+/// <summary>Teammates are filled only during the first week, the only time Home shows them; up to eight faces, plus the count.</summary>
 public sealed record MyManagerDto(MyManagerCardDto? Manager, bool IsFirstWeek, IReadOnlyList<MyTeammateDto> Teammates, int TeammateCount);
 
 /// <summary>Employee id comes exclusively from the authenticated caller, never the request.</summary>
@@ -23,7 +23,7 @@ public sealed record MyManagerQuery(Guid EmployeeId, DateTime AsOf) : IQuery<Res
 public sealed class MyManagerQueryHandler(CoreHRDbContext dbContext, IWorkforceCanonicalResolver resolver)
     : IQueryHandler<MyManagerQuery, Result<MyManagerDto>>
 {
-    private const int TeammatesShown = 3;
+    private const int TeammatesShown = 8;
 
     public async Task<Result<MyManagerDto>> Handle(MyManagerQuery request, CancellationToken cancellationToken)
     {

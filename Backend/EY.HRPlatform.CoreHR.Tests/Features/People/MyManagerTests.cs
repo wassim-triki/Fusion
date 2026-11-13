@@ -97,7 +97,7 @@ public class MyManagerTests
 
         var week = (await handler.Handle(new(joiner.Id, Today), default)).Value;
         Assert.Equal(4, week.TeammateCount);
-        Assert.Equal(["Ada Test", "Bo Test", "Cy Test"], week.Teammates.Select(p => p.DisplayName));
+        Assert.Equal(["Ada Test", "Bo Test", "Cy Test", "Di Test"], week.Teammates.Select(p => p.DisplayName));
         Assert.Equal("Ada job", week.Teammates[0].JobTitle);
         var later = (await handler.Handle(new(joiner.Id, Today.AddDays(6)), default)).Value;
         Assert.False(later.IsFirstWeek);

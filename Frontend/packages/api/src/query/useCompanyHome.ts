@@ -22,6 +22,15 @@ export function useMyManager() {
   });
 }
 
+/** Around the company (D-114): the company's joiners, anniversaries and returns this week. */
+export function useAroundTheCompany(enabled = true) {
+  const { viewer } = useFusionViewer();
+  const api = useMemo(() => createCompanyHomeApi(createPlatformApiClient()), []);
+  return useApiQuery(companyHomeKeys.around(viewer?.tenantId ?? "none", viewer?.userId ?? "none"), (signal) => api.around(signal), {
+    enabled: enabled && Boolean(viewer?.tenantId && viewer.employeeId), retry: false, staleTime: 5 * 60_000,
+  });
+}
+
 /** Who a refused person can ask, from their own company only. A failed read falls back to "your administrator". */
 export function useCompanyAdministrators(enabled: boolean) {
   const { viewer } = useFusionViewer();

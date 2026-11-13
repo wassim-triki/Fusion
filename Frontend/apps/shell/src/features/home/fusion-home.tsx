@@ -8,11 +8,11 @@ import { Clapping, OneOnOnes, Target } from "@repo/ds/icons";
 import { PageContainer } from "@repo/ds/shell";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { HomeSkeleton } from "./home-skeleton";
-import { FirstWeekCard, YourManagerCard } from "./home-cards";
+import { HomeFirstWeek } from "./home-cards";
 import { CompanyCard, SetupGuideCard, useHomeSetup } from "./setup-guide";
 import { HomeCompany } from "./home-company";
 import { HomeNeeds } from "./home-needs";
-import { HomePraise } from "./home-praise";
+import { HomeAround } from "./home-around";
 import { HomeTeam } from "./home-team";
 import { HomeWeek } from "./home-week";
 import { YourYear, useUpdateGoalHref } from "./your-year";
@@ -70,7 +70,8 @@ function QuickActions({ manager, employeeId }: { manager: boolean; employeeId: s
 /**
  * The Fusion home at the shell root (D-31, B-077, B-378), one page for every role: the viewer's day (D-110). A greeting
  * with quick actions; the administrator's company strip (D-115); a manager's team row; then Needs you (answered in its
- * rows, D-111, or a calm card on a quiet day, D-116) with This week (D-113), Your year (D-112) and Praise beside it.
+ * rows, D-111, or a calm card on a quiet day, D-116) with This week (D-113), Your year (D-112) and Around the company
+ * (D-114) beside it; a joiner's first week (D-117) leads the work column.
  * Someone without a team has Your year wide under Needs you. An administrator's Home opens on the company's setup
  * guide (D-09) until it's done or hidden.
  */
@@ -86,7 +87,7 @@ export function FusionHomeContent() {
   const team = canAccessCoreTeam(user) && Boolean(user?.employeeId);
   const setup = useHomeSetup();
   const manager = useMyManager();
-  const showManager = Boolean(user?.employeeId && (manager.isLoading || manager.error || manager.data?.isFirstWeek));
+  const firstWeek = Boolean(user?.employeeId && (manager.isLoading || manager.error || manager.data?.isFirstWeek));
   if (setup.guide.pending) return <HomeSkeleton />;
   return (
     <PageContainer className="max-w-[1150px] space-y-[22px]">
@@ -118,15 +119,14 @@ export function FusionHomeContent() {
           {team ? <HomeTeam work={work.items} performance={performance} /> : null}
           <div className="grid items-start gap-[22px] lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="grid content-start gap-[22px]">
-              <FirstWeekCard />
+              {firstWeek ? <HomeFirstWeek query={manager} upcoming={upcoming} /> : null}
               <HomeNeeds work={work} upcoming={upcoming} />
               {performance && !team ? <YourYear employeeId={user?.employeeId} enabled wide /> : null}
             </div>
             <aside aria-label={t("sideColumn")} className="grid content-start gap-[22px]">
-              {showManager ? <YourManagerCard query={manager} /> : null}
               <HomeWeek upcoming={upcoming} />
               {performance && team ? <YourYear employeeId={user?.employeeId} enabled /> : null}
-              {performance ? <HomePraise /> : null}
+              {user?.employeeId ? <HomeAround /> : null}
             </aside>
           </div>
         </>

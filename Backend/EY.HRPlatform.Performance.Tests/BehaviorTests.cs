@@ -245,6 +245,41 @@ public sealed class BehaviorTests
         Assert.Equal(("FY2025", Math.Round(unfinished.DerivedProgress)), (carried!.CycleName, carried.Progress));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_joiner_joins_the_running_year_once_and_is_told_only_when_the_year_takes_joiners(bool joinersJoin)
+    {
+        var store = TestStore.ForNewTenant();
+        var workforce = new FakeCoreWorkforceClient();
+        var lina = workforce.Add("Lina", orgUnitId: Guid.NewGuid(), managerId: Guid.NewGuid()).EmployeeId;
+        workforce.Add("Nour", orgUnitId: Guid.NewGuid(), managerId: lina);
+        var year = PerformanceCycle.CreateDraft(store.TenantId, "FY2026", Start, End, Start.AddDays(30));
+        var plan = Plan(Start, End);
+        year.PlanYear(plan.ReviewOpensOn, plan.ResultsOutOn, plan.MidYearCheckInOn, plan.SelfReviewsDueOn, plan.CalibrationOn, joinersJoin, []);
+        await using (var db = store.NewContext())
+        {
+            db.Cycles.Add(year);
+            await db.SaveChangesAsync();
+        }
+        Assert.True((await LaunchAsync(store, workforce, year.Id, await VersionAsync(store, year.Id))).IsSuccess);
+        var rania = workforce.Add("Rania", orgUnitId: Guid.NewGuid(), managerId: lina).EmployeeId;
+
+        async Task<int> ScanAsync()
+        {
+            await using var db = store.NewContext();
+            return await YearJoinersScanner.AddJoinersAsync(db, new PopulationResolutionService(workforce), new TestPerformanceAudit(db),
+                new PerformanceNotifications(db), new DateOnly(2026, 3, 2), default);
+        }
+
+        Assert.Equal(joinersJoin ? 1 : 0, await ScanAsync());
+        Assert.Equal(0, await ScanAsync());
+        await using var check = store.NewContext();
+        Assert.Equal(joinersJoin, await check.Participants.AnyAsync(p => p.CycleId == year.Id && p.EmployeeId == rania));
+        Assert.Equal(joinersJoin ? 1 : 0, await check.OutboxMessages.IgnoreQueryFilters()
+            .CountAsync(m => m.Kind == Domain.Notifications.PerformanceNotificationKind.YearLaunched && m.RecipientEmployeeId == rania));
+    }
+
     [Fact]
     public async Task Leave_out_rules_and_exceptions_by_name_decide_who_launches()
     {

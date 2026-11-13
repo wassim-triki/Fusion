@@ -16,9 +16,11 @@ public sealed class PopulationResolutionService(ICoreWorkforceClient workforceCl
     public async Task<PopulationResolution> ResolveAsync(
         PerformanceCycle cycle,
         PopulationDefinition definition,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        DateOnly? on = null)
     {
-        var asOf = cycle.StartDate.ToDateTime(TimeOnly.MinValue);
+        // Who Core HR has on the year's first day, or on a later day for joiners (B-443); the rules still read day one.
+        var asOf = (on ?? cycle.StartDate).ToDateTime(TimeOnly.MinValue);
 
         var baseSnapshots = definition.Mode switch
         {

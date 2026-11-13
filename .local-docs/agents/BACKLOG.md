@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-478.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-479.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -152,7 +152,7 @@ Prep for the demo, not active work.
 ### Big features
 
 - [ ] **B-442** Help at the sidebar's foot (D-93's second half; the setup half shipped with B-474): search help, what's new with a count, asking the people team with who answers. Nothing feeds it yet: no help articles, no release notes, no "who answers" setting; decide the sources before building · shell · 2026-11-12
-- [ ] **B-443** Joiners and leavers during the year (D-91): the setup's "Who joins during the year" is stored on the year (`JoinersJoin`) but nothing adds a joiner from their first day or takes a leaver out with their goals closed yet; a daily reconcile against Core HR, like the 1:1 one · Performance · 2026-11-12
+- [ ] **B-478** Leavers during the year (D-91's other half; joiners shipped with B-443): someone whose employment ends while the year runs leaves it from their last day with their goals closed. Needs a participant state (left on), closing an employee's goals (today only their plan governs them), and every place that counts the year's people (the Year's steps, review rounds, calibration, Insights, nudges) leaving them out from that day. Decide first what happens to a leaver's open review and to their goals' history · Performance · 2026-11-13
 
 Each is a project of its own: a decision page first, then sessions.
 

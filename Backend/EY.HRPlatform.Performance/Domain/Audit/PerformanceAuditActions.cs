@@ -3,6 +3,7 @@ namespace EY.HRPlatform.Performance.Domain.Audit;
 public static class PerformanceAuditActions
 {
     public const string CycleActivated = "Cycle.Activated";
+    public const string ParticipantJoined = "Participant.Joined";
     public const string CycleClosed = "Cycle.Closed";
     public const string CyclePlanningClosed = "Cycle.PlanningClosed";
     public const string YearNudged = "Cycle.Nudged";

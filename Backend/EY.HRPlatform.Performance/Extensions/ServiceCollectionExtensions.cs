@@ -43,6 +43,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<EY.HRPlatform.Performance.Features.Reviews.ReviewReminderScanner>();
         services.AddSingleton<EY.HRPlatform.Performance.Features.Goals.GoalUpdateReminderScanner>();
         services.AddSingleton<EY.HRPlatform.Performance.Features.Reviews.ReviewRoundOpeningScanner>();
+        services.AddSingleton<EY.HRPlatform.Performance.Features.Cycles.YearJoinersScanner>();
         services.AddHostedService<PerformanceBackgroundWorker>();
         services.AddScoped<PopulationResolutionService>();
 

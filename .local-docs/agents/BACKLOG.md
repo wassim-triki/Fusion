@@ -217,7 +217,6 @@ Security and scale that must hold once Fusion is online; nothing changes in the 
 
 ## Needs discussion
 
-- [ ] **B-477** The demo presets show the sidebar's setup foot to Amira ("3 of 5", logo and colour, who does what), since B-474 counts the company step done only once a logo or colour is set and presets never change roles. Choose: presets set Carthage's colour (changes every demo screen's look) and a real roles change, or keep hiding it once per demo browser (the run sheet says so) · demo data · 2026-11-13
 
 - [ ] **B-475** Comments on praise in the company feed (D-114 left them out: no domain for them); worth it only if the feed is used · Performance · 2026-11-13
 

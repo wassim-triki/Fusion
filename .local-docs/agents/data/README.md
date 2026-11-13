@@ -44,7 +44,7 @@ Six presets, each its own Carthage tenant at one point of the performance year, 
 | `yearend` | Carthage · Year-end | The cycle ends in 14 days; the Year-end round launched 10 days ago (about 81% of self-assessments in, not Aicha's; three peers answered about her; Omar rates generously; one of Mariam's people is rated 5 against off-track objectives); their flagged reviews wait on a look in calibration; next year's cycle in Draft with its population confirmed. |
 | `nextcycle` | Carthage · Next cycle | This year ended 2 days ago: calibrated, released, mostly acknowledged (it stays at Results out; nobody closes a year, D-57); next year set up as a draft from tomorrow, ready to launch. Launching it ends this year and carries its unfinished goals. |
 
-Every preset but `fresh` also holds last year's cycle, closed with released results (Aicha rated Strong), and, across both years, 1:1s (Mariam ↔ Aicha every two weeks with one due today, Mariam ↔ Amira weekly, Amira ↔ Omar monthly), feedback, praise and development goals. Notifications older than a week are read. No AI output is seeded. The story isn't uniform on purpose: about one person in eleven (never a persona) skips a check-in round, two in five align a second objective, a few manager reviews land a day late in released rounds, and ratings spread about 10/30/45/13/2% from 5 to 1 (held at 3 with an off-track objective; Omar's team +1).
+Every build finishes the company's setup as an administrator would (B-477, `demo-presets/company.mjs`): Carthage's logo, the yellow tile with its "C", with Fusion's own colour kept, and the Managers role described, so the sidebar's setup reads as done. Every preset but `fresh` also holds last year's cycle, closed with released results (Aicha rated Strong), and, across both years, 1:1s (Mariam ↔ Aicha every two weeks with one due today, Mariam ↔ Amira weekly, Amira ↔ Omar monthly), feedback, praise and development goals. Notifications older than a week are read. No AI output is seeded. The story isn't uniform on purpose: about one person in eleven (never a persona) skips a check-in round, two in five align a second objective, a few manager reviews land a day late in released rounds, and ratings spread about 10/30/45/13/2% from 5 to 1 (held at 3 with an off-track objective; Omar's team +1).
 
 Commands (stack up, Performance in Development):
 
@@ -58,7 +58,7 @@ Commands (stack up, Performance in Development):
 
 ### The demo in two acts (B-395)
 
-Two companies, each at its moment, so the story has real data behind it. Rebuild both the morning of the demo (`reset planning`, `reset lateyear`, about 4 and 5 minutes; a preset built days before has moved on by itself, e.g. its planning closed), and on the demo browser, as Amira, hide the setup once from the sidebar's foot (presets never set a logo, colour or roles, B-477). Then sign in at `http://localhost:3000` as each person (`<first>.<last>@<preset>-<n>.example.test`, local password):
+Two companies, each at its moment, so the story has real data behind it. Rebuild both the morning of the demo (`reset planning`, `reset lateyear`, about 4 and 5 minutes; a preset built days before has moved on by itself, e.g. its planning closed). Then sign in at `http://localhost:3000` as each person (`<first>.<last>@<preset>-<n>.example.test`, local password):
 
 **Act 1, planning (`planning`).**
 1. Amira Khelifi, the administrator, opens Performance: the year at Planning, who hasn't sent a plan, Nudge them.

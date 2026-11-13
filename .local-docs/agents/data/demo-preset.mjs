@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { BASE, as } from "./demo-presets/client.mjs";
 import { buildFoundation, PLATFORM_ADMIN } from "./demo-presets/foundation.mjs";
 import { activateEveryone } from "./demo-presets/accounts.mjs";
+import { finishCompanySetup } from "./demo-presets/company.mjs";
 import { PRESETS } from "./demo-presets/presets.mjs";
 import { P, Timeline, storyContext, utcDay, ymd } from "./demo-presets/year.mjs";
 
@@ -116,6 +117,7 @@ async function build(key) {
     const foundation = await buildFoundation({ name: building, domain, asOf: ymd(asOf), work: path.join(here, "demo-presets", ".work", `${key}-${n}`), log });
     tenantId = foundation.tenantId;
     await activateEveryone(foundation.people, log);
+    await finishCompanySetup(as(foundation.people[1].email), building, log);
     const ctx = storyContext(foundation.people);
     const timeline = new Timeline(new Date().toISOString(), log);
     schedule(timeline, ctx);

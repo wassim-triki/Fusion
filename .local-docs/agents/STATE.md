@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** The October plan page's parts deleted (B-470, closed ○), 2026-11-13. Before it: demo 1:1 histories (B-476).
+**Last finished:** Demo companies finish their setup (B-477, closed ○), 2026-11-13. Before it: the October plan page's parts deleted (B-470).
 
 ## Active work
 
@@ -14,6 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| — | Queue empty | — | The next rows come from the Ready lane (and B-477's call); ask the user which first. |
+| — | Queue empty | — | The next rows come from the Ready lane ; ask the user which first. |
 
 Nothing in review: everything was accepted 2026-11-13. Ready leftovers: B-442 (Help at the foot, needs sources), B-443, B-444, B-448, B-469.

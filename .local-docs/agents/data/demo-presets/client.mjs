@@ -43,8 +43,8 @@ export function day(date, offset = 0) {
   return at(date, offset).slice(0, 10);
 }
 
-export async function send(token, method, route, body, { allow = [] } = {}) {
-  const headers = { "Content-Type": "application/json" };
+export async function send(token, method, route, body, { allow = [], headers: extra = {} } = {}) {
+  const headers = { "Content-Type": "application/json", ...extra };
   if (token) headers.Authorization = `Bearer ${token}`;
   // Only past moments: the API refuses a clock later than its own now, and today's steps run on real time.
   const instant = clock.get();

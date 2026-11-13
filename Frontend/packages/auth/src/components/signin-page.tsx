@@ -428,14 +428,23 @@ export function SignInFrame({
   className?: string;
   children: React.ReactNode;
 }) {
+  // On a screen, the company's side stays put at the screen's height while the form scrolls or grows beside it
+  // (D-123): the two columns never move each other. In the studio's preview both fill the preview's box.
+  const screen = !className;
   return (
-    <div className={`dark grid bg-background text-foreground lg:grid-cols-2 ${className ?? "min-h-screen"}`}>
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[color-mix(in_oklab,var(--primary)_16%,var(--section))] px-16 py-14 lg:flex">
+    <div className={`dark grid bg-background text-foreground lg:grid-cols-2 ${screen ? "min-h-dvh lg:items-start" : className}`}>
+      <aside
+        className={`relative hidden flex-col justify-between overflow-hidden px-16 py-14 lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
+        style={{
+          background:
+            "radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--primary) 30%, var(--section)) 0%, transparent 60%), radial-gradient(90% 70% at 100% 100%, color-mix(in oklab, var(--primary) 22%, var(--section)) 0%, transparent 65%), color-mix(in oklab, var(--primary) 10%, var(--section))",
+        }}
+      >
         {pending ? null : <BrandMark />}
         <div className="relative flex flex-col items-start gap-7">
           {pending ? (
             <>
-              <span className="size-[84px] animate-pulse rounded-surface bg-inlay" />
+              <span className="size-[96px] animate-pulse rounded-surface bg-inlay" />
               <span className="h-12 w-80 animate-pulse rounded-control bg-inlay" />
             </>
           ) : brand ? (
@@ -450,40 +459,54 @@ export function SignInFrame({
             <Wordmark />
           )}
         </div>
-        <p className="relative type-meta text-muted-foreground">Fusion</p>
+        <p className="relative flex items-center gap-2 type-meta text-foreground/70">
+          <span aria-hidden className="grid size-5 place-items-center rounded-detail bg-primary text-[0.6875rem] font-bold text-primary-foreground">F</span>
+          Fusion
+        </p>
       </aside>
-      <main className="relative flex items-center justify-center px-6 py-16">
-        {language ? <div className="absolute end-8 top-8">{language}</div> : null}
-        <div className="w-full max-w-[26rem]">{children}</div>
+      <main className={`relative flex justify-center px-6 ${screen ? "min-h-dvh items-center py-10" : "items-center py-8"}`}>
+        {language ? <div className="absolute end-6 top-6">{language}</div> : null}
+        {/* The form sits on a card, so its fields read as carved into it, never black on black. */}
+        <div className="w-full max-w-[28rem] rounded-surface bg-card px-8 py-7">{children}</div>
       </main>
     </div>
   );
 }
 
-/** The column's shape: the rings of the logo's circle, in the company colour, running off the corner. */
+/** The column's shape: a soft dot field and the rings of the logo's circle, in the company colour, running off the corner. */
 function BrandMark() {
   return (
-    <svg
-      viewBox="0 0 760 760"
-      aria-hidden
-      className="pointer-events-none absolute -bottom-[220px] -end-[180px] size-[760px] text-primary"
-    >
-      <g fill="none" stroke="currentColor" strokeOpacity={0.22}>
-        <circle cx="380" cy="380" r="300" strokeWidth="70" />
-        <circle cx="380" cy="380" r="170" strokeWidth="2" />
-        <circle cx="380" cy="380" r="370" strokeWidth="2" />
-      </g>
-      <rect x="350" y="80" width="60" height="150" rx="14" fill="currentColor" fillOpacity={0.18} />
-    </svg>
+    <>
+      <svg aria-hidden className="pointer-events-none absolute inset-0 size-full text-primary [mask-image:radial-gradient(70%_60%_at_20%_15%,black,transparent)]">
+        <defs>
+          <pattern id="signin-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.4" fill="currentColor" fillOpacity={0.28} />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#signin-dots)" />
+      </svg>
+      <svg
+        viewBox="0 0 760 760"
+        aria-hidden
+        className="pointer-events-none absolute -bottom-[220px] -end-[180px] size-[760px] text-primary"
+      >
+        <g fill="none" stroke="currentColor" strokeOpacity={0.22}>
+          <circle cx="380" cy="380" r="300" strokeWidth="70" />
+          <circle cx="380" cy="380" r="170" strokeWidth="2" />
+          <circle cx="380" cy="380" r="370" strokeWidth="2" />
+        </g>
+        <rect x="350" y="80" width="60" height="150" rx="14" fill="currentColor" fillOpacity={0.18} />
+      </svg>
+    </>
   );
 }
 
 function BrandLogo({ name, logoUrl }: SignInBrand) {
   if (logoUrl) {
-    return <img src={logoUrl} alt="" className="size-[84px] rounded-surface bg-card object-contain" />;
+    return <img src={logoUrl} alt="" className="size-[96px] rounded-surface bg-card object-contain p-2 ring-1 ring-foreground/10" />;
   }
   return (
-    <span className="grid size-[84px] place-items-center rounded-surface bg-primary font-heading text-4xl font-bold text-primary-foreground">
+    <span className="grid size-[96px] place-items-center rounded-surface bg-primary font-heading text-4xl font-bold text-primary-foreground">
       {name.trim().charAt(0).toUpperCase()}
     </span>
   );

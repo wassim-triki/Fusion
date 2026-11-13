@@ -65,10 +65,8 @@ it("keeps the first administrator's work choice and conditional job title connec
     })
   );
   render(<ActivateInvitation />);
-  const yes = await screen.findByRole("radio", { name: "Yes, I work here" });
-  const no = screen.getByRole("radio", {
-    name: "No, I'm setting it up for them",
-  });
+  const yes = await screen.findByRole("radio", { name: "Yes" });
+  const no = screen.getByRole("radio", { name: "No" });
   expect(yes.getAttribute("aria-checked")).toBe("true");
   expect(screen.getByLabelText("Your job title")).toBeTruthy();
   fireEvent.click(no);

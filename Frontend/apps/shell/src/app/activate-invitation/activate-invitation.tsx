@@ -34,7 +34,7 @@ import {
   takeSsoRefusal,
   useSsoRefusalText,
 } from "@repo/auth";
-import { OptionCards } from "@repo/ds/choice";
+import { Segmented } from "@repo/ds/choice";
 import {
   createPlatformApiClient,
   type AccessProfileAssignmentSummaryDto,
@@ -370,7 +370,7 @@ function AccountForm({
         title={say(`journeys.${journey.key}.heading`, { tenant: tenantName })}
         lead={journey.key === BOOTSTRAP_JOURNEY.key ? undefined : say(`journeys.${journey.key}.lead`, { tenant: tenantName })}
       />
-      <div className="mt-5">
+      <div className="mt-4">
         <InvitationFacts
           facts={[
             { label: say("form.yourRole"), value: role },
@@ -422,8 +422,8 @@ function AccountForm({
         </div>
       ) : null}
 
-      <FieldGroup className="mt-6 gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <FieldGroup className="mt-5 gap-3.5">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField
             id="firstName"
             label={say("form.firstName")}
@@ -453,7 +453,7 @@ function AccountForm({
 
         <Field data-invalid={confirmError ? true : undefined}>
           <FieldLabel htmlFor="confirmPassword">{say("form.confirmPassword")}</FieldLabel>
-          <InputGroup className="h-11">
+          <InputGroup className="h-10">
             <InputGroupAddon>
               <Lock />
             </InputGroupAddon>
@@ -514,7 +514,7 @@ function AccountForm({
           disabled={pending || !canSubmit}
           aria-busy={pending}
           aria-label={pending ? say("form.submit") : undefined}
-          className="relative h-12 w-full text-[0.9375rem] font-semibold"
+          className="relative h-11 w-full text-[0.9375rem] font-semibold"
         >
           <span
             className={cn("inline-flex items-center gap-2", pending && "invisible")}
@@ -544,7 +544,10 @@ function AccountForm({
   );
 }
 
-/** "Do you work at …?" as two choice cards; yes reveals the job title they hold. */
+/**
+ * "Do you work at Carthage?" in one row with Yes and No beside it (D-123); yes reveals the job title in place. Only the
+ * form's column grows: the company's side stays where it is.
+ */
 function WorkHere({
   company,
   worksHere,
@@ -559,21 +562,22 @@ function WorkHere({
   onJobTitle: (value: string) => void;
 }) {
   const say = useActivationSay();
+  const question = say("form.worksHere", { tenant: company });
   return (
-    <>
-      <Field>
-        <FieldLabel id="worksHere">{say("form.worksHere", { tenant: company })}</FieldLabel>
-        <OptionCards
-          label={say("form.worksHere", { tenant: company })}
+    <div className="grid gap-3 rounded-control bg-inlay px-4 py-3">
+      <div className="flex items-center justify-between gap-4">
+        <p className="type-label text-foreground">{question}</p>
+        <Segmented
+          label={question}
+          size="sm"
           value={worksHere ? "yes" : "no"}
           onChange={(value) => onWorksHere(value === "yes")}
-          columns={2}
           options={[
             { value: "yes", label: say("form.worksHereYes") },
             { value: "no", label: say("form.worksHereNo") },
           ]}
         />
-      </Field>
+      </div>
       {worksHere ? (
         <div className="animate-in fade-in slide-in-from-top-1 duration-200">
           <TextField
@@ -585,7 +589,7 @@ function WorkHere({
           />
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -647,7 +651,7 @@ function TextField({
         value={value}
         autoComplete={autoComplete}
         aria-invalid={Boolean(error)}
-        className="h-11"
+        className="h-10"
         onChange={(event) => onChange(event.target.value)}
       />
       {error ? <FieldError>{error}</FieldError> : null}

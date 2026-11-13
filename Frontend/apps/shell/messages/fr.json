@@ -141,8 +141,8 @@
       "submit": "Créer mon compte",
       "haveAccount": "Vous avez déjà un compte Fusion ? <signIn>Connectez-vous</signIn> pour continuer",
       "worksHere": "Travaillez-vous chez {tenant} ?",
-      "worksHereYes": "Oui, j’y travaille",
-      "worksHereNo": "Non, je la configure pour eux",
+      "worksHereYes": "Oui",
+      "worksHereNo": "Non",
       "jobTitle": "Votre poste",
       "orCreatePassword": "ou créez un mot de passe",
       "yourRole": "Votre rôle"

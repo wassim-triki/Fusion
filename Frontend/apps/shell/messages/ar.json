@@ -141,8 +141,8 @@
       "submit": "إنشاء حسابي",
       "haveAccount": "لديك حساب في Fusion؟ <signIn>سجّل الدخول</signIn> للمتابعة",
       "worksHere": "هل تعمل في {tenant}؟",
-      "worksHereYes": "نعم، أعمل هنا",
-      "worksHereNo": "لا، أقوم بالإعداد لهم",
+      "worksHereYes": "نعم",
+      "worksHereNo": "لا",
       "jobTitle": "مسمّاك الوظيفي",
       "orCreatePassword": "أو أنشئ كلمة مرور",
       "yourRole": "دورك"

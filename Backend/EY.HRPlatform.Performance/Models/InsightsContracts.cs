@@ -59,7 +59,16 @@ public sealed record InsightsDto(
     InsightsYearDto? LastYear, InsightsYearDto? NextYear, bool NextYearLaunched, IReadOnlyList<InsightsYearDto> Years,
     Guid? UnitId, string ScopeName, IReadOnlyList<InsightsUnitOptionDto> Units,
     IReadOnlyList<InsightsTrendDto> Trends, IReadOnlyList<InsightsUnitFigureDto> OnTrackByDepartment,
-    IReadOnlyList<InsightsManagerNudgeDto> NotUpdatedByManager, InsightsEndDto? End);
+    IReadOnlyList<InsightsManagerNudgeDto> NotUpdatedByManager, InsightsEndDto? End)
+{
+    /// <summary>The manager whose people the figures cover, when scoped to one (B-448).</summary>
+    public Guid? LineOf { get; init; }
+    /// <summary>The year's managers, with how many people are under each: the scope's choices.</summary>
+    public IReadOnlyList<InsightsManagerOptionDto> Managers { get; init; } = [];
+}
+
+/// <summary>A manager the figures can be scoped to, with how many people are under them.</summary>
+public sealed record InsightsManagerOptionDto(Guid EmployeeId, string Name, int People);
 
 /// <summary>One person behind a figure, with where the administrator opens them.</summary>
 public sealed record InsightsPersonDto(Guid EmployeeId, string Name, string? JobTitle, string? UnitName, string? ManagerName, string? Href);

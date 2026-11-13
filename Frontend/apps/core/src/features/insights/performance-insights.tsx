@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton } from "@repo/ds";
+import { Button, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Skeleton } from "@repo/ds";
 import { Building2, CalendarDays, Check, Clock } from "@repo/ds/icons";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { cn } from "@repo/ds/lib/utils";
@@ -44,10 +44,13 @@ export function PerformanceInsights() {
   const t = useTranslations("insights.performance");
   const api = useMemo(() => createPerformanceApi(createPlatformApiClient()), []);
   const [cycleId, setCycleId] = useState<string | null>(null);
-  const [unitId, setUnitId] = useState<string | null>(null);
+  // Everyone, a unit (and what's under it), or a manager's people (B-448): "all", "unit:<id>" or "line:<id>".
+  const [scope, setScope] = useState("all");
+  const unitId = scope.startsWith("unit:") ? scope.slice(5) : null;
+  const lineOf = scope.startsWith("line:") ? scope.slice(5) : null;
   const query = useApiQuery(
-    performanceQueryKeys.insights(cycleId, unitId),
-    (signal) => api.getInsights(cycleId, unitId, signal),
+    performanceQueryKeys.insights(cycleId, unitId, lineOf),
+    (signal) => api.getInsights(cycleId, unitId, signal, lineOf),
     { placeholderData: (previous) => previous }
   );
   const data = query.data;
@@ -55,18 +58,33 @@ export function PerformanceInsights() {
 
   const controls = data ? (
     <>
-      <Select value={unitId ?? "all"} onValueChange={(v) => setUnitId(v === "all" ? null : v)}>
+      <Select value={scope} onValueChange={setScope}>
         <SelectTrigger className="h-9 w-auto min-w-40 gap-2" aria-label={t("scope")}>
           <Building2 aria-hidden className="size-4 text-muted-foreground" />
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">{t("everyone")}</SelectItem>
-          {data.units.map((unit) => (
-            <SelectItem key={unit.unitId} value={unit.unitId}>
-              <span style={{ paddingInlineStart: unit.depth * 12 }}>{unit.name}</span>
-            </SelectItem>
-          ))}
+          {data.units.length ? (
+            <SelectGroup>
+              <SelectLabel>{t("units")}</SelectLabel>
+              {data.units.map((unit) => (
+                <SelectItem key={unit.unitId} value={`unit:${unit.unitId}`}>
+                  <span style={{ paddingInlineStart: unit.depth * 12 }}>{unit.name}</span>
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ) : null}
+          {data.managers?.length ? (
+            <SelectGroup>
+              <SelectLabel>{t("managersPeople")}</SelectLabel>
+              {data.managers.map((manager) => (
+                <SelectItem key={manager.employeeId} value={`line:${manager.employeeId}`}>
+                  {t("peopleOf", { name: manager.name, count: manager.people })}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ) : null}
         </SelectContent>
       </Select>
       <Select value={data.cycleId} onValueChange={(v) => setCycleId(v)}>
@@ -117,16 +135,16 @@ export function PerformanceInsights() {
           </div>
         </Section>
       ) : data ? (
-        <YearFigures data={data} unitId={unitId} refetch={() => void query.refetch()} />
+        <YearFigures data={data} unitId={unitId} lineOf={lineOf} refetch={() => void query.refetch()} />
       ) : null}
     </InsightsFrame>
   );
 }
 
-function YearFigures({ data, unitId, refetch }: { data: InsightsDto; unitId: string | null; refetch: () => void }) {
+function YearFigures({ data, unitId, lineOf, refetch }: { data: InsightsDto; unitId: string | null; lineOf: string | null; refetch: () => void }) {
   const t = useTranslations("insights.performance");
   const [opened, setOpened] = useState<Opened | null>(null);
-  const open = (title: string, query: InsightsPeopleQuery) => setOpened({ title, query: { ...query, unitId } });
+  const open = (title: string, query: InsightsPeopleQuery) => setOpened({ title, query: { ...query, unitId, lineOf } });
   return (
     <>
       {data.end ? <Ended data={data} end={data.end} open={open} /> : <During data={data} open={open} refetch={refetch} />}

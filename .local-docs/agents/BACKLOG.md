@@ -26,13 +26,15 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-448** Insights' pickers, built 2026-11-13: People takes a past month (the twelve before this one) as well as a year, and a scope (a department, by each person's stretches there, or a manager's people, everyone under them on the day shown); Performance's scope offers a manager's people beside the units, and the people behind any figure follow it · Insights
+      Look at `http://localhost:3000/core/insights/people` as Amira Khelifi, the administrator, on `midyear` (`amira.khelifi@midyear-14.example.test`, local password): Who › a department, then Mariam Gharbi's people; the period › End of a past month. Then Performance: the scope › Mariam Gharbi's people, and open a figure.
+      Not built: a range of months (D-88's "or a range"); People's figures are read on one day, so a range only means something for joiners.
 - [ ] **B-444** Carried goals say where they came from (D-83), built 2026-11-13: a goal carried into next year's plan reads "Carried from FY2026 · 66% there" under its measure, on Goals › You and in the plan panel; the plan's goals carry `carriedFrom` (the earlier year's name and the goal's progress there) · Performance
       Look at it after a year launches with unfinished goals: on `nextcycle` as Amira Khelifi, the administrator (`amira.khelifi@nextcycle-5.example.test`, local password), Launch FY2027 from Set up the year (this spends the preset: `demo-preset.mjs reset nextcycle` rebuilds it), then Aicha Bouazizi (`aicha.bouazizi@nextcycle-5.example.test`) on Goals › You. No screen taken (launching would spend the demo preset).
       Beyond the item: no stripes on the carried goal's bar; the line says it in words instead.
 ## Ready
 
 
-- [ ] **B-448** Insights' pickers (left from slice 13, B-447): the period picker takes today or a year (People) and a year (Performance), not yet any month or a range (D-88); People has no scope picker (a department, a unit or a manager's people) and Performance's scope lists units, not a manager's people · Insights · 2026-11-12
 
 
 ### After the walkthrough (B-331): three stacks

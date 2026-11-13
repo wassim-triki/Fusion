@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton } from "@repo/ds";
-import { CalendarDays } from "@repo/ds/icons";
+import { Button, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Skeleton } from "@repo/ds";
+import { Building2, CalendarDays } from "@repo/ds/icons";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { Section } from "@repo/ds/shell";
 import { createCoreReportsApi, createPlatformApiClient, type FrontPageDto } from "@repo/api";
@@ -9,17 +9,72 @@ import { useApiQuery } from "@repo/api/query";
 import { useAuth } from "@repo/auth";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
-import { frontEvents, groupPeople, growthMonths, peopleOn, type FrontPerson } from "../overview/model/front-page";
+import { departmentKey, frontEvents, groupPeople, growthMonths, peopleOn, type FrontPerson } from "../overview/model/front-page";
 import { Bar, FigureRow, LineChart, PairedColumns, THIS_YEAR, niceMax } from "./charts";
 import { ChartCard, InsightsFrame, PeopleSheet, type SheetPerson } from "./insights-frame";
 
 const TENURE = ["underOne", "oneToThree", "threeToFive", "fivePlus"] as const;
 
-/** A period on People: today, or a past year as it stood on its last day. */
+/** A period on People: today, a past month or a past year (`2026-10`, `2025`) as it stood on its last day (B-448). */
 export function periodEnd(data: FrontPageDto, period: string): string {
   if (period === "today") return data.today;
-  const end = `${period}-12-31`;
+  const end = period.length === 7
+    ? new Date(Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0)).toISOString().slice(0, 10)
+    : `${period}-12-31`;
   return end < data.today ? end : data.today;
+}
+
+/** The twelve months before this one, newest first (`2026-10`). */
+export function pastMonths(today: string): string[] {
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  return Array.from({ length: 12 }, (_, i) => {
+    const index = year * 12 + (month - 1) - (i + 1);
+    return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+  });
+}
+
+/**
+ * The company narrowed to a scope (B-448): "dept:<key>" keeps each person's stretches in that department, so the line
+ * follows who was there when; "line:<employeeKey>" keeps the people under that manager on the day shown.
+ */
+export function scoped(data: FrontPageDto, scope: string, end: string): FrontPageDto {
+  if (scope.startsWith("dept:")) {
+    const key = scope.slice(5);
+    const people = data.people
+      .map((person) => ({ ...person, spans: person.spans.filter((span) => departmentKey(span) === key) }))
+      .filter((person) => person.spans.length > 0);
+    return { ...data, people };
+  }
+  if (scope.startsWith("line:")) {
+    const top = scope.slice(5);
+    const managerOf = new Map(peopleOn(data.people, end).map((p) => [p.employeeKey, p.managerKey]));
+    const under = (key: string) => {
+      const seen = new Set<string>();
+      for (let manager = managerOf.get(key); manager && !seen.has(manager); manager = managerOf.get(manager)) {
+        if (manager === top) return true;
+        seen.add(manager);
+      }
+      return false;
+    };
+    return { ...data, people: data.people.filter((person) => under(person.employeeKey)) };
+  }
+  return data;
+}
+
+/** The scope's choices on a day: departments, then managers by how many people are under them. */
+function scopeChoices(data: FrontPageDto, end: string) {
+  const here = peopleOn(data.people, end);
+  const departments = new Map<string, string>();
+  for (const person of here) if (person.department) departments.set(departmentKey(person), person.department);
+  const names = new Map(here.map((p) => [p.employeeKey, p.name]));
+  const managers = [...new Set(here.map((p) => p.managerKey).filter((key): key is string => Boolean(key && names.has(key))))]
+    .map((key) => ({ key, name: names.get(key)!, people: scoped(data, `line:${key}`, end).people.length }))
+    .sort((a, b) => b.people - a.people || a.name.localeCompare(b.name));
+  return {
+    departments: [...departments].map(([key, name]) => ({ key, name })).sort((a, b) => a.name.localeCompare(b.name)),
+    managers,
+  };
 }
 
 /** The last twelve quarters up to a day, with who joined in each. */
@@ -48,6 +103,10 @@ export function PeopleInsights() {
     useCallback((signal) => api.frontPage(signal), [api])
   );
   const [period, setPeriod] = useState("today");
+  const [scope, setScope] = useState("all");
+  const format = useFormat();
+  const choices = useMemo(() => (query.data ? scopeChoices(query.data, query.data.today) : null), [query.data]);
+  const months = useMemo(() => (query.data ? pastMonths(query.data.today).filter((m) => m >= query.data!.firstDate.slice(0, 7)) : []), [query.data]);
   const years = useMemo(() => {
     if (!query.data) return [];
     const first = Number(query.data.firstDate.slice(0, 4));
@@ -56,6 +115,32 @@ export function PeopleInsights() {
   }, [query.data]);
 
   const controls = (
+    <>
+    {choices && (choices.departments.length || choices.managers.length) ? (
+      <Select value={scope} onValueChange={setScope}>
+        <SelectTrigger className="h-9 w-auto min-w-40 gap-2" aria-label={t("scope")}>
+          <Building2 aria-hidden className="size-4 text-muted-foreground" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{t("everyone")}</SelectItem>
+          {choices.departments.length ? (
+            <SelectGroup>
+              <SelectLabel>{t("departments")}</SelectLabel>
+              {choices.departments.map((d) => <SelectItem key={d.key} value={`dept:${d.key}`}>{d.name}</SelectItem>)}
+            </SelectGroup>
+          ) : null}
+          {choices.managers.length ? (
+            <SelectGroup>
+              <SelectLabel>{t("managersPeople")}</SelectLabel>
+              {choices.managers.map((m) => (
+                <SelectItem key={m.key} value={`line:${m.key}`}>{t("peopleOf", { name: m.name, count: m.people })}</SelectItem>
+              ))}
+            </SelectGroup>
+          ) : null}
+        </SelectContent>
+      </Select>
+    ) : null}
     <Select value={period} onValueChange={setPeriod}>
       <SelectTrigger className="h-9 w-auto min-w-36 gap-2" aria-label={t("period")}>
         <CalendarDays aria-hidden className="size-4 text-muted-foreground" />
@@ -63,13 +148,29 @@ export function PeopleInsights() {
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="today">{t("today")}</SelectItem>
-        {years.map((year) => (
-          <SelectItem key={year} value={year}>
-            {t("endOf", { year })}
-          </SelectItem>
-        ))}
+        {months.length ? (
+          <SelectGroup>
+            <SelectLabel>{t("months")}</SelectLabel>
+            {months.map((month) => (
+              <SelectItem key={month} value={month}>
+                {t("endOfMonth", { month: format.parts(`${month}-15T12:00:00Z`, { month: "long", year: "numeric", timeZone: "UTC" }) })}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        ) : null}
+        {years.length ? (
+          <SelectGroup>
+            <SelectLabel>{t("years")}</SelectLabel>
+            {years.map((year) => (
+              <SelectItem key={year} value={year}>
+                {t("endOf", { year })}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        ) : null}
       </SelectContent>
     </Select>
+    </>
   );
 
   return (
@@ -92,7 +193,7 @@ export function PeopleInsights() {
           </div>
         </Section>
       ) : query.data ? (
-        <PeopleFigures data={query.data} end={periodEnd(query.data, period)} />
+        <PeopleFigures data={scoped(query.data, scope, periodEnd(query.data, period))} end={periodEnd(query.data, period)} />
       ) : null}
     </InsightsFrame>
   );

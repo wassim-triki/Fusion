@@ -15,23 +15,27 @@ namespace EY.HRPlatform.Performance.Controllers;
 [Route("api/performance/insights")]
 public sealed class InsightsController(IMediator mediator, IPerformanceAccessPolicyService policy) : PerformanceControllerBase
 {
-    /// <summary>The year named (else the latest started), against the one before, scoped to a unit and everything below it.</summary>
+    /// <summary>
+    /// The year named (else the latest started), against the one before, scoped to a unit and everything below it, or to
+    /// a manager's people (<paramref name="lineOf"/>: everyone under them, B-448).
+    /// </summary>
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<InsightsDto>>> Get([FromQuery] Guid? cycleId, [FromQuery] Guid? unitId, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponse<InsightsDto>>> Get([FromQuery] Guid? cycleId, [FromQuery] Guid? unitId, [FromQuery] Guid? lineOf,
+        CancellationToken cancellationToken)
     {
         if (!policy.CanAdministerCycles(User)) return CapabilityForbidden();
-        return MapResult(await mediator.Send(new GetInsightsQuery(cycleId, unitId), cancellationToken));
+        return MapResult(await mediator.Send(new GetInsightsQuery(cycleId, unitId) { LineOf = lineOf }, cancellationToken));
     }
 
     /// <summary>The people behind one figure, paged.</summary>
     [HttpGet("people")]
     public async Task<ActionResult<ApiResponse<InsightsPeoplePageDto>>> People(
         [FromQuery] string metric, [FromQuery] Guid? cycleId, [FromQuery] Guid? unitId, [FromQuery] Guid? departmentId, [FromQuery] Guid? managerId,
-        [FromQuery] int? level, [FromQuery] string? bucket, [FromQuery] int page = 1, [FromQuery] int pageSize = 25,
+        [FromQuery] int? level, [FromQuery] string? bucket, [FromQuery] Guid? lineOf, [FromQuery] int page = 1, [FromQuery] int pageSize = 25,
         CancellationToken cancellationToken = default)
     {
         if (!policy.CanAdministerCycles(User)) return CapabilityForbidden();
         return MapResult(await mediator.Send(
-            new GetInsightsPeopleQuery(cycleId, metric, unitId, departmentId, managerId, level, bucket, page, pageSize), cancellationToken));
+            new GetInsightsPeopleQuery(cycleId, metric, unitId, departmentId, managerId, level, bucket, page, pageSize) { LineOf = lineOf }, cancellationToken));
     }
 }

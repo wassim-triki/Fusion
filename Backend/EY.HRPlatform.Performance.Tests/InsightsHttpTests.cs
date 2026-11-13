@@ -212,6 +212,15 @@ public sealed class InsightsHttpTests
         var teamB = await InsightsAsync(w, $"?unitId={w.EngineeringB}");
         Assert.Equal(0m, Trend(teamB, "on-track").GetProperty("now").GetDecimal());
         Assert.Equal(["Sami"], await PeopleAsync(w, $"metric=people&unitId={w.EngineeringB}"));
+
+        // A manager's people (B-448): everyone under Lina, offered as a scope, and the people behind a figure follow it.
+        var everyone = await InsightsAsync(w, "");
+        var lina = Assert.Single(everyone.GetProperty("managers").EnumerateArray());
+        Assert.Equal((w.Lina, 3), (lina.GetProperty("employeeId").GetGuid(), lina.GetProperty("people").GetInt32()));
+        var linas = await InsightsAsync(w, $"?lineOf={w.Lina}");
+        Assert.Equal((3, "Lina's people"), (linas.GetProperty("participants").GetInt32(), linas.GetProperty("scopeName").GetString()));
+        Assert.Equal(0, (await InsightsAsync(w, $"?lineOf={w.Nour}")).GetProperty("participants").GetInt32());
+        Assert.Empty(await PeopleAsync(w, $"metric=people&lineOf={w.Nour}"));
     }
 
     [Fact]

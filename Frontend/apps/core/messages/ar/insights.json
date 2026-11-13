@@ -29,7 +29,15 @@
     "joinedTip": "{count, plural, =0 {لا أحد} other {# منضمين}}",
     "joinedIn": "منضمو الربع {quarter} من {year}",
     "nobodySince": "لا أحد منذ {date}",
-    "timeAtCompany": "مدة العمل في الشركة"
+    "timeAtCompany": "مدة العمل في الشركة",
+    "scope": "من",
+    "everyone": "الجميع",
+    "departments": "الأقسام",
+    "managersPeople": "فريق مدير",
+    "peopleOf": "فريق {name} ({count})",
+    "months": "الأشهر",
+    "years": "السنوات",
+    "endOfMonth": "نهاية {month}"
   },
   "performance": {
     "scope": "من",
@@ -112,6 +120,9 @@
     "nextYear": "السنة التالية",
     "carriedNote": "{count} أهداف عادت إلى مسودات أصحابها",
     "carriedOwner": "{name}، أُنجز {progress}%",
-    "carriedMore": "و{count} أهداف أخرى"
+    "carriedMore": "و{count} أهداف أخرى",
+    "units": "الوحدات",
+    "managersPeople": "فريق مدير",
+    "peopleOf": "فريق {name} ({count})"
   }
 }

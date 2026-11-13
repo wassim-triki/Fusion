@@ -1369,6 +1369,10 @@ export interface InsightsDto {
   unitId: string | null;
   scopeName: string;
   units: { unitId: string; name: string; depth: number }[];
+  /** The manager whose people the figures cover, when scoped to one (B-448). */
+  lineOf?: string | null;
+  /** The year's managers with how many people are under each: the scope's other choices. */
+  managers?: { employeeId: string; name: string; people: number }[];
   trends: InsightsTrendDto[];
   onTrackByDepartment: InsightsUnitFigureDto[];
   notUpdatedByManager: InsightsManagerNudgeDto[];
@@ -1396,6 +1400,8 @@ export interface InsightsPeopleQuery {
   unitId?: string | null;
   departmentId?: string | null;
   managerId?: string | null;
+  /** A manager whose people (their whole line) the figure was read for (B-448). */
+  lineOf?: string | null;
   level?: number | null;
   bucket?: InsightsTenureKey | null;
   page?: number;
@@ -2097,8 +2103,8 @@ export const performanceQueryKeys = {
   alignmentTargets: (cycleId: string) =>
     [...performanceQueryKeys.all(), "alignment-targets", cycleId] as const,
   teamYear: (cycleId: string) => [...performanceQueryKeys.all(), "team-year", cycleId] as const,
-  insights: (cycleId: string | null, unitId?: string | null) =>
-    [...performanceQueryKeys.all(), "insights", cycleId ?? "latest", unitId ?? "all"] as const,
+  insights: (cycleId: string | null, unitId?: string | null, lineOf?: string | null) =>
+    [...performanceQueryKeys.all(), "insights", cycleId ?? "latest", unitId ?? "all", lineOf ?? "everyone"] as const,
   insightsPeople: (cycleId: string | null, query: InsightsPeopleQuery) =>
     [...performanceQueryKeys.all(), "insights-people", cycleId ?? "latest", query] as const,
   planDetail: (cycleId: string, planId: string) =>
@@ -2349,10 +2355,10 @@ export function createPerformanceApi(client: ApiClient) {
       client.post<EmployeePlanDto>(performancePaths.submitPlan(cycleId), { expectedVersion }),
     getTeamYear: (cycleId: string, signal?: AbortSignal) =>
       client.get<TeamYearDto>(performancePaths.teamYear(cycleId), { signal }),
-    getInsights: (cycleId: string | null, unitId?: string | null, signal?: AbortSignal) =>
+    getInsights: (cycleId: string | null, unitId?: string | null, signal?: AbortSignal, lineOf?: string | null) =>
       client.get<InsightsDto>(performancePaths.insights, {
         signal,
-        params: { cycleId: cycleId ?? undefined, unitId: unitId ?? undefined },
+        params: { cycleId: cycleId ?? undefined, unitId: unitId ?? undefined, lineOf: lineOf ?? undefined },
       }),
     getInsightsPeople: (cycleId: string | null, query: InsightsPeopleQuery, signal?: AbortSignal) =>
       client.get<InsightsPeoplePageDto>(performancePaths.insightsPeople, {
@@ -2363,6 +2369,7 @@ export function createPerformanceApi(client: ApiClient) {
           unitId: query.unitId ?? undefined,
           departmentId: query.departmentId ?? undefined,
           managerId: query.managerId ?? undefined,
+          lineOf: query.lineOf ?? undefined,
           level: query.level ?? undefined,
           bucket: query.bucket ?? undefined,
           page: query.page ?? 1,

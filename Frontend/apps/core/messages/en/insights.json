@@ -29,7 +29,15 @@
     "joinedTip": "{count, plural, =0 {Nobody joined} other {# joined}}",
     "joinedIn": "Joined in Q{quarter} {year}",
     "nobodySince": "Nobody since {date}",
-    "timeAtCompany": "Time at the company"
+    "timeAtCompany": "Time at the company",
+    "scope": "Who",
+    "everyone": "Everyone",
+    "departments": "Departments",
+    "managersPeople": "A manager's people",
+    "peopleOf": "{name}'s people ({count})",
+    "months": "Months",
+    "years": "Years",
+    "endOfMonth": "End of {month}"
   },
   "performance": {
     "scope": "Who",
@@ -112,6 +120,9 @@
     "nextYear": "next year",
     "carriedNote": "{count, plural, one {# goal, back in its owner's draft} other {# goals, back in their owners' drafts}}",
     "carriedOwner": "{name}, {progress}% done",
-    "carriedMore": "and {count, plural, one {# more goal} other {# more goals}}"
+    "carriedMore": "and {count, plural, one {# more goal} other {# more goals}}",
+    "units": "Units",
+    "managersPeople": "A manager's people",
+    "peopleOf": "{name}'s people ({count})"
   }
 }

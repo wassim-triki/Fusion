@@ -29,7 +29,15 @@
     "joinedTip": "{count, plural, =0 {Aucune arrivée} one {# arrivée} other {# arrivées}}",
     "joinedIn": "Arrivées au T{quarter} {year}",
     "nobodySince": "Personne depuis {date}",
-    "timeAtCompany": "Ancienneté"
+    "timeAtCompany": "Ancienneté",
+    "scope": "Qui",
+    "everyone": "Tout le monde",
+    "departments": "Départements",
+    "managersPeople": "L’équipe d’un responsable",
+    "peopleOf": "Équipe de {name} ({count})",
+    "months": "Mois",
+    "years": "Années",
+    "endOfMonth": "Fin {month}"
   },
   "performance": {
     "scope": "Qui",
@@ -112,6 +120,9 @@
     "nextYear": "l'année suivante",
     "carriedNote": "{count, plural, one {# objectif, de retour en brouillon} other {# objectifs, de retour en brouillon}}",
     "carriedOwner": "{name}, {progress} % fait",
-    "carriedMore": "et {count, plural, one {# autre objectif} other {# autres objectifs}}"
+    "carriedMore": "et {count, plural, one {# autre objectif} other {# autres objectifs}}",
+    "units": "Unités",
+    "managersPeople": "L’équipe d’un responsable",
+    "peopleOf": "Équipe de {name} ({count})"
   }
 }

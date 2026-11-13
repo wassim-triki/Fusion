@@ -18,11 +18,19 @@ using Microsoft.EntityFrameworkCore;
 namespace EY.HRPlatform.Performance.Features.Insights;
 
 /// <summary>Insights › Performance for a year (the latest started one when none is named), scoped to a unit and below.</summary>
-public sealed record GetInsightsQuery(Guid? CycleId, Guid? UnitId) : IQuery<Result<InsightsDto>>;
+public sealed record GetInsightsQuery(Guid? CycleId, Guid? UnitId) : IQuery<Result<InsightsDto>>
+{
+    /// <summary>A manager whose people (everyone under them in the year) the figures cover (B-448).</summary>
+    public Guid? LineOf { get; init; }
+}
 
 /// <summary>The people behind one Insights figure, paged. Department and Bucket narrow a by-department or by-tenure figure.</summary>
 public sealed record GetInsightsPeopleQuery(Guid? CycleId, string Metric, Guid? UnitId, Guid? DepartmentId, Guid? ManagerId, int? Level,
-    string? Bucket, int Page, int PageSize) : IQuery<Result<InsightsPeoplePageDto>>;
+    string? Bucket, int Page, int PageSize) : IQuery<Result<InsightsPeoplePageDto>>
+{
+    /// <summary>The same manager's-people scope the figure was read under.</summary>
+    public Guid? LineOf { get; init; }
+}
 
 /// <summary>
 /// The facts Insights counts for one year, read inside the tenant filter by a caller the controller has checked
@@ -193,6 +201,27 @@ internal static class InsightsData
     public static bool InScope(Person person, Units units, Guid? filter)
         => filter is not Guid unit || (person.UnitId is Guid own && units.Within(own, unit));
 
+    /// <summary>Whether someone is in a manager's line in the year: their manager, or their manager's, … is that manager.</summary>
+    public static bool InLine(Person person, IReadOnlyDictionary<Guid, Person> byId, Guid? lineOf)
+    {
+        if (lineOf is not Guid top) return true;
+        var seen = new HashSet<Guid>();
+        for (var manager = person.ManagerId; manager is Guid id && seen.Add(id); manager = byId.GetValueOrDefault(id)?.ManagerId)
+            if (id == top) return true;
+        return false;
+    }
+
+    /// <summary>The year's managers with how many people are under each, most first: the scope's choices (B-448).</summary>
+    public static IReadOnlyList<InsightsManagerOptionDto> Managers(IReadOnlyList<Person> people)
+    {
+        // Managers come from the people's lines: someone leading people needn't be in the year themselves.
+        var byId = people.ToDictionary(p => p.EmployeeId);
+        return people.Where(p => p.ManagerId is not null).GroupBy(p => p.ManagerId!.Value)
+            .Select(g => new InsightsManagerOptionDto(g.Key, byId.GetValueOrDefault(g.Key)?.Name ?? g.First().ManagerName ?? "A manager",
+                people.Count(p => InLine(p, byId, g.Key))))
+            .OrderByDescending(m => m.People).ThenBy(m => m.Name, StringComparer.Ordinal).ToList();
+    }
+
     /// <summary>A goal's state on a day: its latest check-in by then; today and after, its state now.</summary>
     public static ObjectiveStatus? StatusOn(Year year, Goal goal, DateTime at, DateTime now)
         => at >= now ? goal.Status : year.CheckIns[goal.Id].Where(c => c.RecordedAt <= at).MaxBy(c => c.RecordedAt)?.Status;
@@ -262,8 +291,10 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
         var lastCycle = await InsightsData.YearBeforeAsync(db, cycle, cancellationToken);
         var last = lastCycle is null ? null : await InsightsData.LoadAsync(db, lastCycle, cancellationToken);
         var units = await InsightsData.UnitsAsync(workforceClient, year.People.Concat(last?.People ?? []), cancellationToken);
-        var people = year.People.Where(p => InsightsData.InScope(p, units, request.UnitId)).ToList();
-        var lastPeople = last?.People.Where(p => InsightsData.InScope(p, units, request.UnitId)).ToList() ?? [];
+        var byId = year.People.ToDictionary(p => p.EmployeeId);
+        var lastById = last?.People.ToDictionary(p => p.EmployeeId) ?? new Dictionary<Guid, InsightsData.Person>();
+        var people = year.People.Where(p => InsightsData.InScope(p, units, request.UnitId) && InsightsData.InLine(p, byId, request.LineOf)).ToList();
+        var lastPeople = last?.People.Where(p => InsightsData.InScope(p, units, request.UnitId) && InsightsData.InLine(p, lastById, request.LineOf)).ToList() ?? [];
 
         var now = PerformanceClock.UtcNow;
         var today = PerformanceClock.Today;
@@ -352,8 +383,9 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
             cycle.Id, cycle.Name, cycle.StartDate, cycle.EndDate, asOf, year.Ended, people.Count,
             lastCycle is null ? null : new InsightsYearDto(lastCycle.Id, lastCycle.Name, lastCycle.StartDate, lastCycle.EndDate),
             next is null ? null : new InsightsYearDto(next.Id, next.Name, next.StartDate, next.EndDate), next is { State: not CycleLifecycleState.Draft },
-            years, request.UnitId is Guid unitId ? unitId : null, request.UnitId is Guid scoped ? units.Name(scoped) : "Everyone", units.Options,
-            trends, onTrack, byManager, end));
+            years, request.UnitId is Guid unitId ? unitId : null,
+            request.LineOf is Guid line && InsightsData.Managers(year.People).FirstOrDefault(m => m.EmployeeId == line) is { } lead ? $"{lead.Name}'s people" : request.UnitId is Guid scoped ? units.Name(scoped) : "Everyone",
+            units.Options, trends, onTrack, byManager, end) { LineOf = request.LineOf, Managers = InsightsData.Managers(year.People) });
     }
 
     private async Task<InsightsEndDto> EndAsync(InsightsData.Year year, InsightsData.Year? last,
@@ -461,7 +493,8 @@ public sealed class GetInsightsPeopleHandler(PerformanceDbContext db, ICoreWorkf
         var units = await InsightsData.UnitsAsync(workforce, year.People, cancellationToken);
         var now = PerformanceClock.UtcNow;
 
-        var scoped = year.People.Where(p => InsightsData.InScope(p, units, request.UnitId)
+        var byId = year.People.ToDictionary(p => p.EmployeeId);
+        var scoped = year.People.Where(p => InsightsData.InScope(p, units, request.UnitId) && InsightsData.InLine(p, byId, request.LineOf)
             && (request.DepartmentId is not Guid dept || (p.UnitId is Guid unit && units.Department(unit) == dept))
             && (request.ManagerId is not Guid manager || p.ManagerId == manager)).ToList();
         IReadOnlyDictionary<Guid, WorkforceSnapshot> snapshots = request.Bucket is null

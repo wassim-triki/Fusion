@@ -1,4 +1,4 @@
-// The five presets (D-41), every date counted from the run day D (design D9). Each returns the foundation's as-of
+// The presets (D-41), every date counted from the run day D (design D9). Each returns the foundation's as-of
 // date and a schedule that fills a timeline; history presets share last year's closed, released cycle.
 import { addDays, companySetup, conversations, draftCycle, draftRound, readNotifications, runCycle } from "./year.mjs";
 
@@ -42,18 +42,18 @@ export const PRESETS = {
       return { asOf, schedule: (t, ctx) => history(t, ctx, D, last, current) };
     },
   },
-  // B-395: the planning story with the Year-end round already drafted, so the whole year walks in one sitting: Mariam
-  // approves, HR closes planning, opens the round, the two reviews are written, results go out, next year launches.
-  sitting: {
-    label: "One sitting",
-    summary: "The planning story with the Year-end round drafted: walk the whole year live (run sheet in data/README.md).",
+  // B-395 act 2: about 330 days in with the year's history, the Year-end round drafted to open by itself in three days,
+  // so HR opens it live; `meanwhile-lateyear.mjs` then has most of the company write theirs (run sheet in data/README.md).
+  lateyear: {
+    label: "Late year",
+    summary: "About 330 days in, the year's history behind it; the Year-end round drafted, opening in 3 days (act 2 of the demo).",
     plan: (D) => {
-      const { last, current, asOf } = years(addDays(D, -12));
+      const { last, current, asOf } = years(addDays(D, -330));
       return {
         asOf,
         schedule: (t, ctx) => {
           history(t, ctx, D, last, current);
-          draftRound(t, ctx, current, addDays(D, -1), addDays(current.end, -45));
+          draftRound(t, ctx, current, addDays(D, -2), addDays(D, 3));
         },
       };
     },

@@ -159,6 +159,19 @@ function rating(ctx, person) {
 }
 
 const POTENTIAL = ["Growing", "High", "Developing", "Growing", "Growing"];
+// What reviewers and people write, varied per person so a calibration page doesn't read one sentence fourteen times.
+const MANAGER_WORDS = [
+  "Keep owning releases end to end.", "Take the lead on next year's client roadmap.", "Mentor the two new joiners in the team.",
+  "Turn the incident write-ups into a team habit.", "Spend more time with clients early in a project.", "Pick one goal to stretch on, not three.",
+  "Share what you learn in the monthly demo.", "Plan the handovers before the deadline, not after.",
+];
+const SELF_WORDS = [
+  "Taking a release from plan to production.", "The client workshop that turned a complaint into a renewal.", "Cutting our build time in half.",
+  "Covering for the team during the summer without dropping a deadline.", "The onboarding guide new joiners now use.", "Getting the audit closed a month early.",
+];
+const MANAGER_SUMMARY_HIGH = ["A strong year: delivered what mattered and lifted the team around them.", "The team's anchor this year; clients ask for them by name.", "Raised the bar on quality and brought others with them."];
+const MANAGER_SUMMARY_MID = ["Met most of the role; the hardest objective is still open.", "Solid and dependable; next year is about owning more.", "Good delivery, uneven communication; both are fixable."];
+const pickWords = (pool, key, index) => pool[hash(key, index) % pool.length];
 
 // ── Context ────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** People, lookups and the deterministic story choices shared by every year of a preset. */
@@ -559,7 +572,7 @@ function reviewRound(t, ctx, cycle) {
         expectedVersion: review.version, summary: "Most of what I set out to do landed; one objective moves to next year.", overallRating: own,
         items: review.items.map((item) => ({ kind: item.kind, itemId: item.itemId, rating: own,
           ...(item.kind === "Objective" ? { reflection: "Delivered the main milestones; the last one waits on another team." } : {}) })),
-        answers: review.questions.filter((q) => q.audience === "Person").map((q) => ({ questionId: q.questionId, text: "Taking a release from plan to production." })),
+        answers: review.questions.filter((q) => q.audience === "Person").map((q, i) => ({ questionId: q.questionId, text: pickWords(SELF_WORDS, `self${i}`, person.index) })),
       });
     });
     // In a round that runs to release, a few reviews come in the day after they were due, still before calibration.
@@ -573,10 +586,10 @@ function reviewRound(t, ctx, cycle) {
       const value = rating(ctx, person);
       await reviewer.post(`/api/performance/reviews/${id}/manager-assessment`, {
         expectedVersion: review.version, overallRating: value,
-        summary: value >= 4 ? "A strong year: delivered what mattered and lifted the team around them." : "Met most of the role; the hardest objective is still open.",
+        summary: pickWords(value >= 4 ? MANAGER_SUMMARY_HIGH : MANAGER_SUMMARY_MID, "summary", person.index),
         potential: review.potentialEnabled ? POTENTIAL[hash("potential", person.index) % POTENTIAL.length] : null,
         items: review.items.map((item) => ({ kind: item.kind, itemId: item.itemId, rating: value, assessment: "Consistent across the year." })),
-        answers: review.questions.filter((q) => q.audience === "Manager").map((q) => ({ questionId: q.questionId, text: "Keep owning releases end to end." })),
+        answers: review.questions.filter((q) => q.audience === "Manager").map((q, i) => ({ questionId: q.questionId, text: pickWords(MANAGER_WORDS, `manager${i}`, person.index) })),
       });
     });
   }
@@ -607,6 +620,52 @@ function reviewRound(t, ctx, cycle) {
     });
   }
   // The round closes itself once results are out (B-405 slice 2); nothing to close by hand.
+}
+
+// ── Meanwhile (B-395 act 2) ──────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * While the presenters write Aicha's, most of the company writes theirs, on today's real clock: about `share` of the
+ * people (never Aicha, whose review is written live) self-assess and their reviewer writes the review, with the story's
+ * ratings, so calibration has real flags (Omar's generous 5s, the 5 against off-track goals). Returns how many of each.
+ */
+export async function writeReviewsNow(ctx, cycleId, share = 0.8, width = 6) {
+  const done = { self: 0, manager: 0, skipped: 0 };
+  const queue = ctx.participants.filter((p) => p.index !== P.AICHA && (hash("meanwhile", p.index) % 100) < share * 100);
+  done.skipped = ctx.participants.length - 1 - queue.length;
+  const worker = async () => {
+    for (let person; (person = queue.shift());) {
+      const me = as(person.email);
+      const id = (await me.get(`/api/performance/reviews/workspace?cycle=${cycleId}`)).own?.reviewId;
+      if (!id) continue;
+      let review = await me.get(`/api/performance/reviews/${id}`);
+      if (review.canEditSelfAssessment) {
+        const own = Math.min(5, rating(ctx, person) + (hash("selfHigh", person.index) % 3 === 0 ? 1 : 0));
+        await me.post(`/api/performance/reviews/${id}/self-assessment`, {
+          expectedVersion: review.version, summary: "Most of what I set out to do landed; one objective moves to next year.", overallRating: own,
+          items: review.items.map((item) => ({ kind: item.kind, itemId: item.itemId, rating: own,
+            ...(item.kind === "Objective" ? { reflection: "Delivered the main milestones; the last one waits on another team." } : {}) })),
+          answers: review.questions.filter((q) => q.audience === "Person").map((q, i) => ({ questionId: q.questionId, text: pickWords(SELF_WORDS, `self${i}`, person.index) })),
+        });
+        done.self++;
+      }
+      const reviewerPerson = ctx.reviewerOf(person);
+      if (!reviewerPerson) continue;
+      const reviewer = as(reviewerPerson.email);
+      review = await reviewer.get(`/api/performance/reviews/${id}`);
+      if (!review.canEditManagerAssessment) continue;
+      const value = rating(ctx, person);
+      await reviewer.post(`/api/performance/reviews/${id}/manager-assessment`, {
+        expectedVersion: review.version, overallRating: value,
+        summary: pickWords(value >= 4 ? MANAGER_SUMMARY_HIGH : MANAGER_SUMMARY_MID, "summary", person.index),
+        potential: review.potentialEnabled ? POTENTIAL[hash("potential", person.index) % POTENTIAL.length] : null,
+        items: review.items.map((item) => ({ kind: item.kind, itemId: item.itemId, rating: value, assessment: "Consistent across the year." })),
+        answers: review.questions.filter((q) => q.audience === "Manager").map((q, i) => ({ questionId: q.questionId, text: pickWords(MANAGER_WORDS, `manager${i}`, person.index) })),
+      });
+      done.manager++;
+    }
+  };
+  await Promise.all(Array.from({ length: width }, worker));
+  return done;
 }
 
 // ── Conversations across the whole preset ──────────────────────────────────────────────────────────────────────────

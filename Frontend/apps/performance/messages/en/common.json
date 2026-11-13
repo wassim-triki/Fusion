@@ -49,28 +49,6 @@
     "unavailable": "{subject} unavailable",
     "goToOverview": "Go to Overview"
   },
-  "CycleContextBar": {
-    "planningBy": "Planning by",
-    "state": {
-      "Draft": "In setup",
-      "Active": "Active",
-      "Closed": "Closed"
-    },
-    "phase": {
-      "Planning": "Planning",
-      "Execution": "Execution",
-      "Review": "Review",
-      "ResultsOut": "Results out"
-    }
-  },
-  "PerformanceCycleContext": {
-    "switchCycle": "Switch cycle",
-    "state": {
-      "Draft": "In setup",
-      "Active": "Active",
-      "Closed": "Closed"
-    }
-  },
   "PerformanceWorkspaceAccessBoundary": {
     "checkingPerformanceAccess": "Checking Performance access",
     "performanceIsNotAvailableTo": "Performance is not available to Platform Administrators",
@@ -124,5 +102,15 @@
   "metadata": {
     "title": "Performance — Fusion",
     "description": "Performance workspace"
+  },
+  "YearPicker": {
+    "switchYear": "Switch year",
+    "state": {
+      "Draft": "Being set up",
+      "Active": "Running",
+      "Closed": "Ended"
+    },
+    "ended": "<b>{name}</b> ended {day}",
+    "backTo": "Back to {name}"
   }
 }

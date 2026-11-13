@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-480.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-482.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -39,8 +39,14 @@ Open work only. Agents keep it current from the conversation; closed items leave
       Look at the same page as Amira Khelifi: click 93 or 6, then a face. As Mariam Gharbi, click a name under Your team.
 - [ ] **B-406** AI starters for an empty plan (D-59), built 2026-11-13: Goals › You offers up to four goals to start from under an empty plan, from the person's job and the goals above them; Add opens the goal composer filled in, marked as suggested, nothing saved until they add it · Performance
       Look at Goals › You on `planning` as someone with no plan yet, with AI on. No screen taken (it calls the model).
+- [ ] **B-435** Performance without the year in the top bar, built 2026-11-13 from the picks ([explorer](https://claude.ai/artifact/1DJxkC6SuZv2RhLS3p4DR6), answers in `plans/B-435-bar-values.answers.json`): the top bar carries no year, phase or dates; the Year page's title picks the year (a switch beside FY2027 when there is more than one); an ended year shown while another runs gets a band across the page with Back to FY2027 · Performance
+      Look at `http://localhost:3000/performance` as Amira Khelifi, the administrator (`amira.khelifi@midyear-14.example.test`, local password): the switch beside FY2027, pick FY2026, then Goals. Screens: `plans/B-435-screens/year-picker.png`, `goals-last-year.png`.
+- [ ] **B-430** Settings › Values as a card per value, built 2026-11-13 from the pick: how often praise named it this year with a bar per month, and the latest praise that did; a value nobody named yet is an outline · Performance
+      Look at `http://localhost:3000/performance/settings/values` as Amira Khelifi. Screen: `plans/B-435-screens/values.png`.
 ## Ready
 
+
+- [ ] **B-481** Goals for an ended year still offers "Add a company goal" (and the unit tab its add): an ended year is read-only, so its pages offer nothing to add · Performance · 2026-11-13
 
 
 
@@ -49,15 +55,12 @@ Open work only. Agents keep it current from the conversation; closed items leave
 From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkthrough-2026-11-09.md`; the B-numbers on notes trace to them). One item per surface: notes are evidence for rethinking the surface as a whole, not a list of fixes; functions sit apart from visuals. (D) = needs discussion.
 
 - [ ] **B-479** Performance leftovers: what's left of the redesign (B-390, built and accepted slice by slice, closed 2026-11-13), small pieces and two pages to draw, to take as a whole · Performance · 2026-11-13
-  - [ ] **B-435** Performance's top bar (was a second B-411): the cycle strip (the year's name, its phase and dates, the year picker) is a legacy choice that repeats the Year page's own header; overhaul it across Performance's pages (the user: "we might wanna overhaul that") · Performance, shell · 2026-11-10
-        Drawn 2026-11-13 ([explorer](https://claude.ai/artifact/1DJxkC6SuZv2RhLS3p4DR6), `plans/B-435-bar-values.html`): where the year sits (a picker in the top bar, in each page's title row, or only on the Year page) and how last year reads; decided: the phase and the dates only on the Year page. Waiting on the user's picks.
   - [ ] **B-406** Goals' pages, still left: a unit with no goal under a company goal as an outline with Nudge (D-98). Found 2026-11-13: Performance knows no unit's head (Core HR's unit context carries none), so it needs which units count (departments, as Insights reads them), the head from the year's people (whoever in the unit reports outside it), a nudge of its own with its notification words, and a check that the head may set the unit's goals; the plan page a manager approves on keeps its older layout (only "Changed since you asked" is new); the AI starters (built 2026-11-13) read the job and the goals above, not yet the person's 1:1s (D-59 names them); wording keys of the deleted My plan page and Organization-direction list still in `plan.json` and `goals.json` · Performance · 2026-11-10
-  - [ ] **B-430** Settings › Values reads mostly empty: four short rows and an input on a wide blank page (user, 2026-11-11: "mostly empty, but meh"); give it a reason to be a page (where each value shows, how often it was named, a preview of the composer's pills) or fold it into another section · Performance · 2026-11-11
-        Drawn 2026-11-13 in the same explorer: a card per value (how often it's named, its latest praise) or the composer's pills with a row per value and its share; mid-year and a company's first day. Waiting on the user's picks.
   - [ ] **B-425** 1:1s, left from slice 6: the 1:1s list page keeps its older layout (only the calendar link is new); port the drawing (`archive/plans/B-412-goals-conversations.html`) · Performance · 2026-11-11
 - [ ] **B-397** Stack 2 · Fusion-wide · Shell, `@repo/ds`, all our apps · 2026-11-09
           Decisions and rules are settled first, on their own page, per situation: [page](https://claude.ai/artifact/Kq91ddwjiTPb4BrEEVzCLF), [plan](plans/B-397-foundation.md), waiting on the user; applying them to Core HR comes with B-396; Home after Performance, since it surfaces what matters from both.
   - **Foundation**
+    - [ ] **B-480** The top bar across Fusion: breadcrumbs for the whole app or none, and where a module's context (Performance's year) lives; the user, 2026-11-13, on B-435: "if we are to choose breadcrumbs in the top bar they have to be for the whole app, so that's why the year being there introduced inconsistencies; the bigger question is about the top bar, breadcrumbs and year architecture". Performance now shows no year in the top bar (B-435); Settings and year setup still show crumbs there · all our apps · 2026-11-13
     - [ ] **B-418** Sections' edges lined up (D-95): every page's sections share edges with no gaps or misalignment, by arranging content, never filler (the colour half, nothing brown in light mode, was accepted with B-370 on 2026-11-13) · all our apps · 2026-11-10
           The user, at 3e (the Insights charts in light mode): "I don't like that the right bar graphs and some stuff is colored brown … no empty spaces or misalignment in the edges of sections". The colour went in with B-370 (In review); the edges rule is held in every Performance slice and in B-396's Core HR pass.
     - [ ] **B-376** Empty states across the product are mostly bad: grey words in a box ("No cycle", "No review", "Nobody is starting soon", the Organization Plan); give them real design · all our apps · 2026-11-09

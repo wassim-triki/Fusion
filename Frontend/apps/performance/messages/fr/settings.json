@@ -232,6 +232,11 @@
     "cancel": "Annuler",
     "none": "Aucune valeur. Il en faut au moins une pour saluer quelqu’un.",
     "notSaved": "Ce changement n’a pas été enregistré. Réessayez.",
-    "full": "Douze valeurs au plus"
+    "full": "Douze valeurs au plus",
+    "named": "{count, plural, =0 {Pas encore cité} one {fois dans les félicitations cette année} other {fois dans les félicitations cette année}}",
+    "notNamed": "Pas encore cité dans des félicitations",
+    "since": "{count, plural, =0 {Aucune félicitation n'a cité de valeur depuis le {day}} one {# félicitation a cité une valeur depuis le {day}} other {# félicitations ont cité une valeur depuis le {day}}}",
+    "to": "{author} à {names}, {day}",
+    "hint": "Jusqu'à 12. Retirer une valeur garde son nom sur les félicitations qui l'ont citée."
   }
 }

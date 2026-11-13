@@ -1,7 +1,9 @@
 using EY.HRPlatform.Performance.Domain.Audit;
 using EY.HRPlatform.Performance.Domain.Common;
 using EY.HRPlatform.Performance.Domain.Conversations;
+using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Features.Failures;
+using EY.HRPlatform.Performance.Features.Security.Policies;
 using EY.HRPlatform.Performance.Infrastructure.Audit;
 using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.SharedKernel.CQRS;
@@ -19,6 +21,20 @@ public sealed record ListCompanyValuesQuery : IQuery<Result<IReadOnlyList<Compan
 public sealed record AddCompanyValueCommand(CompanyValueRequest Request) : ICommand<Result<IReadOnlyList<CompanyValueDto>>>;
 public sealed record RenameCompanyValueCommand(Guid Id, CompanyValueRequest Request) : ICommand<Result<IReadOnlyList<CompanyValueDto>>>;
 public sealed record RemoveCompanyValueCommand(Guid Id) : ICommand<Result<IReadOnlyList<CompanyValueDto>>>;
+
+/// <summary>The latest praise that named a value: its words, who gave it, to whom, when.</summary>
+public sealed record ValuePraiseDto(Guid Id, string Message, string AuthorName, IReadOnlyList<string> RecipientNames, DateTime GivenAt);
+
+/// <summary>One value as Settings shows it (B-430): how often praise named it since <see cref="ValuesUsageDto.From"/>, month by month, and the latest.</summary>
+public sealed record ValueUsageDto(Guid Id, string Name, int Count, IReadOnlyList<int> Months, ValuePraiseDto? Latest);
+
+/// <summary>
+/// The company's values with how praise uses them, from the running year's first day (or the last twelve months
+/// without one); <see cref="Months"/> name each month's first day, oldest first.
+/// </summary>
+public sealed record ValuesUsageDto(DateOnly From, int Total, IReadOnlyList<DateOnly> Months, IReadOnlyList<ValueUsageDto> Values);
+
+public sealed record GetValuesUsageQuery : IQuery<Result<ValuesUsageDto>>;
 
 public static class CompanyValues
 {
@@ -58,6 +74,38 @@ public sealed class ListCompanyValuesHandler(PerformanceDbContext db, ITenantCon
 {
     public async Task<Result<IReadOnlyList<CompanyValueDto>>> Handle(ListCompanyValuesQuery query, CancellationToken token)
         => Result.Success(await CompanyValues.ListAsync(db, tenant.TenantId, token));
+}
+
+public sealed class GetValuesUsageHandler(PerformanceDbContext db, ITenantContext tenant) : IQueryHandler<GetValuesUsageQuery, Result<ValuesUsageDto>>
+{
+    public async Task<Result<ValuesUsageDto>> Handle(GetValuesUsageQuery query, CancellationToken token)
+    {
+        var values = await CompanyValues.ActiveAsync(db, tenant.TenantId, token);
+        var today = PerformanceClock.Today;
+        var running = await db.Cycles.AsNoTracking().Where(c => c.State == CycleLifecycleState.Active)
+            .OrderByDescending(c => c.StartDate).Select(c => (DateOnly?)c.StartDate).FirstOrDefaultAsync(token);
+        var from = running is DateOnly start && start <= today ? start : new DateOnly(today.Year, today.Month, 1).AddMonths(-11);
+        var since = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var given = await PraisePolicy.Readable(db.Praise.AsNoTracking()).Where(p => p.GivenAt >= since)
+            .Select(p => new { p.ValueId, p.GivenAt }).ToListAsync(token);
+        var first = new DateOnly(from.Year, from.Month, 1);
+        var months = Enumerable.Range(0, (today.Year - first.Year) * 12 + today.Month - first.Month + 1).Select(first.AddMonths).ToList();
+        int MonthOf(DateTime at) => (at.Year - first.Year) * 12 + at.Month - first.Month;
+
+        var ids = values.Select(v => v.Id).ToList();
+        var latest = (await PraisePolicy.Readable(db.Praise.AsNoTracking()).Include(p => p.Recipients)
+                .Where(p => ids.Contains(p.ValueId) && p.GivenAt >= since).OrderByDescending(p => p.GivenAt).ToListAsync(token))
+            .GroupBy(p => p.ValueId).ToDictionary(g => g.Key, g => g.First());
+        var usage = values.Select(v =>
+        {
+            var mine = given.Where(p => p.ValueId == v.Id).ToList();
+            var byMonth = months.Select((_, i) => mine.Count(p => MonthOf(p.GivenAt) == i)).ToList();
+            var last = latest.GetValueOrDefault(v.Id);
+            return new ValueUsageDto(v.Id, v.Name, mine.Count, byMonth, last is null ? null
+                : new ValuePraiseDto(last.Id, last.Message, last.AuthorName, last.Recipients.OrderBy(r => r.Name).Select(r => r.Name).ToList(), last.GivenAt));
+        }).ToList();
+        return Result.Success(new ValuesUsageDto(from, given.Count(p => ids.Contains(p.ValueId)), months, usage));
+    }
 }
 
 public sealed class AddCompanyValueHandler(PerformanceDbContext db, ITenantContext tenant, IPerformanceAudit audit)

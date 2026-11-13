@@ -59,6 +59,36 @@ public sealed class PraiseHttpTests
     }
 
     [Fact]
+    public async Task Settings_reads_how_often_each_value_is_named_and_its_latest_praise()
+    {
+        var w = await ArrangeAsync();
+        await using var _ = w.Factory;
+        await GiveAsync(w, w.Leila, [w.Nour], message: "First of two");
+        await GiveAsync(w, w.Karim, [w.Sami, w.Nour], message: "You ran the cut-over with zero downtime");
+
+        var usage = (await w.As(w.Amira, Admin).GetFromJsonAsync<JsonElement>("/api/performance/settings/values")).GetProperty("data");
+        Assert.Equal(2, usage.GetProperty("total").GetInt32());
+        var ownership = usage.GetProperty("values").EnumerateArray().Single(v => v.GetProperty("id").GetGuid() == w.Ownership);
+        Assert.Equal(2, ownership.GetProperty("count").GetInt32());
+        Assert.Equal(2, ownership.GetProperty("months").EnumerateArray().Last().GetInt32());
+        var latest = ownership.GetProperty("latest");
+        Assert.Equal("You ran the cut-over with zero downtime", latest.GetProperty("message").GetString());
+        Assert.Equal("Karim Haddad", latest.GetProperty("authorName").GetString());
+        Assert.Equal(["Nour Trabelsi", "Sami Kefi"], latest.GetProperty("recipientNames").EnumerateArray().Select(n => n.GetString()!));
+        // A removed value isn't on the list.
+        Assert.DoesNotContain(usage.GetProperty("values").EnumerateArray(), v => v.GetProperty("id").GetGuid() == w.Retired);
+
+        // Settings' read is for people who may see Settings, not every employee.
+        Assert.Equal(HttpStatusCode.Forbidden, (await w.As(w.Nour).GetAsync("/api/performance/settings/values")).StatusCode);
+        // Another company sees none of this one's praise.
+        var other = new PerformanceApiFactory();
+        await using var __ = other;
+        var elsewhere = (await other.CreateAuthenticatedClient(employeeId: other.Core.Add("Hana Mejri").EmployeeId, permissions: Admin)
+            .GetFromJsonAsync<JsonElement>("/api/performance/settings/values")).GetProperty("data");
+        Assert.Equal(0, elsewhere.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
     public async Task Praise_is_public_and_recipients_and_their_managers_hear_once()
     {
         var w = await ArrangeAsync();

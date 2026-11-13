@@ -102,6 +102,14 @@ public sealed class SettingsController(IMediator mediator, IPerformanceAccessPol
         return MapResult(await mediator.Send(new ArchiveCompetencyCommand(id, request), cancellationToken));
     }
 
+    /// <summary>The company's values with how praise uses them (B-430), for whoever may see Settings.</summary>
+    [HttpGet("values")]
+    public async Task<ActionResult<ApiResponse<ValuesUsageDto>>> ValuesUsage(CancellationToken cancellationToken)
+    {
+        if (!policy.CanViewSettings(User)) return CapabilityForbidden();
+        return MapResult(await mediator.Send(new GetValuesUsageQuery(), cancellationToken));
+    }
+
     /// <summary>The company's values (D-36): Settings adds, renames and removes them; everyone reads them at <c>GET values</c>.</summary>
     [HttpPost("values")]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<CompanyValueDto>>>> AddValue([FromBody] CompanyValueRequest request, CancellationToken cancellationToken)

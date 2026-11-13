@@ -240,5 +240,11 @@ export function useCompanyValueCommands() {
   };
 }
 
+/** Settings › Values: each value with how often praise named it this year, and its latest (B-430). */
+export function useValuesUsage() {
+  const api = useConversationsApi();
+  return useApiQuery([...conversationQueryKeys.values(), "usage"], (signal) => api.valuesUsage(signal));
+}
+
 /** The company's values, from the shared hook so every surface agrees on their hues. */
 export { useCompanyValues } from "@repo/api/query";

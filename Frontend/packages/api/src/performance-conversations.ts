@@ -415,6 +415,15 @@ export interface CompanyValueDto {
   name: string;
 }
 
+/** The latest praise that named a value. */
+export interface ValuePraiseDto { id: string; message: string; authorName: string; recipientNames: string[]; givenAt: string }
+
+/** One value as Settings shows it: how often praise named it since `from`, month by month, and the latest. */
+export interface ValueUsageDto { id: string; name: string; count: number; months: number[]; latest: ValuePraiseDto | null }
+
+/** The company's values with how praise uses them, from the running year's first day; `months` are each month's first day. */
+export interface ValuesUsageDto { from: string; total: number; months: string[]; values: ValueUsageDto[] }
+
 export interface PraiseValueCountDto {
   id: string;
   name: string;
@@ -567,6 +576,8 @@ export function createConversationsApi(client: ApiClient) {
 
     /** The company's values, the short list praise names (D-36); a new company starts with the starters. */
     listValues: (signal?: AbortSignal) => client.get<CompanyValueDto[]>(conversationPaths.values(), { signal }),
+    /** Settings: the values with how praise uses them. */
+    valuesUsage: (signal?: AbortSignal) => client.get<ValuesUsageDto>(conversationPaths.settingsValues(), { signal }),
     /** Settings: each change answers with the list as it now stands. */
     addValue: (name: string) => client.post<CompanyValueDto[]>(conversationPaths.settingsValues(), { name }),
     renameValue: (id: string, name: string) => client.put<CompanyValueDto[]>(`${conversationPaths.settingsValues()}/${id}`, { name }),

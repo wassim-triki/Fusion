@@ -18,8 +18,10 @@ const m = vi.hoisted(() => ({
   useCarried: vi.fn(),
   people: [] as YearPersonDto[],
   asked: null as string[] | null,
+  cycles: [] as { id: string; name: string; state: string; startDate: string; endDate: string }[],
+  push: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(m.search) }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(m.search), useRouter: () => ({ push: m.push }), usePathname: () => "/" }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../content-unavailable", () => ({ ContentUnavailable: () => <div>Unavailable</div> }));
 vi.mock("@repo/api/query", () => ({ useFusionWork: () => ({ items: m.work }), useTenantSummary: () => ({ data: { name: "Carthage" } }), useCompanyValues: () => ({ data: [] }), useApiQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
@@ -30,7 +32,7 @@ vi.mock("../../api/use-performance", () => ({
 vi.mock("../../api/use-conversations", () => ({ usePraisePage: () => ({ data: { items: m.praise, next: null } }) }));
 vi.mock("../../api/use-workspace", () => ({
   useWorkspaceContext: () => ({
-    data: { selected: { id: "fy27", name: "FY2027", state: "Active" }, capabilities: { administers: m.administers } },
+    data: { selected: { id: "fy27", name: "FY2027", state: "Active" }, cycles: m.cycles, capabilities: { administers: m.administers } },
     isLoading: false, error: null, refetch: vi.fn(),
   }),
   useYear: () => ({ data: m.year, isLoading: false, error: null, refetch: m.refetch }),
@@ -83,6 +85,8 @@ beforeEach(() => {
   m.useCarried.mockReset().mockResolvedValue(3);
   m.people = [];
   m.asked = null;
+  m.cycles = [];
+  m.push.mockReset();
 });
 
 describe("The Year page", () => {
@@ -154,6 +158,19 @@ describe("The Year page", () => {
     expect(screen.getByText("Launch the self-service portal, and 2 more")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Aicha Bouazizi/ }).getAttribute("href")).toBe("/core/people/EMP-3?tab=performance");
     expect(screen.queryByText("Updated this month")).toBeNull();
+  });
+
+  it("the year is picked on the Year page's own title, nowhere else (B-435)", async () => {
+    m.year = year({ planning: [group("notStarted", ["Amira Khelifi"], 99)] });
+    const { unmount } = render(<YearPage />);
+    expect(screen.queryByRole("button", { name: "Switch year" })).toBeNull();
+    unmount();
+    m.cycles = [
+      { id: "fy27", name: "FY2027", state: "Active", startDate: "2026-04-25", endDate: "2027-04-24" },
+      { id: "fy26", name: "FY2026", state: "Closed", startDate: "2025-04-25", endDate: "2026-04-24" },
+    ];
+    render(<YearPage />);
+    expect(screen.getByRole("button", { name: "Switch year" })).toBeTruthy();
   });
 
   it("with nothing for the administrator, the card says what's next for the company and when (D-106)", () => {

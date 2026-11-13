@@ -232,6 +232,11 @@
     "cancel": "Cancel",
     "none": "No values. Praise needs at least one.",
     "notSaved": "This change wasn't saved. Try again.",
-    "full": "Twelve values at most"
+    "full": "Twelve values at most",
+    "named": "{count, plural, =0 {Not named yet} one {time in praise this year} other {times in praise this year}}",
+    "notNamed": "Not named in praise yet",
+    "since": "{count, plural, =0 {No praise has named a value since {day}} one {# praise named a value since {day}} other {# praise named a value since {day}}}",
+    "to": "{author} to {names}, {day}",
+    "hint": "Up to 12. Removing one keeps its name on the praise that used it."
   }
 }

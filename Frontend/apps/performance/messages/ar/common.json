@@ -49,28 +49,6 @@
     "unavailable": "{subject} غير متاح",
     "goToOverview": "الانتقال إلى النظرة العامة"
   },
-  "CycleContextBar": {
-    "planningBy": "التخطيط قبل",
-    "state": {
-      "Draft": "قيد الإعداد",
-      "Active": "نشطة",
-      "Closed": "مغلقة"
-    },
-    "phase": {
-      "Planning": "التخطيط",
-      "Execution": "التنفيذ",
-      "Review": "التقييم",
-      "ResultsOut": "النتائج صدرت"
-    }
-  },
-  "PerformanceCycleContext": {
-    "switchCycle": "تبديل الدورة",
-    "state": {
-      "Draft": "قيد الإعداد",
-      "Active": "نشطة",
-      "Closed": "مغلقة"
-    }
-  },
   "PerformanceWorkspaceAccessBoundary": {
     "checkingPerformanceAccess": "جارٍ التحقق من الوصول إلى الأداء",
     "performanceIsNotAvailableTo": "الأداء غير متاح لمسؤولي المنصة",
@@ -124,5 +102,15 @@
   "metadata": {
     "title": "الأداء — Fusion",
     "description": "مساحة عمل الأداء"
+  },
+  "YearPicker": {
+    "switchYear": "تغيير السنة",
+    "state": {
+      "Draft": "قيد الإعداد",
+      "Active": "جارية",
+      "Closed": "انتهت"
+    },
+    "ended": "<b>{name}</b> انتهت في {day}",
+    "backTo": "العودة إلى {name}"
   }
 }

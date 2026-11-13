@@ -18,6 +18,7 @@ import { ContentUnavailable } from "../content-unavailable";
 import { movedSteps, YearTimeline, yearPosition } from "./year-timeline";
 import { appHref, day, dayMonth, daysBetween, firstName } from "./year-words";
 import { YearYou } from "./year-you";
+import { YearPicker } from "./year-picker";
 import { FlowSection, StepFlow, type FlowColumn, type FlowTone } from "./step-flow";
 import { em, NextCard, type NextColumn } from "./year-next";
 import { YearPeoplePanel, type PeopleOpen } from "./year-people";
@@ -111,7 +112,10 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
       <div className="grid max-w-[1120px] gap-[22px]">
         <div className="flex items-end gap-4 pt-2">
           <div className="grid gap-1">
-            <h1 className="type-display text-foreground">{year.name}</h1>
+            <span className="flex items-center gap-1.5">
+              <h1 className="type-display text-foreground">{year.name}</h1>
+              <YearPicker selectedId={year.cycleId} />
+            </span>
             <span className="type-body text-muted-foreground">{t("dates", { start: longDay(year.startDate), end: longDay(year.endDate) })}</span>
           </div>
           {/* A round coming up opens from its own card ("Open it today"), not from the header. */}

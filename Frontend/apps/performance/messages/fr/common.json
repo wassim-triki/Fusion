@@ -49,28 +49,6 @@
     "unavailable": "{subject} indisponible",
     "goToOverview": "Aller à la vue d’ensemble"
   },
-  "CycleContextBar": {
-    "planningBy": "Planification jusqu’au",
-    "state": {
-      "Draft": "En préparation",
-      "Active": "Actif",
-      "Closed": "Clôturé"
-    },
-    "phase": {
-      "Planning": "Planification",
-      "Execution": "Exécution",
-      "Review": "Vérification",
-      "ResultsOut": "Résultats publiés"
-    }
-  },
-  "PerformanceCycleContext": {
-    "switchCycle": "Changer de cycle",
-    "state": {
-      "Draft": "En préparation",
-      "Active": "Actif",
-      "Closed": "Clôturé"
-    }
-  },
   "PerformanceWorkspaceAccessBoundary": {
     "checkingPerformanceAccess": "Vérification de l’accès à Performance",
     "performanceIsNotAvailableTo": "Performance n’est pas disponible pour les administrateurs Platform",
@@ -124,5 +102,15 @@
   "metadata": {
     "title": "Performance — Fusion",
     "description": "Espace Performance"
+  },
+  "YearPicker": {
+    "switchYear": "Changer d'année",
+    "state": {
+      "Draft": "En préparation",
+      "Active": "En cours",
+      "Closed": "Terminée"
+    },
+    "ended": "<b>{name}</b> s'est terminée le {day}",
+    "backTo": "Revenir à {name}"
   }
 }

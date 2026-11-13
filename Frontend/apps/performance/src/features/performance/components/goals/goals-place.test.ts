@@ -7,7 +7,7 @@ import { nextToUpdate, planShares } from "./goals-you";
 function node(id: string, kind: AlignmentMapNodeDto["kind"], parentId: string | null, orgUnitId: string | null = null): AlignmentMapNodeDto {
   return {
     id, kind, parentId, title: id, orgUnitName: null, ownerName: null, isOwn: false, status: null, statusSince: null,
-    hasProgress: false, progress: 0, personal: null, measure: null, orgUnitId, line: [],
+    hasProgress: false, progress: 0, personal: null, measure: null, orgUnitId, line: [], ownerEmployeeId: "owner",
   };
 }
 

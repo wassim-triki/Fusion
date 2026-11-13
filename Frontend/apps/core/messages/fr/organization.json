@@ -214,7 +214,7 @@
     "newParent": "Nouvelle unité parente",
     "destination": "destination",
     "notAccepted": "Déplacement refusé",
-    "kept": "Votre choix est conservé — modifiez la destination ou la date et réessayez.",
+    "kept": "Votre choix est conservé. Modifiez la destination ou la date et réessayez.",
     "cancel": "Annuler",
     "moving": "Déplacement…",
     "schedule": "Programmer le déplacement",
@@ -289,7 +289,7 @@
     "root": "{name}, {type}, code {code}, racine de l’organisation"
   },
   "place": {
-    "meta": "{people, plural, one {# personne} other {# personnes}} · {units, plural, one {# unité} other {# unités}}"
+    "meta": "{people, plural, one {# personne} other {# personnes}}, {units, plural, one {# unité} other {# unités}}"
   },
   "openPage": "Ouvrir sa page",
   "time": {

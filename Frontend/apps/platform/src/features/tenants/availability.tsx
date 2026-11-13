@@ -65,7 +65,7 @@ export function UnavailableAction({
             // without a positioned ancestor its containing block is the page
             // itself, so a scroll container cannot clip it and it stretches the
             // document past the viewport.
-            aria-label={`${label} — ${reason}`}
+            aria-label={`${label}: ${reason}`}
             onClick={(event) => event.preventDefault()}
             className={cn(
               "shrink-0 cursor-default bg-transparent text-muted-foreground hover:bg-transparent hover:text-muted-foreground",

@@ -10,7 +10,7 @@
   },
   "drop": {
     "title": "Déposez vos tableurs ici",
-    "hint": "Personnes, unités et postes · Excel ou CSV, toute mise en page, autant de fichiers que vous en avez",
+    "hint": "Personnes, unités et postes, Excel ou CSV, toute mise en page, autant de fichiers que vous en avez",
     "choose": "Choisir des fichiers",
     "release": "Déposez-les pour les lire",
     "add": "Ajouter des fichiers"
@@ -403,7 +403,7 @@
     "unchanged": "Inchangés",
     "units": "Unités",
     "jobs": "Postes",
-    "newLine": "{title} · {unit} · arrive le {date}",
+    "newLine": "{title}, {unit}, arrive le {date}",
     "newManager": "Équipe de {name}",
     "field": {
       "jobTitle": "Poste",

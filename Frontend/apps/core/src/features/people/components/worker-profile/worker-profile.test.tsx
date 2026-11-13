@@ -182,7 +182,7 @@ describe("ProfileTimeline", () => {
     );
     expect(screen.getByText("Updated contact details")).toBeInTheDocument();
     expect(screen.getByText("Mobile, Home address")).toBeInTheDocument();
-    expect(screen.queryByText("—")).not.toBeInTheDocument();
+    expect(screen.queryByText("–")).not.toBeInTheDocument();
   });
 
   it("keeps ended leave with its type and working days", () => {

@@ -24,6 +24,7 @@ import { cellOf, toCells, weightOf } from "./role-model";
 import { ADMINISTRATORS_PATH } from "./paths";
 import { holderSummary, useRuleValues } from "./role-words";
 import { PageFailure } from "@repo/auth";
+import { PersonFace } from "../../people/components/workforce-ui";
 
 const GROUPS = ["core", "performance", "company"] as const;
 
@@ -50,7 +51,7 @@ function Cell({ cell, say }: { cell: RoleCellDto; say: Say }) {
   if (cell.level === "none") {
     return (
       <span aria-label={say("roles.levels.none")} className="type-control text-muted-foreground">
-        —
+        –
       </span>
     );
   }
@@ -70,7 +71,7 @@ function Faces({ role, say }: { role: RoleSummaryDto; say: Say }) {
       {role.faces.length ? (
         <span className="flex -space-x-2">
           {role.faces.map((face) => (
-            <PersonAvatar key={face.userId} name={face.name} size="xs" className="ring-2 ring-card" />
+            <PersonFace key={face.userId} employeeId={face.employeeId} name={face.name} size="xs" className="ring-2 ring-card" />
           ))}
         </span>
       ) : null}
@@ -195,7 +196,7 @@ function Matrix({ areas, roles, say, names }: { areas: RoleAreaDto[]; roles: Rol
                   <td key={role.id} className={cn("h-[50px] px-3 align-middle", role.isAdministrators && "opacity-70")}>
                     {area.administratorsOnly && !role.isAdministrators ? (
                       <span aria-label={say("roles.administratorsOnly")} className="type-control text-muted-foreground">
-                        —
+                        –
                       </span>
                     ) : (
                       <Cell cell={cellOf(cells[index]!, area.id)} say={say} />

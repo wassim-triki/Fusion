@@ -147,7 +147,7 @@
     "later": "لاحقًا",
     "day": "اليوم",
     "time": "الوقت",
-    "plannedRow": "{when} · {count, plural, one {شخص واحد} other {# أشخاص}}",
+    "plannedRow": "{when}، {count, plural, one {شخص واحد} other {# أشخاص}}",
     "cancelPlanned": "إلغاء",
     "onTheirOwn": "دون متابعة يدوية",
     "firstDay": "دعوة المنضمين في يومهم الأول",

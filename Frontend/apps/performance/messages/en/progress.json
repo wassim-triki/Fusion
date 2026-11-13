@@ -10,7 +10,7 @@
     "measurement": "How progress is measured"
   },
   "NumericTargetEditor": {
-    "enterANumberPutA": "Enter a number — put a label like M€ or % in the Unit field.",
+    "enterANumberPutA": "Enter a number. Put a label like M€ or % in the Unit field.",
     "baselineAndTargetMustDiffer": "Baseline and target must differ.",
     "baseline": "Baseline",
     "target": "Target",

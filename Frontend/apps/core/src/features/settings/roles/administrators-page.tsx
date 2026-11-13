@@ -54,6 +54,7 @@ import { ProviderMark } from "@repo/auth";
 import { confirmThroughProvider, takeConfirmation } from "@/features/settings/sso/confirmation";
 import { useSsoSettings } from "@/features/settings/sso/use-sso";
 import { useBreadcrumbLabel } from "@/shell/breadcrumb-overrides";
+import { PersonFace } from "../../people/components/workforce-ui";
 
 // The drawing's 48px faces (between the DS's lg and xl).
 const FACE = "size-12 text-base";
@@ -136,7 +137,7 @@ function Slot({
         fresh && "animate-in fade-in-0 zoom-in-95 duration-300"
       )}
     >
-      <PersonAvatar name={administrator.name} className={FACE} />
+      <PersonFace employeeId={administrator.employeeId} name={administrator.name} className={FACE} />
       <div className="grid min-w-0 flex-1 gap-[3px]">
         <p className="truncate type-label text-foreground">{administrator.name}</p>
         <p className="truncate type-meta text-muted-foreground">{how ? `${since} · ${how}` : since}</p>
@@ -364,7 +365,7 @@ function AddSheet({ open, onOpenChange, onAdded, say }: {
                       >
                         {on ? <span className="size-2 rounded-full bg-primary" /> : null}
                       </span>
-                      <PersonAvatar name={candidate.name} size="sm" className="ms-0.5" />
+                      <PersonFace employeeId={candidate.employeeId} name={candidate.name} size="sm" className="ms-0.5" />
                       <span className="grid min-w-0 flex-1 gap-px">
                         <span className="truncate type-label text-foreground">{candidate.name}</span>
                         <span className="truncate type-meta text-muted-foreground">

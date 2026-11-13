@@ -33,8 +33,8 @@
     "loadingObjective": "جارٍ تحميل الهدف"
   },
   "OrgObjectiveComposer": {
-    "milestoneWeightsTotalAssignMore": "مجموع أوزان المراحل {weightSum}% — أسند {value}% إضافية للنشر.",
-    "milestoneWeightsTotalRemoveTo": "مجموع أوزان المراحل {weightSum}% — احذف {value}% للنشر.",
+    "milestoneWeightsTotalAssignMore": "مجموع أوزان المراحل {weightSum}%. أسند {value}% إضافية للنشر.",
+    "milestoneWeightsTotalRemoveTo": "مجموع أوزان المراحل {weightSum}%. احذف {value}% للنشر.",
     "draftSaved": "حُفظت المسودة.",
     "teamObjectivePublished": "نُشر هدف الفريق.",
     "editTeamObjective": "تعديل هدف الفريق",

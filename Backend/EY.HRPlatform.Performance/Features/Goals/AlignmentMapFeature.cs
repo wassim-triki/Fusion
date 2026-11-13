@@ -124,7 +124,7 @@ public sealed class GetAlignmentMapHandler(PerformanceDbContext db, ICoreWorkfor
                     Count(null),
                     Math.Min(total, readableByParent.GetValueOrDefault(objective.Id))),
                 PerformanceMappers.MeasurementSummary(objective),
-                objective.OrgUnitId) { Line = line });
+                objective.OrgUnitId) { Line = line, OwnerEmployeeId = objective.AccountablePersonId });
         }
 
         foreach (var objective in personal.OrderByDescending(o => IsOwn(o, request.Actor)).ThenBy(o => o.Title))
@@ -146,6 +146,7 @@ public sealed class GetAlignmentMapHandler(PerformanceDbContext db, ICoreWorkfor
                 null,
                 PerformanceMappers.MeasurementSummary(objective))
             {
+                OwnerEmployeeId = objective.AccountablePersonId,
                 // Someone's history is theirs, their reviewer's and administrators' (named detail).
                 Line = ObjectivePolicy.CanReadProgressHistory(viewer, objective, plan) ? lines[objective.Id] : [],
             });

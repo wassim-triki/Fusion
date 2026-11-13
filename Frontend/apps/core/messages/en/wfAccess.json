@@ -43,7 +43,7 @@
   "search": "Search by name, email, or employee number",
   "searchLabel": "Search workforce",
   "workforce": "Workforce",
-  "pageOf": "Page {page} of {pages} · {count} people",
+  "pageOf": "Page {page} of {pages}, {count} people",
   "previous": "Previous",
   "next": "Next",
   "filterState": "Filter workforce by access state",

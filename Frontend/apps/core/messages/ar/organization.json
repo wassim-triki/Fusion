@@ -214,7 +214,7 @@
     "newParent": "الوحدة الأم الجديدة",
     "destination": "وجهة النقل",
     "notAccepted": "لم يُقبل النقل",
-    "kept": "احتُفظ باختيارك — عدّل الوجهة أو التاريخ وأعد المحاولة.",
+    "kept": "احتُفظ باختيارك. عدّل الوجهة أو التاريخ وأعد المحاولة.",
     "cancel": "إلغاء",
     "moving": "جارٍ النقل…",
     "schedule": "جدولة النقل",
@@ -289,7 +289,7 @@
     "root": "{name}، {type}، الرمز {code}، جذر الهيكل التنظيمي"
   },
   "place": {
-    "meta": "{people, plural, one {شخص واحد} other {# أشخاص}} · {units, plural, one {وحدة واحدة} other {# وحدات}}"
+    "meta": "{people, plural, one {شخص واحد} other {# أشخاص}}، {units, plural, one {وحدة واحدة} other {# وحدات}}"
   },
   "openPage": "فتح صفحتها",
   "time": {

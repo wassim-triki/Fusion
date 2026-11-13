@@ -214,7 +214,7 @@
     "newParent": "New parent",
     "destination": "Move destination",
     "notAccepted": "Move not accepted",
-    "kept": "Your selection is kept — adjust the destination or date and try again.",
+    "kept": "Your selection is kept. Adjust the destination or date and try again.",
     "cancel": "Cancel",
     "moving": "Moving…",
     "schedule": "Schedule move",
@@ -289,7 +289,7 @@
     "root": "{name}, {type}, code {code}, organization root"
   },
   "place": {
-    "meta": "{people, plural, one {# person} other {# people}} · {units, plural, one {# unit} other {# units}}"
+    "meta": "{people, plural, one {# person} other {# people}}, {units, plural, one {# unit} other {# units}}"
   },
   "openPage": "Open its page",
   "time": {

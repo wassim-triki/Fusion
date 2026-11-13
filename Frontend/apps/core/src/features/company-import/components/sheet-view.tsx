@@ -71,7 +71,7 @@ export function SheetView({ data, fileId, sheet, change }: { data: CompanyImport
               <td className="h-[2.125rem] w-9 border-b border-border text-center tabular-nums text-muted-foreground">{row.row}</td>
               {columns.map((column) => (
                 <td key={column.index} className={cn("h-[2.125rem] max-w-56 truncate border-b border-s border-border px-2.5 text-foreground", faded(column) && "text-muted-foreground opacity-50", column.state === "ask" && "bg-warning/[0.07]")}>
-                  {row.cells[column.index] || <span className="text-muted-foreground">—</span>}
+                  {row.cells[column.index] || <span className="text-muted-foreground">–</span>}
                 </td>
               ))}
             </tr>

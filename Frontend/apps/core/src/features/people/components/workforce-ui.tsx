@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, type ReactNode } from "react";
+import { useCallback, type ComponentProps, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { PersonAvatar, cn, personInitials, type PersonAvatarSize } from "@repo/ds";
 import { usePhoto } from "@repo/api/query";
+import { usePersonPhoto } from "@repo/api/photo";
 import { StatusBadge, type StatusTone } from "@repo/ds/shell";
 import type { PeopleEmploymentState } from "@repo/api";
 import { dateFormatter } from "@repo/ds/lib/dates";
@@ -59,6 +60,18 @@ export function Monogram({
 function PhotoMonogram({ name, photoUrl, size, className }: { name: string; photoUrl: string; size: MonogramSize; className?: string }) {
   const photo = usePhoto(photoUrl);
   return <PersonAvatar name={name} photo={photo} size={size} className={className} />;
+}
+
+/**
+ * A person's face where the data names them by employee id and carries no photo address (roles, administrators,
+ * approvals; B-382): the photo is looked up by id, initials until it arrives or when there is none.
+ */
+export function PersonFace({
+  employeeId,
+  ...avatar
+}: { employeeId?: string | null } & ComponentProps<typeof PersonAvatar>) {
+  const photo = usePersonPhoto(employeeId);
+  return <PersonAvatar {...avatar} photo={photo ?? avatar.photo} />;
 }
 
 /**

@@ -1,5 +1,5 @@
 {
-  "meta": "{people, plural, one {شخص واحد} other {# أشخاص}} · {units}{open, plural, =0 {} one { · وظيفة شاغرة واحدة} other { · # وظائف شاغرة}}",
+  "meta": "{people, plural, one {شخص واحد} other {# أشخاص}}، {units}{open, plural, =0 {} one {، وظيفة شاغرة واحدة} other {، # وظائف شاغرة}}",
   "views": {
     "label": "العرض",
     "aroundYou": "من حولك",
@@ -46,7 +46,7 @@
     "new": "جديد",
     "since": "منذ {year}",
     "team": "<b>{direct}</b> مباشر",
-    "teamAll": "<b>{direct}</b> مباشر · <b>{total}</b> إجمالاً",
+    "teamAll": "<b>{direct}</b> مباشر، <b>{total}</b> إجمالاً",
     "copyEmail": "نسخ البريد المهني",
     "copied": "تم نسخ البريد المهني",
     "centre": "التمركز هنا",
@@ -58,7 +58,7 @@
     "join": "ينضم في {date}",
     "leave": "يغادر في {date}",
     "move": "ينتقل في {date}",
-    "open": " · <b>{count}</b> شاغرة",
+    "open": "، <b>{count}</b> شاغرة",
     "moreLoad": "عرضهم",
     "loadingTeam": "جارٍ تحميل الفريق"
   },
@@ -70,7 +70,7 @@
     "dotted": "ارتباط وظيفي",
     "team": "الفريق",
     "teamCount": "{direct} مباشر",
-    "teamCountAll": "{direct} مباشر · {total} إجمالاً",
+    "teamCountAll": "{direct} مباشر، {total} إجمالاً",
     "noReports": "لا يوجد مرؤوسون",
     "location": "الموقع",
     "since": "في الشركة منذ",

@@ -773,6 +773,8 @@ export const corePeoplePaths = {
     `/corehr/employees/people/${encodeURIComponent(employeeKey)}/job-history`,
   photo: (employeeKey: string) =>
     `/corehr/employees/people/${encodeURIComponent(employeeKey)}/photo`,
+  photoAddresses: (employeeIds: readonly string[]) =>
+    `/corehr/employees/people/photos?${employeeIds.map((id) => `ids=${encodeURIComponent(id)}`).join("&")}`,
   documents: (employeeKey: string) =>
     `/corehr/employees/people/${encodeURIComponent(employeeKey)}/documents`,
   about: (employeeKey: string) =>
@@ -817,6 +819,8 @@ export const corePeopleQueryKeys = {
     [...corePeopleQueryKeys.profiles(), employeeKey, "documents"] as const,
   /** Keyed by the versioned address, so a new upload is a new entry and an old one never goes stale. */
   photo: (photoUrl: string) => [...corePeopleQueryKeys.all(), "photo", photoUrl] as const,
+  /** A person's photo address by employee id (null without a photo), for modules whose DTOs name people by id. */
+  photoAddress: (employeeId: string) => [...corePeopleQueryKeys.all(), "photo-address", employeeId] as const,
   managerOptions: (effectiveDate: string, q: string, forEmployee?: string | null) =>
     [...corePeopleQueryKeys.all(), "managerOptions", effectiveDate, q, forEmployee ?? "any"] as const,
   hiringContext: (managerId: string | null, on: string) =>
@@ -904,6 +908,9 @@ export function createCorePeopleApi(client: ApiClient) {
     /** Reads a `photoUrl` from any DTO; the API needs the bearer token, so an `<img src>` can't load it directly. */
     photo: (photoUrl: string, signal?: AbortSignal) =>
       client.get<Blob>(photoUrl, { responseType: "blob", signal }),
+    /** Photo addresses of up to 200 people by employee id; people without a photo, or outside the tenant, are absent. */
+    photoAddresses: (employeeIds: readonly string[], signal?: AbortSignal) =>
+      client.get<Record<string, string>>(corePeoplePaths.photoAddresses(employeeIds), { signal }),
     /** A JPEG, PNG or WebP up to 5 MB. */
     uploadPhoto: (employeeKey: string, file: Blob, fileName = "photo.webp") => {
       const form = new FormData();

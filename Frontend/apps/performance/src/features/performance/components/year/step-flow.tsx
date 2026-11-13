@@ -115,7 +115,7 @@ function NamedPerson({ person }: { person: FlowPerson }) {
   const row = "-mx-2 flex items-center gap-2.5 rounded-inset px-2 py-[7px]";
   const body = (
     <>
-      <PersonInitials name={person.name} size="md" />
+      <PersonInitials name={person.name} id={person.employeeId} size="md" />
       <div className="grid min-w-0">
         <b className="truncate type-control-strong text-foreground">{person.name}</b>
         {person.detail ? <span className="truncate type-control text-muted-foreground">{person.detail}</span>

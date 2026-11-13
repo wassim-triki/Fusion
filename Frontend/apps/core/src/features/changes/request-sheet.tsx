@@ -11,6 +11,7 @@ import { useFormat } from "@repo/ds/lib/use-format";
 import { useRefusal } from "@/i18n/words";
 import { useChangeRequest, useRequestDecisions } from "@/features/people/changes/use-changes";
 import { requestDay, useRequestWords } from "./request-words";
+import { PersonFace } from "../people/components/workforce-ui";
 
 const STATUS_TONE = { Pending: "warning", Approved: "success", Declined: "danger", Withdrawn: "neutral" } as const;
 
@@ -71,7 +72,7 @@ export function RequestDetail({ request, onClose }: { request: ChangeRequestDto;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex items-start gap-3.5 border-b px-[22px] pb-4 pt-5">
-        <PersonAvatar name={request.person.displayName} className="size-11" />
+        <PersonFace employeeId={request.person.employeeId} name={request.person.displayName} className="size-11" />
         <div className="min-w-0 flex-1">
           <RequestStatus request={request} />
           <h2 className="mt-1.5 text-lg font-semibold leading-snug">{words.title}</h2>
@@ -125,7 +126,7 @@ export function RequestDetail({ request, onClose }: { request: ChangeRequestDto;
         ) : null}
 
         <div className="flex items-center gap-2.5 py-3.5">
-          <PersonAvatar name={request.requestedBy.displayName} className="size-7 text-[11px]" />
+          <PersonFace employeeId={request.requestedBy.employeeId} name={request.requestedBy.displayName} className="size-7 text-[11px]" />
           <p className="type-meta text-muted-foreground">{tr("askedBy", { name: request.requestedBy.displayName, date: format.date(request.requestedAt) })}</p>
         </div>
         {words.decided ? (

@@ -370,7 +370,7 @@ function SummaryTile({
       <div className="min-w-0">
         <p className="text-sm font-medium text-foreground">{title}</p>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {detail || "—"}
+          {detail || "–"}
         </p>
       </div>
     </div>

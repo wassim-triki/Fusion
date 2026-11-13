@@ -40,7 +40,7 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
   return (
     <div className="mx-auto grid max-w-[860px] gap-[18px] pb-16 pt-1.5">
       <div className="flex items-end gap-4 pt-2">
-        <PersonInitials name={record.reviewerDisplayName} size="xl" />
+        <PersonInitials name={record.reviewerDisplayName} id={record.reviewerEmployeeId} size="xl" />
         <div className="grid gap-1">
           <span className="text-sm text-muted-foreground">{t("from", { name: record.reviewerDisplayName, day: record.finalizedAt ? day(record.finalizedAt, locale) : "" })}</span>
           <h1 className="type-display text-foreground">{t("title", { round: record.reviewRoundName })}</h1>
@@ -72,7 +72,7 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
           {selfOverall ? (
             <div className="grid justify-items-end gap-1.5">
               <span className="text-[13px] text-muted-foreground">{t("youSaid")}</span>
-              <span className="flex items-center gap-2"><PersonInitials name={record.subjectDisplayName} size="xs" /><b className="text-base font-semibold text-foreground">{selfOverall}</b></span>
+              <span className="flex items-center gap-2"><PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="xs" /><b className="text-base font-semibold text-foreground">{selfOverall}</b></span>
               <span className="text-[13px] text-muted-foreground">{t("inYourSelfReview")}</span>
             </div>
           ) : null}
@@ -121,7 +121,7 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
             <h2 className="type-section-title text-foreground">{t("howYouWorked")}</h2>
             <span className="ms-auto flex items-center gap-[18px] text-[12.5px] text-muted-foreground">
               <span className="inline-flex items-center gap-[7px]"><i aria-hidden className="inline-block h-1.5 w-3.5 rounded-full bg-primary" />{reviewer}</span>
-              <span className="inline-flex items-center gap-[7px]"><PersonInitials name={record.subjectDisplayName} size="xs" className="size-4 text-[8px]" />{t("you")}</span>
+              <span className="inline-flex items-center gap-[7px]"><PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="xs" className="size-4 text-[8px]" />{t("you")}</span>
             </span>
           </div>
           {competencies.map((item, index) => {
@@ -135,7 +135,7 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
                   {record.ratingScale.map((level, i) => <i key={level.value} className={cn("h-1.5 rounded-full", i === at ? "bg-primary" : "bg-inlay")} />)}
                   {mine >= 0 ? (
                     <span className="absolute -top-[18px] -translate-x-1/2" style={{ insetInlineStart: `${((mine + 0.5) / record.ratingScale.length) * 100}%` }}>
-                      <PersonInitials name={record.subjectDisplayName} size="xs" className="size-4 text-[8px]" />
+                      <PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="xs" className="size-4 text-[8px]" />
                     </span>
                   ) : null}
                 </div>
@@ -153,7 +153,7 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
           </div>
           {peers.map((peer, index) => (
             <div key={peer.employeeId} className={cn("grid grid-cols-[30px_minmax(0,1fr)] items-start gap-3 py-3", index > 0 && "border-t border-border")}>
-              <PersonInitials name={peer.displayName} size="sm" />
+              <PersonInitials name={peer.displayName} id={peer.employeeId} size="sm" />
               <div className="grid gap-1">
                 <span className="text-[13px] text-muted-foreground">{peer.displayName}</span>
                 {peer.answers!.map((answer) => (
@@ -194,7 +194,7 @@ function AcknowledgeBar({ record }: { record: PerformanceReviewDto }) {
   if (!record.acknowledgement) {
     return (
       <div className="sticky top-0 z-[2] flex flex-wrap items-center gap-3 rounded-surface bg-card py-3.5 pe-4 ps-5 shadow-[0_10px_24px_-18px_oklch(0_0_0/0.6)]">
-        <PersonInitials name={record.reviewerDisplayName} size="sm" />
+        <PersonInitials name={record.reviewerDisplayName} id={record.reviewerEmployeeId} size="sm" />
         <span className="text-sm text-foreground">{t("seesWhenRead", { name: reviewer })}</span>
         {talk}
         <div className="ms-auto flex items-center gap-2">

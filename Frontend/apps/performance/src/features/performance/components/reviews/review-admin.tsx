@@ -62,7 +62,7 @@ export function AdministratorView({ record, written }: { record: PerformanceRevi
     <div className="pb-16">
       <PageHeader className="mb-4"
         back={{ href: withCycle(roundHref(record.reviewRoundId), record.cycleId), label: record.reviewRoundName }}
-        leading={<PersonInitials name={record.subjectDisplayName} size="xl" />}
+        leading={<PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="xl" />}
         title={record.subjectDisplayName}
         description={[record.reviewRoundName, record.subjectJobTitle, record.subjectOrgUnitName, t("reviewedBy", { reviewerDisplayName: record.reviewerDisplayName })].filter(Boolean).join(" · ")}
         actions={<div className="flex items-center gap-2">
@@ -79,7 +79,7 @@ export function AdministratorView({ record, written }: { record: PerformanceRevi
             <div className="rounded-control bg-inlay p-3">
               <p className="type-meta text-muted-foreground">{t("peers")}</p>
               {peers?.people.length ? (
-                <p className="mt-1.5 flex items-center gap-2"><AvatarStack names={peers.people.map((p) => p.displayName)} size="xs" />
+                <p className="mt-1.5 flex items-center gap-2"><AvatarStack names={peers.people.map((p) => p.displayName)} ids={peers.people.map((p) => p.employeeId)} size="xs" />
                   <span className="type-label tabular-nums">{peers.people.filter((p) => p.state === "Answered").length} {t("of", { length: peers.people.length })}</span></p>
               ) : <p className="mt-1.5 type-meta text-muted-foreground">{record.peerInputEnabled ? t("noneYet") : t("notAsked")}</p>}
             </div>

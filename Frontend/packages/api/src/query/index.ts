@@ -41,7 +41,7 @@ export {
   type ReactToPraiseArgs,
   type UsePraiseOptions,
 } from "./usePraise";
-export { usePhoto, usePhotos } from "./usePhoto";
+export { usePersonPhoto, usePhoto, usePhotos } from "./usePhoto";
 export {
   useFusionNavigation,
   useMyCard,

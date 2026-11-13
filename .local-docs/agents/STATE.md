@@ -4,7 +4,13 @@
 
 ## Active work
 
-None.
+**B-397 overnight run** (row 16, unattended, started 2026-11-13). Brief: `plans/B-397-overnight.md`. Phases, a commit each:
+1. Sweeps B-347, B-375, B-382, B-394. — *done, committed* (LOG entry "phase 1"; follow-up B-483).
+2. Decisions D-119+ in `design/decisions.md` + DESIGN.md rules. — *next*
+3. Builds: a top bar · b empty states · c loading · d entity panel · e invitation page · f edges.
+4. Close: suites (Core HR, Performance full), cold builds, screens, board, LOG summary.
+
+Where it stands: phase 1 committed; phase 2 (decisions) next. Frontend stopped; backends up.
 
 ## Next
 

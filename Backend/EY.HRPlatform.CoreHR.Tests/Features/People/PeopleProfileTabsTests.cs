@@ -597,6 +597,40 @@ public sealed class PeopleProfileTabsTests : IDisposable
         Assert.Null(await PhoneAsync(EmployeeReadAudience.HrAdmin, _karim, personal: PersonalGrant.None));
     }
 
+    [Fact]
+    public async Task Photo_addresses_by_id_come_only_for_the_callers_tenant_and_only_for_people_with_a_photo()
+    {
+        await SeedAsync();
+        var nourPhoto = (await UploadAsync(_nourKey, PeopleAdmin(_amira), Png())).Value.PhotoUrl;
+        var bobPhoto = await UploadAsync(_bobKey, PeopleAdmin(_bob), Png(), tenant: TenantB);
+        Assert.True(bobPhoto.IsSuccess);
+
+        var addresses = await new EmployeePhotoAddressesQueryHandler(Db(TenantA))
+            .Handle(new EmployeePhotoAddressesQuery([_nour, _sami, _bob]), default);
+
+        Assert.Equal(nourPhoto, Assert.Single(addresses, pair => pair.Key == _nour).Value);
+        Assert.DoesNotContain(_sami, addresses.Keys); // no photo
+        Assert.DoesNotContain(_bob, addresses.Keys);  // another tenant
+        Assert.Single(addresses);
+    }
+
+    [Fact]
+    public async Task Photo_addresses_need_a_profile_permission()
+    {
+        var sender = new Mock<ISender>();
+        PeoplePhotosController Photos(ClaimsPrincipal caller) => new(sender.Object, new CoreAccessPolicyService())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = caller } },
+        };
+        Assert.IsType<ForbidResult>(await Photos(Caller(Guid.NewGuid())).GetAddresses([Guid.NewGuid()], default));
+        sender.VerifyNoOtherCalls();
+
+        sender.Setup(s => s.Send(It.IsAny<EmployeePhotoAddressesQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string>());
+        Assert.IsType<OkObjectResult>(await Photos(Caller(Guid.NewGuid(), (CorePermissions.EmployeeView, PermissionScopes.Self)))
+            .GetAddresses([Guid.NewGuid()], default));
+    }
+
     // --- Endpoints --------------------------------------------------------------------------------------
 
     [Fact]

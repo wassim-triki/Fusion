@@ -1,7 +1,7 @@
 "use client";
 
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { QueryClient, QueryClientContext, useQueries, useQuery } from "@tanstack/react-query";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { createPlatformApiClient } from "../platform";
 import { corePeopleQueryKeys, createCorePeopleApi } from "../core-people";
 
@@ -63,4 +63,80 @@ export function usePhotos(photoUrls: readonly (string | null | undefined)[]): Re
     // The signature names every address and when its photo arrived.
   }, [signature]);
   return photos;
+}
+
+type CorePeopleApi = ReturnType<typeof createCorePeopleApi>;
+type PhotoBatch = {
+  ids: Set<string>;
+  waiters: Map<string, ((address: string | null) => void)[]>;
+  fail: ((error: unknown) => void)[];
+};
+let batch: PhotoBatch | null = null;
+
+/** Every address asked for in the same tick goes out as one request (a list of faces is one call, not one per face). */
+function loadPhotoAddress(api: CorePeopleApi, employeeId: string): Promise<string | null> {
+  return new Promise((resolve, reject) => {
+    if (!batch) {
+      const current: PhotoBatch = { ids: new Set(), waiters: new Map(), fail: [] };
+      batch = current;
+      setTimeout(() => {
+        batch = null;
+        const ids = [...current.ids];
+        const chunks: string[][] = [];
+        for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
+        Promise.all(chunks.map((chunk) => api.photoAddresses(chunk)))
+          .then((maps) => {
+            const all = Object.assign({}, ...maps) as Record<string, string>;
+            const lower = new Map(Object.entries(all).map(([id, url]) => [id.toLowerCase(), url]));
+            current.waiters.forEach((resolvers, id) => resolvers.forEach((done) => done(lower.get(id.toLowerCase()) ?? null)));
+          })
+          .catch((error) => current.fail.forEach((fail) => fail(error)));
+      }, 0);
+    }
+    batch.ids.add(employeeId);
+    batch.waiters.set(employeeId, [...(batch.waiters.get(employeeId) ?? []), resolve]);
+    batch.fail.push(reject);
+  });
+}
+
+/** Stands in where a face renders outside any query client (a test, a static preview): nothing is fetched. */
+const inertClient = new QueryClient();
+
+/**
+ * A person's photo by employee id, for surfaces whose data names people by id and not by photo address
+ * (Performance, B-382). Null while it loads, without a photo, or when it fails, so the initials stay in place.
+ * A face is decoration: outside a query client it stays initials instead of failing.
+ */
+export function usePersonPhoto(employeeId: string | null | undefined): string | null {
+  const api = useMemo(() => createCorePeopleApi(createPlatformApiClient()), []);
+  const context = useContext(QueryClientContext);
+  const client = context ?? inertClient;
+  const live = Boolean(context);
+  const { data: address } = useQuery({
+    queryKey: corePeopleQueryKeys.photoAddress(employeeId ?? ""),
+    queryFn: () => loadPhotoAddress(api, employeeId!),
+    enabled: live && Boolean(employeeId),
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+    retry: false,
+  }, client);
+  const { data: blob } = useQuery({
+    queryKey: corePeopleQueryKeys.photo(address ?? ""),
+    queryFn: ({ signal }) => api.photo(address!, signal),
+    enabled: live && Boolean(address),
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+    retry: false,
+  }, client);
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!address || !(blob instanceof Blob)) {
+      setSrc(null);
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [blob, address]);
+  return src;
 }

@@ -109,7 +109,7 @@ function Calibration({ data }: { data: CalibrationDto }) {
                 action={releaseButton(data.ready.count)}>
                 {data.writing.count ? (
                   <span className="flex items-center gap-2 type-body text-muted-foreground">
-                    <AvatarStack names={data.writing.people.map((p) => p.name)} size="sm" max={2} />
+                    <AvatarStack names={data.writing.people.map((p) => p.name)} ids={data.writing.people.map((p) => p.employeeId)} size="sm" max={2} />
                     {t("stillWritingGoOut", { count: data.writing.count })}
                   </span>
                 ) : null}
@@ -180,7 +180,7 @@ function DecidedRow({ card, level, onUndo }: { card: CalibrationCardDto; level: 
   const decision = card.decision!;
   return (
     <div className="flex items-center gap-3 rounded-inset bg-card py-3 pe-[18px] ps-3.5 animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
-      <PersonInitials name={card.name} size="md" />
+      <PersonInitials name={card.name} id={card.employeeId} size="md" />
       <b className="type-subsection-title text-foreground">{card.name}</b>
       <span className="type-body text-foreground">{decision.kept ? t("kept", { level: level(card.rating) }) : t("fromTo", { from: level(card.rating), to: level(decision.rating) })}</span>
       {decision.reason ? <q className="truncate font-serif type-control text-muted-foreground">{decision.reason}</q> : null}

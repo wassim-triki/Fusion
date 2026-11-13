@@ -68,7 +68,7 @@ export function CalibrationPlot({ calibration, everyone, pending, onChange }: {
             if (!why.trim()) return;
             void onChange(drop.person, drop.to, why.trim()).then(() => setDrop(null));
           }}>
-          <PersonInitials name={drop.person.name} size="md" />
+          <PersonInitials name={drop.person.name} id={drop.person.employeeId} size="md" />
           <span className="text-sm text-foreground"><b className="font-semibold">{drop.person.name}</b>, {t("fromTo", { from: label(drop.person.rating), to: label(drop.to) })}</span>
           <Input autoFocus value={why} onChange={(event) => setWhy(event.target.value)} maxLength={2000} className="h-9 flex-1"
             placeholder={t("whyPlaceholder", { name: firstName(drop.person.reviewerName) })} aria-label={t("why")} />
@@ -111,7 +111,7 @@ export function CalibrationPlot({ calibration, everyone, pending, onChange }: {
                 <span className={cn("rounded-full",
                   p.rating !== p.originalRating ? "ring-[1.5px] ring-primary ring-offset-2 ring-offset-card"
                     : p.flagged && !p.decided ? "ring-[1.5px] ring-warning ring-offset-2 ring-offset-card" : "")}>
-                  <PersonInitials name={p.name} size={named ? "lg" : "sm"} />
+                  <PersonInitials name={p.name} id={p.employeeId} size={named ? "lg" : "sm"} />
                 </span>
                 {named ? <b className="text-[13.5px] font-semibold whitespace-nowrap text-foreground">{firstName(p.name)}</b> : null}
               </span>
@@ -144,7 +144,7 @@ export function CalibrationPlot({ calibration, everyone, pending, onChange }: {
         <span className="inline-flex items-center gap-1.5"><Users aria-hidden className="size-3.5" />{t("dragHint")}</span>
         {ungraded.length ? (
           <span className="ms-auto inline-flex items-center gap-2.5">
-            <AvatarStack names={ungraded.map((p) => p.name)} size="sm" max={4} />{t("ungraded", { count: ungraded.length })}
+            <AvatarStack names={ungraded.map((p) => p.name)} ids={ungraded.map((p) => p.employeeId)} size="sm" max={4} />{t("ungraded", { count: ungraded.length })}
           </span>
         ) : null}
       </div>

@@ -54,7 +54,7 @@ export function FlagCard({ card, scale, pending, onKeep, onChange }: {
   return (
     <article className="grid gap-4 rounded-surface bg-card px-6 pb-5 pt-[22px] animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
       <header className="flex items-center gap-3.5">
-        <PersonInitials name={card.name} size="lg" className="size-11" />
+        <PersonInitials name={card.name} id={card.employeeId} size="lg" className="size-11" />
         <div className="grid">
           <b className="text-[15.5px] font-semibold text-foreground">{card.name}</b>
           <span className="text-sm text-muted-foreground">
@@ -67,7 +67,7 @@ export function FlagCard({ card, scale, pending, onKeep, onChange }: {
         <Track marks={marks} scale={scale} />
         {card.words ? (
           <div className="flex items-start gap-3">
-            <PersonInitials name={card.reviewerName} size="sm" />
+            <PersonInitials name={card.reviewerName} id={card.reviewerEmployeeId} size="sm" />
             <div className="grid gap-[3px]">
               <span className="text-sm text-muted-foreground">{t("words", { name: manager })}</span>
               <q className="font-serif text-[14.5px] leading-relaxed text-foreground">{card.words}</q>

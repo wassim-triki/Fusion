@@ -99,7 +99,7 @@ export function DataTableCellEmpty({ children }: { children?: ReactNode }) {
     <span className="text-sm text-muted-foreground">{children}</span>
   ) : (
     <span className="text-sm text-muted-foreground/50" aria-label="None">
-      —
+      –
     </span>
   );
 }

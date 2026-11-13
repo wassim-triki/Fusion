@@ -209,8 +209,8 @@
       "show": "Afficher les caractères",
       "hide": "Masquer les caractères",
       "strength": "Robustesse du mot de passe",
-      "met": " — respecté",
-      "notMet": " — pas encore respecté"
+      "met": ", respecté",
+      "notMet": ", pas encore respecté"
     },
     "table": {
       "search": "Rechercher…",

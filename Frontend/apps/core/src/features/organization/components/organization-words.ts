@@ -15,8 +15,8 @@ export function useOrganizationEvents() {
     const contextOf = (change: OrganizationChangeDto, kind: OrganizationBusinessEventKind | undefined) => {
       if (kind === "Moved")
         return `${change.before?.parent?.name ?? t("noParent")} → ${change.after?.parent?.name ?? t("noParent")}`;
-      if (kind === "Renamed") return `${change.before?.name ?? "—"} → ${change.after?.name ?? "—"}`;
-      if (kind === "TypeChanged") return `${change.before?.type.name ?? "—"} → ${change.after?.type.name ?? "—"}`;
+      if (kind === "Renamed") return `${change.before?.name ?? "–"} → ${change.after?.name ?? "–"}`;
+      if (kind === "TypeChanged") return `${change.before?.type.name ?? "–"} → ${change.after?.type.name ?? "–"}`;
       if (kind === "Inactivated") return t("inactivated");
       return change.summary ?? t("established");
     };

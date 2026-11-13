@@ -77,7 +77,7 @@ export function PraiseCard({ praise, reactionIcons, onReact, onOpen, pendingReac
       aria-label={t("praised", { author, recipients })}
     >
       <header className="flex items-center gap-3">
-        <AvatarStack names={praise.recipients.map((r) => r.name)} size="lg" max={3} />
+        <AvatarStack names={praise.recipients.map((r) => r.name)} ids={praise.recipients.map((r) => r.id)} size="lg" max={3} />
         <div className="min-w-0 flex-1">
           <p className="type-label text-foreground">{recipients}</p>
           <p className="type-meta text-muted-foreground">

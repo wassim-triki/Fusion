@@ -43,7 +43,7 @@
   "search": "Rechercher par nom, adresse e-mail ou matricule",
   "searchLabel": "Rechercher des collaborateurs",
   "workforce": "Collaborateurs",
-  "pageOf": "Page {page} sur {pages} · {count} collaborateurs",
+  "pageOf": "Page {page} sur {pages}, {count} collaborateurs",
   "previous": "Précédent",
   "next": "Suivant",
   "filterState": "Filtrer les collaborateurs par état d’accès",

@@ -223,5 +223,5 @@ function HoldButton({ label, holding, disabled, onHeld }: { label: string; holdi
 }
 
 function Faces({ people }: { people: YearPersonDto[] }) {
-  return people.length ? <AvatarStack names={people.map((p) => p.name)} size="md" max={4} /> : null;
+  return people.length ? <AvatarStack names={people.map((p) => p.name)} ids={people.map((p) => p.employeeId)} size="md" max={4} /> : null;
 }

@@ -566,6 +566,9 @@ public sealed record AlignmentMapNodeDto(
     /// straight under it. Empty for a personal goal whose history the viewer may not read.
     /// </summary>
     public IReadOnlyList<ProgressPointDto> Line { get; init; } = [];
+
+    /// <summary>The accountable person, so the owner's face shows their photo (B-382).</summary>
+    public Guid OwnerEmployeeId { get; init; }
 }
 
 /// <summary>A goal's progress (0–100) as it stood after an update.</summary>

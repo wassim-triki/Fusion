@@ -72,7 +72,7 @@ describe("Round page", () => {
     expect(screen.getByText("Launch this round once the Year-end review is closed.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Open Year-end review/ }).getAttribute("href")).toContain("/reviews/rounds/year-end");
     expect((screen.getByRole("button", { name: /Launch round/ }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("62% self · 8% manager")).toBeTruthy();
+    expect(screen.getByText("62% self, 8% manager")).toBeTruthy();
   });
 
   it("saves a component change straight away and launches a ready round", async () => {
@@ -125,7 +125,7 @@ describe("Round page", () => {
     });
     render(<RoundPage />);
     expect(screen.getByText("140")).toBeTruthy();
-    expect(screen.getByText("ratings changed · 9 down, 5 up")).toBeTruthy();
+    expect(screen.getByText("Ratings changed: 9 down, 5 up")).toBeTruthy();
     expect(screen.getByText("Left Carthage on 10 Sep")).toBeTruthy();
     expect(screen.getByText(/Next reminder/)).toBeTruthy();
   });

@@ -76,7 +76,7 @@
     "failure": {
       "conflict": "The invitation changed before this action ran. The tenant has been refreshed to its current state.",
       "notFound": "This invitation no longer exists. The tenant has been refreshed.",
-      "unavailable": "The service is unavailable right now. Nothing was changed — try again shortly.",
+      "unavailable": "The service is unavailable right now. Nothing was changed. Try again shortly.",
       "unexpected": "The action could not be completed."
     }
   },

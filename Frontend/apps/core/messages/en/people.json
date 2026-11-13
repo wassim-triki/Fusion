@@ -147,7 +147,7 @@
     "later": "Later",
     "day": "Day",
     "time": "Time",
-    "plannedRow": "{when} · {count, plural, one {# person} other {# people}}",
+    "plannedRow": "{when}, {count, plural, one {# person} other {# people}}",
     "cancelPlanned": "Cancel",
     "onTheirOwn": "Without anyone chasing",
     "firstDay": "Invite joiners on their first day",

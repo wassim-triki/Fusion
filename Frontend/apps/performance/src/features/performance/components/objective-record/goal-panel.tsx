@@ -70,7 +70,7 @@ export function GoalHead({ record, onOpen, titleAs: Title = "h2" }: { record: Ob
       </Title>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 type-meta text-muted-foreground">
         <span className="inline-flex items-center gap-2">
-          <PersonInitials name={owner} size="xs" />
+          <PersonInitials name={owner} id={plan?.owner.id ?? record.accountable.id} size="xs" />
           {record.kind === "company" ? (
             <span><b className="font-semibold text-foreground">{t("companyGoal")}</b>, {owner}</span>
           ) : record.kind === "team" ? (
@@ -180,7 +180,7 @@ export function GoalUnits({ record, onOpen }: { record: ObjectiveRecord; onOpen:
               onClick={() => onOpen({ cycleId: record.ref.cycleId, objectiveId: child.id })}
               className="-mx-2 grid w-[calc(100%+1rem)] grid-cols-[32px_minmax(0,1fr)_120px] items-center gap-3 rounded-control px-2 py-2.5 text-start hover:bg-section"
             >
-              <PersonInitials name={child.accountablePersonName} size="md" />
+              <PersonInitials name={child.accountablePersonName} id={child.accountablePersonId} size="md" />
               <span className="grid min-w-0 gap-0.5">
                 <span className="type-narrative truncate text-foreground">{child.title}</span>
                 <span className="truncate type-meta text-muted-foreground">

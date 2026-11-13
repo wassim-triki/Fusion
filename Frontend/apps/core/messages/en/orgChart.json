@@ -1,5 +1,5 @@
 {
-  "meta": "{people, plural, one {# person} other {# people}} · {units}{open, plural, =0 {} one { · # open role} other { · # open roles}}",
+  "meta": "{people, plural, one {# person} other {# people}} in {units}{open, plural, =0 {} one {, # open role} other {, # open roles}}",
   "views": {
     "label": "View",
     "aroundYou": "Around you",
@@ -46,7 +46,7 @@
     "new": "New",
     "since": "since {year}",
     "team": "<b>{direct}</b> direct",
-    "teamAll": "<b>{direct}</b> direct · <b>{total}</b> in all",
+    "teamAll": "<b>{direct}</b> direct, <b>{total}</b> in all",
     "copyEmail": "Copy work email",
     "copied": "Work email copied",
     "centre": "Centre here",
@@ -58,7 +58,7 @@
     "join": "Joins {date}",
     "leave": "Leaves {date}",
     "move": "Moves {date}",
-    "open": " · <b>{count}</b> open",
+    "open": ", <b>{count}</b> open",
     "moreLoad": "Show them",
     "loadingTeam": "Loading the team"
   },
@@ -70,7 +70,7 @@
     "dotted": "Dotted line",
     "team": "Team",
     "teamCount": "{direct} direct",
-    "teamCountAll": "{direct} direct · {total} in all",
+    "teamCountAll": "{direct} direct, {total} in all",
     "noReports": "No reports",
     "location": "Place",
     "since": "Here since",

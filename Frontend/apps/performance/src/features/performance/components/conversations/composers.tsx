@@ -122,7 +122,7 @@ function VisibilityChoice({ value, onChange, receiver }: { value: FeedbackVisibi
       title: t("shared"),
       people: (
         <span className="flex items-center">
-          {receiver ? <PersonInitials name={receiver.displayName} size="xs" className="ring-2 ring-popover" /> : null}
+          {receiver ? <PersonInitials name={receiver.displayName} id={receiver.employeeId} size="xs" className="ring-2 ring-popover" /> : null}
           <span className={cn("grid size-6 place-items-center rounded-full bg-inlay ring-2 ring-popover", receiver && "-ms-1.5")}><Users className="size-3.5 text-muted-foreground" /></span>
         </span>
       ),
@@ -197,7 +197,7 @@ export function FeedbackComposer({
         <div className="space-y-6 px-6 pt-4 pb-6">
           {receiver && !changing ? (
             <div className="flex items-center gap-4">
-              <PersonInitials name={receiver.displayName} size="xl" />
+              <PersonInitials name={receiver.displayName} id={receiver.employeeId} size="xl" />
               <div className="min-w-0 flex-1">
                 <p className="truncate type-section-title text-foreground">{receiver.displayName}</p>
                 {receiver.subtitle ? <p className="truncate type-meta text-muted-foreground">{receiver.subtitle}</p> : null}

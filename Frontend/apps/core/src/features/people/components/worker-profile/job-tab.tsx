@@ -290,7 +290,7 @@ function ChangeField({ field }: { field: PeopleChangeFieldDto }) {
           <ArrowRight aria-hidden className="mx-1.5 inline size-3.5 -translate-y-px text-muted-foreground rtl:rotate-180" />
         </>
       ) : null}
-      <span className="font-medium text-foreground">{field.to ?? "—"}</span>
+      <span className="font-medium text-foreground">{field.to ?? "–"}</span>
     </p>
   );
 }

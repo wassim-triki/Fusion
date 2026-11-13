@@ -218,7 +218,7 @@ function ReviewHead({ record, side, readOnly, onSend, sending }: {
   if (self && !readOnly) {
     action = (
       <AsyncButton pending={sending} onClick={() => void onSend()}>
-        <PersonInitials name={record.reviewerDisplayName} size="xs" className="size-[22px]" />
+        <PersonInitials name={record.reviewerDisplayName} id={record.reviewerEmployeeId} size="xs" className="size-[22px]" />
         {t("sendTo", { name: reviewer })}
       </AsyncButton>
     );
@@ -240,7 +240,7 @@ function ReviewHead({ record, side, readOnly, onSend, sending }: {
 
   return (
     <div className="flex flex-wrap items-center gap-4 pt-1">
-      <PersonInitials name={record.subjectDisplayName} size="xl" className="size-[52px]" />
+      <PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="xl" className="size-[52px]" />
       <div className="grid min-w-0 gap-0.5">
         <h1 className="type-narrative text-[26px] font-medium leading-tight text-foreground">{self ? t("yourSelfReview") : record.subjectDisplayName}</h1>
         <span className="text-sm text-muted-foreground">{job}</span>
@@ -277,7 +277,7 @@ function WaitingOn({ record }: { record: PerformanceReviewDto }) {
     <section aria-label={t("waitingOn")} className="flex flex-wrap gap-2.5">
       {selfOpen ? (
         <div className="flex items-center gap-3 rounded-inset bg-card py-2.5 pe-3 ps-3.5">
-          <PersonInitials name={record.subjectDisplayName} size="md" />
+          <PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="md" />
           <div className="grid">
             <b className="text-[13.5px] font-semibold text-foreground">{t("selfReviewOf", { name: subject })}</b>
             <span className="text-[13px] text-muted-foreground">{record.schedule?.selfAssessmentDue ? t("writingDue", { day: dayMonth(record.schedule.selfAssessmentDue, locale) }) : t("writing")}</span>
@@ -329,7 +329,7 @@ function ChangePeers({ record }: { record: PerformanceReviewDto }) {
         <div className="grid gap-1.5">
           {people.map((p) => (
             <div key={p.employeeId} className="flex items-center gap-2.5">
-              <PersonInitials name={p.displayName} size="sm" />
+              <PersonInitials name={p.displayName} id={p.employeeId} size="sm" />
               <span className="min-w-0 flex-1 truncate text-sm text-foreground">{p.displayName}</span>
               {p.source === "Fusion" ? <span className="text-xs text-muted-foreground">{t("pickedByFusion")}</span> : null}
               {done(p.state) ? <span className="text-xs text-muted-foreground">{p.state === "Answered" ? t("answered") : t("declined")}</span> : (

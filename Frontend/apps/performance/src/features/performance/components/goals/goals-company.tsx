@@ -93,7 +93,7 @@ function SubLane({ node, mine, faces, year, onOpen }: { node: AlignmentMapNodeDt
     <button type="button" onClick={onOpen} className={cn(WIDE, row, "py-[9px]", mine ? "bg-primary/[0.09]" : "hover:bg-foreground/[0.035]")}>
       <div className="relative flex min-w-0 items-center gap-[11px] ps-6">
         <span aria-hidden className="absolute start-[5px] -top-3.5 bottom-1/2 w-3 rounded-es-inset border-b-[1.5px] border-s-[1.5px] border-foreground/10" />
-        <PersonInitials name={node.ownerName} size="sm" />
+        <PersonInitials name={node.ownerName} id={node.ownerEmployeeId} size="sm" />
         <div className="grid min-w-0 gap-0.5">
           <span className="type-narrative truncate text-foreground">{node.title}</span>
           <span className="flex min-w-0 items-center gap-2 type-control text-muted-foreground">
@@ -153,7 +153,7 @@ export function CompanyGoals({ tree, myUnitId, drafts, cycle, onOpen, onOpenUnit
                   <span className="type-narrative text-foreground">{company.title}</span>
                   {company.measure ? <span className="type-control text-muted-foreground">{company.measure}</span> : null}
                   <span className="flex items-center gap-[7px] type-control text-muted-foreground">
-                    <PersonInitials name={company.ownerName} size="xs" />
+                    <PersonInitials name={company.ownerName} id={company.ownerEmployeeId} size="xs" />
                     {company.ownerName ?? t("company")}
                   </span>
                 </div>
@@ -250,7 +250,7 @@ export function UnitGoals({ tree, unitId, cycle, onOpen, onOpenCompany, add }: {
                   {goal.hasProgress ? <span className="type-figure">{Math.round(goal.progress)}%</span> : <span className="text-muted-foreground">{t("noUpdateYet")}</span>}
                   {goal.status ? <GoalState status={goal.status} since={goal.statusSince} /> : null}
                   <span className="ms-2 flex items-center gap-[7px] type-control text-muted-foreground">
-                    <PersonInitials name={goal.ownerName} size="xs" />
+                    <PersonInitials name={goal.ownerName} id={goal.ownerEmployeeId} size="xs" />
                     {goal.isOwn ? t("yours", { name: goal.ownerName ?? "" }) : goal.ownerName}
                   </span>
                 </div>
@@ -272,7 +272,7 @@ export function UnitGoals({ tree, unitId, cycle, onOpen, onOpenCompany, add }: {
                     <button key={person.id} type="button" onClick={() => onOpen(person.id)}
                       className={cn(WIDE, row, "py-4 hover:bg-foreground/[0.035]", index > 0 && "shadow-[0_-1px_0_var(--border)]")}>
                       <div className="flex min-w-0 items-center gap-3">
-                        <PersonInitials name={person.ownerName} size="md" />
+                        <PersonInitials name={person.ownerName} id={person.ownerEmployeeId} size="md" />
                         <div className="grid min-w-0 gap-px">
                           <span className="type-narrative truncate text-foreground">{person.title}</span>
                           <span className="truncate type-control text-muted-foreground">{person.isOwn ? t("you") : person.ownerName}</span>
@@ -312,7 +312,7 @@ function UnitOutline({ unit, cycleId }: { unit: UnitWithoutGoalDto; cycleId: str
   return (
     <div className={cn(WIDE, "py-[9px]")}>
       <div className="flex min-w-0 items-center gap-[11px] ps-6">
-        <PersonInitials name={unit.headName} size="sm" />
+        <PersonInitials name={unit.headName} id={unit.headEmployeeId} size="sm" />
         <div className="grid min-w-0 gap-0.5">
           <span className="type-body text-muted-foreground">{t("noGoalYet")}</span>
           <span className="truncate type-control text-muted-foreground">{[unit.name, head].filter(Boolean).join(", ")}</span>

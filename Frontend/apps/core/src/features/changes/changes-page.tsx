@@ -12,6 +12,7 @@ import { useChangeRequests, useRequestDecisions } from "@/features/people/change
 import { RequestSheet, RequestStatus } from "./request-sheet";
 import { useRequestWords } from "./request-words";
 import { PageFailure } from "@repo/auth";
+import { PersonFace } from "../people/components/workforce-ui";
 
 type View = "pending" | "decided";
 
@@ -86,7 +87,7 @@ function RequestRow({ request, onOpen }: { request: ChangeRequestDto; onOpen: ()
 
   return (
     <li className="group flex min-h-[76px] items-center gap-3.5 rounded-surface bg-card px-[18px] py-3.5 transition-colors hover:bg-card/80">
-      <PersonAvatar name={request.person.displayName} className="size-10" />
+      <PersonFace employeeId={request.person.employeeId} name={request.person.displayName} className="size-10" />
       <button type="button" onClick={onOpen} className="grid min-w-0 flex-1 gap-[3px] text-start outline-none focus-visible:underline">
         <span className="truncate type-label text-foreground">{words.title}</span>
         <span className="truncate type-meta text-muted-foreground">{words.decided ?? words.meta}</span>

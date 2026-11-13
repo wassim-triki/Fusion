@@ -10,7 +10,7 @@
   },
   "drop": {
     "title": "Drop your spreadsheets here",
-    "hint": "People, units and jobs · Excel or CSV, any layout, as many files as you have",
+    "hint": "People, units and jobs from Excel or CSV files, in any layout, as many as you have",
     "choose": "Choose files",
     "release": "Drop them to read them",
     "add": "Add files"
@@ -403,7 +403,7 @@
     "unchanged": "Unchanged",
     "units": "Units",
     "jobs": "Jobs",
-    "newLine": "{title} · {unit} · starts {date}",
+    "newLine": "{title} in {unit}, starts {date}",
     "newManager": "{name}'s team",
     "field": {
       "jobTitle": "Job",

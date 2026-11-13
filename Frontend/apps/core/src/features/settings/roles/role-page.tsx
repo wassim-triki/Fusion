@@ -70,6 +70,7 @@ import { AreaGroupTitle } from "./roles-table";
 import { ADMINISTRATORS_PATH } from "./paths";
 import { RolePreview } from "./role-preview";
 import { useRuleValues, type RuleValue, type RuleValues } from "./role-words";
+import { PersonFace } from "../../people/components/workforce-ui";
 
 const GROUPS = ["core", "performance", "company"] as const;
 const KINDS: RoleConditionKind[] = ["department", "job", "place", "unit"];
@@ -358,7 +359,7 @@ function PersonPicker({ taken, onPick, say }: { taken: Set<string>; onPick: (per
                     setOpen(false);
                   }}
                 >
-                  <PersonAvatar name={candidate.name} size="xs" />
+                  <PersonFace employeeId={candidate.employeeId} name={candidate.name} size="xs" />
                   <span className="truncate">{candidate.name}</span>
                   {candidate.email ? <span className="ms-auto truncate type-meta text-muted-foreground">{candidate.email}</span> : null}
                 </CommandItem>
@@ -442,7 +443,7 @@ function WhoHasIt({
       {draft.chosen.map((person) => (
         <span key={person.userId} className={CHIP}>
           <span className={SEGMENT}>
-            <PersonAvatar name={person.name} size="xs" className="size-5" />
+            <PersonFace name={person.name} size="xs" className="size-5" />
             <b className="truncate font-semibold">{person.name}</b>
           </span>
           {editable ? (
@@ -523,7 +524,7 @@ function WhoHasIt({
             {detail.holders.length ? (
               <span className="flex">
                 {detail.holders.slice(0, 6).map((holder, index) => (
-                  <PersonAvatar key={holder.userId} name={holder.name} size="sm" className={cn("size-7 ring-2 ring-card", index > 0 && "-ms-2")} />
+                  <PersonFace key={holder.userId} employeeId={holder.employeeId} name={holder.name} size="sm" className={cn("size-7 ring-2 ring-card", index > 0 && "-ms-2")} />
                 ))}
               </span>
             ) : null}
@@ -553,7 +554,7 @@ function WhoHasIt({
             <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
               {detail.holders.map((holder) => (
                 <li key={holder.userId} className="flex min-w-0 items-center gap-2">
-                  <PersonAvatar name={holder.name} size="xs" />
+                  <PersonFace employeeId={holder.employeeId} name={holder.name} size="xs" />
                   <span className="truncate type-body text-foreground">{holder.name}</span>
                   <span className="ms-auto shrink-0 type-meta text-muted-foreground">
                     {[holder.byRule ? say("roles.byRule") : null, holder.isChosen ? say("roles.chosenTag") : null].filter(Boolean).join(" · ")}

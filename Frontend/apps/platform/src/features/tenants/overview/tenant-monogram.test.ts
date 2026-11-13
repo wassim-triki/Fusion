@@ -23,7 +23,7 @@ describe("monogramFor", () => {
   });
 
   it("stays quiet rather than blank for a name with no letters", () => {
-    expect(monogramFor("...")).toBe("—");
+    expect(monogramFor("...")).toBe("–");
   });
 
   it("handles non-Latin names without dropping to a placeholder", () => {

@@ -9,6 +9,7 @@ import { SettingsBlock, SettingsPage, SettingsRow, SettingsRows, useSettingsSect
 import { useRefusal } from "@/i18n/words";
 import { useApprovalSettings, useUpdateApprovals } from "@/features/people/changes/use-changes";
 import { PageFailure } from "@repo/auth";
+import { PersonFace } from "../../people/components/workforce-ui";
 
 /**
  * Settings › Changes and approvals (B-179): which changes wait for whoever approves, off until the company turns one
@@ -55,7 +56,7 @@ export function ApprovalsSettings({ section }: { section: FusionSettingsSection 
           <ul className="flex flex-wrap gap-2">
             {query.data.approvers.map((approver, index) => (
               <li key={`${approver.displayName}-${index}`} className="flex h-10 items-center gap-2 rounded-full bg-inlay ps-1 pe-3.5">
-                <PersonAvatar name={approver.displayName} className="size-8 text-xs" />
+                <PersonFace employeeId={approver.employeeId} name={approver.displayName} className="size-8 text-xs" />
                 <span className="type-label">{approver.displayName}</span>
               </li>
             ))}

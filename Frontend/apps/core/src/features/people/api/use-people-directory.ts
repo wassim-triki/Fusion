@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import {
   corePeopleQueryKeys,
   createCorePeopleApi,
   createPlatformApiClient,
+  type InvitationPlanDto,
   type PeopleExportFormat,
   type PeopleQueryParams,
   type SendInvitationsRequest,
@@ -44,14 +45,32 @@ export function useInvitationPlan(enabled = true) {
 export function useInvitationMutations() {
   const api = usePeopleApi();
   const queryClient = useQueryClient();
-  const refresh = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: corePeopleQueryKeys.invitations() });
-    void queryClient.invalidateQueries({ queryKey: corePeopleQueryKeys.lists() });
+  // The sheet closes once the plan and the list already show what was done (B-394), not a moment before.
+  const refresh = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: corePeopleQueryKeys.invitations() }),
+      queryClient.invalidateQueries({ queryKey: corePeopleQueryKeys.lists() }),
+    ]);
     void queryClient.invalidateQueries({ queryKey: corePeopleQueryKeys.profiles() });
+  }, [queryClient]);
+  // A planned send leaves the list at once and comes back if the server refuses.
+  const planBefore = useRef<InvitationPlanDto | undefined>(undefined);
+  const dropPlanned = useCallback((scheduleId: string) => {
+    const key = corePeopleQueryKeys.invitations();
+    const plan = queryClient.getQueryData<InvitationPlanDto>(key);
+    planBefore.current = plan;
+    if (plan) queryClient.setQueryData<InvitationPlanDto>(key, { ...plan, scheduled: plan.scheduled.filter((item) => item.id !== scheduleId) });
+  }, [queryClient]);
+  const restorePlanned = useCallback(() => {
+    if (planBefore.current) queryClient.setQueryData(corePeopleQueryKeys.invitations(), planBefore.current);
   }, [queryClient]);
   return {
     send: useApiMutation((request: SendInvitationsRequest) => api.sendInvitations(request), { onSuccess: refresh }),
-    cancel: useApiMutation((scheduleId: string) => api.cancelInvitations(scheduleId), { onSuccess: refresh }),
+    cancel: useApiMutation((scheduleId: string) => api.cancelInvitations(scheduleId), {
+      onMutate: dropPlanned,
+      onError: restorePlanned,
+      onSuccess: refresh,
+    }),
   };
 }
 

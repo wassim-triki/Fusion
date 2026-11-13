@@ -164,7 +164,7 @@ export function TenantProductsDestination() {
                         </span>
                       </>
                     ) : disabled ? (
-                      <span aria-label={t("notGranted")}>—</span>
+                      <span aria-label={t("notGranted")}>–</span>
                     ) : (
                       <>
                         <span className="text-foreground">

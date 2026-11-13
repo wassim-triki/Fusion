@@ -391,7 +391,7 @@ function WhoIsIn({ round, onChange }: {
         <ul className="mt-2 divide-y divide-border">
           {(managing ? round.subjects : excluded).map((subject) => (
             <li key={subject.participantId} className="flex flex-wrap items-center gap-3 py-2">
-              <PersonInitials name={subject.subjectDisplayName} size="sm" />
+              <PersonInitials name={subject.subjectDisplayName} id={subject.subjectEmployeeId} size="sm" />
               <span className="min-w-40 flex-1 type-label text-foreground">{subject.subjectDisplayName}</span>
               {subject.isExcluded ? (
                 <>
@@ -440,7 +440,7 @@ function Reviewers({ round, onAssign }: { round: ReviewRoundDto; onAssign: (subj
         <ul className="mt-3 divide-y divide-border rounded-control border border-border">
           {shown.map((subject) => (
             <li key={subject.participantId} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-              <PersonInitials name={subject.subjectDisplayName} size="sm" />
+              <PersonInitials name={subject.subjectDisplayName} id={subject.subjectEmployeeId} size="sm" />
               <span className="min-w-36 flex-1 type-label text-foreground">{subject.subjectDisplayName}
                 {subject.readinessIssues.length ? <span className="ms-2 type-meta text-destructive">{issueText(subject.readinessIssues[0]!.code, (code) => t(`issue.${code}` as "issue.SelfReview"))}</span> : null}
               </span>
@@ -456,7 +456,7 @@ function Reviewers({ round, onAssign }: { round: ReviewRoundDto; onAssign: (subj
                 <>
                   <span className="type-meta text-muted-foreground">{t("reviewedBy")}</span>
                   <span className="flex items-center gap-2 type-label text-foreground">
-                    {subject.reviewerDisplayName ? <PersonInitials name={subject.reviewerDisplayName} size="xs" /> : null}
+                    {subject.reviewerDisplayName ? <PersonInitials name={subject.reviewerDisplayName} id={subject.reviewerEmployeeId} size="xs" /> : null}
                     {subject.reviewerDisplayName ?? t("nobody")}
                   </span>
                   <Button size="sm" variant="ghost" onClick={() => setChanging(subject.participantId)}>{t("change")}</Button>

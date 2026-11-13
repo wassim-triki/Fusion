@@ -143,7 +143,7 @@ export function GoalsYou({ cycle, header }: { cycle: CycleSummaryDto; header: (a
         <PlanTop plan={plan} cycle={cycle} even={even} reviewer={reviewer} today={today} />
         {returned ? (
           <div className="mt-2 flex items-start gap-3 rounded-inset bg-inlay px-3.5 py-2.5">
-            <PersonInitials name={returned.actorName} size="xs" />
+            <PersonInitials name={returned.actorName} id={returned.actorEmployeeId} size="xs" />
             <div className="grid gap-0.5">
               <span className="type-control text-muted-foreground">{t("asked", { name: firstName(returned.actorName) || t("yourReviewer"), day: dayMonth(returned.decidedAt, locale) })}</span>
               {returned.feedback ? <Said>{returned.feedback}</Said> : null}

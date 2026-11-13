@@ -268,7 +268,7 @@ function WhatComesAlong({ setup, dropped, onToggle }: { setup: YearSetupDto; dro
         <div className="grid content-start gap-3.5">
           {setup.unfinishedGoals > 0 ? (
             <div className="flex items-center gap-3 rounded-inset bg-inlay px-3.5 py-3">
-              <AvatarStack names={setup.unfinishedOwners.map((p) => p.name)} size="xs" max={4} />
+              <AvatarStack names={setup.unfinishedOwners.map((p) => p.name)} ids={setup.unfinishedOwners.map((p) => p.employeeId)} size="xs" max={4} />
               <span className="type-body">
                 <b className="font-semibold">{t("unfinished", { count: setup.unfinishedGoals })}</b>
                 <span className="text-muted-foreground">{t("intoDrafts")}</span>

@@ -1,5 +1,5 @@
 {
-  "meta": "{people, plural, one {# personne} other {# personnes}} · {units}{open, plural, =0 {} one { · # poste ouvert} other { · # postes ouverts}}",
+  "meta": "{people, plural, one {# personne} other {# personnes}}, {units}{open, plural, =0 {} one {, # poste ouvert} other {, # postes ouverts}}",
   "views": {
     "label": "Vue",
     "aroundYou": "Autour de vous",
@@ -46,7 +46,7 @@
     "new": "Nouveau",
     "since": "depuis {year}",
     "team": "<b>{direct}</b> en direct",
-    "teamAll": "<b>{direct}</b> en direct · <b>{total}</b> au total",
+    "teamAll": "<b>{direct}</b> en direct, <b>{total}</b> au total",
     "copyEmail": "Copier l'e-mail professionnel",
     "copied": "E-mail professionnel copié",
     "centre": "Centrer ici",
@@ -58,7 +58,7 @@
     "join": "Arrive le {date}",
     "leave": "Part le {date}",
     "move": "Change le {date}",
-    "open": " · <b>{count}</b> {count, plural, one {ouvert} other {ouverts}}",
+    "open": ", <b>{count}</b> {count, plural, one {ouvert} other {ouverts}}",
     "moreLoad": "Les afficher",
     "loadingTeam": "Chargement de l'équipe"
   },
@@ -70,7 +70,7 @@
     "dotted": "Lien fonctionnel",
     "team": "Équipe",
     "teamCount": "{direct} en direct",
-    "teamCountAll": "{direct} en direct · {total} au total",
+    "teamCountAll": "{direct} en direct, {total} au total",
     "noReports": "Aucun collaborateur",
     "location": "Site",
     "since": "Présent depuis",

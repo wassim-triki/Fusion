@@ -22,6 +22,7 @@ import { useEmployeeDetailsById } from "@/features/people/api/use-employees";
 import { useRoleCandidates, useRoleReach } from "@/features/settings/api/use-core-access";
 import { useSettingsSay, type Say } from "@/features/settings/say";
 import { cellOf, type Cells } from "./role-model";
+import { PersonFace } from "../../people/components/workforce-ui";
 
 type Relation = "self" | "team" | "unit" | "elsewhere";
 
@@ -107,7 +108,7 @@ function PeoplePicker({
         setOpen(false);
       }}
     >
-      <PersonAvatar name={person.name} size="xs" />
+      <PersonFace employeeId={person.employeeId} name={person.name} size="xs" />
       <span className="truncate">{person.name}</span>
       {current ? <Check aria-hidden className="ms-auto size-3.5" /> : null}
     </CommandItem>
@@ -270,7 +271,7 @@ export function RolePreview({
         ) : (
           <>
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 bg-section px-[18px] pt-[18px]">
-              <PersonAvatar name={person.displayName} size="xl" className="size-14 text-lg" />
+              <PersonFace employeeId={person.id} name={person.displayName} size="xl" className="size-14 text-lg" />
               <div className="flex min-w-0 flex-col">
                 <span className="truncate type-section-title">{person.displayName}</span>
                 <span className="truncate type-meta text-muted-foreground">

@@ -1178,6 +1178,8 @@ export interface AlignmentMapNodeDto {
   orgUnitId: string | null;
   /** Progress after each update, oldest first; a company goal's is the mean of the goals straight under it. Empty for a personal goal whose history you may not read. */
   line: ProgressPointDto[];
+  /** The accountable person, for their photo. */
+  ownerEmployeeId: string;
 }
 
 /** A goal's progress (0–100) as it stood after an update. */

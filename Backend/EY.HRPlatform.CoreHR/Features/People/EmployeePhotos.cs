@@ -166,6 +166,30 @@ public sealed class EmployeePhotoQueryHandler(CoreHRDbContext dbContext)
     }
 }
 
+/// <summary>
+/// The photo addresses of several people at once (B-382), for modules that name people by id (Performance). Only
+/// people of the caller's tenant who have a photo come back; the photo itself stays behind the same profile check.
+/// </summary>
+public sealed record EmployeePhotoAddressesQuery(IReadOnlyCollection<Guid> EmployeeIds) : IQuery<IReadOnlyDictionary<Guid, string>>;
+
+public sealed class EmployeePhotoAddressesQueryHandler(CoreHRDbContext dbContext)
+    : IQueryHandler<EmployeePhotoAddressesQuery, IReadOnlyDictionary<Guid, string>>
+{
+    public const int MaxIds = 200;
+
+    public async Task<IReadOnlyDictionary<Guid, string>> Handle(EmployeePhotoAddressesQuery request, CancellationToken cancellationToken)
+    {
+        var ids = request.EmployeeIds.Distinct().Take(MaxIds).ToArray();
+        if (ids.Length == 0)
+            return new Dictionary<Guid, string>();
+        var rows = await dbContext.Employees.AsNoTracking()
+            .Where(item => ids.Contains(item.Id) && item.PhotoKey != null)
+            .Select(item => new { item.Id, item.StableEmployeeKey, item.PhotoKey })
+            .ToListAsync(cancellationToken);
+        return rows.ToDictionary(row => row.Id, row => EmployeePhotos.UrlFor(row.StableEmployeeKey, row.PhotoKey)!);
+    }
+}
+
 internal static class PhotoSupport
 {
     public static Task<Employee?> FindAsync(CoreHRDbContext dbContext, string employeeKey, CancellationToken cancellationToken)

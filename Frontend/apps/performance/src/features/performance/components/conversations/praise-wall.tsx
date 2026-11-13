@@ -163,7 +163,7 @@ function WallCard({ praise, onOpen }: { praise: PraiseDto; onOpen: () => void })
       aria-label={t("praised", { author, recipients })}
     >
       <div className="flex items-center gap-2.5">
-        <PersonInitials name={author} size="sm" />
+        <PersonInitials name={author} id={praise.author.id} size="sm" />
         <p className="min-w-0 type-meta text-muted-foreground">
           <b className="font-semibold text-foreground">{firstName(author)}</b> {t("to")} <b className="font-semibold text-foreground">{recipients}</b>
         </p>
@@ -301,7 +301,7 @@ function Composer({ starter, to }: { starter: boolean; to?: Person }) {
                 on && "ring-[1.5px] ring-inset ring-primary",
               )}
             >
-              <PersonInitials name={person.displayName} size="xs" />
+              <PersonInitials name={person.displayName} id={person.employeeId} size="xs" />
               {firstName(person.displayName)}
             </button>
           );
@@ -405,7 +405,7 @@ function AskedOfYou({ asked }: { asked: FeedbackRequestRowDto[] | undefined }) {
       {asked && asked.length === 0 ? <p className="type-meta text-muted-foreground">{t("nothingAskedOfYou")}</p> : null}
       {shown.map((row) => (
         <div key={row.id} className="flex items-start gap-2.5">
-          <PersonInitials name={row.requester.name} size="sm" />
+          <PersonInitials name={row.requester.name} id={row.requester.id} size="sm" />
           <div className="grid min-w-0 gap-1.5">
             <span className="type-meta text-muted-foreground">
               <b className="font-semibold text-foreground">{row.requester.name}</b> {t("askedForYourFeedback")}

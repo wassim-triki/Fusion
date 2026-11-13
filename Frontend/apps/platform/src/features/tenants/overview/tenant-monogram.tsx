@@ -13,7 +13,7 @@ export function monogramFor(name: string): string {
 
   if (words.length === 0) {
     // A name of nothing but punctuation still needs a stable, quiet answer.
-    return "—";
+    return "–";
   }
 
   if (words.length === 1) {

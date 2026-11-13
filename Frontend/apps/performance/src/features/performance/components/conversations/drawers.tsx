@@ -88,9 +88,9 @@ export function FeedbackDrawer({ feedbackId, initial, onClose }: { feedbackId: s
       {feedback ? (
         <>
           <div className="flex items-center gap-2.5 text-muted-foreground" aria-hidden>
-            <PersonInitials name={feedback.author.name} size="lg" />
+            <PersonInitials name={feedback.author.name} id={feedback.author.id} size="lg" />
             <ArrowRight className="size-4" />
-            <PersonInitials name={feedback.receiver.name} size="lg" />
+            <PersonInitials name={feedback.receiver.name} id={feedback.receiver.id} size="lg" />
           </div>
           <Said className="mt-6">{feedback.message}</Said>
           <div className="mt-8">
@@ -205,7 +205,7 @@ export function RequestDrawer({ requestId, onClose }: { requestId: string | null
           <ul className="mt-2">
             {invitees.map((invitee) => (
               <li key={invitee.person.id} className="flex items-center gap-3 border-t border-border py-2.5 first:border-t-0">
-                <PersonInitials name={invitee.person.name} size="sm" />
+                <PersonInitials name={invitee.person.name} id={invitee.person.id} size="sm" />
                 <span className="min-w-0 flex-1 truncate type-label text-foreground">{invitee.person.name}</span>
                 <StatusBadge tone={invitee.status === "Answered" ? "success" : invitee.status === "Declined" ? "muted" : "warning"} dot>
                   {invitee.status === "Answered" ? t("answered") : invitee.status === "Declined" ? t("declined") : t("waiting")}
@@ -266,7 +266,7 @@ export function PraiseDrawer({ praiseId, onClose }: { praiseId: string | null; o
       ) : praise ? (
         <>
           <div className="flex items-center gap-3">
-            <AvatarStack names={praise.recipients.map((r) => r.name)} size="lg" max={4} />
+            <AvatarStack names={praise.recipients.map((r) => r.name)} ids={praise.recipients.map((r) => r.id)} size="lg" max={4} />
             <div className="min-w-0">
               <p className="type-label text-foreground">{recipients}</p>
               <p className="type-meta text-muted-foreground">

@@ -68,7 +68,7 @@ function Row({ person }: { person: YearPersonDto }) {
   });
   const who = (
     <>
-      <PersonInitials name={person.name} size="md" />
+      <PersonInitials name={person.name} id={person.employeeId} size="md" />
       <span className="grid min-w-0">
         <b className="truncate type-control-strong text-foreground">{person.name}</b>
         <span className="truncate type-control text-muted-foreground">{stands}</span>

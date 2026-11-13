@@ -116,7 +116,7 @@ function PlanHead({ plan, first, decided, onApproved }: { plan: EmployeePlanDto;
 
   return (
     <div className="flex flex-wrap items-center gap-[18px] pe-8">
-      <PersonInitials name={plan.employee.name} size="xl" />
+      <PersonInitials name={plan.employee.name} id={plan.employee.id} size="xl" />
       <div className="grid min-w-0 gap-1">
         <h1 className="type-display text-foreground">
           {t("title", { name: first, year: plan.cycleName })}
@@ -316,7 +316,7 @@ function LastNote({ plan, first }: { plan: EmployeePlanDto; first: string }) {
   return (
     <div className="grid gap-2 rounded-inset bg-card px-4 py-3.5 dark:bg-inlay">
       <span className="flex items-center gap-2 type-control text-muted-foreground">
-        <PersonInitials name={sentBack.actorName} size="xs" />
+        <PersonInitials name={sentBack.actorName} id={sentBack.actorEmployeeId} size="xs" />
         {yours ? t("yourNote", { day: dayMonth(sentBack.decidedAt, locale) }) : t("theirNote", { name: sentBack.actorName ?? "", day: dayMonth(sentBack.decidedAt, locale) })}
       </span>
       {sentBack.feedback ? <Said className="type-narrative italic">“{sentBack.feedback}”</Said> : null}
@@ -325,7 +325,7 @@ function LastNote({ plan, first }: { plan: EmployeePlanDto; first: string }) {
           <span className="text-muted-foreground">{request.objectiveTitle}: {request.text}</span>
           {request.reply ? (
             <span className="flex items-center gap-2">
-              <PersonInitials name={plan.employee.name} size="xs" />
+              <PersonInitials name={plan.employee.name} id={plan.employee.id} size="xs" />
               {t("answered", { firstName: first, reply: request.reply })}
             </span>
           ) : null}
@@ -333,7 +333,7 @@ function LastNote({ plan, first }: { plan: EmployeePlanDto; first: string }) {
       ))}
       {plan.state === "Submitted" ? (
         <span className="flex items-center gap-2 type-control text-foreground">
-          <PersonInitials name={plan.employee.name} size="xs" />
+          <PersonInitials name={plan.employee.name} id={plan.employee.id} size="xs" />
           {changed > 0 ? t("changedSince", { firstName: first, count: changed }) : t("nothingChanged", { firstName: first })}
         </span>
       ) : null}

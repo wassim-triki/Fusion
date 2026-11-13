@@ -238,7 +238,7 @@ export function StartWithManager({ me, manager, defaultCadence }: { me: string; 
           <OneOnOnes className="size-5" />
         </span>
         <span className="h-px w-10 border-t border-dashed border-border" />
-        <PersonInitials name={manager.displayName} size="xl" />
+        <PersonInitials name={manager.displayName} id={manager.employeeId} size="xl" />
       </div>
       <h2 id="start-with-manager" className="mt-5 type-display text-foreground">{t("n11sWith", { displayName: manager.displayName })}</h2>
       <p className="mt-1 type-meta text-muted-foreground">{t("yourManager")}{manager.jobTitle ? ` · ${manager.jobTitle}` : ""}</p>
@@ -265,7 +265,7 @@ export function StartOneOnOnesDialog({
       <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(38rem,calc(100vw-2rem))] max-w-none sm:max-w-none overflow-y-auto">
         <DialogHeader className="min-w-0">
           <div className="flex items-center gap-3">
-            <PersonInitials name={person.displayName} size="lg" />
+            <PersonInitials name={person.displayName} id={person.employeeId} size="lg" />
             <div className="min-w-0">
               <DialogTitle className="break-words">{t("n11sWith", { displayName: person.displayName })}</DialogTitle>
               {person.jobTitle ? <p className="type-meta text-muted-foreground">{person.jobTitle}</p> : null}

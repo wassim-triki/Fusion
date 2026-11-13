@@ -390,7 +390,7 @@ function EntrySource({ entry, series, me }: { entry: Entry; series: OneOnOneSeri
   }
   return (
     <span className="flex items-center gap-1.5 type-meta text-muted-foreground">
-      {by && nameOf(by) ? <PersonInitials name={nameOf(by)} size="xs" className="size-4 type-meta" /> : null}
+      {by && nameOf(by) ? <PersonInitials name={nameOf(by)} id={by} size="xs" className="size-4 type-meta" /> : null}
       {line}
     </span>
   );
@@ -422,7 +422,7 @@ function ActionFrom({ series, me, other }: { series: OneOnOneSeriesDto; me: OneO
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <PersonInitials name={owner.displayName} size="xs" />
+      <PersonInitials name={owner.displayName} id={owner.employeeId} size="xs" />
       <Input
         autoFocus
         aria-label={owner === me ? t("actionForYou") : t("actionFor", { name: firstName(owner.displayName) })}
@@ -613,7 +613,7 @@ function ActionsCard({ series }: { series: OneOnOneSeriesDto }) {
             return (
               <div key={action.id} id={`action-${action.id}`}
                 className={cn("group grid scroll-mt-24 grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2.5 py-[9px]", i > 0 && "border-t border-border")}>
-                <PersonInitials name={nameOf(action.ownerEmployeeId)} size="xs" />
+                <PersonInitials name={nameOf(action.ownerEmployeeId)} id={action.ownerEmployeeId} size="xs" />
                 <span className={cn("type-body", action.done ? "text-muted-foreground line-through" : "text-foreground")}>{action.text}</span>
                 {series.can.write && !action.done ? (
                   <button
@@ -687,7 +687,7 @@ function AboutCard({ series, other }: { series: OneOnOneSeriesDto; other: OneOnO
     <section className="grid gap-2.5 rounded-surface bg-card px-5 py-[18px]">
       <h2 className="type-section-title text-foreground">{t("lately")}</h2>
       <Link href={appHref(`/performance/feedback?tab=praise&praise=${praise.id}`)} className="flex items-start gap-3">
-        <PersonInitials name={praise.authorName} size="sm" />
+        <PersonInitials name={praise.authorName} id={praise.authorEmployeeId} size="sm" />
         <span className="grid gap-0.5">
           <span className="type-body text-muted-foreground">
             {t("praised", { author: firstName(praise.authorName), name: firstName(report.displayName), day: dayMonth(praise.at, locale) })}

@@ -212,7 +212,7 @@ function RoundRunning({ round }: { round: ReviewRoundDto }) {
                 <tr key={team.reviewerEmployeeId}>
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
-                      <PersonInitials name={team.reviewerDisplayName} size="md" />
+                      <PersonInitials name={team.reviewerDisplayName} id={team.reviewerEmployeeId} size="md" />
                       <div className="min-w-0">
                         <p className="type-label text-foreground">{team.orgUnitName ?? team.reviewerDisplayName}</p>
                         <p className="type-meta text-muted-foreground">{team.reviewerDisplayName} · {team.people} {team.people === 1 ? tr("person") : tr("people")}</p>

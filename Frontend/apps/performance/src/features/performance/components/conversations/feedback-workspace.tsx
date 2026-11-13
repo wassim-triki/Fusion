@@ -253,7 +253,7 @@ function ReceivedBand({ summary }: { summary: FeedbackSummaryDto }) {
         <span className="type-display tabular-nums text-foreground">{summary.received}</span>
         <div className="space-y-1.5">
           <p className="type-meta text-muted-foreground">{t("fromColleague", { fromCount: summary.fromCount })}{summary.fromCount === 1 ? "" : t("s")}</p>
-          <AvatarStack names={summary.from.map((p) => p.name)} size="xs" max={5} />
+          <AvatarStack names={summary.from.map((p) => p.name)} ids={summary.from.map((p) => p.id)} size="xs" max={5} />
         </div>
       </div>
       <div className="min-w-0 space-y-2.5">
@@ -413,7 +413,7 @@ export function FeedbackCard({
         className="flex w-full scroll-mt-24 flex-col gap-3.5 rounded-surface bg-card p-5 text-start transition-colors hover:bg-inlay/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="flex w-full items-center gap-3">
-          <PersonInitials name={person.name} />
+          <PersonInitials name={person.name} id={person.id} />
           <span className="min-w-0 flex-1">
             <span className="block truncate type-label text-foreground">
               {view === "team" ? (
@@ -543,7 +543,7 @@ function AskedOfYou({ row }: { row: FeedbackRequestRowDto }) {
     <li className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 sm:flex-nowrap">
       <div className="min-w-0 flex-1 space-y-2">
         <p className="flex items-center gap-2 type-meta text-muted-foreground">
-          <PersonInitials name={row.requester.name} size="xs" />
+          <PersonInitials name={row.requester.name} id={row.requester.id} size="xs" />
           <span><span className="type-label text-foreground">{row.requester.name}</span> {t("askedYou", { requestedAt: formatDay(row.requestedAt, format.locale) })}</span>
         </p>
         <Said>{row.question}</Said>

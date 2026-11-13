@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import {
   coreChangesQueryKeys,
   createCoreChangesApi,
@@ -14,10 +14,12 @@ import {
   type JobChangeRequest,
   type JoinChangeRequest,
   type ChangeApprovalType,
+  type OrgChartDto,
   type ProposeChangeRequest,
 } from "@repo/api";
 import { keepPreviousData, useApiMutation, useApiQuery } from "@repo/api/query";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { todayCalendarDate } from "@/features/organization/model/workspace-state";
 import {
   canApproveCoreChanges,
   canProposeCoreChanges,
@@ -66,11 +68,50 @@ function useRefresh() {
   }, [queryClient]);
 }
 
+/** Core HR's employee key for an employee id (`E-` and the id's hex, upper case). */
+function employeeKeyOf(employeeId: string): string {
+  return `E-${employeeId.replace(/-/g, "").toUpperCase()}`;
+}
+
+/**
+ * A new manager from today shows on today's chart at once (B-394): the card moves before the server answers, and
+ * moves back if it refuses. The refresh that follows brings the counts and anything else the change touched.
+ */
+function useChartMove(employeeKey: string) {
+  const queryClient = useQueryClient();
+  const before = useRef<[QueryKey, OrgChartDto | undefined][]>([]);
+  const apply = useCallback((request: JobChangeRequest) => {
+    before.current = [];
+    const moves = request.removeManager || request.managerEmployeeId;
+    if (!moves || request.effectiveDate > todayCalendarDate()) return;
+    const managerKey = request.removeManager ? null : employeeKeyOf(request.managerEmployeeId!);
+    const key = coreOrgChartQueryKeys.chart(null);
+    const chart = queryClient.getQueryData<OrgChartDto>(key);
+    if (!chart || !chart.people.some((person) => person.employeeKey === employeeKey)) return;
+    before.current = [[key, chart]];
+    void queryClient.cancelQueries({ queryKey: key, exact: true });
+    queryClient.setQueryData<OrgChartDto>(key, {
+      ...chart,
+      people: chart.people.map((person) => (person.employeeKey === employeeKey ? { ...person, managerKey } : person)),
+    });
+  }, [queryClient, employeeKey]);
+  const undo = useCallback(() => {
+    for (const [key, chart] of before.current) queryClient.setQueryData(key, chart);
+    before.current = [];
+  }, [queryClient]);
+  return { apply, undo };
+}
+
 export function useChangeMutations(employeeKey: string) {
   const api = usePeopleApi();
   const onSuccess = useRefresh();
+  const move = useChartMove(employeeKey);
   return {
-    changeJob: useApiMutation((request: JobChangeRequest) => api.changeJob(employeeKey, request), { onSuccess }),
+    changeJob: useApiMutation((request: JobChangeRequest) => api.changeJob(employeeKey, request), {
+      onMutate: move.apply,
+      onError: move.undo,
+      onSuccess,
+    }),
     endEmployment: useApiMutation((request: EndEmploymentChangeRequest) => api.endEmployment(employeeKey, request), { onSuccess }),
     startEmployment: useApiMutation((request: JoinChangeRequest) => api.startEmployment(employeeKey, request), { onSuccess }),
     editChange: useApiMutation(({ id, request }: { id: string; request: EditChangeRequest }) => api.editChange(id, request), { onSuccess }),

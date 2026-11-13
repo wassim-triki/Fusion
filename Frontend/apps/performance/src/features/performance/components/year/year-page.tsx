@@ -442,7 +442,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
       action: <Button asChild className={BIG}><Link href={appHref(item.href)}>{item.actionLabel ?? t("open")}</Link></Button>,
       body: item.subject ? (
         <div className="flex items-center gap-3">
-          <PersonInitials name={item.subject.displayName} size="md" />
+          <PersonInitials name={item.subject.displayName} id={item.subject.employeeId} size="md" />
           <span className="type-subsection-title text-foreground">{item.subject.displayName}</span>
           {item.dueOn && item.context ? <span className="ms-auto type-body text-muted-foreground">{item.context}</span> : null}
         </div>
@@ -571,7 +571,7 @@ function MovePreview({ year, caretAt, cancellable, onDone, onReleased }: {
 }
 
 function Faces({ people }: { people: YearPersonDto[] }) {
-  return people.length ? <AvatarStack names={people.map((p) => p.name)} size="md" max={3} /> : null;
+  return people.length ? <AvatarStack names={people.map((p) => p.name)} ids={people.map((p) => p.employeeId)} size="md" max={3} /> : null;
 }
 
 // ── The phase's steps with the people in each (D-55, D-56) ────────────────────────────────────────

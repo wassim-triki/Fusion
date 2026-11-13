@@ -32,8 +32,8 @@
     "permission": "Your Platform administration access has changed. Sign in again to provision a tenant.",
     "validation": "The request was rejected before anything was created. Your entries are kept.",
     "conflict": "This request conflicts with one already recorded.",
-    "unavailable": "Provisioning did not complete and the outcome is unknown. Submit again without changing anything — the retry is safe and will not create a second tenant. If it keeps failing, check the tenant list before entering different details.",
-    "unexpected": "Provisioning did not complete and the outcome is unknown. Submit again without changing anything — the retry is safe and will not create a second tenant."
+    "unavailable": "Provisioning did not complete and the outcome is unknown. Submit again without changing anything. The retry is safe and will not create a second tenant. If it keeps failing, check the tenant list before entering different details.",
+    "unexpected": "Provisioning did not complete and the outcome is unknown. Submit again without changing anything. The retry is safe and will not create a second tenant."
   },
   "validation": {
     "nameRequired": "Enter a tenant name.",

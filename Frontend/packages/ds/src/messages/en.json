@@ -209,8 +209,8 @@
       "show": "Show characters",
       "hide": "Hide characters",
       "strength": "Password strength",
-      "met": " — met",
-      "notMet": " — not yet met"
+      "met": ", met",
+      "notMet": ", not yet met"
     },
     "table": {
       "search": "Search…",

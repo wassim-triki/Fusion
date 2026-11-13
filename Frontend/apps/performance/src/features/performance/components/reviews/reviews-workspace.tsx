@@ -237,7 +237,7 @@ function ReadyForYou({ row, cycleId }: { row: ReviewsWorkspaceTeamRowDto; cycleI
     <section aria-label={t("readyForYou")} className="rounded-surface border border-primary/40 bg-primary-tint p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <PersonInitials name={row.subjectDisplayName} size="xl" />
+          <PersonInitials name={row.subjectDisplayName} id={row.subjectEmployeeId} size="xl" />
           <div className="min-w-0">
             <p className="type-meta text-primary">{t("readyForYou")}</p>
             <h2 className="mt-1 type-page-title text-foreground">{row.subjectDisplayName}</h2>
@@ -322,7 +322,7 @@ function TeamRow({ row, cycleId, primary }: { row: ReviewsWorkspaceTeamRowDto; c
     <tr className="align-middle">
       <td className="px-5 py-3.5">
         <div className="flex items-center gap-3">
-          <PersonInitials name={row.subjectDisplayName} size="md" />
+          <PersonInitials name={row.subjectDisplayName} id={row.subjectEmployeeId} size="md" />
           <div className="min-w-0">
             <Link href={href} className="type-label text-foreground hover:underline">{row.subjectDisplayName}</Link>
             <p className="type-meta text-muted-foreground">{row.jobTitle ?? row.roundName}</p>

@@ -128,7 +128,7 @@ describe("Reviews workspace", () => {
     state.data = workspace({ canAdminister: true, cycleFacts: { participants: 145, approvedPlans: 138 } });
     render(<ReviewsWorkspace />);
     expect(screen.getByText("Set up the FY2027 review")).toBeTruthy();
-    expect(screen.getByText(/145 in the cycle · 138 approved plans/)).toBeTruthy();
+    expect(screen.getByText(/145 in the cycle, 138 approved plans/)).toBeTruthy();
   });
 
   it("says what failed when the workspace can't load", () => {

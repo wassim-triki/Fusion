@@ -18,26 +18,11 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-483.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-484.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
 ## In progress
-
-## In review
-
-- [ ] **B-479** Performance leftovers: everything accepted 2026-11-13 but the 1:1s list's right column · Performance
-  - [ ] **B-482** The 1:1s list's right column (Actions you owe, This week) reads poorly beside the new next-1:1 card; the user, 2026-11-13: "except for that ugly ass right column in the 1:1 page the rest is good". Rethink what sits beside the next 1:1 (or whether anything does) · Performance · 2026-11-13
-
-## Ready
-
-
-
-
-
-### After the walkthrough (B-331): three stacks, in order (Performance, Fusion-wide, Core HR; STATE queue rows 13 to 21)
-
-From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkthrough-2026-11-09.md`; the B-numbers on notes trace to them). One item per surface: notes are evidence for rethinking the surface as a whole, not a list of fixes; functions sit apart from visuals. (D) = needs discussion.
 
 - [ ] **B-397** Stack 2 · Fusion-wide · Shell, `@repo/ds`, all our apps · 2026-11-09
           Run overnight 2026-11-13/14 as one unattended session ([brief](plans/B-397-overnight.md)): the agent decides the taste items (D-119 onwards) and sends them to In review. Earlier rounds: [page](https://claude.ai/artifact/Kq91ddwjiTPb4BrEEVzCLF), [plan](plans/B-397-foundation.md); applying them to Core HR comes with B-396; Home after Performance, since it surfaces what matters from both.
@@ -47,14 +32,28 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
           The user, at 3e (the Insights charts in light mode): "I don't like that the right bar graphs and some stuff is colored brown … no empty spaces or misalignment in the edges of sections". The colour went in with B-370 (In review); the edges rule is held in every Performance slice and in B-396's Core HR pass.
     - [ ] **B-376** Empty states across the product are mostly bad: grey words in a box ("No cycle", "No review", "Nobody is starting soon", the Organization Plan); give them real design · all our apps · 2026-11-09
     - [ ] **B-379** Loading shapes across the product: almost every surface shows a loading shape that doesn't match it, at least on first load (Home, Brand, the import, Organization, Roles, …); one pass over all of them · all our apps · 2026-11-09
-    - [ ] **B-347** No AI tells: no em dashes anywhere (browser tab titles first), no "100 people · 42 units" style stat lines strung with dots (show the information another way, if it's needed at all), no fluffy wording ("the whole story" for a link to the Job tab: say it straight), and a sweep for the other tells · all our apps · 2026-11-09
     - [ ] **B-373** One way to show an entity's details: today a person, a unit and others each open in a different kind of panel; move them all to the Make a change panel's template, the one the user likes · Core HR, Shell · 2026-11-09
-    - [ ] **B-382** A person's photo wherever they appear: Mariam's photo shows on her page but not on the Administrators card (initials there); about 40 of 45 avatar uses in Core HR, Shell and Performance pass no photo, and some lists (role faces) don't send one from the server · Identity, Core HR, Performance, Shell · 2026-11-09
-    - [ ] **B-394** Optimistic updates across the product: what the user just did shows at once and rolls back only if the server refuses (seen: the org chart showing the old hierarchy for a second after a move, invitations not visibly taking effect, flicker after Next in cycle setup) · all our apps, `@repo/api` · 2026-11-09
-    - [ ] **B-375** Facet filter buttons (the filters used across the rebuild, liked): on hover the background's radius doesn't match the border's · `@repo/ds` · 2026-11-09
   - **Shell surfaces**
     - [ ] **B-333** The invitation page (`/activate-invitation`): rethink the page as a whole · Shell · 2026-11-09
           Notes: the "Do you work here?" choice wants to be simpler, friendlier, more compact (B-333); answering yes adds the job title field and the left column jumps with it, the columns must be independent (B-334); the left column's logo and name block is weak, its background empty and boring (a photo or a better pattern), the plain "Fusion" mark (B-335, see B-332); black fields on black, fills changing inconsistently, the page taller than the screen (B-336). The employee's variant (Mariam's) fits the screen without scrolling: keep every variant within it.
+
+## In review
+
+- [ ] **B-479** Performance leftovers: everything accepted 2026-11-13 but the 1:1s list's right column · Performance
+  - [ ] **B-482** The 1:1s list's right column (Actions you owe, This week) reads poorly beside the new next-1:1 card; the user, 2026-11-13: "except for that ugly ass right column in the 1:1 page the rest is good". Rethink what sits beside the next 1:1 (or whether anything does) · Performance · 2026-11-13
+
+## Ready
+
+- [ ] **B-483** Photos where a DTO names a person without an id: Performance's update requests (requested by), Reviews' own review (reviewer), input requests and closed reviews (subject), a round's not-acknowledged list, the Year's next faces, a value's latest praise (author), the 1:1 start card (you) and the Year's waiting-on manager; Shell's Home company card and the top bar search; import pages show people not yet in Fusion (initials are right there). Add the id server-side and pass it to `PersonInitials`/`PersonFace` (B-382's lookup) · Performance, Shell · 2026-11-13
+
+
+
+
+
+### After the walkthrough (B-331): three stacks, in order (Performance, Fusion-wide, Core HR; STATE queue rows 13 to 21)
+
+From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkthrough-2026-11-09.md`; the B-numbers on notes trace to them). One item per surface: notes are evidence for rethinking the surface as a whole, not a list of fixes; functions sit apart from visuals. (D) = needs discussion.
+
 - [ ] **B-396** Stack 3 · Core HR after the walk · Core HR · 2026-11-09
           Functions apart from visuals (user, 2026-11-09). The surfaces follow B-397's foundation once it's decided in B-390's first chapter.
   - **Functions**

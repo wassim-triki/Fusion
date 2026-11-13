@@ -128,7 +128,7 @@ function Diffs({ change }: { change: WorkforceChangeDto }) {
   } else {
     if (d.titleChanged) chips.push(chip("title", <>{d.titleFrom} {arrow} <b className="font-semibold text-foreground">{d.titleTo}</b></>, true));
     if (d.unitChanged) chips.push(chip("unit", <>{d.unitFrom} {arrow} <b className="font-semibold text-foreground">{d.unitTo}</b></>, true));
-    if (d.locationChanged) chips.push(chip("location", <>{d.locationFrom ?? "—"} {arrow} <b className="font-semibold text-foreground">{d.locationTo ?? "—"}</b></>, true));
+    if (d.locationChanged) chips.push(chip("location", <>{d.locationFrom ?? "–"} {arrow} <b className="font-semibold text-foreground">{d.locationTo ?? "–"}</b></>, true));
   }
   if (d.teamOutcome && d.teamCount > 0) {
     chips.push(chip("team", d.teamOutcome === "Along"

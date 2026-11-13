@@ -10,7 +10,7 @@
     "measurement": "طريقة قياس التقدم"
   },
   "NumericTargetEditor": {
-    "enterANumberPutA": "أدخل رقمًا — ضع تسمية مثل M€ أو % في حقل الوحدة.",
+    "enterANumberPutA": "أدخل رقمًا. ضع تسمية مثل M€ أو % في حقل الوحدة.",
     "baselineAndTargetMustDiffer": "يجب أن تختلف قيمة البداية عن الهدف.",
     "baseline": "البداية",
     "target": "الهدف",

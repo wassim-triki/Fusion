@@ -116,7 +116,7 @@ function Branch({ branch, onOpen }: { branch: TeamYearBranchDto; onOpen: (object
           <button key={kid.objectiveId} type="button" onClick={() => onOpen(kid.objectiveId)}
             className="relative grid content-start gap-[7px] rounded-inset bg-inlay px-3.5 py-3 text-start outline-none before:absolute before:-top-5 before:left-1/2 before:h-5 before:w-px before:bg-input hover:ring-1 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring">
             <span className="flex items-center gap-[7px] type-meta text-foreground">
-              <PersonInitials name={kid.ownerName} size="xs" />
+              <PersonInitials name={kid.ownerName} id={kid.ownerEmployeeId} size="xs" />
               {firstName(kid.ownerName)}
             </span>
             <span className="type-narrative text-[15px] font-medium leading-snug text-foreground">{kid.title}</span>

@@ -101,7 +101,7 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
               onClick={() => setStarting(data.startWithManager!.with)}
               className="mt-3 flex w-full items-center gap-3 rounded-surface border border-dashed border-border px-4 py-3 text-start hover:bg-card"
             >
-              <PersonInitials name={data.startWithManager.with.displayName} size="lg" />
+              <PersonInitials name={data.startWithManager.with.displayName} id={data.startWithManager.with.employeeId} size="lg" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate type-label text-foreground">{data.startWithManager.with.displayName}</span>
                 <span className="block type-meta text-muted-foreground">{t("notMeetingYet")}</span>
@@ -193,7 +193,7 @@ function NextUp({ row, isManager }: { row: OneOnOneRowDto; isManager: boolean })
         <ul className="grid gap-2">
           {agenda.slice(0, 3).map((item) => (
             <li key={item.id} className="flex items-center gap-3 rounded-inset bg-inlay px-3.5 py-2.5">
-              {item.sourceKind ? <SourceWell kind={item.sourceKind} size="sm" /> : <PersonInitials name={names.get(item.authorEmployeeId)} size="xs" className="mx-0.5" />}
+              {item.sourceKind ? <SourceWell kind={item.sourceKind} size="sm" /> : <PersonInitials name={names.get(item.authorEmployeeId)} id={item.authorEmployeeId} size="xs" className="mx-0.5" />}
               <span className={cn("min-w-0 truncate type-body", item.discussed ? "text-muted-foreground line-through" : "text-foreground")}>{agendaText(item)}</span>
             </li>
           ))}
@@ -236,7 +236,7 @@ function RhythmRow({ row }: { row: OneOnOneRowDto }) {
     <li>
       <Link href={`/one-on-ones/${row.seriesId}`} className={cn(ROW_GRID, "group min-h-16 px-5 py-3 hover:bg-inlay/50")}>
         <span className="flex min-w-0 items-center gap-3">
-          <PersonInitials name={row.with.displayName} />
+          <PersonInitials name={row.with.displayName} id={row.with.employeeId} />
           <span className="min-w-0">
             <span className="block truncate type-label text-foreground">{row.with.displayName}</span>
             <span className="block truncate type-meta text-muted-foreground">
@@ -264,7 +264,7 @@ function StartRow({ person, onStart }: { person: OneOnOnePersonDto; onStart: () 
   return (
     <li className={cn(ROW_GRID, "min-h-16 px-5 py-3")}>
       <span className="flex min-w-0 items-center gap-3">
-        <PersonInitials name={person.displayName} className="opacity-70" />
+        <PersonInitials name={person.displayName} id={person.employeeId} className="opacity-70" />
         <span className="min-w-0">
           <span className="block truncate type-label text-foreground">{person.displayName}</span>
           {person.jobTitle ? <span className="block truncate type-meta text-muted-foreground">{person.jobTitle}</span> : null}
@@ -308,7 +308,7 @@ function ManagerCard({ row }: { row: OneOnOneRowDto }) {
   return (
     <>
       <Link href={`/one-on-ones/${row.seriesId}`} className="group mt-3 flex items-center gap-3 rounded-surface bg-card px-4 py-3 hover:bg-inlay/60">
-        <PersonInitials name={row.with.displayName} size="lg" />
+        <PersonInitials name={row.with.displayName} id={row.with.employeeId} size="lg" />
         <span className="min-w-0 flex-1">
           <span className="block truncate type-label text-foreground">{row.with.displayName}</span>
           <span className="block truncate type-meta text-muted-foreground">

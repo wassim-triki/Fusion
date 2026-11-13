@@ -46,7 +46,7 @@ function RequestView({ request }: { request: FeedbackRequestDto }) {
           eyebrow={
             invitee ? (
               <span className="mb-3 flex items-center gap-3">
-                <PersonInitials name={request.requester.name} size="lg" />
+                <PersonInitials name={request.requester.name} id={request.requester.id} size="lg" />
                 <span className="min-w-0">
                   <span className="block type-label text-foreground">{t("askedYou", { name: request.requester.name ?? "" })}</span>
                   <span className="block type-meta text-muted-foreground">{formatDay(request.requestedAt, format.locale)}</span>
@@ -111,7 +111,7 @@ function FullView({ request }: { request: FeedbackRequestDto }) {
             return (
               <li key={invitee.person.id} className={cn("flex items-center gap-3 rounded-control bg-inlay px-4 py-3", invitee.status === "Declined" && "opacity-60")}>
                 <PersonInitials
-                  name={invitee.person.name}
+                  name={invitee.person.name} id={invitee.person.id}
                   className={cn("ring-2 ring-offset-2 ring-offset-inlay", invitee.status === "Answered" ? "ring-success" : invitee.status === "Waiting" ? "ring-border" : "ring-transparent")}
                 />
                 <span className="min-w-0">
@@ -133,7 +133,7 @@ function FullView({ request }: { request: FeedbackRequestDto }) {
             <li key={answer.id} className="rounded-control bg-inlay p-5">
               <Said>{answer.message}</Said>
               <div className="mt-5 flex items-center gap-3">
-                <PersonInitials name={answer.author.name} />
+                <PersonInitials name={answer.author.name} id={answer.author.id} />
                 <span className="min-w-0 flex-1">
                   <span className="block type-label text-foreground">{answer.author.name}</span>
                   <span className="block type-meta text-muted-foreground">{formatDay(answer.sentAt, format.locale)}</span>
@@ -144,7 +144,7 @@ function FullView({ request }: { request: FeedbackRequestDto }) {
           {request.state === "Open"
             ? waiting.map((invitee) => (
                 <li key={invitee.person.id} className="flex items-center gap-3 rounded-control border border-dashed border-border px-5 py-3.5">
-                  <PersonInitials name={invitee.person.name} size="xs" />
+                  <PersonInitials name={invitee.person.name} id={invitee.person.id} size="xs" />
                   <span className="flex-1 type-body-secondary text-muted-foreground">{t("hasntAnsweredYet", { name: firstName(invitee.person.name) })}</span>
                 </li>
               ))

@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./react": "./src/react/index.ts",
-    "./query": "./src/query/index.ts"
+    "./query": "./src/query/index.ts",
+    "./photo": "./src/query/usePhoto.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

@@ -32,7 +32,7 @@ describe("initials", () => {
   it("derives a deterministic two-letter monogram", () => {
     expect(initials("Youssef Ben Ali")).toBe("YA");
     expect(initials("Ada")).toBe("AD");
-    expect(initials("   ")).toBe("—");
+    expect(initials("   ")).toBe("–");
   });
 });
 

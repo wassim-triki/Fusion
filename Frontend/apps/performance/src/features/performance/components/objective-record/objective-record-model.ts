@@ -164,7 +164,7 @@ export function resolveSections(record: ObjectiveRecord): RecordSectionRow[] {
 }
 
 export function measureLabel(measurement: MeasurementDto | null, say: Say = en): string {
-  if (!measurement) return "—";
+  if (!measurement) return "–";
   if (measurement.method === "NumericTarget") {
     if (measurement.unit === "%") return say("measure.percentage");
     return measurement.unit ? say("measure.in", { unit: measurement.unit }) : say("measure.numeric");

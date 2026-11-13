@@ -43,7 +43,7 @@
   "search": "البحث بالاسم أو البريد أو الرقم الوظيفي",
   "searchLabel": "البحث في الموظفين",
   "workforce": "الموظفون",
-  "pageOf": "الصفحة {page} من {pages} · {count} أشخاص",
+  "pageOf": "الصفحة {page} من {pages}، {count} أشخاص",
   "previous": "السابق",
   "next": "التالي",
   "filterState": "تصفية الموظفين حسب حالة الوصول",

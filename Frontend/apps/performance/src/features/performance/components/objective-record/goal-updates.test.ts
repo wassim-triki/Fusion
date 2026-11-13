@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { paceOn, positionIn } from "@repo/performance-ui";
-import { shareOf, statusFromPace, updatesAlone } from "./progress-dialog";
+import { shareOf, signed, statusFromPace } from "./goal-updates";
 
-describe("updating progress (D-63)", () => {
+describe("updating progress in the goal drawer (D-108)", () => {
   it("reads where a goal should be by a day from a straight pace across its window", () => {
     expect(positionIn("2026-01-01", "2026-12-31", "2026-01-01")).toBe(0);
     expect(paceOn("2026-01-01", "2026-12-31", "2026-07-02")).toBeCloseTo(50, 0);
@@ -16,18 +16,15 @@ describe("updating progress (D-63)", () => {
     expect(statusFromPace(80, 50)).toBe("OnTrack");
   });
 
-  it("opens alone from a page's Update progress, never with the goal's panel behind it", () => {
-    expect(updatesAlone({ presentation: "sheet", mode: "record", canUpdate: true, loading: false })).toBe(true);
-    expect(updatesAlone({ presentation: "sheet", mode: "record", canUpdate: false, loading: true })).toBe(true);
-    // A goal that turns out not to be updatable shows its panel; so does a goal opened to read, and the full page.
-    expect(updatesAlone({ presentation: "sheet", mode: "record", canUpdate: false, loading: false })).toBe(false);
-    expect(updatesAlone({ presentation: "sheet", mode: "details", canUpdate: true, loading: false })).toBe(false);
-    expect(updatesAlone({ presentation: "page", mode: "record", canUpdate: true, loading: false })).toBe(false);
-  });
-
   it("reads a number's share of the way whichever way the measure runs", () => {
     expect(shareOf(20, 85, 52.5)).toBe(50);
     expect(shareOf(25, 15, 20)).toBe(50);
     expect(shareOf(10, 10, 12)).toBe(0);
+  });
+
+  it("says each update's change with its sign and one decimal", () => {
+    expect(signed(4.14)).toBe("+4.1");
+    expect(signed(-2)).toBe("−2");
+    expect(signed(0.01)).toBe("0");
   });
 });

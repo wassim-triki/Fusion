@@ -1,17 +1,15 @@
 "use client";
 
 import type { ElementType } from "react";
-import type { MeasurementDto, ObjectiveProgressDto, ObjectiveStatus, ProgressUpdateDto } from "@repo/api";
-import { cn } from "@repo/ds";
+import type { MeasurementDto } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";
-import { ArrowRight, ArrowUp, FileText, Link2, Paperclip, TrendingUp } from "@repo/ds/icons";
-import { Bar, Said } from "@repo/ds/shell";
+import { ArrowRight, ArrowUp, TrendingUp } from "@repo/ds/icons";
+import { Bar } from "@repo/ds/shell";
 import { PersonInitials } from "@repo/performance-ui";
 import { useLocale, useTranslations } from "next-intl";
-import { useEvidenceOpener, useObjectiveProgress, useProgressHistoryPager } from "../../api/use-performance";
-import { reportPerformanceFailure } from "../../api/performance-failure";
+import { useObjectiveProgress } from "../../api/use-performance";
 import { dayMonth } from "../year/year-words";
-import { GoalLine, GoalMonths, paceOn, STATUS_STROKE } from "@repo/performance-ui";
+import { GoalLine, GoalMonths, paceOn } from "@repo/performance-ui";
 import { GoalState } from "./goal-state";
 import type { ObjectiveRecord } from "./objective-record-model";
 import type { ObjectiveRef } from "./objective-ref";
@@ -160,115 +158,6 @@ export function GoalHero({ record, onUpdate }: { record: ObjectiveRecord; onUpda
         <GoalMonths start={record.startDate} end={record.endDate} />
       </div>
     </section>
-  );
-}
-
-/**
- * What happened to the goal, newest first (D-83): each update's value, how much it moved, its state and the owner's
- * words. Before the goal runs, the shape of the updates to come, faint.
- */
-export function GoalStory({ record }: { record: ObjectiveRecord }) {
-  const t = useTranslations("objective.GoalPanel");
-  const locale = useLocale();
-  const progress = useObjectiveProgress(record.can.readProgressHistory ? record.ref.cycleId : null,
-    record.can.readProgressHistory ? record.ref.objectiveId : null);
-  if (!record.can.readProgressHistory) return null;
-
-  if (!record.isExecuting) {
-    return (
-      <section className="grid gap-3">
-        <div className="flex items-center gap-3">
-          <h3 className="type-section-title text-foreground">{t("updates")}</h3>
-          <span className="ms-auto type-meta text-muted-foreground">{t("onceApproved")}</span>
-        </div>
-        <div className="grid gap-4" aria-hidden>
-          {[46, 60, 38].map((width) => (
-            <div key={width} className="grid grid-cols-[64px_14px_minmax(0,1fr)] items-start gap-3">
-              <span className="mt-1 h-2.5 w-10 rounded-full bg-muted-foreground/15" />
-              <span className="mt-1 size-2.5 rounded-full bg-inlay" />
-              <span className="mt-1 h-3 rounded-full bg-muted-foreground/15" style={{ width: `${width}%` }} />
-            </div>
-          ))}
-        </div>
-      </section>
-    );
-  }
-
-  if (!progress.data) return null;
-  return <StoryList record={record} progress={progress.data} locale={locale} />;
-}
-
-function StoryList({ record, progress, locale }: { record: ObjectiveRecord; progress: ObjectiveProgressDto; locale: string }) {
-  const t = useTranslations("objective.GoalPanel");
-  const pager = useProgressHistoryPager(record.ref.cycleId, record.ref.objectiveId, progress.history, progress.historyNextCursor);
-  const evidence = useEvidenceOpener(record.ref.cycleId);
-  const history: ProgressUpdateDto[] = [...pager.items].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
-  return (
-    <section className="grid gap-3">
-      <h3 className="type-section-title text-foreground">{t("updates")}</h3>
-      {history.length === 0 ? (
-        <p className="type-body text-muted-foreground">{t("noUpdatesYet")}</p>
-      ) : (
-        <ol className="grid">
-          {history.map((update, i) => (
-            <StoryItem key={update.id} update={update} measurement={record.measurement} first={i === history.length - 1 && !pager.hasMore} locale={locale}
-              onOpenEvidence={(id) => void evidence.open(id).catch((error) => reportPerformanceFailure(error, t("couldntOpenEvidence")))} />
-          ))}
-        </ol>
-      )}
-      {pager.hasMore ? (
-        <Button variant="ghost" size="sm" className="justify-self-start" disabled={pager.loadingMore} onClick={() => void pager.loadMore()}>
-          {t("olderUpdates")}
-        </Button>
-      ) : null}
-    </section>
-  );
-}
-
-function StoryItem({ update, measurement, first, locale, onOpenEvidence }: {
-  update: ProgressUpdateDto; measurement: MeasurementDto | null; first: boolean; locale: string; onOpenEvidence: (id: string) => void;
-}) {
-  const t = useTranslations("objective.GoalPanel");
-  const value = measurement?.method === "WeightedMilestones"
-    ? update.milestoneChanges.map((c) => `${c.completed ? "✓" : "↺"} ${c.title ?? ""}`).join(", ") || `${Math.round(update.resultingProgress)}%`
-    : measurement?.method === "NumericTarget" && update.value != null ? valueIn(measurement, update.value) : `${Math.round(update.resultingProgress)}%`;
-  const delta = Math.round(update.deltaProgress * 10) / 10;
-  return (
-    <li className="grid grid-cols-[64px_14px_minmax(0,1fr)] gap-3 pb-5 last:pb-0">
-      <span className="pt-0.5 type-meta tabular-nums text-muted-foreground">{dayMonth(update.recordedAt, locale)}</span>
-      <span className="relative flex justify-center">
-        <span className="relative z-10 mt-1.5 size-2.5 rounded-full" style={{ background: STATUS_STROKE[update.status ?? "none"] }} />
-        {!first ? <span aria-hidden className="absolute inset-y-0 top-4 w-px bg-border" /> : null}
-      </span>
-      <div className="grid min-w-0 gap-1.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <b className="type-label tabular-nums text-foreground">{value}</b>
-          {delta !== 0 ? <span className={cn("type-meta tabular-nums", delta > 0 ? "text-success" : "text-destructive")}>{delta > 0 ? `+${delta}` : delta}</span> : null}
-          {update.status ? <GoalState status={update.status} /> : null}
-          {update.isCorrection ? <span className="type-meta text-muted-foreground">{t("correction")}</span> : null}
-        </div>
-        {update.contextNote ? <Said>{update.contextNote}</Said> : null}
-        {update.evidence.length ? (
-          <div className="flex flex-wrap gap-2">
-            {update.evidence.map((item) =>
-              item.kind === "Link" && item.url ? (
-                <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-control bg-card px-2 py-1 type-meta text-foreground hover:bg-section">
-                  <Link2 aria-hidden className="size-3.5" />{item.fileName ?? item.url}
-                </a>
-              ) : item.kind === "File" && item.downloadPath && !item.isRemovedUnderRetention ? (
-                <button key={item.id} type="button" onClick={() => onOpenEvidence(item.id)} className="inline-flex items-center gap-1.5 rounded-control bg-card px-2 py-1 type-meta text-foreground hover:bg-section">
-                  <Paperclip aria-hidden className="size-3.5" />{item.fileName}
-                </button>
-              ) : (
-                <span key={item.id} className="inline-flex items-center gap-1.5 rounded-control bg-card px-2 py-1 type-meta text-muted-foreground">
-                  <FileText aria-hidden className="size-3.5" />{item.referenceText ?? item.fileName}
-                </span>
-              ),
-            )}
-          </div>
-        ) : null}
-      </div>
-    </li>
   );
 }
 

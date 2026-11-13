@@ -156,9 +156,20 @@
     "unitsCarryingIt": "Units carrying it",
     "peoplesGoalsSupportIt": "{count, plural, one {# person's goal supports it} other {# people's goals support it}}",
     "olderUpdates": "Older updates",
-    "couldntOpenEvidence": "The attachment couldn't be opened."
+    "couldntOpenEvidence": "The attachment couldn't be opened.",
+    "updatesSince": "{count, plural, one {# since {day}} other {# since {day}}}",
+    "justNow": "just now",
+    "files": "{count, plural, one {# file} other {# files}}",
+    "links": "{count, plural, one {# link} other {# links}}",
+    "note": "Note",
+    "completed": "Completed {titles}",
+    "reopened": "Reopened {titles}",
+    "open": "Open",
+    "attachment": "Attachment",
+    "link": "Link",
+    "removedUnderRetention": "Removed under the retention policy"
   },
-  "ProgressDialog": {
+  "NewUpdate": {
     "saved": "Progress saved",
     "undo": "Undo",
     "undone": "Update undone",
@@ -166,15 +177,18 @@
     "couldntSave": "The progress couldn't be saved.",
     "milestones": "Milestones",
     "due": "due {day}",
-    "whereItIsNow": "Where it is now ({unit})",
-    "percentDone": "Percent done",
     "shouldBeByNow": "should be {value} by now",
     "howItsGoing": "How it's going",
     "fromThePace": "Read from where it should be by now",
     "whatHappened": "What happened (optional)",
     "whatsInTheWay": "What's in the way",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save update",
+    "newUpdate": "New update",
+    "whereItIsNow": "Where it is now",
+    "less": "Less",
+    "more": "More",
+    "was": "was {value} on {day}"
   },
   "GoalState": {
     "OnTrack": "On track",

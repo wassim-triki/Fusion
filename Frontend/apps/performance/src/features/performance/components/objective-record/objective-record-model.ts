@@ -152,8 +152,10 @@ export function resolveSections(record: ObjectiveRecord): RecordSectionRow[] {
   const rows: RecordSectionRow[] = ["hero"];
   // The owner's state already reads in the head and the story; the reviewer acknowledges a risky one here.
   if (record.source.status && record.source.canAcknowledgeStatus) rows.push("status");
-  if (record.kind === "plan") rows.push("story");
-  else if (record.children.length > 0) rows.push("units");
+  // A person's goal tells its story of updates; direction shows the units carrying it, and its updates too where
+  // they're its owner's to add.
+  if (record.kind === "plan" || (record.can.updateProgress && record.isExecuting)) rows.push("story");
+  if (record.kind !== "plan" && record.children.length > 0) rows.push("units");
   if (record.description) rows.push("description");
   if (record.progressSource === "Calculated") rows.push("contribution");
   // Feedback about the objective (D-13): there's always an action for a person, the owner's or anyone else's.

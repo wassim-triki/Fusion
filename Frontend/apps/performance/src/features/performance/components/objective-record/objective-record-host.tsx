@@ -12,8 +12,8 @@ import type { ObjectiveRef } from "./objective-ref";
 import { toObjectiveRecord, type ObjectiveRecord, type RecordSectionId } from "./objective-record-model";
 import { ObjectiveRecordSheet, type RecordSheetState } from "./objective-record-sheet";
 import { RecordActions } from "./record-actions";
-import { GoalHead, GoalHero, GoalStory, GoalUnits } from "./goal-panel";
-import { ProgressDialog, updatesAlone } from "./progress-dialog";
+import { GoalHead, GoalHero, GoalUnits } from "./goal-panel";
+import { GoalUpdates } from "./goal-updates";
 import { ContributionSection } from "./sections/contribution-section";
 import { DescriptionSection } from "./sections/description-section";
 import { FeedbackSection } from "./sections/feedback-section";
@@ -63,20 +63,22 @@ export function ObjectiveRecordHost({ reference, presentation = "sheet" }: { ref
   // Organization direction is a workspace for the current Cycle; a record from another Cycle reads in place.
   const canOpenDirection =
     (context.data?.capabilities.canViewOrgDirection ?? false) && shownRef?.cycleId === current.data?.cycle.id;
-  // Updating progress is a small dialog over the panel (D-63); an address asking to record opens it too.
-  const [updating, setUpdating] = useState(false);
+  // Updating progress is a new entry on top of the goal's updates, inside the drawer (D-108); an address asking to
+  // record opens the drawer with it.
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const canUpdate = Boolean(record?.can.updateProgress && record.isExecuting);
-  const dialogOpen = canUpdate && (updating || mode === "record");
-  const update = canUpdate ? () => setUpdating(true) : undefined;
-  // Asked from a page's Update progress, the dialog comes alone: the panel stays shut behind it and closing the
-  // dialog returns to the page. A goal that can't be updated after all falls back to its panel.
-  const dialogOnly = updatesAlone({ presentation, mode, canUpdate, loading: state.status === "loading" });
+  const composing = canUpdate && (updatingId === record?.ref.objectiveId || mode === "record");
+  const update = canUpdate ? () => setUpdatingId(record!.ref.objectiveId) : undefined;
+  const setComposing = (next: boolean) => {
+    setUpdatingId(next && record ? record.ref.objectiveId : null);
+    if (!next && mode === "record" && record) open(record.ref, { replace: true });
+  };
 
   return (
     <>
       <ObjectiveRecordSheet
         presentation={presentation}
-        open={openRef !== null && !dialogOnly}
+        open={openRef !== null}
         onOpenChange={(next) => {
           if (!next) close();
         }}
@@ -98,7 +100,7 @@ export function ObjectiveRecordHost({ reference, presentation = "sheet" }: { ref
             ) : null}
           </>
         )}
-        renderSection={(id, r) => renderSection(id, r, (ref) => open(ref, { replace: presentation === "sheet" }), update)}
+        renderSection={(id, r) => renderSection(id, r, (ref) => open(ref, { replace: presentation === "sheet" }), { update, composing, setComposing })}
         actions={(r) => (
           <RecordActions
             record={r}
@@ -109,18 +111,6 @@ export function ObjectiveRecordHost({ reference, presentation = "sheet" }: { ref
           />
         )}
       />
-      {record && canUpdate ? (
-        <ProgressDialog
-          record={record}
-          open={dialogOpen}
-          onOpenChange={(next) => {
-            setUpdating(next);
-            if (next || mode !== "record") return;
-            if (dialogOnly) close();
-            else open(record.ref, { replace: true });
-          }}
-        />
-      ) : null}
 
       {editing && cycle.data ? (
         editing.kind === "company" ? (
@@ -146,15 +136,15 @@ function renderSection(
   id: RecordSectionId,
   record: ObjectiveRecord,
   open: (ref: ObjectiveRef) => void,
-  update: (() => void) | undefined
+  { update, composing, setComposing }: { update: (() => void) | undefined; composing: boolean; setComposing: (next: boolean) => void }
 ) {
   switch (id) {
     case "hero":
-      return <GoalHero record={record} onUpdate={update} />;
+      return <GoalHero record={record} onUpdate={composing ? undefined : update} />;
     case "status":
       return <StatusSection record={record} />;
     case "story":
-      return <GoalStory record={record} />;
+      return <GoalUpdates record={record} updating={composing} onUpdatingChange={setComposing} />;
     case "units":
       return <GoalUnits record={record} onOpen={open} />;
     case "description":

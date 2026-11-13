@@ -156,9 +156,20 @@
     "unitsCarryingIt": "Unités qui le portent",
     "peoplesGoalsSupportIt": "{count, plural, one {l’objectif de # personne le soutient} other {les objectifs de # personnes le soutiennent}}",
     "olderUpdates": "Mises à jour plus anciennes",
-    "couldntOpenEvidence": "La pièce jointe n’a pas pu être ouverte."
+    "couldntOpenEvidence": "La pièce jointe n’a pas pu être ouverte.",
+    "updatesSince": "{count, plural, one {# depuis le {day}} other {# depuis le {day}}}",
+    "justNow": "à l’instant",
+    "files": "{count, plural, one {# fichier} other {# fichiers}}",
+    "links": "{count, plural, one {# lien} other {# liens}}",
+    "note": "Note",
+    "completed": "Terminé : {titles}",
+    "reopened": "Rouvert : {titles}",
+    "open": "Ouvrir",
+    "attachment": "Pièce jointe",
+    "link": "Lien",
+    "removedUnderRetention": "Supprimé selon la politique de conservation"
   },
-  "ProgressDialog": {
+  "NewUpdate": {
     "saved": "Progression enregistrée",
     "undo": "Annuler",
     "undone": "Mise à jour annulée",
@@ -166,15 +177,18 @@
     "couldntSave": "La progression n’a pas pu être enregistrée.",
     "milestones": "Jalons",
     "due": "pour le {day}",
-    "whereItIsNow": "Valeur actuelle ({unit})",
-    "percentDone": "Pourcentage accompli",
     "shouldBeByNow": "devrait être à {value} aujourd’hui",
     "howItsGoing": "Où en est-il",
     "fromThePace": "Déduit d’où il devrait être aujourd’hui",
     "whatHappened": "Ce qui s’est passé (facultatif)",
     "whatsInTheWay": "Ce qui bloque",
     "cancel": "Annuler",
-    "save": "Enregistrer"
+    "save": "Enregistrer la mise à jour",
+    "newUpdate": "Nouvelle mise à jour",
+    "whereItIsNow": "Où il en est",
+    "less": "Moins",
+    "more": "Plus",
+    "was": "{value} le {day}"
   },
   "GoalState": {
     "OnTrack": "En bonne voie",

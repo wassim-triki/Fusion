@@ -156,9 +156,20 @@
     "unitsCarryingIt": "الوحدات التي تحمله",
     "peoplesGoalsSupportIt": "{count, plural, one {هدف شخص واحد يدعمه} two {أهداف شخصين تدعمه} few {أهداف # أشخاص تدعمه} many {أهداف # شخصًا تدعمه} other {أهداف # شخص تدعمه}}",
     "olderUpdates": "تحديثات أقدم",
-    "couldntOpenEvidence": "تعذّر فتح المرفق."
+    "couldntOpenEvidence": "تعذّر فتح المرفق.",
+    "updatesSince": "{count, plural, one {# منذ {day}} other {# منذ {day}}}",
+    "justNow": "الآن",
+    "files": "{count, plural, one {ملف واحد} other {# ملفات}}",
+    "links": "{count, plural, one {رابط واحد} other {# روابط}}",
+    "note": "ملاحظة",
+    "completed": "اكتمل: {titles}",
+    "reopened": "أعيد فتحه: {titles}",
+    "open": "فتح",
+    "attachment": "مرفق",
+    "link": "رابط",
+    "removedUnderRetention": "حُذف وفق سياسة الاحتفاظ"
   },
-  "ProgressDialog": {
+  "NewUpdate": {
     "saved": "تم حفظ التقدم",
     "undo": "تراجع",
     "undone": "تم التراجع عن التحديث",
@@ -166,15 +177,18 @@
     "couldntSave": "تعذّر حفظ التقدم.",
     "milestones": "المراحل",
     "due": "موعدها {day}",
-    "whereItIsNow": "القيمة الحالية ({unit})",
-    "percentDone": "نسبة الإنجاز",
     "shouldBeByNow": "يُفترض أن يكون {value} الآن",
     "howItsGoing": "كيف يسير",
     "fromThePace": "مقروء من حيث يُفترض أن يكون الآن",
     "whatHappened": "ما الذي حدث (اختياري)",
     "whatsInTheWay": "ما الذي يعيقه",
     "cancel": "إلغاء",
-    "save": "حفظ"
+    "save": "حفظ التحديث",
+    "newUpdate": "تحديث جديد",
+    "whereItIsNow": "أين وصل الآن",
+    "less": "أقل",
+    "more": "أكثر",
+    "was": "كان {value} في {day}"
   },
   "GoalState": {
     "OnTrack": "على المسار",

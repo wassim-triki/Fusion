@@ -697,13 +697,23 @@ export function conversations(t, ctx, from, today) {
       // A 1:1 lasts 30 minutes and completes itself; its notes stay open until the next one (slice 6).
       t.add(new Date(at.getTime() + 45 * 60_000).toISOString(), `${manager.name} holds the 1:1 with ${other.name}`, async () => {
         const m = `/api/performance/one-on-ones/meetings/${upcoming.id}`;
-        let current = await as(manager.email).put(`${m}/agenda/${itemId}/note`,
+        await as(manager.email).put(`${m}/agenda/${itemId}/note`,
           { text: ["Agreed the next two releases and who owns each.", "Talked through the estimate; Aicha brings the numbers next time.", "Good month. Two blockers raised, both with owners."][k % 3], expectedRevision: 0 });
-        for (const action of (current.actions ?? current.upcoming?.actions ?? []).filter((a) => !a.doneAt && a.ownerEmployeeId === other.employeeId))
-          current = await as(other.email).put(`/api/performance/one-on-ones/${series.id}/actions/${action.id}/done`, { done: true });
+        // Every action the report took at an earlier 1:1 is done by this one (B-476: one used to stay open for a year and a half).
+        const before = await as(other.email).get(`/api/performance/one-on-ones/${series.id}`);
+        const open = new Map([before.upcoming, ...(before.past ?? [])].flatMap((meeting) => meeting?.actions ?? [])
+          .filter((a) => !a.done && a.ownerEmployeeId === other.employeeId && a.createdInMeetingAt < upcoming.scheduledAt).map((a) => [a.id, a]));
+        for (const action of open.values())
+          await as(other.email).put(`/api/performance/one-on-ones/${series.id}/actions/${action.id}/done`, { done: true });
         if (k % 2 === 0) await as(manager.email).post(`/api/performance/one-on-ones/${series.id}/actions`,
           { id: crypto.randomUUID(), text: "Share the revised estimate with the client", ownerEmployeeId: other.employeeId, dueDate: ymd(addDays(at, 5)) });
-        const latest = await as(manager.email).get(`/api/performance/one-on-ones/${series.id}`);
+        // The 1:1 completes itself on the demo clock (B-476): Performance's own job would complete it on the real one and
+        // book the next one after today. If the job got there first, the next one is moved back to where the rhythm puts it.
+        await as(manager.email).post(`/api/performance/one-on-ones/${series.id}/demo/complete-over`, {});
+        let latest = await as(manager.email).get(`/api/performance/one-on-ones/${series.id}`);
+        const due = new Date(at.getTime() + step * DAY).toISOString();
+        if (latest.upcoming && latest.upcoming.id !== upcoming.id && latest.upcoming.scheduledAt > due && due.slice(0, 10) < ymd(today))
+          latest = await as(manager.email).put(`/api/performance/one-on-ones/meetings/${latest.upcoming.id}/schedule`, { scheduledAt: due, expectedVersion: latest.upcoming.version });
         scheduleMeeting(latest.upcoming?.id === upcoming.id ? null : latest.upcoming);
       });
     };

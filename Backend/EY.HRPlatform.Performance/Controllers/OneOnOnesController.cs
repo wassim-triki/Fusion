@@ -1,10 +1,13 @@
+using EY.HRPlatform.Performance.Domain.Common;
 using EY.HRPlatform.Performance.Features.OneOnOnes;
+using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.Performance.Features.Security;
 using EY.HRPlatform.SharedKernel.Api;
 using EY.HRPlatform.SharedKernel.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace EY.HRPlatform.Performance.Controllers;
 
@@ -36,6 +39,25 @@ public sealed class OneOnOnesController(IMediator mediator, IPerformanceAccessPo
         => Allowed
             ? MapResult(await mediator.Send(new StartOneOnOneCommand(new StartOneOnOneRequest(employeeId, null, request.At), Viewer), cancellationToken))
             : CapabilityForbidden();
+
+    /// <summary>
+    /// Development's demo clock only (performance-demo-clock): completes this series' meetings that are over at the
+    /// simulated instant, as the background job does at the real one, so seeded 1:1 history follows its own dates
+    /// (B-476). Not found in any other environment or without the clock; only the series' two people may run it.
+    /// </summary>
+    [HttpPost("{seriesId:guid}/demo/complete-over")]
+    public async Task<IActionResult> CompleteOverOnDemoClock(Guid seriesId, [FromServices] IHostEnvironment environment,
+        [FromServices] PerformanceDbContext db, CancellationToken cancellationToken)
+    {
+        if (!environment.IsDevelopment() || !PerformanceClock.IsSimulated) return NotFound();
+        if (!Allowed) return CapabilityForbidden();
+        var viewer = User.GetEmployeeId() ?? Guid.Empty;
+        // The tenant filter keeps another company's series out; a series the caller isn't in reads as not found.
+        var series = await db.OneOnOneSeries.AsNoTracking().FirstOrDefaultAsync(s => s.Id == seriesId, cancellationToken);
+        if (series is null || !series.Involves(viewer)) return NotFound();
+        var completed = await OneOnOneReconciler.CompleteOverAsync(db, PerformanceClock.UtcNow, cancellationToken, seriesId);
+        return Ok(ApiResponse<int>.Success(completed));
+    }
 
     /// <summary>Starting 1:1s with someone: the default rhythm and the talking points ready for the first meeting.</summary>
     [HttpGet("start")]

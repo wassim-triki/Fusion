@@ -81,14 +81,15 @@ public sealed class OneOnOneReconciler(IServiceScopeFactory scopes)
     }
 
     /// <summary>
-    /// One tenant's meetings that are over: each completes by itself, schedules the next one and carries what wasn't
+    /// One tenant's meetings that are over (or one series' only, for the demo clock): each completes by itself, schedules the next one and carries what wasn't
     /// noted onto it, and both people get the next one's invite. Returns how many completed.
     /// </summary>
-    public static async Task<int> CompleteOverAsync(PerformanceDbContext db, DateTime now, CancellationToken cancellationToken)
+    public static async Task<int> CompleteOverAsync(PerformanceDbContext db, DateTime now, CancellationToken cancellationToken,
+        Guid? seriesId = null)
     {
         var cutoff = now - OneOnOneSchedule.Length;
         var due = await db.OneOnOneMeetings
-            .Where(m => m.State == OneOnOneMeetingState.Upcoming && m.ScheduledAt <= cutoff)
+            .Where(m => m.State == OneOnOneMeetingState.Upcoming && m.ScheduledAt <= cutoff && (seriesId == null || m.SeriesId == seriesId))
             .OrderBy(m => m.ScheduledAt).Take(BatchSize).ToListAsync(cancellationToken);
         if (due.Count == 0) return 0;
         var seriesIds = due.Select(m => m.SeriesId).Distinct().ToList();

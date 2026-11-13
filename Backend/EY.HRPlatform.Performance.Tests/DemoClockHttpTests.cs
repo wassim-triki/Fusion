@@ -207,6 +207,47 @@ public sealed class DemoClockHttpTests
         }
     }
 
+    [Fact]
+    public async Task On_the_demo_clock_a_series_two_people_complete_its_past_meetings_and_the_next_follows_the_cadence()
+    {
+        await using var world = await Cast.CreateAsync("Development");
+        var first = Today.AddDays(-60);
+        var started = await Data(await world.Send(world.Mariam, HttpMethod.Post, "/api/performance/one-on-ones",
+            new { withEmployeeId = world.Aicha.EmployeeId, cadence = "EveryTwoWeeks", firstMeetingAt = Instant(first).AddHours(1) }, At(first.AddDays(-1))));
+        var seriesId = started.GetProperty("id").GetGuid();
+        var route = $"/api/performance/one-on-ones/{seriesId}/demo/complete-over";
+        var afterMeeting = Instant(first).AddHours(3).ToString("O");
+
+        // Without the clock, outside the series, or for someone else's company, nothing completes.
+        using (var plain = await world.Send(world.Mariam, HttpMethod.Post, route)) Assert.Equal(HttpStatusCode.NotFound, plain.StatusCode);
+        using (var outsider = await world.Send(world.Amira, HttpMethod.Post, route, null, afterMeeting)) Assert.Equal(HttpStatusCode.NotFound, outsider.StatusCode);
+        // Mariam's own id under another company's token: the tenant filter hides the series.
+        using (var foreign = world.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: world.Mariam.EmployeeId,
+            permissions: [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self)]))
+        using (var request = new HttpRequestMessage(HttpMethod.Post, route))
+        {
+            request.Headers.Add(Header, afterMeeting);
+            using var answer = await foreign.SendAsync(request);
+            Assert.Equal(HttpStatusCode.NotFound, answer.StatusCode);
+        }
+
+        var completed = await Data(await world.Send(world.Aicha, HttpMethod.Post, route, null, afterMeeting));
+        Assert.Equal(1, completed.GetInt32());
+        await using var db = world.Factory.Store.NewContext();
+        var meetings = await db.OneOnOneMeetings.Where(m => m.SeriesId == seriesId).OrderBy(m => m.ScheduledAt).ToListAsync();
+        Assert.Equal([Instant(first).AddHours(1), Instant(first).AddHours(1).AddDays(14)], meetings.Select(m => m.ScheduledAt));
+    }
+
+    [Fact]
+    public async Task Outside_Development_the_demo_completion_is_not_there()
+    {
+        await using var world = await Cast.CreateAsync("Testing");
+        var started = await Data(await world.Send(world.Mariam, HttpMethod.Post, "/api/performance/one-on-ones",
+            new { withEmployeeId = world.Aicha.EmployeeId, cadence = "EveryTwoWeeks", firstMeetingAt = DateTime.UtcNow.AddHours(3) }));
+        using var refused = await world.Send(world.Mariam, HttpMethod.Post, $"/api/performance/one-on-ones/{started.GetProperty("id").GetGuid()}/demo/complete-over");
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+    }
+
     /// <summary>Amira (administrator, Mariam's manager), Mariam (Aicha's manager) and Aicha, on one tenant.</summary>
     private sealed class Cast : IAsyncDisposable
     {

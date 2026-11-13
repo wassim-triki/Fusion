@@ -53,7 +53,7 @@ import { useSettingsSay, type Say } from "@/features/settings/say";
 import { ProviderMark } from "@repo/auth";
 import { confirmThroughProvider, takeConfirmation } from "@/features/settings/sso/confirmation";
 import { useSsoSettings } from "@/features/settings/sso/use-sso";
-import { useBreadcrumbLabel } from "@/shell/breadcrumb-overrides";
+import { useBreadcrumbLabel } from "@repo/ds/shell";
 import { PersonFace } from "../../people/components/workforce-ui";
 
 // The drawing's 48px faces (between the DS's lg and xl).

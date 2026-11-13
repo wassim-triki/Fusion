@@ -5,7 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageContainer } from "@repo/ds/shell";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useBreadcrumbLabel } from "@/shell/breadcrumb-overrides";
+import { useBreadcrumbLabel } from "@repo/ds/shell";
 
 // Presentation only: the route loading boundary renders this before the import is fetched,
 // so the page's step travels in the URL (`?step=`) and the loading shape and crumb follow it.

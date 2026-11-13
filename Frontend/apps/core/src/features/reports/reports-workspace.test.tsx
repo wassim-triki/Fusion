@@ -47,9 +47,6 @@ vi.mock("@repo/auth", () => ({
   canViewCoreReports: () => state.see,
   canBuildCoreReports: () => state.build,
 }));
-vi.mock("@/shell/breadcrumb-overrides", () => ({
-  useBreadcrumbLabel: vi.fn(),
-}));
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn(), setQueryData: vi.fn() }),
 }));

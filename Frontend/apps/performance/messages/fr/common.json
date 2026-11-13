@@ -112,5 +112,14 @@
     },
     "ended": "<b>{name}</b> s'est terminée le {day}",
     "backTo": "Revenir à {name}"
+  },
+  "breadcrumb": {
+    "year": "Année",
+    "goals": "Objectifs",
+    "rounds": "Campagnes",
+    "calibration": "Calibrage",
+    "new": "Nouvelle campagne",
+    "peerRequests": "Avis demandés",
+    "requests": "Demandes"
   }
 }

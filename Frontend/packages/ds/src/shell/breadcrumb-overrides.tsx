@@ -52,24 +52,17 @@ export function BreadcrumbOverridesProvider({
   );
 }
 
-function useBreadcrumbOverrides() {
-  const ctx = useContext(BreadcrumbOverridesContext);
-  if (!ctx)
-    throw new Error(
-      "useBreadcrumbOverrides must be used within BreadcrumbOverridesProvider"
-    );
-  return ctx;
-}
-
 /**
- * Register a friendly label for a path segment (e.g. an employee ID → employee name).
- * Automatically cleared when the component unmounts.
+ * Register a page's own label for a path segment (a record's id → its name), shown in the top bar's breadcrumb
+ * (D-119). Cleared when the component unmounts; outside a provider (a test, a preview) it does nothing.
  */
 export function useBreadcrumbLabel(segment: string, label: string | undefined) {
-  const { setOverride, clearOverride } = useBreadcrumbOverrides();
+  const ctx = useContext(BreadcrumbOverridesContext);
+  const setOverride = ctx?.setOverride;
+  const clearOverride = ctx?.clearOverride;
 
   useEffect(() => {
-    if (!segment || !label) return;
+    if (!setOverride || !clearOverride || !segment || !label) return;
     setOverride(segment, label);
     return () => clearOverride(segment);
   }, [clearOverride, label, segment, setOverride]);

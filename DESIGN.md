@@ -98,6 +98,7 @@ Rule: **sans for the system, serif for the human,** visible but scarce. If unsur
 
 **Edges and grouping:**
 - **Align to shared edges,** like a receipt, not a collage. Fill a gap by aligning what exists, never by inventing content for it.
+- **Peers end together** (D-124): sections side by side in a grid share their top edge and end together; a column of sections shares the page's edges; no lone card in a half-empty row (it widens or moves beside what it relates to). The document sidebar stays unframed and never height-matched.
 - **Differentiate rather than pad.** When a screen reads like a chore, group by the dimension users hunt by (date, status, owner) and vary row anchors (avatar, icon, chip, figure) so items are told apart before they're read. More whitespace is not the fix.
 - **Dissolve containers.** Group with alignment, columns, a single rule and spacing first. No borders on borders, no cards in cards.
 
@@ -113,13 +114,15 @@ Rule: **sans for the system, serif for the human,** visible but scarce. If unsur
 - The sidebar carries only what the main column doesn't. A block that only balances height is deleted.
 - Pages about scanning or comparing collections (roster, queue) are one full-width column of sections; context sits beside the section where it's acted on.
 
-**Navigation represents jobs, not entities.** Feature ≠ page, entity ≠ nav item, permission ≠ persona. A sidebar item must be a distinct, recurring job people would name ("I need to go to X"); entities, scopes and states live inside an existing job. Sparse navigation is not a defect; never add entries to fill a sidebar. Users must always see the current module, location and selected item, and a way back; active state is unmistakable; breadcrumbs only when hierarchy is meaningful; tabs switch sibling views only; no hover-only critical navigation.
+**Navigation represents jobs, not entities.** Feature ≠ page, entity ≠ nav item, permission ≠ persona. A sidebar item must be a distinct, recurring job people would name ("I need to go to X"); entities, scopes and states live inside an existing job. Sparse navigation is not a defect; never add entries to fill a sidebar. Users must always see the current module, location and selected item, and a way back; active state is unmistakable; tabs switch sibling views only; no hover-only critical navigation.
+- **The top bar's breadcrumb** (D-119): every page of every module, one component (`AppBreadcrumb`): module › section › the record by its name (never an id); Settings › module › section; Home reads Home. The last crumb is the page; a level without a page isn't a link. Never a module's context (the year) or a tab, and never repeated in the page's body.
 - **Overview** answers only: what state is this in, what needs me, where do I go next. Every section ends in a workspace or record; no roster tables, full trees, forms or dashboards. Sections compose from capabilities and state, never a persona switch.
 - **One canonical record per object,** addressed by its owning context (e.g. `{cycleId, objectiveId}`), never by "current cycle". Reading a record is not entering the workspace that manages it.
 - Performance's shape: Year · Goals · 1:1s · Feedback · Reviews (D-33); its settings live in Fusion Settings. 1:1s and Feedback belong to people, not years.
 - **Modules in one sidebar** (D-45): each module is a group that folds, open by default; Home and Settings sit outside the groups. No module switcher.
 - **Your menu** (D-82): your face, top right (profile, notifications, language, theme, sign out). The sidebar's foot holds only what earns its place there (B-415).
 - **A record opened from a page** (D-61): a panel over the page it was opened from, Escape and the scrim closing it; the quick look for a record. A goal opens this way in every state, a company goal included.
+- **An entity's panel** (D-122): `RecordPanel` from `@repo/ds/shell`, the Make a change panel's frame: 480 px, a header row (mark, eyebrow, name, one line, close), titled groups under a hairline, actions in a footer. People, open roles and units open in it; on the org chart it floats over the stage in the same frame.
 - **A short task** (D-63): a small dialog over the page (a progress update), saved with a toast and undo.
 - **Steps of a flow** (D-67): where a person stands in a flow they go through (a review round) is a line of its steps, the current one lit with who holds it.
 - **Can't be taken back** (D-72): previewed in place on the page it changes (who it reaches, with faces and counts, and that it's final), then confirmed there; no dialog. **Long work:** a live count as it happens, faces landing as each one is done.
@@ -212,8 +215,8 @@ Selection is an amber tint everywhere. A real one-off toggle (a chart node, a si
 **Search and filters.** Searches with different scopes must look different. Active filters are visible and clearable; advanced ones use disclosure; filtered-empty differs from truly empty.
 
 **States** (every async or stateful view): loading, empty, no results, success, warning, error, partial failure, disabled, permission denied.
-- **Loading:** the least disruptive form. Local progress for actions, stable skeletons (`PageLoading`, `PageListSkeleton`) for data, a full-page spinner as a last resort. The app frame always renders; loading happens only in the content area. Long work shows real activity, never fake progress or a static "Processing…".
-- **Empty:** a precise state, one short line if needed, one relevant action. No product explanations, oversized illustrations or motivational filler.
+- **Loading** (D-121): a page's first load draws its own layout in skeleton blocks (its bands, cards and rows where they will be), nothing under about 300 ms; the route's `loading.tsx` and the page's in-page skeleton are one component. A tab or view switch reloads only what changes; a refresh keeps the content with the thin running line; actions show local progress. The app frame always renders. Long work shows real activity, never fake progress or a static "Processing…".
+- **Empty** (D-120), one family by situation, `EmptyState` from `@repo/ds/shell`: first use is a ghost (below); an empty part of a record stays in its frame, striped, one line and one action for whoever can fill it; a list that's fine empty says so in a few words, no box or icon; no results after a filter names it with Clear filters; no search results quote the words; an empty chart keeps its frame and axis with a striped band; not yet or waiting says when or on whom. No dashed box with an icon; one short line, one relevant action, no explanations or filler.
 - **First use** (D-48, D-56): a page before anything exists shows a ghost of what fills in, in its real shape and with what's already true (everyone in the first step, the later steps as empty outlines), never a blank page or a sentence about it.
 - **Waiting on someone** (D-49): who it's with, since when, and a nudge.
 - **No summary tiles** (D-75): never a row of tiles of icon, bold title and muted caption (under a next step, a header or anywhere); show the thing itself or nothing.

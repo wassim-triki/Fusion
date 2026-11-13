@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { AuthProvider } from "@repo/auth";
 import { CoreRouteSkeleton } from "@/shell/route-page-skeleton";
-import { BreadcrumbOverridesProvider } from "@/shell/breadcrumb-overrides";
+import { BreadcrumbOverridesProvider } from "@repo/ds/shell";
 import { CorePagesShell } from "@/shell/core-pages-shell";
 import { CoreWorkspaceAccessBoundary } from "@/shell/core-workspace-access-boundary";
 import { Toaster } from "@/components/ui/sonner";

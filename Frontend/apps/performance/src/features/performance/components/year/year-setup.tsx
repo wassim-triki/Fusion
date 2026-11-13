@@ -10,8 +10,8 @@ import { useCompanyWorkWeek } from "@repo/api/query";
 import { PageRefusal } from "@repo/auth";
 import { cn } from "@repo/ds";
 import { dateFormatter } from "@repo/ds/lib/dates";
-import { Check, ChevronRight, Rocket, Settings } from "@repo/ds/icons";
-import { AsyncButton, PageContainer, PageSkeleton } from "@repo/ds/shell";
+import { Check, Rocket, Settings } from "@repo/ds/icons";
+import { AsyncButton, PageContainer, PageSkeleton, useBreadcrumbLabel } from "@repo/ds/shell";
 import { AvatarStack } from "@repo/performance-ui";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { useLaunchYear, useSaveYear, useYearSetup } from "../../api/use-performance";
@@ -32,36 +32,14 @@ export function YearSetupPage() {
   const context = useWorkspaceContext();
   const administers = context.data?.capabilities.administers ?? false;
   const setup = useYearSetup();
+  // The top bar reads Performance › Year › Set up FY2028 (D-119).
+  useBreadcrumbLabel("setup", setup.data ? t("title", { name: setup.data.year.name }) : undefined);
 
   if (context.isLoading || (administers && setup.isLoading)) return <PageSkeleton rows={5} width="wide" label={t("loading")} />;
   if (!administers) return <PageContainer><PageRefusal /></PageContainer>;
   if (setup.error) return <ContentUnavailable error={setup.error} onRetry={setup.refetch} />;
   if (!setup.data) return <PageSkeleton rows={5} width="wide" label={t("loading")} />;
   return <SetUp key={setup.data.draftId ?? "new"} setup={setup.data} />;
-}
-
-/** The top bar's path on this page: Performance › Year › Set up FY2028. */
-export function YearSetupCrumbs() {
-  const t = useTranslations("year.YearSetup");
-  const setup = useYearSetup();
-  const name = setup.data?.year.name;
-  return (
-    <nav aria-label={t("crumbs")}>
-      <ol className="flex min-w-0 items-center gap-2 type-body">
-        <li><Link href="/" className="text-muted-foreground transition-colors hover:text-foreground">{t("crumbPerformance")}</Link></li>
-        <li className="flex items-center gap-2">
-          <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground/70 rtl:rotate-180" />
-          <Link href="/" className="text-muted-foreground transition-colors hover:text-foreground">{t("crumbYear")}</Link>
-        </li>
-        {name ? (
-          <li className="flex min-w-0 items-center gap-2">
-            <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground/70 rtl:rotate-180" />
-            <span aria-current="page" className="truncate font-semibold text-foreground">{t("title", { name })}</span>
-          </li>
-        ) : null}
-      </ol>
-    </nav>
-  );
 }
 
 function SetUp({ setup }: { setup: YearSetupDto }) {

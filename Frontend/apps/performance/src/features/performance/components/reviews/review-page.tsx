@@ -10,7 +10,7 @@ import { cn, showStatus } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ds/components/ui/popover";
 import { Briefcase, ClipboardList, Measurement, Scale as ScaleIcon, X } from "@repo/ds/icons";
-import { AsyncButton, FlowSteps, PageContainer, PageEmpty, PagePermissionNotice, PageSkeleton } from "@repo/ds/shell";
+import { AsyncButton, FlowSteps, PageContainer, PageEmpty, PagePermissionNotice, PageSkeleton, useBreadcrumbLabel } from "@repo/ds/shell";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { useReview } from "../../api/use-reviews";
 import { usePeerCommands, useReviewActions, useReviewYear } from "../../api/use-review-work";
@@ -38,6 +38,7 @@ export function ReviewPage() {
   useRecentRecord("performance", review.data
     ? { label: t("recent", { name: review.data.subjectDisplayName }), kind: review.data.reviewRoundName, href: `/performance/reviews/${review.data.id}` }
     : null);
+  useBreadcrumbLabel(reviewId, review.data?.subjectDisplayName);
   if (context.isLoading || (context.data && review.isLoading)) return <PageSkeleton rows={7} width="wide" label={t("loading")} />;
   if (context.error) return <ContentUnavailable error={context.error} onRetry={context.refetch} />;
   if (review.error) return <ContentUnavailable list="reviews" error={review.error} onRetry={review.refetch} />;

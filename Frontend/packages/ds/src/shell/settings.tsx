@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Check, ChevronRight, Eye } from "../icons";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Check, Eye } from "../icons";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "../lib/utils";
 import { formatDate, formatRelative, recencyOf } from "../lib/dates";
 import { Button } from "../components/ui/button";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "../components/ui/breadcrumb";
 import { Skeleton } from "../components/ui/skeleton";
 import { Spinner } from "../components/ui/spinner";
 import { useSettingsSectionName } from "./fusion-sidebar";
@@ -386,33 +387,27 @@ export function SettingsSaveBar({
   );
 }
 
-/** "Settings › Core HR › Company": where the person is inside Settings. Earlier steps are quiet text. */
+/**
+ * "Settings › Core HR › Company" in the top bar (D-119): the same breadcrumb as every other page. Settings is a link
+ * (it's the shell's page, so a plain address); the steps after it have no page of their own but the last.
+ */
 export function SettingsBreadcrumb({ trail }: { trail: readonly string[] }) {
   const t = useTranslations("ds.settings");
-  const locale = useLocale();
   return (
-    <nav aria-label={t("breadcrumb")}>
-      <ol className="flex min-w-0 items-center gap-2 text-sm">
-        <li lang={locale}>
-          <a href="/settings" className="text-muted-foreground transition-colors hover:text-foreground">
-            {t("title")}
-          </a>
-        </li>
-        {trail.map((step, index) => {
-          const last = index === trail.length - 1;
-          return (
-            <li key={`${step}-${index}`} className="flex min-w-0 items-center gap-2">
-              <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground/70" />
-              <span
-                aria-current={last ? "page" : undefined}
-                className={cn("truncate", last ? "font-semibold text-foreground" : "text-muted-foreground")}
-              >
-                {step}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="/settings">{t("title")}</BreadcrumbLink>
+        </BreadcrumbItem>
+        {trail.map((step, index) => (
+          <Fragment key={`${step}-${index}`}>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              {index === trail.length - 1 ? <BreadcrumbPage>{step}</BreadcrumbPage> : <span className="text-muted-foreground">{step}</span>}
+            </BreadcrumbItem>
+          </Fragment>
+        ))}
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 }

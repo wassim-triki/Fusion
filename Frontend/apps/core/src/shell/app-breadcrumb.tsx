@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AppBreadcrumb as SharedAppBreadcrumb } from "@repo/ds/shell";
-import { useBreadcrumbOverridesMap } from "@/shell/breadcrumb-overrides";
+import { useBreadcrumbOverridesMap } from "@repo/ds/shell";
 import { APP_NAME } from "@/config/constants";
 import { useCorePages } from "@repo/auth";
 

@@ -29,7 +29,7 @@ import {
 } from "@repo/ds";
 import { PageListSkeleton } from "@repo/ds/shell";
 import { toast } from "sonner";
-import { useBreadcrumbLabel } from "@/shell/breadcrumb-overrides";
+import { useBreadcrumbLabel } from "@repo/ds/shell";
 import { useOrgChartAccess } from "@repo/auth";
 import {
   canAccessCorePeople,

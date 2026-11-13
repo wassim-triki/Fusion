@@ -55,7 +55,7 @@ import { canManageTenantAdministration, startViewAs, useAuth, PageFailure } from
 import { LastChange, ViewOnlyBadge } from "@repo/ds/shell";
 import { useDeleteRole, useRole, useRoleCandidates, useSaveRole } from "@/features/settings/api/use-core-access";
 import { useSaveFailure, useSettingsSay, type Say } from "@/features/settings/say";
-import { useBreadcrumbLabel } from "@/shell/breadcrumb-overrides";
+import { useBreadcrumbLabel } from "@repo/ds/shell";
 import {
   cellOf,
   cellsToSave,

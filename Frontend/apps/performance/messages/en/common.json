@@ -112,5 +112,14 @@
     },
     "ended": "<b>{name}</b> ended {day}",
     "backTo": "Back to {name}"
+  },
+  "breadcrumb": {
+    "year": "Year",
+    "goals": "Goals",
+    "rounds": "Rounds",
+    "calibration": "Calibration",
+    "new": "New round",
+    "peerRequests": "Input asked of you",
+    "requests": "Requests"
   }
 }

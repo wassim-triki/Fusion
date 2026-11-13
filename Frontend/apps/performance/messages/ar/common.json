@@ -112,5 +112,14 @@
     },
     "ended": "<b>{name}</b> انتهت في {day}",
     "backTo": "العودة إلى {name}"
+  },
+  "breadcrumb": {
+    "year": "السنة",
+    "goals": "الأهداف",
+    "rounds": "الجولات",
+    "calibration": "المعايرة",
+    "new": "جولة جديدة",
+    "peerRequests": "آراء مطلوبة منك",
+    "requests": "الطلبات"
   }
 }

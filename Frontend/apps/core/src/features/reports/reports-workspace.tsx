@@ -62,7 +62,7 @@ import {
 import { Bookmark, BriefcaseBusiness, CirclePlus, ChevronDown, Download, Hourglass, MapPin, Percent, UserRoundPlus, UsersRound, Save, Share2, SlidersHorizontal, Trash2 } from "@repo/ds/icons";
 import { toast } from "sonner";
 import { downloadBlob } from "@/lib/download";
-import { useBreadcrumbLabel } from "@/shell/breadcrumb-overrides";
+import { useBreadcrumbLabel } from "@repo/ds/shell";
 import { ReportNumberFilter } from "./report-number-filter";
 import { ReportChart } from "./report-chart";
 import { PeopleResultsSkeleton, ReportResultsSkeleton, ReportsPageSkeleton } from "@/shell/route-skeletons";

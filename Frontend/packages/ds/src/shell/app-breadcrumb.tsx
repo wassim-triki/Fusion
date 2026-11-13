@@ -12,6 +12,7 @@ import {
   BreadcrumbSeparator,
 } from "../components/ui/breadcrumb";
 import type { ShellNavItem } from "./types";
+import { useBreadcrumbOverridesMap } from "./breadcrumb-overrides";
 
 // Record ids: UUIDs and Core HR's stable employee keys (E-<32 hex>), never shown raw.
 const UUID_SEGMENT_REGEX =
@@ -59,26 +60,34 @@ export interface AppBreadcrumbProps {
   routeSegments?: ReadonlySet<string>;
   /** Transform a relative href into a full link target (e.g. for tenant context). */
   buildHref?: (href: string) => string;
+  /** Segments that are levels without a page of their own: shown, not linked. */
+  unlinked?: ReadonlySet<string>;
+  /** Segments left out of the trail (a container like `cycles/{id}` that means nothing to a person). */
+  hidden?: (segment: string, index: number, segments: readonly string[]) => boolean;
 }
 
 /**
- * Route-driven breadcrumb shared across Core and Performance.
- *
- * Derives breadcrumb segments from the URL path. Labels resolve in order:
- * 1. Dynamic overrides (e.g. employee name for a UUID segment)
- * 2. Static nav item labels
- * 3. Humanized path segment
+ * The top bar's breadcrumb for every module (D-119): module › section › record, from the URL path. Labels resolve in
+ * order: what the page registered (`useBreadcrumbLabel`, a record's name for its id), the shell's overrides, the nav
+ * item's label, the humanized segment. The last crumb is the page; a level without a page isn't a link.
  */
 export function AppBreadcrumb({
   appName,
   pathname,
   navItems,
-  overrides = new Map(),
+  overrides: shellOverrides,
   routeSegments,
   buildHref,
+  unlinked,
+  hidden,
 }: AppBreadcrumbProps) {
   const t = useTranslations("ds.breadcrumb");
-  const segments = useMemo(() => {
+  const pageLabels = useBreadcrumbOverridesMap();
+  const overrides = useMemo(
+    () => new Map([...(shellOverrides ?? new Map<string, string>()), ...pageLabels]),
+    [shellOverrides, pageLabels]
+  );
+  const all = useMemo(() => {
     const clean = pathname.replace(/^\/+/, "") || "";
     return clean ? clean.split("/").filter(Boolean) : [];
   }, [pathname]);
@@ -89,7 +98,7 @@ export function AppBreadcrumb({
   return (
     <Breadcrumb>
       <BreadcrumbList>
-        {segments.length === 0 ? (
+        {all.length === 0 ? (
           <BreadcrumbItem>
             <BreadcrumbPage>{appName}</BreadcrumbPage>
           </BreadcrumbItem>
@@ -100,9 +109,10 @@ export function AppBreadcrumb({
                 <Link href={link("/")}>{appName}</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
-            {segments.map((segment, index) => {
-              const isLast = index === segments.length - 1;
-              const href = "/" + segments.slice(0, index + 1).join("/");
+            {all.map((segment, index) => {
+              if (hidden?.(segment, index, all)) return null;
+              const isLast = index === all.length - 1;
+              const href = "/" + all.slice(0, index + 1).join("/");
               const label = resolveLabel(segment, navItems, overrides, t("details"), routeSegments);
               return (
                 <React.Fragment key={href}>
@@ -110,6 +120,8 @@ export function AppBreadcrumb({
                   <BreadcrumbItem>
                     {isLast ? (
                       <BreadcrumbPage>{label}</BreadcrumbPage>
+                    ) : unlinked?.has(segment) ? (
+                      <span className="text-muted-foreground">{label}</span>
                     ) : (
                       <BreadcrumbLink asChild>
                         <Link href={link(href)}>{label}</Link>

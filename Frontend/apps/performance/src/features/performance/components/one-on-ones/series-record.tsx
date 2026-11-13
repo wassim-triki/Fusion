@@ -23,7 +23,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@repo/ds/components/ui/input";
 import { Label } from "@repo/ds/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ds/components/ui/select";
-import { AsyncButton, Bar, PageContainer, Said, StateWord, type BarTone } from "@repo/ds/shell";
+import { AsyncButton, Bar, PageContainer, Said, StateWord, useBreadcrumbLabel, type BarTone } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { CalendarCheck, Check, ChevronDown, Clapping, MessageSquare, Plus, Send, Sparkles, Target, TriangleAlert, Users } from "@repo/ds/icons";
@@ -86,6 +86,7 @@ function MeetingPage({ series }: { series: OneOnOneSeriesDto }) {
   const isManager = series.viewerRole === "Manager";
   const other = isManager ? series.report : series.manager;
   const me = isManager ? series.manager : series.report;
+  useBreadcrumbLabel(series.id, other.displayName);
   useRecentRecord("performance", { label: t("title", { name: firstName(other.displayName) }), kind: "1:1", href: `/performance/one-on-ones/${series.id}` });
   const upcoming = series.upcoming;
   // The meeting just held stays open for notes until the next one; shown only when it had something on it.

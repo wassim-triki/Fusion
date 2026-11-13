@@ -51,9 +51,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/people/E-KEY-1",
 }));
 
-vi.mock("@/shell/breadcrumb-overrides", () => ({
-  useBreadcrumbLabel: () => undefined,
-}));
 
 // The Access tab's roles read Identity and Core HR's catalogue; they're tested on their own.
 vi.mock("@/features/settings/roles/person-roles", () => ({ PersonRoles: () => null }));

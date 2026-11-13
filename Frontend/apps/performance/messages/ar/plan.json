@@ -371,6 +371,9 @@
     "theirNote": "ملاحظة {name} في {day}، عند الإعادة",
     "answered": "ردّ {firstName}: {reply}",
     "changedSince": "غيّر {firstName} {count, plural, one {هدفًا واحدًا} other {# أهداف}} منذ ذلك",
-    "nothingChanged": "أعاد {firstName} إرسالها دون تغيير أي هدف"
+    "nothingChanged": "أعاد {firstName} إرسالها دون تغيير أي هدف",
+    "fromTo": "من {from} إلى {to}{what} بحلول {day}",
+    "doneBy": "نسبة الإنجاز بحلول {day}",
+    "supports": "يدعم"
   }
 }

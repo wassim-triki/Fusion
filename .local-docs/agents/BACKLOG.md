@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-471.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-472.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -30,6 +30,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
       Drawn and picked 2026-11-13: D-109, a wide panel over where the manager was, `plans/B-466-redraws.html` › A plan, before deciding.
       User, 2026-11-13: "all I'm seeing is the same old one"; it's one surface for the plan's owner and its reviewer, and both "really need a big polish like we did with the rest".
       Built 2026-11-13 (queue row 8): look at Team as Mariam Gharbi, the manager, on `planning` (`mariam.gharbi@planning-8.example.test`), Look at it on Aicha Bouazizi’s row: the plan opens as a wide panel over Team, with Send back with a note and Approve the plan at the top. Screen in `plans/B-450-screens/`. Beyond the drawing: approving has no Undo (the server can’t reopen an approved plan), and the per-goal change requests a manager could draft (D-09) are gone from this surface; a send-back is the note.
+      B-471 (the user: each goal’s details "more clear and expressive") built 2026-11-13: a row now says its measure as a sentence (from 20% to 85% automated by 30 Sep), a two-line description, "Supports" with the goal above in full and the whole path on hover, and its line labelled with where it starts and lands and the window’s dates.
 - [ ] **B-451** One goal drawer: viewing a goal, its details, its updates and updating its progress merged into one drawer, keeping what worked in the original objective drawer (its updates UI especially, which the user liked) and what works in the B-406 goal panel and progress dialog (line over the year against the pace, path up to the company's goal, the rail with prefilled How it's going, milestones, toast with undo). Changes D-63 (the dialog) once drawn; draw it first, the original drawer beside today's panel · Performance · 2026-11-13
       Drawn and picked 2026-11-13: D-108, `plans/B-466-redraws.html` › One goal drawer.
       User, 2026-11-13, as Aicha on Goals: Update progress opens the drawer and the dialog at once (fixed on its own 2026-11-13: the dialog comes alone from the page's button); after updating, "the updates UI is kind of lacking … I really like the UI we had for the updates in the drawer that we had in my original implementation … a consolidation you have to make there"; "one clean UI, one clean representation of information and functionality".

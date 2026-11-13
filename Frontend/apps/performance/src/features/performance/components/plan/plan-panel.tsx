@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowUp, Check, Lightbulb, Pencil } from "@repo/ds/icons";
+import { ArrowUp, Check, Lightbulb, Pencil, Target } from "@repo/ds/icons";
 import type { CycleSummaryDto, EmployeePlanDto, PlanGoalChangeDto, PlanObjectiveDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@repo/ds/components/ui/sheet";
@@ -14,6 +14,7 @@ import { GoalLine, PersonInitials } from "@repo/performance-ui";
 import { performanceFailure } from "../../api/performance-failure";
 import { useCycle, useDevelopmentPlan, useObjectiveProgress, usePlanDetail } from "../../api/use-performance";
 import { GoalState } from "../objective-record/goal-state";
+import { valueIn } from "../objective-record/goal-panel";
 import { useObjectiveRecord } from "../objective-record/use-objective-record";
 import { RequestUpdateAction } from "../update-requests/update-requests";
 import { planShares, todayIso } from "../goals/goals-you";
@@ -177,6 +178,25 @@ export function changeWords(change: PlanGoalChangeDto, t: (key: string, values?:
   return field.field === "measure" ? t("chgMeasure") : t("chgTitle");
 }
 
+/** Where the measure starts and where it should land, in its own units. */
+function ends(goal: PlanObjectiveDto): { from: string; to: string } {
+  const m = goal.measurement;
+  if (m?.method === "NumericTarget" && m.baseline != null && m.target != null) return { from: valueIn(m, m.baseline), to: valueIn(m, m.target) };
+  return { from: "0%", to: "100%" };
+}
+
+/** The measure as a sentence: from where to where, by when. */
+export function measureWords(goal: PlanObjectiveDto, t: (key: string, values?: Record<string, string | number>) => string, locale?: string): string {
+  const m = goal.measurement;
+  const day = dayMonth(goal.endDate, locale);
+  if (m?.method === "WeightedMilestones") return t("milestonesBy", { count: m.milestones.length, day });
+  if (m?.method === "NumericTarget" && m.baseline != null && m.target != null) {
+    const unit = m.unit?.trim().replace(/^%\s*/, "") ?? "";
+    return t("fromTo", { from: valueIn(m, m.baseline), to: valueIn(m, m.target), what: unit && !/^%$/.test(m.unit ?? "") && m.unit?.startsWith("%") ? ` ${unit}` : "", day });
+  }
+  return t("doneBy", { day });
+}
+
 /** One goal: what it is and what it supports, its line (or its milestones), and its share of the plan. */
 function PlanLane({ goal, cycleId, share, running, change, first, onOpen }: {
   goal: PlanObjectiveDto;
@@ -205,15 +225,21 @@ function PlanLane({ goal, cycleId, share, running, change, first, onOpen }: {
         !first && "shadow-[0_-1px_0_var(--border)]"
       )}
     >
-      <div className="grid min-w-0 gap-1.5">
+      <div className="grid min-w-0 gap-2">
         <span className="text-[16.5px] leading-[1.3] font-semibold text-foreground">{goal.title}</span>
-        <span className="text-[13px] text-muted-foreground">
-          {milestones ? t("milestonesBy", { count: milestones.length, day: dayMonth(goal.endDate, locale) }) : goal.measurementSummary}
+        {goal.description ? <span className="line-clamp-2 text-[13px] leading-[1.45] text-muted-foreground">{goal.description}</span> : null}
+        <span className="flex flex-wrap items-baseline gap-x-1.5 text-[13.5px] text-foreground">
+          <Target aria-hidden className="size-[14px] shrink-0 translate-y-[2px] text-primary-ink" />
+          {measureWords(goal, t as never, locale)}
         </span>
         <span className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted-foreground">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted-foreground" title={goal.directionPath.join(" › ")}>
             <ArrowUp aria-hidden className="size-[13px] shrink-0" />
-            {parent ? <span className="truncate">{parent}</span> : t("ownGoal")}
+            {parent ? (
+              <span className="truncate">
+                {t("supports")} <b className="font-medium text-foreground">{parent}</b>
+              </span>
+            ) : t("ownGoal")}
           </span>
           {change ? (
             <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-primary/15 px-[9px] py-[3px] text-[12.5px] font-semibold text-primary-ink">
@@ -235,8 +261,18 @@ function PlanLane({ goal, cycleId, share, running, change, first, onOpen }: {
           ))}
         </div>
       ) : (
-        <GoalLine start={goal.startDate} end={goal.endDate} today={today} updates={running ? updates : []} status={running ? goal.status : null}
-          height={50} ghost={!running} pace={running} />
+        <div className="grid gap-1">
+          <div className="flex justify-between text-[11.5px] tabular-nums text-muted-foreground">
+            <span>{ends(goal).from}</span>
+            <span className="font-semibold text-foreground">{ends(goal).to}</span>
+          </div>
+          <GoalLine start={goal.startDate} end={goal.endDate} today={today} updates={running ? updates : []} status={running ? goal.status : null}
+            height={50} ghost={!running} pace={running} />
+          <div className="flex justify-between text-[11.5px] text-muted-foreground">
+            <span>{dayMonth(goal.startDate, locale)}</span>
+            <span>{dayMonth(goal.endDate, locale)}</span>
+          </div>
+        </div>
       )}
       <div className="grid justify-items-end gap-0.5 text-end">
         <b className="font-editorial text-[30px] leading-none font-medium tabular-nums text-foreground">{Math.round(share)}%</b>

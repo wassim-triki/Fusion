@@ -371,6 +371,9 @@
     "theirNote": "{name}'s note, {day}, when the plan went back",
     "answered": "{firstName} answered: {reply}",
     "changedSince": "{firstName} changed {count, plural, one {# goal} other {# goals}} since",
-    "nothingChanged": "{firstName} sent it again without changing a goal"
+    "nothingChanged": "{firstName} sent it again without changing a goal",
+    "fromTo": "From {from} to {to}{what} by {day}",
+    "doneBy": "Done, as a share of the way, by {day}",
+    "supports": "Supports"
   }
 }

@@ -371,6 +371,9 @@
     "theirNote": "Note de {name} du {day}, au renvoi",
     "answered": "{firstName} a répondu : {reply}",
     "changedSince": "{firstName} a modifié {count, plural, one {# objectif} other {# objectifs}} depuis",
-    "nothingChanged": "{firstName} l'a renvoyé sans modifier d'objectif"
+    "nothingChanged": "{firstName} l'a renvoyé sans modifier d'objectif",
+    "fromTo": "De {from} à {to}{what} d’ici le {day}",
+    "doneBy": "Avancement en pourcentage d’ici le {day}",
+    "supports": "Soutient"
   }
 }

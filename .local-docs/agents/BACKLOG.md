@@ -29,7 +29,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ## Ready
 
 - [ ] **B-436** 1:1s' free times assume a Monday-to-Friday week in the company's time zone: read the company's working days from Core HR (Settings › working days) instead · Performance · 2026-11-12
-- [ ] **B-437** Slice 10 leftovers (B-434): raw text sizes flagged by the design-role lint in `team/team-year.tsx`, `person-performance-tab.tsx` and `home-work-in-place.tsx`; message keys of the removed person-summary sections (`SummaryOneOnOne`, `SummaryFeedback`, `SummaryPraise`, `SummaryReviews`) still in `@repo/performance-ui`'s catalogues; Home's in-place row shows initials, not the person's photo · Performance, shell · 2026-11-12
+- [ ] **B-437** Slice 10 leftovers (B-434): the removed person-summary sections' message keys (`SummaryOneOnOne`, `SummaryFeedback`, `SummaryPraise`, `SummaryReviews`) still in `@repo/performance-ui`'s catalogues; Home's Needs you rows show the person's initials, not their photo (`home-row.tsx` › `Mark`) · Performance, shell · 2026-11-12
 
 - [ ] **B-448** Insights' leftovers from slice 13 (B-447): the period picker takes today or a year (People) and a year (Performance), not yet any month or a range (D-88); People has no scope picker (a department, a unit or a manager's people) and Performance's scope lists units, not a manager's people; Insights isn't in the top bar's search as a page of its own (its Reports are); headcount's line draws from Core HR's first record, which for an imported company starts at the oldest first day · Insights · 2026-11-12
 

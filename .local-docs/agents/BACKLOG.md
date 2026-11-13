@@ -26,27 +26,9 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
-- [ ] **B-448** Insights' pickers, built 2026-11-13: People takes a past month (the twelve before this one) as well as a year, and a scope (a department, by each person's stretches there, or a manager's people, everyone under them on the day shown); Performance's scope offers a manager's people beside the units, and the people behind any figure follow it · Insights
-      Look at `http://localhost:3000/core/insights/people` as Amira Khelifi, the administrator, on `midyear` (`amira.khelifi@midyear-14.example.test`, local password): Who › a department, then Mariam Gharbi's people; the period › End of a past month. Then Performance: the scope › Mariam Gharbi's people, and open a figure.
-      Not built: a range of months (D-88's "or a range"); People's figures are read on one day, so a range only means something for joiners.
-- [ ] **B-444** Carried goals say where they came from (D-83), built 2026-11-13: a goal carried into next year's plan reads "Carried from FY2026 · 66% there" under its measure, on Goals › You and in the plan panel; the plan's goals carry `carriedFrom` (the earlier year's name and the goal's progress there) · Performance
-      Look at it after a year launches with unfinished goals: on `nextcycle` as Amira Khelifi, the administrator (`amira.khelifi@nextcycle-5.example.test`, local password), Launch FY2027 from Set up the year (this spends the preset: `demo-preset.mjs reset nextcycle` rebuilds it), then Aicha Bouazizi (`aicha.bouazizi@nextcycle-5.example.test`) on Goals › You. No screen taken (launching would spend the demo preset).
-      Beyond the item: no stripes on the carried goal's bar; the line says it in words instead.
-- [ ] **B-405** The Year page's leftovers, built 2026-11-13: while plans are written and the company has no published goal, the administrator's next step is Set the company's goals (last year's that came along, "Use these three" publishing them as they are, or Write new ones); goal updates in four columns (this month, last month, earlier, never; by 30 and 60 days); a manager's team by goal state with the goal in trouble under each name · Performance
-      Look at `http://localhost:3000/performance` on `midyear` as Amira Khelifi, the administrator (`amira.khelifi@midyear-14.example.test`, local password), then as Mariam Gharbi, a manager (`mariam.gharbi@midyear-14.example.test`). Screens: `plans/B-405-screens/year-amira.png`, `year-mariam.png`.
-      Not screened: the company-goals step (it shows right after a launch, before any company goal is published; `nextcycle` after Launch FY2027 shows it and spends the preset).
-- [ ] **B-465** A step's count opens its people, built 2026-11-13: the count (and "and N more") opens a panel of everyone in that column with where each stands and their review once there is one; a face or a named row opens the person's page in Core HR · Performance
-      Look at the same page as Amira Khelifi: click 93 or 6, then a face. As Mariam Gharbi, click a name under Your team.
-- [ ] **B-406** AI starters for an empty plan (D-59), built 2026-11-13: Goals › You offers up to four goals to start from under an empty plan, from the person's job and the goals above them; Add opens the goal composer filled in, marked as suggested, nothing saved until they add it · Performance
-      Look at Goals › You on `planning` as someone with no plan yet, with AI on. No screen taken (it calls the model).
-- [ ] **B-435** Performance without the year in the top bar, built 2026-11-13 from the picks ([explorer](https://claude.ai/artifact/1DJxkC6SuZv2RhLS3p4DR6), answers in `plans/B-435-bar-values.answers.json`): the top bar carries no year, phase or dates; the Year page's title picks the year (a switch beside FY2027 when there is more than one); an ended year shown while another runs gets a band across the page with Back to FY2027 · Performance
-      Look at `http://localhost:3000/performance` as Amira Khelifi, the administrator (`amira.khelifi@midyear-14.example.test`, local password): the switch beside FY2027, pick FY2026, then Goals. Screens: `plans/B-435-screens/year-picker.png`, `goals-last-year.png`.
-- [ ] **B-430** Settings › Values as a card per value, built 2026-11-13 from the pick: how often praise named it this year with a bar per month, and the latest praise that did; a value nobody named yet is an outline · Performance
-      Look at `http://localhost:3000/performance/settings/values` as Amira Khelifi. Screen: `plans/B-435-screens/values.png`.
 ## Ready
 
 
-- [ ] **B-481** Goals for an ended year still offers "Add a company goal" (and the unit tab its add): an ended year is read-only, so its pages offer nothing to add · Performance · 2026-11-13
 
 
 
@@ -57,6 +39,7 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
 - [ ] **B-479** Performance leftovers: what's left of the redesign (B-390, built and accepted slice by slice, closed 2026-11-13), small pieces and two pages to draw, to take as a whole · Performance · 2026-11-13
   - [ ] **B-406** Goals' pages, still left: a unit with no goal under a company goal as an outline with Nudge (D-98). Found 2026-11-13: Performance knows no unit's head (Core HR's unit context carries none), so it needs which units count (departments, as Insights reads them), the head from the year's people (whoever in the unit reports outside it), a nudge of its own with its notification words, and a check that the head may set the unit's goals; the plan page a manager approves on keeps its older layout (only "Changed since you asked" is new); the AI starters (built 2026-11-13) read the job and the goals above, not yet the person's 1:1s (D-59 names them); wording keys of the deleted My plan page and Organization-direction list still in `plan.json` and `goals.json` · Performance · 2026-11-10
   - [ ] **B-425** 1:1s, left from slice 6: the 1:1s list page keeps its older layout (only the calendar link is new); port the drawing (`archive/plans/B-412-goals-conversations.html`) · Performance · 2026-11-11
+  - [ ] **B-481** Goals for an ended year still offers "Add a company goal" (and the unit tab its add): an ended year is read-only, so its pages offer nothing to add · Performance · 2026-11-13
 - [ ] **B-397** Stack 2 · Fusion-wide · Shell, `@repo/ds`, all our apps · 2026-11-09
           Decisions and rules are settled first, on their own page, per situation: [page](https://claude.ai/artifact/Kq91ddwjiTPb4BrEEVzCLF), [plan](plans/B-397-foundation.md), waiting on the user; applying them to Core HR comes with B-396; Home after Performance, since it surfaces what matters from both.
   - **Foundation**

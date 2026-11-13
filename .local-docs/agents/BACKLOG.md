@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-482.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-483.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -26,9 +26,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
-- [ ] **B-479** Performance leftovers, all built 2026-11-13; the stack closes when these two are accepted · Performance
-      Look at `http://localhost:3000/performance/one-on-ones` as Mariam Gharbi, a manager (`mariam.gharbi@midyear-14.example.test`, local password): the next 1:1 now reads like the Year page's next step (who and when large, the first agenda lines, then what's on the agenda, since you met and actions open in columns) (B-425). Then Goals › Company as Amira Khelifi, the administrator (`amira.khelifi@midyear-14.example.test`), at the foot of the company goals: each unit with no goal yet as an outline with Nudge {head} (B-406; a unit you head yourself says Yours to set). Screens: `plans/B-479-screens/one-on-ones.png`, `goals-units.png`.
-      Built from no drawing: the 1:1s list had none (only the meeting page was drawn), so its next 1:1 takes the Year's next-step card. The outlines sit once at the foot of the company goals, not under each company goal (a unit without a goal has no company goal above it).
+- [ ] **B-479** Performance leftovers: everything accepted 2026-11-13 but the 1:1s list's right column · Performance
+  - [ ] **B-482** The 1:1s list's right column (Actions you owe, This week) reads poorly beside the new next-1:1 card; the user, 2026-11-13: "except for that ugly ass right column in the 1:1 page the rest is good". Rethink what sits beside the next 1:1 (or whether anything does) · Performance · 2026-11-13
 
 ## Ready
 

@@ -171,10 +171,6 @@
       },
       "open": "Open"
     },
-    "home": {
-      "nothingScheduled": "Nothing is scheduled in the next two weeks",
-      "datesFailed": "{module}'s dates couldn't be loaded"
-    },
     "states": {
       "loading": "Loading",
       "loadingList": "Loading list",

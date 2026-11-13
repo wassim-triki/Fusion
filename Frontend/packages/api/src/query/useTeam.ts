@@ -48,6 +48,8 @@ export interface TeamBandMember {
   oneOnOneAt: string | null;
   /** The strongest objective signal on their plan this cycle, from Performance. */
   attention: "offTrack" | "atRisk" | null;
+  /** On leave today. */
+  away: boolean;
 }
 
 /**

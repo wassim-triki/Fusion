@@ -331,13 +331,15 @@ public sealed class ObjectiveStatusTests
         Assert.True((await SubmitAsync(w, w.ManualId, CheckIn(30m, ObjectiveStatus.OffTrack, "Blocked on the vendor"))).IsSuccess);
         var item = Assert.Single(await WorkAsync(w, w.Lina), i => i.Kind == "goals-off-track");
         Assert.Equal("/performance/team", item.Section);
-        Assert.Equal("Nour Trabelsi has 1 goal off track", item.Title);
+        Assert.Equal("Nour's goal is off track", item.Title);
+        Assert.StartsWith("Off track since ", Assert.Single(item.Lines!).Meta);
         Assert.Equal(w.Nour, item.Subject!.EmployeeId);
         Assert.Equal("Blocked on the vendor", item.Quote);
         Assert.Equal("Integrate the vendor API", Assert.Single(item.Lines!).Text);
         // No 1:1s together yet: only asking for an update is offered.
         var ask = Assert.Single(item.Actions!);
         Assert.Equal($"/cycles/{w.CycleId}/plans/{w.PlanId}/attention/ask-for-update", ask.Path);
+        Assert.Equal("Nour is asked for an update", ask.Done!.Title);
         Assert.DoesNotContain(await WorkAsync(w, w.Nour), i => i.Kind == "goals-off-track");
         Assert.DoesNotContain(await WorkAsync(w, Guid.NewGuid()), i => i.Kind == "goals-off-track");
 
@@ -359,7 +361,7 @@ public sealed class ObjectiveStatusTests
         var w = await ArrangeAsync();
         Assert.True((await SubmitAsync(w, w.ManualId, CheckIn(30m, ObjectiveStatus.OffTrack, "Blocked"))).IsSuccess);
         Assert.True((await SubmitAsync(w, w.MilestonesId, CheckIn(null, ObjectiveStatus.AtRisk, "Slipping"))).IsSuccess);
-        Assert.Equal("Nour Trabelsi has 1 off track and 1 at risk", Assert.Single(await WorkAsync(w, w.Lina), i => i.Kind == "goals-off-track").Title);
+        Assert.Equal("Nour has 1 off track and 1 at risk", Assert.Single(await WorkAsync(w, w.Lina), i => i.Kind == "goals-off-track").Title);
 
         var answered = await AnswerAsync(w, w.Lina, OffTrackAnswer.AskForUpdate);
         Assert.True(answered.IsSuccess, answered.IsFailure ? answered.Error.Message : null);

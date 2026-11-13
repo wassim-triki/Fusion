@@ -5,64 +5,12 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check } from "@repo/ds/icons";
 import { coreChecklistQueryKeys, createCoreChecklistsApi, createPlatformApiClient, type MyManagerDto, type ChecklistTaskDto } from "@repo/api";
-import { useApiQuery, useMyTeam, usePhoto, usePhotos, type UseApiQueryResult } from "@repo/api/query";
+import { useApiQuery, usePhoto, type UseApiQueryResult } from "@repo/api/query";
 import { canAccessCorePeople, useAuth, PageFailure } from "@repo/auth";
 import { Button, PersonAvatar, Skeleton, cn } from "@repo/ds";
 import { ProgressSegments } from "@repo/ds/shell";
 
 const DAY_MS = 86_400_000;
-
-/** Your team beside the day (D-12): their faces, how many, and who joins next. Only for someone with a team. */
-export function YourTeamCard() {
-  const t = useTranslations("home.team");
-  const format = useFormatter();
-  const team = useMyTeam();
-  const members = team.data?.members ?? [];
-  const photos = usePhotos(members.map((person) => person.photoUrl));
-  if (!team.data || members.length === 0) return null;
-  const joining = team.data.comingUp.find((event) => event.kind === "Joins" || event.kind === "MovesIn");
-  const joiner = joining ? members.find((person) => person.employeeKey === joining.employeeKey) : null;
-  // Who is away now, or the next leave in the 30 days (B-229).
-  const starts = new Set(team.data.comingUp.filter((event) => event.kind === "LeaveStarts").map((event) => event.employeeKey));
-  const away = members.find((person) => person.leave?.now) ?? members
-    .filter((person) => person.leave && !person.leave.now && starts.has(person.employeeKey))
-    .sort((a, b) => a.leave!.from.localeCompare(b.leave!.from))[0];
-  const dayName = (iso: string) => format.dateTime(new Date(`${iso}T00:00:00`), { weekday: "long" });
-  const leaveWords = away?.leave
-    ? away.leave.now
-      ? away.leave.back ? t("away", { name: away.displayName.split(" ")[0]!, day: dayName(away.leave.back) }) : t("awayOpen", { name: away.displayName.split(" ")[0]! })
-      : t("leaveFrom", { name: away.displayName.split(" ")[0]!, day: dayName(away.leave.from) })
-    : null;
-  return (
-    <section aria-labelledby="team-title" className="grid gap-3.5 rounded-surface bg-card px-[22px] py-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 id="team-title" className="type-subsection-title">{t("title")}</h3>
-        <a href="/core/team" className="inline-flex items-center gap-1 type-meta font-medium text-foreground hover:underline">
-          {t("open")}
-          <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
-        </a>
-      </div>
-      <span className="flex">
-        {members.slice(0, 6).map((person) => (
-          <PersonAvatar
-            key={person.employeeId}
-            name={person.displayName}
-            photo={person.photoUrl ? photos.get(person.photoUrl) : undefined}
-            size="sm"
-            className="-ms-2 ring-2 ring-card first:ms-0"
-          />
-        ))}
-      </span>
-      <p className="type-meta text-muted-foreground">
-        {t("count", { count: members.length })}
-        {joiner && joining
-          ? ` · ${t("joins", { name: joiner.displayName, day: format.dateTime(new Date(`${joining.date}T00:00:00`), { weekday: "long" }) })}`
-          : ""}
-        {leaveWords ? ` · ${leaveWords}` : ""}
-      </p>
-    </section>
-  );
-}
 
 /**
  * A joiner's first day is their first week (D-12): their own joining tasks, ticked here, until a week after they

@@ -185,54 +185,44 @@
     },
     "greetingNamed": "{greeting}، {name}",
     "needsYou": "بانتظارك",
-    "comingUp": "القادم",
-    "nextTwoWeeks": "الأسبوعان القادمان",
-    "loadingNextTwoWeeks": "جارٍ تحميل الأسبوعين القادمين",
-    "sideColumn": "عامك والإشادات",
+    "sideColumn": "أسبوعك وسنتك والإشادات",
     "year": {
-      "title": "عامك",
-      "loading": "جارٍ تحميل عامك",
+      "title": "سنتك",
+      "loading": "جارٍ تحميل سنتك",
       "failed": "تعذّر التحميل",
-      "myPlan": "خطتي",
-      "objectives": "{count, plural, one {هدف واحد} two {هدفان} other {# أهداف}}",
-      "onTrack": "{count} على المسار",
-      "atRisk": "{count} في خطر",
-      "offTrack": "{count} خارج المسار",
-      "noStatus": "لا حالة بعد",
-      "reviewWith": "تقييمك لدى {name}",
-      "lastUpdate": "آخر تحديث {when}",
-      "noUpdate": "لا تحديث بعد",
-      "today": "اليوم",
-      "yesterday": "أمس",
-      "daysAgo": "{count, plural, one {منذ يوم} two {منذ يومين} other {منذ # أيام}}",
-      "weights": " · الأوزان عند {percent}",
-      "approves": "يعتمدها {name}",
+      "goals": "الأهداف",
+      "state": {
+        "OnTrack": "على المسار",
+        "AtRisk": "في خطر",
+        "OffTrack": "خارج المسار"
+      },
+      "noState": "لا تحديث بعد",
+      "numeric": "{current} الآن · {measure}",
+      "done": "{percent} منجز",
+      "update": "حدّث التقدّم",
+      "approves": "{name} يوافق عليها",
       "plan": {
-        "NotStarted": "لا توجد خطة بعد",
+        "NotStarted": "لا خطة بعد",
         "Draft": "خطتك مسودة",
         "ReturnedForChanges": "أُعيدت خطتك مع تعديلات",
-        "Submitted": "أُرسلت خطتك",
-        "Approved": "اعتُمدت خطتك"
+        "Submitted": "خطتك لدى مديرك",
+        "Approved": "تمت الموافقة على خطتك"
       },
       "start": "اكتب خطتك",
-      "continue": "أكمل خطتك"
+      "continue": "تابع خطتك",
+      "phase": {
+        "Planning": "التخطيط",
+        "Execution": "التنفيذ",
+        "Review": "التقييم",
+        "ResultsOut": "النتائج"
+      }
     },
     "praise": {
       "title": "الإشادات",
       "give": "قدّم إشادة",
       "failed": "تعذّر تحميل الإشادات",
       "loading": "جارٍ تحميل الإشادات",
-      "empty": "لا إشادات بعد",
-      "all": "كل الإشادات"
-    },
-    "decision": {
-      "approve": "موافقة",
-      "decline": "رفض",
-      "why": "لماذا؟",
-      "whyPlaceholder": "قل ما الذي قد يغيّر ردك",
-      "approved": "تمت الموافقة",
-      "answered": "أُرسل الرد",
-      "failed": "لم ينجح ذلك. أعد المحاولة."
+      "empty": "لا إشادات بعد"
     },
     "setup": {
       "loading": "جارٍ تحميل دليل الإعداد",
@@ -294,13 +284,24 @@
       }
     },
     "team": {
-      "title": "فريقك",
-      "open": "فتح",
+      "title": "فريقك اليوم",
+      "open": "الفريق",
       "count": "{count, plural, one {شخص واحد} other {# أشخاص}}",
-      "joins": "ينضم {name} يوم {day}",
-      "away": "{name} في إجازة، يعود {day}",
-      "awayOpen": "{name} في إجازة",
-      "leaveFrom": "{name} في إجازة ابتداءً من {day}"
+      "joins": "{name} ينضم {day}",
+      "joining": "{count} ينضمون",
+      "needs": "{count, plural, one {أمر واحد ينتظرك} other {# أمور تنتظرك}}",
+      "away": "في إجازة اليوم",
+      "allOnTrack": "الكل على المسار",
+      "offTrack": "{count, plural, one {خارج المسار} other {# خارج المسار}}",
+      "atRisk": "{count, plural, one {هدف في خطر} other {# في خطر}}",
+      "work": {
+        "plan": "خطة للموافقة",
+        "book": "لا اجتماع ثنائي بعد",
+        "review": "تقييم للكتابة",
+        "change": "تغيير للموافقة"
+      },
+      "joinsOn": "ينضم {day}",
+      "nothing": "لا شيء الآن"
     },
     "firstWeek": {
       "title": "أسبوعك الأول",
@@ -341,10 +342,73 @@
         "teammate": "أنت و{name} لديكما المدير نفسه"
       }
     },
-    "inPlace": {
-      "times": "أوقات يكون فيها كلاكما متاحًا",
-      "bookIt": "احجز",
-      "failed": "لم يتم ذلك. أعد المحاولة."
+    "quick": {
+      "praise": "قدّم إشادة",
+      "book": "احجز اجتماعًا ثنائيًا",
+      "goal": "حدّث هدفًا"
+    },
+    "row": {
+      "lookAtIt": "اطّلع عليه",
+      "approve": "وافق",
+      "approved": "تمت الموافقة",
+      "done": "{action}: تم",
+      "undo": "تراجع",
+      "open": "افتح",
+      "booked": "تم الحجز",
+      "bookHint": "اختر موعدًا، يُضاف إلى التقويمين",
+      "failed": "لم يتم ذلك. حاول مرة أخرى."
+    },
+    "quiet": {
+      "title": "لا شيء ينتظرك اليوم",
+      "next": "التالي: {what}، {when}.",
+      "at": "{day} الساعة {time}",
+      "agenda": "أضف إلى جدول الأعمال",
+      "open": "افتح"
+    },
+    "week": {
+      "title": "هذا الأسبوع",
+      "today": "اليوم",
+      "loading": "جارٍ تحميل أسبوعك",
+      "nothing": "لا شيء هذا الأسبوع",
+      "failed": "تعذّر تحميل مواعيد {module}"
+    },
+    "company": {
+      "label": "سنة الشركة",
+      "eyebrow": "الشركة · {year}",
+      "day": "{phase}، اليوم {day} من {total}",
+      "act": {
+        "Planning": "{count, plural, one {شخص لم يقدّم خطته} other {أشخاص لم يقدّموا خططهم}}",
+        "Execution": "{count, plural, one {شخص لم يحدّث هدفًا منذ 30 يومًا} other {أشخاص لم يحدّثوا هدفًا منذ 30 يومًا}}",
+        "Review": "{count, plural, one {تقييم ما زال قيد الكتابة} other {تقييمات ما زالت قيد الكتابة}}",
+        "ResultsOut": "{count, plural, one {شخص لم يقرأ نتيجته} other {أشخاص لم يقرؤوا نتائجهم}}"
+      },
+      "clear": {
+        "Planning": "كل الخطط مقدّمة",
+        "Execution": "الجميع حدّث هدفًا هذا الشهر",
+        "Review": "كل التقييمات مكتوبة",
+        "ResultsOut": "الجميع قرأ نتيجته"
+      },
+      "more": "و{count} آخرون",
+      "nudge": "ذكّرهم",
+      "nudgeTitle": "يتلقى كل منهم تذكيرًا",
+      "nudged": "تم تذكير {count}",
+      "failed": "لم تُرسل التذكيرات. حاول مرة أخرى.",
+      "next": "التالي للجميع",
+      "opens": {
+        "Planning": "يبدأ التخطيط {day}",
+        "Execution": "تنطلق الأهداف {day}",
+        "Review": "تبدأ التقييمات {day}",
+        "ResultsOut": "النتائج {day}"
+      },
+      "ends": "تنتهي السنة {day}",
+      "insights": "التحليلات",
+      "year": "السنة",
+      "phase": {
+        "Planning": "التخطيط",
+        "Execution": "التنفيذ",
+        "Review": "التقييم",
+        "ResultsOut": "النتائج"
+      }
     }
   },
   "app": {

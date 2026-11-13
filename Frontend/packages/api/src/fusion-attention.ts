@@ -48,18 +48,29 @@ export interface FusionWorkLine {
   meta?: string | null;
   /** `ok`, `warn` or `bad` when the meta is a state. */
   tone?: "ok" | "warn" | "bad" | null;
+  /** The line's part of a whole in percent (a goal's weight in its plan), drawn as one bar (D-111). */
+  share?: number | null;
+}
+
+/** What an answer given in place did, said in the row (D-111): "Tarek's plan is approved", then what follows. */
+export interface FusionWorkDone {
+  title: string;
+  detail?: string | null;
 }
 
 export interface FusionWorkAction {
   label: string;
   path: string;
   primary?: boolean;
+  done?: FusionWorkDone | null;
 }
 
 /** UTC instants both people are free, earliest first; booking posts `{ at }` to `path` below the module's `apiBase`. */
 export interface FusionWorkBooking {
   slots: string[];
   path: string;
+  /** What booking did; the home adds the time. */
+  done?: FusionWorkDone | null;
 }
 
 export interface FusionWorkDecision {
@@ -67,6 +78,9 @@ export interface FusionWorkDecision {
   declinePath: string;
   /** What the no is called when it isn't a decline ("Ask for a change"). */
   declineLabel?: string | null;
+  /** What the yes is called when it says more than Approve ("Approve the plan"). */
+  approveLabel?: string | null;
+  approved?: FusionWorkDone | null;
 }
 
 export interface FusionWorkStep {

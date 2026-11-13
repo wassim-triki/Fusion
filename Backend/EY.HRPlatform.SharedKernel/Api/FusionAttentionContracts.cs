@@ -8,21 +8,30 @@ public sealed record FusionWorkSubjectDto(string DisplayName, Guid? EmployeeId =
 
 /// <summary>
 /// One line of what the work is about, shown in the row (a plan's goals, the goals off track). <paramref name="Tone"/> is
-/// `ok`, `warn` or `bad` when the meta is a state.
+/// `ok`, `warn` or `bad` when the meta is a state. <paramref name="Share"/> is the line's part of a whole in percent (a goal's
+/// weight in its plan), so the home can draw the lines as one bar (D-111).
 /// </summary>
-public sealed record FusionWorkLineDto(string Text, string? Meta = null, string? Tone = null);
+public sealed record FusionWorkLineDto(string Text, string? Meta = null, string? Tone = null, decimal? Share = null);
+
+/// <summary>
+/// What an answer given in place did, said in the row once it's given (D-111): "Tarek's plan is approved", then what follows
+/// ("Tarek is told; the 3 goals are now live on Goals").
+/// </summary>
+public sealed record FusionWorkDoneDto(string Title, string? Detail = null);
 
 /// <summary>
 /// Something the home does in place with one click (B-434): posts <c>{}</c> to <paramref name="Path"/> below the module's
-/// gateway prefix; the item leaves once its module says the work is done. <paramref name="Primary"/> marks the main one.
+/// gateway prefix; the item leaves once its module says the work is done. <paramref name="Primary"/> marks the main one;
+/// <paramref name="Done"/> says what it did.
 /// </summary>
-public sealed record FusionWorkActionDto(string Label, string Path, bool Primary = false);
+public sealed record FusionWorkActionDto(string Label, string Path, bool Primary = false, FusionWorkDoneDto? Done = null);
 
 /// <summary>
 /// A time to book in place (B-434): <paramref name="Slots"/> are UTC instants both people are free, earliest first;
-/// booking posts <c>{ "at": "…" }</c> to <paramref name="Path"/> below the module's gateway prefix.
+/// booking posts <c>{ "at": "…" }</c> to <paramref name="Path"/> below the module's gateway prefix; <paramref name="Done"/>
+/// says what booking did (the home adds the time).
 /// </summary>
-public sealed record FusionWorkBookingDto(IReadOnlyList<DateTime> Slots, string Path);
+public sealed record FusionWorkBookingDto(IReadOnlyList<DateTime> Slots, string Path, FusionWorkDoneDto? Done = null);
 
 /// <summary>One step of the path a work item belongs to. <paramref name="State"/> is `done`, `current` or `upcoming`.</summary>
 public sealed record FusionWorkStepDto(string Label, string? Detail, string State)
@@ -70,9 +79,11 @@ public sealed record FusionWorkItemDto(
 /// <summary>
 /// A yes or no the home can give in place (B-179): paths below the module's gateway prefix for approving and declining;
 /// declining sends <c>{ "reason": "…" }</c>, which is required. <paramref name="DeclineLabel"/> names the no when it isn't a
-/// decline ("Ask for a change").
+/// decline ("Ask for a change"), <paramref name="ApproveLabel"/> the yes when it says more than Approve ("Approve the plan");
+/// <paramref name="Approved"/> says what approving did.
 /// </summary>
-public sealed record FusionWorkDecisionDto(string ApprovePath, string DeclinePath, string? DeclineLabel = null);
+public sealed record FusionWorkDecisionDto(string ApprovePath, string DeclinePath, string? DeclineLabel = null, string? ApproveLabel = null,
+    FusionWorkDoneDto? Approved = null);
 
 /// <summary>
 /// Something dated that isn't work (a 1:1, a deadline, a cycle's end), served at `GET /api/{module}/upcoming`.

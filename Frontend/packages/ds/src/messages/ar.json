@@ -171,10 +171,6 @@
       },
       "open": "فتح"
     },
-    "home": {
-      "nothingScheduled": "لا مواعيد في الأسبوعين القادمين",
-      "datesFailed": "تعذّر تحميل تواريخ {module}"
-    },
     "states": {
       "loading": "جارٍ التحميل",
       "loadingList": "جارٍ تحميل القائمة",

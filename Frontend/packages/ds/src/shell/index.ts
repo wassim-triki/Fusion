@@ -105,8 +105,8 @@ export type {
 } from "./notification-bell";
 export { WorkList, daysUntil, dueLabel, useDueWords } from "./work-list";
 export type { DueWords, RenderWorkLink, WorkListItem, WorkListModule, WorkListProps } from "./work-list";
-export { HomeAgenda, agendaEntries, momentDay, orderWork, shortDay } from "./home";
-export type { HomeAgendaProps, HomeMoment, HomeWorkItem } from "./home";
+export { agendaEntries, momentDay, orderWork } from "./home";
+export type { HomeMoment, HomeWorkItem } from "./home";
 export {
   LastChange,
   SettingsBlock,

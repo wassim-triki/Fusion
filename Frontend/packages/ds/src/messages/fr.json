@@ -171,10 +171,6 @@
       },
       "open": "Ouvrir"
     },
-    "home": {
-      "nothingScheduled": "Rien de prévu dans les deux prochaines semaines",
-      "datesFailed": "Impossible de charger les dates {module}"
-    },
     "states": {
       "loading": "Chargement",
       "loadingList": "Chargement de la liste",

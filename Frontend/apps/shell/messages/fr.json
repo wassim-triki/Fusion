@@ -185,54 +185,44 @@
     },
     "greetingNamed": "{greeting}, {name}",
     "needsYou": "Pour vous",
-    "comingUp": "À venir",
-    "nextTwoWeeks": "Les deux prochaines semaines",
-    "loadingNextTwoWeeks": "Chargement de vos deux prochaines semaines",
-    "sideColumn": "Votre année et reconnaissances",
+    "sideColumn": "Votre semaine, votre année et les félicitations",
     "year": {
       "title": "Votre année",
       "loading": "Chargement de votre année",
       "failed": "Chargement impossible",
-      "myPlan": "Mon plan",
-      "objectives": "{count, plural, one {# objectif} other {# objectifs}}",
-      "onTrack": "{count, plural, one {# en bonne voie} other {# en bonne voie}}",
-      "atRisk": "{count, plural, one {# à risque} other {# à risque}}",
-      "offTrack": "{count, plural, one {# en difficulté} other {# en difficulté}}",
-      "noStatus": "Aucun statut pour l’instant",
-      "reviewWith": "Votre évaluation est entre les mains de {name}",
-      "lastUpdate": "Dernière mise à jour {when}",
-      "noUpdate": "Aucune mise à jour pour l’instant",
-      "today": "aujourd’hui",
-      "yesterday": "hier",
-      "daysAgo": "{count, plural, one {il y a # jour} other {il y a # jours}}",
-      "weights": " · pondération à {percent}",
-      "approves": "{name} l’approuve",
+      "goals": "Objectifs",
+      "state": {
+        "OnTrack": "En bonne voie",
+        "AtRisk": "À risque",
+        "OffTrack": "En retard"
+      },
+      "noState": "Pas encore de mise à jour",
+      "numeric": "{current} aujourd'hui · {measure}",
+      "done": "{percent} fait",
+      "update": "Mettre à jour",
+      "approves": "{name} l'approuve",
       "plan": {
         "NotStarted": "Pas encore de plan",
         "Draft": "Votre plan est un brouillon",
-        "ReturnedForChanges": "Votre plan vous a été renvoyé pour modifications",
-        "Submitted": "Votre plan est soumis",
+        "ReturnedForChanges": "Votre plan est revenu avec des changements",
+        "Submitted": "Votre plan est chez votre manager",
         "Approved": "Votre plan est approuvé"
       },
       "start": "Rédiger votre plan",
-      "continue": "Continuer votre plan"
+      "continue": "Continuer votre plan",
+      "phase": {
+        "Planning": "Planification",
+        "Execution": "Exécution",
+        "Review": "Évaluation",
+        "ResultsOut": "Résultats"
+      }
     },
     "praise": {
       "title": "Reconnaissances",
       "give": "Féliciter",
       "failed": "Impossible de charger les reconnaissances",
       "loading": "Chargement des reconnaissances",
-      "empty": "Aucune reconnaissance pour l’instant",
-      "all": "Toutes les reconnaissances"
-    },
-    "decision": {
-      "approve": "Approuver",
-      "decline": "Refuser",
-      "why": "Pourquoi ?",
-      "whyPlaceholder": "Dites ce qui changerait votre réponse",
-      "approved": "Approuvé",
-      "answered": "Réponse envoyée",
-      "failed": "Cela n'a pas marché. Réessayez."
+      "empty": "Aucune reconnaissance pour l’instant"
     },
     "setup": {
       "loading": "Chargement du guide",
@@ -294,13 +284,24 @@
       }
     },
     "team": {
-      "title": "Votre équipe",
-      "open": "Ouvrir",
+      "title": "Votre équipe aujourd'hui",
+      "open": "Équipe",
       "count": "{count, plural, one {# personne} other {# personnes}}",
       "joins": "{name} arrive {day}",
-      "away": "{name} est absent, retour {day}",
-      "awayOpen": "{name} est absent",
-      "leaveFrom": "{name} est absent à partir de {day}"
+      "joining": "{count} arrivées",
+      "needs": "{count, plural, one {# chose vous attend} other {# choses vous attendent}}",
+      "away": "En congé aujourd'hui",
+      "allOnTrack": "Tout en bonne voie",
+      "offTrack": "{count, plural, one {En retard} other {# en retard}}",
+      "atRisk": "{count, plural, one {Objectif à risque} other {# à risque}}",
+      "work": {
+        "plan": "Plan à approuver",
+        "book": "Pas encore de 1:1",
+        "review": "Évaluation à écrire",
+        "change": "Changement à approuver"
+      },
+      "joinsOn": "Arrive {day}",
+      "nothing": "Rien pour l'instant"
     },
     "firstWeek": {
       "title": "Votre première semaine",
@@ -341,10 +342,73 @@
         "teammate": "Vous et {name} avez le même manager"
       }
     },
-    "inPlace": {
-      "times": "Créneaux où vous êtes tous deux libres",
-      "bookIt": "Réserver",
-      "failed": "Ça n’a pas abouti. Réessayez."
+    "quick": {
+      "praise": "Féliciter",
+      "book": "Planifier un 1:1",
+      "goal": "Mettre à jour un objectif"
+    },
+    "row": {
+      "lookAtIt": "Voir",
+      "approve": "Approuver",
+      "approved": "Approuvé",
+      "done": "{action} : fait",
+      "undo": "Annuler",
+      "open": "Ouvrir",
+      "booked": "Planifié",
+      "bookHint": "Choisissez-en un, il arrive dans les deux agendas",
+      "failed": "Ça n'a pas abouti. Réessayez."
+    },
+    "quiet": {
+      "title": "Rien ne vous attend aujourd'hui",
+      "next": "Ensuite : {what}, {when}.",
+      "at": "{day} à {time}",
+      "agenda": "Ajouter à l'ordre du jour",
+      "open": "Ouvrir"
+    },
+    "week": {
+      "title": "Cette semaine",
+      "today": "Aujourd'hui",
+      "loading": "Chargement de votre semaine",
+      "nothing": "Rien cette semaine",
+      "failed": "Les dates de {module} n'ont pas pu être chargées"
+    },
+    "company": {
+      "label": "L'année de l'entreprise",
+      "eyebrow": "L'entreprise · {year}",
+      "day": "{phase}, jour {day} sur {total}",
+      "act": {
+        "Planning": "{count, plural, one {personne n'a pas soumis son plan} other {personnes n'ont pas soumis leur plan}}",
+        "Execution": "{count, plural, one {personne n'a pas mis à jour d'objectif depuis 30 jours} other {personnes n'ont pas mis à jour d'objectif depuis 30 jours}}",
+        "Review": "{count, plural, one {évaluation est encore en cours} other {évaluations sont encore en cours}}",
+        "ResultsOut": "{count, plural, one {personne n'a pas lu son résultat} other {personnes n'ont pas lu leur résultat}}"
+      },
+      "clear": {
+        "Planning": "Tous les plans sont soumis",
+        "Execution": "Tout le monde a mis à jour un objectif ce mois-ci",
+        "Review": "Toutes les évaluations sont écrites",
+        "ResultsOut": "Tout le monde a lu son résultat"
+      },
+      "more": "et {count} de plus",
+      "nudge": "Les relancer",
+      "nudgeTitle": "Chacun reçoit un rappel",
+      "nudged": "{count} relancés",
+      "failed": "Les rappels ne sont pas partis. Réessayez.",
+      "next": "Ensuite pour tous",
+      "opens": {
+        "Planning": "La planification ouvre {day}",
+        "Execution": "Les objectifs démarrent {day}",
+        "Review": "Les évaluations ouvrent {day}",
+        "ResultsOut": "Résultats le {day}"
+      },
+      "ends": "L'année se termine {day}",
+      "insights": "Analyses",
+      "year": "L'année",
+      "phase": {
+        "Planning": "Planification",
+        "Execution": "Exécution",
+        "Review": "Évaluation",
+        "ResultsOut": "Résultats"
+      }
     }
   },
   "app": {

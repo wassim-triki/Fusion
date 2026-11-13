@@ -2,21 +2,24 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "@repo/ds/icons";
 import { useLocale, useTranslations } from "next-intl";
 import { PageFailure } from "@repo/auth";
 import {
   createPerformanceApi,
   createPlatformApiClient,
   performanceQueryKeys,
-  type PersonPerformanceSummaryDto,
+  type ObjectiveStatus,
+  type PersonSummaryObjectiveDto,
 } from "@repo/api";
-import { Button, Skeleton } from "@repo/ds";
-import { Section } from "@repo/ds/shell";
+import { Button, Skeleton, cn } from "@repo/ds";
+import { Target } from "@repo/ds/icons";
 import { formatPercent } from "@repo/ds/lib/numbers";
+import { StateWord } from "@repo/ds/shell";
+import { GoalLine } from "@repo/performance-ui";
+import { HomeCard, HomeLink } from "./home-card";
 
-const PLAN = "/performance/goals";
-
+const GOALS = "/performance/goals";
+const TONE: Record<ObjectiveStatus, "ok" | "warn" | "bad"> = { OnTrack: "ok", AtRisk: "warn", OffTrack: "bad" };
 
 /** The viewer's own Performance summary (D-32): the same read Performance's person page uses. */
 export function useMyYear(employeeId: string | null | undefined, enabled: boolean) {
@@ -30,135 +33,106 @@ export function useMyYear(employeeId: string | null | undefined, enabled: boolea
   });
 }
 
-type YearT = ReturnType<typeof useTranslations<"home.year">>;
+/** The goal drawer over Goals, ready to record progress (D-108). */
+const updateHref = (cycleId: string, goal: PersonSummaryObjectiveDto) =>
+  `${GOALS}?cycle=${cycleId}&objective=${goal.objectiveId}&mode=record`;
 
-function daysAgo(iso: string, now: Date, t: YearT): string {
-  const days = Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
-  return days <= 0 ? t("today") : days === 1 ? t("yesterday") : t("daysAgo", { count: days });
+/** The goal that most needs an update: the furthest behind, else the first. */
+function goalToUpdate(goals: PersonSummaryObjectiveDto[]): PersonSummaryObjectiveDto | null {
+  return goals.find((goal) => goal.status === "OffTrack") ?? goals.find((goal) => goal.status === "AtRisk") ?? goals[0] ?? null;
 }
 
-/** A plan's percentage, whole, in the person's language ("42%", "42 %"). */
-function percent(value: number, locale: string): string {
-  return formatPercent(Math.round(value) / 100, undefined, locale);
+/** Where Home's "Update a goal" leads: that goal's drawer ready to record, else Goals. */
+export function useUpdateGoalHref(employeeId: string | null | undefined, enabled: boolean): string {
+  const cycle = useMyYear(employeeId, enabled).data?.currentCycle;
+  const goal = cycle?.planStatus === "Approved" ? goalToUpdate(cycle.objectives) : null;
+  return cycle && goal ? updateHref(cycle.cycleId, goal) : GOALS;
 }
 
-function StatusLine({ summary }: { summary: NonNullable<PersonPerformanceSummaryDto["currentCycle"]> }) {
-  const t = useTranslations("home.year");
-  const counts = { OnTrack: 0, AtRisk: 0, OffTrack: 0 };
-  for (const objective of summary.objectives) if (objective.status) counts[objective.status] += 1;
-  const parts = [
-    counts.OnTrack ? { key: "on", label: t("onTrack", { count: counts.OnTrack }), tone: "bg-success" } : null,
-    counts.AtRisk ? { key: "risk", label: t("atRisk", { count: counts.AtRisk }), tone: "bg-warning" } : null,
-    counts.OffTrack ? { key: "off", label: t("offTrack", { count: counts.OffTrack }), tone: "bg-destructive" } : null,
-  ].filter((part) => part !== null);
-  if (parts.length === 0) return <p className="type-meta text-muted-foreground">{t("noStatus")}</p>;
-  return (
-    <p className="flex flex-wrap gap-x-3 type-meta">
-      {parts.map((part) => (
-        <span key={part.key} className="inline-flex items-center gap-1.5 text-foreground">
-          <span aria-hidden className={`size-2 rounded-full ${part.tone}`} />
-          {part.label}
-        </span>
-      ))}
-    </p>
-  );
-}
-
-/** The plan's progress as a bar, in the brand's color; empty before there's any. */
-function Bar({ value }: { value: number }) {
-  return (
-    <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-inlay">
-      <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(Math.max(value, 0), 100)}%` }} />
-    </span>
-  );
+/** "21 now · 25 → 15 incidents" for a number to reach, else how far it is ("58% done"). */
+function measure(goal: PersonSummaryObjectiveDto, t: ReturnType<typeof useTranslations<"home.year">>, locale: string): string | null {
+  if (goal.measure?.includes("→") && goal.current !== null) return t("numeric", { current: goal.current, measure: goal.measure });
+  return goal.progress !== null ? t("done", { percent: formatPercent(Math.round(goal.progress) / 100, undefined, locale) }) : null;
 }
 
 /**
- * Your year on the home (fusion-home), as drawn: once the plan is approved, its progress as a big figure with the
- * objectives, a bar and their status; before that, where the plan stands, with the way to write it. It opens My Plan.
- * People outside the current cycle get no card.
+ * Your year on Home (D-112): each of your goals as its line over the year against the pace, its state (D-96) and its
+ * measure in words. A goal opens its drawer; Update progress opens it ready to record (D-108). Wide in the work column
+ * for someone without a team, a side card otherwise. Before the plan is approved it says where the plan stands.
  */
-export function YourYear({ employeeId, enabled }: { employeeId: string | null | undefined; enabled: boolean }) {
+export function YourYear({ employeeId, enabled, wide = false }: { employeeId: string | null | undefined; enabled: boolean; wide?: boolean }) {
   const t = useTranslations("home.year");
   const locale = useLocale();
   const summary = useMyYear(employeeId, enabled);
   if (!enabled || !employeeId) return null;
-  const myPlan = (
-    <a href={PLAN} className="inline-flex items-center gap-0.5 type-label font-semibold text-foreground hover:text-primary">
-      {t("myPlan")} <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" aria-hidden />
-    </a>
-  );
   if (summary.isPending) {
     return (
-      <Section size="card" title={t("title")} aria-label={t("loading")}>
-        <div className="space-y-3"><Skeleton className="h-10 w-28" /><Skeleton className="h-1.5 w-full" /></div>
-      </Section>
+      <HomeCard title={t("title")}>
+        <div aria-label={t("loading")} className="grid gap-3"><Skeleton className="h-14 w-full rounded-inset" /><Skeleton className="h-14 w-full rounded-inset" /></div>
+      </HomeCard>
     );
   }
   if (summary.isError) {
     return (
-      <Section size="card" id="your-year" title={t("title")}>
+      <HomeCard id="your-year" title={t("title")}>
         <PageFailure error={summary.error} size="row" title={t("failed")} onRetry={() => summary.refetch()} />
-      </Section>
+      </HomeCard>
     );
   }
   const cycle = summary.data.currentCycle;
   if (!cycle?.isParticipant) return null;
-  const review = summary.data.reviews?.current;
+  const meta = [cycle.cycleName, cycle.phase ? t(`phase.${cycle.phase}`) : null].filter(Boolean).join(" · ");
+  const link = <HomeLink href={GOALS}>{t("goals")}</HomeLink>;
   const status = cycle.planStatus ?? "NotStarted";
-  const now = new Date();
 
-  if (status === "Approved") {
+  if (status !== "Approved" || cycle.objectives.length === 0) {
+    const writes = status === "NotStarted" || status === "Draft" || status === "ReturnedForChanges";
     return (
-      <Section size="card" id="your-year" title={t("title")} action={myPlan}>
-        <div lang={locale} className="space-y-3">
-          <p className="flex items-baseline gap-2.5">
-            <span className="type-figure text-foreground">
-              {cycle.overallProgress !== null ? percent(cycle.overallProgress, locale) : "–"}
-            </span>
-            <span className="type-meta text-muted-foreground">{t("objectives", { count: cycle.objectives.length })}</span>
-          </p>
-          <Bar value={cycle.overallProgress ?? 0} />
-          <StatusLine summary={cycle} />
-          <p className="type-meta text-muted-foreground">
-            {review && review.state !== "SelfAssessment" && review.reviewerName
-              ? t("reviewWith", { name: review.reviewerName })
-              : cycle.lastUpdateAt
-                ? t("lastUpdate", { when: daysAgo(cycle.lastUpdateAt, now, t) })
-                : t("noUpdate")}
-          </p>
+      <HomeCard id="your-year" title={t("title")} meta={meta} link={link}>
+        <div className="grid gap-1">
+          <p className="font-editorial text-[15.5px] text-foreground">{t(`plan.${status}`)}</p>
+          {cycle.reviewerName ? <p className="type-meta text-muted-foreground">{t("approves", { name: cycle.reviewerName })}</p> : null}
         </div>
-      </Section>
+        {writes ? (
+          <Button asChild variant="outline" size="sm" className="justify-self-start">
+            <a href={GOALS}>{status === "NotStarted" ? t("start") : t("continue")}</a>
+          </Button>
+        ) : null}
+      </HomeCard>
     );
   }
 
-  // Before approval: where the plan stands, the cycle it's for, and the way to write it.
-  const writes = status === "NotStarted" || status === "Draft" || status === "ReturnedForChanges";
+  const today = new Date().toISOString().slice(0, 10);
+  const next = goalToUpdate(cycle.objectives)!;
   return (
-    <Section size="card" id="your-year" title={t("title")} action={myPlan}>
-      <div lang={locale} className="space-y-3">
-        <div className="space-y-0.5">
-          <p className="type-section-title text-foreground">{t(`plan.${status}`)}</p>
-          <p className="type-meta text-muted-foreground">
-            {[cycle.cycleName, cycle.phase].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-        <Bar value={0} />
-        <p className="type-meta text-muted-foreground">
-          {status === "NotStarted"
-            ? cycle.reviewerName ? t("approves", { name: cycle.reviewerName }) : null
-            : <>
-                {t("objectives", { count: cycle.objectives.length })}
-                {cycle.weightTotal !== null && cycle.weightTotal !== undefined ? t("weights", { percent: percent(cycle.weightTotal, locale) }) : ""}
-                {cycle.reviewerName ? ` · ${t("approves", { name: cycle.reviewerName })}` : ""}
-              </>}
-        </p>
-        {writes ? (
-          <Button asChild variant="outline" size="sm" className="w-full">
-            <a href={PLAN}>{status === "NotStarted" ? t("start") : t("continue")}</a>
-          </Button>
-        ) : null}
-      </div>
-    </Section>
+    <HomeCard id="your-year" title={t("title")} meta={meta} link={link} className={wide ? "px-[26px] py-[22px]" : undefined}>
+      <ul>
+        {cycle.objectives.map((goal) => {
+          const words = measure(goal, t, locale);
+          return (
+            <li key={goal.objectiveId} className={cn("grid items-center gap-x-4 gap-y-1 border-t border-border py-3 first:border-t-0 first:pt-0",
+              wide ? "grid-cols-[minmax(0,1fr)_130px]" : "grid-cols-[96px_minmax(0,1fr)]")}>
+              <a href={goal.href ? `${GOALS}?cycle=${cycle.cycleId}&objective=${goal.objectiveId}` : GOALS}
+                className={cn("font-editorial text-[15.5px] text-foreground hover:underline", wide ? "" : "col-span-2")}>
+                {goal.title}
+              </a>
+              <GoalLine start={goal.startDate} end={goal.endDate} today={today} status={goal.status} height={wide ? 36 : 30}
+                updates={goal.line.map((point) => ({ recordedAt: point.at, resultingProgress: point.progress, status: null }))}
+                ghost={goal.line.length === 0} dots={false} pace={false}
+                className={wide ? "row-span-2 col-start-2 row-start-1" : undefined} />
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-muted-foreground">
+                {goal.status ? <StateWord tone={TONE[goal.status]}>{t(`state.${goal.status}`)}</StateWord> : <span>{t("noState")}</span>}
+                {words ? <span>{words}</span> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {wide ? null : (
+        <Button asChild variant="outline" size="sm" className="justify-self-start">
+          <a href={updateHref(cycle.cycleId, next)}><Target data-icon="inline-start" aria-hidden />{t("update")}</a>
+        </Button>
+      )}
+    </HomeCard>
   );
 }

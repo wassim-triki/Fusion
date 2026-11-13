@@ -185,54 +185,44 @@
     },
     "greetingNamed": "{greeting}, {name}",
     "needsYou": "Needs you",
-    "comingUp": "Coming up",
-    "nextTwoWeeks": "Next two weeks",
-    "loadingNextTwoWeeks": "Loading your next two weeks",
-    "sideColumn": "Your year and praise",
+    "sideColumn": "Your week, year and praise",
     "year": {
       "title": "Your year",
       "loading": "Loading your year",
       "failed": "Couldn't be loaded",
-      "myPlan": "My Plan",
-      "objectives": "{count, plural, one {# objective} other {# objectives}}",
-      "onTrack": "{count} on track",
-      "atRisk": "{count} at risk",
-      "offTrack": "{count} off track",
-      "noStatus": "No status yet",
-      "reviewWith": "Your review is with {name}",
-      "lastUpdate": "Last update {when}",
-      "noUpdate": "No update yet",
-      "today": "today",
-      "yesterday": "yesterday",
-      "daysAgo": "{count, plural, one {# day ago} other {# days ago}}",
-      "weights": " · weights at {percent}",
+      "goals": "Goals",
+      "state": {
+        "OnTrack": "On track",
+        "AtRisk": "At risk",
+        "OffTrack": "Off track"
+      },
+      "noState": "No update yet",
+      "numeric": "{current} now · {measure}",
+      "done": "{percent} done",
+      "update": "Update progress",
       "approves": "{name} approves it",
       "plan": {
         "NotStarted": "No plan yet",
         "Draft": "Your plan is a draft",
         "ReturnedForChanges": "Your plan came back with changes",
-        "Submitted": "Your plan is submitted",
+        "Submitted": "Your plan is with your manager",
         "Approved": "Your plan is approved"
       },
       "start": "Write your plan",
-      "continue": "Continue your plan"
+      "continue": "Continue your plan",
+      "phase": {
+        "Planning": "Planning",
+        "Execution": "Execution",
+        "Review": "Review",
+        "ResultsOut": "Results out"
+      }
     },
     "praise": {
       "title": "Praise",
       "give": "Give praise",
       "failed": "Praise couldn't be loaded",
       "loading": "Loading praise",
-      "empty": "No praise yet",
-      "all": "All praise"
-    },
-    "decision": {
-      "approve": "Approve",
-      "decline": "Decline",
-      "why": "Why not?",
-      "whyPlaceholder": "Say what would change your answer",
-      "approved": "Approved",
-      "answered": "Answer sent",
-      "failed": "That didn't work. Try again."
+      "empty": "No praise yet"
     },
     "setup": {
       "loading": "Loading the setup guide",
@@ -294,13 +284,24 @@
       }
     },
     "team": {
-      "title": "Your team",
-      "open": "Open",
+      "title": "Your team today",
+      "open": "Team",
       "count": "{count, plural, one {# person} other {# people}}",
       "joins": "{name} joins {day}",
-      "away": "{name} is on leave, back {day}",
-      "awayOpen": "{name} is on leave",
-      "leaveFrom": "{name} is off from {day}"
+      "joining": "{count} joining",
+      "needs": "{count, plural, one {# thing needs you} other {# things need you}}",
+      "away": "On leave today",
+      "allOnTrack": "All on track",
+      "offTrack": "{count, plural, one {Off track} other {# off track}}",
+      "atRisk": "{count, plural, one {Goal at risk} other {# at risk}}",
+      "work": {
+        "plan": "Plan to approve",
+        "book": "No 1:1 yet",
+        "review": "Review to write",
+        "change": "Change to approve"
+      },
+      "joinsOn": "Joins {day}",
+      "nothing": "Nothing for now"
     },
     "firstWeek": {
       "title": "Your first week",
@@ -341,10 +342,73 @@
         "teammate": "You and {name} share a manager"
       }
     },
-    "inPlace": {
-      "times": "Times you're both free",
-      "bookIt": "Book it",
+    "quick": {
+      "praise": "Give praise",
+      "book": "Book a 1:1",
+      "goal": "Update a goal"
+    },
+    "row": {
+      "lookAtIt": "Look at it",
+      "approve": "Approve",
+      "approved": "Approved",
+      "done": "{action}: done",
+      "undo": "Undo",
+      "open": "Open",
+      "booked": "Booked",
+      "bookHint": "Book one, it lands in both calendars",
       "failed": "That didn't go through. Try again."
+    },
+    "quiet": {
+      "title": "Nothing needs you today",
+      "next": "Next: {what}, {when}.",
+      "at": "{day} at {time}",
+      "agenda": "Add to the agenda",
+      "open": "Open"
+    },
+    "week": {
+      "title": "This week",
+      "today": "Today",
+      "loading": "Loading your week",
+      "nothing": "Nothing on this week",
+      "failed": "{module}'s dates couldn't be loaded"
+    },
+    "company": {
+      "label": "The company's year",
+      "eyebrow": "The company · {year}",
+      "day": "{phase}, day {day} of {total}",
+      "act": {
+        "Planning": "{count, plural, one {person hasn't put a plan forward} other {people haven't put a plan forward}}",
+        "Execution": "{count, plural, one {person hasn't updated a goal in 30 days} other {people haven't updated a goal in 30 days}}",
+        "Review": "{count, plural, one {review is still being written} other {reviews are still being written}}",
+        "ResultsOut": "{count, plural, one {person hasn't read their result} other {people haven't read their result}}"
+      },
+      "clear": {
+        "Planning": "Every plan is forward",
+        "Execution": "Everyone updated a goal this month",
+        "Review": "Every review is written",
+        "ResultsOut": "Everyone has read their result"
+      },
+      "more": "and {count} more",
+      "nudge": "Nudge them",
+      "nudgeTitle": "Each of them gets a reminder",
+      "nudged": "{count} reminded",
+      "failed": "The reminders didn't go out. Try again.",
+      "next": "Next for everyone",
+      "opens": {
+        "Planning": "Planning opens {day}",
+        "Execution": "Goals go live {day}",
+        "Review": "Reviews open {day}",
+        "ResultsOut": "Results out {day}"
+      },
+      "ends": "The year ends {day}",
+      "insights": "Insights",
+      "year": "The Year",
+      "phase": {
+        "Planning": "Planning",
+        "Execution": "Execution",
+        "Review": "Review",
+        "ResultsOut": "Results out"
+      }
     }
   },
   "app": {

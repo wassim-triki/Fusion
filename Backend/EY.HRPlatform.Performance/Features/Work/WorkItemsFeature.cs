@@ -139,27 +139,47 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
                 .Where(o => o.EmployeePlanId != null && planIds.Contains(o.EmployeePlanId.Value) && o.State != ObjectiveLifecycleState.Archived)
                 .ToListAsync(token))
             .GroupBy(o => o.EmployeePlanId!.Value).ToDictionary(g => g.Key, g => g.OrderBy(o => o.CreatedAt).ToList());
+        var today = PerformanceClock.Today;
         foreach (var plan in plans)
         {
             var own = goals.GetValueOrDefault(plan.Id) ?? [];
             var answered = plan.AnsweredReturn;
+            var first = FirstName(plan.EmployeeDisplayName);
+            // Goals without a weight share the plan evenly.
+            var even = own.Count == 0 ? 0m : Math.Round(100m / own.Count, 2);
             var lines = answered is null
-                ? own.Select(goal => new FusionWorkLineDto(goal.Title, goal.PlanWeight is decimal weight ? $"{weight:0.##}%" : null)).ToList()
+                ? own.Select(goal => goal.PlanWeight ?? even)
+                    .Select((share, i) => new FusionWorkLineDto(own[i].Title, $"{share:0.##}% of the plan", Share: share)).ToList()
                 : PlanChanges.Since(answered.GoalsSnapshot, own.Select(PlansComposer.Snapshot).ToList()).Select(ChangeLine).ToList();
-            // Answered in place on Home (D-66): approve, or ask for a change with a note.
+            var context = new List<string>();
+            if (answered is not null) context.Add("Changed as you asked");
+            context.Add(Goals(own.Count));
+            if (plan.SubmittedAt is DateTime sent)
+            {
+                context.Add($"sent {sent.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture)}");
+                var waiting = today.DayNumber - DateOnly.FromDateTime(sent).DayNumber;
+                if (waiting > 0) context.Add(waiting == 1 ? "waiting 1 day" : $"waiting {waiting} days");
+            }
+            // Answered in place on Home (D-66), each answer saying what it did (D-111).
             items.Add(new FusionWorkItemDto(Id("plan-decision", plan.Id), Module, "plan-decision",
-                $"{plan.EmployeeDisplayName}'s plan",
-                (answered is not null ? "Changed as you asked, put forward again" : "Put forward") + (own.Count == 1 ? ", 1 goal" : $", {own.Count} goals"),
+                $"{first} sent their plan for {cycle.Name}",
+                string.Join(" · ", context),
                 null,
                 PerformanceNotificationTemplates.PlanPath(cycle.Id, plan.Id), new FusionWorkSubjectDto(plan.EmployeeDisplayName, plan.EmployeeId), Sections.Team,
                 WaitingSince: plan.SubmittedAt,
                 Decision: new FusionWorkDecisionDto(
-                    $"/cycles/{cycle.Id}/plans/{plan.Id}/decision/approve", $"/cycles/{cycle.Id}/plans/{plan.Id}/decision/return", "Ask for a change"))
+                    $"/cycles/{cycle.Id}/plans/{plan.Id}/decision/approve", $"/cycles/{cycle.Id}/plans/{plan.Id}/decision/return", "Ask for a change",
+                    "Approve the plan",
+                    new FusionWorkDoneDto($"{first}'s plan is approved",
+                        own.Count == 0 ? $"{first} is told" : $"{first} is told; {(own.Count == 1 ? "the goal is" : $"the {own.Count} goals are")} now live on Goals")))
             {
                 Lines = lines,
             });
         }
     }
+
+    /// <summary>The first word of a display name, as rows say people ("Tarek's plan is approved").</summary>
+    private static string FirstName(string displayName) => displayName.Trim().Split(' ', 2)[0];
 
     /// <summary>A goal changed since the return, said in a few words.</summary>
     private static FusionWorkLineDto ChangeLine(PlanGoalChange change) => change.Kind switch
@@ -205,29 +225,38 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         foreach (var person in flagged.GroupBy(o => o.PlanId).OrderByDescending(g => g.Max(o => o.StatusSince)))
         {
             var first = person.First();
+            var name = FirstName(first.EmployeeDisplayName);
             var off = person.Count(o => o.CurrentStatus == ObjectiveStatus.OffTrack);
             var risk = person.Count() - off;
-            var title = off > 0 && risk > 0 ? $"{first.EmployeeDisplayName} has {off} off track and {risk} at risk"
-                : off > 0 ? $"{first.EmployeeDisplayName} has {Goals(off)} off track"
-                : $"{first.EmployeeDisplayName} has {Goals(risk)} at risk";
+            var title = off > 0 && risk > 0 ? $"{name} has {off} off track and {risk} at risk"
+                : person.Count() == 1 ? $"{name}'s goal is {(off > 0 ? "off track" : "at risk")}"
+                : $"{name}'s {person.Count()} goals are {(off > 0 ? "off track" : "at risk")}";
             var updated = person.Max(o => o.LastProgressAt);
             var quote = person.SelectMany(o => notes[o.Id]).OrderByDescending(n => n.RecordedAt).FirstOrDefault()?.ContextNote;
             var actions = new List<FusionWorkActionDto>();
             if (talking.Contains(first.EmployeeId))
-                actions.Add(new("Talk it over", $"/cycles/{cycle.Id}/plans/{first.PlanId}/attention/talk-it-over"));
-            actions.Add(new("Ask for an update", $"/cycles/{cycle.Id}/plans/{first.PlanId}/attention/ask-for-update", Primary: true));
+                actions.Add(new("Talk it over", $"/cycles/{cycle.Id}/plans/{first.PlanId}/attention/talk-it-over",
+                    Done: new($"On the agenda for your next 1:1 with {name}")));
+            actions.Add(new("Ask for an update", $"/cycles/{cycle.Id}/plans/{first.PlanId}/attention/ask-for-update", Primary: true,
+                Done: new($"{name} is asked for an update", $"{name} is told; the update shows on Goals")));
             items.Add(new FusionWorkItemDto(Id("goals-off-track", first.PlanId), Module, "goals-off-track", title,
-                updated is DateTime at ? $"Last updated {at.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}" : "No update yet",
+                updated is DateTime at ? $"Last update {Day(at)}" : "No update yet",
                 null, PerformanceNotificationTemplates.PlanPath(cycle.Id, first.PlanId),
                 new FusionWorkSubjectDto(first.EmployeeDisplayName, first.EmployeeId), Sections.Team)
             {
-                Lines = person.Select(o => new FusionWorkLineDto(o.Title, o.CurrentStatus == ObjectiveStatus.OffTrack ? "Off track" : "At risk",
-                    o.CurrentStatus == ObjectiveStatus.OffTrack ? "bad" : "warn")).ToList(),
+                Lines = person.Select(o =>
+                {
+                    var word = o.CurrentStatus == ObjectiveStatus.OffTrack ? "Off track" : "At risk";
+                    return new FusionWorkLineDto(o.Title, o.StatusSince is DateTime since ? $"{word} since {Day(since)}" : word,
+                        o.CurrentStatus == ObjectiveStatus.OffTrack ? "bad" : "warn");
+                }).ToList(),
                 Quote = quote,
                 Actions = actions,
             });
         }
     }
+
+    private static string Day(DateTime at) => at.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture);
 
     private static string Goals(int count) => count == 1 ? "1 goal" : $"{count} goals";
 
@@ -266,10 +295,13 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         {
             var slots = zoneId is null ? [] : await OneOnOneFreeTimes.ForAsync(db, zone, me, report, now, token);
             items.Add(new FusionWorkItemDto(Id("one-on-one-book", report.EmployeeId), Module, "one-on-one-book",
-                $"No 1:1s with {report.DisplayName} yet", slots.Count > 0 ? "Times you're both free" : null, null,
+                $"No 1:1s with {FirstName(report.DisplayName)} yet", slots.Count > 0 ? "Times you're both free" : null, null,
                 PerformanceNotificationTemplates.OneOnOnesPath, new FusionWorkSubjectDto(report.DisplayName, report.EmployeeId), Sections.OneOnOnes)
             {
-                Booking = slots.Count > 0 ? new FusionWorkBookingDto(slots, $"/one-on-ones/with/{report.EmployeeId}/book") : null,
+                Booking = slots.Count > 0
+                    ? new FusionWorkBookingDto(slots, $"/one-on-ones/with/{report.EmployeeId}/book",
+                        new($"Your 1:1 with {FirstName(report.DisplayName)} is booked", "It's in both calendars"))
+                    : null,
             });
         }
     }

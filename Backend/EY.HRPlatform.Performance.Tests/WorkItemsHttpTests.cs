@@ -106,10 +106,25 @@ public sealed class WorkItemsHttpTests
     {
         var world = await PlanningAsync();
         await using var _ = world.Factory;
+        await using (var db = world.Factory.Store.NewContext())
+        {
+            db.Objectives.Add(Domain.Objectives.Objective.CreateEmployee(world.Factory.Store.TenantId, world.Cycle.Id, world.SamiPlan.Id, world.Sami,
+                "Ship the playbook", null, null, world.Cycle.StartDate, world.Cycle.EndDate,
+                Domain.Objectives.ObjectiveMeasurement.ManualPercentage(), 100m, null, null, world.Cycle.StartDate, world.Cycle.EndDate));
+            await db.SaveChangesAsync();
+        }
         var lina = world.Factory.CreateAuthenticatedClient(employeeId: world.Lina, permissions: Manager);
         var decision = Assert.Single(await WorkAsync(lina), item => Kind(item) == "plan-decision");
-        Assert.Equal("Sami's plan", decision.GetProperty("title").GetString());
-        Assert.Equal("Put forward, 0 goals", decision.GetProperty("context").GetString());
+        Assert.Equal("Sami sent their plan for FY2027", decision.GetProperty("title").GetString());
+        Assert.StartsWith("1 goal · sent ", decision.GetProperty("context").GetString());
+        // A goal without a weight carries the whole plan; the answer says what it did (D-111).
+        var line = Assert.Single(decision.GetProperty("lines").EnumerateArray());
+        Assert.Equal(100m, line.GetProperty("share").GetDecimal());
+        Assert.Equal("100% of the plan", line.GetProperty("meta").GetString());
+        var answer = decision.GetProperty("decision");
+        Assert.Equal("Approve the plan", answer.GetProperty("approveLabel").GetString());
+        Assert.Equal("Sami's plan is approved", answer.GetProperty("approved").GetProperty("title").GetString());
+        Assert.Equal("Sami is told; the goal is now live on Goals", answer.GetProperty("approved").GetProperty("detail").GetString());
         Assert.Equal("Sami", decision.GetProperty("subject").GetProperty("displayName").GetString());
         Assert.Equal($"/performance/cycles/{world.Cycle.Id}/plans/{world.SamiPlan.Id}", decision.GetProperty("href").GetString());
         Assert.Equal("/performance/team", decision.GetProperty("section").GetString());

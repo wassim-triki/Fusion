@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { HomeAgenda, agendaEntries, orderWork, type HomeMoment, type HomeWorkItem } from "./home";
+import { agendaEntries, orderWork, type HomeMoment, type HomeWorkItem } from "./home";
 
 const today = new Date(2026, 9, 20); // Tuesday 20 October 2026
 
@@ -104,19 +103,5 @@ describe("Coming up", () => {
     const past = { ...selfDue, id: "past", date: "2026-10-10" };
     const far = { ...selfDue, id: "far", date: "2026-11-30" };
     expect(agendaEntries({ moments: [past, far], today })).toEqual([]);
-  });
-
-  it("shows each moment's day, what happens and its module, opening its path", () => {
-    render(<HomeAgenda moments={[oneOnOne]} today={today} modules={[{ key: "performance", label: "Performance", status: "ready" }]} />);
-    const link = screen.getByRole("link", { name: /1:1 with Mariam Gharbi/ });
-    expect(link).toHaveAttribute("href", "/performance/one-on-ones/s1");
-    expect(link).toHaveTextContent("22");
-    expect(link).toHaveTextContent("Performance");
-  });
-
-  it("says nothing is scheduled and names a module that couldn't answer", () => {
-    render(<HomeAgenda moments={[]} today={today} modules={[{ key: "performance", label: "Performance", status: "error" }]} />);
-    expect(screen.getByText("Nothing is scheduled in the next two weeks")).toBeInTheDocument();
-    expect(screen.getByText("Performance's dates couldn't be loaded")).toBeInTheDocument();
   });
 });

@@ -2,76 +2,27 @@
 
 import Image from "next/image";
 
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronRight, FileSpreadsheet, Upload } from "@repo/ds/icons";
+import { Check, ChevronRight, Download, FileSpreadsheet, Upload } from "@repo/ds/icons";
 import { formatWorkWeek, ApiError, checkImportFiles, CORE_IMPORT_MAX_FILES, createCoreImportApi, createPlatformApiClient, coreImportQueryKeys } from "@repo/api";
-import { useCompanyWorkWeek, useApiQuery, useMyCard, usePhoto, useSetupGuide, useTenantSummary, type SetupGuide, type SetupStepKey } from "@repo/api/query";
-import { canImportCoreEmployees, canManageCoreOrganization, canViewTenantAdministration, useAuth, PageFailure } from "@repo/auth";
-import { Button, PersonAvatar, Skeleton, cn } from "@repo/ds";
+import { useCompanyWorkWeek, useApiQuery, useMyCard, usePhoto, useTenantSummary, type SetupGuide, type SetupStepKey } from "@repo/api/query";
+import { SETUP_STEP_HREF, canImportCoreEmployees, canManageCoreOrganization, useAuth, PageFailure } from "@repo/auth";
+import { Button, PersonAvatar, Skeleton, Spinner, cn } from "@repo/ds";
 import { ProgressSegments } from "@repo/ds/shell";
 
-/** Where each step is done, through the shell. */
-const STEP_HREF: Record<SetupStepKey, string> = {
-  company: "/core/settings/brand",
-  organization: "/core/organization",
-  invite: "/core/people?invite=1",
-  roles: "/core/settings/roles",
-  performance: "/performance/cycle/setup",
-};
-
-const hiddenKey = (tenantId: string, userId: string) => `fusion.guide.hidden.${tenantId}.${userId}`;
-
 /**
- * Whether Home opens on day one (D-09): for an administrator, until every step is done or they hide the guide. The
- * hide is the viewer's own, kept in this browser.
+ * "Set up <company>": the company as the guide's head (its mark, defaults and people), then the steps as a vertical list,
+ * the open one holding what it needs. No stepper, no side column (B-346).
  */
-export function useHomeSetup(): { show: boolean; guide: SetupGuide; hide: () => void } {
-  const { user } = useAuth();
-  const admin = Boolean(user?.tenantId) && canViewTenantAdministration(user);
-  const key = user?.tenantId && user.userId ? hiddenKey(user.tenantId, user.userId) : null;
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    if (!key) return;
-    try {
-      setHidden(window.localStorage.getItem(key) === "1");
-    } catch {
-      setHidden(false);
-    }
-  }, [key]);
-  const guide = useSetupGuide({
-    enabled: admin && !hidden,
-    selfEmployeeId: user?.employeeId,
-    performance: Boolean(user?.moduleEntitlements?.includes("Performance")),
-  });
-  const hide = () => {
-    setHidden(true);
-    try {
-      if (key) window.localStorage.setItem(key, "1");
-    } catch {
-      // Storage off: hidden for this visit.
-    }
-  };
-  return { show: admin && !hidden && (guide.pending || guide.open !== null), guide, hide };
-}
-
-/** "Set up <company>": the five steps as a vertical list, the open one holding what it needs. No stepper. */
 export function SetupGuideCard({ guide, onHide }: { guide: SetupGuide; onHide: () => void }) {
   const t = useTranslations("home.setup");
   const company = useTenantSummary().data?.name ?? "";
-  if (guide.pending) {
-    return (
-      <section aria-busy="true" aria-label={t("loading")} className="space-y-4 rounded-surface bg-card p-7">
-        <Skeleton className="h-6 w-56" />
-        {[0, 1, 2, 3, 4].map((row) => (
-          <Skeleton key={row} className="h-12 w-full rounded-control" />
-        ))}
-      </section>
-    );
-  }
+  if (guide.pending) return <SetupGuideSkeleton />;
   return (
     <section aria-labelledby="setup-title" className="grid gap-5 rounded-surface bg-card px-7 pt-6 pb-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <CompanyCard guide={guide} />
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
         <h2 id="setup-title" className="type-section-title text-foreground">{t("title", { company })}</h2>
         <ProgressSegments done={guide.doneCount} total={guide.steps.length} label={t("progress", { done: guide.doneCount, total: guide.steps.length })} />
       </div>
@@ -85,6 +36,24 @@ export function SetupGuideCard({ guide, onHide }: { guide: SetupGuide; onHide: (
           {t("hide")}
         </Button>
       </div>
+    </section>
+  );
+}
+
+/** The guide's pending frame in its own shape (B-337): the company head, the title, five steps. */
+export function SetupGuideSkeleton() {
+  const t = useTranslations("home.setup");
+  return (
+    <section aria-busy="true" aria-label={t("loading")} className="grid gap-5 rounded-surface bg-card px-7 pt-6 pb-4">
+      <div className="flex items-center gap-4">
+        <Skeleton className="size-14 shrink-0 rounded-control" />
+        <div className="grid flex-1 gap-2"><Skeleton className="h-6 w-48" /><Skeleton className="h-4 w-64" /></div>
+        <Skeleton className="h-11 w-44 rounded-control" />
+      </div>
+      <div className="border-t border-border pt-5"><Skeleton className="h-7 w-56" /></div>
+      {[0, 1, 2, 3, 4].map((row) => (
+        <div key={row} className="flex items-center gap-4"><Skeleton className="size-7 shrink-0 rounded-full" /><Skeleton className="h-5 flex-1" /></div>
+      ))}
     </section>
   );
 }
@@ -110,11 +79,11 @@ function Step({ index, stepKey, done, open }: { index: number; stepKey: SetupSte
       </div>
       {done ? (
         <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-          <a href={STEP_HREF[stepKey]}>{t(stepKey === "company" ? "edit" : "open")}</a>
+          <a href={SETUP_STEP_HREF[stepKey]}>{t(stepKey === "company" ? "edit" : "open")}</a>
         </Button>
       ) : open && stepKey !== "organization" ? (
         <Button asChild size="sm">
-          <a href={STEP_HREF[stepKey]}>{t(`steps.${stepKey}.action`)}</a>
+          <a href={SETUP_STEP_HREF[stepKey]}>{t(`steps.${stepKey}.action`)}</a>
         </Button>
       ) : (
         <span />
@@ -135,7 +104,7 @@ function OrganizationStep() {
   const active = useApiQuery(coreImportQueryKeys.active(), (signal) => api.active(signal), { enabled: allowed });
   const company = useTenantSummary().data?.name;
   const input = useRef<HTMLInputElement>(null);
-  const [reading, setReading] = useState<number | null>(null);
+  const [reading, setReading] = useState<string[] | null>(null);
   const [over, setOver] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const activeId = active.data?.id ?? null;
@@ -145,13 +114,28 @@ function OrganizationStep() {
     const bad = checkImportFiles(files);
     if (bad) return setProblem(bad.problem === "many" ? t("tooMany", { max: CORE_IMPORT_MAX_FILES }) : t("tooBig", { name: bad.name ?? "" }));
     setProblem(null);
-    setReading(files.length);
+    setReading(files.map((file) => file.name));
     try {
       const started = await api.start(files, company);
       window.location.assign(`/core/import/${started.id}`);
     } catch (caught) {
       setReading(null);
       setProblem(caught instanceof ApiError && caught.message ? caught.message : t("failed"));
+    }
+  }
+
+  /** The one template (B-348), offered quietly: any layout works, this one needs no matching. */
+  async function template() {
+    try {
+      const blob = await api.template();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "Fusion-import-template.xlsx";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setProblem(t("templateFailed"));
     }
   }
 
@@ -178,19 +162,34 @@ function OrganizationStep() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex min-h-9 min-w-0 flex-1 items-center gap-2.5">
             {reading !== null ? (
-              <>
-                <FileSpreadsheet className="size-5 text-muted-foreground" aria-hidden />
-                <span className="type-label">{t("reading", { count: reading })}</span>
-                <span className="h-1 w-28 overflow-hidden rounded-full bg-inlay">
-                  <i className="block h-full w-2/5 animate-pulse rounded-full bg-primary" />
+              <div role="status" className="grid min-w-0 gap-1.5">
+                <span className="flex items-center gap-2.5 type-label">
+                  <Spinner className="size-5 text-primary-ink" aria-hidden />
+                  {t("reading", { count: reading.length })}
                 </span>
-              </>
+                <ul className="grid gap-1 ps-[30px]">
+                  {reading.map((name) => (
+                    <li key={name} className="flex min-w-0 items-center gap-2 type-meta text-muted-foreground">
+                      <FileSpreadsheet className="size-4 shrink-0" aria-hidden />
+                      <span className="truncate">{name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : (
               <>
                 <Upload className="size-5 text-muted-foreground" aria-hidden />
                 <div>
                   <p className="type-label">{activeId ? t("underWay") : t("title")}</p>
-                  <p className="type-meta text-muted-foreground">{activeId ? t("underWayMeta") : t("meta")}</p>
+                  <p className="flex flex-wrap items-center gap-x-2 type-meta text-muted-foreground">
+                    {activeId ? t("underWayMeta") : t("meta")}
+                    {!activeId ? (
+                      <button type="button" onClick={() => void template()} className="inline-flex items-center gap-1 font-medium text-foreground underline decoration-border underline-offset-[3px] hover:decoration-foreground">
+                        <Download className="size-3.5" aria-hidden />
+                        {t("template")}
+                      </button>
+                    ) : null}
+                  </p>
                 </div>
               </>
             )}
@@ -226,8 +225,13 @@ function OrganizationStep() {
       ) : null}
       <p className="mt-3 flex flex-wrap items-center gap-1.5 type-meta text-muted-foreground">
         {t.rich("byHand", {
-          link: (chunks: ReactNode) => (
+          units: (chunks: ReactNode) => (
             <a href="/core/organization" className="font-medium text-foreground underline decoration-border underline-offset-[3px]">
+              {chunks}
+            </a>
+          ),
+          people: (chunks: ReactNode) => (
+            <a href="/core/people/add" className="font-medium text-foreground underline decoration-border underline-offset-[3px]">
               {chunks}
             </a>
           ),
@@ -278,8 +282,8 @@ function GhostChart() {
 }
 
 /**
- * The company beside the guide (B-247, option C of the 2026-11-04 canvas): its mark large and centred, its name, one line
- * of defaults (language · time zone · work week), then its people as faces with the count, and Edit at the foot.
+ * The company at the head of the guide (B-247, B-346): its mark, its name, one line of defaults (language · time zone ·
+ * work week), and its people as faces with the count. Its look is edited from the first step.
  */
 export function CompanyCard({ guide }: { guide: Pick<SetupGuide, "people" | "faces"> }) {
   const t = useTranslations("home.setup.company");
@@ -293,28 +297,23 @@ export function CompanyCard({ guide }: { guide: Pick<SetupGuide, "people" | "fac
   const days = week.data ? formatWorkWeek(week.data.workingDays, locale) : null;
   const others = guide.people > (user?.employeeId ? 1 : 0);
   return (
-    <section aria-label={t("label")} className="grid gap-5 rounded-surface bg-card px-[22px] pt-6 pb-[18px]">
-      <div className="grid justify-items-center gap-3 text-center">
-        <span className="grid size-[72px] place-items-center overflow-hidden rounded-[22px] bg-primary font-editorial text-[34px] font-medium text-primary-foreground">
-          {data?.logoUrl ? <Image src={data.logoUrl} alt="" width={72} height={72} unoptimized className="size-full bg-card object-contain" /> : data?.name?.trim().charAt(0).toUpperCase()}
-        </span>
-        <div className="grid min-w-0 justify-items-center gap-1">
-          {data ? <p className="break-words font-editorial text-[22px] leading-tight font-semibold">{data.name}</p> : <Skeleton className="h-6 w-40" />}
-          {week.isLoading || tenant.isLoading ? (
-            <Skeleton aria-label={t("loadingWorkWeek")} className="h-4 w-48" />
-          ) : (
-            <p className="type-meta text-muted-foreground">{[language, zone, days].filter(Boolean).join(" · ")}</p>
-          )}
-          {week.error ? (
-            <PageFailure error={week.error} size="row" title={t("workWeekFailed")} onRetry={() => week.refetch()} />
-          ) : null}
-        </div>
+    <div aria-label={t("label")} role="group" className="flex flex-wrap items-center gap-4">
+      <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-control bg-primary font-editorial text-[26px] font-medium text-primary-foreground">
+        {data?.logoUrl ? <Image src={data.logoUrl} alt="" width={56} height={56} unoptimized className="size-full bg-card object-contain" /> : data?.name?.trim().charAt(0).toUpperCase()}
+      </span>
+      <div className="grid min-w-0 flex-1 gap-0.5">
+        {data ? <p className="break-words font-editorial text-[22px] leading-tight font-semibold">{data.name}</p> : <Skeleton className="h-6 w-40" />}
+        {week.isLoading || tenant.isLoading ? (
+          <Skeleton aria-label={t("loadingWorkWeek")} className="h-4 w-48" />
+        ) : (
+          <p className="type-meta text-muted-foreground">{[language, zone, days].filter(Boolean).join(" · ")}</p>
+        )}
+        {week.error ? (
+          <PageFailure error={week.error} size="row" title={t("workWeekFailed")} onRetry={() => week.refetch()} />
+        ) : null}
       </div>
       <PeopleRow guide={guide} link={others} />
-      <a href={STEP_HREF.company} className="justify-self-center rounded-control px-2 py-1 type-meta font-medium text-muted-foreground hover:text-foreground">
-        {t("edit")}
-      </a>
-    </section>
+    </div>
   );
 }
 

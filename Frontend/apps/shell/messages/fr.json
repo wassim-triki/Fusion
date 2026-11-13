@@ -227,8 +227,8 @@
       "open": "Ouvrir",
       "steps": {
         "company": {
-          "title": "Votre entreprise",
-          "meta": "Logo, couleur et langues",
+          "title": "Votre logo et votre couleur",
+          "meta": "L’apparence de Fusion pour tous",
           "action": "Personnaliser"
         },
         "organization": {
@@ -247,14 +247,14 @@
           "action": "Choisir les rôles"
         },
         "performance": {
-          "title": "Lancez la Performance",
-          "meta": "Votre premier cycle d’objectifs",
-          "action": "Lancer un cycle"
+          "title": "Votre première année",
+          "meta": "Quand ont lieu objectifs, points et évaluations",
+          "action": "Préparer l’année"
         }
       },
       "drop": {
         "title": "Déposez vos fichiers ici",
-        "meta": "Excel ou CSV, toute mise en forme",
+        "meta": "Excel ou CSV, toute mise en page",
         "choose": "Choisir des fichiers",
         "reading": "{count, plural, one {Lecture de # fichier} other {Lecture de # fichiers}}",
         "underWay": "Un import est en cours",
@@ -263,12 +263,13 @@
         "tooMany": "Choisissez {max} fichiers au plus.",
         "tooBig": "{name} dépasse 10 Mo.",
         "failed": "Les fichiers n’ont pas pu être envoyés. Réessayez.",
-        "byHand": "Ou à la main : <link>ajouter la première unité</link>",
-        "you": "Vous"
+        "byHand": "Ou à la main : <units>ajoutez vos unités</units>, puis <people>vos collaborateurs</people>",
+        "you": "Vous",
+        "template": "ou partir du modèle",
+        "templateFailed": "Le modèle n’a pas pu être téléchargé. Réessayez."
       },
       "company": {
         "label": "Votre entreprise",
-        "edit": "Modifier votre entreprise",
         "loadingWorkWeek": "Chargement de la semaine de travail",
         "workWeekFailed": "La semaine de travail n’a pas été chargée",
         "retry": "Réessayer",

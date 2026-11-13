@@ -144,4 +144,6 @@ export interface FusionSidebarProps {
   recent?: FusionSidebarRecord[];
   /** Fusion's Settings is offered under the modules (the person may change some company settings). */
   showSettings?: boolean;
+  /** The sidebar's foot (D-93), under the navigation: given whether the sidebar is folded to its icons. */
+  foot?: (collapsed: boolean) => ReactNode;
 }

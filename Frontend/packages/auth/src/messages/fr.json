@@ -341,6 +341,28 @@
       "light": "Clair",
       "languageFailed": "Non enregistré, réessayez",
       "signOut": "Se déconnecter"
+    },
+    "setup": {
+      "title": "Mise en place de {company}",
+      "count": "{done} sur {total}",
+      "summary": "{done} sur {total} faits",
+      "next": "Ensuite : {step}",
+      "hide": "Masquer la mise en place",
+      "done": "Fait",
+      "steps": {
+        "company": "Votre logo et votre couleur",
+        "organization": "Votre organisation et vos collaborateurs",
+        "invite": "Inviter vos collaborateurs",
+        "roles": "Qui fait quoi",
+        "performance": "Votre première année"
+      },
+      "actions": {
+        "company": "Personnaliser",
+        "organization": "Les importer",
+        "invite": "Inviter",
+        "roles": "Choisir les rôles",
+        "performance": "Préparer l’année"
+      }
     }
   }
 }

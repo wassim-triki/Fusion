@@ -1,13 +1,24 @@
 import { Skeleton } from "@repo/ds";
 import { PageContainer } from "@repo/ds/shell";
 import { useTranslations } from "next-intl";
+import { SetupGuideSkeleton } from "./setup-guide";
 
 /**
  * Home's pending frame in the page's own shape (B-378): the greeting with its actions, Needs you's rows, and the side
- * column's This week and Your year. No identity, capabilities or tenant data is needed to draw it.
+ * column's This week and Your year; for an administrator, the setup guide's (B-337). No tenant data is needed to draw it.
  */
-export function HomeSkeleton() {
+export function HomeSkeleton({ setup = false }: { setup?: boolean }) {
   const t = useTranslations("ds.states");
+  if (setup)
+    return (
+      <PageContainer className="max-w-[1150px] space-y-[22px]" aria-busy aria-label={t("loadingPage")}>
+        <div className="grid gap-2 pt-2.5" aria-hidden="true">
+          <Skeleton className="h-10 w-80 max-w-full" />
+          <Skeleton className="h-5 w-64 max-w-full" />
+        </div>
+        <SetupGuideSkeleton />
+      </PageContainer>
+    );
   return (
     <PageContainer className="max-w-[1150px] space-y-[22px]" aria-busy aria-label={t("loadingPage")}>
       <div className="flex flex-wrap items-end gap-5 pt-2.5" aria-hidden="true">

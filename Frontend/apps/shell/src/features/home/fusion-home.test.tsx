@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import type { AuthUser } from "@repo/auth";
+import type * as AuthModule from "@repo/auth";
 import type { FusionUpcoming, FusionWorkItem, PersonPerformanceSummaryDto } from "@repo/api";
 import { IntlTestProvider } from "@repo/ds/testing";
 import { shellMessages } from "@/test/intl";
@@ -58,9 +59,17 @@ vi.mock("@repo/auth", async (importOriginal) => {
     core: [{ label: "People", href: "/people", icon: Home }],
     performance: [{ label: "Year", href: "/", icon: Home, exact: true }],
   };
+  const original = await importOriginal<typeof AuthModule>();
+  const { useSetupGuide } = await import("@repo/api/query");
   return {
-    ...(await importOriginal<Record<string, unknown>>()),
+    ...original,
     useAuth: () => ({ user: mocks.user, isLoading: false, logout: vi.fn() }),
+    // The shared setup reads the package's own auth context; here it reads the mocked viewer.
+    useCompanySetup: () => {
+      const admin = original.canViewTenantAdministration(mocks.user);
+      const guide = useSetupGuide({ enabled: admin, selfEmployeeId: mocks.user?.employeeId, performance: true });
+      return { show: admin && (guide.pending || guide.open !== null), guide, hide: vi.fn() };
+    },
     useNotificationAlerts: () => ({ alerts: { popups: true, sound: true }, save: vi.fn(), saving: false }),
     YourMenu: () => null,
     TopBarSearch: () => null,
@@ -281,6 +290,9 @@ describe("FusionHome", () => {
     expect(screen.getByText("Drop your spreadsheets here")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Edit" })[0]?.getAttribute("href")).toBe("/core/settings/brand");
     expect(screen.getByText("1 person")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "or start from the template" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "add your units" }).getAttribute("href")).toBe("/core/organization");
+    expect(screen.getByRole("link", { name: "add your people" }).getAttribute("href")).toBe("/core/people/add");
     expect(screen.queryByText("Nothing needs you")).toBeNull();
   });
 

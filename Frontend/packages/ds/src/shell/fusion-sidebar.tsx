@@ -234,6 +234,7 @@ export function FusionSidebar({
   sectionCounts = {},
   recent = [],
   showSettings = false,
+  foot,
 }: FusionSidebarProps) {
   const t = useTranslations("ds.sidebar");
   const locale = useLocale();
@@ -448,6 +449,7 @@ export function FusionSidebar({
             </>
           )}
         </nav>
+        {foot && !inSettings ? <div className="shrink-0 px-3 pt-1 pb-3">{foot(collapsed)}</div> : null}
       </aside>
     </TooltipProvider>
   );

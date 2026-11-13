@@ -131,3 +131,4 @@ export type { SignUpPageProps } from "./components/signup-page";
 export { useCorePages, usePerformancePages, useOrgChartAccess } from "./module-navigation";
 export type { ModulePages } from "./module-navigation";
 export { FusionSidebar } from "./components/fusion-sidebar";
+export { SETUP_STEP_HREF, useCompanySetup } from "./company-setup";

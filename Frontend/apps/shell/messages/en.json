@@ -227,8 +227,8 @@
       "open": "Open",
       "steps": {
         "company": {
-          "title": "Your company",
-          "meta": "Logo, color and languages",
+          "title": "Your logo and colour",
+          "meta": "How Fusion looks for everyone",
           "action": "Make it yours"
         },
         "organization": {
@@ -247,9 +247,9 @@
           "action": "Choose roles"
         },
         "performance": {
-          "title": "Start Performance",
-          "meta": "Your first performance cycle",
-          "action": "Start a cycle"
+          "title": "Your first year",
+          "meta": "When goals, check-ins and reviews happen",
+          "action": "Set up the year"
         }
       },
       "drop": {
@@ -263,12 +263,13 @@
         "tooMany": "Choose up to {max} files.",
         "tooBig": "{name} is over 10 MB.",
         "failed": "The files couldn't be sent. Try again.",
-        "byHand": "Or by hand: <link>add the first unit</link>",
-        "you": "You"
+        "byHand": "Or build it by hand: <units>add your units</units>, then <people>add your people</people>",
+        "you": "You",
+        "template": "or start from the template",
+        "templateFailed": "The template couldn't be downloaded. Try again."
       },
       "company": {
         "label": "Your company",
-        "edit": "Edit your company",
         "loadingWorkWeek": "Loading work week",
         "workWeekFailed": "Work week did not load",
         "retry": "Try again",

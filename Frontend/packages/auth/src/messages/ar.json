@@ -341,6 +341,28 @@
       "light": "فاتح",
       "languageFailed": "لم يُحفظ، حاول مجددًا",
       "signOut": "تسجيل الخروج"
+    },
+    "setup": {
+      "title": "إعداد {company}",
+      "count": "{done} من {total}",
+      "summary": "تم {done} من {total}",
+      "next": "التالي: {step}",
+      "hide": "إخفاء الإعداد",
+      "done": "تم",
+      "steps": {
+        "company": "شعارك ولونك",
+        "organization": "مؤسستك وموظفوك",
+        "invite": "ادعُ موظفيك",
+        "roles": "من يفعل ماذا",
+        "performance": "سنتك الأولى"
+      },
+      "actions": {
+        "company": "اجعلها لك",
+        "organization": "أدخلهم",
+        "invite": "ادعُ الموظفين",
+        "roles": "اختر الأدوار",
+        "performance": "أعدّ السنة"
+      }
     }
   }
 }

@@ -341,6 +341,28 @@
       "light": "Light",
       "languageFailed": "Not saved, try again",
       "signOut": "Sign out"
+    },
+    "setup": {
+      "title": "Setting up {company}",
+      "count": "{done} of {total}",
+      "summary": "{done} of {total} done",
+      "next": "Next: {step}",
+      "hide": "Hide the setup",
+      "done": "Done",
+      "steps": {
+        "company": "Your logo and colour",
+        "organization": "Your organization and people",
+        "invite": "Invite your people",
+        "roles": "Who does what",
+        "performance": "Your first year"
+      },
+      "actions": {
+        "company": "Make it yours",
+        "organization": "Bring them in",
+        "invite": "Invite people",
+        "roles": "Choose roles",
+        "performance": "Set up the year"
+      }
     }
   }
 }

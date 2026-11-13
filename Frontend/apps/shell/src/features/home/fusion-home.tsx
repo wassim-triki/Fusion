@@ -2,14 +2,14 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useFusionUpcoming, useFusionWork, useMyManager, useTenantSummary } from "@repo/api/query";
-import { canAccessCoreTeam, resolveFusionAttentionModules, useAuth } from "@repo/auth";
+import { canAccessCoreTeam, canViewTenantAdministration, resolveFusionAttentionModules, useAuth, useCompanySetup } from "@repo/auth";
 import { Button } from "@repo/ds";
 import { Clapping, OneOnOnes, Target } from "@repo/ds/icons";
 import { PageContainer } from "@repo/ds/shell";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { HomeSkeleton } from "./home-skeleton";
 import { HomeFirstWeek } from "./home-cards";
-import { CompanyCard, SetupGuideCard, useHomeSetup } from "./setup-guide";
+import { SetupGuideCard } from "./setup-guide";
 import { HomeCompany } from "./home-company";
 import { HomeNeeds } from "./home-needs";
 import { HomeAround } from "./home-around";
@@ -73,7 +73,7 @@ function QuickActions({ manager, employeeId }: { manager: boolean; employeeId: s
  * rows, D-111, or a calm card on a quiet day, D-116) with This week (D-113), Your year (D-112) and Around the company
  * (D-114) beside it; a joiner's first week (D-117) leads the work column.
  * Someone without a team has Your year wide under Needs you. An administrator's Home opens on the company's setup
- * guide (D-09) until it's done or hidden.
+ * guide (D-09, D-117) until it's done or hidden; the sidebar's foot carries the same setup on every other page.
  */
 export function FusionHomeContent() {
   const t = useTranslations("home");
@@ -85,10 +85,11 @@ export function FusionHomeContent() {
   const work = useFusionWork(modules, { enabled: Boolean(user?.tenantId) });
   const upcoming = useFusionUpcoming(modules, { enabled: Boolean(user?.tenantId) });
   const team = canAccessCoreTeam(user) && Boolean(user?.employeeId);
-  const setup = useHomeSetup();
+  const setup = useCompanySetup();
   const manager = useMyManager();
   const firstWeek = Boolean(user?.employeeId && (manager.isLoading || manager.error || manager.data?.isFirstWeek));
-  if (setup.guide.pending) return <HomeSkeleton />;
+  // An administrator's Home may open on the guide: while it's read, the frame is the guide's (B-337).
+  if (setup.guide.pending) return <HomeSkeleton setup={canViewTenantAdministration(user)} />;
   return (
     <PageContainer className="max-w-[1150px] space-y-[22px]">
       <div className="flex flex-wrap items-end gap-5 pt-2.5">
@@ -103,15 +104,10 @@ export function FusionHomeContent() {
         {performance && !setup.show ? <div className="ms-auto"><QuickActions manager={team} employeeId={user?.employeeId} /></div> : null}
       </div>
       {setup.show ? (
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="space-y-6">
-            <SetupGuideCard guide={setup.guide} onHide={setup.hide} />
-            {/* Beside the setup guide, an empty Needs you says nothing: day one has no work yet. */}
-            {work.items.length ? <HomeNeeds work={work} upcoming={upcoming} /> : null}
-          </div>
-          <aside aria-label={t("sideColumn")} className="space-y-5">
-            <CompanyCard guide={setup.guide} />
-          </aside>
+        <div className="grid gap-[22px]">
+          <SetupGuideCard guide={setup.guide} onHide={setup.hide} />
+          {/* Under the setup guide, an empty Needs you says nothing: day one has no work yet. */}
+          {work.items.length ? <HomeNeeds work={work} upcoming={upcoming} /> : null}
         </div>
       ) : (
         <>

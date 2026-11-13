@@ -72,7 +72,8 @@ export function useSetupGuide({
   const total = roster.data?.totalCount ?? 0;
   const signedIn = (access.data?.activeAccountCount ?? 0) - self;
   const steps: SetupStep[] = [
-    { key: "company", done: Boolean(tenant.data?.name && tenant.data.language && tenant.data.timeZone) },
+    // Name, language and time zone come with the company; it's the administrator's own once they give it a logo or colour.
+    { key: "company", done: Boolean(tenant.data?.logoUrl || tenant.data?.brandColor) },
     { key: "organization", done: total > self },
     { key: "invite", done: (access.data?.invitePendingCount ?? 0) > 0 || signedIn > 0 },
     { key: "roles", done: Boolean(roles.data?.lastChange) },

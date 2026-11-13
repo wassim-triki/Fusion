@@ -13,7 +13,7 @@ describe("Performance in French", () => {
   it("says where the year stands in French", () => {
     const say = sayInFrench("year.NextStep");
     expect(sayInFrench("year.phase")("ResultsOut")).toBe("Résultats publiés");
-    expect(say("plansNotForward", { count: 3 })).toBe("3 personnes n’ont pas soumis de plan");
+    expect(say("nudgeManagers", { count: 3 })).toBe("Relancer les 3 managers");
     expect(say("nudgedToast", { count: 1 })).toBe("1 personne relancée");
   });
 

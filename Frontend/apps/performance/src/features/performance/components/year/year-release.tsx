@@ -7,32 +7,13 @@ import { fusionAttentionQueryKeys, performanceQueryKeys, type YearDto, type Year
 import { useApiQueryClient } from "@repo/api/query";
 import { cn } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
-import { Bell, Check, Clock, Lock, Send } from "@repo/ds/icons";
-import { AvatarStack, PersonInitials } from "@repo/performance-ui";
+import { Bell, Check, Clock, Send, X } from "@repo/ds/icons";
+import { AvatarStack } from "@repo/performance-ui";
 import { useApis } from "../../api/use-performance";
 import { calibrationHref } from "@/lib/performance-routes";
 
 const BATCH = 8;
 const HOLD_MS = 1200;
-
-/** The flagged reviews looked at, as the next step's body before release: who, and what they go out with. */
-export function LookedAt({ release }: { release: YearReleaseDto }) {
-  const t = useTranslations("year.Release");
-  if (!release.lookedAt.length) return null;
-  return (
-    <div className="flex flex-wrap gap-x-[22px] gap-y-3">
-      {release.lookedAt.map((d) => (
-        <div key={d.employeeId} className="flex items-center gap-2.5">
-          <PersonInitials name={d.name} size="md" />
-          <div className="grid">
-            <b className="text-[13.5px] font-semibold text-foreground">{d.name}</b>
-            <span className="text-sm text-muted-foreground">{d.kept ? t("kept", { level: d.to }) : t("changed", { from: d.from, to: d.to })}</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export interface ReleaseRun {
   done: number;
@@ -76,8 +57,8 @@ export function useReleaseRun(year: YearDto, onReleased: (count: number) => void
 }
 
 /**
- * Releasing results as the moment it is (D-72, B-433): the people who get their year today as the headline, held to
- * confirm because it can't be taken back; what goes out by level; who follows after a look and who once written. The
+ * Releasing results as the moment it is (D-72, B-433, D-107): the people who get their year today as the headline, held
+ * to confirm; what goes out by level; who follows after a look and who once written. The
  * same card counts them out while it runs and says they're out after.
  */
 export function ReleaseMoment({ release, affected, roundId, insteadOf, run, released, pending, caret, onRelease, onCancel, onDone }: {
@@ -92,7 +73,8 @@ export function ReleaseMoment({ release, affected, roundId, insteadOf, run, rele
   pending: boolean;
   caret?: ReactNode;
   onRelease: () => void;
-  onCancel: () => void;
+  /** Not now: a round X beside the hold; none when the moment is the next step itself. */
+  onCancel?: () => void;
   onDone: () => void;
 }) {
   const t = useTranslations("year.Release");
@@ -124,10 +106,13 @@ export function ReleaseMoment({ release, affected, roundId, insteadOf, run, rele
           </span>
         </div>
         {phase === "before" ? (
-          <div className="grid shrink-0 justify-items-end gap-3">
+          <div className="flex shrink-0 items-center gap-2.5 pt-[22px]">
             <HoldButton label={t("hold", { count: affected })} holding={t("keepHolding")} disabled={pending} onHeld={onRelease} />
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground"><Lock aria-hidden className="size-4" />{t("cantTakeBack")}</span>
-            <Button variant="ghost" size="sm" onClick={onCancel}>{t("cancel")}</Button>
+            {onCancel ? (
+              <Button variant="outline" size="icon" className="size-[52px] rounded-full text-muted-foreground" aria-label={t("notNow")} title={t("notNow")} onClick={onCancel}>
+                <X aria-hidden className="size-[18px]" />
+              </Button>
+            ) : null}
           </div>
         ) : phase === "running" ? (
           <div className="grid w-[260px] shrink-0 justify-items-end gap-2.5">
@@ -225,7 +210,7 @@ function HoldButton({ label, holding, disabled, onHeld }: { label: string; holdi
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   return (
     <Button size="lg" disabled={disabled} aria-label={label}
-      className="relative h-[52px] overflow-hidden px-[26px] text-base select-none touch-none"
+      className="relative h-[52px] w-[270px] justify-center overflow-hidden px-[26px] text-base select-none touch-none"
       onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
       onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !event.repeat) { event.preventDefault(); start(); } }}
       onKeyUp={(event) => { if (event.key === "Enter" || event.key === " ") stop(); }}
@@ -234,16 +219,6 @@ function HoldButton({ label, holding, disabled, onHeld }: { label: string; holdi
         held ? "scale-x-100 transition-transform" : "scale-x-0 transition-none")} style={{ transitionDuration: held ? `${HOLD_MS}ms` : undefined }} />
       <span className="relative inline-flex items-center gap-2"><Send aria-hidden className="size-4" />{held ? holding : label}</span>
     </Button>
-  );
-}
-
-/** After release, on later visits that day: the count out today, each person and their manager told. */
-export function ReleasedToday({ count }: { count: number }) {
-  const t = useTranslations("year.Release");
-  return (
-    <div className="flex items-center gap-2.5 text-sm text-foreground">
-      <Check aria-hidden className="size-4" />{t("outToday", { count })}
-    </div>
   );
 }
 

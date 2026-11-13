@@ -13,7 +13,7 @@ describe("Performance in Arabic", () => {
   it("says where the year stands in Arabic", () => {
     const say = sayInArabic("year.NextStep");
     expect(sayInArabic("year.phase")("ResultsOut")).toBe("صدور النتائج");
-    expect(say("plansNotForward", { count: 3 })).toBe("3 أشخاص لم يقدّموا خططهم");
+    expect(say("nudgeManagers", { count: 3 })).toBe("تذكير المديرين الـ3");
     expect(say("nudgedToast", { count: 2 })).toBe("تم تذكير شخصين");
   });
 

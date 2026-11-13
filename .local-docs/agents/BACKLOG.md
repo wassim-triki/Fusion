@@ -28,7 +28,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## Ready
 
-
 - [ ] **B-436** 1:1s' free times assume a Monday-to-Friday week in the company's time zone: read the company's working days from Core HR (Settings › working days) instead · Performance · 2026-11-12
 - [ ] **B-437** Slice 10 leftovers (B-434): raw text sizes flagged by the design-role lint in `team/team-year.tsx`, `person-performance-tab.tsx` and `home-work-in-place.tsx`; message keys of the removed person-summary sections (`SummaryOneOnOne`, `SummaryFeedback`, `SummaryPraise`, `SummaryReviews`) still in `@repo/performance-ui`'s catalogues; Home's in-place row shows initials, not the person's photo · Performance, shell · 2026-11-12
 
@@ -58,16 +57,8 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
           Scope: G1 at 3, G2–G7 at 2, N12 pulled back (D-38), weights per D-40. Slice 5 part 1 (the goal panel and the progress dialog) ✓ accepted 2026-11-10; part 2 (Goals' pages and approval with what changed) In review 2026-11-10. Slice 4 (the domain) ○ 2026-11-10: direction from the numbers, even weights totalling 100 on plans and contributions, grades on plan goals and plans, what changed since a return on a resubmitted plan; slice 5 draws them (the grade as a number with the measure's words behind an icon, D-51; "shared evenly" on unchosen weights; the changes beside Approve) and the empty plan's AI starters (D-59), which the coach doesn't offer yet.
     - [ ] **B-406** Company's roll-up averages in put-forward personal goals the viewer can't open: where one sits beside goals the viewer can read, its progress over time can be worked out (like the per-state counts already can). Decide: accept, or round/limit the line · Performance · 2026-11-11
     - [ ] **B-406** Goals' pages, left from slice 5 part 2: the empty plan's AI starters (D-59; the coach doesn't offer them yet); units with no goal under a company goal as outlines with a nudge (needs the unit list beside the map's data); the plan page a manager approves on keeps its older layout (only "Changed since you asked" is new); raw text sizes in `goals-you.tsx`, `goals-company.tsx`, `plan-changes.tsx` flagged by the design-role lint (with B-405's); wording keys of the deleted My plan page and Organization-direction list still in `plan.json` and `goals.json` · Performance · 2026-11-10
-  - [ ] **B-407** Conversations: 1:1s where the meeting is the page (agenda with each item's source, starter agenda, notes, actions), calendar invites and a feed (D-39), a monthly reminder to update goals, feedback from wherever a person appears with the request lifecycle, praise with starter values, reactions and the company wall (D-36), growth goals on the person page and in 1:1s and reviews · Performance · 2026-11-10
-          Scope: D2, D3, D5 at 2; D1 at 1; D4 at 3; N7 pulled back. Calendar feed: `security-review` in its slice. Folds in B-392's praise and notification items (D-37). Slice 6 (1:1s, B-424) built 2026-11-11, In review; slice 7 (feedback and praise, B-428) accepted 2026-11-11.
   - [ ] **B-430** Settings › Values reads mostly empty: four short rows and an input on a wide blank page (user, 2026-11-11: "mostly empty, but meh"); give it a reason to be a page (where each value shows, how often it was named, a preview of the composer's pills) or fold it into another section · Performance · 2026-11-11
   - [ ] **B-425** 1:1s, left from slice 6: an update request's agenda line reads "Update requested: {goal}" from the server's label, not the drawing's "Your update request on {goal}" with the goal in the serif; the 1:1s list page keeps its older layout (only the calendar link is new) · Performance · 2026-11-11
-  - [ ] **B-408** Reviews written from the year (hero H3): rounds launched and followed from the Year page, the form with the year beside it, the draft and reflection starter citing each sentence's source, grades prefilled, peers nominated without waiting and answering from Home, results read like a document and acknowledged in place · Performance · 2026-11-10
-          Scope: V2 at 3; V1, V3, V5 at 2; D-18 change per D-40.
-  - [ ] **B-409** Calibration by exception (hero H4, D-35): only flagged reviews to look at, each with why; keep in one click or adjust with a reason; finalize and release what's ready; nothing flagged goes straight to release; the full view with the nine-box and drag one click away · Performance · 2026-11-10
-          Scope: V4 at 3. Folds in B-392's calibration items (both settled by slice 9: HR releases what is ready, keeping needs no tick). Slice 9 (B-432) built 2026-11-11, In review.
-  - [ ] **B-410** Starter content and competencies by job (D-36, D-41): starter values, scale, competencies and questions offered when Performance starts; AI drafts values and competency expectations from jobs, families and units; expectations per job family and level used in reviews, with what the next level asks; settings previewed where they land · Performance · 2026-11-10
-          Scope: Y6, D6 at 3; Y7 at 2. Builds on Core HR jobs' family and level (B-245 fills families from the import). Competencies by job built and accepted 2026-11-12 by slice 11 (B-438, B-439). Left: starter values, scale, competencies and questions offered when Performance starts (a company with no competency sees only Add a competency); AI-drafted values.
   - [ ] **B-392** Performance: functions that are broken, missing or misused (not the visual rework, B-390) · Performance · 2026-11-09
           - ○ Settled 2026-11-11 by B-428 slice 7: praise names the company's values, their own list with four starters (D-36); a growth goal added while the plan is a draft notifies nobody (D-37).
           - Calibration can't be finalized while any manager review in the round is outstanding (the round holds the whole roster, about 92, with only Aicha's in); the reason sits only in a hover tooltip on the grey button. Decided: calibration by exception, HR finalizes what's ready (D-35). Also: a rating kept as the manager gave it needs a "Discussed" tick before it saves, unexplained.
@@ -125,7 +116,7 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
           Notes, End employment (lower priority): for a manager with three people, the panel shows one "Reports go to" select and then the same select again per person; picking the top one doesn't change the others, so it's unclear whether it's a shortcut for all; the Last day section and the "Add a note" text link look poor.
           Notes, a coming change on the person page: the "coming up" card looks good, but shows only part of the change; its Edit and Cancel buttons need rethinking; clicking the change should take you to its date (instead of ⋯ › See it on another date by hand). The row in People said "moves 9 November", nice; Aicha's open tab chimed with a notification.
           Notes, editing: the edit panel differs slightly from the create one; it should be the same, Describe it and AI included.
-    - [ ] **B-383** Team (`/core/team`, a manager's page): the top is liked, the rest degrades; polish (and see B-378, which may merge it into Home) · Core HR · 2026-11-09
+    - [ ] **B-383** Team (`/core/team`, a manager's page): the top is liked, the rest degrades; polish · Core HR · 2026-11-09
           Notes, liked: the hero (clear title, clean cards, the call to action); keep and polish it: Give praise in the brand's colour, hover effects on the team members. The team org chart "looks fantastic"; it takes the main chart's fixes (B-371).
           Notes, to fix: tabs here and on the person page should carry an icon each; below the hero it degrades: Coming up looks cut off with so few items, the left rail is basic and boring next to the hero.
           Bug: in the hero, some text overflows out of the team member cards (seen with Aicha's leave set).
@@ -138,10 +129,7 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
 - [ ] **B-397** Stack 3 · Fusion-wide · Shell, `@repo/ds`, all our apps · 2026-11-09
           Decisions and rules are settled first, on their own page, per situation: [page](https://claude.ai/artifact/Kq91ddwjiTPb4BrEEVzCLF), [plan](plans/B-397-foundation.md), waiting on the user; applying them to Core HR comes with B-396; Home after Performance, since it surfaces what matters from both.
   - **Foundation**
-    - [ ] **B-370** Surface colours in both themes, product-wide: light mode first, then dark · `@repo/ds`, all our apps · 2026-11-09
-          Decided 2026-11-09: D-32 in `design/decisions.md` (dark graphite; light, the hero and the page one soft tone, cards a step up). Applied 2026-11-10: In review above.
-          Notes: light mode is all over the place; the page background is too grey (a dark white); the person page hero's light background would suit the app's body, with slightly different tones for sections. On the import's done page the main section's tone is right and the sections below lift lighter in dark mode (the opposite in light). Unify across the apps, then do the same for dark.
-    - [ ] **B-418** Nothing brown in light mode, sections' edges lined up (D-95): the amber that suits dark (chart bars, highlights, accents) gets a light-mode value that stays a clear yellow-gold; every page's sections share edges with no gaps or misalignment, by arranging content, never filler · `@repo/ds`, all our apps · 2026-11-10
+    - [ ] **B-418** Sections' edges lined up (D-95): every page's sections share edges with no gaps or misalignment, by arranging content, never filler (the colour half, nothing brown in light mode, was accepted with B-370 on 2026-11-13) · all our apps · 2026-11-10
           The user, at 3e (the Insights charts in light mode): "I don't like that the right bar graphs and some stuff is colored brown … no empty spaces or misalignment in the edges of sections". The colour went in with B-370 (In review); the edges rule is held in every Performance slice and in B-396's Core HR pass.
     - [ ] **B-376** Empty states across the product are mostly bad: grey words in a box ("No cycle", "No review", "Nobody is starting soon", the Organization Plan); give them real design · all our apps · 2026-11-09
     - [ ] **B-379** Loading shapes across the product: almost every surface shows a loading shape that doesn't match it, at least on first load (Home, Brand, the import, Organization, Roles, …); one pass over all of them · all our apps · 2026-11-09
@@ -159,8 +147,6 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
   - **Shell surfaces**
     - [ ] **B-333** The invitation page (`/activate-invitation`): rethink the page as a whole · Shell · 2026-11-09
           Notes: the "Do you work here?" choice wants to be simpler, friendlier, more compact (B-333); answering yes adds the job title field and the left column jumps with it, the columns must be independent (B-334); the left column's logo and name block is weak, its background empty and boring (a photo or a better pattern), the plain "Fusion" mark (B-335, see B-332); black fields on black, fills changing inconsistently, the page taller than the screen (B-336). The employee's variant (Mariam's) fits the screen without scrolling: keep every variant within it.
-
-### Demo preparation
 
 Prep for the demo, not active work.
 
@@ -209,14 +195,12 @@ Security and scale that must hold once Fusion is online; nothing changes in the 
 - [ ] **B-445** Identity stopped sending mail for hours on 2026-11-12 (Mailpit's newest was 11:57; a preset build failed on the bootstrap invitation twice) until Identity was restarted; find why its sender stalls instead of restarting · Identity · 2026-11-12
 
 - [ ] **B-432** Calibration, left from slice 9 (slice accepted 2026-11-12): raw text sizes and radii in `components/calibration/` and `year-release.tsx` flagged by the design-role lint (with B-405's); Home's Needs you for a calibrator is the generic work item ("N reviews to look at"), not acted in place (slice 10) · Performance · 2026-11-11
-- [ ] **B-404** The memory index (`memory/MEMORY.md`) is ~21 KB, near its 24 KB read limit: compact it under ~17 KB (one short line per entry, merge or drop stale ones) · tooling · 2026-11-09
 
 ### Parked
 
 - [ ] **B-230** Parked by the user, 2026-11-06; don't offer it again unprompted. Demo photos for Carthage's people (slice 6's row); every page draws initials today · Core HR · 2026-10-31
 
 ## Needs discussion
-
 
 - [ ] **B-475** Comments on praise in the company feed (D-114 left them out: no domain for them); worth it only if the feed is used · Performance · 2026-11-13
 

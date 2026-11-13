@@ -6,6 +6,7 @@ import { useSettingsSections } from "@repo/api/query";
 import { SettingsPage } from "@repo/ds/shell";
 import { useCoreSettingsLabel } from "./core-settings";
 import { PageFailure } from "@repo/auth";
+import { sectionShape, type SectionShape } from "./section-skeletons";
 
 /**
  * Opens one Core HR section once the server says the person may see it. A section they can't view, or an unknown
@@ -14,10 +15,14 @@ import { PageFailure } from "@repo/auth";
 export function CoreSettingsSectionHost({
   id,
   render,
+  shape: given,
 }: {
   id: string;
   render: (section: FusionSettingsSection) => ReactNode;
+  /** The page's own loading shape when it isn't the section's (a role's page, Administrators). */
+  shape?: SectionShape;
 }) {
+  const shape = given ?? sectionShape(id);
   const coreSettingsLabel = useCoreSettingsLabel();
   const sections = useSettingsSections("core");
   const section = sections.data?.find((candidate) => candidate.id === id);
@@ -34,7 +39,9 @@ export function CoreSettingsSectionHost({
       </SettingsPage>
     );
   }
-  return section ? render(section) : <SettingsPage title={coreSettingsLabel(id)} loading />;
+  return section ? render(section) : (
+    <SettingsPage title={coreSettingsLabel(id)} loading wide={shape.width === "wide"} studio={shape.width === "studio"} skeleton={shape.body} />
+  );
 }
 
 /** `/core/settings` opens the person's first Core HR section. */

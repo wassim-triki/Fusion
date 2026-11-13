@@ -25,6 +25,7 @@ import { ADMINISTRATORS_PATH } from "./paths";
 import { holderSummary, useRuleValues } from "./role-words";
 import { PageFailure } from "@repo/auth";
 import { PersonFace } from "../../people/components/workforce-ui";
+import { RolesMatrixSkeleton } from "../section-skeletons";
 
 const GROUPS = ["core", "performance", "company"] as const;
 
@@ -235,6 +236,7 @@ export function RolesSettings({ section }: { section: FusionSettingsSection }) {
       title={title}
       studio
       loading={!roles.data}
+      skeleton={<RolesMatrixSkeleton />}
       lastChange={section.lastChange}
       setUpAt={section.setUpAt}
       viewOnly={!editable}

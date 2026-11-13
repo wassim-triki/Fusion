@@ -5,5 +5,5 @@ import { AdministratorsPage } from "@/features/settings/roles/administrators-pag
 
 /** Settings › Roles › Administrators: who, what they can do, and every grant kept. */
 export default function AdministratorsSettingsPage() {
-  return <CoreSettingsSectionHost id="roles" render={(section) => <AdministratorsPage section={section} />} />;
+  return <CoreSettingsSectionHost id="roles" shape={{ width: "studio" }} render={(section) => <AdministratorsPage section={section} />} />;
 }

@@ -7,5 +7,5 @@ import { RolePage } from "@/features/settings/roles/role-page";
 /** Settings › Roles › one role. */
 export default function RoleSettingsPage({ params }: { params: Promise<{ roleId: string }> }) {
   const { roleId } = use(params);
-  return <CoreSettingsSectionHost id="roles" render={(section) => <RolePage roleId={roleId} section={section} />} />;
+  return <CoreSettingsSectionHost id="roles" shape={{ width: "studio" }} render={(section) => <RolePage roleId={roleId} section={section} />} />;
 }

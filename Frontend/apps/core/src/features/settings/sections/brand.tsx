@@ -25,6 +25,7 @@ import { EmailPreview, HomePreview, SignInPreview, type BrandDraftView } from ".
 import { prepareLogo, storedLogoColors } from "../brand/prepare-logo";
 import { useSaveFailure } from "../say";
 import { PageFailure } from "@repo/auth";
+import { BrandStudioSkeleton } from "../section-skeletons";
 
 export const LANGUAGES: { value: CompanyLanguage; label: string }[] = [
   { value: "en", label: "English" },
@@ -190,6 +191,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
       lastChange={null}
       viewOnly={!editable}
       loading={!draft}
+      skeleton={<BrandStudioSkeleton />}
       studio
       aside={
         editable && draft ? (

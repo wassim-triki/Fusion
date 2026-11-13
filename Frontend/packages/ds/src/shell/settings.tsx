@@ -167,11 +167,13 @@ export interface SettingsPageProps {
   studio?: boolean;
   /** Values still loading: the title shows, the rows wait. */
   loading?: boolean;
+  /** The section's own loading shape (D-121); the plain rows otherwise. */
+  skeleton?: ReactNode;
   children?: ReactNode;
 }
 
 /** One settings section: title, last change, then its blocks. The frame and title render before the values. */
-export function SettingsPage({ title, lastChange, setUpAt, note, viewOnly, aside, wide, studio, loading, children }: SettingsPageProps) {
+export function SettingsPage({ title, lastChange, setUpAt, note, viewOnly, aside, wide, studio, loading, skeleton, children }: SettingsPageProps) {
   return (
     <div className={cn("mx-auto w-full px-6 pt-10 pb-16", studio ? "max-w-[1240px]" : wide ? "max-w-[960px]" : "max-w-[760px]")}>
       <header className="mb-8 flex items-start justify-between gap-4">
@@ -190,7 +192,7 @@ export function SettingsPage({ title, lastChange, setUpAt, note, viewOnly, aside
           {aside}
         </div>
       </header>
-      {loading ? <SettingsSkeleton /> : <div className="flex flex-col gap-10">{children}</div>}
+      {loading ? (skeleton ?? <SettingsSkeleton />) : <div className="flex flex-col gap-10">{children}</div>}
     </div>
   );
 }

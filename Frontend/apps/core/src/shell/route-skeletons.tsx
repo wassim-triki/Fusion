@@ -11,7 +11,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorkerProfileSkeleton } from "@/features/people/components/worker-profile/worker-profile-skeleton";
 import { PeoplePendingContent } from "@/features/people/components/people-page-skeleton";
-import { ImportRouteSkeleton } from "@/features/company-import/components/import-skeleton";
+import { ImportDropSkeleton, ImportRouteSkeleton } from "@/features/company-import/components/import-skeleton";
+import { sectionShape } from "@/features/settings/section-skeletons";
+import { cn } from "@repo/ds";
 
 // ── Route skeleton registry ─────────────────────────────────────────────────
 // One dedicated loading skeleton per route, shared by every loading surface:
@@ -126,13 +128,14 @@ export function OrganizationPageSkeleton() {
   );
 }
 
-/** A settings section: the centred column of Fusion Settings, its title and rows still loading. */
-export function SettingsPageSkeleton() {
+/** A settings section in its own shape and width (D-121): the same drawing its host and its page show. */
+export function SettingsPageSkeleton({ section, studio }: { section?: string; studio?: boolean }) {
+  const shape = studio ? { width: "studio" as const } : sectionShape(section ?? "");
   return (
-    <div className="mx-auto w-full max-w-[760px] px-6 pt-10 pb-16">
+    <div className={cn("mx-auto w-full px-6 pt-10 pb-16", shape.width === "studio" ? "max-w-[1240px]" : shape.width === "wide" ? "max-w-[960px]" : "max-w-[760px]")}>
       <Skeleton className="mb-3 h-9 w-56" />
       <Skeleton className="mb-8 h-4 w-60" />
-      <SettingsSkeleton />
+      {shape.body ?? <SettingsSkeleton />}
     </div>
   );
 }
@@ -144,7 +147,7 @@ export function getRoutePageSkeleton(corePath: string): ReactNode {
   if (corePath === "/") return <OverviewPageSkeleton />;
   if (corePath === "/people") return <EmployeesPageSkeleton />;
   if (corePath.startsWith("/import/")) return <ImportRouteSkeleton />;
-  if (corePath === "/import") return <PageSkeleton width="wide" />;
+  if (corePath === "/import") return <ImportDropSkeleton />;
   if (corePath === "/people/add") return <PersonTaskPageSkeleton />;
   if (corePath.startsWith("/people/")) return <EmployeeProfilePageSkeleton />;
   if (corePath === "/profile") return <MyProfilePageSkeleton />;
@@ -154,8 +157,10 @@ export function getRoutePageSkeleton(corePath: string): ReactNode {
   if (corePath.startsWith("/organization/units/"))
     return <UnitPageSkeleton />;
   if (corePath === "/org-chart") return <OrganizationPageSkeleton />;
+  // A section's own page (/settings/brand) loads in its shape; a role's page and Administrators at the studio's width.
+  if (corePath.startsWith("/settings/roles/")) return <SettingsPageSkeleton studio />;
   if (corePath === "/settings" || corePath.startsWith("/settings/"))
-    return <SettingsPageSkeleton />;
+    return <SettingsPageSkeleton section={corePath.split("/").length === 3 ? corePath.split("/")[2] : undefined} />;
   return <PageFallbackSkeleton />;
 }
 

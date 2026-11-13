@@ -134,3 +134,23 @@ export function ImportSkeleton({ step }: { step: ImportStep }) {
     </PageContainer>
   );
 }
+
+/** The drop page loading in its own shape (D-121): the title and the template button over the empty drop zone. */
+export function ImportDropSkeleton() {
+  return (
+    <PageContainer width="wide" className="pb-12" aria-busy>
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <Skeleton className="h-9 w-72 max-w-full" />
+        <Skeleton className="h-9 w-40 rounded-control" />
+      </div>
+      <div className="grid min-h-[26rem] place-items-center rounded-surface border-[1.5px] border-dashed border-input bg-section px-10 py-12">
+        <div className="grid justify-items-center gap-3">
+          <Skeleton className="size-14 rounded-full" />
+          <Skeleton className="h-6 w-64" />
+          <Skeleton className="h-4 w-80 max-w-full" />
+          <Skeleton className="mt-2 h-9 w-36 rounded-control" />
+        </div>
+      </div>
+    </PageContainer>
+  );
+}

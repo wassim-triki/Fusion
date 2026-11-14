@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-493.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-494.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -27,8 +27,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
-- [ ] **B-374** People and inviting, built from the picks (D-133, D-134), with **B-385** Changes and approvals (D-139) · Core HR · 2026-11-14
-          Look at: the three screens in `plans/B-374-screens/` beside the drawing (`plans/B-396-core-hr-2.html`, People and invitations, Changes and approvals): People's cards filtered to Invited, with one bar, Cards first and "Invite 77 people" (1); the invite page: Who as three cards with faces, When, the email in each language (2); requests as cards answered in place, filters instead of tabs, answered rows under (3). Live as Amira Khelifi, the administrator: http://localhost:3000/core/people (password in `FUSION_LOCAL_PASSWORD`). Try: Invite 77 people › Choose people › send to one; a card's invite icon; a person's ⋯ › Invite to Fusion; on Changes, Decline asks why in the card. Deviations: the table keeps a Status filter (Starting soon, Leaving, Left) so those stay reachable without tabs; Choose people is a searchable checklist, not the people-picker combobox; the email preview greets the viewer (the Brand preview), not the first person reached.
 - [ ] **B-371** Organization as one surface, built from the picks (D-130 to D-132) · Core HR · 2026-11-14
           Look at: the five screens in `plans/B-371-screens/` beside screen 4 of the drawing (`plans/B-396-core-hr-1.html`): the chart with one header, the dot grid, the population dock and the time pill (1); someone selected (2); Units on the same header and dock (3); List with people under their units and drag grips (4); Plan with its months and a card per change (5). Live as Amira Khelifi, the administrator: http://localhost:3000/core/organization (password in `FUSION_LOCAL_PASSWORD`). Try: pick "Not invited yet" in the dock, open someone and Invite them; drag a row in List onto another; Plan › See the chart on a day; as Mariam Gharbi, a manager, the time pill now shows on People.
 - [ ] **B-352** The import, redrawn from the picks (D-126 to D-129), with **B-245** (job families Fusion suggests, marked with the sparkle, changeable on Review › Jobs) · Core HR · 2026-11-14
@@ -36,6 +34,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## Ready
 
+- [ ] **B-493** Icons mean one thing everywhere: a pass over our apps so each icon stands for one action or idea (inviting to Fusion has UserRoundPlus since B-374; e.g. the mail icon on a person's card, which opens the mail app, sits beside it and should read clearly as "email them"); list each icon's meaning, fix the ones used for two things, and record the map in `DESIGN.md` · Core HR, Performance, shared · 2026-11-14
+          User 2026-11-14, accepting B-374: "keep it consistent in terms of what these icons refer to … make a pass on that generally, not just for this icon."
 - [ ] **B-485** The local Groq key (`GROQ_API_KEY`) has expired: Groq answers 401 "expired_api_key", so the import's AI (column reading, job families) and every other AI feature run on their rules alone locally; the user replaces the key · local setup · 2026-11-14
 - [ ] **B-486** The import's pages log several 403s from something they or the shell load (seen on every step of B-352's screens; the pages work); find which call and stop it · Core HR · 2026-11-14
 

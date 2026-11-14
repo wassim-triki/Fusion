@@ -147,7 +147,7 @@ function ValueCard({ value, months, peak, editable, onChanged }: {
             <div className="grid gap-2 rounded-inset bg-inlay px-3.5 py-3">
               <Said>{latest.message}</Said>
               <span className="flex items-center gap-2 type-meta text-muted-foreground">
-                <PersonInitials name={latest.authorName} size="xs" />
+                <PersonInitials name={latest.authorName} id={latest.authorEmployeeId} size="xs" />
                 {t("to", {
                   author: latest.authorName,
                   names: latest.recipientNames.map((n) => firstName(n)).join(", "),

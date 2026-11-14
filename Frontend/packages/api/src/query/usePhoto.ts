@@ -5,6 +5,9 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { createPlatformApiClient } from "../platform";
 import { corePeopleQueryKeys, createCorePeopleApi } from "../core-people";
 
+/** Stands in where a face renders outside any query client (a test, a static preview): nothing is fetched. */
+const inertClient = new QueryClient();
+
 /**
  * A person's photo, ready for `<img src>`: the API needs the bearer token, so the photo loads as a blob through
  * the client. Cached per versioned `photoUrl` for the session (a new upload is a new address); null while it
@@ -12,14 +15,16 @@ import { corePeopleQueryKeys, createCorePeopleApi } from "../core-people";
  */
 export function usePhoto(photoUrl: string | null | undefined): string | null {
   const api = useMemo(() => createCorePeopleApi(createPlatformApiClient()), []);
+  // A face is decoration: outside a query client (a test, a preview) it stays initials.
+  const context = useContext(QueryClientContext);
   const { data } = useQuery({
     queryKey: corePeopleQueryKeys.photo(photoUrl ?? ""),
     queryFn: ({ signal }) => api.photo(photoUrl!, signal),
-    enabled: Boolean(photoUrl),
+    enabled: Boolean(context) && Boolean(photoUrl),
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: false,
-  });
+  }, context ?? inertClient);
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     if (!photoUrl || !(data instanceof Blob)) {
@@ -98,9 +103,6 @@ function loadPhotoAddress(api: CorePeopleApi, employeeId: string): Promise<strin
     batch.fail.push(reject);
   });
 }
-
-/** Stands in where a face renders outside any query client (a test, a static preview): nothing is fetched. */
-const inertClient = new QueryClient();
 
 /**
  * A person's photo by employee id, for surfaces whose data names people by id and not by photo address

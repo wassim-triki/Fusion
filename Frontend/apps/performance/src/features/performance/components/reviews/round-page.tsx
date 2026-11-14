@@ -365,7 +365,7 @@ function RoundClosed({ round }: { round: ReviewRoundDto }) {
               {outcome.closedWithoutResult.map((closed) => (
                 <li key={closed.reviewId}>
                   <Link href={reviewHref(closed.reviewId)} className="flex items-center gap-3 px-4 py-3 hover:bg-inlay/60">
-                    <PersonInitials name={closed.subjectDisplayName} size="md" />
+                    <PersonInitials name={closed.subjectDisplayName} id={closed.subjectEmployeeId} size="md" />
                     <span className="min-w-0 flex-1">
                       <span className="block type-label text-foreground">{closed.subjectDisplayName}</span>
                       <span className="block type-meta text-muted-foreground">{closed.reason}</span>
@@ -380,7 +380,7 @@ function RoundClosed({ round }: { round: ReviewRoundDto }) {
           <h2 id="unack-heading" className="mb-3 type-meta text-muted-foreground">{t("notAcknowledgedYet", { length: outcome.notAcknowledged.length })}</h2>
           {outcome.notAcknowledged.length ? (
             <div className="flex flex-wrap items-center gap-3">
-              <AvatarStack names={outcome.notAcknowledged.map((p) => p.displayName)} size="sm" max={4} />
+              <AvatarStack names={outcome.notAcknowledged.map((p) => p.displayName)} ids={outcome.notAcknowledged.map((p) => p.employeeId)} size="sm" max={4} />
               {outcome.nextAcknowledgementReminder ? <span className="type-meta text-muted-foreground">{t("nextReminder", { nextAcknowledgementReminder: dayLabel(outcome.nextAcknowledgementReminder, format.locale) })}</span> : null}
             </div>
           ) : <p className="type-body-secondary text-muted-foreground">{t("everyoneHasAcknowledged")}</p>}

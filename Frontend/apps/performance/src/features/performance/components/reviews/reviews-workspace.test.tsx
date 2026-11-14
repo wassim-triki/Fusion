@@ -21,7 +21,7 @@ function workspace(overrides: Partial<ReviewsWorkspaceDto>): ReviewsWorkspaceDto
 }
 
 const own: NonNullable<ReviewsWorkspaceDto["own"]> = {
-  reviewId: "r-aicha", roundId: "round-1", roundName: "Year-end review", state: "SelfAssessment", reviewerName: "Mariam Gharbi",
+  reviewId: "r-aicha", roundId: "round-1", roundName: "Year-end review", state: "SelfAssessment", reviewerName: "Mariam Gharbi", reviewerEmployeeId: "e-mariam",
   periodStart: "2098-10-01", periodEnd: "2099-08-31", dueDate: "2099-09-15", daysLate: 0, selfAssessmentDue: "2099-09-15", managerAssessmentDue: "2099-09-22",
   selfAssessmentEnabled: true, calibrationEnabled: true, selfSubmittedAt: null,
   sections: { objectivesDone: 2, objectives: 2, competenciesDone: 1, competencies: 4, questionsDone: 0, questions: 3 },
@@ -62,7 +62,7 @@ describe("Reviews workspace", () => {
   it("leads an employee's page with their own review, their year, input asked of them and past results", () => {
     state.data = workspace({
       own, year: { planProgress: 74, objectives: 2, feedback: 7, praise: 3, oneOnOnes: 19 },
-      askedOfYou: [{ requestId: "p1", subjectDisplayName: "Meriem Hamrouni", roundName: "Year-end review", questions: 3, dueDate: "2099-09-15", daysLate: 0, state: "Open", respondedAt: null }],
+      askedOfYou: [{ requestId: "p1", subjectDisplayName: "Meriem Hamrouni", subjectEmployeeId: "e-meriem", roundName: "Year-end review", questions: 3, dueDate: "2099-09-15", daysLate: 0, state: "Open", respondedAt: null }],
       pastResults: [{ reviewId: "old", cycleName: "FY2026", roundName: "Year-end", finalRating: 4, label: "Exceeds expectations", finalizedAt: "2098-09-28T10:00:00Z", acknowledgedAt: "2098-09-29T10:00:00Z" }],
     });
     render(<ReviewsWorkspace />);

@@ -416,7 +416,7 @@ export interface CompanyValueDto {
 }
 
 /** The latest praise that named a value. */
-export interface ValuePraiseDto { id: string; message: string; authorName: string; recipientNames: string[]; givenAt: string }
+export interface ValuePraiseDto { id: string; message: string; authorName: string; authorEmployeeId: string; recipientNames: string[]; givenAt: string }
 
 /** One value as Settings shows it: how often praise named it since `from`, month by month, and the latest. */
 export interface ValueUsageDto { id: string; name: string; count: number; months: number[]; latest: ValuePraiseDto | null }

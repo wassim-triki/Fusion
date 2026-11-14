@@ -150,7 +150,7 @@ function WrittenReview({ record, side, readOnly }: { record: PerformanceReviewDt
                   <Scale levels={record.ratingScale} label={item.title} readOnly={readOnly}
                     value={form.draft.ratings[item.itemId] ?? null}
                     onPick={(value) => form.change((d) => ({ ...d, ratings: { ...d.ratings, [item.itemId]: value } }))}
-                    mine={!self && item.selfRating != null ? { value: item.selfRating, name: record.subjectDisplayName } : undefined} />
+                    mine={!self && item.selfRating != null ? { value: item.selfRating, name: record.subjectDisplayName, id: record.subjectEmployeeId } : undefined} />
                 </div>
               ))}
             </section>
@@ -160,7 +160,7 @@ function WrittenReview({ record, side, readOnly }: { record: PerformanceReviewDt
               aside={lastYear ? (self ? t("lastYearFrom", { name: reviewer, label: lastYear }) : t("lastYear", { label: lastYear })) : t("firstReview")} />
             <Scale levels={record.ratingScale} label={self ? t("yourYearOverall") : t("overall")} readOnly={readOnly}
               value={form.draft.overall} onPick={(value) => form.change((d) => ({ ...d, overall: value }))}
-              mine={!self && record.selfAssessment?.overallRating != null ? { value: record.selfAssessment.overallRating, name: record.subjectDisplayName } : undefined} />
+              mine={!self && record.selfAssessment?.overallRating != null ? { value: record.selfAssessment.overallRating, name: record.subjectDisplayName, id: record.subjectEmployeeId } : undefined} />
             {!self && record.potentialEnabled ? (
               <div className="grid gap-2 border-t border-border pt-3.5">
                 <span className="text-sm font-semibold text-foreground">{t("potential", { name: subject })}</span>

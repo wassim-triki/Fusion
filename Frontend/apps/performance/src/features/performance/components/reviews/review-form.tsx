@@ -88,7 +88,7 @@ export function Scale({ levels, value, onPick, label, readOnly, mine }: {
   onPick: (value: number) => void;
   label: string;
   readOnly?: boolean;
-  mine?: { value: number | null; name: string };
+  mine?: { value: number | null; name: string; id?: string };
 }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
@@ -99,7 +99,7 @@ export function Scale({ levels, value, onPick, label, readOnly, mine }: {
             value === level.value ? "bg-primary font-semibold text-primary-foreground" : "bg-inlay text-foreground enabled:hover:bg-foreground/[0.08]")}>
           {level.label}
           {mine && mine.value === level.value ? (
-            <span className="absolute -end-1 -top-[7px]" title={mine.name}><PersonInitials name={mine.name} size="xs" className="size-4 text-[8px]" /></span>
+            <span className="absolute -end-1 -top-[7px]" title={mine.name}><PersonInitials name={mine.name} id={mine.id} size="xs" className="size-4 text-[8px]" /></span>
           ) : null}
         </button>
       ))}

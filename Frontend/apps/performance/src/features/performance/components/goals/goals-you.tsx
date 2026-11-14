@@ -76,6 +76,7 @@ export function GoalsYou({ cycle, header }: { cycle: CycleSummaryDto; header: (a
   const running = plan?.isLocked ?? false;
   const canAuthor = plan ? plan.canAuthor : state.data.participatesInCycle;
   const reviewer = plan?.responsibleManager?.name ?? preview?.reviewer?.name ?? null;
+  const reviewerId = plan?.responsibleManager?.id ?? preview?.reviewer?.id ?? null;
   const returned = activeReturn(plan);
   const shares = planShares(goals);
   // "Shared evenly" is said only when nobody chose a weight and the shares really are even.
@@ -140,7 +141,7 @@ export function GoalsYou({ cycle, header }: { cycle: CycleSummaryDto; header: (a
     <>
       {header(actions)}
       <section className="grid gap-1.5 rounded-surface bg-card px-6 py-[22px]">
-        <PlanTop plan={plan} cycle={cycle} even={even} reviewer={reviewer} today={today} />
+        <PlanTop plan={plan} cycle={cycle} even={even} reviewer={reviewer} reviewerId={reviewerId} today={today} />
         {returned ? (
           <div className="mt-2 flex items-start gap-3 rounded-inset bg-inlay px-3.5 py-2.5">
             <PersonInitials name={returned.actorName} id={returned.actorEmployeeId} size="xs" />
@@ -263,11 +264,12 @@ export function GoalsYou({ cycle, header }: { cycle: CycleSummaryDto; header: (a
 }
 
 /** Over the bar: the plan while it's written, who has it while it waits, how far it is once it runs. */
-function PlanTop({ plan, cycle, even, reviewer, today }: {
+function PlanTop({ plan, cycle, even, reviewer, reviewerId, today }: {
   plan: EmployeePlanDto | null;
   cycle: CycleSummaryDto;
   even: boolean;
   reviewer: string | null;
+  reviewerId: string | null;
   today: string;
 }) {
   const t = useTranslations("goals.You");
@@ -282,7 +284,7 @@ function PlanTop({ plan, cycle, even, reviewer, today }: {
         <span className="pb-[3px] type-control text-muted-foreground">{t("ofTheYearGone", { share: Math.round(positionIn(cycle.startDate, cycle.endDate, today) * 100) })}</span>
         {plan.approvedAt ? (
           <span className="ms-auto flex items-center gap-2 type-control text-muted-foreground">
-            <PersonInitials name={reviewer} size="xs" />
+            <PersonInitials name={reviewer} id={reviewerId} size="xs" />
             {reviewer ? t("approvedBy", { name: firstName(reviewer), day: dayMonth(plan.approvedAt, locale) }) : t("approvedOn", { day: dayMonth(plan.approvedAt, locale) })}
           </span>
         ) : null}
@@ -304,7 +306,7 @@ function PlanTop({ plan, cycle, even, reviewer, today }: {
       {waiting ? (
         // D-49: who it's with, and since when.
         <span className="ms-auto flex items-center gap-2 type-control text-muted-foreground">
-          <PersonInitials name={reviewer} size="xs" />
+          <PersonInitials name={reviewer} id={reviewerId} size="xs" />
           {plan.submittedAt
             ? t("withSince", { name: firstName(reviewer) || t("yourReviewer"), day: dayMonth(plan.submittedAt, locale) })
             : t("with", { name: firstName(reviewer) || t("yourReviewer") })}
@@ -397,7 +399,7 @@ function Lane({ goal, cycleId, share, even, running, today, open, requests, onOp
         </span>
         {asked ? (
           <span className="flex items-center justify-end gap-1.5 type-control text-foreground">
-            <PersonInitials name={asked.requestedByName} size="xs" />
+            <PersonInitials name={asked.requestedByName} id={asked.requestedByEmployeeId} size="xs" />
             {t("askedOn", { day: dayMonth(asked.requestedAt, locale) })}
           </span>
         ) : null}

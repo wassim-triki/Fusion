@@ -17,7 +17,11 @@ namespace EY.HRPlatform.Performance.Features.Plans;
 
 public sealed record CreateUpdateRequestRequest(Guid? ObjectiveId, string? Note);
 public sealed record UpdateRequestDto(Guid Id, Guid CycleId, Guid PlanId, Guid? ObjectiveId, string? ObjectiveTitle,
-    string RequestedByName, DateTime RequestedAt, string? Note, UpdateRequestState State, DateTime? SatisfiedAt, DateTime? ClosedAt, uint Version);
+    string RequestedByName, DateTime RequestedAt, string? Note, UpdateRequestState State, DateTime? SatisfiedAt, DateTime? ClosedAt, uint Version)
+{
+    /// <summary>Who asked, so their face shows their photo (B-483).</summary>
+    public Guid RequestedByEmployeeId { get; init; }
+}
 
 public sealed record CreateUpdateRequestCommand(Guid CycleId, Guid PlanId, Guid? ObjectiveId, string? Note, PlanActorContext Actor, string ActorName)
     : ICommand<Result<UpdateRequestDto>>;
@@ -77,7 +81,8 @@ public static class UpdateRequests
 
     public static UpdateRequestDto ToDto(UpdateRequest request, string? objectiveTitle)
         => new(request.Id, request.CycleId, request.PlanId, request.ObjectiveId, objectiveTitle, request.RequestedByName,
-            request.RequestedAt, request.Note, request.State, request.SatisfiedAt, request.ClosedAt, request.Version);
+            request.RequestedAt, request.Note, request.State, request.SatisfiedAt, request.ClosedAt, request.Version)
+        { RequestedByEmployeeId = request.RequestedByEmployeeId };
 
     /// <summary>
     /// Runs inside the progress transaction: a check-in on an objective satisfies the open request on that

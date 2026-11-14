@@ -64,7 +64,7 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
   const main = (
     <div className="space-y-10">
       {data.startWithManager && !hasTeam && !data.withManager ? (
-        <StartWithManager me={user?.fullName ?? ""} manager={data.startWithManager.with} defaultCadence={data.defaultCadence} />
+        <StartWithManager me={user?.fullName ?? ""} meId={user?.employeeId ?? null} manager={data.startWithManager.with} defaultCadence={data.defaultCadence} />
       ) : next ? (
         <NextUp row={next} isManager={next !== data.withManager} />
       ) : null}

@@ -39,7 +39,11 @@ public sealed record ReviewsWorkspaceSessionDto(Guid RoundId, string RoundName, 
 public sealed record ReviewsWorkspaceOwnDto(Guid ReviewId, Guid RoundId, string RoundName, PerformanceReviewState State, string ReviewerName,
     DateOnly PeriodStart, DateOnly PeriodEnd, DateOnly? DueDate, int DaysLate, DateOnly? SelfAssessmentDue, DateOnly? ManagerAssessmentDue,
     bool SelfAssessmentEnabled, bool CalibrationEnabled, DateTime? SelfSubmittedAt, ReviewsWorkspaceSectionsDto Sections,
-    ReviewsWorkspaceOwnPeersDto? Peers, int? FinalRating, string? FinalRatingLabel, DateTime? FinalizedAt, DateTime? AcknowledgedAt);
+    ReviewsWorkspaceOwnPeersDto? Peers, int? FinalRating, string? FinalRatingLabel, DateTime? FinalizedAt, DateTime? AcknowledgedAt)
+{
+    /// <summary>The reviewer, for their photo (B-483).</summary>
+    public Guid ReviewerEmployeeId { get; init; }
+}
 public sealed record ReviewsWorkspaceSectionsDto(int ObjectivesDone, int Objectives, int CompetenciesDone, int Competencies,
     int QuestionsDone, int Questions);
 public sealed record ReviewsWorkspaceOwnPeersDto(IReadOnlyList<string> Asked);
@@ -66,7 +70,11 @@ public sealed record ReviewsWorkspaceTeamRowDto(Guid ReviewId, Guid SubjectEmplo
     public bool CalibrationChanged { get; init; }
 }
 public sealed record ReviewsWorkspacePeerRequestDto(Guid RequestId, string SubjectDisplayName, string RoundName, int Questions,
-    DateOnly? DueDate, int DaysLate, PeerRequestState State, DateTime? RespondedAt);
+    DateOnly? DueDate, int DaysLate, PeerRequestState State, DateTime? RespondedAt)
+{
+    /// <summary>The person the input is about, for their photo (B-483).</summary>
+    public Guid SubjectEmployeeId { get; init; }
+}
 public sealed record ReviewsWorkspaceRoundDto(Guid RoundId, string Name, ReviewRoundState State, DateTime? LaunchedAt, DateOnly PeriodStart,
     DateOnly PeriodEnd, int People, int Components, bool CalibrationEnabled, DateOnly? SelfAssessmentDue, DateOnly? PeerInputDue,
     DateOnly? ManagerAssessmentDue, IReadOnlyList<ReviewStageProgressDto> Stages, int Released, int Acknowledged,
@@ -168,7 +176,7 @@ public sealed class GetReviewsWorkspaceHandler(PerformanceDbContext db) : IQuery
                 nominations.Where(n => n.ReviewId == review.Id).OrderBy(n => n.NominatedAt).Select(n => n.DisplayName).ToArray()) : null,
             released ? review.FinalRating : null,
             released ? ReviewHistoryRating.Label(review.FinalizedSnapshotJson, review.FinalRating) : null,
-            review.FinalizedAt, review.AcknowledgedAt);
+            review.FinalizedAt, review.AcknowledgedAt) { ReviewerEmployeeId = review.ReviewerEmployeeId };
     }
 
     /// <summary>The viewer was left out of a running round: name it and HR's reason (board 18).</summary>
@@ -283,7 +291,8 @@ public sealed class GetReviewsWorkspaceHandler(PerformanceDbContext db) : IQuery
         return mine.OrderBy(r => r.State != PeerRequestState.Open).ThenBy(r => r.DueDate).ThenBy(r => r.SubjectDisplayName)
             .Select(r => new ReviewsWorkspacePeerRequestDto(r.Id, r.SubjectDisplayName, names.GetValueOrDefault(r.ReviewRoundId, ""),
                 counts.GetValueOrDefault(r.ReviewRoundId), r.DueDate,
-                r.State == PeerRequestState.Open ? ReviewReminderSchedule.DaysLate(r.DueDate, today) : 0, r.State, r.RespondedAt)).ToArray();
+                r.State == PeerRequestState.Open ? ReviewReminderSchedule.DaysLate(r.DueDate, today) : 0, r.State, r.RespondedAt)
+                { SubjectEmployeeId = r.SubjectEmployeeId }).ToArray();
     }
 
     private async Task<IReadOnlyList<ReviewsWorkspaceRoundDto>> RoundsAsync(IReadOnlyList<ReviewRound> rounds, IReadOnlyList<PerformanceReview> reviews,

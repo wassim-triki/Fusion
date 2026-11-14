@@ -118,9 +118,9 @@ describe("Round page", () => {
       name: "Year-end review", state: "Closed", launchedAt: "2099-09-01T08:00:00Z",
       outcome: {
         released: 140, total: 142, acknowledged: 128, calibratedChanged: 14, calibratedDown: 9, calibratedUp: 5,
-        closedWithoutResult: [{ reviewId: "r-sarra", subjectDisplayName: "Sarra Dridi", reason: "Left Carthage on 10 Sep", closedAt: null }],
+        closedWithoutResult: [{ reviewId: "r-sarra", subjectDisplayName: "Sarra Dridi", subjectEmployeeId: "e-sarra", reason: "Left Carthage on 10 Sep", closedAt: null }],
         distribution: [{ value: 3, label: "Meets expectations", count: 71 }, { value: 4, label: "Exceeds expectations", count: 39 }],
-        notAcknowledged: [{ reviewId: "r-na", displayName: "Nabil A" }], nextAcknowledgementReminder: "2099-10-12", releasedAt: "2099-09-28T10:00:00Z",
+        notAcknowledged: [{ reviewId: "r-na", displayName: "Nabil A", employeeId: "e-nabil" }], nextAcknowledgementReminder: "2099-10-12", releasedAt: "2099-09-28T10:00:00Z",
       },
     });
     render(<RoundPage />);

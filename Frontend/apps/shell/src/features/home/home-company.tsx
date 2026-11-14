@@ -20,6 +20,7 @@ import {
   PopoverTrigger,
 } from "@repo/ds/components/ui/popover";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
+import { usePersonPhoto } from "@repo/api/photo";
 import { Bell, Check } from "@repo/ds/icons";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { HomeLink } from "./home-card";
@@ -165,7 +166,7 @@ function Strip({
                     key={person.employeeId}
                     className="flex min-w-0 items-center gap-2"
                   >
-                    <PersonAvatar name={person.name} size="xs" />
+                    <CompanyFace name={person.name} employeeId={person.employeeId} />
                     <span className="min-w-0 truncate type-body text-foreground">
                       {person.name}
                     </span>
@@ -234,4 +235,10 @@ function Strip({
       </span>
     </section>
   );
+}
+
+/** A face in the strip's list, with their photo when they have one (B-483). */
+function CompanyFace({ name, employeeId }: { name: string; employeeId: string }) {
+  const photo = usePersonPhoto(employeeId);
+  return <PersonAvatar name={name} photo={photo} size="xs" />;
 }

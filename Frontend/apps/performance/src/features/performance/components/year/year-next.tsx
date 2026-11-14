@@ -10,6 +10,8 @@ import type { FlowTone } from "./step-flow";
 export interface NextFace {
   name: string;
   employeeKey?: string | null;
+  /** For their photo (B-483). */
+  employeeId?: string | null;
 }
 
 /** One column under the next step's rule (D-105): a number, its label, who's in it, an action where one belongs. */
@@ -135,11 +137,11 @@ function Column({ column, first }: { column: NextColumn; first: boolean }) {
                 aria-label={face.name}
                 className="rounded-full outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <PersonInitials name={face.name} size="xs" />
+                <PersonInitials name={face.name} id={face.employeeId} size="xs" />
               </a>
             ) : (
               <span key={`${face.name}-${i}`} title={face.name}>
-                <PersonInitials name={face.name} size="xs" />
+                <PersonInitials name={face.name} id={face.employeeId} size="xs" />
               </span>
             )
           )}

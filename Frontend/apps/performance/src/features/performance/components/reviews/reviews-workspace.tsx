@@ -536,7 +536,7 @@ function OwnCompact({ own, cycleId }: { own: ReviewsWorkspaceOwnDto; cycleId: st
   return (
     <ReviewSection id="own" title={t("yourOwnReview")} flush>
       <div className="flex items-center gap-4 px-5 py-4">
-        <PersonInitials name={own.reviewerName} size="lg" />
+        <PersonInitials name={own.reviewerName} id={own.reviewerEmployeeId} size="lg" />
         <div className="min-w-0 flex-1">
           <p className="type-label text-foreground">{t("reviewsYou", { reviewerName: own.reviewerName })}</p>
           <p className="type-meta text-muted-foreground">{writing ? t("selfAssessmentDue", { selfAssessmentDue: dayLabel(own.selfAssessmentDue, format.locale) }) : own.state === "Finalized" ? t("released") : t("withYourReviewer")}</p>
@@ -556,7 +556,7 @@ function AskedOfYou({ data }: { data: ReviewsWorkspaceDto }) {
       <ul className="divide-y divide-border">
         {data.askedOfYou.map((request) => (
           <li key={request.requestId} className="flex items-center gap-4 px-5 py-4">
-            <PersonInitials name={request.subjectDisplayName} size="lg" />
+            <PersonInitials name={request.subjectDisplayName} id={request.subjectEmployeeId} size="lg" />
             <div className="min-w-0 flex-1">
               <p className="type-label text-foreground">{request.subjectDisplayName}</p>
               <p className="type-meta text-muted-foreground">

@@ -88,6 +88,8 @@ public sealed class UpdateRequestTests
         var created = await Request(w, db, w.Lina, w.ObjectiveId, "Please add this week's numbers.");
         Assert.True(created.IsSuccess);
         Assert.Equal((UpdateRequestState.Open, "Close the books faster", "Lina"), (created.Value.State, created.Value.ObjectiveTitle, created.Value.RequestedByName));
+        // The asker's id travels with their name, so their face shows their photo (B-483).
+        Assert.Equal(w.Lina, created.Value.RequestedByEmployeeId);
         var notice = Assert.Single(await db.OutboxMessages.Where(m => m.Kind == PerformanceNotificationKind.UpdateRequested).ToListAsync());
         Assert.Equal(w.Nour, notice.RecipientEmployeeId);
         Assert.Equal(1, await db.AuditEntries.CountAsync(e => e.Action == PerformanceAuditActions.UpdateRequested));

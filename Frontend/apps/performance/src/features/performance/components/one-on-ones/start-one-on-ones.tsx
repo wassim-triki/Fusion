@@ -227,12 +227,12 @@ function StartForm({
 }
 
 /** The page's whole job when someone has no 1:1s with their manager yet. */
-export function StartWithManager({ me, manager, defaultCadence }: { me: string; manager: OneOnOnePersonDto; defaultCadence: OneOnOneCadence }) {
+export function StartWithManager({ me, meId, manager, defaultCadence }: { me: string; meId?: string | null; manager: OneOnOnePersonDto; defaultCadence: OneOnOneCadence }) {
   const t = useTranslations("oneOnOnes.StartWithManager");
   return (
     <section aria-labelledby="start-with-manager" className="rounded-surface border border-primary-ring bg-card p-6 md:p-7">
       <div className="flex items-center gap-2.5" aria-hidden>
-        <PersonInitials name={me} size="xl" />
+        <PersonInitials name={me} id={meId} size="xl" />
         <span className="h-px w-10 border-t border-dashed border-border" />
         <span className="grid size-10 place-items-center rounded-control border border-primary-ring bg-primary-tint text-primary-ink">
           <OneOnOnes className="size-5" />

@@ -462,7 +462,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
         () => commands.nudge.mutateAsync({ employeeIds: [me.employeeId] }).then(() => { toast.success(t("nudgedOne", { name: first })); })),
       body: (
         <div className="flex items-center gap-3">
-          <PersonInitials name={manager} size="lg" />
+          <PersonInitials name={manager} id={me.managerEmployeeId} size="lg" />
           <div className="grid">
             <b className="type-subsection-title text-foreground">{manager}</b>
             <span className="type-body text-muted-foreground">{nudged.has("me") ? t("nudgedOne", { name: first }) : upcoming}</span>

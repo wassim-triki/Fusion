@@ -1270,6 +1270,8 @@ export interface UpdateRequestDto {
   objectiveId: string | null;
   objectiveTitle: string | null;
   requestedByName: string;
+  /** Who asked, for their photo. */
+  requestedByEmployeeId: string;
   requestedAt: string;
   note: string | null;
   state: UpdateRequestState;

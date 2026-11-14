@@ -5,6 +5,7 @@ import { BarChart3, Briefcase, CalendarDays, CalendarRange, CornerDownLeft, Flag
 import { useTranslations } from "next-intl";
 import { visibleFusionModules, type CoreSearchPersonDto } from "@repo/api";
 import { useFusionSearch } from "@repo/api/query";
+import { usePhoto } from "@repo/api/photo";
 import { useFusionViewer } from "@repo/api/react";
 import { Kbd, PersonAvatar, cn } from "@repo/ds";
 import { FilterChips } from "@repo/ds/choice";
@@ -311,7 +312,7 @@ export function TopBarSearch() {
       const line = on && named ? named : undefined;
       return (
         <>
-          <PersonAvatar name={person.displayName} size="sm" />
+          <SearchFace name={person.displayName} photoUrl={person.photoUrl} size="sm" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm"><Marked text={person.displayName} query={serverQuery} /></div>
             <div
@@ -368,7 +369,7 @@ export function TopBarSearch() {
       return (
         <>
           {item.kind === "thing" && item.face ? (
-            <PersonAvatar name={item.face.name} size="sm" />
+            <SearchFace name={item.face.name} photoUrl={item.face.photoUrl} size="sm" />
           ) : (
             <span
               style={hueStyle(hue ? SEARCH_HUES[hue] : undefined)}
@@ -413,7 +414,7 @@ export function TopBarSearch() {
             onClick={() => go(item.href, item)}
             className={cn("flex w-[5.375rem] cursor-pointer flex-col items-center gap-1.5 rounded-inset px-1 pb-2 pt-2.5", i === active && "bg-accent")}
           >
-            <PersonAvatar name={person.displayName} size="lg" />
+            <SearchFace name={person.displayName} photoUrl={person.photoUrl} size="lg" />
             <span className="max-w-full truncate text-center text-[0.78125rem] leading-tight">{firstName(person.displayName)}</span>
             <span className="max-w-full truncate text-center text-[0.6875rem] text-muted-foreground">
               {person.relation ? t(`relation.${person.relation}`) : person.jobTitle}
@@ -515,4 +516,10 @@ export function TopBarSearch() {
       ) : null}
     </div>
   );
+}
+
+/** A person in the results with their photo when they have one (B-483), initials otherwise. */
+function SearchFace({ name, photoUrl, size }: { name: string; photoUrl?: string | null; size: "sm" | "lg" }) {
+  const photo = usePhoto(photoUrl);
+  return <PersonAvatar name={name} photo={photo} size={size} />;
 }

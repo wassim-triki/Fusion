@@ -344,7 +344,7 @@ export function buildResults(
 
 export type RecentItem =
   | { kind: "person"; person: CoreSearchPersonDto }
-  | { kind: "thing"; label: string; sub: string; icon: SearchIcon; href: string; face?: { name: string } };
+  | { kind: "thing"; label: string; sub: string; icon: SearchIcon; href: string; face?: { name: string; photoUrl?: string | null } };
 
 const RECENT_LIMIT = 3;
 

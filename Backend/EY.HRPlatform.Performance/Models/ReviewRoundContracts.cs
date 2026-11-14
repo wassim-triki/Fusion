@@ -108,9 +108,16 @@ public sealed record ReviewRoundActivityDto(string Kind, DateTime At, string? Ac
 public sealed record ReviewRoundOutcomeDto(int Released, int Total, int Acknowledged, int CalibratedChanged, int CalibratedDown,
     int CalibratedUp, IReadOnlyList<ReviewClosedWithoutResultDto> ClosedWithoutResult, IReadOnlyList<ReviewRatingBucketDto> Distribution,
     IReadOnlyList<ReviewPersonRefDto> NotAcknowledged, DateOnly? NextAcknowledgementReminder, DateTime? ReleasedAt);
-public sealed record ReviewClosedWithoutResultDto(Guid ReviewId, string SubjectDisplayName, string Reason, DateTime? ClosedAt);
+public sealed record ReviewClosedWithoutResultDto(Guid ReviewId, string SubjectDisplayName, string Reason, DateTime? ClosedAt)
+{
+    public Guid SubjectEmployeeId { get; init; }
+}
 public sealed record ReviewRatingBucketDto(int Value, string Label, int Count);
-public sealed record ReviewPersonRefDto(Guid ReviewId, string DisplayName);
+public sealed record ReviewPersonRefDto(Guid ReviewId, string DisplayName)
+{
+    /// <summary>The person, for their photo (B-483).</summary>
+    public Guid EmployeeId { get; init; }
+}
 
 public sealed record UpdateReviewRoundPopulationRequest(
     [property: JsonRequired] uint ExpectedVersion,

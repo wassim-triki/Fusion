@@ -24,11 +24,11 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In progress
 
+
 ## In review
 
 ## Ready
 
-- [ ] **B-483** Photos where a DTO names a person without an id: Performance's update requests (requested by), Reviews' own review (reviewer), input requests and closed reviews (subject), a round's not-acknowledged list, the Year's next faces, a value's latest praise (author), the 1:1 start card (you) and the Year's waiting-on manager; Shell's Home company card and the top bar search; import pages show people not yet in Fusion (initials are right there). Add the id server-side and pass it to `PersonInitials`/`PersonFace` (B-382's lookup) · Performance, Shell · 2026-11-13
 
 
 

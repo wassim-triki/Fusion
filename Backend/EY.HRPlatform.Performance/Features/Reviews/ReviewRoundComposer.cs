@@ -248,9 +248,9 @@ internal static class ReviewRoundComposer
         return new ReviewRoundOutcomeDto(released.Count, reviews.Count, released.Count(r => r.AcknowledgedAt is not null),
             calibrated.Count, calibrated.Count(c => c.CalibratedRating < c.OriginalRating), calibrated.Count(c => c.CalibratedRating > c.OriginalRating),
             reviews.Where(r => r.State == PerformanceReviewState.Closed).OrderBy(r => r.SubjectDisplayName, StringComparer.OrdinalIgnoreCase)
-                .Select(r => new ReviewClosedWithoutResultDto(r.Id, r.SubjectDisplayName, r.CloseReason ?? string.Empty, r.ClosedAt)).ToArray(),
+                .Select(r => new ReviewClosedWithoutResultDto(r.Id, r.SubjectDisplayName, r.CloseReason ?? string.Empty, r.ClosedAt) { SubjectEmployeeId = r.SubjectEmployeeId }).ToArray(),
             levels.Select(level => new ReviewRatingBucketDto(level.Value, level.Label, released.Count(r => r.FinalRating == level.Value))).ToArray(),
-            unacknowledged.Select(r => new ReviewPersonRefDto(r.Id, r.SubjectDisplayName)).ToArray(),
+            unacknowledged.Select(r => new ReviewPersonRefDto(r.Id, r.SubjectDisplayName) { EmployeeId = r.SubjectEmployeeId }).ToArray(),
             unacknowledged.Count == 0 ? null : unacknowledged.Min(r => ReviewReminderSchedule.NextAcknowledgementReminder(
                 DateOnly.FromDateTime(r.FinalizedAt!.Value), round.AcknowledgementReminderDays, today)),
             released.Count == 0 ? null : released.Max(r => r.FinalizedAt));

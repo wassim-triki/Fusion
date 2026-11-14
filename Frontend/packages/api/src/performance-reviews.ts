@@ -135,6 +135,8 @@ export interface ReviewRoundActivityDto {
 export interface ReviewPersonRefDto {
   reviewId: string;
   displayName: string;
+  /** The person, for their photo. */
+  employeeId: string;
 }
 export interface ReviewRoundOutcomeDto {
   released: number;
@@ -143,7 +145,7 @@ export interface ReviewRoundOutcomeDto {
   calibratedChanged: number;
   calibratedDown: number;
   calibratedUp: number;
-  closedWithoutResult: { reviewId: string; subjectDisplayName: string; reason: string; closedAt: string | null }[];
+  closedWithoutResult: { reviewId: string; subjectDisplayName: string; subjectEmployeeId: string; reason: string; closedAt: string | null }[];
   distribution: { value: number; label: string; count: number }[];
   notAcknowledged: ReviewPersonRefDto[];
   nextAcknowledgementReminder: string | null;
@@ -379,6 +381,8 @@ export interface ReviewsWorkspaceOwnDto {
   roundName: string;
   state: PerformanceReviewState;
   reviewerName: string;
+  /** The reviewer, for their photo. */
+  reviewerEmployeeId: string;
   periodStart: string;
   periodEnd: string;
   dueDate: string | null;
@@ -458,6 +462,7 @@ export interface ReviewsWorkspaceDto {
   askedOfYou: {
     requestId: string;
     subjectDisplayName: string;
+    subjectEmployeeId: string;
     roundName: string;
     questions: number;
     dueDate: string | null;

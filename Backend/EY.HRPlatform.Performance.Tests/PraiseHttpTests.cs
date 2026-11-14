@@ -74,6 +74,7 @@ public sealed class PraiseHttpTests
         var latest = ownership.GetProperty("latest");
         Assert.Equal("You ran the cut-over with zero downtime", latest.GetProperty("message").GetString());
         Assert.Equal("Karim Haddad", latest.GetProperty("authorName").GetString());
+        Assert.Equal(w.Karim, latest.GetProperty("authorEmployeeId").GetGuid());
         Assert.Equal(["Nour Trabelsi", "Sami Kefi"], latest.GetProperty("recipientNames").EnumerateArray().Select(n => n.GetString()!));
         // A removed value isn't on the list.
         Assert.DoesNotContain(usage.GetProperty("values").EnumerateArray(), v => v.GetProperty("id").GetGuid() == w.Retired);

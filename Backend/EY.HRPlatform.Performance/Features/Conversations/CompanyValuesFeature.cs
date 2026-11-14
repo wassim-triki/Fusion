@@ -23,7 +23,11 @@ public sealed record RenameCompanyValueCommand(Guid Id, CompanyValueRequest Requ
 public sealed record RemoveCompanyValueCommand(Guid Id) : ICommand<Result<IReadOnlyList<CompanyValueDto>>>;
 
 /// <summary>The latest praise that named a value: its words, who gave it, to whom, when.</summary>
-public sealed record ValuePraiseDto(Guid Id, string Message, string AuthorName, IReadOnlyList<string> RecipientNames, DateTime GivenAt);
+public sealed record ValuePraiseDto(Guid Id, string Message, string AuthorName, IReadOnlyList<string> RecipientNames, DateTime GivenAt)
+{
+    /// <summary>Who gave it, for their photo (B-483).</summary>
+    public Guid AuthorEmployeeId { get; init; }
+}
 
 /// <summary>One value as Settings shows it (B-430): how often praise named it since <see cref="ValuesUsageDto.From"/>, month by month, and the latest.</summary>
 public sealed record ValueUsageDto(Guid Id, string Name, int Count, IReadOnlyList<int> Months, ValuePraiseDto? Latest);
@@ -102,7 +106,7 @@ public sealed class GetValuesUsageHandler(PerformanceDbContext db, ITenantContex
             var byMonth = months.Select((_, i) => mine.Count(p => MonthOf(p.GivenAt) == i)).ToList();
             var last = latest.GetValueOrDefault(v.Id);
             return new ValueUsageDto(v.Id, v.Name, mine.Count, byMonth, last is null ? null
-                : new ValuePraiseDto(last.Id, last.Message, last.AuthorName, last.Recipients.OrderBy(r => r.Name).Select(r => r.Name).ToList(), last.GivenAt));
+                : new ValuePraiseDto(last.Id, last.Message, last.AuthorName, last.Recipients.OrderBy(r => r.Name).Select(r => r.Name).ToList(), last.GivenAt) { AuthorEmployeeId = last.AuthorEmployeeId });
         }).ToList();
         return Result.Success(new ValuesUsageDto(from, given.Count(p => ids.Contains(p.ValueId)), months, usage));
     }

@@ -142,8 +142,9 @@ public sealed class PerformanceDbContext : DbContext
             .HasQueryFilter(e => CurrentTenantId != Guid.Empty && e.TenantId == CurrentTenantId);
         modelBuilder.Entity<PopulationExclusion>()
             .HasQueryFilter(e => CurrentTenantId != Guid.Empty && e.TenantId == CurrentTenantId);
+        // A participant who left the year (D-125) is out of every read of the year's people; the scanner reads them back.
         modelBuilder.Entity<Participant>()
-            .HasQueryFilter(e => CurrentTenantId != Guid.Empty && e.TenantId == CurrentTenantId);
+            .HasQueryFilter(e => CurrentTenantId != Guid.Empty && e.TenantId == CurrentTenantId && e.LeftOn == null);
         modelBuilder.Entity<Objective>()
             .HasQueryFilter(e => CurrentTenantId != Guid.Empty && e.TenantId == CurrentTenantId);
         modelBuilder.Entity<ContributionLink>()

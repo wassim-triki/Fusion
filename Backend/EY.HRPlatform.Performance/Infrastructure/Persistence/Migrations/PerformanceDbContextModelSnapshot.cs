@@ -2079,6 +2079,9 @@ namespace EY.HRPlatform.Performance.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<DateOnly?>("LeftOn")
+                        .HasColumnType("date");
+
                     b.Property<string>("ManagerDisplayName")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");

@@ -32,6 +32,21 @@ public sealed class Participant : PerformanceChildEntity
     /// <summary>Why the participant was closed out of the Cycle without an approved plan, when they were.</summary>
     public string? ClosureExceptionReason { get; private set; }
 
+    /// <summary>
+    /// The day the person left the year because their employment ended (D-125, B-478); null while they're in it. A
+    /// participant who left drops out of everything that reads the year's people (the context's filter), and keeps
+    /// their row, plan, goals and released reviews as history.
+    /// </summary>
+    public DateOnly? LeftOn { get; private set; }
+
+    public void Leave(DateOnly day)
+    {
+        if (LeftOn is null) LeftOn = day;
+    }
+
+    /// <summary>Back with the company before the year ended: in the year again.</summary>
+    public void Return() => LeftOn = null;
+
     public void RecordClosureException(string reason)
     {
         if (string.IsNullOrWhiteSpace(reason))

@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** B-483, the last photos (2026-11-14): ids beside names in Performance's reads, search and Home's company strip. Before it: B-484 and the overnight run.
+**Last finished:** B-478, leavers during the year (D-125), 2026-11-14. Before it: B-483, the last photos.
 
 ## Active work
 
@@ -18,4 +18,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 | 20 | Core HR, chapter 2: drawings | B-374, B-380, B-384, B-385, B-386 | People and invitations, Roles and a role's page, Approvals, Changes and approvals, Change history. Explorer, then a build session. |
 | 21 | Core HR, chapter 3: drawings | B-339, B-387, B-388, B-377, B-372, B-383 | Brand, Reports, Core HR's front page; polish of the person page, the Make a change panel and Team. Explorer, then a build session; B-396 closes when accepted. |
 
-In review: nothing. Ready leftovers: B-442 (Help at the foot, needs sources), B-478 (leavers during the year).
+In review: nothing. Ready leftovers: B-442 (Help at the foot, needs sources).

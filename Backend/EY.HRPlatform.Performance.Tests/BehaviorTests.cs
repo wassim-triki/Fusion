@@ -281,6 +281,40 @@ public sealed class BehaviorTests
     }
 
     [Fact]
+    public async Task A_leaver_back_before_the_year_ends_is_in_it_again_without_a_second_row()
+    {
+        var store = TestStore.ForNewTenant();
+        var workforce = new FakeCoreWorkforceClient();
+        var lina = workforce.Add("Lina", orgUnitId: Guid.NewGuid(), managerId: Guid.NewGuid()).EmployeeId;
+        var nour = workforce.Add("Nour", orgUnitId: Guid.NewGuid(), managerId: lina);
+        var year = PerformanceCycle.CreateDraft(store.TenantId, "FY2026", Start, End, Start.AddDays(30));
+        var plan = Plan(Start, End);
+        year.PlanYear(plan.ReviewOpensOn, plan.ResultsOutOn, plan.MidYearCheckInOn, plan.SelfReviewsDueOn, plan.CalibrationOn, true, []);
+        await using (var db = store.NewContext())
+        {
+            db.Cycles.Add(year);
+            await db.SaveChangesAsync();
+        }
+        Assert.True((await LaunchAsync(store, workforce, year.Id, await VersionAsync(store, year.Id))).IsSuccess);
+        var day = new DateOnly(2026, 3, 2);
+
+        workforce.Replace(nour with { IsActive = false });
+        await using (var db = store.NewContext())
+            Assert.Equal(1, await YearJoinersScanner.RemoveLeaversAsync(db, workforce, new TestPerformanceAudit(db), day, default));
+        await using (var db = store.NewContext())
+            Assert.DoesNotContain(nour.EmployeeId, await db.Participants.Select(p => p.EmployeeId).ToListAsync());
+
+        // Rehired: the joiners' scan brings the same row back, never a second one (one per person per year).
+        workforce.Replace(nour with { IsActive = true });
+        await using (var db = store.NewContext())
+            Assert.Equal(1, await YearJoinersScanner.AddJoinersAsync(db, new PopulationResolutionService(workforce), new TestPerformanceAudit(db),
+                new PerformanceNotifications(db), day.AddDays(7), default));
+        await using var check = store.NewContext();
+        var rows = await check.Participants.IgnoreQueryFilters().Where(p => p.TenantId == store.TenantId && p.EmployeeId == nour.EmployeeId).ToListAsync();
+        Assert.Null(Assert.Single(rows).LeftOn);
+    }
+
+    [Fact]
     public async Task Leave_out_rules_and_exceptions_by_name_decide_who_launches()
     {
         var store = TestStore.ForNewTenant();

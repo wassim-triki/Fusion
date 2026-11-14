@@ -105,7 +105,6 @@ Prep for the demo, not active work.
 ### Big features
 
 - [ ] **B-442** Help at the sidebar's foot (D-93's second half; the setup half shipped with B-474): search help, what's new with a count, asking the people team with who answers. Nothing feeds it yet: no help articles, no release notes, no "who answers" setting; decide the sources before building · shell · 2026-11-12
-- [ ] **B-478** Leavers during the year (D-91's other half; joiners shipped with B-443): someone whose employment ends while the year runs leaves it from their last day with their goals closed. Needs a participant state (left on), closing an employee's goals (today only their plan governs them), and every place that counts the year's people (the Year's steps, review rounds, calibration, Insights, nudges) leaving them out from that day. Decide first what happens to a leaver's open review and to their goals' history · Performance · 2026-11-13
 
 Each is a project of its own: a decision page first, then sessions.
 

@@ -1,38 +1,46 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { List, Network, Users } from "@repo/ds/icons";
+import { toast } from "sonner";
+import { ChevronDown, FileOutput, MoreHorizontal, Network, Plus, Search, Settings2, Upload, UserPlus } from "@repo/ds/icons";
 import { coreOrgChartQueryKeys, coreOrganizationQueryKeys, createCoreOrgChartApi, createCoreOrganizationApi, createPlatformApiClient } from "@repo/api";
-import { canAccessCorePeople, canViewCoreOrganization, useAuth, PageRefusal } from "@repo/auth";
-import { Skeleton } from "@repo/ds";
+import {
+  canAccessCorePeople, canAccessCoreTeam, canManageCoreEmployees, canManageCoreOrganization, canViewCoreOrganization, useAuth,
+  useOrgChartAccess, PageRefusal,
+} from "@repo/auth";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Skeleton } from "@repo/ds";
 import { OrganizationPageSkeleton as PlaceSkeleton } from "@/shell/route-skeletons";
 import { Segmented } from "@repo/ds/choice";
 import { PageHeader, PagePermissionNotice } from "@repo/ds/shell";
+import { downloadBlob } from "@/lib/download";
 import OrgChartWorkspace from "@/features/org-chart/components/org-chart-workspace";
-import { useOrgChartHistory } from "@/features/org-chart/api/use-org-chart";
-import { useOrgChartAccess } from "@repo/auth";
-import { countsOn, coversDay } from "@/features/org-chart/model/org-chart-history";
-import { useUpcomingChanges } from "@/features/people/changes/use-changes";
-import { useOrganizationReadiness, useOrganizationUpcomingChanges } from "../api/use-organization";
+import { useOrgChart } from "@/features/org-chart/api/use-org-chart";
+import { useChangeRights, useUpcomingChanges } from "@/features/people/changes/use-changes";
+import { useOrganizationApi, useOrganizationReadiness, useOrganizationUpcomingChanges } from "../api/use-organization";
 import { useStaffing, useStaffingAccess } from "../api/use-staffing";
 import { replayDays, timeSpan } from "../model/time";
 import { todayCalendarDate } from "../model/workspace-state";
-import OrganizationWorkspace from "./organization-workspace";
-import { PlannedChanges, usePlannedItems } from "./planned-changes";
-import { TimeBar } from "./time-bar";
+import OrganizationWorkspace, { type OrganizationCommand } from "./organization-workspace";
+import { OrganizationPlan, planningDay } from "./organization-plan";
+import { usePlannedItems } from "./planned-changes";
+import { TimePill } from "./time-bar";
 
-export type OrganizationView = "people" | "structure" | "list";
+export type OrganizationView = "chart" | "list" | "plan";
+export type OrganizationLens = "people" | "units";
 
 /** Replay holds each step long enough for the chart to settle. */
 const REPLAY_STEP_MS = 700;
+/** Hierarchies read ahead for the structure's change days (B-420); more than this and they load as the date reaches them. */
+const PREFETCH_DAYS = 40;
 
 /**
- * One place for the organization (D-17): the people chart, the structure and the list as views of one date. The time
- * slider reaches back to the company's first day and forward through what's planned, which is marked on it and listed
- * under the chart. People view's other dates are for HR, like the chart itself.
+ * Organization as one surface (D-130 to D-132): one header on every view (search, Chart / List / Plan, People / Units,
+ * Add and the menu), the chart filling the height on a dot grid, and every view on one dated history. HR and managers
+ * move time (a manager over their own team); the structure's viewers move it on Units and List.
  */
 export default function OrganizationPlace() {
   const t = useTranslations("organization");
@@ -41,19 +49,31 @@ export default function OrganizationPlace() {
   const chartAccess = useOrgChartAccess();
   const params = useSearchParams();
   const queryClient = useQueryClient();
+  const organizationApi = useOrganizationApi();
+  const rights = useChangeRights();
   const today = useMemo(() => todayCalendarDate(), []);
 
   const canStructure = canViewCoreOrganization(user);
   const canPeople = chartAccess.canSee;
   const hr = canAccessCorePeople(user);
-  const requested = params.get("view");
+  const manager = canAccessCoreTeam(user);
+  const canPlanView = hr || canStructure;
+
+  const requestedView = params.get("view");
   const view: OrganizationView =
-    requested === "people" && canPeople ? "people"
-    : requested === "list" && canStructure ? "list"
-    : canStructure ? "structure" : "people";
+    requestedView === "list" && canStructure ? "list"
+    : requestedView === "plan" && canPlanView ? "plan"
+    : "chart";
+  const requestedLens = params.get("lens");
+  // A link to a unit (or the import's reveal) opens on Units; anything else on People.
+  const lens: OrganizationLens =
+    view === "list" ? "units"
+    : requestedLens === "units" && canStructure ? "units"
+    : requestedLens === "people" && canPeople ? "people"
+    : !canPeople || ((params.get("unit") || params.get("reveal")) && canStructure) ? "units" : "people";
   const asOf = params.get("asOf") || today;
-  // The chart reads another date than today for HR only; the structure for anyone who sees it.
-  const canMoveTime = view === "people" ? canPeople && hr : canStructure;
+  // People's other dates are HR's, and a manager's over their own team (D-132); the structure's for whoever sees it.
+  const canMoveTime = view === "plan" ? false : lens === "people" ? canPeople && (hr || manager) : canStructure;
   const date = canMoveTime ? asOf : today;
 
   const readiness = useOrganizationReadiness(canStructure);
@@ -64,26 +84,38 @@ export default function OrganizationPlace() {
   const unitChanges = useOrganizationUpcomingChanges(canStructure && established);
   const peopleChanges = useUpcomingChanges(hr && established);
   // The slider waits for the company's first day and what's planned, so it doesn't jump once they arrive.
-  const timeLoading = (canStructure && opening.isLoading) || unitChanges.isLoading || peopleChanges.isLoading;
+  const timeLoading = (canStructure && (readiness.isLoading || opening.isLoading)) || unitChanges.isLoading || peopleChanges.isLoading;
   const planned = usePlannedItems(peopleChanges.data ?? [], unitChanges.data ?? [], today);
   const span = useMemo(() => timeSpan(first, today, planned.map((item) => item.day)), [first, today, planned]);
-  // The People chart reads every day the slider reaches as one history (B-419); its figures come from it too, so
-  // moving the date asks Core HR for nothing.
+  // Every day the slider reaches is read once, as the chart's history (B-419, HR): the People chart, the units' staffing
+  // and the List's people all come from it, so moving the date asks Core HR for nothing (B-420).
   const reach = useMemo(
-    () => (view === "people" && canMoveTime && established && !timeLoading ? { from: span.lo, to: span.hi } : null),
-    [view, canMoveTime, established, timeLoading, span]
+    () => (hr && canPeople && established && !timeLoading && view !== "plan" ? { from: span.lo, to: span.hi } : null),
+    [hr, canPeople, established, timeLoading, view, span]
   );
-  const history = useOrgChartHistory(reach);
-  const local = history.data && coversDay(history.data, date) ? countsOn(history.data, date) : null;
-  const staffing = useStaffing(date, staffingAccess.counts && established && !history.data && !history.waiting);
+  // Units and List read the chart on the date for their counts and people; the People view reads its own.
+  const dated = useOrgChart(view !== "plan" && lens === "units" && canPeople ? (date === today ? null : date) : null, reach);
+  const wholeChart = dated.data && dated.data.scope === "Tenant" && dated.data.window === null ? dated.data : undefined;
+  const unitDays = dated.history?.unitDays;
+  const staffing = useStaffing(date, lens === "units" && staffingAccess.counts && established && !wholeChart && !dated.historyWaiting);
+
+  // The structure's hierarchies, read ahead once per change day, so the slider never waits on one.
+  useEffect(() => {
+    if (!unitDays || lens !== "units" || !canStructure) return;
+    const organization = createCoreOrganizationApi(createPlatformApiClient());
+    for (const day of unitDays.slice(-PREFETCH_DAYS)) {
+      void queryClient.prefetchQuery({ queryKey: coreOrganizationQueryKeys.hierarchy(day), queryFn: ({ signal }) => organization.hierarchy(day, signal), staleTime: 60_000 });
+    }
+  }, [unitDays, lens, canStructure, queryClient]);
 
   const navigate = useCallback(
-    (next: { view?: OrganizationView; asOf?: string }) => {
+    (next: { view?: OrganizationView; lens?: OrganizationLens; asOf?: string }) => {
       const query = new URLSearchParams(params.toString());
       if (next.view) {
-        if (next.view === (canStructure ? "structure" : "people")) query.delete("view");
+        if (next.view === "chart") query.delete("view");
         else query.set("view", next.view);
       }
+      if (next.lens) query.set("lens", next.lens);
       if (next.asOf !== undefined) {
         if (next.asOf === today) query.delete("asOf");
         else query.set("asOf", next.asOf);
@@ -97,33 +129,34 @@ export default function OrganizationPlace() {
       const path = window.location.pathname;
       window.history.replaceState(null, "", search ? `${path}?${search}` : path);
     },
-    [canStructure, params, today]
+    [params, today]
   );
 
   // ── Replay: the company from its first day to today, a step at a time, each step loaded before it shows ──
   const [replaying, setReplaying] = useState(false);
   // While the hand drags the slider, the chart follows it without animating each date.
   const [scrubbing, setScrubbing] = useState(false);
-  const [actionsTarget, setActionsTarget] = useState<HTMLDivElement | null>(null);
+  const [searchTarget, setSearchTarget] = useState<HTMLDivElement | null>(null);
+  const [command, setCommand] = useState<OrganizationCommand | null>(null);
+  const [planQuery, setPlanQuery] = useState("");
   const run = useRef(0);
   const prefetch = useCallback(
     async (day: string) => {
+      // The history holds every step; without it (a manager, a chart too large, or it failed) each step is read ahead.
+      if (dated.history && day >= dated.history.from && day <= dated.history.to) return;
       const client = createPlatformApiClient();
-      if (view === "people") {
-        const api = createCoreOrgChartApi(client);
-        // The history holds every step; without it (a chart too large, or it failed) each step is read ahead.
-        if (history.data && coversDay(history.data, day)) return;
-        await queryClient.prefetchQuery({ queryKey: coreOrgChartQueryKeys.chart(day), queryFn: ({ signal }) => api.chart(day, signal), staleTime: 60_000 });
+      const chart = createCoreOrgChartApi(client);
+      if (lens === "people") {
+        await queryClient.prefetchQuery({ queryKey: coreOrgChartQueryKeys.chart(day), queryFn: ({ signal }) => chart.chart(day, signal), staleTime: 60_000 });
         return;
       }
       const organization = createCoreOrganizationApi(client);
-      const chart = createCoreOrgChartApi(client);
       await Promise.all([
         queryClient.prefetchQuery({ queryKey: coreOrganizationQueryKeys.hierarchy(day), queryFn: ({ signal }) => organization.hierarchy(day, signal), staleTime: 60_000 }),
         hr ? queryClient.prefetchQuery({ queryKey: coreOrgChartQueryKeys.staffing(day), queryFn: ({ signal }) => chart.staffing(day, signal), staleTime: 60_000 }) : null,
       ]);
     },
-    [hr, queryClient, view, history.data]
+    [hr, queryClient, lens, dated.history]
   );
   const stop = () => {
     run.current += 1;
@@ -158,55 +191,138 @@ export default function OrganizationPlace() {
     );
   }
 
+  const canManageUnits = canManageCoreOrganization(user);
+  const canAddPeople = canManageCoreEmployees(user);
+  const plannedCount = (hr ? (peopleChanges.data ?? []).filter((change) => change.effectiveDate > today).length : 0)
+    + (unitChanges.data ?? []).filter((change) => !change.isCancelled && change.effectiveDate > today).length;
   const views = [
-    ...(canPeople ? [{ value: "people" as const, label: t("views.people"), icon: <Users aria-hidden /> }] : []),
-    ...(canStructure ? [
-      { value: "structure" as const, label: t("views.structure"), icon: <Network aria-hidden /> },
-      { value: "list" as const, label: t("views.list"), icon: <List aria-hidden /> },
-    ] : []),
+    { value: "chart" as const, label: t("views.chart") },
+    ...(canStructure ? [{ value: "list" as const, label: t("views.list") }] : []),
+    ...(canPlanView ? [{
+      value: "plan" as const,
+      label: <>{t("views.plan")}{plannedCount ? <b className="ms-1.5 tabular-nums text-primary-ink">{plannedCount}</b> : null}</>,
+    }] : []),
   ];
-  const root = staffing.data?.units.reduce((top, unit) => (unit.people > (top?.people ?? -1) ? unit : top), staffing.data.units[0]);
-  const people = local?.people ?? (staffingAccess.counts && root ? root.people : null);
-  const units = local?.units ?? staffing.data?.units.length ?? 0;
+  const go = (next: { view?: OrganizationView; lens?: OrganizationLens; asOf?: string }) => { stop(); navigate(next); };
+  const unitCommand = (kind: OrganizationCommand["kind"]) => {
+    go({ lens: "units", view: view === "plan" ? "chart" : view });
+    setCommand((current) => ({ kind, n: (current?.n ?? 0) + 1 }));
+  };
+  async function exportStructure() {
+    try {
+      const blob = await organizationApi.exportStructure(date);
+      downloadBlob(blob, `Fusion-organization-${date}.xlsx`);
+    } catch {
+      toast.error(t("export.failed"), { description: t("export.failedDescription") });
+    }
+  }
+
+  const time = canMoveTime && established && !timeLoading ? (
+    <TimePill
+      span={span}
+      date={date}
+      planned={planned.map((item) => ({ day: item.day, title: `${item.title} · ${item.meta}` }))}
+      replaying={replaying}
+      onScrub={setScrubbing}
+      onDate={(next) => go({ asOf: next })}
+      onReplay={() => void replay()}
+    />
+  ) : null;
 
   return (
-    <div className="grid gap-4 px-6 pt-5 pb-10">
-      <PageHeader
-        title={t("title")}
-        description={people !== null ? t("place.meta", { people, units }) : undefined}
-        className="mb-0"
-        actions={
+    <div className="flex h-[calc(100dvh-4rem)] min-h-[600px] flex-col gap-4 px-6 pt-5 pb-6">
+      <header className="flex shrink-0 flex-wrap items-center gap-3">
+        <h1 className="type-page-title me-2">{t("title")}</h1>
+        {view === "plan" ? (
+          <div className="relative w-[320px] max-w-full">
+            <Search className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input type="search" aria-label={t("plan.find")} placeholder={t("plan.find")} value={planQuery} onChange={(event) => setPlanQuery(event.target.value)} className="ps-9" autoComplete="off" />
+          </div>
+        ) : <div ref={setSearchTarget} className="contents" />}
+        <Segmented label={t("views.label")} value={view} onChange={(next) => go({ view: next })} options={views} />
+        {view === "chart" && canPeople && canStructure ? (
+          <Segmented
+            label={t("views.lens")}
+            value={lens}
+            onChange={(next) => go({ lens: next })}
+            options={[{ value: "people" as const, label: t("views.people") }, { value: "units" as const, label: t("views.units") }]}
+          />
+        ) : null}
+        <div className="ms-auto flex items-center gap-2">
+          {canAddPeople || (canManageUnits && established) ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button writes><Plus className="size-4" />{t("add.label")}<ChevronDown className="size-3.5" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canAddPeople ? (
+                  <DropdownMenuItem asChild>
+                    <Link href="/people/add"><UserPlus className="size-4" />{t("add.person")}</Link>
+                  </DropdownMenuItem>
+                ) : null}
+                {canManageUnits && established ? (
+                  <DropdownMenuItem onSelect={() => unitCommand("add-unit")}><Network className="size-4" />{t("add.unit")}</DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+          {canStructure && established ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" aria-label={t("toolbar.more")}><MoreHorizontal className="size-4" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canManageUnits ? (
+                  <DropdownMenuItem asChild>
+                    <Link href="/import"><Upload className="size-4" />{t("toolbar.import")}</Link>
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem onSelect={() => void exportStructure()}><FileOutput className="size-4" />{t("toolbar.export")}</DropdownMenuItem>
+                {canManageUnits ? (
+                  <DropdownMenuItem onSelect={() => unitCommand("unit-types")}><Settings2 className="size-4" />{t("toolbar.manageTypes")}</DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
+      </header>
+
+      <div className="org-stage-frame relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
+        {view === "plan" ? (
+          <OrganizationPlan
+            people={hr ? (peopleChanges.data ?? []) : []}
+            units={unitChanges.data ?? []}
+            today={today}
+            loading={timeLoading}
+            query={planQuery}
+            chart={dated.data}
+            canPlan={rights.people || canManageUnits}
+            canCancel={rights.people}
+            onSeeDay={(day) => go({ view: "chart", asOf: day })}
+            onCancelUnit={() => unitCommand("planned-units")}
+            onPlan={() => go({ view: "chart", lens: canPeople ? "people" : "units", asOf: planningDay(today) })}
+          />
+        ) : canMoveTime && established && timeLoading ? (
+          <Skeleton className="size-full rounded-none" />
+        ) : lens === "people" ? (
           <>
-            {views.length > 1 ? (
-              <Segmented label={t("views.label")} value={view} onChange={(next) => { stop(); navigate({ view: next }); }} options={views} />
-            ) : null}
-            <div ref={setActionsTarget} className="contents" />
+            <OrgChartWorkspace asOf={date === today ? null : date} replaying={replaying} reach={reach} still={scrubbing} searchTarget={searchTarget} />
+            {time}
           </>
-        }
-      />
-      {canMoveTime && established && timeLoading ? <Skeleton className="h-[78px] w-full rounded-surface" /> : null}
-      {canMoveTime && established && !timeLoading ? (
-        <TimeBar
-          span={span}
-          date={date}
-          planned={planned.map((item) => ({ day: item.day, title: `${item.title} · ${item.meta}` }))}
-          people={people}
-          replaying={replaying}
-          onScrub={setScrubbing}
-          onDate={(next) => { stop(); navigate({ asOf: next }); }}
-          onReplay={() => void replay()}
-        />
-      ) : null}
-      <div className="h-[clamp(520px,calc(100dvh-21rem),880px)] overflow-hidden rounded-surface bg-section">
-        {view === "people" ? (
-          <OrgChartWorkspace asOf={date === today ? null : date} replaying={replaying} reach={reach} still={scrubbing} />
         ) : (
-          <OrganizationWorkspace staffing={staffingAccess.counts ? staffing.byUnit : undefined} actionsTarget={actionsTarget} />
+          <>
+            <OrganizationWorkspace
+              staffing={staffingAccess.counts ? staffing.byUnit : undefined}
+              chart={wholeChart}
+              withHeads={chartAccess.wholeCompany}
+              unitDays={unitDays}
+              searchTarget={searchTarget}
+              command={command}
+            />
+            {time}
+          </>
         )}
       </div>
-      {canMoveTime && established ? (
-        <PlannedChanges items={planned} date={date} loading={timeLoading} onOpen={(day) => { stop(); navigate({ asOf: day }); }} />
-      ) : null}
     </div>
   );
 }

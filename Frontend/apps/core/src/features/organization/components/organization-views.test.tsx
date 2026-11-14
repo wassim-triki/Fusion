@@ -6,7 +6,7 @@ import type { OrgChartPersonDto, UnitStaffingDto } from "@repo/api";
 import { buildOrganizationHierarchy } from "../model/hierarchy";
 import { asteriaHierarchy } from "../test/fixtures";
 import OrganizationChart from "./organization-chart";
-import { OrganizationList } from "./organization-list";
+import { OrganizationOutline } from "./organization-outline";
 
 const model = buildOrganizationHierarchy(asteriaHierarchy);
 
@@ -64,15 +64,47 @@ describe("Structure view", () => {
 });
 
 describe("List view", () => {
-  it("lists every unit in hierarchy order with its head and people, and a row opens it", () => {
-    const onSelect = vi.fn();
-    render(<OrganizationList model={model} staffing={staffing} selectedId={null} onSelect={onSelect} />);
-    const rows = screen.getAllByRole("row").slice(1);
-    expect(rows.map((row) => within(row).getAllByRole("cell")[0]!.textContent)).toEqual([
-      "Asteria Group", "Consulting", "Technology", "Data & AI", "Operations", "Commercial", "Operations",
-    ]);
-    expect(within(rows[1]!).getByText("Ines Chaabane")).toBeInTheDocument();
-    fireEvent.click(rows[1]!);
-    expect(onSelect).toHaveBeenCalledWith("consulting");
+  const person = (key: string, unit: string, managerKey: string | null) =>
+    ({ employeeKey: key, displayName: key, photoUrl: null, jobTitle: `${key}'s job`, unit: { id: unit, name: unit, divisionId: null, divisionName: null }, managerKey, totalCount: 0 }) as unknown as OrgChartPersonDto;
+  const people = [person("Ines Chaabane", "consulting", null), person("Hedi Mansour", "consulting", "Ines Chaabane")];
+  function list(overrides: Partial<Parameters<typeof OrganizationOutline>[0]> = {}) {
+    const props = {
+      model,
+      staffing,
+      people,
+      collapsed: new Set<string>(["technology"]),
+      selectedId: null,
+      canMoveUnits: true,
+      canMovePeople: true,
+      onToggle: vi.fn(),
+      onSelect: vi.fn(),
+      onMoveUnit: vi.fn(),
+      onMovePerson: vi.fn(),
+      ...overrides,
+    };
+    render(<OrganizationOutline {...props} />);
+    return props;
+  }
+
+  it("lists the units as a tree with each open unit's people under it, and a unit opens", () => {
+    const props = list();
+    const rows = screen.getAllByRole("listitem").map((row) => row.textContent ?? "");
+    expect(rows[0]).toContain("Asteria Group");
+    expect(rows[1]).toContain("Consulting");
+    expect(rows[1]).toContain("Ines Chaabane");
+    expect(rows[2]).toContain("Hedi Mansour");
+    expect(rows[3]).toContain("Ines Chaabane's job");
+    expect(rows[4]).toContain("Technology");
+    // Technology is folded: Data & AI stays hidden.
+    expect(screen.queryByText("Data & AI")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Consulting" }));
+    expect(props.onSelect).toHaveBeenCalledWith("consulting");
+    fireEvent.click(screen.getByRole("button", { name: "Expand Technology" }));
+    expect(props.onToggle).toHaveBeenCalledWith("technology");
+  });
+
+  it("offers dragging only to those who may move units or people", () => {
+    list({ canMoveUnits: false, canMovePeople: false });
+    expect(screen.queryByRole("button", { name: /^Drag to move/ })).not.toBeInTheDocument();
   });
 });

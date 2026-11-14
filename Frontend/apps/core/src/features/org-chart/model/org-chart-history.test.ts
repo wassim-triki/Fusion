@@ -22,6 +22,7 @@ const history: OrgChartHistoryDto = {
     person("omar", [stretch("2026-02-01", "2026-04-01", "amira", "2026-02-01")]),
   ],
   units: [{ id: "u1", until: null }, { id: "u2", until: "2026-06-01" }],
+  unitDays: ["2026-01-01", "2026-06-01"],
 };
 const current: OrgChartDto = {
   asOf: "2026-01-01", unitLevel: "Unit", scope: "Tenant", viewerKey: "omar", people: [], folded: [], window: null,

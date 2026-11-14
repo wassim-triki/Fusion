@@ -77,7 +77,11 @@
     "label": "عروض المؤسسة",
     "people": "الأشخاص",
     "structure": "الهيكل",
-    "list": "القائمة"
+    "list": "القائمة",
+    "chart": "المخطط",
+    "plan": "المخطط له",
+    "lens": "الأشخاص أو الوحدات",
+    "units": "الوحدات"
   },
   "toolbar": {
     "addUnit": "إضافة وحدة",
@@ -271,7 +275,24 @@
     "drag": "اسحب لنقل {name}",
     "dragHint": "اسحب للنقل",
     "head": "المسؤول",
-    "people": "الأشخاص"
+    "people": "الأشخاص",
+    "label": "الوحدات وأفرادها",
+    "columns": {
+      "name": "الوحدة أو الشخص",
+      "head": "المسؤول أو الوظيفة",
+      "people": "الأشخاص",
+      "roles": "الوظائف الشاغرة"
+    },
+    "dropUnit": "أفلِت لنقل {name} إلى هنا",
+    "dropPerson": "أفلِت لنقل {name} إلى فريق {manager}",
+    "withUnits": "مع {count, plural, one {وحدة واحدة} other {# وحدات}}",
+    "showAll": "عرض {count} آخرين",
+    "dragUnit": "اسحب لنقل {name}",
+    "dragPerson": "اسحب لنقل {name}",
+    "collapse": "طيّ {name}",
+    "expand": "توسيع {name}",
+    "noHead": "لا أحد يقودها",
+    "open": "{count} شاغرة"
   },
   "chart": {
     "expand": "{count, plural, one {توسيع {name}، وحدة مخفية واحدة} other {توسيع {name}، # وحدات مخفية}}",
@@ -300,7 +321,8 @@
     "replay": "إعادة التشغيل",
     "stop": "إيقاف",
     "asOf": "التاريخ",
-    "people": "{count, plural, one {شخص واحد} other {# أشخاص}}"
+    "people": "{count, plural, one {شخص واحد} other {# أشخاص}}",
+    "todayOn": "اليوم، {date}"
   },
   "planned": {
     "title": "المخطط",
@@ -346,5 +368,23 @@
     "hasPeople": "فيها أشخاص",
     "empty": "لا أحد يعمل فيها",
     "matching": "{count} من {total} وحدة"
+  },
+  "add": {
+    "label": "إضافة",
+    "person": "إضافة شخص",
+    "unit": "إضافة وحدة"
+  },
+  "plan": {
+    "line": "الأشهر القادمة",
+    "today": "اليوم، {date}",
+    "when": "{day}، بعد {count, plural, one {يوم واحد} other {# أيام}}",
+    "nobody": "لا أحد",
+    "plannedBy": "خطّط له {name}",
+    "cancel": "إلغاؤه",
+    "seeChart": "عرض المخطط في {date}",
+    "none": "لا شيء مخطط له",
+    "planChange": "التخطيط لتغيير",
+    "find": "البحث عن تغيير مخطط له",
+    "noMatch": "لا يوجد تغيير مخطط له يطابق «{query}»."
   }
 }

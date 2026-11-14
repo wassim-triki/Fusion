@@ -83,7 +83,11 @@
       "leave": "Last day {date}",
       "move": "Reports to {manager} from {date}"
     },
-    "addRole": "Add open role"
+    "addRole": "Add open role",
+    "invite": "Invite {name} to Fusion",
+    "invited": "{name} is invited to Fusion",
+    "notInvited": "{name} wasn't invited. Try again from People.",
+    "notInFusion": "Not invited yet"
   },
   "zoom": {
     "in": "Zoom in",
@@ -153,5 +157,14 @@
     "Division": "{count, plural, =0 {no divisions} one {# division} other {# divisions}}",
     "Department": "{count, plural, =0 {no departments} one {# department} other {# departments}}",
     "Unit": "{count, plural, =0 {no units} one {# unit} other {# units}}"
+  },
+  "dock": {
+    "label": "Who to show",
+    "everyone": "Everyone",
+    "joining": "Joining soon",
+    "leave": "On leave",
+    "roles": "Open roles",
+    "uninvited": "Not invited yet",
+    "dropHere": "Drop to move under {name}"
   }
 }

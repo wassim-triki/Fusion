@@ -83,7 +83,11 @@
       "leave": "Dernier jour le {date}",
       "move": "Rattaché à {manager} à partir du {date}"
     },
-    "addRole": "Ajouter un poste ouvert"
+    "addRole": "Ajouter un poste ouvert",
+    "invite": "Inviter {name} sur Fusion",
+    "invited": "{name} est invité(e) sur Fusion",
+    "notInvited": "{name} n'a pas été invité(e). Réessayez depuis Personnes.",
+    "notInFusion": "Pas encore invité(e)"
   },
   "zoom": {
     "in": "Zoom avant",
@@ -153,5 +157,14 @@
     "Division": "{count, plural, =0 {aucune division} one {# division} other {# divisions}}",
     "Department": "{count, plural, =0 {aucun département} one {# département} other {# départements}}",
     "Unit": "{count, plural, =0 {aucune unité} one {# unité} other {# unités}}"
+  },
+  "dock": {
+    "label": "Qui afficher",
+    "everyone": "Tout le monde",
+    "joining": "Arrivent bientôt",
+    "leave": "En congé",
+    "roles": "Postes ouverts",
+    "uninvited": "Pas encore invités",
+    "dropHere": "Déposer pour placer sous {name}"
   }
 }

@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-488.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-493.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -27,11 +27,18 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-371** Organization as one surface, built from the picks (D-130 to D-132) · Core HR · 2026-11-14
+          Look at: the five screens in `plans/B-371-screens/` beside screen 4 of the drawing (`plans/B-396-core-hr-1.html`): the chart with one header, the dot grid, the population dock and the time pill (1); someone selected (2); Units on the same header and dock (3); List with people under their units and drag grips (4); Plan with its months and a card per change (5). Live as Amira Khelifi, the administrator: http://localhost:3000/core/organization (password in `FUSION_LOCAL_PASSWORD`). Try: pick "Not invited yet" in the dock, open someone and Invite them; drag a row in List onto another; Plan › See the chart on a day; as Mariam Gharbi, a manager, the time pill now shows on People.
 - [ ] **B-352** The import, redrawn from the picks (D-126 to D-129), with **B-245** (job families Fusion suggests, marked with the sparkle, changeable on Review › Jobs) · Core HR · 2026-11-14
           Look at: the four screens in `plans/B-352-screens/` beside the drawing (`plans/B-396-core-hr-1.html`): What Fusion understood (the Grade question on its column), Review (the settle card showing both items, people by team), bringing in (the bubbles), done (the counts and the top of the chart). Live: drop Carthage's two files at http://localhost:3000/core/import as a new company's administrator. Families need a working Groq key (B-485).
 
 ## Ready
 
+- [ ] **B-488** Organization's chart opens far out on the whole company (18% at 102 people): open it framed on the top levels, legible, as the drawing shows · Core HR · 2026-11-14
+- [ ] **B-489** One search for Organization: People's finds people, Units' finds units; let either find both (a unit found on People switches to Units on it) · Core HR · 2026-11-14
+- [ ] **B-490** "Not invited yet" reads the first 100 people not signed in; a larger company needs a lookup by key rather than a page of People · Core HR · 2026-11-14
+- [ ] **B-491** Plan: changes a day apart share a spot on the line (30 Nov hides under 1 Dec); a unit's Cancel it opens the structure's planned changes instead of cancelling in place · Core HR · 2026-11-14
+- [ ] **B-492** The selection panel's footer wraps Centre here to a second line beside three actions; fit them on one row · Core HR · 2026-11-14
 - [ ] **B-485** The local Groq key (`GROQ_API_KEY`) has expired: Groq answers 401 "expired_api_key", so the import's AI (column reading, job families) and every other AI feature run on their rules alone locally; the user replaces the key · local setup · 2026-11-14
 - [ ] **B-486** The import's pages log several 403s from something they or the shell load (seen on every step of B-352's screens; the pages work); find which call and stop it · Core HR · 2026-11-14
 
@@ -46,17 +53,9 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
 
 - [ ] **B-396** Stack 3 · Core HR after the walk · Core HR · 2026-11-09
           Functions apart from visuals (user, 2026-11-09). The surfaces follow B-397's foundation once it's decided in B-390's first chapter.
-          Chapter 1 (B-352, B-245, B-371, B-420) drawn 2026-11-14: `plans/B-396-core-hr-1.html`, [explorer](https://claude.ai/artifact/1wFHSxEfQB9aCELPcQMnwV); picked the same day (D-126 to D-132, `plans/B-396-core-hr-1.answers.json`); the import built 2026-11-14 (B-352, In review); Organization is STATE row 19b.
+          Chapter 1 (B-352, B-245, B-371, B-420) drawn 2026-11-14: `plans/B-396-core-hr-1.html`, [explorer](https://claude.ai/artifact/1wFHSxEfQB9aCELPcQMnwV); picked the same day (D-126 to D-132, `plans/B-396-core-hr-1.answers.json`); the import built 2026-11-14 (B-352, In review); Organization built 2026-11-14 (B-371, In review).
   - **Functions**
   - **Surfaces to rethink**
-    - [ ] **B-371** Organization (`/core/organization`: People chart, Structure chart, List, Plan): rethink it as one surface, built on the People chart, which the user prefers (its controls, filter chips, links) · Core HR · 2026-11-09
-          Notes, both charts: the loading shape doesn't match; header and actions are fine, but Structure has Add unit, Import, Export, Manage unit types and People has none, though the import treats both alike; both headers the same, search on the left, a search as capable as the top bar's (fixed, no expanding animation); maybe move between Structure and People seamlessly; a subtle grid behind the chart; the chart fills the content area's height; an administrator, or anyone with nobody around or under them, starts on the whole company. Selecting a person in the chart (found with its search) should offer what can be done for them, e.g. invite them if they aren't yet; the user's first instinct when asked to invite Mariam.
-          Notes, People chart: dragging a person under someone else works after a lag and opens Make a change; after saving, the old hierarchy shows for a second before the new one; picking a population with the filter chips should zoom and pan to it; dragging should show the card moving live, like Structure does.
-          Notes, time for a manager: Mariam has Replay and the date on Structure but not on People; by design only HR moves time on the People chart (`canMoveTime` in `organization-place.tsx`), as people's past and future is HR's to see. Unexplained, it reads as a bug; (D) whether a manager may move time over what she already sees (her team), or the control says why it isn't there.
-          Notes, Structure chart: opens compacted, showing only a few; decide how much to show without overwhelming (it does include the top levels, so maybe fine); its expand and collapse is jittery, reuse People's.
-          Notes, List: follows the same header; enable drag and drop and the functions the charts have.
-          Notes, Plan: the empty state is a wide empty block with a title and a two-word subtitle, embarrassing; a planned move's row carries the information but has lots of dead space on the right, and "Open one to see on the org chart" says in text what the design should show; redesign.
-      - [ ] **B-420** Structure and List follow the slider without a request per date, as People does since B-419: each date still reads the hierarchy and the staffing (two requests, ~450 ms each through the dev shell), so dragging and Replay wait there; give them the dated history too, or fold it into B-371's one surface · Core HR · 2026-11-10
     - [ ] **B-374** People and invitations (`/core/people`, its Invite drawer): rethink the page and the drawer as a whole · Core HR · 2026-11-09
           Notes, People: after the import the admin wants to see the people just brought in, not a drawer opened over them; open on the cards view rather than the table; the table itself is good, the filters are good, but it doesn't show people's job titles at all; the Manager cell should open the manager's page (today the whole row opens the person); Add a person is mostly good; low priority: its team section could borrow the People chart's cards; the new person's manager got an email (and likely a notification) on save; the search should be the same capable search as the charts'; the tabs above the table have no business there, the filters can do their work, and then cards and table share one search and filter bar (one reusable piece in code too); when nothing matches (e.g. Starting soon) the awkward box with grey "Nobody is starting soon" is bad.
           Notes, Invite drawer: its header (the stock icon, default-font title) looks bad; Who (everyone, managers first, choose) is the right idea, the radio choice looks poor; Choose should be a real multi-select combobox using the people picker that shows more about each person, the selection obvious (today only a name and avatar in a fixed list); When is a wide row for a small two-option switch, the date picker filling the space only on Later; the next section's title makes no sense, and the section titles don't follow the type scale; "Invite joiners on their first day": invite them to what, isn't this the invite?; "Remind people after 3 days": what reminder, another email?; showing the email as it will look is a good choice, what's around it isn't.

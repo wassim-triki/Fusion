@@ -70,9 +70,12 @@ export function readOrganizationUrlState(params: URLSearchParams, today = todayC
   };
 }
 
-export function writeOrganizationUrlState(state: OrganizationUrlState, today = todayCalendarDate()) {
-  const params = new URLSearchParams();
+/** The workspace's own keys over `base`: the place's lens and the rest stay as they are. */
+export function writeOrganizationUrlState(state: OrganizationUrlState, today = todayCalendarDate(), base?: URLSearchParams) {
+  const params = new URLSearchParams(base);
+  for (const key of ["asOf", "unit", "q", "reveal"]) params.delete(key);
   if (state.representation === "outline") params.set("view", "list");
+  else if (params.get("view") === "list") params.delete("view");
   if (state.asOf !== today) params.set("asOf", state.asOf);
   if (state.selectedId) params.set("unit", state.selectedId);
   if (state.search) params.set("q", state.search);

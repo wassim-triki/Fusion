@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** the import redrawn (B-352 with B-245), 2026-11-14, In review. Before it: Core HR chapter 1 drawn and picked (D-126 to D-132).
+**Last finished:** Organization as one surface (B-371 with B-420), 2026-11-14, In review. Before it: the import redrawn (B-352 with B-245), In review.
 
 ## Active work
 
@@ -14,8 +14,7 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 19b | Core HR, chapter 1: build Organization | B-371, B-420 | Drawing `plans/B-396-core-hr-1.html` (open it in a browser, or the [explorer](https://claude.ai/artifact/1wFHSxEfQB9aCELPcQMnwV)), picks in `plans/B-396-core-hr-1.answers.json`, D-130 to D-132: one chart with a People / Units switch, one header on every view, the selection panel with Invite (D-122), List with drag and drop, Plan (ghost move when empty, the line of months with a card per change), a manager's slider over their own team, every view on one dated history. |
 | 20 | Core HR, chapter 2: drawings | B-374, B-380, B-384, B-385, B-386 | People and invitations, Roles and a role's page, Approvals, Changes and approvals, Change history. Explorer, then a build session. |
 | 21 | Core HR, chapter 3: drawings | B-339, B-387, B-388, B-377, B-372, B-383 | Brand, Reports, Core HR's front page; polish of the person page, the Make a change panel and Team. Explorer, then a build session; B-396 closes when accepted. |
 
-In review: B-352 (the import; screens in `plans/B-352-screens/`). Ready leftovers: B-442 (Help at the foot, needs sources).
+In review: B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Ready leftovers: B-442 (Help at the foot, needs sources); B-488 to B-492 (Organization's leftovers).

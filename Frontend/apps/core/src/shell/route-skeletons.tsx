@@ -106,23 +106,29 @@ export function TeamPageSkeleton() {
 /** Organization: its header and views, the time slider, and the chart. */
 export function OrganizationPageSkeleton() {
   const t = useTranslations("frame.skeletons");
+  // Organization's own shape (D-121, D-130): one header row, then the chart filling the height.
   return (
-    <div className="grid gap-4 px-6 pt-5">
-      <PageHeader
-        title={t("organization")}
-        className="mb-0"
-        actions={<Skeleton className="h-9 w-64 shrink-0 rounded-control" />}
-      />
-      <Skeleton className="h-20 w-full rounded-surface" />
-      <div className="grid h-[clamp(520px,calc(100dvh-21rem),880px)] place-items-center rounded-surface bg-section">
-        <div className="grid justify-items-center gap-10">
-          <Skeleton className="h-24 w-60 rounded-surface" />
-          <div className="flex gap-8">
-            <Skeleton className="h-24 w-60 rounded-surface" />
-            <Skeleton className="h-24 w-60 rounded-surface" />
-            <Skeleton className="h-24 w-60 rounded-surface" />
+    <div className="flex h-[calc(100dvh-4rem)] min-h-[600px] flex-col gap-4 px-6 pt-5 pb-6" aria-label={t("organization")}>
+      <div className="flex shrink-0 items-center gap-3">
+        <Skeleton className="me-2 h-8 w-44" />
+        <Skeleton className="h-9 w-[320px] rounded-control" />
+        <Skeleton className="h-9 w-48 rounded-control" />
+        <Skeleton className="h-9 w-36 rounded-control" />
+        <Skeleton className="ms-auto h-9 w-24 rounded-control" />
+        <Skeleton className="size-9 rounded-control" />
+      </div>
+      <div className="org-stage-frame relative grid min-h-0 flex-1 place-items-center rounded-surface bg-section">
+        <div className="grid justify-items-center gap-14">
+          <Skeleton className="h-[58px] w-44 rounded-control" />
+          <div className="flex gap-5">
+            {[0, 1, 2, 3, 4].map((index) => <Skeleton key={index} className="h-[58px] w-44 rounded-control" />)}
+          </div>
+          <div className="flex gap-5">
+            {[0, 1, 2, 3].map((index) => <Skeleton key={index} className="h-[58px] w-44 rounded-control" />)}
           </div>
         </div>
+        <Skeleton className="absolute bottom-3.5 start-3.5 h-8 w-96 rounded-full" />
+        <Skeleton className="absolute end-3.5 bottom-3.5 h-11 w-[480px] rounded-full" />
       </div>
     </div>
   );

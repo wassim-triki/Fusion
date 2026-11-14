@@ -342,7 +342,7 @@ export default function OrganizationChart({
         })}
       </div>
 
-      <ChartZoomControls label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(fitTo(boundsOf(positions), viewport()))} />
+      <ChartZoomControls placement="top" label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(fitTo(boundsOf(positions), viewport()))} />
     </div>
   );
 }

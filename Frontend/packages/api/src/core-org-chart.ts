@@ -156,6 +156,11 @@ export interface OrgChartHistoryDto {
   people: OrgChartHistoryPersonDto[];
   /** Each unit counts on the days before `until` (null: still). */
   units: { id: string; until: string | null }[];
+  /**
+   * The days the structure changes within the window, `from` first: the hierarchy on any day is the one on the last of
+   * these on or before it, so Units and List read one hierarchy per change, never one per day (B-420).
+   */
+  unitDays: string[];
 }
 
 /** One unit as of a date: people in it and below, those placed in it, its head (whole-chart viewers only), open roles below it. */

@@ -55,7 +55,7 @@ const firstName = (name: string) => name.split(" ")[0] ?? name;
  * panel's slot on the chart. It shows the result before saving, and saving names its date.
  */
 export function ChangePanel({
-  employeeKey, kind, editing, initialManagerKey, onClose, onDraft,
+  employeeKey, kind, editing, initialManagerKey, onClose, onDraft, onSaved,
 }: {
   employeeKey: string;
   kind: ChangeKind;
@@ -65,6 +65,8 @@ export function ChangePanel({
   initialManagerKey?: string | null;
   onClose: () => void;
   onDraft?: (draft: ChangeDraft) => void;
+  /** A job change was saved: the chart keeps its preview until it reads the change back. */
+  onSaved?: () => void;
 }) {
   const profile = usePeopleProfile(employeeKey);
   const t = useTranslations("changes");
@@ -96,7 +98,7 @@ export function ChangePanel({
       ) : kind === "leave" ? (
         <LeaveForm person={person} editing={editing ?? null} onClose={onClose} />
       ) : (
-        <JobForm person={person} editing={editing ?? null} initialManagerKey={initialManagerKey ?? null} onClose={onClose} onDraft={onDraft} reportingOnly={!rights.people && !rights.propose} />
+        <JobForm person={person} editing={editing ?? null} initialManagerKey={initialManagerKey ?? null} onClose={onClose} onDraft={onDraft} onSaved={onSaved} reportingOnly={!rights.people && !rights.propose} />
       )}
     </div>
   );
@@ -118,13 +120,14 @@ const DRAFT_PAUSE_MS = 900;
  * asks for it on that type of change.
  */
 function JobForm({
-  person, editing, initialManagerKey, onClose, onDraft, reportingOnly,
+  person, editing, initialManagerKey, onClose, onDraft, onSaved, reportingOnly,
 }: {
   person: PeopleProfileDto;
   editing: WorkforceChangeDto | null;
   initialManagerKey: string | null;
   onClose: () => void;
   onDraft?: (draft: ChangeDraft) => void;
+  onSaved?: () => void;
   reportingOnly: boolean;
 }) {
   const t = useTranslations("changes");
@@ -307,6 +310,7 @@ function JobForm({
           ? await editChange.mutateAsync({ id: editing.id, request: { job: request } })
           : await changeJob.mutateAsync(request));
       }
+      onSaved?.();
       onClose();
     } catch (caught) {
       setError(refusal(caught, t("failed")));

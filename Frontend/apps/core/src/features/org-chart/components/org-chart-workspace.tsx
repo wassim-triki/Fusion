@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeftRight, Briefcase, Search, X } from "@repo/ds/icons";
+import { AlertTriangle, ArrowLeftRight, Briefcase, LogIn, Search } from "@repo/ds/icons";
 import type { ChangePersonRef, OrgChartDto, OrgChartHistoryDto, OrgChartOpenRoleDto, OrgChartPersonDto, WorkforceChangeDto } from "@repo/api";
-import { canAccessCorePeople, canEnterPerformance, canAccessCoreTeam, canManageCoreEmployees, canManageCoreReporting, useAuth, PageRefusal } from "@repo/auth";
+import { canAccessCorePeople, canEnterPerformance, canAccessCoreTeam, canManageCoreEmployees, canManageCoreReporting, canViewWorkforceAccess, useAuth, PageRefusal } from "@repo/auth";
 import {
   Alert,
   AlertDescription,
@@ -66,6 +67,8 @@ import { ChartZoomControls, useChartCamera } from "./chart-stage";
 import { ChangePanel, type ChangeDraft, type ChangeKind } from "@/features/people/changes/change-panel";
 import { ComingUpCard } from "@/features/people/changes/coming-up";
 import { useChangeRights, useUpcomingChanges } from "@/features/people/changes/use-changes";
+import { usePeople } from "@/features/people/api/use-people";
+import { useInvitationMutations } from "@/features/people/api/use-people-directory";
 
 const PANEL_WIDTH = 344;
 const CHANGE_PANEL_WIDTH = 452;
@@ -81,15 +84,22 @@ const SETTLE_MS = 470;
 const SEARCH_PAUSE_MS = 200;
 const NO_ROOTS: string[] = [];
 
-type FitRequest = { mode: "fit" | "top" } | { mode: "centre"; id: string; s: number } | null;
+type FitRequest = { mode: "fit" | "top" } | { mode: "centre"; id: string; s: number } | { mode: "ids"; ids: string[] } | null;
+
+/** The dock's populations (D-130): picking one dims the rest and frames its people. */
+type Population = "everyone" | "joining" | "leave" | "roles" | "uninvited";
+/** How long a saved move keeps its preview while the chart reads it back. */
+const HOLD_MS = 3000;
 
 /**
  * Organization's People view: the people org chart on the Organization's date (null is today; another date is for
  * HR). The previous chart stays on screen while the next date loads; during Replay the camera fits each step.
  */
-export default function OrgChartWorkspace({ asOf, replaying, reach = null, still = false }: {
+export default function OrgChartWorkspace({ asOf, replaying, reach = null, still = false, searchTarget = null }: {
   asOf: string | null;
   replaying: boolean;
+  /** The page header's search slot: the chart's search sits there, beside the views. */
+  searchTarget?: HTMLElement | null;
   /** The hand is dragging the date: each one shows at once, without cards gliding into place. */
   still?: boolean;
   /** The days Organization's time slider reaches, read once as the chart's history (HR). */
@@ -146,7 +156,7 @@ export default function OrgChartWorkspace({ asOf, replaying, reach = null, still
       </Frame>
     );
   }
-  return <OrgChart data={chart.data} history={chart.history} historyWaiting={chart.historyWaiting} asOf={asOf} replaying={replaying} still={still} />;
+  return <OrgChart data={chart.data} history={chart.history} historyWaiting={chart.historyWaiting} asOf={asOf} replaying={replaying} still={still} searchTarget={searchTarget} />;
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -173,8 +183,9 @@ function StageSkeleton() {
   );
 }
 
-function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
+function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searchTarget }: {
   data: OrgChartDto;
+  searchTarget: HTMLElement | null;
   /** The chart's history over the slider's reach: the changes coming after the date are read from it. */
   history: OrgChartHistoryDto | undefined;
   historyWaiting: boolean;
@@ -226,6 +237,17 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
   const records = useUpcomingChanges(rights.seeComing && hr);
   const [change, setChange] = useState<OpenChange | null>(null);
   const [draft, setDraft] = useState<ChangeDraft | null>(null);
+  // A saved move keeps its preview until the chart reads it back (or a moment passes), so the old line never flashes.
+  const [held, setHeld] = useState<{ id: string; draft: ChangeDraft; data: OrgChartDto } | null>(null);
+  useEffect(() => {
+    if (!held) return;
+    if (held.data !== data) {
+      setHeld(null);
+      return;
+    }
+    const timer = window.setTimeout(() => setHeld(null), HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [held, data]);
   const [roleEdit, setRoleEdit] = useState<OpenRoleEdit | null>(null);
   const [roleDraft, setRoleDraft] = useState<OpenRoleDraft | null>(null);
   const withRoleDraft = useMemo(() => {
@@ -245,22 +267,27 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
   }, [merged, roleEdit, roleDraft, t]);
   const previewed = useMemo(() => {
     const data = withRoleDraft;
-    if (!change || !draft) return data;
-    const subject = data.people.find((person) => person.employeeKey === change.id);
-    if (!subject || draft.managerKey === subject.managerKey && !draft.teamManagerKey) return data;
+    const moving = change && draft ? { id: change.id, draft } : held;
+    if (!moving) return data;
+    const subject = data.people.find((person) => person.employeeKey === moving.id);
+    if (!subject || moving.draft.managerKey === subject.managerKey && !moving.draft.teamManagerKey) return data;
     return {
       ...data,
       people: data.people.map((person) =>
-        person.employeeKey === change.id ? { ...person, managerKey: draft.managerKey }
-          : draft.teamManagerKey && person.managerKey === change.id ? { ...person, managerKey: draft.teamManagerKey }
+        person.employeeKey === moving.id ? { ...person, managerKey: moving.draft.managerKey }
+          : moving.draft.teamManagerKey && person.managerKey === moving.id ? { ...person, managerKey: moving.draft.teamManagerKey }
           : person),
     };
-  }, [withRoleDraft, change, draft]);
+  }, [withRoleDraft, change, draft, held]);
   const tree = useMemo(() => buildTree(previewed, upcoming ?? []), [previewed, upcoming]);
 
   const requested = params.get("focus");
   const initialFocus = requested && tree.people.has(requested) ? requested : tree.viewerKey;
-  const [view, setView] = useState<OrgView>(params.get("chart") === "company" || !initialFocus ? "company" : "focus");
+  // HR, and anyone with nobody around or under them, open on the whole company (B-371); a link to someone opens on them.
+  const viewer = tree.viewerKey ? tree.people.get(tree.viewerKey) : undefined;
+  const alone = !viewer || (!viewer.managerKey && viewer.directCount === 0);
+  const wholeFirst = params.get("chart") === "company" || (!(requested && tree.people.has(requested)) && (hr || alone));
+  const [view, setView] = useState<OrgView>(wholeFirst || !initialFocus ? "company" : "focus");
   const [focus, setFocus] = useState<string | null>(initialFocus);
   const [folded, setFolded] = useState<Set<string>>(() => new Set());
   const [unfolded, setUnfolded] = useState<Set<string>>(() => new Set());
@@ -297,6 +324,9 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
     if (fitRequest.mode === "centre") {
       const node = layout.nodes.get(fitRequest.id);
       if (node) flyTo(centerOn(node, v, fitRequest.s), 700);
+    } else if (fitRequest.mode === "ids") {
+      const ids = fitRequest.ids.filter((id) => layout.nodes.has(id));
+      if (ids.length) flyTo(fitTo(boundsOf(layout.nodes, ids), v), 700);
     } else {
       const bounds = boundsOf(layout.nodes);
       flyTo(fitRequest.mode === "top" ? fitTop(bounds, v) : fitTo(bounds, v));
@@ -554,9 +584,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
       : a.key === "lead" ? -1 : b.key === "lead" ? 1 : a.label.localeCompare(b.label));
   }, [layout, lensOf, lensKey]);
 
-  const divisions = useMemo(() => data.window?.divisions.length ?? new Set(data.people.map((p) => p.unit?.divisionId).filter(Boolean)).size, [data]);
   const headcount = data.window?.headcount ?? data.people.length;
-  const openCount = data.openRoles.filter((role) => role.status === "Open").length;
   /** HR who manage people add and edit open roles, on today's chart or later. */
   const managesRoles = rights.people && date >= today && !replaying;
   const closeRole = () => { setRoleEdit(null); setRoleDraft(null); };
@@ -582,6 +610,60 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
   const aroundLabel = !focus || focus === tree.viewerKey ? t("views.aroundYou") : t("views.aroundName", { name: focusPerson?.displayName.split(" ")[0] ?? "" });
   const bounds = boundsOf(layout.nodes);
 
+  // ── The dock: who to look at (D-130); a population dims the rest and frames its people ──
+  const workforce = canViewWorkforceAccess(user) && hr && !replaying;
+  const notSignedIn = usePeople(useMemo(() => ({ view: "NotSignedIn" as const, pageSize: 100 }), []), workforce);
+  const uninvited = useMemo(() => new Map((notSignedIn.data?.items ?? [])
+    .filter((row) => row.employeeId && row.signIn?.state === "NotInvited")
+    .map((row) => [row.employeeKey, row.employeeId!])), [notSignedIn.data]);
+  const [population, setPopulation] = useState<Population>("everyone");
+  const members = useMemo<Record<Population, string[]>>(() => {
+    const people = [...tree.people.keys()];
+    return {
+      everyone: [],
+      joining: people.filter((id) => tree.ghosts.has(id)),
+      leave: people.filter((id) => Boolean(tree.people.get(id)?.leave?.now)),
+      roles: [...tree.roles.keys()],
+      uninvited: people.filter((id) => uninvited.has(id) && !tree.ghosts.has(id)),
+    };
+  }, [tree, uninvited]);
+  const shownSet = useMemo(() => (population === "everyone" ? null : new Set(members[population])), [population, members]);
+  const populations = (["everyone", "joining", "leave", "roles", "uninvited"] as const)
+    .filter((key) => key === "everyone" || members[key].length > 0 || key === population)
+    .map((key) => ({ value: key, label: t(`dock.${key}`), count: key === "everyone" ? headcount : members[key].length }));
+  function pickPopulation(next: Population) {
+    setPopulation(next);
+    setAnimate(false);
+    if (next === "everyone") {
+      relayout({ mode: "fit" }, true);
+      return;
+    }
+    const ids = members[next];
+    // Their managers open, so everyone picked is on the chart to frame.
+    setView("company");
+    setFolded((current) => {
+      const opened = new Set(current);
+      for (const id of ids) for (let up = parentOf(tree, id); up; up = parentOf(tree, up)) opened.delete(up);
+      return opened;
+    });
+    relayout({ mode: "ids", ids }, true);
+  }
+
+  // ── Invite someone not in Fusion yet, from their panel (D-130) ──
+  const invitations = useInvitationMutations();
+  const invite = async (person: OrgChartPersonDto) => {
+    const employeeId = uninvited.get(person.employeeKey);
+    if (!employeeId) return;
+    const first = person.displayName.split(" ")[0] ?? person.displayName;
+    try {
+      const result = await invitations.send.mutateAsync({ audience: "Chosen", employeeIds: [employeeId] });
+      if (result.invited + result.linked > 0) toast.success(t("panel.invited", { name: first, email: person.workEmail ?? "" }));
+      else toast.error(t("panel.notInvited", { name: first }));
+    } catch {
+      toast.error(t("panel.notInvited", { name: first }));
+    }
+  };
+
   const profileHref = (person: OrgChartPersonDto): string | null => {
     if (person.employeeKey === tree.viewerKey) return "/profile";
     if (canAccessEmployeeRoster(user)) return `/people/${person.employeeKey}`;
@@ -589,19 +671,8 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
     return null;
   };
 
-  return (
-    <Frame>
-      <div className="flex shrink-0 items-center gap-3 border-b bg-card px-4 py-3">
-        <Segmented
-          label={t("views.label")}
-          value={view}
-          onChange={switchView}
-          options={[
-            ...(tree.viewerKey || focus ? [{ value: "focus" as const, label: aroundLabel }] : []),
-            { value: "company" as const, label: t("views.company") },
-          ]}
-        />
-        <div className="relative w-80 max-w-full">
+  const searchField = (
+        <div className="relative w-[320px] max-w-full">
           <Search className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
@@ -639,22 +710,11 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
             </div>
           ) : null}
         </div>
-        <Select value={lensKey} onValueChange={(value) => { setLensKey(value as LensKey); setFilter(null); setAnimate(false); }}>
-          <SelectTrigger aria-label={t("lens.label")} className="w-auto gap-2">
-            <span className="text-muted-foreground">{t("lens.label")}</span>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="division">{t(`lens.${data.unitLevel.toLowerCase() as "division"}`)}</SelectItem>
-            <SelectItem value="location">{t("lens.location")}</SelectItem>
-            {hr ? HR_LENSES.map((key) => <SelectItem key={key} value={key}>{t(`lens.${key}`)}</SelectItem>) : null}
-            {reviewLens ? <SelectItem value="review">{t("lens.review")}</SelectItem> : null}
-            <SelectItem value="none">{t("lens.none")}</SelectItem>
-          </SelectContent>
-        </Select>
-        <p className="ms-auto type-meta text-muted-foreground">{t("meta", { people: headcount, units: t(`levelCount.${data.unitLevel}`, { count: divisions }), open: openCount })}</p>
-      </div>
+  );
 
+  return (
+    <Frame>
+      {searchTarget ? createPortal(searchField, searchTarget) : null}
       <div
         ref={stageRef}
         className={cn("oc-stage flex-1 bg-section", panning && "oc-panning")}
@@ -713,6 +773,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
                   change && draft && change.id === id && "oc-preview",
                   drag && drag.over === id && (drag.target === id ? "oc-drop" : "oc-nodrop"),
                   filter && !isRole(id) && (!lens || lens.key !== filter) && "oc-dim",
+                  shownSet && !shownSet.has(id) && "oc-dim",
                 )}
                 style={{
                   transform: `translate(${node.x}px, ${node.y}px)`,
@@ -731,8 +792,33 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
           })}
         </div>
 
-        {legend.length ? (
-          <div data-oc-overlay className="absolute bottom-3.5 start-3.5 max-w-[calc(100%-10rem)]">
+        <div data-oc-overlay className="absolute top-3.5 start-3.5 z-10 grid max-w-[calc(100%-7rem)] justify-items-start gap-2">
+          <div className="flex items-center gap-2">
+            {searchTarget ? null : searchField}
+            <Segmented
+              label={t("views.label")}
+              value={view}
+              onChange={switchView}
+              options={[
+                ...(tree.viewerKey || focus ? [{ value: "focus" as const, label: aroundLabel }] : []),
+                { value: "company" as const, label: t("views.company") },
+              ]}
+            />
+            <Select value={lensKey} onValueChange={(value) => { setLensKey(value as LensKey); setFilter(null); setAnimate(false); }}>
+              <SelectTrigger aria-label={t("lens.label")} className="w-auto gap-2">
+                <span className="text-muted-foreground">{t("lens.label")}</span>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="division">{t(`lens.${data.unitLevel.toLowerCase() as "division"}`)}</SelectItem>
+                <SelectItem value="location">{t("lens.location")}</SelectItem>
+                {hr ? HR_LENSES.map((key) => <SelectItem key={key} value={key}>{t(`lens.${key}`)}</SelectItem>) : null}
+                {reviewLens ? <SelectItem value="review">{t("lens.review")}</SelectItem> : null}
+                <SelectItem value="none">{t("lens.none")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {legend.length ? (
             <FilterChips
               type="single"
               clearable
@@ -748,31 +834,44 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
                 icon: entry.color ? <i className="oc-swatch" style={{ background: entry.color }} /> : undefined,
               }))}
             />
-          </div>
-        ) : lensKey === "review" ? (
-          <div data-oc-overlay className="absolute bottom-3.5 start-3.5 inline-flex h-7 items-center gap-1.5 rounded-full border bg-popover px-2.5 text-xs text-muted-foreground">
-            {progress.isLoading ? <><Spinner className="size-3" />{t("lens.reviewLoading")}</>
-              : progress.error ? (
-                <>
-                  <AlertTriangle className="size-3 text-destructive" />
-                  {t("lens.reviewError")}
-                  <button type="button" onClick={() => void progress.refetch()} className="font-medium text-foreground underline-offset-2 hover:underline">{t("states.retry")}</button>
-                </>
-              ) : t("lens.reviewNone")}
-          </div>
-        ) : null}
+          ) : lensKey === "review" ? (
+            <div className="inline-flex h-7 items-center gap-1.5 rounded-full border bg-popover px-2.5 text-xs text-muted-foreground">
+              {progress.isLoading ? <><Spinner className="size-3" />{t("lens.reviewLoading")}</>
+                : progress.error ? (
+                  <>
+                    <AlertTriangle className="size-3 text-destructive" />
+                    {t("lens.reviewError")}
+                    <button type="button" onClick={() => void progress.refetch()} className="font-medium text-foreground underline-offset-2 hover:underline">{t("states.retry")}</button>
+                  </>
+                ) : t("lens.reviewNone")}
+            </div>
+          ) : null}
+        </div>
+
+        <div data-oc-overlay className="absolute bottom-3.5 start-3.5 z-10 max-w-[calc(100%-30rem)]">
+          <FilterChips
+            type="single"
+            overlay
+            label={t("dock.label")}
+            value={population}
+            onChange={(next) => pickPopulation((next ?? "everyone") as Population)}
+            options={populations}
+          />
+        </div>
 
         {drag ? (
-          <span ref={chipRef} className={cn("oc-dragchip rounded-control border bg-popover shadow-overlay", drag.refused && "oc-refused")} style={{ transform: chipAt(drag) }}>
-            <OrgAvatar id={drag.id} size="sm" ctx={ctx} />
+          <span ref={chipRef} className={cn("oc-dragchip oc-dragcard rounded-surface border bg-popover shadow-overlay", drag.refused && "oc-refused")} style={{ transform: chipAt(drag) }}>
+            <OrgAvatar id={drag.id} size="md" ctx={ctx} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">{tree.people.get(drag.id)?.displayName}</span>
-              {drag.refused ? <span className="block truncate text-xs text-destructive">{drag.refused}</span> : null}
+              <span className={cn("block truncate text-xs", drag.refused ? "text-destructive" : "text-muted-foreground")}>
+                {drag.refused ?? (drag.target ? t("dock.dropHere", { name: tree.people.get(drag.target)?.displayName ?? "" }) : tree.people.get(drag.id)?.jobTitle)}
+              </span>
             </span>
           </span>
         ) : null}
 
-        <ChartZoomControls label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(fitTo(boundsOf(layout.nodes), viewport()))} />
+        <ChartZoomControls placement={searchTarget ? "top" : "bottom"} label={zoomLabel} onZoom={(factor) => zoomBy(factor)} onFit={() => flyTo(fitTo(boundsOf(layout.nodes), viewport()))} />
 
         {roleEdit ? (
           <aside
@@ -804,6 +903,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
               editing={change.editing}
               initialManagerKey={change.managerKey}
               onDraft={setDraft}
+              onSaved={() => { if (draft) setHeld({ id: change.id, draft, data }); }}
               onClose={() => { setChange(null); setDraft(null); }}
             />
           </aside>
@@ -827,6 +927,9 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still }: {
             canChangeLines={movable}
             canChangeAll={rights.people}
             canAddRole={managesRoles && !tree.ghosts.has(selected)}
+            canInvite={uninvited.has(selected) && date === today}
+            inviting={invitations.send.isLoading}
+            onInvite={() => void invite(tree.people.get(selected)!)}
             onAddRole={() => addRoleUnder(tree.people.get(selected)!)}
             onChangeJob={() => setChange({ id: selected, kind: "job", managerKey: null, editing: null })}
             onEdit={(item) => setChange({ id: selected, kind: item.kind === "EndEmployment" ? "end" : item.kind === "Join" ? "start" : item.kind === "Leave" ? "leave" : "job", managerKey: null, editing: item })}
@@ -863,7 +966,7 @@ function Edges({ tree, layout, lit }: { tree: OrgTree; layout: ReturnType<typeof
 }
 
 function PersonPanel({
-  person, tree, ctx, showCentre, profileHref, coming, canChangeLines, canChangeAll, canAddRole, onAddRole, onChangeJob, onEdit, onClose, onGoTo, onCentre,
+  person, tree, ctx, showCentre, profileHref, coming, canChangeLines, canChangeAll, canAddRole, canInvite, inviting, onInvite, onAddRole, onChangeJob, onEdit, onClose, onGoTo, onCentre,
 }: {
   person: OrgChartPersonDto;
   tree: OrgTree;
@@ -875,6 +978,10 @@ function PersonPanel({
   canChangeLines: boolean;
   canChangeAll: boolean;
   canAddRole: boolean;
+  /** They aren't in Fusion yet and the viewer may invite them. */
+  canInvite: boolean;
+  inviting: boolean;
+  onInvite: () => void;
   onAddRole: () => void;
   onChangeJob: () => void;
   onEdit: (change: WorkforceChangeDto) => void;
@@ -904,6 +1011,7 @@ function PersonPanel({
         closeLabel={t("close")}
       />
       <RecordPanelBody>
+        {canInvite ? <span className="w-fit rounded-full bg-inlay px-2.5 py-0.5 type-meta font-medium">{t("notInFusion")}</span> : null}
         {flag ? (
           <span className="inline-flex items-center gap-1.5 text-xs">
             <i className="oc-swatch" style={{ background: flag.kind === "leave" ? "var(--destructive)" : "var(--info)" }} />
@@ -945,9 +1053,15 @@ function PersonPanel({
           {person.workEmail ? <RecordPanelFact label={t("email")}>{person.workEmail}</RecordPanelFact> : null}
         </RecordPanelFacts>
       </RecordPanelBody>
-      {showCentre || profileHref || canChangeLines || canAddRole ? (
+      {showCentre || profileHref || canChangeLines || canAddRole || canInvite ? (
         <RecordPanelFooter>
-          {profileHref ? <Button asChild size="sm"><Link href={profileHref}>{t("openProfile")}</Link></Button> : null}
+          {canInvite ? (
+            <Button writes size="sm" disabled={inviting} onClick={onInvite}>
+              {inviting ? <Spinner className="size-3.5" /> : <LogIn className="size-3.5" />}
+              {t("invite", { name: person.displayName.split(" ")[0] ?? person.displayName })}
+            </Button>
+          ) : null}
+          {profileHref ? <Button asChild size="sm" variant={canInvite ? "outline" : "default"}><Link href={profileHref}>{t("openProfile")}</Link></Button> : null}
           {canChangeLines ? (
             <Button variant="outline" size="sm" onClick={onChangeJob}>
               <ArrowLeftRight className="size-3.5" /> {canChangeAll ? tc("menu.changeJob") : tc("menu.changeManager")}

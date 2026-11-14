@@ -77,7 +77,11 @@
     "label": "Organization views",
     "people": "People",
     "structure": "Structure",
-    "list": "List"
+    "list": "List",
+    "chart": "Chart",
+    "plan": "Plan",
+    "lens": "People or units",
+    "units": "Units"
   },
   "toolbar": {
     "addUnit": "Add unit",
@@ -271,7 +275,24 @@
     "drag": "Drag to move {name}",
     "dragHint": "Drag to move",
     "head": "Head",
-    "people": "People"
+    "people": "People",
+    "label": "Units and their people",
+    "columns": {
+      "name": "Unit or person",
+      "head": "Head, or job",
+      "people": "People",
+      "roles": "Open roles"
+    },
+    "dropUnit": "Drop to move {name} here",
+    "dropPerson": "Drop to move {name} to {manager}'s team",
+    "withUnits": "with {count, plural, one {# unit} other {# units}}",
+    "showAll": "Show {count} more",
+    "dragUnit": "Drag to move {name}",
+    "dragPerson": "Drag to move {name}",
+    "collapse": "Collapse {name}",
+    "expand": "Expand {name}",
+    "noHead": "Nobody leads it",
+    "open": "{count} open"
   },
   "chart": {
     "expand": "{count, plural, one {Expand {name}, # hidden unit} other {Expand {name}, # hidden units}}",
@@ -300,7 +321,8 @@
     "replay": "Replay",
     "stop": "Stop",
     "asOf": "Date",
-    "people": "{count, plural, one {# person} other {# people}}"
+    "people": "{count, plural, one {# person} other {# people}}",
+    "todayOn": "Today, {date}"
   },
   "planned": {
     "title": "Planned",
@@ -346,5 +368,23 @@
     "hasPeople": "Has people",
     "empty": "Nobody works there",
     "matching": "{count} of {total} units"
+  },
+  "add": {
+    "label": "Add",
+    "person": "Add a person",
+    "unit": "Add a unit"
+  },
+  "plan": {
+    "line": "The months ahead",
+    "today": "Today, {date}",
+    "when": "{day}, in {count, plural, one {# day} other {# days}}",
+    "nobody": "Nobody",
+    "plannedBy": "Planned by {name}",
+    "cancel": "Cancel it",
+    "seeChart": "See the chart on {date}",
+    "none": "Nothing planned",
+    "planChange": "Plan a change",
+    "find": "Find a planned change",
+    "noMatch": "No planned change matches “{query}”."
   }
 }

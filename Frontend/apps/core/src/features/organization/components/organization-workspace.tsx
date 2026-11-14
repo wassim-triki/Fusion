@@ -34,19 +34,18 @@ import {
   Skeleton,
   cn,
 } from "@repo/ds";
-import type { UnitStaffingDto } from "@repo/api";
+import type { OrgChartDto, UnitStaffingDto } from "@repo/api";
 import { useStaffingAccess } from "../api/use-staffing";
 import { FilterFieldChip, isFilterActive, matchesField, type DataTableFilterField, type DataTableFilterState } from "@repo/ds/data-table";
 import { Segmented } from "@repo/ds/choice";
 import { RecordPanelHeader, RecordPanelMark } from "@repo/ds/shell";
-import { AlertTriangle, ArrowRight, ArrowLeftRight, Ban, CalendarDays, ChevronRight, Clock3, FileOutput, History, MoreHorizontal, Network, Pencil, Plus, Search, Settings2, Upload, Wrench, X } from "@repo/ds/icons";
+import { AlertTriangle, ArrowRight, ArrowLeftRight, Ban, CalendarDays, ChevronRight, History, MoreHorizontal, Network, Pencil, Plus, Search, Wrench, X } from "@repo/ds/icons";
 import { canManageCoreOrganization, canViewCoreOrganization, canViewTenantAdministration, useAuth, PageRefusal } from "@repo/auth";
 import type {
   OrganizationUnitStateDto,
 } from "@repo/api";
 import { useTenantAccessSummary } from "@/features/tenant-access/api/use-tenant-access";
 import {
-  useOrganizationApi,
   useOrganizationHierarchy,
   useOrganizationHistory,
   useOrganizationMutations,
@@ -68,8 +67,10 @@ import {
   type OrganizationLocalState,
   type OrganizationUrlState,
 } from "../model/workspace-state";
-import { downloadBlob } from "@/lib/download";
-import { OrganizationList } from "./organization-list";
+import { OrganizationOutline } from "./organization-outline";
+import { staffingFrom, structureDayOf } from "../model/staffing";
+import { ChangePanel } from "@/features/people/changes/change-panel";
+import { canManageCoreEmployees, canManageCoreReporting } from "@repo/auth";
 import {
   CorrectionPanel,
   CreateTypeDialog,
@@ -459,13 +460,26 @@ function InspectorContent({
  * Organization's Structure and List views: the unit hierarchy on the Organization's date (`?asOf=`), as a chart or
  * as a list, with each unit's people and head when the viewer may read them. Editing units happens here, on today.
  */
+/** What the page header asks of the structure: Add's unit and the ⋯ menu's unit types, numbered so each runs once. */
+export type OrganizationCommand = { kind: "add-unit" | "unit-types" | "planned-units"; n: number };
+
 export default function OrganizationWorkspace({
-  staffing,
-  actionsTarget,
+  staffing: fetched,
+  chart,
+  withHeads = false,
+  unitDays,
+  searchTarget = null,
+  command = null,
 }: {
   staffing?: ReadonlyMap<string, UnitStaffingDto>;
-  /** The page header's actions slot: Add unit and the ⋯ menu sit there, beside the view switch. */
-  actionsTarget?: HTMLElement | null;
+  /** The whole company's chart on the date: staffing and the List's people come from it, with no request per date (B-420). */
+  chart?: OrgChartDto;
+  withHeads?: boolean;
+  /** The days the structure changes: the hierarchy is read once per change, never once per date (B-420). */
+  unitDays?: string[];
+  /** The page header's search slot. */
+  searchTarget?: HTMLElement | null;
+  command?: OrganizationCommand | null;
 }) {
   const { user, isLoading: authLoading } = useAuth();
   const t = useTranslations("organization");
@@ -512,7 +526,7 @@ export default function OrganizationWorkspace({
   // Before the structure's first day in Fusion, it reads as that first day (as the chart reads units), while the
   // counts stay on the date: the company's units fill from people's real start dates.
   const rootFirst = readiness.data?.isPermanentRootEffective ? readiness.data.permanentRootFirstEffectiveDate : null;
-  const structureDate = rootFirst && urlState.asOf < rootFirst ? rootFirst : urlState.asOf;
+  const structureDate = structureDayOf(unitDays, rootFirst && urlState.asOf < rootFirst ? rootFirst : urlState.asOf);
   const hierarchy = useOrganizationHierarchy(structureDate, canView);
   const moveHierarchy = useOrganizationHierarchy(
     moveProposal?.effectiveDate ?? urlState.asOf,
@@ -530,7 +544,6 @@ export default function OrganizationWorkspace({
   const needTypes = editor !== null || createType;
   const types = useOrganizationTypes(canView && needTypes);
   const mutations = useOrganizationMutations();
-  const organizationApi = useOrganizationApi();
   const cancelUnit = useOrganizationUnit(
     cancelChange?.orgUnitId ?? null,
     cancelChange?.effectiveDate ?? today,
@@ -541,6 +554,12 @@ export default function OrganizationWorkspace({
     () => (hierarchy.data ? buildOrganizationHierarchy(hierarchy.data) : null),
     [hierarchy.data]
   );
+  // The whole company's chart on the date gives every unit's staffing at once; without it, Core HR's count (B-420).
+  const derived = useMemo(
+    () => (model && chart && chart.scope === "Tenant" && chart.window === null ? staffingFrom(model, chart, withHeads) : undefined),
+    [model, chart, withHeads]
+  );
+  const staffing = derived ?? fetched;
   const moveModel = useMemo(
     () =>
       !moveProposal || moveProposal.effectiveDate === urlState.asOf
@@ -687,6 +706,22 @@ export default function OrganizationWorkspace({
     [pathname, router, today, urlState, model]
   );
 
+  // ── List: a person dropped on someone (or a unit's head) opens Make a change with that manager ──
+  const movesPeople = (canManageCoreEmployees(user) || canManageCoreReporting(user)) && !readOnly && Boolean(chart);
+  const [personChange, setPersonChange] = useState<{ key: string; managerKey: string } | null>(null);
+
+  // The header's Add a unit and Unit types, once each.
+  const [ran, setRan] = useState(0);
+  useEffect(() => {
+    if (!command || command.n === ran || (command.kind !== "planned-units" && (!canManage || readOnly))) return;
+    setRan(command.n);
+    if (command.kind === "add-unit") patchLocal({ editor: { kind: "unit-form", mode: { kind: "add", parentId: null } } });
+    else if (command.kind === "unit-types") patchLocal({ editor: { kind: "manage-types" } });
+    else patchLocal({ upcomingOpen: true });
+    // patchLocal is stable; the command's number is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [command, ran, canManage, readOnly]);
+
   function addChild(id: string) {
     if (!readOnly && canManage)
       patchLocal({ editor: { kind: "unit-form", mode: { kind: "add", parentId: id } } });
@@ -733,17 +768,6 @@ export default function OrganizationWorkspace({
   const futureChanges = (upcoming.data ?? []).filter(
     (change) => !change.isCancelled && change.effectiveDate > today
   );
-
-  async function exportStructure() {
-    try {
-      const blob = await organizationApi.exportStructure(urlState.asOf);
-      downloadBlob(blob, `Fusion-organization-${urlState.asOf}.xlsx`);
-    } catch {
-      toast.error(t("export.failed"), {
-        description: t("export.failedDescription"),
-      });
-    }
-  }
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -808,8 +832,8 @@ export default function OrganizationWorkspace({
         </div>
       ) : (
         <>
-          <div className={cn("flex shrink-0 items-center gap-3 border-b bg-card px-4 py-3", urlState.representation === "outline" && "hidden")}>
-            <div className="relative w-60 shrink-0">
+          {searchTarget ? createPortal(
+            <div className="relative w-[320px] max-w-full">
               <Search className="pointer-events-none absolute inset-s-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 aria-label={t("search.label")}
@@ -875,9 +899,16 @@ export default function OrganizationWorkspace({
                   )}
                 </div>
               ) : null}
-            </div>
+            </div>,
+            searchTarget
+          ) : null}
+          <div className="relative flex min-h-0 flex-1">
+            <main
+              className="relative min-w-0 flex-1"
+              aria-label={t("workspaceLabel")}
+            >
             {urlState.representation === "chart" && model ? (
-              <>
+              <div data-oc-overlay className="absolute bottom-3.5 start-3.5 z-10 flex max-w-[calc(100%-30rem)] flex-wrap items-center gap-2">
                 <Segmented
                   label={t("depth.label")}
                   value={depth}
@@ -898,59 +929,9 @@ export default function OrganizationWorkspace({
                     }}
                   />
                 ))}
-                {matching ? <span className="ms-auto type-meta text-muted-foreground">{t("filters.matching", { count: matching.size, total: model.units.length })}</span> : null}
-              </>
+                {matching ? <span className="rounded-full bg-popover px-2.5 py-1 type-meta text-muted-foreground shadow-overlay">{t("filters.matching", { count: matching.size, total: model.units.length })}</span> : null}
+              </div>
             ) : null}
-            {actionsTarget ? createPortal(
-              <>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" aria-label={t("toolbar.more")}>
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {canManage && !readOnly ? (
-                      <DropdownMenuItem asChild>
-                        <Link href="/import">
-                          <Upload className="h-4 w-4" />
-                          {t("toolbar.import")}
-                        </Link>
-                      </DropdownMenuItem>
-                    ) : null}
-                    <DropdownMenuItem onClick={() => void exportStructure()}>
-                      <FileOutput className="h-4 w-4" />
-                      {t("toolbar.export")}
-                    </DropdownMenuItem>
-                    {futureChanges.length ? (
-                      <DropdownMenuItem onClick={() => patchLocal({ upcomingOpen: true })}>
-                        <Clock3 className="h-4 w-4" />
-                        {t("toolbar.plannedUnits", { count: futureChanges.length })}
-                      </DropdownMenuItem>
-                    ) : null}
-                    {canManage && !readOnly ? (
-                      <DropdownMenuItem onClick={() => patchLocal({ editor: { kind: "manage-types" } })}>
-                        <Settings2 className="h-4 w-4" />
-                        {t("toolbar.manageTypes")}
-                      </DropdownMenuItem>
-                    ) : null}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                {canManage && !readOnly ? (
-                  <Button onClick={() => patchLocal({ editor: { kind: "unit-form", mode: { kind: "add", parentId: null } } })}>
-                    <Plus className="h-4 w-4" />
-                    {t("toolbar.addUnit")}
-                  </Button>
-                ) : null}
-              </>,
-              actionsTarget
-            ) : null}
-          </div>
-          <div className="relative flex min-h-0 flex-1">
-            <main
-              className="min-w-0 flex-1"
-              aria-label={t("workspaceLabel")}
-            >
               {hierarchy.isLoading && !hierarchy.data ? (
                 <StructureSkeleton />
               ) : hierarchy.error ? (
@@ -1003,7 +984,19 @@ export default function OrganizationWorkspace({
                     }
                   />
                 ) : (
-                  <OrganizationList model={model} staffing={staffing} selectedId={urlState.selectedId} onSelect={select} />
+                  <OrganizationOutline
+                    model={model}
+                    staffing={staffing}
+                    people={chart?.people}
+                    collapsed={collapsed}
+                    selectedId={urlState.selectedId}
+                    canMoveUnits={canManage && !readOnly}
+                    canMovePeople={movesPeople}
+                    onToggle={toggle}
+                    onSelect={select}
+                    onMoveUnit={(id, parentId) => stageMove(id, parentId, "drag")}
+                    onMovePerson={(key, managerKey) => setPersonChange({ key, managerKey })}
+                  />
                 )
               ) : (
                 <div className="grid h-full place-items-center">
@@ -1014,12 +1007,22 @@ export default function OrganizationWorkspace({
               )}
             </main>
             {model &&
-            (editor !== null || (urlState.selectedId && inspectorOpen)) ? (
+            (editor !== null || personChange !== null || (urlState.selectedId && inspectorOpen)) ? (
+              // The entity panel floats over the stage (D-122), as on the people chart.
               <aside
-                className="min-h-0 w-[360px] shrink-0 border-s bg-card max-xl:absolute max-xl:inset-y-0 max-xl:inset-e-0 max-xl:z-20 max-xl:shadow-overlay"
+                data-oc-overlay
+                className="absolute inset-y-3 end-3 z-20 flex w-[452px] min-h-0 flex-col overflow-hidden rounded-surface border bg-popover shadow-overlay"
                 aria-label={t("panelLabel")}
               >
-                {editor?.kind === "unit-form" ? (
+                {personChange ? (
+                  <ChangePanel
+                    key={`${personChange.key}-${personChange.managerKey}`}
+                    employeeKey={personChange.key}
+                    kind="job"
+                    initialManagerKey={personChange.managerKey}
+                    onClose={() => setPersonChange(null)}
+                  />
+                ) : editor?.kind === "unit-form" ? (
                   <UnitFormPanel
                     mode={editor.mode}
                     today={today}

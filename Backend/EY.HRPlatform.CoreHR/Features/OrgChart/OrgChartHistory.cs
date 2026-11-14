@@ -18,11 +18,16 @@ namespace EY.HRPlatform.CoreHR.Features.OrgChart;
 /// over which their card holds and their leave, and each unit's life. The page builds the chart for any day of the window
 /// from it, as <see cref="OrgChartQueryHandler"/> builds it for one: counts, the new badge and leave follow the day.
 /// </summary>
+/// <param name="UnitDays">
+/// The days the structure changes within the window, the first day included: the hierarchy on any day is the one on
+/// the last of these on or before it, so Units and List read a hierarchy per change, never per day (B-420).
+/// </param>
 public sealed record OrgChartHistoryDto(
     DateOnly From,
     DateOnly To,
     IReadOnlyList<OrgChartHistoryPersonDto> People,
-    IReadOnlyList<OrgChartHistoryUnitDto> Units);
+    IReadOnlyList<OrgChartHistoryUnitDto> Units,
+    IReadOnlyList<DateOnly> UnitDays);
 
 /// <param name="Stretches">When they're on the chart, oldest first; a gap is a stretch they weren't employed.</param>
 /// <param name="Leaves">Leave that hadn't ended by the window's first day, oldest first; the type is left out.</param>
@@ -209,7 +214,7 @@ public sealed class OrgChartHistoryQueryHandler(
         }
 
         return Result.Success(new OrgChartHistoryDto(request.From, request.To,
-            people.OrderBy(p => p.DisplayName, StringComparer.Ordinal).ToList(), units));
+            people.OrderBy(p => p.DisplayName, StringComparer.Ordinal).ToList(), units, unitDays));
     }
 
     private static DateTime At(DateOnly day) => day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);

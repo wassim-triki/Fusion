@@ -575,6 +575,10 @@ public sealed class OrgChartTests
     {
         var world = await SeedAsync();
         var history = await HistoryAsync(world, Today.AddDays(-400), Today.AddDays(60));
+        // The structure's days open on the window's first and stay inside it, in order (B-420).
+        Assert.Equal(history.From, history.UnitDays[0]);
+        Assert.Equal(history.UnitDays.Order().Distinct(), history.UnitDays);
+        Assert.All(history.UnitDays, day => Assert.InRange(day, history.From, history.To));
 
         foreach (var offset in new[] { -400, -365, -91, -90, -60, -31, -30, -1, 0, 9, 10, 19, 20, 39, 40, 60 })
         {
@@ -653,7 +657,7 @@ public sealed class OrgChartTests
         sender.Setup(s => s.Send(It.IsAny<OrgChartSearchQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success<IReadOnlyList<OrgChartPersonDto>>([]));
         sender.Setup(s => s.Send(It.IsAny<OrgChartHistoryQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((OrgChartHistoryQuery q, CancellationToken _) => Result.Success(new OrgChartHistoryDto(q.From, q.To, [], [])));
+            .ReturnsAsync((OrgChartHistoryQuery q, CancellationToken _) => Result.Success(new OrgChartHistoryDto(q.From, q.To, [], [], [q.From])));
         return (new OrgChartController(sender.Object, new CoreAccessPolicyService(), settings ?? Audience(OrgChartAudiences.Everyone))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = caller } },
@@ -709,9 +713,38 @@ public sealed class OrgChartTests
         var settings = Audience(OrgChartAudiences.ManagersAndHr);
         Assert.Null(await ScopeAsync(settings, (CorePermissions.TeamView, PermissionScopes.DirectReports)));
         Assert.Null(await ScopeAsync(settings, Hr));
-        var (manager, sender) = Controller(Caller(Guid.NewGuid(), ManagerGrants), settings);
-        Assert.IsType<ForbidResult>(await manager.Get(Today.AddDays(5), null, null, default));
-        sender.VerifyNoOtherCalls();
+        var (hrOnly, hrOnlySender) = Controller(Caller(Guid.NewGuid(), Hr), settings);
+        Assert.IsType<ForbidResult>(await hrOnly.Get(Today.AddDays(5), null, null, default));
+        hrOnlySender.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task A_manager_moves_time_over_their_own_branch_only()
+    {
+        // D-132: another date reads the manager's chain and branch, whatever the tenant shows them today.
+        foreach (var audience in new[] { OrgChartAudiences.Everyone, OrgChartAudiences.ManagersAndHr })
+        {
+            var me = Guid.NewGuid();
+            var (manager, sender) = Controller(Caller(me, ManagerGrants), Audience(audience));
+            var ok = Assert.IsType<OkObjectResult>(await manager.Get(Today.AddDays(-120), null, null, default));
+            Assert.Equal(OrgChartScopes.DirectReports, Assert.IsType<ApiResponse<OrgChartDto>>(ok.Value).Data!.Scope);
+            Assert.IsType<OkObjectResult>(await manager.Search("a", Today.AddDays(30), default));
+            sender.Verify(s => s.Send(
+                It.Is<OrgChartQuery>(q => q.Scope == OrgChartScopes.DirectReports && q.ViewerEmployeeId == me && !q.HrAudience && q.AsOf == Today.AddDays(-120)),
+                It.IsAny<CancellationToken>()), Times.Once);
+            sender.Verify(s => s.Send(It.Is<OrgChartSearchQuery>(q => q.Scope == OrgChartScopes.DirectReports), It.IsAny<CancellationToken>()), Times.Once);
+            // The history and the changes stay HR's.
+            Assert.IsType<ForbidResult>(await manager.GetHistory(Today.AddYears(-1), Today, default));
+            Assert.IsType<ForbidResult>(await manager.GetChanges(Today, Today.AddDays(30), default));
+        }
+
+        // Without a team, or without an employee record, another date stays closed.
+        var (noTeam, noTeamSender) = Controller(Caller(Guid.NewGuid(), Everyone, OwnRecord));
+        Assert.IsType<ForbidResult>(await noTeam.Get(Today.AddDays(-120), null, null, default));
+        var (nobody, nobodySender) = Controller(Caller(null, ManagerGrants));
+        Assert.IsType<ForbidResult>(await nobody.Get(Today.AddDays(-120), null, null, default));
+        noTeamSender.VerifyNoOtherCalls();
+        nobodySender.VerifyNoOtherCalls();
     }
 
     [Fact]

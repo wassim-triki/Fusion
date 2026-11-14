@@ -86,7 +86,7 @@ function PersonCard({ person, tag, mine }: { person: PeopleDirectoryPersonDto; t
           </Button>
         ) : null}
         <Button asChild size="icon-sm" variant="ghost" className="relative z-10">
-          <Link href={`/organization?view=people&focus=${encodeURIComponent(person.employeeKey)}`} aria-label={t("onChart", { name: person.displayName })}>
+          <Link href={`/organization?focus=${encodeURIComponent(person.employeeKey)}`} aria-label={t("onChart", { name: person.displayName })}>
             <Network strokeWidth={1.5} aria-hidden />
           </Link>
         </Button>

@@ -22,7 +22,8 @@ public sealed class OrgChartController(
     /// <summary>
     /// The people org chart as of a date (today by default), shaped for the caller: Tenant scope sees everyone,
     /// DirectReports scope sees its own chain and branch with the rest folded into counts. Another date than today
-    /// is for HR only, since future moves and exits are confidential. Above 3,000 people, or with a root, a window
+    /// is for HR, since future moves and exits are confidential, and for a manager over their own chain and branch
+    /// (D-132). Above 3,000 people, or with a root, a window
     /// comes back: the root's chain to the top and its branch to a depth, the rest folded into loadable counts. A tenant
     /// that shows the chart to managers and HR only narrows everyone else (<see cref="Chart"/>).
     /// </summary>
@@ -106,7 +107,12 @@ public sealed class OrgChartController(
 
         var hr = accessPolicy.CanViewTenantEmployees(User);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        if (asOf is { } date && date != today && !hr) return null;
+        if (asOf is { } date && date != today && !hr)
+        {
+            // A manager moves time over their own team (D-132): their chain and branch on that day, never more.
+            if (!accessPolicy.CanViewTeam(User) || User.GetEmployeeId() is null) return null;
+            scope = PermissionScopes.DirectReports;
+        }
         if (!hr)
         {
             var settings = await tenantSettings.GetCurrentAsync(cancellationToken);

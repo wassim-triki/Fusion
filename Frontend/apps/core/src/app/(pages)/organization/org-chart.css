@@ -151,3 +151,13 @@
 .oc-node.oc-preview { border: 1.5px dashed var(--primary); background: color-mix(in oklab, var(--primary) 5%, var(--card)); }
 .oc-dragchip.oc-refused { border-color: color-mix(in oklab, var(--destructive) 50%, var(--border)); }
 .oc-dragchip { position: absolute; left: 0; top: 0; z-index: 30; display: inline-flex; align-items: center; gap: 8px; max-width: 240px; padding: 6px 12px 6px 6px; pointer-events: none; }
+
+/* The dragged card follows the hand as a card, not a chip (B-371). */
+.oc-dragchip.oc-dragcard { width: 252px; max-width: 252px; gap: 10px; padding: 10px 14px 10px 10px; transform-origin: 0 0; rotate: -0.6deg; }
+
+/* Organization's stage (D-130): a subtle dot grid behind every view's chart. */
+.org-stage-frame .oc-stage,
+.org-stage-frame .org-dots {
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--muted-foreground) 22%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+}

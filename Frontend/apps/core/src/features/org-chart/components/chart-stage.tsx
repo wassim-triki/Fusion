@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslations } from "next-intl";
+import { cn } from "@repo/ds";
 import { Maximize, Minus, Plus } from "@repo/ds/icons";
 import { MAX_ZOOM, MIN_ZOOM, zoomTier, type Camera, type Viewport } from "../model/org-chart-model";
 
@@ -109,12 +110,19 @@ export function useChartCamera(panelWidth: number) {
 }
 
 /** Zoom in, out and fit, with the zoom read beside them: the same corner on every chart. */
-export function ChartZoomControls({ label, onZoom, onFit }: { label: string; onZoom: (factor: number) => void; onFit: () => void }) {
+export function ChartZoomControls({ label, onZoom, onFit, placement = "bottom" }: {
+  label: string;
+  onZoom: (factor: number) => void;
+  onFit: () => void;
+  /** Organization keeps the bottom corner for its time, so its zoom sits at the top. */
+  placement?: "bottom" | "top";
+}) {
   const t = useTranslations("orgChart.zoom");
+  const top = placement === "top";
   return (
     <>
-      <span className="pointer-events-none absolute bottom-[18px] end-[58px] text-xs text-muted-foreground tabular-nums">{label}</span>
-      <div data-oc-overlay className="absolute bottom-3.5 end-3.5 grid overflow-hidden rounded-control border bg-popover shadow-overlay">
+      <span className={cn("pointer-events-none absolute end-[58px] text-xs text-muted-foreground tabular-nums", top ? "top-[18px]" : "bottom-[18px]")}>{label}</span>
+      <div data-oc-overlay className={cn("absolute end-3.5 grid overflow-hidden rounded-control border bg-popover shadow-overlay", top ? "top-3.5" : "bottom-3.5")}>
         <button type="button" aria-label={t("in")} onClick={() => onZoom(1.25)} className="grid h-8 w-[34px] place-items-center text-muted-foreground hover:bg-inlay hover:text-foreground"><Plus className="size-4" /></button>
         <button type="button" aria-label={t("out")} onClick={() => onZoom(0.8)} className="grid h-8 w-[34px] place-items-center border-t text-muted-foreground hover:bg-inlay hover:text-foreground"><Minus className="size-4" /></button>
         <button type="button" aria-label={t("fit")} onClick={onFit} className="grid h-8 w-[34px] place-items-center border-t text-muted-foreground hover:bg-inlay hover:text-foreground"><Maximize className="size-4" /></button>

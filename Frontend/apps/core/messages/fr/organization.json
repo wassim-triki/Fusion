@@ -77,7 +77,11 @@
     "label": "Vues de l'organisation",
     "people": "Personnes",
     "structure": "Structure",
-    "list": "Liste"
+    "list": "Liste",
+    "chart": "Organigramme",
+    "plan": "Prévu",
+    "lens": "Personnes ou unités",
+    "units": "Unités"
   },
   "toolbar": {
     "addUnit": "Ajouter une unité",
@@ -271,7 +275,24 @@
     "drag": "Faire glisser pour déplacer {name}",
     "dragHint": "Faire glisser pour déplacer",
     "head": "Responsable",
-    "people": "Personnes"
+    "people": "Personnes",
+    "label": "Les unités et leurs personnes",
+    "columns": {
+      "name": "Unité ou personne",
+      "head": "Responsable, ou poste",
+      "people": "Personnes",
+      "roles": "Postes ouverts"
+    },
+    "dropUnit": "Déposer pour placer {name} ici",
+    "dropPerson": "Déposer pour placer {name} dans l'équipe de {manager}",
+    "withUnits": "avec {count, plural, one {# unité} other {# unités}}",
+    "showAll": "Afficher {count} de plus",
+    "dragUnit": "Faire glisser {name}",
+    "dragPerson": "Faire glisser {name}",
+    "collapse": "Replier {name}",
+    "expand": "Déplier {name}",
+    "noHead": "Personne ne la dirige",
+    "open": "{count} ouvert(s)"
   },
   "chart": {
     "expand": "{count, plural, one {Déplier {name}, # unité masquée} other {Déplier {name}, # unités masquées}}",
@@ -300,7 +321,8 @@
     "replay": "Rejouer",
     "stop": "Arrêter",
     "asOf": "Date",
-    "people": "{count, plural, one {# personne} other {# personnes}}"
+    "people": "{count, plural, one {# personne} other {# personnes}}",
+    "todayOn": "Aujourd'hui, {date}"
   },
   "planned": {
     "title": "Prévu",
@@ -346,5 +368,23 @@
     "hasPeople": "Avec des personnes",
     "empty": "Personne n'y travaille",
     "matching": "{count} unités sur {total}"
+  },
+  "add": {
+    "label": "Ajouter",
+    "person": "Ajouter une personne",
+    "unit": "Ajouter une unité"
+  },
+  "plan": {
+    "line": "Les mois à venir",
+    "today": "Aujourd'hui, {date}",
+    "when": "{day}, dans {count, plural, one {# jour} other {# jours}}",
+    "nobody": "Personne",
+    "plannedBy": "Prévu par {name}",
+    "cancel": "Annuler",
+    "seeChart": "Voir l'organigramme au {date}",
+    "none": "Rien de prévu",
+    "planChange": "Prévoir un changement",
+    "find": "Chercher un changement prévu",
+    "noMatch": "Aucun changement prévu ne correspond à « {query} »."
   }
 }

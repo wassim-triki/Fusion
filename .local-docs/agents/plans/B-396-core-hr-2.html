@@ -260,6 +260,11 @@ textarea.note { width: 100%; min-height: 64px; background: var(--chip); color: v
 .fx .withrail { display: grid; grid-template-columns: minmax(0, 1fr) 22px; gap: 18px; align-items: start; }
 .fx .rail { display: grid; justify-items: center; gap: 1px; font-size: 11.5px; color: var(--mu); }
 .fx .rail .on { color: var(--pr-text); font-weight: 700; } .fx .rail .off { opacity: .35; }
+.fx .wopt { position: relative; display: grid; gap: 8px; align-content: start; padding: 16px; border-radius: var(--r-inset); background: var(--inlay); min-width: 0; }
+.fx .wopt.on { background: var(--prs); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--pr) 60%, transparent); }
+.fx .wopt .faces .av { box-shadow: 0 0 0 2px var(--inlay), inset 0 0 0 1.5px color-mix(in oklab, var(--c) 60%, transparent); }
+.fx .slotf { width: 30px; height: 30px; border-radius: 50%; border: 1.5px dashed var(--edge); background: var(--inlay); display: grid; place-items: center; color: var(--mu); margin-left: -6px; }
+.fx .slotf:first-child { margin-left: 0; }
 </style>
 
 <header class="xbar">
@@ -447,7 +452,7 @@ function peopleTable() {
 }
 /** Inviting is its own page: the import's done page and People's button both open it; sending lands on People, filtered to Invited. */
 function invitePage() {
-  const who = [["Everyone who isn't in Fusion yet", 98, 1], ["Managers first", 14], ["Choose people", ""]];
+  const who = [["98", "Everyone", "who isn't in Fusion yet", faces(["nabil", "salah", "ines", "omar", "mariam"], 30), 1], ["14", "Managers first", "their teams when you're ready", faces(["nabil", "salah", "ines", "omar"], 30)], ["", "Choose people", "by name, team or place", `<span class="faces"><span class="slotf">${ic("plus", 14)}</span><span class="slotf"></span><span class="slotf"></span></span>`]];
   const chosen = ["nabil", "salah", "ines", "omar", "khaled", "sofiene", "meriem", "mariam"];
   const mailTo = (k) => `<span class="row sm" style="gap:8px">${av(k, 20)}<span class="cut">${nm(k)}</span></span>`;
   return `<div class="row"><div class="col" style="gap:2px"><span class="t-page">Invite your people</span><span class="mu">They get an email with a link to join Carthage on Fusion.</span></div>
@@ -455,7 +460,8 @@ function invitePage() {
     <div style="display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:20px;align-items:stretch">
       <div style="display:grid;gap:20px;align-content:start">
         <section class="card"><span class="t-sec">Who</span>
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${who.map(([l, n, on]) => `<span class="opt ${on ? "on" : ""}" style="align-items:flex-start;padding:12px 14px"><span class="radio" style="margin-top:2px"></span><span class="col" style="gap:2px"><b>${l}</b><span class="num mu sm">${n === "" ? "Pick them yourself" : n + " people"}</span></span></span>`).join("")}</div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${who.map(([n, l, sub, f, on]) => `<span class="wopt ${on ? "on" : ""}">${on ? `<span class="tick on">${ic("check", 13)}</span>` : ""}<span class="row" style="height:34px">${f}</span>
+            <span class="col" style="gap:2px">${n ? `<b class="t-words num" style="font-size:32px;line-height:1.05">${n}</b>` : `<span style="height:34px"></span>`}<span class="t-words" style="font-size:18px;line-height:1.2;white-space:nowrap">${l}</span></span><span class="sm mu">${sub}</span></span>`).join("")}</div>
           <div class="peo" style="padding:0;grid-template-columns:repeat(3,minmax(0,1fr))">${chosen.slice(0, 6).map((k) => `<span class="pc">${av(k, 32)}<span class="cut" style="flex:1"><b class="cut">${nm(k)}</b><small class="cut">${P[k][2]}</small></span></span>`).join("")}</div>
           <div class="row sm mu"><span>and 92 more</span><span class="btn q" style="color:var(--f);height:26px">See all 98${ic("down", 14)}</span><span class="end row" style="gap:8px">${av("hiba", 20)}Hiba Mejri has no work email<span class="btn" style="height:28px">Add it</span></span></div></section>
         <section class="card"><div class="row"><span class="t-sec">When</span><span class="segv end" style="background:var(--inlay)"><span class="on" style="background:var(--card)">Now</span><span>Later</span></span></div>

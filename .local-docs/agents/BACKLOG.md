@@ -49,7 +49,7 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
 - [ ] **B-396** Stack 3 · Core HR after the walk · Core HR · 2026-11-09
           Functions apart from visuals (user, 2026-11-09). The surfaces follow B-397's foundation once it's decided in B-390's first chapter.
           Chapter 1 (B-352, B-245, B-371, B-420) drawn 2026-11-14: `plans/B-396-core-hr-1.html`, [explorer](https://claude.ai/artifact/1wFHSxEfQB9aCELPcQMnwV); picked the same day (D-126 to D-132, `plans/B-396-core-hr-1.answers.json`); the import built 2026-11-14 (B-352, In review); Organization built 2026-11-14 (B-371, In review).
-          Chapter 2 (B-374, B-380, B-384, B-385, B-386) drawn 2026-11-14: `plans/B-396-core-hr-2.html`, [explorer](https://claude.ai/artifact/59H7wzxzPJg2Nx827uLi5N); waits for the user's picks (six, the recommended one preselected). People redrawn the same day at the user's word: today's cards stay, inviting becomes its own page.
+          Chapter 2 (B-374, B-380, B-384, B-385, B-386) drawn and picked 2026-11-14: `plans/B-396-core-hr-2.html`, [explorer](https://claude.ai/artifact/59H7wzxzPJg2Nx827uLi5N), D-133 to D-140, `plans/B-396-core-hr-2.answers.json`; builds queued as rows 20b and 20c.
   - **Functions**
   - **Surfaces to rethink**
     - [ ] **B-374** People and invitations (`/core/people`, its Invite drawer): rethink the page and the drawer as a whole · Core HR · 2026-11-09

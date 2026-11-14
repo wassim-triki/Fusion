@@ -24,7 +24,7 @@ import {
   type DataTableFilterState,
   type SortingState,
 } from "@repo/ds/data-table";
-import { LinkTabs, StatusBadge } from "@repo/ds/shell";
+import { StatusBadge } from "@repo/ds/shell";
 import { canManageWorkforceAccess, ProviderMark, useAuth } from "@repo/auth";
 import { useTenantSummary } from "@repo/api/query";
 import type {
@@ -33,11 +33,10 @@ import type {
   PeopleRowDto,
   PeopleSortField,
   PeopleView,
-  PeopleViewCountsDto,
   WorkforceChangeDto,
 } from "@repo/api";
 import { toast } from "sonner";
-import { ArrowLeftRight, Building2, Briefcase, MapPin, Mail, MoreHorizontal, Tags, UserRound, UserRoundX, Workflow } from "@repo/ds/icons";
+import { ArrowLeftRight, Building2, Briefcase, CalendarDays, LogIn, MapPin, MoreHorizontal, Tags, UserRound, UserRoundPlus, UserRoundX, Workflow } from "@repo/ds/icons";
 import { useJobs, usePlaces } from "@/features/catalog/api/use-catalog";
 import { useOrganizationHierarchy } from "@/features/organization/api/use-organization";
 import { usePeople } from "../api/use-people";
@@ -47,36 +46,22 @@ import { ChangeBadge } from "../changes/coming-up";
 import { LeaveBadge, WithLeaveMark } from "./leave";
 import { useChangeRights, useUpcomingChanges } from "../changes/use-changes";
 import { Monogram, useWorkforceDate } from "./workforce-ui";
-import { LayoutSwitch } from "./people-layout";
+import { IN_FUSION, LayoutSwitch, askedFor } from "./people-layout";
 import { PeoplePendingContent } from "./people-page-skeleton";
 
 const PAGE_SIZES = [10, 25, 50];
 /** Each sortable column's `?sort=` name and the server's sort for it. */
-const SORTS: Record<string, PeopleSortField> = { name: "Name", manager: "Manager", place: "Place", start: "EmploymentDate", signIn: "SignIn" };
+const SORTS: Record<string, PeopleSortField> = { name: "Name", manager: "Manager", start: "EmploymentDate", signIn: "SignIn" };
 
-/** Each view's address and the server's name for it. */
-type ViewSlug = "everyone" | "starting-soon" | "leaving" | "not-signed-in" | "left";
-
-export const VIEWS: { slug: ViewSlug; view: PeopleView; count: keyof PeopleViewCountsDto }[] = [
-  { slug: "everyone", view: "Everyone", count: "everyone" },
-  { slug: "starting-soon", view: "StartingSoon", count: "startingSoon" },
-  { slug: "leaving", view: "Leaving", count: "leaving" },
-  { slug: "not-signed-in", view: "NotSignedIn", count: "notSignedIn" },
-  { slug: "left", view: "Left", count: "left" },
+/** The Status filter's answers (D-133: the tabs are gone) and the server's view for each; without one, everyone here today. */
+const STATUSES: { slug: "starting-soon" | "leaving" | "left"; view: PeopleView }[] = [
+  { slug: "starting-soon", view: "StartingSoon" },
+  { slug: "leaving", view: "Leaving" },
+  { slug: "left", view: "Left" },
 ];
 
 function flattenUnits(nodes: OrganizationHierarchyNodeDto[]): { value: string; label: string }[] {
   return nodes.flatMap((node) => [{ value: node.unit.id, label: node.unit.name }, ...flattenUnits(node.children)]);
-}
-
-/** Whole years, or months under a year, from the first day to today. */
-function tenure(start: string | null): { years: number; months: number } | null {
-  if (!start) return null;
-  const from = new Date(start);
-  const now = new Date();
-  let months = (now.getUTCFullYear() - from.getUTCFullYear()) * 12 + now.getUTCMonth() - from.getUTCMonth();
-  if (now.getUTCDate() < from.getUTCDate()) months -= 1;
-  return months < 0 ? null : { years: Math.floor(months / 12), months };
 }
 
 function useAgo() {
@@ -147,7 +132,6 @@ function PersonCell({ person, coming }: { person: PeopleRowDto; coming?: Workfor
   return (
     <div className="flex min-w-0 items-center gap-3">
       <WithLeaveMark leave={person.leave}><Monogram name={person.displayName} photoUrl={person.photoUrl} size="sm" /></WithLeaveMark>
-      <div className="min-w-0">
         <p className="flex min-w-0 items-center gap-2">
           <Link
             href={`/people/${person.employeeKey}`}
@@ -160,10 +144,6 @@ function PersonCell({ person, coming }: { person: PeopleRowDto; coming?: Workfor
           {coming && !leaving && !starting ? <ChangeBadge change={coming} /> : null}
           {person.leave && (person.leave.now || !coming) ? <LeaveBadge leave={person.leave} /> : null}
         </p>
-        <p className="truncate type-meta text-muted-foreground">
-          {[person.work?.jobTitle, person.work?.organizationName].filter(Boolean).join(" · ") || t("noJob")}
-        </p>
-      </div>
     </div>
   );
 }
@@ -199,7 +179,7 @@ function RowMenu({
       <DropdownMenuContent align="end">
         {invitable ? (
           <DropdownMenuItem onSelect={() => onInvite(person)}>
-            <Mail className="size-4" /> {person.signIn?.state === "NotInvited" ? own("invite") : own("inviteAgain")}
+            <UserRoundPlus className="size-4" /> {person.signIn?.state === "NotInvited" ? own("invite") : own("inviteAgain")}
           </DropdownMenuItem>
         ) : null}
         {changeable ? (
@@ -229,7 +209,7 @@ function RowMenu({
 
 const column = createDataTableColumnHelper<PeopleRowDto>();
 
-/** People for HR (D-13): views, faces, sign-in, filters on the company's own fields, Export. */
+/** People for HR (D-13, D-133): faces, job, unit, manager, who is in Fusion; filters on the company's own fields; Export. */
 export function PeopleTable({ header }: { header: (count: number | null) => ReactNode }) {
   const t = useTranslations("people.table");
   const router = useRouter();
@@ -243,8 +223,8 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
   const invitations = useInvitationMutations();
   const day = useWorkforceDate();
 
-  const viewSlug = searchParams.get("view") ?? "everyone";
-  const current = VIEWS.find((item) => item.slug === viewSlug) ?? VIEWS[0]!;
+  const status = STATUSES.find((item) => item.slug === searchParams.get("view"));
+  const fusion = IN_FUSION.find((item) => item.slug === searchParams.get("fusion"));
   const sortParam = searchParams.get("sort") ?? "name";
   const sortColumn = SORTS[sortParam.replace("-", "")] ? sortParam.replace("-", "") : "name";
   const query = useMemo<PeopleQueryParams>(() => {
@@ -253,7 +233,8 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
       if (key.startsWith("f.")) fields[key.slice(2)] = value;
     });
     return {
-      view: current.view,
+      view: status?.view ?? "Everyone",
+      inFusion: fusion?.server ?? null,
       q: searchParams.get("q") || null,
       orgUnitId: searchParams.get("unit"),
       placeId: searchParams.get("place"),
@@ -266,7 +247,7 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
       page: Math.max(1, Number(searchParams.get("page")) || 1),
       pageSize: PAGE_SIZES.includes(Number(searchParams.get("size"))) ? Number(searchParams.get("size")) : 10,
     };
-  }, [current.view, searchParams, sortParam, sortColumn]);
+  }, [status, fusion, searchParams, sortParam, sortColumn]);
 
   // Changes build on the last address asked for: the URL catches up asynchronously.
   const pending = useRef<URLSearchParams | null>(null);
@@ -307,6 +288,25 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
       { id: "place", label: t("filters.place"), icon: MapPin, type: "options", single: true, options: (places.data ?? []).map((place) => ({ value: place.id, label: place.name })) },
       { id: "job", label: t("filters.job"), icon: Briefcase, type: "options", single: true, options: (jobs.data ?? []).map((job) => ({ value: job.id, label: job.title })) },
       { id: "manager", label: t("filters.manager"), icon: UserRound, type: "options", single: true, options: managers },
+      // Who signs in comes only to people who may see Fusion access.
+      ...(typeof data?.views?.notSignedIn === "number"
+        ? [{
+            id: "fusion",
+            label: t("filters.fusion"),
+            icon: LogIn,
+            type: "options" as const,
+            single: true,
+            options: IN_FUSION.map(({ slug }) => ({ value: slug, label: t(`fusion.${slug}`) })),
+          }]
+        : []),
+      {
+        id: "view",
+        label: t("filters.status"),
+        icon: CalendarDays,
+        type: "options",
+        single: true,
+        options: STATUSES.map(({ slug }) => ({ value: slug, label: t(`status.${slug}`) })),
+      },
       ...(data?.facets ?? []).map((facet) => ({
         id: `f.${facet.key}`,
         label: facet.label,
@@ -316,7 +316,7 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
         options: facet.values.map((value) => ({ value, label: value })),
       })),
     ],
-    [t, units.data, places.data, jobs.data, managers, data?.facets]
+    [t, units.data, places.data, jobs.data, managers, data?.facets, data?.views?.notSignedIn]
   );
 
   const filterState = useMemo<DataTableFilterState>(() => {
@@ -358,14 +358,28 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
         header: t("columns.person"),
         cell: ({ row }) => <PersonCell person={row.original} coming={coming.get(row.original.employeeKey)} />,
         meta: {
-          width: "36%",
+          width: "24%",
           skeleton: (
             <div className="flex w-full items-center gap-3">
               <Skeleton className="size-8 shrink-0 rounded-full" />
-              <div className="w-full space-y-1.5"><Skeleton className="h-3.5 w-40" /><Skeleton className="h-3 w-56" /></div>
+              <Skeleton className="h-3.5 w-40" />
             </div>
           ),
         },
+      }),
+      column.accessor((row) => row.work?.jobTitle ?? "", {
+        id: "job",
+        header: t("columns.job"),
+        enableSorting: false,
+        cell: ({ row }) => (row.original.work?.jobTitle ? <span className="truncate type-body">{row.original.work.jobTitle}</span> : <DataTableCellEmpty />),
+        meta: { hideBelow: "md", skeleton: <Skeleton className="h-4 w-32" /> },
+      }),
+      column.accessor((row) => row.work?.organizationName ?? "", {
+        id: "unit",
+        header: t("columns.unit"),
+        enableSorting: false,
+        cell: ({ row }) => (row.original.work?.organizationName ? <span className="truncate type-body text-muted-foreground">{row.original.work.organizationName}</span> : <DataTableCellEmpty />),
+        meta: { hideBelow: "lg", skeleton: <Skeleton className="h-4 w-28" /> },
       }),
       column.accessor((row) => row.primaryManager?.displayName ?? "", {
         id: "manager",
@@ -388,24 +402,18 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
         },
         meta: { hideBelow: "md", skeleton: <Skeleton className="h-4 w-28" /> },
       }),
-      column.accessor((row) => row.work?.location ?? "", {
-        id: "place",
-        header: t("columns.place"),
-        cell: ({ row }) => (row.original.work?.location ? <span className="truncate type-body">{row.original.work.location}</span> : <DataTableCellEmpty />),
-        meta: { hideBelow: "lg", skeleton: <Skeleton className="h-4 w-20" /> },
-      }),
       column.accessor("employmentStart", {
         id: "start",
-        header: t("columns.tenure"),
+        header: t("columns.since"),
         cell: ({ row }) => {
           const person = row.original;
           if (person.employmentState === "Scheduled") return <span className="type-meta text-muted-foreground">{t("startsOn", { date: day(person.employmentStart) })}</span>;
           if (person.employmentState === "Former") return <span className="type-meta text-muted-foreground">{t("leftOn", { date: day(person.employmentEnd) })}</span>;
-          const span = tenure(person.employmentStart);
-          if (!span) return <DataTableCellEmpty />;
-          return <span className="type-body tabular-nums">{span.years >= 1 ? t("years", { count: span.years }) : t("months", { count: Math.max(1, span.months) })}</span>;
+          return person.employmentStart
+            ? <span className="type-body tabular-nums text-muted-foreground">{day(person.employmentStart)}</span>
+            : <DataTableCellEmpty />;
         },
-        meta: { hideBelow: "lg", width: "9rem", skeleton: <Skeleton className="h-4 w-16" /> },
+        meta: { hideBelow: "lg", width: "8.5rem", skeleton: <Skeleton className="h-4 w-20" /> },
       }),
       ...(showSignIn
         ? [
@@ -458,32 +466,16 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
       next.pageSize !== query.pageSize ? update({ size: String(next.pageSize) }) : update({ page: next.pageIndex <= 0 ? null : String(next.pageIndex + 1) }, true),
   });
 
-  const views = data?.views;
-  const tabs = VIEWS.filter((item) => {
-    const count = views?.[item.count];
-    if (item.slug === "everyone") return true;
-    if (count === null || count === undefined) return false;
-    return item.slug !== "left" || count > 0;
-  }).map((item) => {
-    const next = new URLSearchParams();
-    if (item.slug !== "everyone") next.set("view", item.slug);
-    const layout = searchParams.get("layout");
-    if (layout) next.set("layout", layout);
-    const count = views?.[item.count];
-    return {
-      key: item.slug,
-      label: t(`views.${item.slug}`),
-      href: next.size ? `${pathname}?${next}` : pathname,
-      count: typeof count === "number" ? count : undefined,
-    };
-  });
+  const asked = askedFor(query.q ?? "", filterFields.flatMap((field) => {
+    const chosen = (filterState[field.id] as string[] | undefined) ?? [];
+    return field.type === "options" ? field.options.filter((option) => chosen.includes(option.value)).map((option) => option.label) : [];
+  }));
 
   if (people.isLoading && !data) return <PeoplePendingContent />;
 
   return (
     <>
-      {header(views?.everyone ?? null)}
-      <LinkTabs label={t("views.label")} tabs={tabs} current={current.slug} className="mb-4" />
+      {header(data?.views?.everyone ?? null)}
       <DataTable
         model={model}
         isLoading={people.isLoading && !data}
@@ -504,8 +496,8 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
             </div>
           ) : null
         }
-        emptyState={<p className="py-12 text-center type-body text-muted-foreground">{t(`empty.${current.slug}`)}</p>}
-        noResults={t("noResults")}
+        emptyState={<p className="py-12 text-center type-body text-muted-foreground">{t("empty")}</p>}
+        noResults={<span className="font-editorial text-[1.625rem] font-medium leading-tight text-foreground">{t("noMatch", { what: asked })}</span>}
         noun={[t("noun.one"), t("noun.other")]}
         pageSizes={PAGE_SIZES}
         onRowClick={(row) => router.push(`/people/${row.employeeKey}`)}

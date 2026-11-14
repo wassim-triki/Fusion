@@ -44,6 +44,14 @@ public sealed class PeopleDirectoryInvitationsRelationalTests
             var notSignedIn = await company.People(new PeopleQuery(View: PeopleView.NotSignedIn, IncludeSignIn: true));
             Assert.Equal(["Karim", "Ons", "Sami"], notSignedIn.Items.Select(row => row.FirstName).Order());
 
+            // In Fusion: no work email counts as not invited; without the sign-in facts it matches nobody.
+            Task<PeoplePageDto> InFusion(PeopleInFusion filter, bool signIn = true)
+                => company.People(new PeopleQuery(View: PeopleView.Everyone, IncludeSignIn: signIn, InFusion: filter));
+            Assert.Equal(["Ons", "Sami"], (await InFusion(PeopleInFusion.NotInvited)).Items.Select(row => row.FirstName).Order());
+            Assert.Equal("Karim", Assert.Single((await InFusion(PeopleInFusion.Invited)).Items).FirstName);
+            Assert.Equal("Amira", Assert.Single((await InFusion(PeopleInFusion.SignsIn)).Items).FirstName);
+            Assert.Empty((await InFusion(PeopleInFusion.SignsIn, signIn: false)).Items);
+
             var starting = await company.People(new PeopleQuery(View: PeopleView.StartingSoon));
             Assert.Equal("Sami", Assert.Single(starting.Items).FirstName);
 
@@ -82,6 +90,15 @@ public sealed class PeopleDirectoryInvitationsRelationalTests
             Assert.Equal(["React", "SQL"], karim.Tags);
             Assert.True(directory.Value.People.Single(person => person.DisplayName == "Sami Trabelsi").StartingSoon);
             Assert.Equal("Amira Khelifi", karim.Manager!.DisplayName);
+            // A colleague never gets who signs in, or the ids invitations key by.
+            Assert.All(directory.Value.People, person => { Assert.Null(person.SignIn); Assert.Null(person.EmployeeId); });
+
+            company.Statuses.Set(company.Karim, "InvitePending", invitedDaysAgo: 1);
+            var forAccess = await new PeopleDirectoryQueryHandler(company.Sender.Object, company.Db)
+                .Handle(new PeopleDirectoryQuery(company.Ons, IncludeSignIn: true), default);
+            var invited = forAccess.Value.People.Single(person => person.DisplayName == "Karim Ben Ali");
+            Assert.Equal(PeopleSignInState.Invited, invited.SignIn!.State);
+            Assert.Equal(company.Karim, invited.EmployeeId);
         });
     }
 

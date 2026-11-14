@@ -55,7 +55,7 @@ it("carries the setup on every page: how far, the next step, and the checklist w
   expect(foot.textContent).toContain("Next: Invite your people");
   fireEvent.click(foot);
   expect(screen.getByText("2 of 5 done")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Invite people" }).getAttribute("href")).toBe("/core/people?invite=1");
+  expect(screen.getByRole("link", { name: "Invite people" }).getAttribute("href")).toBe("/core/people/invite");
   expect(screen.getByRole("link", { name: "Your first year" }).getAttribute("href")).toBe("/performance/year/setup");
   fireEvent.click(screen.getByRole("button", { name: "Hide the setup" }));
   expect(mocks.setup.hide).toHaveBeenCalledOnce();

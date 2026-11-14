@@ -7,10 +7,12 @@ import { useTranslations } from "next-intl";
 import { Button, cn } from "@repo/ds";
 import { DataTableFilters, DataTableSearch, useDataTable, type DataTableFilterField, type DataTableFilterState } from "@repo/ds/data-table";
 import type { PeopleDirectoryPersonDto } from "@repo/api";
-import { Building2, Briefcase, Mail, MapPin, Network } from "@repo/ds/icons";
-import { usePeopleDirectory } from "../api/use-people-directory";
+import { canManageWorkforceAccess, useAuth } from "@repo/auth";
+import { toast } from "sonner";
+import { Building2, Briefcase, LogIn, Mail, MapPin, Network, UserRoundPlus, X } from "@repo/ds/icons";
+import { useInvitationMutations, usePeopleDirectory } from "../api/use-people-directory";
 import { Monogram } from "./workforce-ui";
-import { LayoutSwitch } from "./people-layout";
+import { IN_FUSION, LayoutSwitch, askedFor, inFusionOf } from "./people-layout";
 import { PeoplePendingContent } from "./people-page-skeleton";
 import { LeaveBadge, LeaveMark } from "./leave";
 
@@ -31,9 +33,16 @@ function Chip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
-/** One person, portrait (D-28): face, name, job, unit and place, who they report to, and two quick actions. */
-function PersonCard({ person, tag, mine }: { person: PeopleDirectoryPersonDto; tag?: string; mine?: boolean }) {
+/** One person, portrait (D-28): face, name, job, unit and place, who they report to, and quick actions. */
+function PersonCard({ person, tag, mine, onInvite }: {
+  person: PeopleDirectoryPersonDto;
+  tag?: string;
+  mine?: boolean;
+  /** Set for someone not invited yet, when the viewer may invite (D-134). */
+  onInvite?: () => void;
+}) {
   const t = useTranslations("people.directory");
+  const first = person.displayName.split(" ")[0] ?? person.displayName;
   return (
     <article
       className={cn(
@@ -78,6 +87,11 @@ function PersonCard({ person, tag, mine }: { person: PeopleDirectoryPersonDto; t
         ) : (
           <p className="min-w-0 flex-1 truncate type-meta text-muted-foreground">{t("leads")}</p>
         )}
+        {onInvite ? (
+          <Button size="icon-sm" variant="ghost" className="relative z-10 text-primary-ink" title={t("invite", { name: first })} aria-label={t("invite", { name: first })} onClick={onInvite}>
+            <UserRoundPlus aria-hidden />
+          </Button>
+        ) : null}
         {person.workEmail ? (
           <Button asChild size="icon-sm" variant="ghost" className="relative z-10">
             <a href={`mailto:${person.workEmail}`} aria-label={t("write", { name: person.displayName })}>
@@ -102,12 +116,15 @@ function CardGrid({ children }: { children: ReactNode }) {
 /** People as cards with an A–Z rail (D-28): your team first, then everyone by letter. */
 export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; header: (count: number | null) => ReactNode }) {
   const t = useTranslations("people.directory");
+  const { user } = useAuth();
+  const canInvite = canManageWorkforceAccess(user);
+  const invitations = useInvitationMutations();
   const directory = usePeopleDirectory();
   // The top bar search lands here with what was typed, or a team, place or job (B-211).
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [filterState, setFilterState] = useState<DataTableFilterState>(() =>
-    Object.fromEntries(["unit", "place", "job"].flatMap((key) => {
+    Object.fromEntries(["unit", "place", "job", "fusion"].flatMap((key) => {
       const value = searchParams.get(key);
       return value ? [[key, [value]]] : [];
     }))
@@ -131,13 +148,25 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
     };
   }, [people]);
 
+  // Who signs in comes only to people who may see Fusion access; for everyone else the filter isn't there.
+  const seesSignIn = Boolean(people?.some((person) => person.signIn));
   const filters = useMemo<DataTableFilterField<PeopleDirectoryPersonDto>[]>(
     () => [
       { id: "unit", label: t("filters.team"), icon: Building2, type: "options", options: options.unit, value: (person) => person.unitId },
       { id: "place", label: t("filters.place"), icon: MapPin, type: "options", options: options.place, value: (person) => person.placeId },
       { id: "job", label: t("filters.job"), icon: Briefcase, type: "options", options: options.job, value: (person) => person.jobId },
+      ...(seesSignIn
+        ? [{
+            id: "fusion",
+            label: t("filters.fusion"),
+            icon: LogIn,
+            type: "options" as const,
+            options: IN_FUSION.map(({ slug }) => ({ value: slug, label: t(`fusion.${slug}`) })),
+            value: (person: PeopleDirectoryPersonDto) => inFusionOf(person.signIn?.state),
+          }]
+        : []),
     ],
-    [t, options]
+    [t, options, seesSignIn]
   );
 
   const model = useDataTable({
@@ -188,11 +217,31 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
     return () => observer.disconnect();
   }, [groups]);
 
+  // After sending, People opens filtered to Invited and each card says so (D-134).
+  const showsInvited = ((filterState.fusion as string[] | undefined) ?? []).includes("invited");
+  const invitedTag = (person: PeopleDirectoryPersonDto) => {
+    if (person.signIn?.state !== "Invited") return undefined;
+    const justNow = person.signIn.at ? Date.now() - Date.parse(person.signIn.at) < 15 * 60_000 : false;
+    return justNow ? t("tags.invitedNow") : showsInvited ? t("tags.invited") : undefined;
+  };
   const tagFor = (person: PeopleDirectoryPersonDto) =>
     person.employeeKey === viewerKey ? t("tags.you")
       : me?.manager?.employeeKey === person.employeeKey ? t("tags.manager")
-        : person.startingSoon ? t("tags.starting")
-          : undefined;
+        : invitedTag(person) ?? (person.startingSoon ? t("tags.starting") : undefined);
+  const inviteOf = (person: PeopleDirectoryPersonDto) => {
+    const id = person.employeeId;
+    if (!canInvite || !id || person.signIn?.state !== "NotInvited") return undefined;
+    const first = person.displayName.split(" ")[0] ?? person.displayName;
+    return () => {
+      invitations.send.mutateAsync({ audience: "Chosen", employeeIds: [id] })
+        .then((result) => (result.invited + result.linked > 0 ? toast.success(t("invitedOne", { name: first })) : toast.error(t("notSent", { name: first }))))
+        .catch(() => toast.error(t("notSent", { name: first })));
+    };
+  };
+  const asked = askedFor(query, filters.flatMap((field) => {
+    const chosen = (filterState[field.id] as string[] | undefined) ?? [];
+    return field.type === "options" ? field.options.filter((option) => chosen.includes(option.value)).map((option) => option.label) : [];
+  }));
   const has = new Set(groups.map(([letter]) => letter));
   const narrowed = model.isFiltered;
 
@@ -216,9 +265,9 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
       ) : (people?.length ?? 0) === 0 ? (
         <p className="rounded-surface bg-card py-14 text-center type-body text-muted-foreground">{t("empty")}</p>
       ) : shown.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-surface bg-card py-14">
-          <p className="type-body text-muted-foreground">{t("noMatch")}</p>
-          <Button variant="outline" size="sm" onClick={model.reset}>{t("clear")}</Button>
+        <div className="flex flex-col items-center gap-4 pb-14 pt-24 text-center">
+          <p className="font-editorial text-[1.625rem] font-medium leading-tight text-balance">{t("noMatch", { what: asked })}</p>
+          <Button variant="outline" onClick={model.reset}><X className="size-4" aria-hidden /> {t("clear")}</Button>
         </div>
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)_1.75rem] items-start gap-5">
@@ -231,7 +280,7 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
                 </div>
                 <CardGrid>
                   {team.map((person) => (
-                    <PersonCard key={person.employeeKey} person={person} tag={tagFor(person)} mine={person.employeeKey === viewerKey} />
+                    <PersonCard key={person.employeeKey} person={person} tag={tagFor(person)} mine={person.employeeKey === viewerKey} onInvite={inviteOf(person)} />
                   ))}
                 </CardGrid>
               </section>
@@ -244,7 +293,12 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
                 </div>
                 <CardGrid>
                   {members.map((person) => (
-                    <PersonCard key={person.employeeKey} person={person} tag={person.startingSoon ? t("tags.starting") : undefined} />
+                    <PersonCard
+                      key={person.employeeKey}
+                      person={person}
+                      tag={invitedTag(person) ?? (person.startingSoon ? t("tags.starting") : undefined)}
+                      onInvite={inviteOf(person)}
+                    />
                   ))}
                 </CardGrid>
               </section>

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeftRight, Briefcase, Crosshair, LogIn, Network, Search } from "@repo/ds/icons";
+import { AlertTriangle, ArrowLeftRight, Briefcase, Crosshair, Network, Search, UserRoundPlus } from "@repo/ds/icons";
 import type { ChangePersonRef, OrgChartDto, OrgChartHistoryDto, OrgChartOpenRoleDto, OrgChartPersonDto, WorkforceChangeDto } from "@repo/api";
 import { canAccessCorePeople, canEnterPerformance, canAccessCoreTeam, canManageCoreEmployees, canManageCoreReporting, canViewCoreOrganization, canViewWorkforceAccess, useAuth, PageRefusal } from "@repo/auth";
 import {
@@ -1086,7 +1086,7 @@ function PersonPanel({
         <RecordPanelFooter>
           {canInvite ? (
             <Button writes size="sm" disabled={inviting} onClick={onInvite}>
-              {inviting ? <Spinner className="size-3.5" /> : <LogIn className="size-3.5" />}
+              {inviting ? <Spinner className="size-3.5" /> : <UserRoundPlus className="size-3.5" />}
               {t("invite", { name: person.displayName.split(" ")[0] ?? person.displayName })}
             </Button>
           ) : null}

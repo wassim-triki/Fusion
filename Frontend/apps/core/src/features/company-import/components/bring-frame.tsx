@@ -153,7 +153,7 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
               ) : null}
               {result.people > 0 ? (
                 <Button size="lg" className="h-[2.875rem] justify-self-start px-[1.375rem] text-[0.9375rem]" asChild>
-                  <Link href="/people?invite=1"><UserPlus className="size-4" aria-hidden /> {t("invite", { count: result.people })}</Link>
+                  <Link href="/people/invite"><UserPlus className="size-4" aria-hidden /> {t("invite", { count: result.people })}</Link>
                 </Button>
               ) : (
                 <Button size="lg" className="h-[2.875rem] justify-self-start px-[1.375rem] text-[0.9375rem]" asChild>

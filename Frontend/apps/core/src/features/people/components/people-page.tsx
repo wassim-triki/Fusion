@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   Button,
@@ -12,9 +12,9 @@ import {
 } from "@repo/ds";
 import { PageContainer, PageHeader } from "@repo/ds/shell";
 import { canImportCoreEmployees, canManageCoreEmployees, canManageWorkforceAccess, useAuth } from "@repo/auth";
-import { ChevronDown, Mail, Upload, UserRoundPlus } from "@repo/ds/icons";
+import { ChevronDown, Plus, Upload, UserRoundPlus } from "@repo/ds/icons";
 import { canAccessEmployeeRoster } from "@/lib/employee-roster-access";
-import { InviteSheet } from "./invite-sheet";
+import { useInvitationPlan } from "../api/use-people-directory";
 import { PeopleDirectory } from "./people-directory";
 import { PeopleTable } from "./people-table";
 
@@ -22,40 +22,27 @@ import { PeopleTable } from "./people-table";
 export default function PeoplePage() {
   const t = useTranslations("people.page");
   const { user } = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const isHr = canAccessEmployeeRoster(user);
   const canAdd = canManageCoreEmployees(user);
   const canImport = canImportCoreEmployees(user);
   const canInvite = canManageWorkforceAccess(user);
   const layout = isHr && searchParams.get("layout") !== "cards" ? "table" : "cards";
-  const inviting = canInvite && searchParams.get("invite") === "1";
+  const toInvite = useInvitationPlan(canInvite).data?.notSignedIn ?? 0;
 
-  const setInviting = (open: boolean) => {
-    const next = new URLSearchParams(searchParams.toString());
-    if (open) next.set("invite", "1");
-    else next.delete("invite");
-    router.replace(next.size ? `${pathname}?${next}` : pathname, { scroll: false });
-  };
-
-  const actions = (
+  // Inviting leads while most people aren't in Fusion yet (D-134); after that it sits beside Add.
+  const actions = (total: number | null) => (
     <div className="flex items-center gap-2">
-      {canInvite ? (
-        <Button writes variant="outline" onClick={() => setInviting(true)}>
-          <Mail className="size-4" aria-hidden /> {t("invite")}
-        </Button>
-      ) : null}
       {canAdd ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button writes>
-              <UserRoundPlus className="size-4" aria-hidden /> {t("add")} <ChevronDown className="size-4" aria-hidden />
+            <Button writes variant="outline">
+              <Plus className="size-4" aria-hidden /> {t("add")} <ChevronDown className="size-4" aria-hidden />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild>
-              <Link href="/people/add"><UserRoundPlus className="size-4" aria-hidden /> {t("addOne")}</Link>
+              <Link href="/people/add"><Plus className="size-4" aria-hidden /> {t("addOne")}</Link>
             </DropdownMenuItem>
             {canImport ? (
               <DropdownMenuItem asChild>
@@ -65,6 +52,11 @@ export default function PeoplePage() {
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
+      {canInvite && toInvite > 0 ? (
+        <Button asChild writes variant={toInvite * 2 >= (total ?? 0) ? "default" : "outline"}>
+          <Link href="/people/invite"><UserRoundPlus className="size-4" aria-hidden /> {t("invite", { count: toInvite })}</Link>
+        </Button>
+      ) : null}
     </div>
   );
 
@@ -72,14 +64,13 @@ export default function PeoplePage() {
     <PageHeader
       title={t("title")}
       description={count === null ? undefined : t("count", { count })}
-      actions={isHr || canInvite ? actions : undefined}
+      actions={canAdd || canInvite ? actions(count) : undefined}
     />
   );
 
   return (
     <PageContainer width="wide" className="pb-12">
       {layout === "table" ? <PeopleTable header={header} /> : <PeopleDirectory canSwitch={isHr} header={header} />}
-      {canInvite ? <InviteSheet open={inviting} onClose={() => setInviting(false)} /> : null}
     </PageContainer>
   );
 }

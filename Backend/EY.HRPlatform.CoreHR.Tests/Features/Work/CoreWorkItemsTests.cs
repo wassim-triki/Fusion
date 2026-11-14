@@ -59,8 +59,8 @@ public sealed class CoreWorkItemsTests
     {
         var items = CoreWorkItems.Compose(TenantId, null, Access(12, needsReview: 1));
         Assert.Equal(["12 people don't have Fusion access yet", "1 person needs an access review"], items.Select(i => i.Title));
-        Assert.All(items, item => Assert.Equal("/core/people?view=not-signed-in", item.Href));
-        Assert.All(items, item => Assert.Equal("/core/people?view=not-signed-in", item.Section));
+        Assert.Equal(["/core/people?fusion=not-invited", "/core/people?fusion=invited"], items.Select(i => i.Href));
+        Assert.All(items, item => Assert.Equal(item.Href, item.Section));
     }
 
     // ── Controller: permissions and tenant ──────────────────────────────────

@@ -50,7 +50,18 @@ public sealed class PeopleDirectoryInvitationsControllerTests
         var self = Guid.NewGuid();
         var (colleague, colleagueSender) = Employees(Caller(self, Self));
         Assert.IsType<OkObjectResult>(await colleague.GetPeopleDirectory(default));
-        colleagueSender.Verify(s => s.Send(It.Is<PeopleDirectoryQuery>(q => q.ViewerEmployeeId == self), It.IsAny<CancellationToken>()), Times.Once);
+        colleagueSender.Verify(s => s.Send(It.Is<PeopleDirectoryQuery>(q => q.ViewerEmployeeId == self && !q.IncludeSignIn), It.IsAny<CancellationToken>()), Times.Once);
+
+        // Sign-in reaches the directory only for people who may see access: not HR alone, not a manager.
+        foreach (var caller in new[] { Caller(Hr), Caller(Self, Manager) })
+        {
+            var (plain, plainSender) = Employees(caller);
+            Assert.IsType<OkObjectResult>(await plain.GetPeopleDirectory(default));
+            plainSender.Verify(s => s.Send(It.Is<PeopleDirectoryQuery>(q => !q.IncludeSignIn), It.IsAny<CancellationToken>()), Times.Once);
+        }
+        var (access, accessSender) = Employees(Caller(Self, AccessView));
+        Assert.IsType<OkObjectResult>(await access.GetPeopleDirectory(default));
+        accessSender.Verify(s => s.Send(It.Is<PeopleDirectoryQuery>(q => q.IncludeSignIn), It.IsAny<CancellationToken>()), Times.Once);
 
         var (nobody, nobodySender) = Employees(Caller());
         Assert.IsType<ForbidResult>(await nobody.GetPeopleDirectory(default));

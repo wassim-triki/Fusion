@@ -8,7 +8,10 @@ using Microsoft.EntityFrameworkCore;
 namespace EY.HRPlatform.CoreHR.Features.People;
 
 /// <summary>People as everyone sees them (D-28): today's people and joiners, with what any colleague may read.</summary>
-public sealed record PeopleDirectoryQuery(Guid? ViewerEmployeeId) : IQuery<Result<PeopleDirectoryDto>>;
+public sealed record PeopleDirectoryQuery(
+    Guid? ViewerEmployeeId,
+    /// <summary>Set when the viewer may see Fusion access: people carry their sign-in state and the id invitations key by.</summary>
+    bool IncludeSignIn = false) : IQuery<Result<PeopleDirectoryDto>>;
 
 public sealed record PeopleDirectoryPersonDto(
     string EmployeeKey,
@@ -27,7 +30,11 @@ public sealed record PeopleDirectoryPersonDto(
     /// <summary>Values of the company's Tags fields that everyone sees (skills, languages), for search.</summary>
     IReadOnlyList<string> Tags,
     /// <summary>Leave they are on, or their next; colleagues don't see the type.</summary>
-    Changes.PersonLeaveDto? Leave = null);
+    Changes.PersonLeaveDto? Leave = null,
+    /// <summary>Only for viewers who may see Fusion access.</summary>
+    PeopleSignInDto? SignIn = null,
+    /// <summary>The worker's id, which invitations key by; only with <see cref="SignIn"/>.</summary>
+    Guid? EmployeeId = null);
 
 public sealed record PeopleDirectoryDto(string? ViewerEmployeeKey, IReadOnlyList<PeopleDirectoryPersonDto> People);
 
@@ -36,7 +43,7 @@ public sealed class PeopleDirectoryQueryHandler(ISender sender, CoreHRDbContext 
 {
     public async Task<Result<PeopleDirectoryDto>> Handle(PeopleDirectoryQuery request, CancellationToken cancellationToken)
     {
-        var listed = await sender.Send(new PeopleQuery(View: PeopleView.Everyone, Unpaged: true), cancellationToken);
+        var listed = await sender.Send(new PeopleQuery(View: PeopleView.Everyone, Unpaged: true, IncludeSignIn: request.IncludeSignIn), cancellationToken);
         if (listed.IsFailure) return Result.Failure<PeopleDirectoryDto>(listed.Error);
 
         var rows = listed.Value.Items;
@@ -64,7 +71,9 @@ public sealed class PeopleDirectoryQueryHandler(ISender sender, CoreHRDbContext 
             row.WorkEmail,
             row.EmploymentState == PeopleEmploymentState.Scheduled,
             ids.TryGetValue(row.EmployeeKey, out var id) && tags.TryGetValue(id, out var held) ? held : [],
-            row.Leave))
+            row.Leave,
+            request.IncludeSignIn ? row.SignIn : null,
+            request.IncludeSignIn ? row.EmployeeId : null))
             .OrderBy(person => person.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
         return Result.Success(new PeopleDirectoryDto(viewerKey, people));

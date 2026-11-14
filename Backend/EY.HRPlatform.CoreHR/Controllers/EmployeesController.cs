@@ -124,6 +124,7 @@ public class EmployeesController(
         [FromQuery] Guid? jobId = null,
         [FromQuery] Guid? placeId = null,
         [FromQuery] string? manager = null,
+        [FromQuery] PeopleInFusion? inFusion = null,
         CancellationToken cancellationToken = default)
     {
         if (!accessPolicy.CanViewTenantEmployees(User))
@@ -131,7 +132,7 @@ public class EmployeesController(
 
         var result = await sender.Send(
             new PeopleQuery(q, state, orgUnitId, organizationScope, sort, direction, page, pageSize, importBatch,
-                view, jobId, placeId, manager, FieldFilters(), IncludeSignIn: accessPolicy.CanViewAccess(User)),
+                view, jobId, placeId, manager, FieldFilters(), IncludeSignIn: accessPolicy.CanViewAccess(User), InFusion: inFusion),
             cancellationToken);
         return Ok(ApiResponseOfPeoplePageDto.Success(result.Value));
     }
@@ -151,6 +152,7 @@ public class EmployeesController(
         [FromQuery] Guid? jobId = null,
         [FromQuery] Guid? placeId = null,
         [FromQuery] string? manager = null,
+        [FromQuery] PeopleInFusion? inFusion = null,
         CancellationToken cancellationToken = default)
     {
         if (!accessPolicy.CanViewTenantEmployees(User))
@@ -160,13 +162,13 @@ public class EmployeesController(
         var includeSignIn = accessPolicy.CanViewAccess(User);
         var result = await sender.Send(
             new PeopleQuery(q, null, orgUnitId, organizationScope, sort, direction, 1, 1, null,
-                view, jobId, placeId, manager, fields, includeSignIn, Unpaged: true),
+                view, jobId, placeId, manager, fields, includeSignIn, Unpaged: true, InFusion: inFusion),
             cancellationToken);
         var file = await export.BuildAsync(result.Value.Items, includeSignIn, format, cancellationToken);
         return File(file.Bytes, file.ContentType, file.FileName);
     }
 
-    /// <summary>The directory (D-28): everyone in the company as any colleague sees them.</summary>
+    /// <summary>The directory (D-28): everyone in the company as any colleague sees them; sign-in only for who may see access.</summary>
     [HttpGet("people/directory")]
     [ProducesResponseType(typeof(EY.HRPlatform.SharedKernel.Api.ApiResponse<PeopleDirectoryDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetPeopleDirectory(CancellationToken cancellationToken)
@@ -174,7 +176,7 @@ public class EmployeesController(
         if (accessPolicy.GetEmployeeViewScope(User) is null)
             return Forbid();
 
-        var result = await sender.Send(new PeopleDirectoryQuery(User.GetEmployeeId()), cancellationToken);
+        var result = await sender.Send(new PeopleDirectoryQuery(User.GetEmployeeId(), accessPolicy.CanViewAccess(User)), cancellationToken);
         return Ok(EY.HRPlatform.SharedKernel.Api.ApiResponse<PeopleDirectoryDto>.Success(result.Value));
     }
 

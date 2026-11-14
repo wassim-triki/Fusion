@@ -9,7 +9,7 @@ import { canViewTenantAdministration } from "./roles";
 export const SETUP_STEP_HREF: Record<SetupStepKey, string> = {
   company: "/core/settings/brand",
   organization: "/core/organization",
-  invite: "/core/people?invite=1",
+  invite: "/core/people/invite",
   roles: "/core/settings/roles",
   performance: "/performance/year/setup",
 };

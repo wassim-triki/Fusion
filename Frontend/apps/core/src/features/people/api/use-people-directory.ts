@@ -31,7 +31,7 @@ export function usePeopleDirectory(enabled = true) {
   );
 }
 
-/** What the invite sheet offers: how many each choice reaches, and what is planned. */
+/** What the invite page offers: how many each choice reaches, and what is planned. */
 export function useInvitationPlan(enabled = true) {
   const api = usePeopleApi();
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -45,11 +45,12 @@ export function useInvitationPlan(enabled = true) {
 export function useInvitationMutations() {
   const api = usePeopleApi();
   const queryClient = useQueryClient();
-  // The sheet closes once the plan and the list already show what was done (B-394), not a moment before.
+  // The invite page leaves once the plan, the list and the cards already show what was done (B-394), not a moment before.
   const refresh = useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: corePeopleQueryKeys.invitations() }),
       queryClient.invalidateQueries({ queryKey: corePeopleQueryKeys.lists() }),
+      queryClient.invalidateQueries({ queryKey: corePeopleQueryKeys.directory() }),
     ]);
     void queryClient.invalidateQueries({ queryKey: corePeopleQueryKeys.profiles() });
   }, [queryClient]);

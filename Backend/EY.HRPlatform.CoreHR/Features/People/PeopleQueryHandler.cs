@@ -124,6 +124,8 @@ public sealed class PeopleQueryHandler(
         var matching = request.View is { } view
             ? candidates.Where(item => InView(item.Row, view)).ToList()
             : candidates;
+        if (request.InFusion is { } inFusion)
+            matching = matching.Where(item => IsInFusion(item.Row, inFusion)).ToList();
         var total = matching.Count;
         var skip = (int)Math.Min(int.MaxValue, (long)(page - 1) * pageSize);
         var slice = matching.Skip(skip).Take(pageSize).ToList();
@@ -177,6 +179,14 @@ public sealed class PeopleQueryHandler(
             && row.SignIn is { State: not PeopleSignInState.SignsIn },
         PeopleView.Left => row.EmploymentState == PeopleEmploymentState.Former,
         _ => true,
+    };
+
+    private static bool IsInFusion(PeopleRowDto row, PeopleInFusion filter) => row.SignIn?.State switch
+    {
+        PeopleSignInState.NotInvited or PeopleSignInState.NoEmail => filter == PeopleInFusion.NotInvited,
+        PeopleSignInState.Invited or PeopleSignInState.Expired => filter == PeopleInFusion.Invited,
+        PeopleSignInState.SignsIn => filter == PeopleInFusion.SignsIn,
+        _ => false,
     };
 
     /// <summary>Keeps the people whose Tags field holds each asked value (case-insensitive).</summary>

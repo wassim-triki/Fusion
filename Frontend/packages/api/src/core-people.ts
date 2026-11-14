@@ -14,6 +14,9 @@ export type EmployeeNumberMode = "Generated" | "Manual";
 export type PeopleView = "Everyone" | "StartingSoon" | "Leaving" | "NotSignedIn" | "Left";
 export type PeopleSignInState = "SignsIn" | "Invited" | "Expired" | "NotInvited" | "NoEmail" | "Suspended";
 
+/** People's In Fusion filter: not invited (or no work email), invited (or an expired invitation), signs in. */
+export type PeopleInFusion = "NotInvited" | "Invited" | "SignsIn";
+
 export interface PeopleSignInDto {
   state: PeopleSignInState;
   /** Last sign-in, when the invitation was sent, or when it expired. */
@@ -119,6 +122,10 @@ export interface PeopleDirectoryPersonDto {
   tags: string[];
   /** Leave they are on, or their next; colleagues don't see the type. */
   leave?: PersonLeaveDto | null;
+  /** Only for viewers who may see Fusion access. */
+  signIn?: PeopleSignInDto | null;
+  /** The worker's id, which invitations key by; only with `signIn`. */
+  employeeId?: string | null;
 }
 
 export interface PeopleDirectoryDto {
@@ -179,6 +186,8 @@ export interface PeopleQueryParams {
   manager?: string | null;
   /** The company's Tags fields: field key → a value the person must have. */
   fields?: Record<string, string> | null;
+  /** Only for viewers who may see Fusion access; for anyone else it matches nobody. */
+  inFusion?: PeopleInFusion | null;
 }
 
 /** Flattens the field filters to `fields[key]=value`, which the server binds as a dictionary. */

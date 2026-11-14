@@ -33,7 +33,7 @@
   "page": {
     "title": "الأشخاص",
     "count": "{count, plural, one {شخص واحد} other {# أشخاص}}",
-    "invite": "دعوة الأشخاص",
+    "invite": "{count, plural, one {ادعُ شخصًا واحدًا} other {ادعُ # أشخاص}}",
     "add": "إضافة أشخاص",
     "addOne": "شخص واحد",
     "import": "استيراد ملف"
@@ -54,60 +54,58 @@
   },
   "table": {
     "search": "ابحث عن شخص",
-    "views": {
-      "label": "طرق العرض",
-      "everyone": "الجميع",
-      "starting-soon": "ينضمون قريبًا",
-      "leaving": "يغادرون",
-      "not-signed-in": "لم يسجّلوا الدخول",
-      "left": "غادروا"
-    },
     "filters": {
       "unit": "الوحدة",
       "place": "المكان",
       "job": "الوظيفة",
-      "manager": "المدير"
+      "manager": "المدير",
+      "fusion": "في Fusion",
+      "status": "الحالة"
     },
     "columns": {
       "person": "الشخص",
       "manager": "المدير",
-      "place": "المكان",
-      "tenure": "في الشركة منذ",
       "signIn": "تسجيل الدخول",
-      "actions": "إجراءات"
+      "actions": "إجراءات",
+      "job": "الوظيفة",
+      "unit": "الوحدة",
+      "since": "منذ"
     },
     "leaves": "يغادر {date}",
     "starts": "ينضم {date}",
     "startsOn": "ينضم {date}",
     "leftOn": "غادر {date}",
     "noJob": "لا وظيفة بعد",
-    "years": "{count, plural, one {سنة واحدة} other {# سنوات}}",
-    "months": "{count, plural, one {شهر واحد} other {# أشهر}}",
     "invite": "إرسال الدعوة",
     "inviteAgain": "إعادة إرسال الدعوة",
     "invitedOne": "أُرسلت الدعوة إلى {name}",
     "notSent": "لم تُرسل دعوة إلى {name}. تحقّق من بريد العمل.",
     "error": "لم يتم تحميل الأشخاص.",
     "retry": "أعد المحاولة",
-    "noResults": "لا أحد يطابق هذه المرشحات.",
-    "empty": {
-      "everyone": "لا أحد هنا بعد. أضف أشخاصًا أو استورد ملفًا.",
-      "starting-soon": "لا أحد ينضم قريبًا.",
-      "leaving": "لا أحد يغادر.",
-      "not-signed-in": "الجميع يسجّل الدخول.",
-      "left": "لم يغادر أحد."
-    },
     "noun": {
       "one": "شخص",
       "other": "أشخاص"
-    }
+    },
+    "fusion": {
+      "not-invited": "غير مدعو",
+      "invited": "مدعو",
+      "signs-in": "يسجّل الدخول"
+    },
+    "status": {
+      "starting-soon": "يبدأ قريبًا",
+      "leaving": "يغادر",
+      "left": "غادر"
+    },
+    "empty": "لا أحد بعد. أضف أشخاصًا أو استورد ملفًا.",
+    "noMatch": "لا أحد يطابق {what}"
   },
   "directory": {
     "search": "ابحث عن أي شخص بالاسم أو الوظيفة أو المهارة",
     "filters": {
       "team": "الفريق",
       "place": "المكان",
-      "job": "الوظيفة"
+      "job": "الوظيفة",
+      "fusion": "في Fusion"
     },
     "yourTeam": "فريقك",
     "teamOf": "فريق {name}",
@@ -121,23 +119,32 @@
     "tags": {
       "you": "أنت",
       "manager": "مديرك",
-      "starting": "ينضم قريبًا"
+      "starting": "ينضم قريبًا",
+      "invited": "مدعو",
+      "invitedNow": "دُعي الآن"
     },
     "error": "لم يتم تحميل الأشخاص.",
     "retry": "أعد المحاولة",
     "empty": "لا أحد هنا بعد.",
-    "noMatch": "لا أحد يطابق.",
-    "clear": "مسح المرشحات"
+    "noMatch": "لا أحد يطابق {what}",
+    "clear": "مسح المرشحات",
+    "fusion": {
+      "not-invited": "غير مدعو",
+      "invited": "مدعو",
+      "signs-in": "يسجّل الدخول"
+    },
+    "invite": "ادعُ {name} إلى Fusion",
+    "invitedOne": "أُرسلت الدعوة إلى {name}",
+    "notSent": "لم تُرسل دعوة إلى {name}. تحقّق من بريده المهني."
   },
   "invite": {
     "title": "ادعُ فريقك",
-    "close": "إغلاق",
     "who": "من",
-    "everyone": "كل من لم يسجّل الدخول",
+    "everyone": "الجميع",
     "managers": "المديرون أولًا",
     "choose": "اختر أشخاصًا",
     "people": "{count, plural, one {شخص واحد} other {# أشخاص}}",
-    "withoutEmail": "{count, plural, one {شخص واحد ليس لديه} other {# أشخاص ليس لديهم}} بريد عمل ولا يمكن دعوتهم بعد.",
+    "withoutEmail": "{count, plural, one {شخص واحد ليس لديه} other {# أشخاص ليس لديهم}} بريد مهني",
     "find": "ابحث عن شخص",
     "nobody": "لا أحد لدعوته.",
     "noEmail": "لا بريد عمل",
@@ -145,22 +152,15 @@
     "when": "متى",
     "now": "الآن",
     "later": "لاحقًا",
-    "day": "اليوم",
     "time": "الوقت",
     "plannedRow": "{when}، {count, plural, one {شخص واحد} other {# أشخاص}}",
     "cancelPlanned": "إلغاء",
-    "onTheirOwn": "دون متابعة يدوية",
-    "firstDay": "دعوة المنضمين في يومهم الأول",
-    "remind": "التذكير بعد {count, plural, one {يوم واحد} other {# أيام}}",
-    "settingNotSaved": "لم يُحفظ هذا الإعداد. أعد المحاولة.",
     "email": "البريد",
     "inTheirLanguage": "بلغة كل شخص",
     "emailFailed": "لم يتم تحميل معاينة البريد.",
-    "sendsNow": "يُرسل الآن",
-    "sendsAt": "يُرسل {when}",
     "pickLater": "اختر وقتًا لاحقًا",
     "cancel": "إلغاء",
-    "send": "{count, plural, one {إرسال دعوة واحدة} other {إرسال # دعوات}}",
+    "send": "{count, plural, one {أرسل دعوة واحدة} other {أرسل # دعوات}}",
     "plan": "{count, plural, one {جدولة دعوة واحدة} other {جدولة # دعوات}}",
     "choosePeople": "اختر أشخاصًا",
     "sent": "{count, plural, one {أُرسلت دعوة واحدة} other {أُرسلت # دعوات}}",
@@ -169,7 +169,23 @@
     "failed": "لم تُرسل الدعوات. أعد المحاولة.",
     "didNotLoad": "لم يتم التحميل.",
     "retry": "أعد المحاولة",
-    "sendPlain": "إرسال الدعوات"
+    "sendPlain": "إرسال الدعوات",
+    "lead": "يصلهم بريد فيه رابط للانضمام إلى {company} على Fusion.",
+    "everyoneSub": "من ليس في Fusion بعد",
+    "managersSub": "وفرقهم حين تكون جاهزًا",
+    "chooseSub": "بالاسم أو الفريق أو المكان",
+    "more": "و{count} آخرون",
+    "seeAll": "عرض الـ{count}",
+    "seeFewer": "عرض أقل",
+    "oneWithoutEmail": "ليس لدى {name} بريد مهني",
+    "addIt": "أضفه",
+    "seeThem": "من هم",
+    "reminder": "من لم ينضم يصله تذكير واحد بعد {count, plural, one {يوم واحد} other {# أيام}}.",
+    "noReminder": "لا أحد يصله تذكير.",
+    "changeInSettings": "غيّر في الإعدادات",
+    "emailLanguage": "لغة البريد",
+    "to": "إلى",
+    "andMore": "و{count} آخرون"
   },
   "add": {
     "back": "الأشخاص",

@@ -33,7 +33,7 @@
   "page": {
     "title": "Personnes",
     "count": "{count, plural, one {# personne} other {# personnes}}",
-    "invite": "Inviter",
+    "invite": "{count, plural, one {Inviter # personne} other {Inviter # personnes}}",
     "add": "Ajouter",
     "addOne": "Une personne",
     "import": "Importer un fichier"
@@ -54,60 +54,58 @@
   },
   "table": {
     "search": "Trouver une personne",
-    "views": {
-      "label": "Vues",
-      "everyone": "Tout le monde",
-      "starting-soon": "Arrivent bientôt",
-      "leaving": "Partent",
-      "not-signed-in": "Pas connectés",
-      "left": "Partis"
-    },
     "filters": {
       "unit": "Unité",
       "place": "Lieu",
       "job": "Poste",
-      "manager": "Responsable"
+      "manager": "Responsable",
+      "fusion": "Dans Fusion",
+      "status": "Statut"
     },
     "columns": {
       "person": "Personne",
       "manager": "Responsable",
-      "place": "Lieu",
-      "tenure": "Dans l'entreprise",
       "signIn": "Connexion",
-      "actions": "Actions"
+      "actions": "Actions",
+      "job": "Poste",
+      "unit": "Unité",
+      "since": "Depuis"
     },
     "leaves": "Part le {date}",
     "starts": "Arrive le {date}",
     "startsOn": "Arrive le {date}",
     "leftOn": "Parti le {date}",
     "noJob": "Pas encore de poste",
-    "years": "{count, plural, one {# an} other {# ans}}",
-    "months": "{count, plural, one {# mois} other {# mois}}",
     "invite": "Envoyer l'invitation",
     "inviteAgain": "Renvoyer l'invitation",
     "invitedOne": "Invitation envoyée à {name}",
     "notSent": "Aucune invitation n'est partie pour {name}. Vérifiez son e-mail pro.",
     "error": "Les personnes ne se sont pas chargées.",
     "retry": "Réessayer",
-    "noResults": "Personne ne correspond à ces filtres.",
-    "empty": {
-      "everyone": "Personne pour l'instant. Ajoutez des personnes ou importez un fichier.",
-      "starting-soon": "Personne n'arrive bientôt.",
-      "leaving": "Personne ne part.",
-      "not-signed-in": "Tout le monde se connecte.",
-      "left": "Personne n'est parti."
-    },
     "noun": {
       "one": "personne",
       "other": "personnes"
-    }
+    },
+    "fusion": {
+      "not-invited": "Pas invité",
+      "invited": "Invité",
+      "signs-in": "Se connecte"
+    },
+    "status": {
+      "starting-soon": "Arrive bientôt",
+      "leaving": "Part",
+      "left": "Parti"
+    },
+    "empty": "Personne pour l'instant. Ajoutez des personnes ou importez un fichier.",
+    "noMatch": "Personne ne correspond à {what}"
   },
   "directory": {
     "search": "Trouver quelqu'un par nom, poste ou compétence",
     "filters": {
       "team": "Équipe",
       "place": "Lieu",
-      "job": "Poste"
+      "job": "Poste",
+      "fusion": "Dans Fusion"
     },
     "yourTeam": "Votre équipe",
     "teamOf": "Équipe de {name}",
@@ -121,23 +119,32 @@
     "tags": {
       "you": "Vous",
       "manager": "Votre responsable",
-      "starting": "Arrive bientôt"
+      "starting": "Arrive bientôt",
+      "invited": "Invité",
+      "invitedNow": "Invité à l'instant"
     },
     "error": "Les personnes ne se sont pas chargées.",
     "retry": "Réessayer",
     "empty": "Personne pour l'instant.",
-    "noMatch": "Personne ne correspond.",
-    "clear": "Effacer les filtres"
+    "noMatch": "Personne ne correspond à {what}",
+    "clear": "Effacer les filtres",
+    "fusion": {
+      "not-invited": "Pas invité",
+      "invited": "Invité",
+      "signs-in": "Se connecte"
+    },
+    "invite": "Inviter {name} dans Fusion",
+    "invitedOne": "Invitation envoyée à {name}",
+    "notSent": "Aucune invitation n'est partie pour {name}. Vérifiez son e-mail professionnel."
   },
   "invite": {
     "title": "Inviter vos équipes",
-    "close": "Fermer",
     "who": "Qui",
-    "everyone": "Tous ceux qui ne se connectent pas",
+    "everyone": "Tout le monde",
     "managers": "Les responsables d'abord",
     "choose": "Choisir des personnes",
     "people": "{count, plural, one {# personne} other {# personnes}}",
-    "withoutEmail": "{count, plural, one {# personne n'a} other {# personnes n'ont}} pas d'e-mail pro et ne peuvent pas encore être invitées.",
+    "withoutEmail": "{count, plural, one {# personne n'a} other {# personnes n'ont}} pas d'e-mail professionnel",
     "find": "Trouver une personne",
     "nobody": "Personne à inviter.",
     "noEmail": "Pas d'e-mail pro",
@@ -145,19 +152,12 @@
     "when": "Quand",
     "now": "Maintenant",
     "later": "Plus tard",
-    "day": "Jour",
     "time": "Heure",
     "plannedRow": "{when}, {count, plural, one {# personne} other {# personnes}}",
     "cancelPlanned": "Annuler",
-    "onTheirOwn": "Sans relancer à la main",
-    "firstDay": "Inviter les nouveaux le jour de leur arrivée",
-    "remind": "Relancer après {count, plural, one {# jour} other {# jours}}",
-    "settingNotSaved": "Ce réglage n'a pas été enregistré. Réessayez.",
     "email": "L'e-mail",
     "inTheirLanguage": "Dans la langue de chacun",
     "emailFailed": "L'aperçu de l'e-mail ne s'est pas chargé.",
-    "sendsNow": "Part maintenant",
-    "sendsAt": "Part {when}",
     "pickLater": "Choisissez un moment à venir",
     "cancel": "Annuler",
     "send": "{count, plural, one {Envoyer # invitation} other {Envoyer # invitations}}",
@@ -169,7 +169,23 @@
     "failed": "Les invitations ne sont pas parties. Réessayez.",
     "didNotLoad": "Le chargement a échoué.",
     "retry": "Réessayer",
-    "sendPlain": "Envoyer les invitations"
+    "sendPlain": "Envoyer les invitations",
+    "lead": "Ils reçoivent un e-mail avec un lien pour rejoindre {company} sur Fusion.",
+    "everyoneSub": "qui n'est pas encore dans Fusion",
+    "managersSub": "leurs équipes quand vous voulez",
+    "chooseSub": "par nom, équipe ou lieu",
+    "more": "et {count} de plus",
+    "seeAll": "Voir les {count}",
+    "seeFewer": "Voir moins",
+    "oneWithoutEmail": "{name} n'a pas d'e-mail professionnel",
+    "addIt": "L'ajouter",
+    "seeThem": "Voir qui",
+    "reminder": "Qui n'a pas rejoint reçoit un rappel après {count, plural, one {# jour} other {# jours}}.",
+    "noReminder": "Personne ne reçoit de rappel.",
+    "changeInSettings": "Modifier dans les paramètres",
+    "emailLanguage": "Langue de l'e-mail",
+    "to": "À",
+    "andMore": "et {count} de plus"
   },
   "add": {
     "back": "Personnes",

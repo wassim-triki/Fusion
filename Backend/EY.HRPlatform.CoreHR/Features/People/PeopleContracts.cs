@@ -55,6 +55,14 @@ public enum PeopleSignInState
     Suspended
 }
 
+/// <summary>People's In Fusion filter: not invited (or no work email), invited (or an expired invitation), signs in.</summary>
+public enum PeopleInFusion
+{
+    NotInvited,
+    Invited,
+    SignsIn
+}
+
 public sealed record PeopleSignInDto(
     PeopleSignInState State,
     /// <summary>Last sign-in, when the invitation was sent, or when it expired.</summary>
@@ -87,7 +95,9 @@ public sealed record PeopleQuery(
     /// <summary>Set when the viewer may see Fusion access: rows carry sign-in and the Not signed in view counts.</summary>
     bool IncludeSignIn = false,
     /// <summary>Every matching row in one page (export).</summary>
-    bool Unpaged = false) : IQuery<Result<PeoplePageDto>>;
+    bool Unpaged = false,
+    /// <summary>Only with the sign-in facts; without them it matches nobody.</summary>
+    PeopleInFusion? InFusion = null) : IQuery<Result<PeoplePageDto>>;
 
 public sealed record PeopleManagerDto(
     string EmployeeKey,

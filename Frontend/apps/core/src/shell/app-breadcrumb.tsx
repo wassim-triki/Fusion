@@ -16,6 +16,7 @@ const ROUTE_SEGMENTS = [
   "change-manager",
   "end-employment",
   "activity",
+  "invite",
 ] as const;
 
 // Core HR's route folders with no word of their own.

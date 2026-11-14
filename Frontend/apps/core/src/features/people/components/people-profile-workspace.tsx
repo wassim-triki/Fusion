@@ -75,6 +75,7 @@ import { usePendingRequestCards } from "@/features/changes/pending-requests";
 import { ComingUpCard } from "../changes/coming-up";
 import { DottedLines } from "../changes/dotted-lines";
 import { useChangeRights } from "../changes/use-changes";
+import { useInvitationMutations } from "../api/use-people-directory";
 
 function isoDay(value: string): string {
   return value.length >= 10 ? value.slice(0, 10) : value;
@@ -143,7 +144,10 @@ export default function PeopleProfileWorkspace({
   const summary = usePerformanceSummary(profile.data?.identity.employeeId ?? "", showPerformance);
   const timeline = usePeopleTimeline(employeeKey, Boolean(profile.data) && explores && (tab === "job" || tab === "overview"));
   const jobHistory = usePeopleJobHistory(employeeKey, Boolean(profile.data) && explores && tab === "job");
-  const access = usePeopleAccessStatus(employeeKey, Boolean(profile.data) && canSeeAccess && tab === "access");
+  // Whoever may invite reads it on every tab, so the ⋯ menu can offer the invitation (D-134).
+  const access = usePeopleAccessStatus(employeeKey, Boolean(profile.data) && canSeeAccess && (tab === "access" || canManageWorkforceAccess(user)));
+  const invitations = useInvitationMutations();
+  const ti = useTranslations("people.directory");
   const managerKey = profile.data?.primaryManager?.employeeKey ?? "";
   const team = usePeopleProfile(explores && profile.data?.directReportCount === 0 ? managerKey : "", null);
 
@@ -352,6 +356,18 @@ export default function PeopleProfileWorkspace({
     />
   );
 
+  const firstName = view.displayName.split(" ")[0] ?? view.displayName;
+  const invitable = canManageWorkforceAccess(user) && !isSelf && !isFormer && !isAsOf && Boolean(view.workEmail) && access.data?.state === "NoAccess";
+  const invite = () => {
+    invitations.send.mutateAsync({ audience: "Chosen", employeeIds: [employee.identity.employeeId] })
+      .then((result) => {
+        if (result.invited + result.linked > 0) toast.success(ti("invitedOne", { name: firstName }));
+        else toast.error(ti("notSent", { name: firstName }));
+        void access.refetch();
+      })
+      .catch(() => toast.error(ti("notSent", { name: firstName })));
+  };
+
   // The band's ⋯ menu (D-01): whatever else there is to do with this person, never empty.
   const menu = (
     <DropdownMenu>
@@ -361,6 +377,11 @@ export default function PeopleProfileWorkspace({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {invitable ? (
+          <DropdownMenuItem disabled={invitations.send.isLoading} onSelect={invite}>
+            <UserRoundPlus className="size-4" /> {ti("invite", { name: firstName })}
+          </DropdownMenuItem>
+        ) : null}
         {showPerformance && !isSelf ? (
           <DropdownMenuItem asChild>
             <a href={`/performance/feedback?give=${encodeURIComponent(employee.identity.employeeId)}`}>

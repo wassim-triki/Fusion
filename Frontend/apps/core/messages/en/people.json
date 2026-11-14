@@ -33,7 +33,7 @@
   "page": {
     "title": "People",
     "count": "{count, plural, one {# person} other {# people}}",
-    "invite": "Invite people",
+    "invite": "{count, plural, one {Invite # person} other {Invite # people}}",
     "add": "Add people",
     "addOne": "One person",
     "import": "Import a file"
@@ -54,60 +54,58 @@
   },
   "table": {
     "search": "Find a person",
-    "views": {
-      "label": "Views",
-      "everyone": "Everyone",
-      "starting-soon": "Starting soon",
-      "leaving": "Leaving",
-      "not-signed-in": "Not signed in",
-      "left": "Left"
-    },
     "filters": {
       "unit": "Unit",
       "place": "Place",
       "job": "Job",
-      "manager": "Manager"
+      "manager": "Manager",
+      "fusion": "In Fusion",
+      "status": "Status"
     },
     "columns": {
       "person": "Person",
       "manager": "Manager",
-      "place": "Place",
-      "tenure": "With the company",
       "signIn": "Sign-in",
-      "actions": "Actions"
+      "actions": "Actions",
+      "job": "Job",
+      "unit": "Unit",
+      "since": "Since"
     },
     "leaves": "Leaves {date}",
     "starts": "Starts {date}",
     "startsOn": "Starts {date}",
     "leftOn": "Left {date}",
     "noJob": "No job yet",
-    "years": "{count, plural, one {# year} other {# years}}",
-    "months": "{count, plural, one {# month} other {# months}}",
     "invite": "Send invitation",
     "inviteAgain": "Send the invitation again",
     "invitedOne": "Invitation sent to {name}",
     "notSent": "No invitation went to {name}. Check their work email.",
     "error": "People didn't load.",
     "retry": "Try again",
-    "noResults": "Nobody matches these filters.",
-    "empty": {
-      "everyone": "Nobody here yet. Add people or import a file.",
-      "starting-soon": "Nobody is starting soon.",
-      "leaving": "Nobody is leaving.",
-      "not-signed-in": "Everyone signs in.",
-      "left": "Nobody has left."
-    },
     "noun": {
       "one": "person",
       "other": "people"
-    }
+    },
+    "fusion": {
+      "not-invited": "Not invited",
+      "invited": "Invited",
+      "signs-in": "Signs in"
+    },
+    "status": {
+      "starting-soon": "Starting soon",
+      "leaving": "Leaving",
+      "left": "Left"
+    },
+    "empty": "Nobody here yet. Add people or import a file.",
+    "noMatch": "Nobody matches {what}"
   },
   "directory": {
     "search": "Find anyone by name, job or skill",
     "filters": {
       "team": "Team",
       "place": "Place",
-      "job": "Job"
+      "job": "Job",
+      "fusion": "In Fusion"
     },
     "yourTeam": "Your team",
     "teamOf": "{name}'s team",
@@ -121,23 +119,32 @@
     "tags": {
       "you": "You",
       "manager": "Your manager",
-      "starting": "Starting soon"
+      "starting": "Starting soon",
+      "invited": "Invited",
+      "invitedNow": "Invited just now"
     },
     "error": "People didn't load.",
     "retry": "Try again",
     "empty": "Nobody here yet.",
-    "noMatch": "Nobody matches.",
-    "clear": "Clear filters"
+    "noMatch": "Nobody matches {what}",
+    "clear": "Clear filters",
+    "fusion": {
+      "not-invited": "Not invited",
+      "invited": "Invited",
+      "signs-in": "Signs in"
+    },
+    "invite": "Invite {name} to Fusion",
+    "invitedOne": "Invitation sent to {name}",
+    "notSent": "No invitation went to {name}. Check their work email."
   },
   "invite": {
     "title": "Invite your people",
-    "close": "Close",
     "who": "Who",
-    "everyone": "Everyone who isn't signed in",
+    "everyone": "Everyone",
     "managers": "Managers first",
     "choose": "Choose people",
     "people": "{count, plural, one {# person} other {# people}}",
-    "withoutEmail": "{count, plural, one {# person has} other {# people have}} no work email and can't be invited yet.",
+    "withoutEmail": "{count, plural, one {# person has} other {# people have}} no work email",
     "find": "Find a person",
     "nobody": "Nobody to invite.",
     "noEmail": "No work email",
@@ -145,19 +152,12 @@
     "when": "When",
     "now": "Now",
     "later": "Later",
-    "day": "Day",
     "time": "Time",
     "plannedRow": "{when}, {count, plural, one {# person} other {# people}}",
     "cancelPlanned": "Cancel",
-    "onTheirOwn": "Without anyone chasing",
-    "firstDay": "Invite joiners on their first day",
-    "remind": "Remind people after {count, plural, one {# day} other {# days}}",
-    "settingNotSaved": "That setting wasn't saved. Try again.",
     "email": "The email",
     "inTheirLanguage": "In each person's language",
     "emailFailed": "The email preview didn't load.",
-    "sendsNow": "Sends now",
-    "sendsAt": "Sends {when}",
     "pickLater": "Choose a moment after now",
     "cancel": "Cancel",
     "send": "{count, plural, one {Send # invitation} other {Send # invitations}}",
@@ -169,7 +169,23 @@
     "failed": "The invitations weren't sent. Try again.",
     "didNotLoad": "This didn't load.",
     "retry": "Try again",
-    "sendPlain": "Send invitations"
+    "sendPlain": "Send invitations",
+    "lead": "They get an email with a link to join {company} on Fusion.",
+    "everyoneSub": "who isn't in Fusion yet",
+    "managersSub": "their teams when you're ready",
+    "chooseSub": "by name, team or place",
+    "more": "and {count} more",
+    "seeAll": "See all {count}",
+    "seeFewer": "See fewer",
+    "oneWithoutEmail": "{name} has no work email",
+    "addIt": "Add it",
+    "seeThem": "See who",
+    "reminder": "Whoever hasn't joined gets one reminder after {count, plural, one {# day} other {# days}}.",
+    "noReminder": "Nobody gets a reminder.",
+    "changeInSettings": "Change in Settings",
+    "emailLanguage": "Language of the email",
+    "to": "To",
+    "andMore": "and {count} more"
   },
   "add": {
     "back": "People",

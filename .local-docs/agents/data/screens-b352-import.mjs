@@ -91,7 +91,7 @@ page.on("pageerror", (error) => errors.push(String(error).split("\n")[0]));
 page.on("console", (message) => { if (message.type() === "error") errors.push(message.text().split("\n").slice(0, 3).join(" / ").slice(0, 400)); });
 async function shot(name) {
   await page.waitForTimeout(1500);
-  await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+  await page.screenshot({ path: path.join(OUT, `${name}${process.env.SHOT_SUFFIX ?? ""}.png`) });
   console.log(`  ${name}.png${errors.length ? ` page errors: ${errors.splice(0).join(" | ")}` : ""}`);
 }
 try {  let session = await upload([peoplePath, unitsPath]);
@@ -127,9 +127,12 @@ try {  let session = await upload([peoplePath, unitsPath]);
   await page.getByRole("button", { name: /^Bring in \d+ people/ }).click();
   await page.getByRole("heading", { name: `Bringing in ${company}` }).waitFor({ timeout: 60_000 });
   await page.waitForFunction(() => /\n[1-9]\d*\s*\nof \d+ people/.test(document.body.innerText), null, { timeout: 60_000 }).catch(() => {});
-  await page.screenshot({ path: path.join(OUT, "03-bringing-in.png") });
+  await page.screenshot({ path: path.join(OUT, `03-bringing-in${process.env.SHOT_SUFFIX ?? ""}.png`) });
   console.log("  03-bringing-in.png");
   await page.getByRole("heading", { name: `${company} is in Fusion` }).waitFor({ timeout: 300_000 });
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: path.join(OUT, "check-transition.png") });
+  await page.waitForTimeout(1500);
   await shot("04-done");
   const done = (await call("GET", `/api/corehr/imports/${session.id}`, null, token)).json.data;
   console.log(`brought in: ${JSON.stringify(done.result && { people: done.result.people, units: done.result.units, jobs: done.result.jobs, lines: done.result.reportingLines })}`);

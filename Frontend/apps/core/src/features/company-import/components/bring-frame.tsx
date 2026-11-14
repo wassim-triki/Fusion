@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Button, PersonAvatar } from "@repo/ds";
 import { PageContainer } from "@repo/ds/shell";
@@ -22,6 +22,27 @@ const SKY: Record<Count["key"], { hue: number; size: number; left: number; top: 
   places: { hue: 5, size: 7.5, left: 72, top: 20, seconds: 7.5, drift: -8 },
 };
 
+/** A number that rolls to its new value instead of jumping. */
+function Rolling({ value }: { value: number }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = performance.now();
+    const begin = from.current;
+    let frame = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 550);
+      const next = Math.round(begin + (value - begin) * (1 - (1 - t) ** 3));
+      from.current = next;
+      setShown(next);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{shown}</>;
+}
+
 const FLOAT = "@keyframes import-float{from{transform:translate(0,0)}50%{transform:translate(var(--drift),-14px)}to{transform:translate(calc(var(--drift)*-1),10px)}}";
 
 /** The counts as bubbles that float (D-129): big while bringing in, compact beside the title once done. */
@@ -40,9 +61,9 @@ function Bubbles({ counts, compact }: { counts: Count[]; compact?: boolean }) {
             style={{
               "--hue": `var(--identity-${at.hue})`, "--drift": `${at.drift * scale}px`, width: `${size}rem`, height: `${size}rem`,
               insetInlineStart: `${compact ? at.left * 0.92 : at.left}%`, top: `${at.top * (compact ? 0.48 : 1)}rem`,
-              animation: `import-float ${at.seconds}s ease-in-out infinite alternate`,
+              animation: `import-float ${at.seconds}s ease-in-out infinite alternate`, transition: "width 700ms ease, height 700ms ease",
             } as CSSProperties}>
-            <b className="font-editorial font-medium leading-none tabular-nums text-foreground" style={{ fontSize: `${size * 0.34}rem` }}>{count.value}</b>
+            <b className="font-editorial font-medium leading-none tabular-nums text-foreground" style={{ fontSize: `${size * 0.34}rem` }}><Rolling value={count.value} /></b>
             <small className={cn("text-muted-foreground", compact ? "text-[0.6875rem]" : "text-[0.8125rem]")}>
               {count.of === undefined ? t(`counts.${count.key}`, { count: count.value }) : t(`of.${count.key}` as "of.people", { count: count.of })}
             </small>
@@ -70,6 +91,35 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
   const lines = data.counts.reportingLines;
   const created = past("lines", "saving") ? people : (progress?.people ?? 0);
 
+  // Seen bringing in, then done: the big bubbles glide into their place beside the title (FLIP), the rest fades in.
+  // Opened once already done, the page simply shows the result.
+  const sawRunning = useRef(!done);
+  if (!done) sawRunning.current = true;
+  const morph = done && sawRunning.current;
+  const big = useRef<HTMLDivElement>(null);
+  const small = useRef<HTMLDivElement>(null);
+  const bigRect = useRef<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    if (!done) {
+      bigRect.current = big.current?.getBoundingClientRect() ?? null;
+      return;
+    }
+    const target = small.current;
+    const from = bigRect.current;
+    if (!morph || !target || !from) return;
+    bigRect.current = null;
+    const to = target.getBoundingClientRect();
+    const scale = from.width / to.width;
+    target.style.transformOrigin = "0 0";
+    target.style.transition = "none";
+    target.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scale})`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      target.style.transition = "transform 1100ms cubic-bezier(0.65, 0, 0.35, 1)";
+      target.style.transform = "none";
+    }));
+  });
+  const enter = (delay: number) => (morph ? { className: "animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both duration-700", style: { animationDelay: `${delay}ms` } } : { className: "", style: undefined });
+
   const counts: Count[] = done && result
     ? [
         { key: "people", value: result.people }, { key: "units", value: result.units }, { key: "lines", value: result.reportingLines },
@@ -91,10 +141,11 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
     <PageContainer width="wide" className="pb-8">
       <div className="grid min-h-[calc(100dvh-10.5rem)] items-center gap-[2.125rem] lg:grid-cols-[20.625rem_minmax(0,1fr)]" aria-busy={!done && !stopped}>
         <div className="grid gap-[1.375rem]">
-          <h1 className="text-balance font-editorial text-[2.625rem] font-medium leading-[1.1] tracking-[-0.015em] text-foreground">{title}</h1>
+          <h1 key={done ? "done" : "running"} className={cn("text-balance font-editorial text-[2.625rem] font-medium leading-[1.1] tracking-[-0.015em] text-foreground", enter(0).className)}>{title}</h1>
           {done && result ? (
             <>
-              <Bubbles counts={counts} compact />
+              <div ref={small} className="relative z-10"><Bubbles counts={counts} compact /></div>
+              <div className={cn("grid gap-[1.375rem]", enter(900).className)} style={enter(900).style}>
               {result.changed + result.ended > 0 ? (
                 <p className="type-body text-muted-foreground">
                   {[result.changed > 0 ? t("changed", { count: result.changed }) : null, result.ended > 0 ? t("ended", { count: result.ended }) : null].filter(Boolean).join(" · ")}
@@ -109,13 +160,14 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
                   <Link href="/organization">{t("fullChart")}</Link>
                 </Button>
               )}
+              </div>
             </>
           ) : (
             <>
               <dl className="grid gap-2.5">
                 {counts.map((count) => (
                   <div key={count.key} className="flex items-baseline gap-3">
-                    <dd className="w-[4.625rem] text-end font-editorial text-3xl font-medium tabular-nums text-foreground">{count.value}</dd>
+                    <dd className="w-[4.625rem] text-end font-editorial text-3xl font-medium tabular-nums text-foreground"><Rolling value={count.value} /></dd>
                     <dt className="text-muted-foreground">
                       {count.of === undefined ? t(`counts.${count.key}`, { count: count.value }) : t(`of.${count.key}` as "of.people", { count: count.of })}
                     </dt>
@@ -126,7 +178,7 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
             </>
           )}
         </div>
-        {done ? <TopOfChart data={data} /> : <Bubbles counts={counts} />}
+        {done ? <div className={enter(500).className} style={enter(500).style}><TopOfChart data={data} /></div> : <div ref={big}><Bubbles counts={counts} /></div>}
       </div>
     </PageContainer>
   );

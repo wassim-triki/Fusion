@@ -26,9 +26,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
-- [ ] **B-479** Performance leftovers: everything accepted 2026-11-13 but the 1:1s list's right column · Performance
-  - [ ] **B-482** The 1:1s list's right column (Actions you owe, This week) reads poorly beside the new next-1:1 card; the user, 2026-11-13: "except for that ugly ass right column in the 1:1 page the rest is good". Rethink what sits beside the next 1:1 (or whether anything does) · Performance · 2026-11-13
-
 ## Ready
 
 - [ ] **B-483** Photos where a DTO names a person without an id: Performance's update requests (requested by), Reviews' own review (reviewer), input requests and closed reviews (subject), a round's not-acknowledged list, the Year's next faces, a value's latest praise (author), the 1:1 start card (you) and the Year's waiting-on manager; Shell's Home company card and the top bar search; import pages show people not yet in Fusion (initials are right there). Add the id server-side and pass it to `PersonInitials`/`PersonFace` (B-382's lookup) · Performance, Shell · 2026-11-13

@@ -1,0 +1,711 @@
+<title>Core HR People and Roles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Explorer chrome: a quiet bar of choices around full-size 1440x900 Fusion frames drawn in D-32's tokens. */
+:root {
+  --bg: oklch(0.975 0.004 286); --fg: oklch(0.2 0.006 286); --muted: oklch(0.52 0.014 286); --line: oklch(0.91 0.004 286);
+  --chip: oklch(0.993 0.004 286); --accent: oklch(0.852 0.199 91.9); --accent-ink: oklch(0.28 0.07 60); --focus: oklch(0.55 0.13 264);
+  --sans: "Geist", "Segoe UI", system-ui, sans-serif; --serif: "Lora", Georgia, serif; --mono: "Geist Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: oklch(0.185 0.004 286); --fg: oklch(0.97 0.002 286); --muted: oklch(0.72 0.012 286); --line: oklch(1 0 0 / 0.1);
+  --chip: oklch(0.235 0.004 286); --accent: oklch(0.795 0.184 86); --accent-ink: oklch(0.28 0.07 60); --focus: oklch(0.75 0.12 264); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: oklch(0.185 0.004 286); --fg: oklch(0.97 0.002 286); --muted: oklch(0.72 0.012 286); --line: oklch(1 0 0 / 0.1);
+  --chip: oklch(0.235 0.004 286); --accent: oklch(0.795 0.184 86); --accent-ink: oklch(0.28 0.07 60); --focus: oklch(0.75 0.12 264); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button { font: inherit; color: inherit; }
+.xbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar-in, main { max-width: 1480px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-block: 10px; }
+.name { font-family: var(--serif); font-size: 19px; font-weight: 500; }
+.grow { flex: 1; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; }
+.seg button { border: 0; background: none; padding: 5px 13px; border-radius: 999px; font-size: 13px; cursor: pointer; color: var(--muted); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--chip); color: var(--fg); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+.saved { font-size: 12px; color: var(--muted); min-width: 60px; }
+main { padding-block: 18px 60px; display: grid; gap: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ctl > span { font-size: 12px; color: var(--muted); }
+.stage { border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); background: var(--chip); }
+.scaler { transform-origin: 0 0; width: 1440px; height: 900px; }
+.qs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.q { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 9px; align-content: start; min-width: 0; }
+.q-t { font-weight: 600; }
+.q-fixed { font-size: 13px; color: var(--muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick { border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; text-align: left; }
+.pick[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+textarea.note { width: 100%; min-height: 64px; background: var(--chip); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; font: inherit; resize: vertical; }
+.banner { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+
+/* ================= The Fusion frame, D-32 ================= */
+.fx {
+  --page: oklch(0.215 0.004 286); --card: oklch(0.255 0.004 286); --inlay: oklch(0.29 0.004 286); --sb: oklch(0.2 0.004 286); --pop: oklch(0.3 0.005 286);
+  --f: oklch(0.97 0.002 286); --mu: oklch(0.72 0.012 286); --hl: oklch(1 0 0 / 0.08); --edge: oklch(1 0 0 / 0.2);
+  --pr: oklch(0.795 0.184 86); --pri: oklch(0.28 0.07 60); --pr-text: oklch(0.83 0.16 88); --prs: oklch(0.8 0.18 86 / 0.14);
+  --ok: oklch(0.78 0.15 162); --wa: oklch(0.82 0.16 86); --no: oklch(0.704 0.191 22.2);
+  --i1: oklch(0.76 0.12 255); --i2: oklch(0.78 0.1 185); --i3: oklch(0.8 0.15 140); --i4: oklch(0.75 0.14 295); --i5: oklch(0.76 0.15 340); --i6: oklch(0.78 0.13 60);
+  --shadow: 0 14px 40px -18px oklch(0 0 0 / 0.7); --lift: 0 22px 50px -14px oklch(0 0 0 / 0.8);
+  --r-surface: 20px; --r-inset: 14px; --r-control: 12px;
+  width: 1440px; height: 900px; display: flex; position: relative; overflow: hidden;
+  background: var(--page); color: var(--f); font-family: var(--sans); font-size: 14px; line-height: 1.45; color-scheme: dark;
+}
+.fx[data-t="light"] {
+  --page: oklch(0.975 0.004 286); --card: oklch(0.993 0.003 286); --inlay: oklch(0.958 0.004 286); --sb: oklch(0.965 0.004 286); --pop: oklch(0.995 0.002 286);
+  --f: oklch(0.2 0.006 286); --mu: oklch(0.52 0.014 286); --hl: oklch(0.91 0.004 286); --edge: oklch(0.8 0.004 286);
+  --pr: oklch(0.852 0.199 91.9); --pri: oklch(0.28 0.07 60); --pr-text: oklch(0.55 0.13 70); --prs: oklch(0.85 0.19 92 / 0.22);
+  --ok: oklch(0.55 0.15 160); --wa: oklch(0.55 0.13 70); --no: oklch(0.577 0.245 27.3);
+  --i1: oklch(0.52 0.15 255); --i2: oklch(0.52 0.1 185); --i3: oklch(0.53 0.14 140); --i4: oklch(0.52 0.17 295); --i5: oklch(0.55 0.18 340); --i6: oklch(0.58 0.15 50);
+  --shadow: 0 14px 40px -18px oklch(0 0 0 / 0.25); --lift: 0 22px 50px -16px oklch(0 0 0 / 0.3); color-scheme: light;
+}
+@supports (corner-shape: squircle) { .fx { --r-surface: 36px; --r-inset: 22px; --r-control: 22px; } .fx .card, .fx .inl, .fx .btn, .fx .pc, .fx .canvas { corner-shape: squircle; } }
+.fx svg.ic { width: var(--s, 18px); height: var(--s, 18px); flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fx .sb { width: 248px; flex: none; background: var(--sb); padding: 16px 12px 12px; display: flex; flex-direction: column; gap: 1px; box-shadow: inset -1px 0 0 var(--hl); }
+.fx .co { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; }
+.fx .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--pr); color: var(--pri); display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+.fx .co b { display: block; font-size: 14px; } .fx .co small { color: var(--mu); font-size: 12px; }
+.fx .ni { display: flex; align-items: center; gap: 11px; padding: 7px 10px; border-radius: var(--r-control); color: var(--mu); font-size: 14px; }
+.fx .ni.on { background: var(--inlay); color: var(--f); font-weight: 600; }
+.fx .ni.sub { padding-left: 22px; }
+.fx .ni.head { color: var(--f); font-weight: 600; margin-top: 8px; }
+.fx .sep { height: 1px; background: var(--hl); margin: 10px 4px; }
+.fx .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.fx .top { height: 56px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 22px 0 28px; box-shadow: inset 0 -1px 0 var(--hl); }
+.fx .search { margin-left: auto; width: 300px; height: 36px; border-radius: var(--r-control); background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); color: var(--mu); display: flex; align-items: center; gap: 9px; padding: 0 12px; font-size: 13px; }
+.fx .search kbd { margin-left: auto; font: 11px var(--mono); background: var(--inlay); padding: 1px 6px; border-radius: 6px; }
+.fx .tb { color: var(--mu); display: grid; place-items: center; width: 34px; height: 34px; }
+.fx .crumb { display: flex; align-items: center; gap: 8px; color: var(--mu); font-size: 14px; }
+.fx .crumb b { color: var(--f); font-weight: 600; }
+.fx .scroll { flex: 1; overflow: hidden; position: relative; }
+.fx .pg { padding: 26px 36px 30px; display: grid; gap: 20px; align-content: start; height: 100%; }
+.fx .t-page { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; }
+.fx .t-sec { font-family: var(--serif); font-weight: 500; font-size: 19px; }
+.fx .t-words { font-family: var(--serif); font-weight: 500; }
+.fx .mu { color: var(--mu); } .fx .sm { font-size: 12.5px; } .fx .num { font-variant-numeric: tabular-nums; } .fx .mono { font-family: var(--mono); font-size: 12px; }
+.fx .eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; color: var(--pr-text); }
+.fx .card { background: var(--card); border-radius: var(--r-surface); padding: 20px 22px; display: grid; gap: 14px; align-content: start; }
+.fx .inl { background: var(--inlay); border-radius: var(--r-inset); padding: 12px 14px; }
+.fx .row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.fx .col { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.fx .end { margin-left: auto; }
+.fx .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fx .btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--r-control); background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); font-weight: 600; font-size: 13.5px; white-space: nowrap; flex: none; }
+.fx .card .btn, .fx .panel .btn { background: var(--inlay); }
+.fx .btn.p { background: var(--pr); color: var(--pri); box-shadow: none; }
+.fx .btn.big { height: 46px; padding: 0 22px; font-size: 15px; }
+.fx .btn.q { background: none; box-shadow: none; color: var(--mu); padding: 0 8px; }
+.fx .btn.ib { width: 36px; padding: 0; justify-content: center; color: var(--mu); }
+.fx .btn .ic { --s: 16px; }
+.fx .spark { color: var(--pr-text); }
+.fx .av { width: var(--a, 30px); height: var(--a, 30px); border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--a, 30px) * 0.36); font-weight: 600; flex: none;
+  color: var(--c); background: color-mix(in oklab, var(--c) 18%, var(--card)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--c) 60%, transparent); }
+.fx .faces { display: flex; } .fx .faces .av { margin-left: -6px; box-shadow: 0 0 0 2px var(--card), inset 0 0 0 1.5px color-mix(in oklab, var(--c) 60%, transparent); } .fx .faces .av:first-child { margin-left: 0; }
+.fx .tabs { display: flex; gap: 4px; }
+.fx .tab { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: var(--r-control); color: var(--mu); font-size: 14px; white-space: nowrap; }
+.fx .tab.on { background: var(--card); color: var(--f); font-weight: 600; box-shadow: inset 0 0 0 1px var(--hl); }
+.fx .tab b { font-weight: 600; color: var(--f); }
+.fx .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 99px; background: var(--inlay); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.fx .pill.on { background: var(--prs); color: var(--pr-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--pr) 50%, transparent); }
+.fx .pill.ok { color: var(--ok); }
+.fx .field { height: 36px; border-radius: var(--r-control); background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); display: flex; align-items: center; gap: 9px; padding: 0 12px; color: var(--mu); font-size: 13px; }
+.fx .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--mu)); flex: none; }
+
+/* the read table */
+.fx .sheet { display: grid; grid-template-columns: 56px 140px 150px minmax(0,1fr) 84px 58px 72px 64px 86px 60px 56px; column-gap: 10px; align-items: center; }
+.fx .sheet > span { padding: 0 2px; }
+.fx .sh-head { padding: 4px 0 10px; box-shadow: 0 1px 0 var(--hl); }
+.fx .sh-head b { display: block; font-size: 13px; font-weight: 600; }
+.fx .sh-row { height: 40px; font-size: 13px; }
+.fx .sh-row + .sh-row { box-shadow: 0 -1px 0 var(--hl); }
+.fx .ask { background: var(--prs); border-radius: 8px; padding: 3px 6px !important; height: 100%; display: grid; align-content: center; }
+.fx .out { opacity: .42; }
+.fx .pop { position: absolute; background: var(--pop); border-radius: var(--r-inset); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); padding: 16px 18px; display: grid; gap: 12px; z-index: 3; }
+.fx .link { display: flex; align-items: center; gap: 10px; padding: 11px 0; }
+.fx .link + .link { box-shadow: 0 -1px 0 var(--hl); }
+.fx .chipf { font: 12px var(--mono); padding: 2px 8px; border-radius: 7px; background: var(--inlay); white-space: nowrap; }
+.fx .wire { flex: none; width: 34px; height: 1.5px; background: var(--edge); position: relative; }
+.fx .wire::after { content: ""; position: absolute; right: -1px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--edge); }
+.fx .map { display: grid; grid-template-columns: 1fr 18px 1fr; gap: 7px 8px; align-items: center; font-size: 13px; }
+
+/* review */
+.fx .band { display: grid; grid-template-columns: 250px 230px minmax(0,1fr) 60px; gap: 18px; align-items: center; height: 50px; }
+.fx .band + .band, .fx .peo + .band { box-shadow: 0 -1px 0 var(--hl); }
+.fx .peo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 4px 0 16px; }
+.fx .pc { background: var(--inlay); border-radius: var(--r-inset); padding: 10px 12px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fx .pc b { display: block; font-size: 13px; font-weight: 600; } .fx .pc small { display: block; font-size: 12px; color: var(--mu); }
+.fx .pc.dash { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--pr) 55%, transparent); }
+.fx .trow { display: grid; grid-template-columns: 250px minmax(0,1fr) 190px 210px 150px; gap: 16px; align-items: center; height: 48px; font-size: 13.5px; }
+.fx .trow + .trow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .trow.h { height: 40px; font-size: 12.5px; color: var(--mu); }
+.fx .settle { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--pr) 45%, transparent); }
+
+/* done */
+.fx .centre { display: grid; justify-items: center; text-align: center; gap: 18px; }
+.fx .sky { position: relative; width: 900px; height: 400px; }
+.fx .bub { position: absolute; border-radius: 50%; display: grid; place-content: center; text-align: center; background: color-mix(in oklab, var(--c) 16%, var(--card)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--c) 55%, transparent);
+  animation: float var(--d, 7s) ease-in-out infinite alternate; }
+.fx .bub b { font-family: var(--serif); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.fx .bub small { color: var(--mu); font-size: 13px; }
+@keyframes float { from { transform: translate(0, 0); } 50% { transform: translate(var(--dx, 8px), -14px); } to { transform: translate(calc(var(--dx, 8px) * -1), 10px); } }
+@media (prefers-reduced-motion: reduce) { .fx .bub { animation: none; } }
+.fx .canvas { position: relative; border-radius: var(--r-surface); box-shadow: inset 0 0 0 1px var(--hl); overflow: hidden;
+  background-color: var(--page); background-image: radial-gradient(circle, var(--hl) 1.2px, transparent 1.4px); background-size: 22px 22px; }
+.fx .canvas.on-card { background-color: var(--card); }
+.fx .node { position: absolute; background: var(--card); border-radius: var(--r-inset); box-shadow: inset 0 0 0 1px var(--hl); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+.fx .canvas.on-card .node { background: var(--inlay); }
+.fx .node b { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; } .fx .node small { display: block; font-size: 11.5px; color: var(--mu); line-height: 1.3; }
+.fx .node.sel { box-shadow: inset 0 0 0 2px var(--pr); }
+.fx .node.unit b { font-family: var(--serif); font-weight: 500; font-size: 14px; }
+.fx .node.ghost { background: none; box-shadow: none; border: 1.5px dashed var(--pr); }
+.fx .more { position: absolute; transform: translateX(-50%); font-size: 11.5px; font-weight: 600; padding: 1px 9px; border-radius: 99px; background: var(--inlay); box-shadow: inset 0 0 0 1px var(--hl); }
+.fx .edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fx .edges path { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.fx .tally { display: flex; gap: 34px; align-items: baseline; }
+.fx .tally b { font-family: var(--serif); font-weight: 500; font-size: 26px; margin-right: 7px; font-variant-numeric: tabular-nums; }
+
+/* organization */
+.fx .segv { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-control); background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); }
+.fx .segv span { padding: 5px 13px; border-radius: calc(var(--r-control) - 3px); font-size: 13.5px; color: var(--mu); display: inline-flex; gap: 6px; align-items: center; cursor: default; }
+.fx .segv span.on { background: var(--inlay); color: var(--f); font-weight: 600; }
+.fx .segv [data-lens] { cursor: pointer; }
+.fx .dock { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 6px; }
+.fx .dock .pill { background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); padding: 6px 12px; }
+.fx .dock .pill.on { background: var(--prs); }
+.fx .time { position: absolute; right: 16px; bottom: 16px; height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 8px; border-radius: 99px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hl), var(--shadow); }
+.fx .time .trk { width: 250px; height: 4px; border-radius: 9px; background: var(--inlay); position: relative; }
+.fx .time .trk i { position: absolute; left: 62%; top: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--pr); box-shadow: 0 0 0 3px var(--card); }
+.fx .panel { position: absolute; top: 16px; right: 16px; bottom: 76px; width: 340px; background: var(--card); border-radius: var(--r-surface); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); padding: 22px; display: grid; gap: 16px; align-content: start; z-index: 2; }
+.fx .frame { position: absolute; background: var(--card); border-radius: var(--r-surface); box-shadow: inset 0 0 0 1px var(--hl); padding: 14px; display: grid; gap: 9px; align-content: start; }
+.fx .frame .pc { padding: 8px 10px; }
+.fx .lrow { display: grid; grid-template-columns: 26px minmax(0,1fr) 260px 220px 110px; gap: 14px; align-items: center; height: 46px; font-size: 13.5px; position: relative; }
+.fx .lrow + .lrow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .lrow.h { height: 38px; font-size: 12.5px; color: var(--mu); }
+.fx .lrow.target { background: var(--prs); border-radius: var(--r-control); box-shadow: inset 0 0 0 1.5px var(--pr); }
+.fx .lrow.drag { background: var(--pop); border-radius: var(--r-control); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); transform: translate(54px, -18px) rotate(-0.6deg); z-index: 2; }
+.fx .lrow.gap { opacity: .3; }
+.fx .axis { position: relative; height: 74px; }
+.fx .axis .ln { position: absolute; left: 0; right: 0; top: 26px; height: 2px; background: var(--hl); }
+.fx .axis .mo { position: absolute; top: 40px; font-size: 12.5px; color: var(--mu); transform: translateX(-50%); }
+.fx .axis .tk { position: absolute; top: 20px; width: 2px; height: 14px; background: var(--edge); }
+.fx .axis .mk { position: absolute; top: 15px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: var(--pr); color: var(--pri); display: grid; place-items: center; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 4px var(--card); }
+.fx .axis .now { position: absolute; top: 0; font-size: 12px; font-weight: 600; transform: translateX(-50%); }
+.fx .axis .slot { position: absolute; top: 14px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; border: 1.5px dashed var(--edge); background: var(--card); display: grid; place-items: center; color: var(--mu); }
+.fx .mini { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--inlay); font-size: 12.5px; }
+/* chapter 2 */
+.fx .pill.fl { background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); padding: 6px 12px; }
+.fx .pill.fl.on { background: var(--prs); }
+.fx .grid5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.fx .pcard { background: var(--card); border-radius: var(--r-surface); padding: 16px; display: grid; gap: 10px; align-content: start; position: relative; min-width: 0; }
+.fx .pcard.dim { opacity: .5; }
+.fx .tick { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--edge); display: grid; place-items: center; }
+.fx .tick.on { background: var(--pr); color: var(--pri); box-shadow: none; }
+.fx .prow { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) 104px 132px 24px; gap: 16px; align-items: center; height: 50px; font-size: 13.5px; }
+.fx .prow + .prow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .prow.h, .fx .htab.h { height: 40px; font-size: 12.5px; color: var(--mu); }
+.fx .lnk { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
+.fx .well { width: 42px; height: 42px; border-radius: var(--r-control); background: var(--inlay); display: grid; place-items: center; flex: none; }
+.fx .opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-control); background: var(--inlay); }
+.fx .opt.on { background: var(--prs); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--pr) 55%, transparent); }
+.fx .opt.dim { opacity: .55; }
+.fx .radio { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--edge); flex: none; }
+.fx .opt.on .radio { box-shadow: inset 0 0 0 5px var(--pr); }
+.fx .ibar { position: absolute; left: 36px; right: 36px; bottom: 20px; height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 14px 0 18px; border-radius: var(--r-surface); background: var(--pop); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); z-index: 3; }
+.fx .toast { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); height: 50px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px; border-radius: 99px; background: var(--pop); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); white-space: nowrap; z-index: 3; }
+.fx .mx { display: grid; grid-template-columns: 150px 216px repeat(10, minmax(0, 1fr)); column-gap: 8px; align-items: center; height: 66px; font-size: 13px; }
+.fx .mx + .mx { box-shadow: 0 -1px 0 var(--hl); }
+.fx .mx.h { height: 34px; } .fx .mx.h2 { height: 34px; font-size: 12px; color: var(--mu); box-shadow: none; }
+.fx .mx small { font-size: 11.5px; display: block; }
+.fx .mx .grp { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 8px; background: var(--inlay); }
+.fx .allc { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-radius: var(--r-control); background: var(--prs); }
+.fx .sel { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 9px; background: var(--inlay); box-shadow: inset 0 0 0 1px var(--hl); font-weight: 600; white-space: nowrap; }
+.fx .srow { display: flex; align-items: center; gap: 7px; height: 40px; flex-wrap: nowrap; white-space: nowrap; }
+.fx .srow + .srow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .dashed { background: none; box-shadow: inset 0 0 0 1.5px var(--hl); border: 0; outline: 1.5px dashed var(--edge); outline-offset: -1.5px; box-shadow: none; }
+.fx .veil { position: absolute; inset: 0; background: color-mix(in oklab, var(--page) 70%, transparent); z-index: 3; }
+.fx .modal { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); width: 520px; background: var(--card); border-radius: var(--r-surface); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); padding: 24px; display: grid; gap: 16px; z-index: 4; }
+.fx .krow { display: grid; grid-template-columns: 220px minmax(0,1fr) auto; gap: 18px; align-items: center; height: 78px; }
+.fx .krow + .krow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .step { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 99px; background: var(--inlay); font-size: 12.5px; white-space: nowrap; }
+.fx .step.on { background: var(--prs); color: var(--pr-text); font-weight: 600; }
+.fx .step.warn { box-shadow: inset 0 0 0 1.5px var(--no); color: var(--no); background: none; }
+.fx .quote { font-family: var(--serif); font-style: italic; font-size: 16px; line-height: 1.4; }
+.fx .li { padding: 9px 10px; border-radius: var(--r-control); gap: 10px; }
+.fx .li.on { background: var(--inlay); }
+.fx .li small { display: block; font-size: 12px; }
+.fx .hday { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; align-items: start; }
+.fx .hday + .hday { box-shadow: 0 -1px 0 var(--hl); }
+.fx .hrow { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; }
+.fx .hrow > .mono { padding-top: 5px; width: 40px; }
+.fx .hrow + .hrow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .htab { display: grid; grid-template-columns: 150px 150px minmax(0,1fr) 150px 150px 170px; gap: 14px; align-items: center; height: 46px; font-size: 13px; }
+.fx .htab + .htab { box-shadow: 0 -1px 0 var(--hl); }
+.fx .htab b { font-weight: 600; }
+</style>
+
+<header class="xbar">
+  <div class="bar-in">
+    <span class="name">Core HR 2: people, roles, approvals, changes</span>
+    <div class="seg" role="group" aria-label="Screen" id="screens"></div>
+    <span class="grow"></span>
+    <div class="seg" role="group" aria-label="Frame theme" id="themes"></div>
+    <span class="saved" id="saved">Saved in this browser</span>
+  </div>
+</header>
+<main>
+  <div class="banner" id="banner" hidden></div>
+  <div class="controls" id="controls"></div>
+  <div class="stage" id="stage"><div class="scaler" id="scaler"><div class="fx" id="fx"></div></div></div>
+  <div class="qs" id="qs"></div>
+  <div class="q">
+    <label class="q-t" for="note">Anything else</label>
+    <textarea class="note" id="note" placeholder="What's off, what you'd keep, what's missing"></textarea>
+  </div>
+</main>
+
+<script>
+// ---------- icons (stroke, 24 grid) ----------
+const PATHS = {
+  home: "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z",
+  chart: "M5 20V10M12 20V4M19 20v-7",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0",
+  users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 3 6",
+  org: "M12 3v5M6 13v-2h12v2M12 8v3M4 13h4v4H4zM16 13h4v4h-4zM10 4h4v4h-4z",
+  swap: "M7 7h11l-3-3M17 17H6l3 3",
+  cal: "M5 6h14v14H5zM5 10h14M9 4v4M15 4v4",
+  gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .3-1.4-1.4.3-2-3-1-1 2h-2l-1-2-3 1 .3 2L5.8 7.3 3.8 7l-1 3 2 1v2l-2 1 1 3 2-.3 1.4 1.4-.3 2 3 1 1-2h2l1 2 3-1-.3-2 1.4-1.4 2 .3 1-3-2-1z",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0",
+  x: "M6 6l12 12M18 6L6 18",
+  plus: "M12 5v14M5 12h14",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  arrow: "M5 12h14M13 6l6 6-6 6",
+  down: "M6 9l6 6 6-6",
+  right: "M9 6l6 6-6 6",
+  redo: "M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5",
+  file: "M7 3h7l4 4v14H7zM14 3v4h4",
+  spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z",
+  join: "M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a7 7 0 0 1 11-5.7M18 14v6M15 17h6",
+  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+  play: "M8 5l11 7-11 7z",
+  dots: "M5 12h.01M12 12h.01M19 12h.01",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  expand: "M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6",
+};
+const ic = (n, s) => `<svg class="ic" viewBox="0 0 24 24" ${s ? `style="--s:${s}px"` : ""} aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
+const spark = (s = 14) => `<span class="spark">${ic("spark", s)}</span>`;
+
+// ---------- people (Carthage; fictional) ----------
+const P = {
+  nabil: ["Nabil Zouari", 6, "Chief Executive Officer"], amira: ["Amira Khelifi", 1, "People Operations Manager"], salah: ["Salah Ben Hassine", 6, "VP Engineering"],
+  ines: ["Ines Chebbi", 4, "VP Product"], omar: ["Omar Mansour", 2, "VP Consulting"], khaled: ["Khaled Ayed", 6, "Delivery Director"],
+  sofiene: ["Sofiene Jebali", 5, "Chief Financial Officer"], meriem: ["Meriem Hamrouni", 1, "Chief People Officer"],
+  mariam: ["Mariam Gharbi", 4, "Engineering Manager"], walid: ["Walid Trabelsi", 3, "Engineering Manager"], nour: ["Nour Ben Salem", 2, "Software Architect"],
+  aicha: ["Aicha Bouazizi", 2, "Senior Software Engineer"], fares: ["Fares Lachheb", 3, "Software Engineer"], rim: ["Rim Mahjoub", 3, "QA Automation Engineer"],
+  leila: ["Leila Gharsalli", 5, "Software Engineer"], hiba: ["Hiba Mejri", 5, "People Operations Specialist"], yasmine: ["Yasmine Trabelsi", 1, "Software Engineer"],
+};
+const nm = (k) => P[k][0], first = (k) => P[k][0].split(" ")[0];
+const ini = (k) => P[k][0].split(" ").map((w) => w[0]).slice(0, 2).join("");
+const av = (k, a = 30) => `<span class="av" style="--a:${a}px;--c:var(--i${P[k][1]})" title="${P[k][0]}">${ini(k)}</span>`;
+const faces = (ks, a = 24) => `<span class="faces">${ks.map((k) => av(k, a)).join("")}</span>`;
+const pc = (k, cls = "", sub) => `<span class="pc ${cls}">${av(k, 32)}<span class="cut"><b class="cut">${nm(k)}</b><small class="cut">${sub || P[k][2]}</small></span></span>`;
+const DIV = [
+  ["Engineering", "salah", 34, ["mariam", "walid", "nour", "aicha"], ["Engineering A Core", "Engineering A Platform", "Engineering B Core"]],
+  ["Product", "ines", 14, ["rim", "leila", "fares"], ["Product A Core", "Product B Platform"]],
+  ["Consulting", "omar", 18, ["nour", "yasmine", "hiba"], ["Consulting A", "Consulting B"]],
+  ["Delivery", "khaled", 16, ["walid", "leila", "aicha"], ["Delivery A Core", "Delivery B"]],
+  ["Finance & Operations", "sofiene", 11, ["fares", "rim"], ["Finance", "Operations"]],
+  ["People & Growth", "meriem", 7, ["amira", "hiba"], ["People & Growth A Core"]],
+];
+const FILES = ["Carthage People.csv", "Carthage Departments.csv"];
+
+Object.assign(PATHS, {
+  left: "M15 6l-6 6 6 6",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+  grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  rows: "M4 6h16M4 12h16M4 18h16",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+});
+const UNIT = { nabil: "Carthage Digital Group", amira: "People & Growth", salah: "Engineering", ines: "Product", omar: "Consulting", khaled: "Delivery", sofiene: "Finance & Operations", meriem: "People & Growth",
+  mariam: "Engineering A Core", walid: "Engineering A Platform", nour: "Engineering B Core", aicha: "Engineering A Core", fares: "Engineering A Core", rim: "Engineering A Core", leila: "Engineering A Core", hiba: "People & Growth", yasmine: "Engineering A Core" };
+const MGR = { amira: "meriem", hiba: "meriem", mariam: "salah", walid: "salah", nour: "salah", aicha: "mariam", fares: "mariam", rim: "mariam", leila: "mariam", yasmine: "mariam" };
+const mgr = (k) => MGR[k] || (k === "nabil" ? null : "nabil");
+
+// ---------- answers ----------
+const Q = {
+  cards: { t: "People, as cards", screen: "people", sit: "cards", o: [["a", "A grid of faces"], ["b", "By team, with faces"]], rec: "a" },
+  invite: { t: "Inviting people", screen: "people", sit: "invite", o: [["a", "In place: tick people, a bar at the foot"], ["b", "A panel beside the people"]], rec: "a" },
+  roles: { t: "The list of roles", screen: "roles", sit: "list", o: [["a", "One table: roles down, areas across"], ["b", "A card per role, in sentences"]], rec: "a" },
+  role: { t: "A role's page", screen: "roles", sit: "role", o: [["a", "Sentences, with the page as they see it"], ["b", "Who on top, a track per area"]], rec: "a" },
+  invited: { t: "A role for someone only invited", screen: "roles", sit: "add", o: [["a", "Yes, except Administrators"], ["b", "Yes, Administrators too"], ["c", "Only people who sign in"]], rec: "a" },
+  approvals: { t: "Which changes wait", screen: "approvals", o: [["a", "Each change as its path"], ["b", "Two lanes"]], rec: "a" },
+  changes: { t: "Requests", screen: "changes", o: [["a", "A card per request, answered in place"], ["b", "A list, the open one beside it"]], rec: "a" },
+  history: { t: "Change history", screen: "history", o: [["a", "By day, with before and after"], ["b", "One table"]], rec: "a" },
+};
+const DECIDED = {
+  people: [["Opens on", "The cards. After an import, on the people just brought in; no drawer over them."], ["One bar", "The chart's search, then filters; the tabs go. Cards and table share it."], ["Table", "Gains the job title; the manager's cell opens the manager."], ["Inviting", "Its own icon everywhere, never the envelope. A person's page offers it too."], ["After sending", "The filter moves to Invited and each card says so."], ["Reminders", "Move to Settings › Sign-in, in plain words: one reminder after 3 days, joiners invited on their first day."], ["Nothing matches", "The words and Clear the filter (D-120)."]],
+  roles: [["Who", "Faces and names, never \"Protected\" or \"1 of at least 2\"."], ["The corner", "Says what the rows and the columns are; a legend names the levels."], ["HR with nobody", "Says administrators already do all of it."], ["Administrators", "One full-width page: who, what, then history as quiet lines. No empty column, no dead cell."], ["Adding one", "A modal, not a drawer."]],
+  approvals: [["Who approves", "On top, by face and name, with where it comes from: Roles."], ["Each kind", "Says both states in words, not only once switched on."], ["Nobody approves", "Said plainly before anything is made to wait."]],
+  changes: [["Filters", "Waiting for you, Asked by you, Answered: filters as on People, not tabs."], ["A request", "The same card as a planned change: the date, who, from and to, their words."], ["Buttons", "Say what happens: Approve, applies 1 Dec."], ["Nothing waiting", "A few words, with the latest answers under them."]],
+  history: [["Content", "Stays as it is: sentences, tagged by section."], ["Filters", "Sections and people as filters, with a search."], ["Entries", "Open the setting they changed."]],
+};
+const KEY = "b396-core-hr-2";
+const blank = () => ({ answers: Object.fromEntries(Object.entries(Q).map(([k, q]) => [k, q.rec])), note: "" });
+let state = blank();
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.answers) state = { ...blank(), ...s, answers: { ...blank().answers, ...s.answers } }; } catch {}
+const A = (k) => state.answers[k];
+const ui = { screen: "people", theme: "dark", sit: { people: "cards", roles: "list", approvals: "some", changes: "wait", history: "all" } };
+let db = null, dirty = false, writing = false, saveTimer = null;
+
+// ---------- frame chrome ----------
+function sidebar(here) {
+  const core = [["home", "Overview"], ["user", "My profile"], ["users", "My team"], ["users", "People", "people"], ["org", "Organization"], ["swap", "Changes and approvals", "changes"]];
+  return `<aside class="sb">
+    <div class="co"><span class="logo">C</span><span><b>Carthage Digital Group</b><small>Fusion</small></span></div>
+    <span class="ni">${ic("home")}Home</span><span class="ni">${ic("chart")}Insights</span><div class="sep"></div>
+    <span class="ni head">${ic("org")}Core HR</span>
+    ${core.map(([i, l, k]) => `<span class="ni sub ${here === k ? "on" : ""}">${ic(i, 16)}${l}${k === "changes" ? `<b class="end num" style="color:var(--pr-text)">${ui.sit.changes === "empty" ? "" : 2}</b>` : ""}</span>`).join("")}
+    <div class="sep"></div><span class="ni">${ic("gear")}Settings</span></aside>`;
+}
+function setbar(here) {
+  const items = ["Brand", "Details", "Fields", "Lists", "Jobs", "Places", "Roles", "Changes and approvals", "Joining and leaving", "Sign-in", "Notifications", "Change history"];
+  return `<aside class="sb">
+    <div class="co"><span class="logo">C</span><span><b>Carthage Digital Group</b><small>Fusion</small></span></div>
+    <span class="ni">${ic("left")}Back to Fusion</span><div class="sep"></div>
+    <span class="ni head">${ic("gear")}Settings</span>
+    ${items.map((l) => `<span class="ni sub ${here === l ? "on" : ""}">${l}</span>`).join("")}</aside>`;
+}
+const topbar = (left) => `<div class="top">${left || ""}<span class="search">${ic("search", 16)}Search people, teams, anything<kbd>Ctrl K</kbd></span><span class="tb">${ic("bell")}</span>${av("amira", 30)}</div>`;
+const crumb = (...p) => `<span class="crumb">${p.map((x, i) => (i === p.length - 1 ? `<b>${x}</b>` : `${x} <span>›</span>`)).join(" ")}</span>`;
+const frame = (side, cr, body, over = "") => `${side}<div class="main">${topbar(cr)}<div class="scroll"><div class="pg">${body}</div>${over}</div></div>`;
+const fl = (l, n, on) => `<span class="pill fl ${on ? "on" : ""}">${l}${n === "" ? "" : ` <b class="num">${n}</b>`}</span>`;
+const sel = (t) => `<span class="sel">${t}${ic("down", 12)}</span>`;
+
+// ---------- 1. People ----------
+const PEOPLE = ["nabil", "amira", "salah", "ines", "omar", "khaled", "sofiene", "meriem", "mariam", "walid", "nour", "aicha", "fares", "rim", "hiba"];
+const INVITED = ["nabil", "salah", "ines", "omar", "khaled", "sofiene", "meriem", "mariam", "walid", "nour", "aicha", "fares", "rim", "leila", "yasmine"];
+function stateOf(k, sit) {
+  if (k === "amira") return ["Signs in", "ok"];
+  if (k === "hiba") return ["No work email", "mu"];
+  return sit === "sent" ? ["Invited just now", "on"] : ["Not invited", ""];
+}
+function pcard(k, sit, mode) {
+  const [s, c] = stateOf(k, sit), can = s === "Not invited";
+  return `<div class="pcard ${mode && !can ? "dim" : ""}">${mode ? `<span class="tick ${can ? "on" : ""}">${can ? ic("check", 13) : ""}</span>` : ""}
+    ${av(k, 52)}<div class="col" style="gap:1px"><b class="cut" style="font-size:15px">${nm(k)}</b><span class="mu sm cut">${P[k][2]}</span><span class="mu sm cut">${UNIT[k]}</span></div>
+    <div class="row" style="gap:6px;height:30px"><span class="pill ${c}">${s}</span>${!mode && can ? `<span class="btn ib end" style="height:30px;width:30px" title="Invite ${first(k)} to Fusion">${ic("join", 15)}</span>` : ""}</div></div>`;
+}
+function peopleHead(sit, inPlace) {
+  const right = inPlace ? `<span class="btn">Stop choosing</span>` : sit === "sent" ? `<span class="btn">${ic("join")}Invite 1 person</span>` : `<span class="btn p">${ic("join")}Invite 98 people</span>`;
+  return `<div class="row"><span class="t-page">People</span><span class="mu num" style="margin-top:8px">100 people</span><span class="row end" style="gap:8px"><span class="btn">${ic("plus")}Add people${ic("down", 14)}</span>${right}</span></div>`;
+}
+function peopleBar(sit) {
+  const sent = sit === "sent", on = sent ? "Invited" : sit === "none" ? "Starting soon" : "Everyone";
+  const F = [["Everyone", 100], ["Not invited", sent ? 1 : 99], ["Invited", sent ? 98 : 0], ["Signs in", 1], ["Starting soon", sit === "none" ? 0 : 4], ["On leave", 3]];
+  return `<div class="row"><span class="field" style="width:270px">${ic("search", 16)}Find a person, a unit, a job</span><div class="row" style="gap:6px">${F.map(([l, n]) => fl(l, n, l === on)).join("")}</div>
+    <span class="segv end"><span class="${sit === "table" ? "" : "on"}">${ic("grid", 15)}Cards</span><span class="${sit === "table" ? "on" : ""}">${ic("rows", 15)}Table</span></span></div>`;
+}
+const gridOf = (ks, sit, mode) => `<div class="grid5">${ks.map((k) => pcard(k, sit, mode)).join("")}</div>`;
+function byTeam() {
+  const band = ([name, head, n, fs], open) => `<div class="band"><span class="row" style="gap:8px">${ic(open ? "down" : "right", 16)}<span class="t-words" style="font-size:16px">${name}</span></span>
+    <span class="row sm" style="gap:8px">${av(head, 24)}<span class="cut">${nm(head)}</span></span><span>${open ? "" : faces([head, ...fs], 24)}</span><span class="num mu" style="text-align:right">${n}</span></div>`;
+  const eng = ["salah", "mariam", "walid", "nour", "aicha", "fares", "rim", "leila"];
+  return `<section class="card" style="gap:0;padding:8px 22px">${band(DIV[0], true)}
+    <div class="peo">${eng.map((k) => `<span class="pc">${av(k, 32)}<span class="cut" style="flex:1"><b class="cut">${nm(k)}</b><small class="cut">${P[k][2]}</small></span><span class="mu" title="Invite ${first(k)} to Fusion">${ic("join", 16)}</span></span>`).join("")}</div>
+    ${DIV.slice(1).map((d) => band(d, false)).join("")}</section>`;
+}
+function peopleTable() {
+  const ks = ["nabil", "amira", "salah", "ines", "mariam", "walid", "aicha", "fares", "rim", "hiba"], since = ["3 Mar 2017", "3 Mar 2019", "12 Jun 2017", "2 Oct 2017", "4 Sep 2018", "8 Jan 2019", "15 Jan 2020", "1 Mar 2021", "19 Sep 2022", "7 Feb 2022"];
+  return `<section class="card" style="gap:0;padding:6px 22px 4px">
+    <div class="prow h"><span>Person</span><span>Job</span><span>Unit</span><span>Manager</span><span>Since</span><span>Fusion</span><span></span></div>
+    ${ks.map((k, i) => { const [s, c] = stateOf(k, "cards"), m = mgr(k); return `<div class="prow"><span class="row" style="gap:10px">${av(k, 28)}<b class="cut">${nm(k)}</b></span><span class="cut">${P[k][2]}</span><span class="cut mu">${UNIT[k]}</span>
+      <span class="row sm" style="gap:8px">${m ? `${av(m, 22)}<span class="cut lnk">${nm(m)}</span>` : `<span class="mu">Nobody</span>`}</span><span class="mu num">${since[i]}</span><span><span class="pill ${c}">${s}</span></span><span class="mu">${ic("dots", 16)}</span></div>`; }).join("")}
+    <div class="row sm mu" style="height:46px;box-shadow:0 -1px 0 var(--hl)">1 to 10 of 100<span class="end row" style="gap:6px"><span class="btn ib" style="height:30px;width:30px">${ic("right", 14)}</span></span></div></section>`;
+}
+const emailMini = () => `<div class="inl col" style="gap:10px;padding:16px;justify-items:start"><span class="logo" style="width:30px;height:30px;font-size:15px">C</span>
+  <span class="t-words" style="font-size:18px;line-height:1.2">Amira Khelifi invites you to Carthage on Fusion</span><span class="sm mu">Your profile, your team and your goals are waiting.</span><span class="btn p" style="height:32px">Join Carthage</span></div>`;
+function invitePanel() {
+  const who = [["Everyone who isn't in yet", 98, 1], ["Managers first", 14], ["Choose people", ""]];
+  return `<aside class="panel" style="width:440px;bottom:16px;gap:16px">
+    <div class="row" style="align-items:flex-start"><span class="well">${ic("join", 20)}</span><div class="col" style="gap:0"><span class="eyebrow">Invitation</span><span class="t-words" style="font-size:22px">Invite your people</span></div><span class="end mu">${ic("x")}</span></div>
+    <div class="col" style="gap:8px;padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="sm mu">Who</span>
+      ${who.map(([l, n, on]) => `<span class="opt ${on ? "on" : ""}"><span class="radio"></span><b>${l}</b>${on ? faces(["nabil", "salah", "ines", "omar", "mariam"], 22) : ""}<span class="end num mu">${n}</span></span>`).join("")}
+      <span class="sm mu">Hiba Mejri has no work email. <b style="color:var(--f)">Add it</b></span></div>
+    <div class="row"><span class="sm mu">When</span><span class="segv end"><span class="on">Now</span><span>Later</span></span></div>
+    <div class="col" style="gap:8px"><span class="row sm mu">The email<span class="end">In each person's language</span></span>${emailMini()}</div>
+    <div class="row" style="margin-top:auto;padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="sm mu">One reminder after 3 days</span><span class="btn p end">${ic("join")}Send 98 invitations</span></div></aside>`;
+}
+const inviteBar = () => `<div class="ibar"><span class="row" style="gap:10px">${faces(["nabil", "salah", "ines", "omar"], 26)}<b>98 people chosen</b></span>
+  <span class="row" style="gap:6px"><span class="pill on">Everyone who isn't in yet <b class="num">98</b></span><span class="pill">Managers first <b class="num">14</b></span></span>
+  <span class="row sm mu end" style="gap:8px">Send<span class="segv" style="background:var(--inlay)"><span class="on" style="background:var(--card)">Now</span><span>Later</span></span></span>
+  <span class="btn q" style="color:var(--f)">${ic("eye")}The email</span><span class="btn p">${ic("join")}Send 98 invitations</span></div>`;
+function peopleScreen() {
+  const sit = ui.sit.people, inPlace = sit === "invite" && A("invite") === "a";
+  let body, over = "";
+  if (sit === "table") body = peopleTable();
+  else if (sit === "none") body = `<div class="centre" style="padding-top:150px"><span class="t-words" style="font-size:26px">Nobody is starting soon</span><span class="btn">${ic("x")}Clear the filter</span></div>`;
+  else if (sit === "sent") { body = gridOf(INVITED, "sent"); over = `<div class="toast">${ic("check", 16)}<b>98 invitations sent</b><span class="mu">Hiba Mejri has no work email</span><span class="btn" style="height:30px">Add it</span></div>`; }
+  else if (sit === "invite") { body = gridOf(PEOPLE, "cards", inPlace); over = inPlace ? inviteBar() : invitePanel(); }
+  else body = A("cards") === "a" ? `${gridOf(PEOPLE, "cards")}<span class="sm mu" style="justify-self:center">15 of 100<span class="btn q" style="color:var(--f)">Show more${ic("down")}</span></span>` : byTeam();
+  return frame(sidebar("people"), crumb("Core HR", "People"), `${peopleHead(sit, inPlace)}${peopleBar(sit)}${body}`, over);
+}
+
+// ---------- 2. Roles ----------
+const AREAS = [["Jobs", "Jobs and history"], ["Personal", "Personal details"], ["Org", "Organization"], ["Approvals", "Approving changes"], ["Reports", "Reports"], ["Sign-in", "Invitations and sign-in"], ["Plans", "Plans and check-ins"], ["Cycles", "Cycles and calibration"], ["Brand", "Brand, fields and lists"], ["Roles", "Roles"]];
+const E = "everyone", T = "their team", S = "themselves";
+const ROLES = [
+  { n: "Administrators", all: true },
+  { n: "HR", who: `<span class="col" style="gap:0"><b>Nobody yet</b><small class="mu">Administrators already do all of this</small></span>`, c: [["Change", E], ["Change", E], ["Change", E], ["Approve", E], ["Build", E], ["Change", E], ["See", E], ["Change", E], 0, 0] },
+  { n: "Manager", who: `${faces(["salah", "ines", "omar", "mariam"], 24)}<span class="col" style="gap:0"><b>Anyone with a team</b><small class="mu num">14 people</small></span>`, c: [["Propose", T], ["See", T], ["See", E], 0, ["See", T], 0, ["Change", T], 0, 0, 0] },
+  { n: "Employee", who: `<span class="col" style="gap:0"><b>Everyone</b><small class="mu num">100 people</small></span>`, c: [["See", S], ["Change", S], ["See", E], 0, 0, 0, ["Change", S], 0, 0, 0] },
+  { n: "Finance partner", who: `${faces(["sofiene", "fares"], 24)}<span class="col" style="gap:0"><b>Unit is Finance</b><small class="mu num">3 people</small></span>`, c: [["See", E], 0, ["See", E], 0, ["Build", E], 0, 0, 0, 0, 0] },
+];
+const admins = () => (ui.sit.roles === "list" ? ["amira"] : ["amira", "mariam"]);
+const adminWho = () => `${faces(admins(), 24)}<span class="col" style="gap:0"><b class="cut">${admins().map((k) => (admins().length > 1 ? first(k) : nm(k))).join(" and ")}</b>${admins().length < 2 ? `<small class="mu">A second one is recommended</small>` : ""}</span>`;
+const legend = () => `<div class="row sm mu" style="gap:8px;flex-wrap:wrap"><span>A cell says what the role can do, and for whom:</span>${["See", "Propose", "Change", "Approve", "Build"].map((l) => `<span class="pill">${l}</span>`).join(`<span>›</span>`)}<span class="row" style="gap:5px;margin-left:10px">${ic("lock", 14)}Administrators only</span></div>`;
+function rolesMatrix() {
+  const cell = (c, i) => (i > 7 ? `<span class="mu">${ic("lock", 14)}</span>` : c ? `<span class="col" style="gap:0"><b>${c[0]}</b><small class="mu">${c[1]}</small></span>` : `<span class="mu">·</span>`);
+  return `<section class="card" style="gap:0;padding:10px 22px 8px"><div class="mx h"><span class="mu sm" style="grid-column:1/3;align-self:end">Roles, down. What each can do, across.</span>
+      <span class="grp" style="grid-column:span 6">Core HR</span><span class="grp" style="grid-column:span 2">Performance</span><span class="grp" style="grid-column:span 2">Company</span></div>
+    <div class="mx h2"><span>Role</span><span>Who has it</span>${AREAS.map(([s, l]) => `<span title="${l}">${s}</span>`).join("")}</div>
+    ${ROLES.map((r) => `<div class="mx"><span class="t-words" style="font-size:16px">${r.n}</span><span class="row sm" style="gap:8px">${r.all ? adminWho() : r.who}</span>
+      ${r.all ? `<span class="allc" style="grid-column:span 10">${ic("shield", 16)}<b>Everything</b><span class="mu">Every area, every person, every setting</span></span>` : r.c.map(cell).join("")}</div>`).join("")}</section>${legend()}`;
+}
+function rolesCards() {
+  const lines = (r) => r.c.map((c, i) => (c ? `<span class="row sm"><span class="mu cut">${AREAS[i][1]}</span><span class="end" style="white-space:nowrap"><b>${c[0]}</b> · ${c[1]}</span></span>` : "")).join("");
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <section class="card" style="grid-column:1/-1;padding:16px 22px"><div class="row"><span class="t-words" style="font-size:20px">Administrators</span><span class="row sm" style="gap:8px;margin-left:18px">${adminWho()}</span>
+      <span class="row end mu" style="gap:8px">${ic("shield", 16)}<b style="color:var(--f)">Everything</b>Every area, every person, every setting</span></div></section>
+    ${ROLES.slice(1).map((r) => `<section class="card" style="padding:18px 22px;gap:12px"><div class="row"><span class="t-words" style="font-size:20px">${r.n}</span><span class="row sm end" style="gap:8px">${r.who}</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px 28px;padding-top:12px;box-shadow:0 -1px 0 var(--hl)">${lines(r)}</div></section>`).join("")}</div>`;
+}
+const SENT = [["Core HR"], ["can", "propose changes to", "jobs and history of", T], ["can", "see", "personal details of", T], ["can", "see", "the organization", ""], ["", "can't", "approve changes", ""], ["can", "see", "reports about", T], ["", "can't", "invite people or manage sign-in", ""], ["Performance"], ["can", "change", "plans and check-ins of", T], ["", "can't", "run cycles and calibration", ""]];
+const alsoChip = () => (A("invited") === "c" ? "" : `<span class="mini">${av("nour", 20)}Nour Ben Salem<span class="mu">invited, starts on joining</span>${ic("x", 13)}</span>`);
+function whoCard(wide) {
+  return `<section class="card"><div class="row"><span class="t-sec">Who has it</span><span class="end sm mu num">15 people today</span></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">${sel("Anyone with a team")}<span>has it.</span>${faces(["salah", "ines", "omar", "khaled", "sofiene", "meriem", "mariam", "walid"].slice(0, wide ? 8 : 6), 28)}<span class="sm mu num">and ${wide ? 6 : 8} more</span></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><span class="sm mu">Also</span><span class="mini">${av("aicha", 20)}Aicha Bouazizi${ic("x", 13)}</span>${alsoChip()}<span class="btn" style="height:30px">${ic("plus", 14)}Someone</span></div></section>`;
+}
+function preview() {
+  const line = (l, v, lock) => `<div class="row sm" style="height:38px;box-shadow:0 -1px 0 var(--hl)"><span class="mu" style="width:110px">${l}</span>${lock ? `<span class="mu row" style="gap:6px">${ic("lock", 13)}Not for managers</span>` : `<span>${v}</span>`}</div>`;
+  return `<section class="card" style="align-content:start"><div class="row"><span class="t-sec">As they see it</span></div>
+    <div class="row sm" style="gap:8px;flex-wrap:wrap"><span class="mu">Seen by</span>${sel(`${av("mariam", 18)}Mariam Gharbi`)}<span class="mu">Page of</span>${sel(`${av("aicha", 18)}Aicha Bouazizi`)}</div>
+    <div class="inl col" style="gap:0;padding:18px 18px 8px"><div class="row" style="padding-bottom:14px">${av("aicha", 52)}<div class="col" style="gap:0"><span class="t-words" style="font-size:20px">Aicha Bouazizi</span><span class="mu sm">Senior Software Engineer · Engineering A Core</span></div></div>
+      ${line("Job", "Senior Software Engineer, since 15 Jan 2020")}${line("Phone", "+216 20 555 014")}${line("Home address", "", 1)}${line("Documents", "", 1)}${line("Plan", "4 goals, last check-in Mon 9 Nov")}
+      <div class="row" style="gap:8px;padding:12px 0 8px;box-shadow:0 -1px 0 var(--hl)"><span class="btn" style="background:var(--card)">${ic("swap")}Propose a change</span><span class="sm mu">goes to whoever approves</span></div></div></section>`;
+}
+function roleHead() {
+  return `<div class="row"><span class="t-page">Manager</span><span class="row end" style="gap:8px"><span class="sm mu">Unsaved changes</span><span class="btn q">Discard</span><span class="btn p">Save changes</span><span class="btn ib">${ic("dots")}</span></span></div>`;
+}
+function roleA() {
+  return `${roleHead()}<div style="display:grid;grid-template-columns:minmax(0,1fr) 470px;gap:20px;align-items:start">
+    <div style="display:grid;gap:20px">${whoCard(false)}
+      <section class="card" style="gap:4px"><span class="t-sec" style="padding-bottom:6px">What managers can do</span>
+        ${SENT.map((s) => (s.length === 1 ? `<span class="sm mu" style="padding-top:8px">${s[0]}</span>` : `<div class="srow"><span>Managers ${s[0]}</span>${sel(s[1])}<span>${s[2]}</span>${s[3] ? sel(s[3]) : ""}</div>`)).join("")}</section></div>
+    ${preview()}</div>`;
+}
+function roleB() {
+  const tr = (i, lv, on, reach) => `<div class="inl col" style="gap:10px;padding:14px 16px"><div class="row"><b>${AREAS[i][1]}</b>${reach ? `<span class="end row sm" style="gap:6px"><span class="mu">for</span>${sel(reach)}</span>` : ""}</div>
+    <span class="segv" style="background:var(--card);justify-self:start">${lv.map((l) => `<span class="${l === on ? "on" : ""}">${l}</span>`).join("")}</span></div>`;
+  return `${roleHead()}${whoCard(true)}
+    <section class="card"><span class="t-sec">What managers can do</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      ${tr(0, ["No access", "See", "Propose", "Change"], "Propose", T)}${tr(1, ["No access", "See", "Change"], "See", T)}${tr(2, ["No access", "See", "Change"], "See", E)}${tr(3, ["No access", "Approve"], "No access")}
+      ${tr(4, ["No access", "See", "Build"], "See", T)}${tr(5, ["No access", "See", "Change"], "No access")}${tr(6, ["No access", "See", "Change"], "Change", T)}${tr(7, ["No access", "See", "Change"], "No access")}</div></section>`;
+}
+function adminsPage(adding) {
+  const two = !adding;
+  const card = (k, l) => `<div class="inl row" style="padding:16px;gap:14px">${av(k, 48)}<div class="col" style="gap:0"><b style="font-size:15px">${nm(k)}</b><span class="mu sm">${P[k][2]}</span><span class="mu sm">${l}</span></div><span class="end mu">${ic("dots", 16)}</span></div>`;
+  const add = (l) => `<div class="inl row dashed" style="padding:16px;gap:14px"><span class="well">${ic("plus", 18)}</span><div class="col" style="gap:0"><b style="font-size:15px">${l}</b><span class="mu sm">So Carthage is never locked out</span></div><span class="btn end" style="background:var(--card)">Add</span></div>`;
+  const hist = [...(two ? [["amira", "Amira Khelifi made Mariam Gharbi an administrator", "Today, 14:32"]] : []), ["amira", "Carthage's first administrator, from Fusion's invitation", "Mon 9 Nov"]];
+  return `<div class="row"><span class="t-page">Administrators</span><span class="pill" style="margin-top:6px">${ic("shield", 14)}Everything at Carthage</span></div>
+    <section class="card"><span class="t-sec">Who</span><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${card("amira", "Set up Carthage, since Mon 9 Nov")}${two ? card("mariam", "Added by Amira, since today") : add("Second administrator")}${two ? add("Another administrator") : `<div></div>`}</div></section>
+    <section class="card"><div class="row"><span class="t-sec">What they can do</span><span class="mu end">Every area, every person, every setting</span></div><div class="row" style="gap:6px;flex-wrap:wrap">${AREAS.map(([, l]) => `<span class="pill">${ic("check", 13)}${l}</span>`).join("")}</div></section>
+    <div class="col" style="gap:0"><span class="sm mu" style="padding-bottom:6px">History</span>${hist.map(([k, t, d]) => `<div class="row sm" style="height:40px;box-shadow:0 -1px 0 var(--hl)">${av(k, 22)}<span>${t}</span><span class="end mu">${d}</span></div>`).join("")}</div>`;
+}
+function addModal() {
+  const v = A("invited"), ok = v === "b";
+  const opt = (k, st, on, dim) => `<span class="opt ${on ? "on" : ""} ${dim ? "dim" : ""}">${av(k, 30)}<span class="col" style="gap:0"><b>${nm(k)}</b><small class="mu">${P[k][2]}</small></span><span class="end sm ${dim ? "mu" : ""}">${st}</span></span>`;
+  return `<div class="veil"></div><div class="modal"><div class="row"><span class="t-words" style="font-size:22px">Add an administrator</span><span class="end mu">${ic("x")}</span></div>
+    <span class="field" style="background:var(--inlay)">${ic("search", 16)}Find a person</span>
+    <div class="col" style="gap:6px">${opt("mariam", "Signs in", 1)}${opt("aicha", "Signs in")}${opt("walid", ok ? "Invited, starts on joining" : "Invited. Can be added once they sign in", 0, !ok)}</div>
+    <div class="col" style="gap:6px"><span class="sm mu">Your password</span><span class="field" style="background:var(--inlay)">${ic("lock", 16)}••••••••••</span></div>
+    <div class="row"><span class="sm mu">Recorded in Change history</span><span class="row end" style="gap:8px"><span class="btn q">Cancel</span><span class="btn p">Make Mariam an administrator</span></span></div></div>`;
+}
+function rolesScreen() {
+  const sit = ui.sit.roles;
+  if (sit === "role") return frame(setbar("Roles"), crumb("Settings", "Core HR", "Roles", "Manager"), A("role") === "a" ? roleA() : roleB());
+  if (sit === "admins" || sit === "add") return frame(setbar("Roles"), crumb("Settings", "Core HR", "Roles", "Administrators"), adminsPage(sit === "add"), sit === "add" ? addModal() : "");
+  return frame(setbar("Roles"), crumb("Settings", "Core HR", "Roles"), `<div class="row"><span class="t-page">Roles</span><span class="btn end">${ic("plus")}New role</span></div>${A("roles") === "a" ? rolesMatrix() : rolesCards()}`);
+}
+
+// ---------- 3. Approvals ----------
+const KINDS = [["Job and unit", "A new title, a new level, another unit", 1], ["Manager", "Reporting to someone else", 0], ["Place", "Working from another place", 0], ["Last day", "Ending someone's employment", 1], ["Leave", "Time away, with its dates", 0], ["Their own home address", "A person changing where they live", 0, 1]];
+function whoApproves(nobody) {
+  if (nobody) return `<section class="card settle"><div class="row" style="gap:14px"><span class="well">${ic("shield", 20)}</span><div class="col" style="gap:0"><span class="t-words" style="font-size:20px">Nobody can approve yet</span><span class="mu">2 kinds of change wait for an answer nobody can give.</span></div><span class="btn p end">Choose who approves${ic("arrow")}</span></div></section>`;
+  return `<section class="card" style="padding:16px 22px"><div class="row" style="gap:16px"><span class="t-sec">Who approves</span>
+    ${["amira", "mariam"].map((k) => `<span class="row" style="gap:8px">${av(k, 30)}<span class="col" style="gap:0"><b>${nm(k)}</b><small class="mu">${P[k][2]}</small></span></span>`).join("")}
+    <span class="mu sm end">They hold Approving changes, for everyone</span><span class="btn">Open Roles${ic("arrow")}</span></div></section>`;
+}
+const step = (t, cls = "") => `<span class="step ${cls}">${t}</span>`, arr = () => `<span class="mu">${ic("arrow", 15)}</span>`;
+function approvalsA(nobody) {
+  const ap = nobody ? step("Nobody approves", "warn") : step(`${faces(["amira", "mariam"], 20)}Amira or Mariam approve`, "on");
+  return `${whoApproves(nobody)}<section class="card" style="gap:0;padding:6px 22px">
+    ${KINDS.map(([n, ex, w, self]) => `<div class="krow"><div class="col" style="gap:0"><span class="t-words" style="font-size:16px">${n}</span><span class="mu sm">${ex}</span></div>
+      <div class="row" style="gap:8px">${step(self ? (w ? "The person asks" : "The person changes it") : w ? "A manager asks" : "A manager makes it")}${arr()}${w ? `${ap}${arr()}` : ""}${step("Applies")}</div>
+      <span class="segv end" style="background:var(--inlay)"><span class="${w ? "on" : ""}" style="${w ? "background:var(--card)" : ""}">Waits for approval</span><span class="${w ? "" : "on"}" style="${w ? "" : "background:var(--card)"}">Applies on its date</span></span></div>`).join("")}</section>`;
+}
+function approvalsB(nobody) {
+  const k = ([n, ex], right) => `<div class="inl row" style="padding:12px 14px">${right ? `<span class="btn ib" style="background:var(--card);height:30px;width:30px" title="Make it wait">${ic("left", 14)}</span>` : ""}<div class="col" style="gap:0"><b>${n}</b><span class="mu sm">${ex}</span></div>${right ? "" : `<span class="btn ib end" style="background:var(--card);height:30px;width:30px" title="Let it apply">${ic("right", 14)}</span>`}</div>`;
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+    <section class="card ${nobody ? "settle" : ""}"><div class="col" style="gap:8px"><span class="t-words" style="font-size:22px">Waits for approval</span>
+      ${nobody ? `<div class="row"><span class="mu">Nobody can approve yet</span><span class="btn p end">Choose who approves${ic("arrow")}</span></div>` : `<div class="row" style="gap:10px">${faces(["amira", "mariam"], 28)}<span><b>Amira Khelifi</b> or <b>Mariam Gharbi</b> answer</span><span class="btn q end">Roles${ic("arrow")}</span></div>`}</div>
+      ${KINDS.filter((x) => x[2]).map((x) => k(x, 0)).join("")}<div class="inl dashed sm mu" style="text-align:center">Move a change here to make it wait</div></section>
+    <section class="card"><div class="col" style="gap:8px"><span class="t-words" style="font-size:22px">Applies on its date</span><div class="row" style="height:28px"><span class="mu">Whoever makes the change is enough</span></div></div>
+      ${KINDS.filter((x) => !x[2]).map((x) => k(x, 1)).join("")}</section></div>`;
+}
+const approvalsScreen = () => frame(setbar("Changes and approvals"), crumb("Settings", "Core HR", "Changes and approvals"), `<div class="row"><span class="t-page">Changes and approvals</span></div>${(A("approvals") === "a" ? approvalsA : approvalsB)(ui.sit.approvals === "nobody")}`);
+
+// ---------- 4. Changes and approvals ----------
+const REQ = [
+  { k: "aicha", date: "1 Dec 2026", day: "Tuesday, in 17 days", h: "Aicha Bouazizi becomes Lead Software Engineer", from: "Senior Software Engineer · L4", to: "Lead Software Engineer · L5", said: "Aicha has led the platform migration since June.", ago: "2 days ago", ok: "Approve, applies 1 Dec" },
+  { k: "fares", date: "31 Dec 2026", day: "Thursday, in 47 days", h: "Fares Lachheb's last day", from: "Software Engineer, Engineering A Core", to: "Leaves Carthage", said: "Fares is moving abroad in January.", ago: "yesterday", ok: "Approve, last day 31 Dec" },
+];
+const DONE = [["rim", "Rim Mahjoub becomes QA Automation Engineer", "Approved", "Mon 2 Nov"], ["leila", "Leila Gharsalli works from Sousse", "Approved", "Thu 29 Oct"], ["nour", "Nour Ben Salem reports to Walid Trabelsi", "Declined", "Tue 20 Oct"], ["hiba", "Hiba Mejri's new home address", "Approved", "Mon 12 Oct"], ["yasmine", "Yasmine Trabelsi on parental leave from 4 Jan", "Withdrawn", "Thu 8 Oct"], ["khaled", "Khaled Ayed becomes Delivery Director", "Approved", "Thu 1 Oct"]];
+const changesBar = (empty) => `<div class="row"><span class="field" style="width:270px">${ic("search", 16)}Find a person or a change</span><div class="row" style="gap:6px">${fl("Waiting for you", empty ? 0 : 2, 1)}${fl("Asked by you", 1)}${fl("Answered", 14)}</div></div>`;
+const answered = (n) => `<div class="col" style="gap:0"><span class="sm mu" style="padding-bottom:6px">Answered lately</span>${DONE.slice(0, n).map(([k, t, s, d]) => `<div class="row" style="height:48px;box-shadow:0 -1px 0 var(--hl)">${av(k, 28)}<span class="cut">${t}</span><span class="end pill ${s === "Approved" ? "ok" : ""}">${s}</span><span class="sm mu" style="width:150px;text-align:right">by Amira · ${d}</span></div>`).join("")}</div>`;
+function reqCard(r, declining) {
+  return `<section class="card" style="padding:22px 24px;gap:14px;grid-template-rows:auto auto 1fr auto"><div class="row" style="align-items:flex-start">${av(r.k, 44)}<div class="col" style="gap:2px"><span class="t-words" style="font-size:20px;line-height:1.2">${r.h}</span><span class="sm mu">From <b style="color:var(--f)">${r.date}</b> · ${r.day}</span></div></div>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><span class="mini">${r.from}</span><span class="mu">${ic("arrow", 16)}</span><span class="mini" style="background:var(--prs)">${r.to}</span></div>
+    <span class="quote">“${r.said}”</span>
+    ${declining ? `<div class="col" style="gap:8px;padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="t-words" style="font-size:17px">Why not?</span><div class="inl mu" style="height:64px">Say what would change your answer</div>
+        <div class="row"><span class="btn q">Back</span><span class="btn end">Decline and tell Mariam why</span></div></div>`
+      : `<div class="row" style="padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="row sm mu" style="gap:8px;white-space:nowrap">${av("mariam", 22)}Mariam asks · ${r.ago}</span><span class="row end" style="gap:8px"><span class="btn">Decline</span><span class="btn p">${ic("check")}${r.ok}</span></span></div>`}</section>`;
+}
+function changesA(sit) {
+  if (sit === "empty") return `<span class="t-words" style="font-size:26px;padding:20px 0 6px">Nothing waits for you</span>${answered(6)}`;
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">${reqCard(REQ[0], sit === "decline")}${reqCard(REQ[1])}</div>${answered(sit === "decline" ? 3 : 4)}`;
+}
+function changesB(sit) {
+  const empty = sit === "empty", r = REQ[0];
+  const li = (k, t, sub, on) => `<div class="row li ${on ? "on" : ""}">${av(k, 30)}<span class="col" style="gap:0"><b class="cut">${t}</b><small class="mu cut">${sub}</small></span></div>`;
+  const fact = (l, a, b) => `<div class="row sm" style="height:40px;box-shadow:0 -1px 0 var(--hl)"><span class="mu" style="width:90px">${l}</span><span class="${b ? "" : "mu"}" style="width:230px">${a}</span>${b ? `<span class="mu">${ic("arrow", 14)}</span><b>${b}</b>` : `<span class="mu">Stays</span>`}</div>`;
+  const open = empty
+    ? `<section class="card" style="place-content:center;justify-items:center;min-height:520px"><span class="t-words" style="font-size:26px">Nothing waits for you</span></section>`
+    : `<section class="card" style="padding:26px 28px;gap:16px"><div class="row" style="align-items:flex-start">${av(r.k, 52)}<div class="col" style="gap:2px"><span class="t-words" style="font-size:24px;line-height:1.2">${r.h}</span><span class="sm mu">From <b style="color:var(--f)">${r.date}</b> · ${r.day}</span></div></div>
+        <div>${fact("Title", "Senior Software Engineer", "Lead Software Engineer")}${fact("Level", "L4", "L5")}${fact("Unit", "Engineering A Core")}${fact("Manager", "Mariam Gharbi")}</div>
+        <span class="quote">“${r.said}”</span><span class="sm mu">Also changes: the 2026 review stays with Mariam Gharbi.</span>
+        ${sit === "decline" ? `<div class="col" style="gap:8px;padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="t-words" style="font-size:17px">Why not?</span><div class="inl mu" style="height:64px">Say what would change your answer</div><div class="row"><span class="btn q">Back</span><span class="btn end">Decline and tell Mariam why</span></div></div>`
+          : `<div class="row" style="padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="row sm mu" style="gap:8px">${av("mariam", 22)}Mariam Gharbi asks · ${r.ago}</span><span class="row end" style="gap:8px"><span class="btn">Decline</span><span class="btn p">${ic("check")}${r.ok}</span></span></div>`}</section>`;
+  return `<div style="display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;align-items:start">
+    <section class="card" style="gap:2px;padding:12px">${empty ? "" : `<span class="sm mu" style="padding:4px 10px">Waiting for you</span>${REQ.map((x, i) => li(x.k, x.h, `Mariam Gharbi asks · ${x.ago}`, i === 0)).join("")}`}
+      <span class="sm mu" style="padding:10px 10px 4px">Answered lately</span>${DONE.slice(0, empty ? 6 : 4).map(([k, t, s, d]) => li(k, t, `${s} · ${d}`)).join("")}</section>${open}</div>`;
+}
+const changesScreen = () => frame(sidebar("changes"), crumb("Core HR", "Changes and approvals"), `<div class="row"><span class="t-page">Changes and approvals</span></div>${changesBar(ui.sit.changes === "empty")}${(A("changes") === "a" ? changesA : changesB)(ui.sit.changes)}`);
+
+// ---------- 5. Change history ----------
+const sw = (c) => `<span class="dot" style="--c:${c};width:12px;height:12px"></span>`;
+const HIST = [
+  ["Today, Sat 14 Nov", [["14:32", "amira", "made <b>Mariam Gharbi</b> an administrator", "Roles"], ["14:10", "amira", "made <b>Place</b> changes wait for approval", "Changes and approvals", "Applies on its date", "Waits for approval"],
+    ["11:48", "amira", "set <b>Approving changes</b> for the HR role", "Roles", "No access", "Approve · everyone"], ["09:20", "mariam", "gave <b>Aicha Bouazizi</b> the Manager role", "Roles"]]],
+  ["Fri 13 Nov", [["17:05", "amira", "changed the brand color", "Brand", `${sw("var(--pr)")}Fusion amber`, `${sw("var(--i2)")}Carthage teal`], ["16:40", "amira", "replaced the logo", "Brand"], ["10:12", "amira", "changed when invitations expire", "Sign-in", "7 days", "14 days"]]],
+  ["Mon 9 Nov", [["15:30", "amira", "let managers see <b>Phone</b>", "Fields", "Hidden", "Sees it"], ["09:02", "amira", "became Carthage's first administrator, from Fusion's invitation", "Roles"]]],
+];
+function histBar(f) {
+  const S = [["All sections", 9], ["Roles", 4], ["Brand", 2], ["Changes and approvals", 1], ["Fields", 1], ["Sign-in", 1]];
+  return `<div class="row"><span class="field" style="width:270px">${ic("search", 16)}Find a change</span><div class="row" style="gap:6px">${S.map(([l, n]) => fl(l, n, f ? l === "Roles" : l === "All sections")).join("")}</div>
+    <span class="row end" style="gap:6px"><span class="sm mu">By</span>${["amira", "mariam"].map((k) => `<span class="pill fl ${f && k === "amira" ? "on" : ""}">${av(k, 18)}${first(k)}</span>`).join("")}</span></div>`;
+}
+const histRows = (f) => HIST.map(([d, es]) => [d, es.filter((e) => !f || (e[3] === "Roles" && e[1] === "amira"))]).filter(([, es]) => es.length);
+function historyA(f) {
+  return `<section class="card" style="gap:0;padding:8px 26px">${histRows(f).map(([d, es]) => `<div class="hday"><span class="t-words" style="font-size:17px;padding-top:14px">${d}</span><div>
+    ${es.map(([t, k, s, sec, a, b]) => `<div class="hrow"><span class="mono mu">${t}</span>${av(k, 28)}<div class="col" style="gap:6px"><span><b>${nm(k)}</b> ${s}</span>${a ? `<span class="row" style="gap:8px"><span class="mini">${a}</span><span class="mu">${ic("arrow", 14)}</span><span class="mini" style="background:var(--prs)">${b}</span></span>` : ""}</div><span class="pill end">${sec}</span><span class="mu">${ic("right", 15)}</span></div>`).join("")}</div></div>`).join("")}</section>`;
+}
+function historyB(f) {
+  return `<section class="card" style="gap:0;padding:6px 22px 4px"><div class="htab h"><span>When</span><span>Who</span><span>What changed</span><span>Section</span><span>Before</span><span>After</span></div>
+    ${histRows(f).flatMap(([d, es]) => es.map(([t, k, s, sec, a, b]) => `<div class="htab"><span class="mu num">${d.replace("Today, ", "")} <span class="mono">${t}</span></span><span class="row sm" style="gap:8px">${av(k, 22)}<span class="cut">${nm(k)}</span></span><span class="cut" style="text-transform:none">${s.charAt(0).toUpperCase() + s.slice(1)}</span><span class="mu cut">${sec}</span><span class="mu row" style="gap:6px">${a || ""}</span><span class="row" style="gap:6px">${b || ""}</span></div>`)).join("")}</section>`;
+}
+const historyScreen = () => { const f = ui.sit.history === "filtered"; return frame(setbar("Change history"), crumb("Settings", "Core HR", "Change history"), `<div class="row"><span class="t-page">Change history</span></div>${histBar(f)}${(A("history") === "a" ? historyA : historyB)(f)}`); };
+
+// ---------- render ----------
+const SCREENS = [["people", "People and invitations"], ["roles", "Roles"], ["approvals", "Approvals"], ["changes", "Changes and approvals"], ["history", "Change history"]];
+const SITS = {
+  people: [["cards", "Cards, after the import"], ["table", "Table"], ["invite", "Inviting"], ["sent", "Just sent"], ["none", "Nothing matches"]],
+  roles: [["list", "The list"], ["role", "A role: Manager"], ["admins", "Administrators"], ["add", "Adding an administrator"]],
+  approvals: [["some", "Two kinds wait"], ["nobody", "Nobody can approve"]],
+  changes: [["wait", "Two waiting for you"], ["decline", "Declining"], ["empty", "Nothing waiting"]],
+  history: [["all", "Everything"], ["filtered", "Roles, by Amira"]],
+};
+const DRAW = { people: peopleScreen, roles: rolesScreen, approvals: approvalsScreen, changes: changesScreen, history: historyScreen };
+function renderChrome() {
+  document.getElementById("screens").innerHTML = SCREENS.map(([k, l]) => `<button type="button" data-screen="${k}" aria-pressed="${ui.screen === k}">${l}</button>`).join("");
+  document.getElementById("themes").innerHTML = [["dark", "Dark"], ["light", "Light"]].map(([k, l]) => `<button type="button" data-theme-pick="${k}" aria-pressed="${ui.theme === k}">${l}</button>`).join("");
+  document.getElementById("controls").innerHTML = `<div class="ctl"><span>Situation</span><div class="seg" role="group" aria-label="Situation">${SITS[ui.screen].map(([k, l]) => `<button type="button" data-sit="${k}" aria-pressed="${ui.sit[ui.screen] === k}">${l}</button>`).join("")}</div></div>`;
+  const qs = Object.entries(Q).filter(([, q]) => q.screen === ui.screen).map(([k, q]) => `<div class="q"><span class="q-t">${q.t}</span><div class="opts">${q.o.map(([v, l]) => `<button type="button" class="pick" data-q="${k}" data-v="${v}" aria-pressed="${A(k) === v}">${l}</button>`).join("")}</div></div>`);
+  qs.push(`<div class="q"><span class="q-t">Decided</span>${DECIDED[ui.screen].map(([t, l]) => `<span class="q-fixed"><b style="color:var(--fg);font-weight:600">${t}:</b> ${l}</span>`).join("")}</div>`);
+  document.getElementById("qs").innerHTML = qs.join("");
+  const note = document.getElementById("note"); if (document.activeElement !== note) note.value = state.note || "";
+}
+function renderFrame() { const fx = document.getElementById("fx"); fx.dataset.t = ui.theme; fx.innerHTML = DRAW[ui.screen](); }
+function fit() {
+  const stage = document.getElementById("stage"), scaler = document.getElementById("scaler");
+  const s = Math.min(1, stage.clientWidth / 1440);
+  scaler.style.transform = `scale(${s})`; stage.style.height = `${900 * s}px`;
+}
+function render() { renderChrome(); renderFrame(); fit(); }
+window.addEventListener("resize", fit);
+
+document.addEventListener("click", (e) => {
+  const lens = e.target.closest("[data-lens]"); if (lens) { ui.lens = lens.dataset.lens; return render(); }
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.screen) { ui.screen = b.dataset.screen; return render(); }
+  if (b.dataset.themePick) { ui.theme = b.dataset.themePick; try { localStorage.setItem(KEY + "-t", ui.theme); } catch {} return render(); }
+  if (b.dataset.sit) { ui.sit[ui.screen] = b.dataset.sit; return render(); }
+  if (b.dataset.q) {
+    state.answers[b.dataset.q] = b.dataset.v;
+    const q = Q[b.dataset.q]; if (q.sit) ui.sit[q.screen] = q.sit; // a pick about one situation shows it
+    if (b.dataset.q === "org" && ui.sit.org !== "sel") ui.sit.org = "chart";
+    persist(); return render();
+  }
+});
+document.getElementById("note").addEventListener("input", (e) => { state.note = e.target.value; persist(); });
+
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  const s = document.getElementById("saved");
+  if (!db) { s.textContent = "Saved in this browser"; return; }
+  dirty = true; s.textContent = "Saving…"; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+}
+async function flush() {
+  if (writing || !dirty) return;
+  writing = true; dirty = false; const s = document.getElementById("saved");
+  try { await db.doc("picks/main").set({ answers: { ...state.answers }, note: state.note || "", at: new Date().toISOString() }); s.textContent = dirty ? "Saving…" : "Saved"; }
+  catch (err) { s.textContent = "Not saved"; if (err && ["permission_denied", "not_granted", "invalid_argument"].includes(err.code)) { const bn = document.getElementById("banner"); bn.textContent = "You can view this page but not change it."; bn.hidden = false; } }
+  writing = false; if (dirty) flush();
+}
+
+try { const t = localStorage.getItem(KEY + "-t"); if (t === "light" || t === "dark") ui.theme = t; } catch {}
+render();
+(async () => {
+  try { db = window.claude?.use ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) { document.getElementById("saved").textContent = "Saved in this browser"; return; }
+  document.getElementById("saved").textContent = "Saved";
+  db.doc("picks/main").onSnapshot((snap) => {
+    if (!snap.exists || dirty || writing || snap.metadata?.hasPendingWrites) return;
+    if (document.activeElement?.id === "note") return;
+    const data = JSON.parse(JSON.stringify(snap.data() || {})); // snapshots are frozen
+    state = { ...blank(), answers: { ...blank().answers, ...(data.answers || {}) }, note: data.note || "" };
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    render();
+  }, () => {});
+})();
+</script>

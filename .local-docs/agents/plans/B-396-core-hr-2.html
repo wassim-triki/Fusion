@@ -249,6 +249,17 @@ textarea.note { width: 100%; min-height: 64px; background: var(--chip); color: v
 .fx .htab { display: grid; grid-template-columns: 150px 150px minmax(0,1fr) 150px 150px 170px; gap: 14px; align-items: center; height: 46px; font-size: 13px; }
 .fx .htab + .htab { box-shadow: 0 -1px 0 var(--hl); }
 .fx .htab b { font-weight: 600; }
+.fx .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.fx .tcard { position: relative; display: grid; grid-template-rows: 1fr auto; overflow: hidden; border-radius: var(--r-surface); background: var(--card); min-width: 0; }
+.fx .tcard.mine { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--pr) 45%, transparent); }
+.fx .tc-top { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 16px 16px; min-width: 0; }
+.fx .tc-top > * { max-width: 100%; }
+.fx .tc-foot { display: flex; align-items: center; gap: 9px; background: var(--inlay); padding: 9px 12px 9px 14px; min-width: 0; }
+.fx .tc-foot .new { color: var(--pr-text); display: grid; }
+.fx .tag { position: absolute; right: 12px; top: 12px; padding: 2px 9px; border-radius: 99px; background: var(--prs); color: var(--pr-text); font-size: 12px; font-weight: 500; }
+.fx .withrail { display: grid; grid-template-columns: minmax(0, 1fr) 22px; gap: 18px; align-items: start; }
+.fx .rail { display: grid; justify-items: center; gap: 1px; font-size: 11.5px; color: var(--mu); }
+.fx .rail .on { color: var(--pr-text); font-weight: 700; } .fx .rail .off { opacity: .35; }
 </style>
 
 <header class="xbar">
@@ -343,8 +354,6 @@ const mgr = (k) => MGR[k] || (k === "nabil" ? null : "nabil");
 
 // ---------- answers ----------
 const Q = {
-  cards: { t: "People, as cards", screen: "people", sit: "cards", o: [["a", "A grid of faces"], ["b", "By team, with faces"]], rec: "a" },
-  invite: { t: "Inviting people", screen: "people", sit: "invite", o: [["a", "In place: tick people, a bar at the foot"], ["b", "A panel beside the people"]], rec: "a" },
   roles: { t: "The list of roles", screen: "roles", sit: "list", o: [["a", "One table: roles down, areas across"], ["b", "A card per role, in sentences"]], rec: "a" },
   role: { t: "A role's page", screen: "roles", sit: "role", o: [["a", "Sentences, with the page as they see it"], ["b", "Who on top, a track per area"]], rec: "a" },
   invited: { t: "A role for someone only invited", screen: "roles", sit: "add", o: [["a", "Yes, except Administrators"], ["b", "Yes, Administrators too"], ["c", "Only people who sign in"]], rec: "a" },
@@ -353,7 +362,7 @@ const Q = {
   history: { t: "Change history", screen: "history", o: [["a", "By day, with before and after"], ["b", "One table"]], rec: "a" },
 };
 const DECIDED = {
-  people: [["Opens on", "The cards. After an import, on the people just brought in; no drawer over them."], ["One bar", "The chart's search, then filters; the tabs go. Cards and table share it."], ["Table", "Gains the job title; the manager's cell opens the manager."], ["Inviting", "Its own icon everywhere, never the envelope. A person's page offers it too."], ["After sending", "The filter moves to Invited and each card says so."], ["Reminders", "Move to Settings › Sign-in, in plain words: one reminder after 3 days, joiners invited on their first day."], ["Nothing matches", "The words and Clear the filter (D-120)."]],
+  people: [["The cards", "Stay as they are today: your team first, then everyone A to Z."], ["One bar", "Search and filters on cards and table alike; the table's tabs go. A new filter, In Fusion: not invited, invited, signs in."], ["Table", "Gains the job title; the manager's cell opens the manager."], ["Inviting", "Its own page, not a drawer and not a mode of People. The import's done page and People's button both open it."], ["Its icon", "Inviting has its own icon everywhere, never the envelope: on a card, in the table, on a person's page."], ["After sending", "You land on People filtered to Invited; each card says so."], ["Reminders", "One line on the invite page; the setting lives in Settings › Sign-in."], ["Nothing matches", "What matched nothing, and Clear filters (D-120)."]],
   roles: [["Who", "Faces and names, never \"Protected\" or \"1 of at least 2\"."], ["The corner", "Says what the rows and the columns are; a legend names the levels."], ["HR with nobody", "Says administrators already do all of it."], ["Administrators", "One full-width page: who, what, then history as quiet lines. No empty column, no dead cell."], ["Adding one", "A modal, not a drawer."]],
   approvals: [["Who approves", "On top, by face and name, with where it comes from: Roles."], ["Each kind", "Says both states in words, not only once switched on."], ["Nobody approves", "Said plainly before anything is made to wait."]],
   changes: [["Filters", "Waiting for you, Asked by you, Answered: filters as on People, not tabs."], ["A request", "The same card as a planned change: the date, who, from and to, their words."], ["Buttons", "Say what happens: Approve, applies 1 Dec."], ["Nothing waiting", "A few words, with the latest answers under them."]],
@@ -392,72 +401,81 @@ const fl = (l, n, on) => `<span class="pill fl ${on ? "on" : ""}">${l}${n === ""
 const sel = (t) => `<span class="sel">${t}${ic("down", 12)}</span>`;
 
 // ---------- 1. People ----------
-const PEOPLE = ["nabil", "amira", "salah", "ines", "omar", "khaled", "sofiene", "meriem", "mariam", "walid", "nour", "aicha", "fares", "rim", "hiba"];
-const INVITED = ["nabil", "salah", "ines", "omar", "khaled", "sofiene", "meriem", "mariam", "walid", "nour", "aicha", "fares", "rim", "leila", "yasmine"];
+const PLACE = { aicha: "Sfax", rim: "Sousse", leila: "Sousse" };
+const place = (k) => PLACE[k] || "Tunis";
 function stateOf(k, sit) {
   if (k === "amira") return ["Signs in", "ok"];
   if (k === "hiba") return ["No work email", "mu"];
   return sit === "sent" ? ["Invited just now", "on"] : ["Not invited", ""];
 }
-function pcard(k, sit, mode) {
-  const [s, c] = stateOf(k, sit), can = s === "Not invited";
-  return `<div class="pcard ${mode && !can ? "dim" : ""}">${mode ? `<span class="tick ${can ? "on" : ""}">${can ? ic("check", 13) : ""}</span>` : ""}
-    ${av(k, 52)}<div class="col" style="gap:1px"><b class="cut" style="font-size:15px">${nm(k)}</b><span class="mu sm cut">${P[k][2]}</span><span class="mu sm cut">${UNIT[k]}</span></div>
-    <div class="row" style="gap:6px;height:30px"><span class="pill ${c}">${s}</span>${!mode && can ? `<span class="btn ib end" style="height:30px;width:30px" title="Invite ${first(k)} to Fusion">${ic("join", 15)}</span>` : ""}</div></div>`;
+/** Today's card (D-28), kept: face, name, job, unit and place, who they report to, quick actions. New: Invite, for someone not in yet. */
+function tcard(k, tag, sit) {
+  const m = mgr(k), can = stateOf(k, sit)[0] === "Not invited";
+  return `<div class="tcard ${tag === "You" ? "mine" : ""}">${tag ? `<span class="tag">${tag}</span>` : ""}
+    <div class="tc-top"><span class="av" style="--a:68px;--c:var(--i${P[k][1]});font-family:var(--serif);font-weight:500">${ini(k)}</span><b class="cut" style="font-size:15px;margin-top:10px">${nm(k)}</b><span class="mu sm cut">${P[k][2]}</span>
+      <span class="row" style="gap:6px;margin-top:10px;justify-content:center"><span class="pill cut">${ic("org", 13)}<span class="cut">${UNIT[k]}</span></span><span class="pill">${place(k)}</span></span></div>
+    <div class="tc-foot">${m ? `${av(m, 20)}<span class="sm mu cut" style="flex:1">Reports to <b style="color:var(--f);font-weight:500">${nm(m)}</b></span>` : `<span class="sm mu" style="flex:1">Leads the company</span>`}
+      ${can ? `<span class="new" title="Invite ${first(k)} to Fusion">${ic("join", 16)}</span>` : ""}<span class="mu">${ic("mail", 16)}</span><span class="mu">${ic("org", 16)}</span></div></div>`;
 }
-function peopleHead(sit, inPlace) {
-  const right = inPlace ? `<span class="btn">Stop choosing</span>` : sit === "sent" ? `<span class="btn">${ic("join")}Invite 1 person</span>` : `<span class="btn p">${ic("join")}Invite 98 people</span>`;
+function peopleHead(sit) {
+  const right = sit === "sent" ? `<span class="btn">${ic("join")}Invite 1 person</span>` : `<span class="btn p">${ic("join")}Invite 98 people</span>`;
   return `<div class="row"><span class="t-page">People</span><span class="mu num" style="margin-top:8px">100 people</span><span class="row end" style="gap:8px"><span class="btn">${ic("plus")}Add people${ic("down", 14)}</span>${right}</span></div>`;
 }
 function peopleBar(sit) {
-  const sent = sit === "sent", on = sent ? "Invited" : sit === "none" ? "Starting soon" : "Everyone";
-  const F = [["Everyone", 100], ["Not invited", sent ? 1 : 99], ["Invited", sent ? 98 : 0], ["Signs in", 1], ["Starting soon", sit === "none" ? 0 : 4], ["On leave", 3]];
-  return `<div class="row"><span class="field" style="width:270px">${ic("search", 16)}Find a person, a unit, a job</span><div class="row" style="gap:6px">${F.map(([l, n]) => fl(l, n, l === on)).join("")}</div>
+  const f = (l, v) => (v ? `<span class="pill fl on">${l}: <b>${v}</b>${ic("x", 13)}</span>` : `<span class="pill fl">${l}${ic("down", 13)}</span>`);
+  return `<div class="row"><span class="field" style="width:270px">${ic("search", 16)}Find a person, a unit, a job</span><div class="row" style="gap:6px">${f("Team", sit === "none" ? "Finance" : "")}${f("Place", sit === "none" ? "Sfax" : "")}${f("Job")}${f("In Fusion", sit === "sent" ? "Invited" : "")}</div>
     <span class="segv end"><span class="${sit === "table" ? "" : "on"}">${ic("grid", 15)}Cards</span><span class="${sit === "table" ? "on" : ""}">${ic("rows", 15)}Table</span></span></div>`;
 }
-const gridOf = (ks, sit, mode) => `<div class="grid5">${ks.map((k) => pcard(k, sit, mode)).join("")}</div>`;
-function byTeam() {
-  const band = ([name, head, n, fs], open) => `<div class="band"><span class="row" style="gap:8px">${ic(open ? "down" : "right", 16)}<span class="t-words" style="font-size:16px">${name}</span></span>
-    <span class="row sm" style="gap:8px">${av(head, 24)}<span class="cut">${nm(head)}</span></span><span>${open ? "" : faces([head, ...fs], 24)}</span><span class="num mu" style="text-align:right">${n}</span></div>`;
-  const eng = ["salah", "mariam", "walid", "nour", "aicha", "fares", "rim", "leila"];
-  return `<section class="card" style="gap:0;padding:8px 22px">${band(DIV[0], true)}
-    <div class="peo">${eng.map((k) => `<span class="pc">${av(k, 32)}<span class="cut" style="flex:1"><b class="cut">${nm(k)}</b><small class="cut">${P[k][2]}</small></span><span class="mu" title="Invite ${first(k)} to Fusion">${ic("join", 16)}</span></span>`).join("")}</div>
-    ${DIV.slice(1).map((d) => band(d, false)).join("")}</section>`;
+const rail = (on) => `<div class="rail">${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((l) => `<span class="${l === on ? "on" : "AFHIKLMNORSWY".includes(l) ? "" : "off"}">${l}</span>`).join("")}</div>`;
+const letter = (l, n) => `<div class="row" style="gap:14px;align-items:baseline"><span class="t-words" style="font-size:26px;line-height:1">${l}</span><span class="sm mu">${n} ${n === 1 ? "person" : "people"}</span></div>`;
+const grid4 = (cards) => `<div class="grid4">${cards.join("")}</div>`;
+function cardsToday() {
+  return `<div class="withrail"><div style="display:grid;gap:14px"><div class="row" style="align-items:baseline"><span class="t-sec">Your team</span><span class="sm mu end">Meriem Hamrouni's team</span></div>
+    ${grid4([tcard("meriem", "Your manager"), tcard("amira", "You"), tcard("hiba")])}<div style="height:6px"></div>${letter("A", 2)}${grid4([tcard("aicha"), tcard("amira", "You")])}</div>${rail("A")}</div>`;
+}
+function cardsSent() {
+  const t = "Invited just now";
+  return `<div class="withrail"><div style="display:grid;gap:14px">${letter("A", 1)}${grid4([tcard("aicha", t, "sent")])}<div style="height:6px"></div>${letter("F", 1)}${grid4([tcard("fares", t, "sent")])}<div style="height:6px"></div>${letter("I", 1)}${grid4([tcard("ines", t, "sent")])}</div>${rail("A")}</div>`;
 }
 function peopleTable() {
   const ks = ["nabil", "amira", "salah", "ines", "mariam", "walid", "aicha", "fares", "rim", "hiba"], since = ["3 Mar 2017", "3 Mar 2019", "12 Jun 2017", "2 Oct 2017", "4 Sep 2018", "8 Jan 2019", "15 Jan 2020", "1 Mar 2021", "19 Sep 2022", "7 Feb 2022"];
   return `<section class="card" style="gap:0;padding:6px 22px 4px">
-    <div class="prow h"><span>Person</span><span>Job</span><span>Unit</span><span>Manager</span><span>Since</span><span>Fusion</span><span></span></div>
+    <div class="prow h"><span>Person</span><span>Job</span><span>Unit</span><span>Manager</span><span>Since</span><span>In Fusion</span><span></span></div>
     ${ks.map((k, i) => { const [s, c] = stateOf(k, "cards"), m = mgr(k); return `<div class="prow"><span class="row" style="gap:10px">${av(k, 28)}<b class="cut">${nm(k)}</b></span><span class="cut">${P[k][2]}</span><span class="cut mu">${UNIT[k]}</span>
       <span class="row sm" style="gap:8px">${m ? `${av(m, 22)}<span class="cut lnk">${nm(m)}</span>` : `<span class="mu">Nobody</span>`}</span><span class="mu num">${since[i]}</span><span><span class="pill ${c}">${s}</span></span><span class="mu">${ic("dots", 16)}</span></div>`; }).join("")}
     <div class="row sm mu" style="height:46px;box-shadow:0 -1px 0 var(--hl)">1 to 10 of 100<span class="end row" style="gap:6px"><span class="btn ib" style="height:30px;width:30px">${ic("right", 14)}</span></span></div></section>`;
 }
-const emailMini = () => `<div class="inl col" style="gap:10px;padding:16px;justify-items:start"><span class="logo" style="width:30px;height:30px;font-size:15px">C</span>
-  <span class="t-words" style="font-size:18px;line-height:1.2">Amira Khelifi invites you to Carthage on Fusion</span><span class="sm mu">Your profile, your team and your goals are waiting.</span><span class="btn p" style="height:32px">Join Carthage</span></div>`;
-function invitePanel() {
-  const who = [["Everyone who isn't in yet", 98, 1], ["Managers first", 14], ["Choose people", ""]];
-  return `<aside class="panel" style="width:440px;bottom:16px;gap:16px">
-    <div class="row" style="align-items:flex-start"><span class="well">${ic("join", 20)}</span><div class="col" style="gap:0"><span class="eyebrow">Invitation</span><span class="t-words" style="font-size:22px">Invite your people</span></div><span class="end mu">${ic("x")}</span></div>
-    <div class="col" style="gap:8px;padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="sm mu">Who</span>
-      ${who.map(([l, n, on]) => `<span class="opt ${on ? "on" : ""}"><span class="radio"></span><b>${l}</b>${on ? faces(["nabil", "salah", "ines", "omar", "mariam"], 22) : ""}<span class="end num mu">${n}</span></span>`).join("")}
-      <span class="sm mu">Hiba Mejri has no work email. <b style="color:var(--f)">Add it</b></span></div>
-    <div class="row"><span class="sm mu">When</span><span class="segv end"><span class="on">Now</span><span>Later</span></span></div>
-    <div class="col" style="gap:8px"><span class="row sm mu">The email<span class="end">In each person's language</span></span>${emailMini()}</div>
-    <div class="row" style="margin-top:auto;padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="sm mu">One reminder after 3 days</span><span class="btn p end">${ic("join")}Send 98 invitations</span></div></aside>`;
+/** Inviting is its own page: the import's done page and People's button both open it; sending lands on People, filtered to Invited. */
+function invitePage() {
+  const who = [["Everyone who isn't in Fusion yet", 98, 1], ["Managers first", 14], ["Choose people", ""]];
+  const chosen = ["nabil", "salah", "ines", "omar", "khaled", "sofiene", "meriem", "mariam"];
+  const mailTo = (k) => `<span class="row sm" style="gap:8px">${av(k, 20)}<span class="cut">${nm(k)}</span></span>`;
+  return `<div class="row"><div class="col" style="gap:2px"><span class="t-page">Invite your people</span><span class="mu">They get an email with a link to join Carthage on Fusion.</span></div>
+      <span class="row end" style="gap:8px"><span class="btn q">Cancel</span><span class="btn p big">${ic("join")}Send 98 invitations</span></span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:20px;align-items:stretch">
+      <div style="display:grid;gap:20px;align-content:start">
+        <section class="card"><span class="t-sec">Who</span>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${who.map(([l, n, on]) => `<span class="opt ${on ? "on" : ""}" style="align-items:flex-start;padding:12px 14px"><span class="radio" style="margin-top:2px"></span><span class="col" style="gap:2px"><b>${l}</b><span class="num mu sm">${n === "" ? "Pick them yourself" : n + " people"}</span></span></span>`).join("")}</div>
+          <div class="peo" style="padding:0;grid-template-columns:repeat(3,minmax(0,1fr))">${chosen.slice(0, 6).map((k) => `<span class="pc">${av(k, 32)}<span class="cut" style="flex:1"><b class="cut">${nm(k)}</b><small class="cut">${P[k][2]}</small></span></span>`).join("")}</div>
+          <div class="row sm mu"><span>and 92 more</span><span class="btn q" style="color:var(--f);height:26px">See all 98${ic("down", 14)}</span><span class="end row" style="gap:8px">${av("hiba", 20)}Hiba Mejri has no work email<span class="btn" style="height:28px">Add it</span></span></div></section>
+        <section class="card"><div class="row"><span class="t-sec">When</span><span class="segv end" style="background:var(--inlay)"><span class="on" style="background:var(--card)">Now</span><span>Later</span></span></div>
+          <div class="row sm mu" style="gap:8px">${ic("bell", 15)}<span>Whoever hasn't joined gets one reminder after 3 days.</span><span class="btn q end" style="color:var(--f);height:26px">Change in Settings${ic("arrow", 14)}</span></div></section></div>
+      <section class="card" style="grid-template-rows:auto 1fr"><div class="row"><span class="t-sec" style="white-space:nowrap">The email</span><span class="row end" style="gap:10px"><span class="sm mu" style="white-space:nowrap">In each person's language</span><span class="segv" style="background:var(--inlay)"><span class="on" style="background:var(--card)">English</span><span>Français</span><span>العربية</span></span></span></div>
+        <div class="inl col" style="gap:14px;padding:22px;align-content:start"><div class="col sm mu" style="gap:4px;padding-bottom:14px;box-shadow:0 1px 0 var(--hl)"><span class="row" style="gap:8px">To ${mailTo("nabil")}<span>and 97 more</span></span><span>Subject <b style="color:var(--f)">Amira Khelifi invites you to Carthage on Fusion</b></span></div>
+          <span class="logo" style="width:40px;height:40px;font-size:20px">C</span>
+          <span class="t-words" style="font-size:26px;line-height:1.15">Welcome to Carthage, Nabil</span>
+          <span>Amira Khelifi invites you to join Carthage Digital Group on Fusion: your profile, your team and your goals in one place.</span>
+          <span class="btn p big" style="justify-self:start">Join Carthage</span><span class="sm mu">This link is yours and works for 14 days.</span></div></section></div>`;
 }
-const inviteBar = () => `<div class="ibar"><span class="row" style="gap:10px">${faces(["nabil", "salah", "ines", "omar"], 26)}<b>98 people chosen</b></span>
-  <span class="row" style="gap:6px"><span class="pill on">Everyone who isn't in yet <b class="num">98</b></span><span class="pill">Managers first <b class="num">14</b></span></span>
-  <span class="row sm mu end" style="gap:8px">Send<span class="segv" style="background:var(--inlay)"><span class="on" style="background:var(--card)">Now</span><span>Later</span></span></span>
-  <span class="btn q" style="color:var(--f)">${ic("eye")}The email</span><span class="btn p">${ic("join")}Send 98 invitations</span></div>`;
 function peopleScreen() {
-  const sit = ui.sit.people, inPlace = sit === "invite" && A("invite") === "a";
+  const sit = ui.sit.people;
+  if (sit === "invite") return frame(sidebar("people"), crumb("Core HR", "People", "Invite"), invitePage());
   let body, over = "";
   if (sit === "table") body = peopleTable();
-  else if (sit === "none") body = `<div class="centre" style="padding-top:150px"><span class="t-words" style="font-size:26px">Nobody is starting soon</span><span class="btn">${ic("x")}Clear the filter</span></div>`;
-  else if (sit === "sent") { body = gridOf(INVITED, "sent"); over = `<div class="toast">${ic("check", 16)}<b>98 invitations sent</b><span class="mu">Hiba Mejri has no work email</span><span class="btn" style="height:30px">Add it</span></div>`; }
-  else if (sit === "invite") { body = gridOf(PEOPLE, "cards", inPlace); over = inPlace ? inviteBar() : invitePanel(); }
-  else body = A("cards") === "a" ? `${gridOf(PEOPLE, "cards")}<span class="sm mu" style="justify-self:center">15 of 100<span class="btn q" style="color:var(--f)">Show more${ic("down")}</span></span>` : byTeam();
-  return frame(sidebar("people"), crumb("Core HR", "People"), `${peopleHead(sit, inPlace)}${peopleBar(sit)}${body}`, over);
+  else if (sit === "none") body = `<div class="centre" style="padding-top:150px"><span class="t-words" style="font-size:26px">Nobody in Finance works from Sfax</span><span class="btn">${ic("x")}Clear filters</span></div>`;
+  else if (sit === "sent") { body = cardsSent(); over = `<div class="toast">${ic("check", 16)}<b>98 invitations sent</b><span class="mu">Hiba Mejri has no work email</span><span class="btn" style="height:30px">Add it</span></div>`; }
+  else body = cardsToday();
+  return frame(sidebar("people"), crumb("Core HR", "People"), `${peopleHead(sit)}${peopleBar(sit)}${body}`, over);
 }
 
 // ---------- 2. Roles ----------
@@ -639,7 +657,7 @@ const historyScreen = () => { const f = ui.sit.history === "filtered"; return fr
 // ---------- render ----------
 const SCREENS = [["people", "People and invitations"], ["roles", "Roles"], ["approvals", "Approvals"], ["changes", "Changes and approvals"], ["history", "Change history"]];
 const SITS = {
-  people: [["cards", "Cards, after the import"], ["table", "Table"], ["invite", "Inviting"], ["sent", "Just sent"], ["none", "Nothing matches"]],
+  people: [["cards", "Cards, as today"], ["table", "Table"], ["invite", "Inviting, its own page"], ["sent", "Just sent"], ["none", "Nothing matches"]],
   roles: [["list", "The list"], ["role", "A role: Manager"], ["admins", "Administrators"], ["add", "Adding an administrator"]],
   approvals: [["some", "Two kinds wait"], ["nobody", "Nobody can approve"]],
   changes: [["wait", "Two waiting for you"], ["decline", "Declining"], ["empty", "Nothing waiting"]],

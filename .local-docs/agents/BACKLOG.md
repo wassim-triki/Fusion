@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-484.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-485.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -38,6 +38,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
           Look at: Organization › People, click a person (and an open role): the Make a change panel's frame with facts as rows and Open profile, Change job, Add open role in its footer; Structure, click a unit: the same header. http://localhost:3000/core/organization?view=people. Screen `B-373-person-panel.png`.
   - [ ] **B-333** The invitation page (D-123) · Shell · 2026-11-09
           Look at: the company's side stays put at the screen's height while Yes/No adds the job title; the warm field with dots and rings; the form on a card (no black fields on black); "Do you work at Carthage?" as one row with Yes / No; everything within 1440×900. Sign-in and password reset share the frame. Needs a fresh invitation link (a new company from Platform, or Mailpit), or see screen `B-333-invitation.png`.
+  - [ ] **B-484** Reviews before a round exists looks bad; the user, 2026-11-14, on the overnight screen: "That empty state reviews screen u just took.. ew". Still a dashed box (D-120), a dot-strung stat line (B-347), "New round" twice, a thin page. Redraw as the Year's next step (D-105): eyebrow with the date, serif headline, one action, the year's figures as columns, past results under it · Performance · 2026-11-14
   - [ ] **B-418** Sections' edges (D-124) · all our apps · 2026-11-10
           Look at: Reviews with only past results (one full-width card now), and the swept pages' screens `B-418-*.png` (Home, Core HR, People, the Year, Goals, 1:1s, Feedback). Fixed what was off; the rest looked aligned.
 

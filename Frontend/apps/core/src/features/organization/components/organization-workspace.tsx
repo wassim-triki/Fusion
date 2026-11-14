@@ -13,19 +13,12 @@ import {
   useReducer,
   useState,
 } from "react";
-import { toast } from "sonner";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
   Badge,
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -53,7 +46,6 @@ import {
   useOrganizationSearch,
   useOrganizationTypes,
   useOrganizationUnit,
-  useOrganizationUpcomingChanges,
 } from "../api/use-organization";
 import {
   buildOrganizationHierarchy,
@@ -70,6 +62,7 @@ import {
 import { OrganizationOutline } from "./organization-outline";
 import { staffingFrom, structureDayOf } from "../model/staffing";
 import { ChangePanel } from "@/features/people/changes/change-panel";
+import { Monogram } from "@/features/people/components/workforce-ui";
 import { canManageCoreEmployees, canManageCoreReporting } from "@repo/auth";
 import {
   CorrectionPanel,
@@ -79,7 +72,6 @@ import {
   MoveReviewDialog,
   RootEstablishment,
   UnitFormPanel,
-  UpcomingChangesSheet,
 } from "./organization-surfaces";
 import { useRecentRecord } from "@repo/api/react";
 import OrganizationChart from "./organization-chart";
@@ -461,7 +453,7 @@ function InspectorContent({
  * as a list, with each unit's people and head when the viewer may read them. Editing units happens here, on today.
  */
 /** What the page header asks of the structure: Add's unit and the ⋯ menu's unit types, numbered so each runs once. */
-export type OrganizationCommand = { kind: "add-unit" | "unit-types" | "planned-units"; n: number };
+export type OrganizationCommand = { kind: "add-unit" | "unit-types"; n: number };
 
 export default function OrganizationWorkspace({
   staffing: fetched,
@@ -483,7 +475,6 @@ export default function OrganizationWorkspace({
 }) {
   const { user, isLoading: authLoading } = useAuth();
   const t = useTranslations("organization");
-  const events = useOrganizationEvents();
   const canView = canViewCoreOrganization(user);
   const canManage = canManageCoreOrganization(user);
   const canReadTenantName = canViewTenantAdministration(user);
@@ -501,10 +492,8 @@ export default function OrganizationWorkspace({
     editor: null,
     createType: false,
     createdTypeId: null,
-    upcomingOpen: false,
     moveProposal: null,
     inactivateUnit: null,
-    cancelChange: null,
     inspectorOpen: Boolean(urlState.selectedId),
   });
   const {
@@ -512,10 +501,8 @@ export default function OrganizationWorkspace({
     editor,
     createType,
     createdTypeId,
-    upcomingOpen,
     moveProposal,
     inactivateUnit,
-    cancelChange,
     inspectorOpen,
   } = local;
   const patchLocal = (value: Partial<OrganizationLocalState>) =>
@@ -534,9 +521,6 @@ export default function OrganizationWorkspace({
       moveProposal !== null &&
       moveProposal.effectiveDate !== urlState.asOf
   );
-  const upcoming = useOrganizationUpcomingChanges(
-    canView && readiness.data?.hasPermanentRoot === true
-  );
   const search = useOrganizationSearch(deferredSearch, structureDate, canView);
   const tenantSummary = useTenantAccessSummary(
     canView && canReadTenantName && readiness.data?.hasPermanentRoot === false
@@ -544,11 +528,6 @@ export default function OrganizationWorkspace({
   const needTypes = editor !== null || createType;
   const types = useOrganizationTypes(canView && needTypes);
   const mutations = useOrganizationMutations();
-  const cancelUnit = useOrganizationUnit(
-    cancelChange?.orgUnitId ?? null,
-    cancelChange?.effectiveDate ?? today,
-    canView && cancelChange !== null
-  );
 
   const model = useMemo(
     () => (hierarchy.data ? buildOrganizationHierarchy(hierarchy.data) : null),
@@ -713,11 +692,10 @@ export default function OrganizationWorkspace({
   // The header's Add a unit and Unit types, once each.
   const [ran, setRan] = useState(0);
   useEffect(() => {
-    if (!command || command.n === ran || (command.kind !== "planned-units" && (!canManage || readOnly))) return;
+    if (!command || command.n === ran || !canManage || readOnly) return;
     setRan(command.n);
     if (command.kind === "add-unit") patchLocal({ editor: { kind: "unit-form", mode: { kind: "add", parentId: null } } });
-    else if (command.kind === "unit-types") patchLocal({ editor: { kind: "manage-types" } });
-    else patchLocal({ upcomingOpen: true });
+    else patchLocal({ editor: { kind: "manage-types" } });
     // patchLocal is stable; the command's number is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [command, ran, canManage, readOnly]);
@@ -761,13 +739,14 @@ export default function OrganizationWorkspace({
       </div>
     );
 
+  const needle = urlState.search.trim().toLocaleLowerCase();
+  const peopleHits = needle.length >= 2
+    ? (chart?.people ?? []).filter((person) => person.displayName.toLocaleLowerCase().includes(needle) || person.jobTitle?.toLocaleLowerCase().includes(needle)).slice(0, 5)
+    : [];
   const futureRoot =
     readiness.data?.hasPermanentRoot &&
     !readiness.data.isPermanentRootEffective &&
     readiness.data.permanentRootFirstEffectiveDate;
-  const futureChanges = (upcoming.data ?? []).filter(
-    (change) => !change.isCancelled && change.effectiveDate > today
-  );
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -855,13 +834,14 @@ export default function OrganizationWorkspace({
               ) : null}
               {urlState.search.trim().length >= 2 ? (
                 <div className="absolute inset-s-0 inset-e-0 top-[calc(100%+6px)] z-30 max-h-80 overflow-y-auto rounded-surface border bg-popover p-1 shadow-overlay">
-                  {search.isLoading ? (
+                  {search.isLoading && !peopleHits.length ? (
                     <div className="space-y-2 p-3">
                       <Skeleton className="h-9 w-full" />
                       <Skeleton className="h-9 w-full" />
                     </div>
-                  ) : search.data?.length ? (
-                    search.data.map((unit) => (
+                  ) : search.data?.length || peopleHits.length ? (
+                    <>
+                    {(search.data ?? []).map((unit) => (
                       <button
                         key={unit.id}
                         type="button"
@@ -881,7 +861,23 @@ export default function OrganizationWorkspace({
                           </span>
                         </span>
                       </button>
-                    ))
+                    ))}
+                    {/* People too, from the chart on the date: one opens on the People chart (B-489). */}
+                    {peopleHits.map((person) => (
+                      <button
+                        key={person.employeeKey}
+                        type="button"
+                        onClick={() => router.push(`/organization?focus=${encodeURIComponent(person.employeeKey)}`)}
+                        className="flex w-full items-center gap-3 rounded-control px-3 py-2 text-start outline-none hover:bg-muted focus-visible:bg-muted"
+                      >
+                        <Monogram name={person.displayName} photoUrl={person.photoUrl} size="xs" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium">{person.displayName}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{[person.jobTitle, person.unit?.name].filter(Boolean).join(" · ")}</span>
+                        </span>
+                      </button>
+                    ))}
+                    </>
                   ) : (
                     <div className="p-4 text-center">
                       <p className="text-sm font-medium">{t("search.none")}</p>
@@ -1125,70 +1121,6 @@ export default function OrganizationWorkspace({
             onSelectDescendant={select}
           />
         </>
-      ) : null}
-      <UpcomingChangesSheet
-        open={upcomingOpen}
-        changes={futureChanges}
-        canManage={canManage}
-        today={today}
-        mutations={mutations}
-        onOpenChange={(open) => patchLocal({ upcomingOpen: open })}
-        onViewDate={(date) => navigate({ asOf: date })}
-        onCancel={(change) => patchLocal({ cancelChange: change })}
-      />
-      {cancelChange ? (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) patchLocal({ cancelChange: null });
-          }}
-        >
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>
-                {t("cancelChange.title", { event: events.label(cancelChange).toLowerCase() })}
-              </DialogTitle>
-              <DialogDescription>
-                {t("cancelChange.description", { unit: cancelChange.unitName, date: cancelChange.effectiveDate })}
-              </DialogDescription>
-            </DialogHeader>
-            {cancelUnit.error ? (
-              <Alert variant="destructive">
-                <AlertTriangle className="h-4 w-4" />
-                <AlertTitle>{t("cancelChange.versionUnavailable")}</AlertTitle>
-                <AlertDescription>{cancelUnit.error.message}</AlertDescription>
-              </Alert>
-            ) : null}
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => patchLocal({ cancelChange: null })}
-              >
-                {t("cancelChange.keep")}
-              </Button>
-              <Button writes
-                variant="destructive"
-                disabled={!cancelUnit.data || mutations.cancelChange.isLoading}
-                onClick={async () => {
-                  if (!cancelUnit.data || mutations.cancelChange.isLoading)
-                    return;
-                  try {
-                    await mutations.cancelChange.mutateAsync({
-                      id: cancelChange.id,
-                      version: cancelUnit.data.version,
-                    });
-                    toast.success(t("cancelChange.cancelled"));
-                    patchLocal({ cancelChange: null });
-                  } catch {
-                    return;
-                  }
-                }}
-              >
-                {t("cancelChange.confirm")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
       ) : null}
     </div>
   );

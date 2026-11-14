@@ -34,10 +34,8 @@ export interface OrganizationLocalState {
   editor: OrganizationEditor | null;
   createType: boolean;
   createdTypeId: string | null;
-  upcomingOpen: boolean;
   moveProposal: MoveProposal | null;
   inactivateUnit: OrganizationUnitStateDto | null;
-  cancelChange: OrganizationChangeDto | null;
   inspectorOpen: boolean;
 }
 
@@ -88,5 +86,5 @@ export function organizationCodeSuggestion(name: string) {
   if (words.length === 1) return words[0]!.slice(0, 8);
   return words.map((word) => word[0]).join("").slice(0, 8);
 }
-import type { OrganizationChangeDto, OrganizationUnitStateDto } from "@repo/api";
+import type { OrganizationUnitStateDto } from "@repo/api";
 import { revealOrganizationUnit, type OrganizationHierarchyModel } from "./hierarchy";

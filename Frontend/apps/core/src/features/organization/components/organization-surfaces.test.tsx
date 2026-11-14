@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type {
   OrganizationalUnitTypeDto,
   OrganizationUnitStateDto,
 } from "@repo/api";
 import { buildOrganizationHierarchy } from "../model/hierarchy";
 import type { MoveProposal } from "../model/workspace-state";
-import { asteriaHierarchy, organizationChange } from "../test/fixtures";
+import { asteriaHierarchy } from "../test/fixtures";
 import {
   CorrectionPanel,
   InactivateDialog,
@@ -16,7 +16,6 @@ import {
   MoveReviewDialog,
   RootEstablishment,
   UnitFormPanel,
-  UpcomingChangesSheet,
 } from "./organization-surfaces";
 
 // The panels internally read a temporal hierarchy only for non-Today dates; all
@@ -333,31 +332,5 @@ describe("CorrectionPanel", () => {
     ).toBeInTheDocument();
     // Correction cannot be submitted without a reason.
     expect(screen.getByRole("button", { name: "Correct data" })).toBeDisabled();
-  });
-});
-
-describe("UpcomingChangesSheet", () => {
-  it("groups scheduled changes and exposes cancel and view", () => {
-    const onCancel = vi.fn();
-    const onViewDate = vi.fn();
-    render(
-      <UpcomingChangesSheet
-        open
-        changes={[organizationChange({ effectiveDate: "2026-09-01" })]}
-        canManage
-        today={TODAY}
-        mutations={makeMutations()}
-        onOpenChange={vi.fn()}
-        onViewDate={onViewDate}
-        onCancel={onCancel}
-      />
-    );
-    expect(screen.getByText("Upcoming changes")).toBeInTheDocument();
-    expect(screen.getByText("2026-09-01")).toBeInTheDocument();
-    const section = screen.getByText("2026-09-01").closest("section")!;
-    fireEvent.click(within(section).getByRole("button", { name: "View structure" }));
-    expect(onViewDate).toHaveBeenCalledWith("2026-09-01");
-    fireEvent.click(within(section).getByRole("button", { name: "Cancel" }));
-    expect(onCancel).toHaveBeenCalled();
   });
 });

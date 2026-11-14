@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** Organization as one surface (B-371 with B-420), 2026-11-14, In review. Before it: the import redrawn (B-352 with B-245), In review.
+**Last finished:** Organization's leftovers (B-488 to B-492), 2026-11-14, closed. Before it: Organization as one surface (B-371 with B-420), In review.
 
 ## Active work
 
@@ -17,4 +17,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 | 20 | Core HR, chapter 2: drawings | B-374, B-380, B-384, B-385, B-386 | People and invitations, Roles and a role's page, Approvals, Changes and approvals, Change history. Explorer, then a build session. |
 | 21 | Core HR, chapter 3: drawings | B-339, B-387, B-388, B-377, B-372, B-383 | Brand, Reports, Core HR's front page; polish of the person page, the Make a change panel and Team. Explorer, then a build session; B-396 closes when accepted. |
 
-In review: B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Ready leftovers: B-442 (Help at the foot, needs sources); B-488 to B-492 (Organization's leftovers).
+In review: B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Ready leftovers: B-442 (Help at the foot, needs sources).

@@ -34,11 +34,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## Ready
 
-- [ ] **B-488** Organization's chart opens far out on the whole company (18% at 102 people): open it framed on the top levels, legible, as the drawing shows · Core HR · 2026-11-14
-- [ ] **B-489** One search for Organization: People's finds people, Units' finds units; let either find both (a unit found on People switches to Units on it) · Core HR · 2026-11-14
-- [ ] **B-490** "Not invited yet" reads the first 100 people not signed in; a larger company needs a lookup by key rather than a page of People · Core HR · 2026-11-14
-- [ ] **B-491** Plan: changes a day apart share a spot on the line (30 Nov hides under 1 Dec); a unit's Cancel it opens the structure's planned changes instead of cancelling in place · Core HR · 2026-11-14
-- [ ] **B-492** The selection panel's footer wraps Centre here to a second line beside three actions; fit them on one row · Core HR · 2026-11-14
 - [ ] **B-485** The local Groq key (`GROQ_API_KEY`) has expired: Groq answers 401 "expired_api_key", so the import's AI (column reading, job families) and every other AI feature run on their rules alone locally; the user replaces the key · local setup · 2026-11-14
 - [ ] **B-486** The import's pages log several 403s from something they or the shell load (seen on every step of B-352's screens; the pages work); find which call and stop it · Core HR · 2026-11-14
 

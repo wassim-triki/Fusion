@@ -67,7 +67,7 @@
   },
   "search": {
     "label": "Rechercher une unité par nom ou code",
-    "placeholder": "Rechercher une unité par nom ou code",
+    "placeholder": "Rechercher une unité ou une personne",
     "clear": "Effacer la recherche",
     "none": "Aucune unité trouvée",
     "noneDescription": "Essayez un autre nom ou un autre code.",

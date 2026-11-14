@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeftRight, Briefcase, LogIn, Search } from "@repo/ds/icons";
+import { AlertTriangle, ArrowLeftRight, Briefcase, Crosshair, LogIn, Network, Search } from "@repo/ds/icons";
 import type { ChangePersonRef, OrgChartDto, OrgChartHistoryDto, OrgChartOpenRoleDto, OrgChartPersonDto, WorkforceChangeDto } from "@repo/api";
-import { canAccessCorePeople, canEnterPerformance, canAccessCoreTeam, canManageCoreEmployees, canManageCoreReporting, canViewWorkforceAccess, useAuth, PageRefusal } from "@repo/auth";
+import { canAccessCorePeople, canEnterPerformance, canAccessCoreTeam, canManageCoreEmployees, canManageCoreReporting, canViewCoreOrganization, canViewWorkforceAccess, useAuth, PageRefusal } from "@repo/auth";
 import {
   Alert,
   AlertDescription,
@@ -67,7 +67,8 @@ import { ChartZoomControls, useChartCamera } from "./chart-stage";
 import { ChangePanel, type ChangeDraft, type ChangeKind } from "@/features/people/changes/change-panel";
 import { ComingUpCard } from "@/features/people/changes/coming-up";
 import { useChangeRights, useUpcomingChanges } from "@/features/people/changes/use-changes";
-import { usePeople } from "@/features/people/api/use-people";
+import { useNotInvited } from "@/features/people/api/use-people";
+import { useOrganizationSearch } from "@/features/organization/api/use-organization";
 import { useInvitationMutations } from "@/features/people/api/use-people-directory";
 
 const PANEL_WIDTH = 344;
@@ -88,6 +89,8 @@ type FitRequest = { mode: "fit" | "top" } | { mode: "centre"; id: string; s: num
 
 /** The dock's populations (D-130): picking one dims the rest and frames its people. */
 type Population = "everyone" | "joining" | "leave" | "roles" | "uninvited";
+/** Above this many people, the whole company opens with each of the leader's reports folded, so it reads (B-488). */
+const FOLD_ABOVE = 40;
 /** How long a saved move keeps its preview while the chart reads it back. */
 const HOLD_MS = 3000;
 
@@ -166,11 +169,9 @@ function Frame({ children }: { children: React.ReactNode }) {
 function StageSkeleton() {
   return (
     <>
-      <div className="flex shrink-0 items-center gap-3 border-b px-4 py-3">
-        <Skeleton className="h-9 w-72 rounded-control" />
-        <Skeleton className="h-9 w-40 rounded-control" />
-      </div>
-      <div className="grid flex-1 place-items-center bg-section">
+      {/* The chart's own shape: its controls float over the stage, there is no toolbar row (D-121). */}
+      <div className="relative grid flex-1 place-items-center bg-section">
+        <Skeleton className="absolute top-3.5 start-3.5 h-9 w-[22rem] rounded-control" />
         <div className="grid justify-items-center gap-10">
           <Skeleton className="h-52 w-64 rounded-surface" />
           <div className="flex gap-12">
@@ -289,7 +290,14 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   const wholeFirst = params.get("chart") === "company" || (!(requested && tree.people.has(requested)) && (hr || alone));
   const [view, setView] = useState<OrgView>(wholeFirst || !initialFocus ? "company" : "focus");
   const [focus, setFocus] = useState<string | null>(initialFocus);
-  const [folded, setFolded] = useState<Set<string>>(() => new Set());
+  // A large company opens on its top: the leader and their reports, each report's team folded under its count.
+  const [folded, setFolded] = useState<Set<string>>(() => {
+    if (view !== "company" || tree.people.size <= FOLD_ABOVE) return new Set();
+    const leaders = new Set([...tree.people.values()].filter((person) => !person.managerKey).map((person) => person.employeeKey));
+    return new Set([...tree.people.values()]
+      .filter((person) => person.managerKey && leaders.has(person.managerKey) && (tree.kids.get(person.employeeKey)?.length ?? 0) > 0)
+      .map((person) => person.employeeKey));
+  });
   const [unfolded, setUnfolded] = useState<Set<string>>(() => new Set());
   const [chosenLens, setLensKey] = useState<LensKey>("division");
   const lensKey: LensKey = chosenLens === "review" && !reviewLens ? "division" : chosenLens;
@@ -329,10 +337,14 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
       if (ids.length) flyTo(fitTo(boundsOf(layout.nodes, ids), v), 700);
     } else {
       const bounds = boundsOf(layout.nodes);
-      flyTo(fitRequest.mode === "top" ? fitTop(bounds, v) : fitTo(bounds, v));
+      // In Organization the controls float over the stage's top and the dock and time over its foot: fits sit between.
+      const under = searchTarget ? 72 : 0;
+      const room = { ...v, height: v.height - under - (searchTarget ? 60 : 0) };
+      const camera = fitRequest.mode === "top" ? fitTop(bounds, room) : fitTo(bounds, room);
+      flyTo({ ...camera, y: camera.y + under });
     }
     setFitRequest(null);
-  }, [fitRequest, layout, flyTo, viewport]);
+  }, [fitRequest, layout, flyTo, viewport, searchTarget]);
 
   // Edges wait for the cards to settle in their new places; cards that jump (dragging the date) keep them drawn.
   const [edgesShown, setEdgesShown] = useState(false);
@@ -612,10 +624,8 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
 
   // ── The dock: who to look at (D-130); a population dims the rest and frames its people ──
   const workforce = canViewWorkforceAccess(user) && hr && !replaying;
-  const notSignedIn = usePeople(useMemo(() => ({ view: "NotSignedIn" as const, pageSize: 100 }), []), workforce);
-  const uninvited = useMemo(() => new Map((notSignedIn.data?.items ?? [])
-    .filter((row) => row.employeeId && row.signIn?.state === "NotInvited")
-    .map((row) => [row.employeeKey, row.employeeId!])), [notSignedIn.data]);
+  const notInvited = useNotInvited(workforce);
+  const uninvited = useMemo(() => notInvited.data ?? new Map<string, string>(), [notInvited.data]);
   const [population, setPopulation] = useState<Population>("everyone");
   const members = useMemo<Record<Population, string[]>>(() => {
     const people = [...tree.people.keys()];
@@ -671,6 +681,11 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
     return null;
   };
 
+  // In Organization the search finds units too; one opens on Units (B-489).
+  const router = useRouter();
+  const findsUnits = Boolean(searchTarget) && canViewCoreOrganization(user);
+  const units = useOrganizationSearch(term, today, findsUnits && term.length >= 2);
+  const unitHits = findsUnits && term.length >= 2 ? (units.data ?? []).slice(0, 5) : [];
   const searchField = (
         <div className="relative w-[320px] max-w-full">
           <Search className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -706,7 +721,21 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
                 </button>
               )) : searching ? (
                 <p className="flex items-center gap-2 px-2.5 py-2 text-sm text-muted-foreground"><Spinner className="size-3.5" />{t("search.searching")}</p>
-              ) : <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("search.none")}</p>}
+              ) : unitHits.length ? null : <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("search.none")}</p>}
+              {unitHits.map((unit) => (
+                <button
+                  key={unit.id}
+                  type="button"
+                  onClick={() => { setQuery(""); router.push(`/organization?lens=units&unit=${encodeURIComponent(unit.id)}`); }}
+                  className="flex w-full items-center gap-2.5 rounded-inset px-2 py-1.5 text-start outline-none hover:bg-inlay focus-visible:bg-inlay"
+                >
+                  <span className="grid size-7 shrink-0 place-items-center rounded-control bg-inlay text-muted-foreground"><Network className="size-3.5" /></span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{unit.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{unit.path}</span>
+                  </span>
+                </button>
+              ))}
             </div>
           ) : null}
         </div>
@@ -1072,7 +1101,12 @@ function PersonPanel({
               <Briefcase className="size-3.5" /> {t("addRole")}
             </Button>
           ) : null}
-          {showCentre ? <Button variant="ghost" size="sm" className="ms-auto" onClick={() => onCentre(person.employeeKey)}>{t("centre")}</Button> : null}
+          {showCentre ? (
+            // An icon, so the footer's actions keep to one row (B-492).
+            <Button variant="ghost" size="icon-sm" className="ms-auto" aria-label={t("centre")} title={t("centre")} onClick={() => onCentre(person.employeeKey)}>
+              <Crosshair className="size-4" />
+            </Button>
+          ) : null}
         </RecordPanelFooter>
       ) : null}
     </RecordPanel>

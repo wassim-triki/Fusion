@@ -3,13 +3,15 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { OrganizationChangeDto, OrgChartDto, OrgChartPersonDto, WorkforceChangeDto } from "@repo/api";
-import { Button, Skeleton, cn } from "@repo/ds";
+import { toast } from "sonner";
+import { Alert, AlertDescription, AlertTitle, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Skeleton, cn } from "@repo/ds";
 import { useFormat } from "@repo/ds/lib/use-format";
-import { ArrowRight, Network, Plus } from "@repo/ds/icons";
+import { AlertTriangle, ArrowRight, Network, Plus } from "@repo/ds/icons";
 import { CancelChangeDialog, changeDay, useDescribeChange } from "@/features/people/changes/coming-up";
 import { Monogram } from "@/features/people/components/workforce-ui";
 import { addDays, dayIndex } from "@/features/org-chart/model/org-chart-model";
 import { useOrganizationEvents } from "./organization-words";
+import { useOrganizationMutations, useOrganizationUnit } from "../api/use-organization";
 
 /** A planned change as Plan shows it: its day on the chart, who or what moves, from and to. */
 interface PlanCard {
@@ -25,6 +27,7 @@ interface PlanCard {
   to: string | null;
   plannedBy: string | null;
   person: WorkforceChangeDto | null;
+  unitChange: OrganizationChangeDto | null;
 }
 
 function usePlanCards(people: WorkforceChangeDto[], units: OrganizationChangeDto[], today: string, photos: ReadonlyMap<string, string | null>): PlanCard[] {
@@ -49,6 +52,7 @@ function usePlanCards(people: WorkforceChangeDto[], units: OrganizationChangeDto
           to,
           plannedBy: change.createdBy,
           person: change,
+          unitChange: null,
         };
       }),
       ...units.filter((change) => !change.isCancelled && change.effectiveDate > today).map((change): PlanCard => {
@@ -64,6 +68,7 @@ function usePlanCards(people: WorkforceChangeDto[], units: OrganizationChangeDto
           to: moved ? change.after?.parent?.name ?? null : change.after?.name ?? null,
           plannedBy: null,
           person: null,
+          unitChange: change,
         };
       }),
     ];
@@ -89,7 +94,7 @@ function monthsAhead(today: string, last: string): string[] {
  * fades behind one move drawn mid-way, and Plan a change.
  */
 export function OrganizationPlan({
-  people, units, today, loading, query, chart, canPlan, canCancel, onSeeDay, onCancelUnit, onPlan,
+  people, units, today, loading, query, chart, canPlan, canCancel, canCancelUnits, onSeeDay, onPlan,
 }: {
   people: WorkforceChangeDto[];
   units: OrganizationChangeDto[];
@@ -101,9 +106,9 @@ export function OrganizationPlan({
   chart: OrgChartDto | undefined;
   canPlan: boolean;
   canCancel: boolean;
+  /** Units' planned changes are the structure's managers' to cancel. */
+  canCancelUnits: boolean;
   onSeeDay: (day: string) => void;
-  /** A unit's planned change is cancelled where the structure's changes are listed. */
-  onCancelUnit: () => void;
   onPlan: () => void;
 }) {
   const t = useTranslations("organization.plan");
@@ -113,6 +118,7 @@ export function OrganizationPlan({
   const needle = query.trim().toLocaleLowerCase();
   const cards = needle ? all.filter((card) => [card.title, card.from, card.to].some((words) => words?.toLocaleLowerCase().includes(needle))) : all;
   const [cancelling, setCancelling] = useState<WorkforceChangeDto | null>(null);
+  const [cancellingUnit, setCancellingUnit] = useState<OrganizationChangeDto | null>(null);
 
   if (loading) {
     return (
@@ -131,6 +137,12 @@ export function OrganizationPlan({
   const span = dayIndex(end) - dayIndex(today);
   // Today sits at the line's start, the last month at its end, with room for their labels.
   const at = (day: string) => 4 + (92 * (dayIndex(day) - dayIndex(today))) / span;
+  // Changes a few days apart would share a spot: each marker keeps at least its own width from the one before (B-491).
+  const spots = cards.reduce<number[]>((placed, card) => {
+    const want = at(card.shownDay);
+    placed.push(placed.length ? Math.max(want, placed[placed.length - 1]! + 2.6) : want);
+    return placed;
+  }, []);
   const weekday = (day: string) => format.parts(day, { weekday: "long" });
   const inDays = (day: string) => dayIndex(day) - dayIndex(today);
 
@@ -158,7 +170,7 @@ export function OrganizationPlan({
               title={`${format.date(card.shownDay, { year: "always" })} · ${card.title}`}
               onClick={() => document.getElementById(`plan-${card.key}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" })}
               className="absolute top-[15px] grid size-6 -translate-x-1/2 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground shadow-[0_0_0_4px_var(--card)] rtl:translate-x-1/2"
-              style={{ insetInlineStart: `${at(card.shownDay)}%` }}
+              style={{ insetInlineStart: `${spots[index]}%` }}
             >
               {index + 1}
             </button>
@@ -193,8 +205,8 @@ export function OrganizationPlan({
               <span className="ms-auto flex items-center gap-2">
                 {canCancel && card.person?.canCancel ? (
                   <Button type="button" variant="ghost" size="sm" onClick={() => setCancelling(card.person)}>{t("cancel")}</Button>
-                ) : card.unit ? (
-                  <Button type="button" variant="ghost" size="sm" onClick={onCancelUnit}>{t("cancel")}</Button>
+                ) : canCancelUnits && card.unitChange ? (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setCancellingUnit(card.unitChange)}>{t("cancel")}</Button>
                 ) : null}
                 <Button type="button" variant="outline" size="sm" onClick={() => onSeeDay(card.day)}>
                   <Network className="size-3.5" />
@@ -206,6 +218,7 @@ export function OrganizationPlan({
         ))}
       </div>
       {cancelling ? <CancelChangeDialog change={cancelling} onClose={() => setCancelling(null)} /> : null}
+      {cancellingUnit ? <CancelUnitChangeDialog change={cancellingUnit} onClose={() => setCancellingUnit(null)} /> : null}
     </div>
   );
 }
@@ -288,4 +301,51 @@ export function planningDay(today: string): string {
   const [y, m] = today.split("-").map(Number) as [number, number];
   const first = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
   return first > today ? first : addDays(today, 1);
+}
+
+/** Cancel a unit's planned change, reading the unit's version on that day first (the server refuses a stale one). */
+function CancelUnitChangeDialog({ change, onClose }: { change: OrganizationChangeDto; onClose: () => void }) {
+  const t = useTranslations("organization");
+  const events = useOrganizationEvents();
+  const format = useFormat();
+  const unit = useOrganizationUnit(change.orgUnitId, change.effectiveDate, true);
+  const mutations = useOrganizationMutations();
+  const busy = mutations.cancelChange.isLoading;
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("cancelChange.title", { event: events.label(change).toLowerCase() })}</DialogTitle>
+          <DialogDescription>{t("cancelChange.description", { unit: change.unitName, date: format.date(change.effectiveDate, { year: "always" }) })}</DialogDescription>
+        </DialogHeader>
+        {unit.error ? (
+          <Alert variant="destructive">
+            <AlertTriangle className="size-4" />
+            <AlertTitle>{t("cancelChange.versionUnavailable")}</AlertTitle>
+            <AlertDescription>{unit.error.message}</AlertDescription>
+          </Alert>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>{t("cancelChange.keep")}</Button>
+          <Button
+            writes
+            variant="destructive"
+            disabled={!unit.data || busy}
+            onClick={async () => {
+              if (!unit.data || busy) return;
+              try {
+                await mutations.cancelChange.mutateAsync({ id: change.id, version: unit.data.version });
+                toast.success(t("cancelChange.cancelled"));
+                onClose();
+              } catch {
+                return;
+              }
+            }}
+          >
+            {t("cancelChange.confirm")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

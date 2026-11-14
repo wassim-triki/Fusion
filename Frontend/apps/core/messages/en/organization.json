@@ -67,7 +67,7 @@
   },
   "search": {
     "label": "Search Organization by name or business code",
-    "placeholder": "Find a unit by name or code",
+    "placeholder": "Find a unit or a person",
     "clear": "Clear Organization search",
     "none": "No units found",
     "noneDescription": "Try another name or business code.",

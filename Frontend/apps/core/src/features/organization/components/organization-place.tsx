@@ -298,8 +298,8 @@ export default function OrganizationPlace() {
             chart={dated.data}
             canPlan={rights.people || canManageUnits}
             canCancel={rights.people}
+            canCancelUnits={canManageUnits}
             onSeeDay={(day) => go({ view: "chart", asOf: day })}
-            onCancelUnit={() => unitCommand("planned-units")}
             onPlan={() => go({ view: "chart", lens: canPeople ? "people" : "units", asOf: planningDay(today) })}
           />
         ) : canMoveTime && established && timeLoading ? (

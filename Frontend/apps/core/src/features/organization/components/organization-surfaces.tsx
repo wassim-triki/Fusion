@@ -1,6 +1,5 @@
 "use client";
 
-import { useOrganizationEvents } from "./organization-words";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
@@ -21,11 +20,6 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
   Textarea,
   cn,
 } from "@repo/ds";
@@ -33,7 +27,6 @@ import { AlertTriangle, ArrowRight, CalendarClock, Check, ChevronsUpDown, Plus, 
 import { toast } from "sonner";
 import {
   translateOrganizationError,
-  type OrganizationChangeDto,
   type OrganizationalUnitTypeDto,
   type OrganizationUnitStateDto,
 } from "@repo/api";
@@ -1191,99 +1184,6 @@ export function InactivateDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-export function UpcomingChangesSheet({
-  open,
-  changes,
-  canManage,
-  today,
-  mutations,
-  onOpenChange,
-  onViewDate,
-  onCancel,
-}: {
-  open: boolean;
-  changes: OrganizationChangeDto[];
-  canManage: boolean;
-  today: string;
-  mutations: OrganizationMutations;
-  onOpenChange: (open: boolean) => void;
-  onViewDate: (date: string) => void;
-  onCancel: (change: OrganizationChangeDto) => void;
-}) {
-  const t = useTranslations("organization");
-  const events = useOrganizationEvents();
-  const groups = useMemo(() => {
-    const result = new Map<string, OrganizationChangeDto[]>();
-    for (const change of changes) {
-      if (change.isCancelled || change.effectiveDate <= today) continue;
-      const items = result.get(change.effectiveDate) ?? [];
-      items.push(change);
-      result.set(change.effectiveDate, items);
-    }
-    return result;
-  }, [changes, today]);
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
-      <SheetContent
-        className="sm:max-w-xl"
-        onInteractOutside={(event) => event.preventDefault()}
-      >
-        <SheetHeader>
-          <SheetTitle>{t("upcoming.title")}</SheetTitle>
-          <SheetDescription>
-            {t("upcoming.description")}
-          </SheetDescription>
-        </SheetHeader>
-        <div className="flex-1 space-y-6 overflow-y-auto px-4 pb-6">
-          {[...groups.entries()].map(([date, items]) => (
-            <section key={date}>
-              <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-sm font-semibold">{date}</h3>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    onViewDate(date);
-                    onOpenChange(false);
-                  }}
-                >
-                  {t("upcoming.view")}
-                </Button>
-              </div>
-              <div className="divide-y border-y">
-                {items.map((change) => (
-                  <div key={change.id} className="py-3">
-                    <div className="flex items-start gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium">
-                          {events.label(change)} · {change.unitName}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {events.firstContext(change)} · {change.unitCode}
-                        </p>
-                      </div>
-                      {canManage ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onCancel(change)}
-                        >
-                          {t("upcoming.cancel")}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-        <FormError error={mutations.cancelChange.error} />
-      </SheetContent>
-    </Sheet>
   );
 }
 

@@ -28,15 +28,36 @@ function usePeopleApi() {
   return useMemo(() => createCorePeopleApi(client), [client]);
 }
 
-export function usePeople(params: PeopleQueryParams, wanted = true) {
+export function usePeople(params: PeopleQueryParams) {
   const api = usePeopleApi();
   const { user, isAuthenticated, isLoading } = useAuth();
   const enabled =
-    wanted && !isLoading && isAuthenticated && canAccessEmployeeRoster(user);
+    !isLoading && isAuthenticated && canAccessEmployeeRoster(user);
   return useApiQuery(
     corePeopleQueryKeys.list(params),
     useCallback((signal) => api.people(params, signal), [api, params]),
     { enabled, placeholderData: keepPreviousData }
+  );
+}
+
+/**
+ * Everyone not invited to Fusion yet, by employee key, with the id an invitation takes: every page of People's "not
+ * signed in" view, so a company of any size is covered (B-490). It refreshes with People's lists, after an invite too.
+ */
+export function useNotInvited(enabled: boolean) {
+  const api = usePeopleApi();
+  const { user, isAuthenticated, isLoading } = useAuth();
+  return useApiQuery(
+    [...corePeopleQueryKeys.lists(), "not-invited"],
+    useCallback(async (signal: AbortSignal) => {
+      const found = new Map<string, string>();
+      for (let page = 1; ; page++) {
+        const result = await api.people({ view: "NotSignedIn", pageSize: 100, page }, signal);
+        for (const row of result.items) if (row.employeeId && row.signIn?.state === "NotInvited") found.set(row.employeeKey, row.employeeId);
+        if (page >= result.totalPages || result.items.length === 0) return found;
+      }
+    }, [api]),
+    { enabled: enabled && !isLoading && isAuthenticated && canAccessEmployeeRoster(user), staleTime: 60_000 }
   );
 }
 

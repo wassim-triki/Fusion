@@ -10,12 +10,12 @@ import { useBreadcrumbLabel } from "@repo/ds/shell";
 // Presentation only: the route loading boundary renders this before the import is fetched,
 // so the page's step travels in the URL (`?step=`) and the loading shape and crumb follow it.
 
-export type ImportStep = "understood" | "chart" | "again" | "bring";
+export type ImportStep = "understood" | "review" | "bring";
 
-const STEP_PARAM: Record<ImportStep, string | null> = { understood: null, chart: "chart", again: "changes", bring: "done" };
+const STEP_PARAM: Record<ImportStep, string | null> = { understood: null, review: "review", bring: "done" };
 
 export function importStepFromParam(step: string | null): ImportStep {
-  return step === "chart" ? "chart" : step === "changes" ? "again" : step === "done" ? "bring" : "understood";
+  return step === "review" ? "review" : step === "done" ? "bring" : "understood";
 }
 
 export function importHref(id: string, step: ImportStep = "understood"): string {
@@ -26,8 +26,7 @@ export function importHref(id: string, step: ImportStep = "understood"): string 
 /** The step's crumb: its name, as the loaded page shows it. */
 export function useImportCrumb(id: string, step: ImportStep | null) {
   const t = useTranslations("companyImport");
-  const label = step === "chart" ? t("chart.crumb") : step === "again" ? t("again.crumb")
-    : step === "bring" ? t("bring.crumb") : step ? t("understood.title") : undefined;
+  const label = step === "review" ? t("chart.crumb") : step === "bring" ? t("bring.crumb") : step ? t("understood.crumb") : undefined;
   useBreadcrumbLabel(id, label);
 }
 
@@ -47,89 +46,64 @@ function ImportRouteSkeletonForStep() {
   return <ImportSkeleton step={step} />;
 }
 
-/** The shape of one import step before its data arrives. */
+function Rows({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, i) => (
+    <div key={i} className="flex h-10 items-center gap-6 border-t border-border">
+      {[5, 9, 11, 9, 4, 4, 5].map((width, j) => <Skeleton key={j} className="h-3.5" style={{ width: `${width}rem` }} />)}
+    </div>
+  ));
+}
+
+/** The shape of one import step before its data arrives: each step's own frame. */
 export function ImportSkeleton({ step }: { step: ImportStep }) {
   const t = useTranslations("companyImport");
   if (step === "bring") {
     return (
-      <PageContainer width="wide" className="pb-12">
-        <div role="status" aria-label={t("loading")} className="mx-auto grid max-w-[60rem] gap-6">
-          <div className="grid justify-items-center gap-3 pt-2">
-            <Skeleton className="h-4 w-48" />
-            <Skeleton className="h-10 w-96 max-w-full" />
+      <PageContainer width="wide" className="pb-8">
+        <div role="status" aria-label={t("loading")} className="grid min-h-[calc(100dvh-10.5rem)] items-center gap-[2.125rem] lg:grid-cols-[20.625rem_minmax(0,1fr)]">
+          <div className="grid gap-[1.375rem]">
+            <Skeleton className="h-24 w-72" />
+            <div className="grid gap-3.5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-7 w-48" />)}</div>
+            <Skeleton className="h-[2.875rem] w-52 rounded-control" />
           </div>
-          <div className="grid gap-6 rounded-surface bg-card px-8 pb-7 pt-8">
-            <div className="flex flex-wrap justify-center gap-x-8 gap-y-6">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="grid w-48 gap-2">
-                  <Skeleton className="h-4 w-32" />
-                  <div className="flex flex-wrap gap-1.5">{Array.from({ length: 8 }, (_, j) => <Skeleton key={j} className="size-6 rounded-full" />)}</div>
-                </div>
-              ))}
-            </div>
-            <Skeleton className="h-2 w-full rounded-full" />
-            <div className="flex justify-center gap-7">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-4 w-20" />)}</div>
-          </div>
+          <Skeleton className="h-[32.5rem] w-full rounded-surface" />
         </div>
       </PageContainer>
     );
   }
 
-  const twoColumns = step === "chart" || step === "again";
+  const review = step === "review";
   return (
     <PageContainer width="wide" className="pb-12">
       <div role="status" aria-label={t("loading")}>
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-5">
-          <div className="grid gap-2">
-            {twoColumns ? <Skeleton className="h-4 w-20" /> : null}
-            <Skeleton className="h-8 w-72 max-w-full" />
-            <Skeleton className="h-4 w-56 max-w-full" />
-          </div>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-5">
+          <Skeleton className="h-9 w-72 max-w-full" />
           <div className="flex gap-2">
-            {!twoColumns ? <Skeleton className="h-9 w-28 rounded-control" /> : null}
-            <Skeleton className="h-9 w-36 rounded-control" />
+            {review ? <Skeleton className="h-9 w-32 rounded-control" /> : <><Skeleton className="size-9 rounded-control" /><Skeleton className="size-9 rounded-control" /></>}
+            <Skeleton className={review ? "h-11 w-64 rounded-control" : "h-9 w-56 rounded-control"} />
           </div>
         </div>
-        {twoColumns ? (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
-            {step === "chart" ? (
-              <div className="grid min-w-0 gap-3.5">
-                <Skeleton className="h-8 w-72 rounded-control" />
-                <Skeleton className="h-[33.75rem] w-full rounded-surface" />
-              </div>
-            ) : (
-              <div className="overflow-hidden rounded-surface bg-card py-1">
-                {[0, 1].map((group) => (
-                  <div key={group} className={group > 0 ? "border-t border-border" : undefined}>
-                    <Skeleton className="mx-5 mb-3 mt-4 h-4 w-24" />
-                    {[0, 1, 2].map((row) => (
-                      <div key={row} className="flex items-center gap-3.5 border-t border-border px-5 py-3">
-                        <Skeleton className="size-10 shrink-0 rounded-full" />
-                        <div className="grid flex-1 gap-1.5"><Skeleton className="h-4 w-40" /><Skeleton className="h-3 w-64 max-w-full" /></div>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="grid gap-3.5">
-              <Skeleton className="h-5 w-32" />
-              {[0, 1].map((i) => <Skeleton key={i} className="h-32 w-full rounded-surface" />)}
-            </div>
+        <div className="grid gap-5">
+          {review ? <Skeleton className="h-36 w-full rounded-surface" /> : null}
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-8 w-56 rounded-control" />
+            <Skeleton className="h-8 w-56 rounded-control" />
+            <Skeleton className="ms-auto h-4 w-72 max-w-full" />
           </div>
-        ) : (
-          <div className="grid gap-4">
-            {[0, 1].map((i) => (
-              <div key={i} className="overflow-hidden rounded-surface bg-card">
-                <div className="flex items-center gap-3.5 px-5 py-4">
-                  <Skeleton className="size-[2.625rem] shrink-0 rounded-control" />
-                  <div className="grid flex-1 gap-1.5"><Skeleton className="h-4 w-48" /><Skeleton className="h-3 w-32" /></div>
+          <div className="rounded-surface bg-card px-[1.125rem] pb-3 pt-4">
+            <div className="flex h-12 items-center gap-6">{[5, 9, 11, 9, 4, 4, 5].map((width, j) => <Skeleton key={j} className="h-7" style={{ width: `${width}rem` }} />)}</div>
+            <Rows count={review ? 6 : 8} />
+          </div>
+          {review ? null : (
+            <div className="rounded-surface bg-card px-[1.375rem] py-1.5">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex h-[2.875rem] items-center gap-2.5 border-b border-border last:border-b-0">
+                  <Skeleton className="h-5 w-44" /><Skeleton className="ms-12 h-4 w-80 max-w-full" />
                 </div>
-                <Skeleton className="mx-5 mb-5 h-40 rounded-control" />
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </PageContainer>
   );
@@ -139,7 +113,7 @@ export function ImportSkeleton({ step }: { step: ImportStep }) {
 export function ImportDropSkeleton() {
   return (
     <PageContainer width="wide" className="pb-12" aria-busy>
-      <div className="mb-6 flex items-end justify-between gap-4">
+      <div className="mb-5 flex items-center justify-between gap-4">
         <Skeleton className="h-9 w-72 max-w-full" />
         <Skeleton className="h-9 w-40 rounded-control" />
       </div>

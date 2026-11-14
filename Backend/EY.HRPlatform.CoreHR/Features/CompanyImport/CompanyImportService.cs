@@ -43,6 +43,7 @@ public sealed class CompanyImportService(
         var session = CompanyImportSession.Start(tenant.TenantId, companyName, actor);
         db.CompanyImportSessions.Add(session);
         Attach(session, read, 0);
+        await SuggestFamiliesAsync(session, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return session.Id;
     }
@@ -54,6 +55,7 @@ public sealed class CompanyImportService(
             throw new CompanyImportException("TooManyFiles", $"An import takes up to {MaxFiles} files.");
         var read = await ReadAllAsync(files, cancellationToken);
         Attach(session, read, session.Sources.Count == 0 ? 0 : session.Sources.Max(source => source.Order) + 1);
+        await SuggestFamiliesAsync(session, cancellationToken);
         await SaveAsync(cancellationToken);
     }
 
@@ -91,6 +93,7 @@ public sealed class CompanyImportService(
             decisions.Columns[key] = request.Field;
         }
         session.SetDecisions(decisions);
+        await SuggestFamiliesAsync(session, cancellationToken);
         await SaveAsync(cancellationToken);
     }
 
@@ -101,7 +104,38 @@ public sealed class CompanyImportService(
         var decisions = session.Decisions;
         Answer(decisions, proposal, request.Key, request.Value);
         session.SetDecisions(decisions);
+        // An answered column question can bring in the titles: group the new ones.
+        if (proposal.Questions.Any(question => question.Key == request.Key)) await SuggestFamiliesAsync(session, cancellationToken);
         await SaveAsync(cancellationToken);
+    }
+
+    public const int MaxSheetRows = 2000;
+
+    /// <summary>Every row of one sheet as the file has it, for "Show all rows"; the preview carries only the first few.</summary>
+    public async Task<IReadOnlyList<SheetRowDto>> RowsAsync(Guid id, Guid fileId, string sheet, CancellationToken cancellationToken)
+    {
+        var source = await db.CompanyImportSources.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.SessionId == id && item.FileId == fileId && item.SheetName == sheet && item.Problem == null, cancellationToken)
+            ?? throw new CompanyImportException("SheetNotFound", "That sheet isn't in this import.", 404);
+        return source.Rows.Take(MaxSheetRows).Select((cells, i) => new SheetRowDto(i + 2, cells, false)).ToList();
+    }
+
+    /// <summary>
+    /// Job families for the titles the files, the person and Fusion give none (B-245): asked once per title, kept with
+    /// the import's answers. What the AI doesn't place stays without a family; a call that fails is asked again later.
+    /// </summary>
+    private async Task SuggestFamiliesAsync(CompanyImportSession session, CancellationToken cancellationToken)
+    {
+        var decisions = session.Decisions;
+        var proposal = await DeriveAsync(session, cancellationToken);
+        var asked = proposal.Jobs.Where(job => job.Family is null && job.ExistingId is null
+            && !decisions.Answers.ContainsKey(CompanyImportDerivation.SuggestedFamilyKey(job.Key))).ToList();
+        if (asked.Count == 0) return;
+        var families = await reader.SuggestFamiliesAsync(asked.Select(job => job.Title).ToList(), cancellationToken);
+        if (families.Count == 0) return;
+        foreach (var job in asked)
+            decisions.Answers[CompanyImportDerivation.SuggestedFamilyKey(job.Key)] = families.GetValueOrDefault(job.Title) ?? string.Empty;
+        session.SetDecisions(decisions);
     }
 
     /// <summary>Takes Fusion's lean on every question and check still open.</summary>
@@ -235,6 +269,14 @@ public sealed class CompanyImportService(
         {
             if (value is not (null or "People" or "Units" or "Unknown")) throw new CompanyImportException("AnswerInvalid", "Pick one of the choices.");
             Set(decisions.Answers, key, value);
+            return;
+        }
+        // A job's family, said by the person: any name; null takes Fusion's back.
+        if (proposal.Jobs.Any(job => CompanyImportDerivation.FamilyKey(job.Key) == key))
+        {
+            var family = value?.Trim();
+            if (family is { Length: 0 or > 80 }) throw new CompanyImportException("AnswerInvalid", "Name the family in up to 80 characters.");
+            Set(decisions.Answers, key, family);
             return;
         }
         var check = proposal.Checks.FirstOrDefault(item => item.Key == key)

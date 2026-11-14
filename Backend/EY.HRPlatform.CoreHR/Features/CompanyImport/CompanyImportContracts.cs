@@ -45,7 +45,7 @@ public sealed record AgainGoneDto(string Key, string Name, string? Detail, strin
 public sealed record CompanyImportStoppedDto(int Units, int Jobs, int People, int PeopleLeft, bool LinesLeft, int? Row, string? FileName);
 
 /// <summary>The company's people by department, in the order they're brought in: the bring-in frame fills them in.</summary>
-public sealed record WallGroupDto(string Name, int Count, IReadOnlyList<string> People);
+public sealed record WallGroupDto(string Name, int Count, IReadOnlyList<string> People, string? Head = null, bool Root = false);
 
 /// <summary>A dropped file; Problem says why Fusion can't use it (format, unreadable, empty, tooBig, nothing, noNames, noUnitNames).</summary>
 public sealed record CompanyImportFileDto(Guid Id, string Name, string Format, IReadOnlyList<CompanyImportSheetDto> Sheets, string? Problem = null);
@@ -71,12 +71,15 @@ public sealed record CompanyImportChartDto(
 public sealed record ChartPersonDto(
     string Key, string Name, string Initials, string Title, string Unit, string UnitKey, string? Place, string? ManagerKey,
     int DirectCount, int TotalCount, bool You, IReadOnlyList<string> Checks, IReadOnlyList<string> Changed, bool StartAssumed,
-    string From);
+    string From, DateOnly Start);
 
 public sealed record ChartUnitDto(
     string Key, string Name, string? Type, string? ParentKey, bool Existing, bool Added, string? HeadName, int Count, IReadOnlyList<string> Checks);
 
-public sealed record ChartJobDto(string Key, string Title, string? Level, string? Family, IReadOnlyList<string> Titles, int Count, bool Existing, IReadOnlyList<string> Checks);
+/// <summary>FamilySuggested: the family is Fusion's grouping of the title (B-245), not the files' and not the person's.</summary>
+public sealed record ChartJobDto(
+    string Key, string Title, string? Level, string? Family, IReadOnlyList<string> Titles, int Count, bool Existing, IReadOnlyList<string> Checks,
+    bool FamilySuggested = false);
 
 public sealed record CheckDto(
     string Key, string Kind, string? Subject, string? Title, string? Detail, IReadOnlyList<CheckOption> Options, string? Answer, int Count);

@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-485.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-487.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -27,7 +27,13 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-352** The import, redrawn from the picks (D-126 to D-129), with **B-245** (job families Fusion suggests, marked with the sparkle, changeable on Review › Jobs) · Core HR · 2026-11-14
+          Look at: the four screens in `plans/B-352-screens/` beside the drawing (`plans/B-396-core-hr-1.html`): What Fusion understood (the Grade question on its column), Review (the settle card showing both items, people by team), bringing in (the bubbles), done (the counts and the top of the chart). Live: drop Carthage's two files at http://localhost:3000/core/import as a new company's administrator. Families need a working Groq key (B-485).
+
 ## Ready
+
+- [ ] **B-485** The local Groq key (`GROQ_API_KEY`) has expired: Groq answers 401 "expired_api_key", so the import's AI (column reading, job families) and every other AI feature run on their rules alone locally; the user replaces the key · local setup · 2026-11-14
+- [ ] **B-486** The import's pages log several 403s from something they or the shell load (seen on every step of B-352's screens; the pages work); find which call and stop it · Core HR · 2026-11-14
 
 
 
@@ -40,16 +46,9 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
 
 - [ ] **B-396** Stack 3 · Core HR after the walk · Core HR · 2026-11-09
           Functions apart from visuals (user, 2026-11-09). The surfaces follow B-397's foundation once it's decided in B-390's first chapter.
-          Chapter 1 (B-352, B-245, B-371, B-420) drawn 2026-11-14: `plans/B-396-core-hr-1.html`, [explorer](https://claude.ai/artifact/1wFHSxEfQB9aCELPcQMnwV); picked the same day (D-126 to D-132, `plans/B-396-core-hr-1.answers.json`); builds are STATE rows 19 (the import) and 19b (Organization).
+          Chapter 1 (B-352, B-245, B-371, B-420) drawn 2026-11-14: `plans/B-396-core-hr-1.html`, [explorer](https://claude.ai/artifact/1wFHSxEfQB9aCELPcQMnwV); picked the same day (D-126 to D-132, `plans/B-396-core-hr-1.answers.json`); the import built 2026-11-14 (B-352, In review); Organization is STATE row 19b.
   - **Functions**
-    - [ ] **B-245** The import groups titles into job families when the files have no family column (D-23 widened the AI to it): suggestions marked with the sparkle, each family changeable on the chart's Jobs view · Core HR · 2026-11-01
   - **Surfaces to rethink**
-    - [ ] **B-352** The import (What Fusion understood, then Review, `/core/import/{id}`): functionally right, but reads as AI-made, unclear about what to do, not the friendly BambooHR-like direction; redesign both pages, canvas first (accepted in B-186 from a drawing, now rejected on taste) · Core HR · 2026-11-09
-          Notes, What Fusion understood: loading shape (B-353); header: a light title, both file names shown sloppily, four competing actions, disabled "Show the changes", "Add files", plain-text "Start over", "1 question" (B-354); unclear whether a column chip like "Unit code" is matched or waiting, what each button does (B-355); the file icon + file name headings, tables stuck at 3 rows (B-356); the Grade question takes effort, the warning icon, "Fusion's lean" means nothing to a user or a demo audience (B-357, B-368); "3 people who have left" unexplained (B-358); "Show the changes" doesn't say where it leads, an org chart link made it look like the chart (B-359); "Across the files" looks straight out of ChatGPT (B-360).
-          Notes, Review: a file name as the page title, file and "Matched by work email" badges, the yellow question count (B-362); scattered cards on the right, a whole card for the "Changes apply from" date, the checks' icons, the two-start-dates check about the signed-in admin reads awkwardly (B-363); the left column named after a file, "New 99", every row "Starts <date> · <name>'s team" whatever it means, past or future unclear (B-364); all 99 rows at once, a very long page; the "Changed 1" part works (B-365); "Bring in 100 changes" unclear (B-367).
-          Notes, Bringing in and done: the progress and the counts work and are the good part; make them the wow (bigger bubbles that float with more life, numbers to match, more central); the line above the title with its check mark (date and files) is a poor choice; once done, "Next: invite your people" and "Worth a look" appear, the latter generic, with "left out for things you decided instead of the files" making no sense; the admin has nothing to do but watch and pick one of two buttons, so if the page exists to mark the finish, maximise its visuals.
-          Direction agreed for the done page (user, 2026-11-09: "yeah, exactly", details later in the redesign's drawings): the counting bubbles settle into a live, compact org chart (top levels, fixed frame, full chart as a quiet link on it) as the proof; one action, Invite your people; the data gaps (no email, no place) move to the invite step where they matter.
-          Bug to prove gone after the redesign (B-366): choosing "Add PGC as a new unit" reloads the card with that choice selected plus an unselected "PGC · Fusion's lean · closest".
     - [ ] **B-371** Organization (`/core/organization`: People chart, Structure chart, List, Plan): rethink it as one surface, built on the People chart, which the user prefers (its controls, filter chips, links) · Core HR · 2026-11-09
           Notes, both charts: the loading shape doesn't match; header and actions are fine, but Structure has Add unit, Import, Export, Manage unit types and People has none, though the import treats both alike; both headers the same, search on the left, a search as capable as the top bar's (fixed, no expanding animation); maybe move between Structure and People seamlessly; a subtle grid behind the chart; the chart fills the content area's height; an administrator, or anyone with nobody around or under them, starts on the whole company. Selecting a person in the chart (found with its search) should offer what can be done for them, e.g. invite them if they aren't yet; the user's first instinct when asked to invite Mariam.
           Notes, People chart: dragging a person under someone else works after a lag and opens Make a change; after saving, the old hierarchy shows for a second before the new one; picking a population with the filter chips should zoom and pan to it; dragging should show the card moving live, like Structure does.

@@ -1,7 +1,6 @@
 {
   "title": "استيراد شركتك",
   "template": "نموذج",
-  "lean": "اقتراح Fusion",
   "loading": "جارٍ تحميل الاستيراد",
   "error": "تعذّر تحميل الاستيراد.",
   "gone": {
@@ -13,7 +12,7 @@
     "hint": "الأشخاص والوحدات والوظائف، Excel أو CSV، بأي تنسيق، وبعدد ما لديك من ملفات",
     "choose": "اختيار ملفات",
     "release": "أفلتها لقراءتها",
-    "add": "إضافة ملفات"
+    "add": "إضافة ملف"
   },
   "earlier": {
     "title": "عمليات استيراد سابقة",
@@ -34,52 +33,46 @@
     "unreadable": "تعذّر على Fusion قراءة هذه الملفات. حاول مرة أخرى."
   },
   "understood": {
-    "title": "ما فهمه Fusion",
-    "questions": "{count, plural, one {سؤال واحد} two {سؤالان} few {# أسئلة} many {# سؤالًا} other {# سؤال}}",
+    "title": "{count, plural, one {قرأ Fusion ملفك} two {قرأ Fusion ملفيك} other {قرأ Fusion ملفاتك (#)}}",
     "startOver": "البدء من جديد",
     "startOverTitle": "البدء من جديد؟",
     "startOverBody": "سيتم التخلي عن الملفات وإجاباتك. لم يُستورد أي شيء.",
     "keep": "المتابعة",
-    "toChart": "العرض على المخطط",
     "removeFile": "إزالة {name}",
-    "nothing": "لا أشخاص ولا وحدات",
-    "count": {
-      "People": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
-      "Units": "{count, plural, one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}}"
-    },
-    "sheetCount": {
-      "People": "الورقة {sheet} · {count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
-      "Units": "الورقة {sheet} · {count, plural, one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}}"
-    },
     "kind": {
       "People": "أشخاص",
       "Units": "وحدات",
       "Unknown": "مستبعدة"
     },
-    "readByFusion": "قرأه Fusion",
     "unknownSheet": "الورقة <b>{sheet}</b> · {count, plural, one {صف واحد} two {صفان} few {# صفوف} many {# صفًا} other {# صف}} لا يعرف Fusion موضعها",
-    "leftOut": "مستبعدة",
     "readAs": {
       "People": "هؤلاء أشخاص",
       "Units": "هذه وحدات"
     },
-    "leftRows": {
-      "left": "{count, plural, one {شخص واحد غادر} two {شخصان غادرا} few {# أشخاص غادروا} many {# شخصًا غادروا} other {# شخص غادروا}}",
-      "oneName": "{count, plural, one {صف واحد باسم واحد} two {صفان باسم واحد} few {# صفوف باسم واحد} many {# صفًا باسم واحد} other {# صف باسم واحد}}",
-      "noName": "{count, plural, one {صف واحد بلا اسم} two {صفان بلا اسم} few {# صفوف بلا اسم} many {# صفًا بلا اسم} other {# صف بلا اسم}}",
-      "unitNoName": "{count, plural, one {وحدة واحدة بلا اسم} two {وحدتان بلا اسم} few {# وحدات بلا اسم} many {# وحدة بلا اسم} other {# وحدة بلا اسم}}",
-      "already": "{count, plural, one {شخص واحد غادر، موجود في Fusion} other {# أشخاص غادروا، موجودون في Fusion}}",
-      "decided": "{count, plural, one {شخص واحد استبعدته} two {شخصان استبعدتهما} few {# أشخاص استبعدتهم} many {# شخصًا استبعدتهم} other {# شخص استبعدتهم}}"
-    }
+    "crumb": "ما فهمه Fusion",
+    "questionsLeft": "{count, plural, one {سؤال واحد متبقٍ} two {سؤالان متبقيان} few {# أسئلة متبقية} many {# سؤالًا متبقيًا} other {# سؤال متبقٍ}}",
+    "review": "مراجعة {people, plural, =0 {} one {شخص واحد} two {شخصين} few {# أشخاص} many {# شخصًا} other {# شخص}}{both, select, yes { و} other {}}{units, plural, =0 {} one {وحدة واحدة} two {وحدتين} few {# وحدات} many {# وحدة} other {# وحدة}}",
+    "files": "الملفات",
+    "comeIn": {
+      "People": "{count, plural, one {يدخل شخص واحد.} two {يدخل شخصان.} few {يدخل # أشخاص.} many {يدخل # شخصًا.} other {يدخل # شخص.}}",
+      "Units": "{count, plural, one {تدخل وحدة واحدة.} two {تدخل وحدتان.} few {تدخل # وحدات.} many {تدخل # وحدة.} other {تدخل # وحدة.}}"
+    },
+    "stayOut": {
+      "left": "{count, plural, one {شخص واحد غادر {company} فيبقى خارجًا.} two {شخصان غادرا {company} فيبقيان خارجًا.} few {# أشخاص غادروا {company} فيبقون خارجًا.} many {# شخصًا غادروا {company} فيبقون خارجًا.} other {# شخص غادروا {company} فيبقون خارجًا.}}",
+      "oneName": "{count, plural, one {صف واحد باسم واحد فقط فيبقى خارجًا.} other {# صفوف باسم واحد فقط فتبقى خارجًا.}}",
+      "noName": "{count, plural, one {صف واحد بلا اسم فيبقى خارجًا.} other {# صفوف بلا اسم فتبقى خارجًا.}}",
+      "unitNoName": "{count, plural, one {وحدة واحدة بلا اسم فتبقى خارجًا.} other {# وحدات بلا اسم فتبقى خارجًا.}}",
+      "already": "{count, plural, one {شخص واحد غادر وهو موجود في Fusion.} other {# أشخاص غادروا وهم موجودون في Fusion.}}",
+      "decided": "{count, plural, one {استبعدت شخصًا واحدًا.} other {استبعدت # أشخاص.}}"
+    },
+    "seeThem": "عرضهم",
+    "andMore": "و{count} آخرون"
   },
   "question": {
     "title": "هل {header} هو {field}؟",
-    "values": "{values} · {count, plural, one {قيمة واحدة} two {قيمتان} few {# قيم} many {# قيمة} other {# قيمة}}",
-    "yes": "نعم، {field}",
-    "out": "استبعاده",
+    "yes": "نعم، هو {field}",
+    "out": "لا، استبعاد {header}",
     "change": "تغيير",
-    "fieldDone": "{header} هو {field}",
-    "outDone": "{header} مستبعد",
     "phrase": {
       "employeeNumber": "الرقم الوظيفي",
       "personId": "مرجع لكل شخص",
@@ -110,7 +103,8 @@
       "monthFirst": "الشهر أولًا",
       "dayFirstDone": "تواريخ {header} تبدأ باليوم",
       "monthFirstDone": "تواريخ {header} تبدأ بالشهر"
-    }
+    },
+    "count": "{count, plural, one {سؤال واحد} two {سؤالان} few {# أسئلة} many {# سؤالًا} other {# سؤال}}"
   },
   "fields": {
     "out": {
@@ -186,25 +180,16 @@
     "leaveOut": "استبعاده",
     "fusionsReading": "العودة إلى قراءة Fusion",
     "noHeader": "بلا عنوان",
-    "more": {
-      "People": "{count, plural, one {شخص آخر} two {شخصان آخران} few {# أشخاص آخرين} many {# شخصًا آخرين} other {# شخص آخرين}}",
-      "Units": "{count, plural, one {وحدة أخرى} two {وحدتان أخريان} few {# وحدات أخرى} many {# وحدة أخرى} other {# وحدة أخرى}}"
-    },
     "ask": "{field}؟",
-    "leftOut": "مستبعد",
     "empty": "فارغ",
-    "aiRead": "قرأ Fusion «{header}» على أنه {field}"
+    "rows": "{shown} من {count, plural, one {صف واحد} two {صفين} few {# صفوف} many {# صفًا} other {# صف}}",
+    "all": "عرض كل الصفوف",
+    "fewer": "عرض صفوف أقل",
+    "hint": "انقر على عمود لتغيير معناه"
   },
   "across": {
-    "title": "بين الملفات",
+    "title": "كيف تتكامل الملفات",
     "managers": "{count} من {of, plural, one {شخص واحد} two {شخصين} few {# أشخاص} many {# شخصًا} other {# شخص}} لديهم مدير",
-    "foundBy": {
-      "number": "عُثر عليهم بالرقم الوظيفي",
-      "reference": "عُثر عليهم بالمرجع",
-      "email": "عُثر عليهم ببريد العمل",
-      "name": "عُثر عليهم بالاسم",
-      "head": "من مسؤول كل وحدة"
-    },
     "top": "{name} في القمة",
     "tops": "{count, plural, one {شخص واحد بلا مدير} two {شخصان بلا مدير} few {# أشخاص بلا مدير} many {# شخصًا بلا مدير} other {# شخص بلا مدير}}",
     "unitsAll": "وحدة كل شخص موجودة في {file}",
@@ -214,50 +199,29 @@
     "rootAdded": "{count} وحدات بلا وحدة أعلى: يضعها Fusion تحت {company}",
     "jobs": "{titles, plural, one {مسمى واحد يصبح} two {مسميان يصبحان} few {# مسميات تصبح} many {# مسمى تصبح} other {# مسمى تصبح}} {count, plural, one {وظيفة واحدة} two {وظيفتين} few {# وظائف} many {# وظيفة} other {# وظيفة}}",
     "jobsFamilies": "{titles, plural, one {مسمى واحد يصبح} two {مسميان يصبحان} few {# مسميات تصبح} many {# مسمى تصبح} other {# مسمى تصبح}} {count, plural, one {وظيفة واحدة} two {وظيفتين} few {# وظائف} many {# وظيفة} other {# وظيفة}} في {families, plural, one {عائلة واحدة} two {عائلتين} few {# عائلات} many {# عائلة} other {# عائلة}}",
-    "sameJob": "{count, plural, one {قد يكون مسميان الوظيفة نفسها} other {قد تكون # أزواج من المسميات الوظيفة نفسها}}",
-    "onChart": "على المخطط",
     "you": "{name}، الصف {row}، هو أنت",
-    "youDetail": "رُبط بحسابك عبر بريد العمل",
+    "youDetail": "بريد العمل نفسه في حسابك",
     "places": "{count, plural, one {مكان واحد} two {مكانان} few {# أماكن} many {# مكانًا} other {# مكان}}",
-    "left": "مستبعد"
-  },
-  "left": {
-    "columns": "{count, plural, one {العمود {names}} other {الأعمدة {names}}}",
-    "left": "{count, plural, one {شخص واحد غادر} two {شخصان غادرا} few {# أشخاص غادروا} many {# شخصًا غادروا} other {# شخص غادروا}}",
-    "already": "{count, plural, one {شخص واحد غادر، موجود في Fusion} other {# أشخاص غادروا، موجودون في Fusion}}",
-    "decided": "{count, plural, one {شخص واحد استبعدته} two {شخصان استبعدتهما} few {# أشخاص استبعدتهم} many {# شخصًا استبعدتهم} other {# شخص استبعدتهم}}",
-    "oneName": "{count, plural, one {صف واحد باسم واحد} two {صفان باسم واحد} few {# صفوف باسم واحد} many {# صفًا باسم واحد} other {# صف باسم واحد}}",
-    "noName": "{count, plural, one {صف واحد بلا اسم} two {صفان بلا اسم} few {# صفوف بلا اسم} many {# صفًا بلا اسم} other {# صف بلا اسم}}",
-    "unitNoName": "{count, plural, one {وحدة واحدة بلا اسم} two {وحدتان بلا اسم} few {# وحدات بلا اسم} many {# وحدة بلا اسم} other {# وحدة بلا اسم}}",
-    "sheet": "{count, plural, one {صف واحد في ورقة لا يعرف Fusion موضعها} other {# صفوف في أوراق لا يعرف Fusion موضعها}}"
+    "inReview": "يُحسم في المراجعة"
   },
   "chart": {
-    "back": "ما فهمه Fusion",
+    "back": "العودة إلى الملفات",
     "title": "مراجعة {company}",
-    "bringIn": "{count, plural, one {استيراد شخص واحد} two {استيراد شخصين} few {استيراد # أشخاص} many {استيراد # شخصًا} other {استيراد # شخص}}",
-    "bringUnits": "{count, plural, one {استيراد وحدة واحدة} two {استيراد وحدتين} few {استيراد # وحدات} many {استيراد # وحدة} other {استيراد # وحدة}}",
+    "bringIn": "استيراد {what}",
     "failure": {
       "changed": "تغيّرت الشركة أو الملفات منذ عرض المخطط. راجعه مجددًا ثم استورد.",
       "failed": "تعذّر على Fusion استيراد الشركة. لم يُستورد أي شيء. حاول مرة أخرى."
     },
     "views": "طرق العرض",
     "tab": {
-      "people": "الأشخاص · {count}",
-      "units": "الوحدات · {count}",
-      "jobs": "الوظائف · {count}"
+      "people": "الأشخاص",
+      "units": "الوحدات",
+      "jobs": "الوظائف",
+      "changed": "التغييرات",
+      "new": "{count} جدد"
     },
     "find": "البحث عن شخص",
-    "toCheck": "للتحقق",
-    "left": "متبقٍ {count}",
-    "allChecked": "تم التحقق من الكل",
-    "takeLeans": "اتباع اقتراح Fusion في الباقي",
     "noPeople": "لا أحد جديد لاستيراده",
-    "teamOf": "{name} · {count, plural, one {مرؤوس مباشر واحد} two {مرؤوسان مباشران} few {# مرؤوسين مباشرين} many {# مرؤوسًا مباشرًا} other {# مرؤوس مباشر}}",
-    "more": "{count} آخرون",
-    "flag": "للتحقق",
-    "you": "أنت",
-    "direct": "{count} مباشرون",
-    "changedByYou": "غيّرته أنت",
     "noUnits": "لا وحدات",
     "new": "جديدة",
     "inFusion": "موجودة في Fusion",
@@ -267,16 +231,49 @@
     "jobs": "{count, plural, one {وظيفة واحدة} two {وظيفتان} few {# وظائف} many {# وظيفة} other {# وظيفة}}",
     "fromTitles": "من {count} مسميات",
     "lookAlike": "يشبه مسمى آخر",
-    "crumb": "المراجعة"
+    "crumb": "المراجعة",
+    "nothing": "لا شيء لاستيراده",
+    "n": {
+      "people": "{count, plural, one {شخص واحد} two {شخصين} few {# أشخاص} many {# شخصًا} other {# شخص}}",
+      "units": "{count, plural, one {وحدة واحدة} two {وحدتين} few {# وحدات} many {# وحدة} other {# وحدة}}",
+      "changes": "{count, plural, one {تغيير واحد} two {تغييرين} few {# تغييرات} many {# تغييرًا} other {# تغيير}}"
+    },
+    "settleFirst": "{count} للحسم أولًا",
+    "applyFrom": "تسري التغييرات من",
+    "peopleView": "العرض",
+    "byTeam": "حسب الفريق",
+    "asTable": "جدول",
+    "noneFound": "لا أحد باسم {name}",
+    "starts": "يبدأ {date}",
+    "since": "منذ {date}",
+    "showAll": "عرض الكل ({count})",
+    "toSettle": "للحسم",
+    "column": {
+      "person": "الشخص",
+      "job": "الوظيفة",
+      "unit": "الوحدة",
+      "manager": "المدير",
+      "start": "الالتحاق"
+    },
+    "range": "{from} إلى {to} من {count}",
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "familyName": "اسم العائلة الوظيفية",
+    "moveThere": "نقل {title} إليها",
+    "cancel": "إلغاء",
+    "changeFamily": "تغيير عائلة {title}",
+    "familyOf": "{title} ضمن",
+    "newFamily": "عائلة جديدة",
+    "fusionsFamily": "العودة إلى قراءة Fusion"
   },
   "check": {
     "theFiles": "الملفات",
     "unitMissing": {
-      "one": "وحدة {name} ليست في {file}",
-      "many": "وحدة {count} أشخاص ليست في {file}"
+      "one": "وحدة {name}، {unit}، ليست في {file}",
+      "many": "وحدة {count} أشخاص، {unit}، ليست في {file}"
     },
-    "unitParent": "الوحدة الأعلى من {unit} ليست في الملفات",
-    "managerMissing": "مدير {name} ليس في الملفات",
+    "unitParent": "الوحدة الأعلى من {unit}، {value}، ليست في الملفات",
+    "managerMissing": "مدير {name}، {value}، ليس في الملفات",
     "twice": {
       "manager": "لدى {name} مديران",
       "unit": "لدى {name} وحدتان",
@@ -286,7 +283,7 @@
       "place": "لدى {name} مكانان",
       "startDate": "لدى {name} تاريخا التحاق"
     },
-    "sameJob": "مسميان يبدوان وظيفة واحدة",
+    "sameJob": "هل هذه وظيفة واحدة؟ {titles}",
     "managerLoop": "{names} يتبع كل منهم الآخر",
     "noStart": {
       "one": "ليس لدى {name} تاريخ التحاق",
@@ -296,11 +293,8 @@
       "one": "ليس لدى {name} مسمى وظيفي",
       "many": "ليس لدى {count} أشخاص مسمى وظيفي"
     },
-    "says": "يذكر {file} القيمة {value}",
-    "fileSays": "يذكر الملف {value}",
-    "disagree": "الملفات غير متفقة",
     "option": {
-      "addUnit": "إضافة {name}",
+      "addUnit": "إضافة {name} كوحدة جديدة",
       "underRoot": "وضعها تحت {company}",
       "noManager": "بلا مدير",
       "merge": "جعلهما وظيفة واحدة",
@@ -310,16 +304,23 @@
       "startOn": "بدء عملهم في {date}",
       "giveJob": "منحهم وظيفة {title}",
       "keepStart": "الإبقاء على {date}",
-      "fileStart": "استخدام {date}"
+      "fileStart": "استخدام {date}",
+      "putIn": "وضع {name} في {unit}",
+      "putThemIn": "وضعهم في {unit}",
+      "under": "وضعها تحت {unit}",
+      "manager": "{name} هو المدير",
+      "hasLeft": "لقد غادر",
+      "keepPerson": "إبقاؤه كما هو",
+      "fromFile": "{value}، كما يذكر {file}"
     },
-    "from": {
-      "closest": "الأقرب",
-      "current": "في Fusion",
-      "new": "وحدة جديدة"
+    "notInFile": "{name} ليس في هذه الملفات",
+    "firstStart": {
+      "you": "تاريخ التحاقك: لدى Fusion {current}، والملف يذكر {file}",
+      "other": "تاريخ التحاق {name}: لدى Fusion {current}، والملف يذكر {file}"
     }
   },
   "say": {
-    "label": "هل هناك خطأ آخر؟ قله",
+    "label": "شيء آخر تريد تغييره؟ قله",
     "example": "{name} يتبع {manager}",
     "exampleFallback": "رانية تعمل في تونس",
     "show": "عرض",
@@ -328,14 +329,12 @@
     "nothing": "لا شيء",
     "notThat": "ليس هذا",
     "apply": "تطبيق",
-    "changed": "غيّرته أنت، لا الملف",
     "undo": "تراجع"
   },
   "bring": {
     "crumb": "الاستيراد",
     "title": "جارٍ استيراد {company}",
     "doneTitle": "{company} في Fusion",
-    "doneMeta": "اليوم الساعة {time} · من {files}",
     "counts": {
       "people": "{count, plural, one {شخص} two {شخصان} few {أشخاص} many {شخصًا} other {شخص}}",
       "units": "{count, plural, one {وحدة} two {وحدتان} few {وحدات} many {وحدة} other {وحدة}}",
@@ -343,32 +342,17 @@
       "places": "{count, plural, one {مكان} two {مكانان} few {أماكن} many {مكانًا} other {مكان}}",
       "lines": "{count, plural, one {علاقة تبعية} two {علاقتا تبعية} few {علاقات تبعية} many {علاقة تبعية} other {علاقة تبعية}}"
     },
-    "facts": {
-      "units": "{count, plural, one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}}",
-      "jobs": "{count, plural, one {وظيفة واحدة} two {وظيفتان} few {# وظائف} many {# وظيفة} other {# وظيفة}}",
-      "people": "{count} من {of, plural, one {شخص واحد} two {شخصين} few {# أشخاص} many {# شخصًا} other {# شخص}}",
-      "lines": "{count} من {of, plural, one {علاقة تبعية واحدة} two {علاقتي تبعية} few {# علاقات تبعية} many {# علاقة تبعية} other {# علاقة تبعية}}"
-    },
     "leave": "يمكنك مغادرة هذه الصفحة. يواصل Fusion العمل.",
-    "next": {
-      "title": "التالي: دعوة موظفيك",
-      "nobody": "لم تُرسل أي دعوة بعد",
-      "orgChart": "فتح المخطط التنظيمي",
-      "invite": "دعوة موظفيك",
-      "progress": "الإعداد: {done} من {total}"
+    "of": {
+      "people": "{count, plural, one {من شخص واحد} two {من شخصين} few {من # أشخاص} many {من # شخصًا} other {من # شخص}}",
+      "lines": "{count, plural, one {من علاقة تبعية واحدة} other {من # علاقات تبعية}}"
     },
-    "worth": {
-      "title": "يستحق نظرة",
-      "left": "مستبعد",
-      "decided": "{count, plural, one {أمر واحد قررته بدل الملفات} two {أمران قررتهما بدل الملفات} few {# أمور قررتها بدل الملفات} many {# أمرًا قررتها بدل الملفات} other {# أمر قررتها بدل الملفات}}",
-      "decidedNames": "منها {names}",
-      "noEmail": "{count, plural, one {شخص واحد بلا بريد عمل} two {شخصان بلا بريد عمل} few {# أشخاص بلا بريد عمل} many {# شخصًا بلا بريد عمل} other {# شخص بلا بريد عمل}}",
-      "noEmailDetail": "لا يمكن دعوتهم قبل أن يكون لديهم بريد",
-      "noPlace": "{count, plural, one {شخص واحد بلا مكان} two {شخصان بلا مكان} few {# أشخاص بلا مكان} many {# شخصًا بلا مكان} other {# شخص بلا مكان}}",
-      "seeWho": "عرض من هم"
-    },
-    "doneChanged": "{count, plural, one {تغيير} other {تغييرات}}",
-    "doneEnded": "{count, plural, one {مغادر} other {مغادرون}}"
+    "invite": "{count, plural, one {دعوة شخص واحد} two {دعوة شخصين} few {دعوة موظفيك (#)} many {دعوة موظفيك (#)} other {دعوة موظفيك (#)}}",
+    "fullChart": "فتح المخطط الكامل",
+    "chart": "قمة الشركة",
+    "moreUnits": "{count} وحدات أخرى",
+    "changed": "{count, plural, one {تغيير واحد} other {# تغييرات}}",
+    "ended": "{count, plural, one {مغادر واحد} other {# مغادرين}}"
   },
   "badFile": {
     "format": "يقرأ Fusion ملفات Excel وCSV",
@@ -383,28 +367,12 @@
   },
   "noManagers": {
     "title": "لا يوجد عمود للمديرين",
-    "detail": "ليس ضروريًا لإدخال الأشخاص",
     "without": "المتابعة دون مديرين",
-    "add": "سأضيف عمودًا",
     "done": "المتابعة دون مديرين"
   },
   "again": {
-    "crumb": "التغييرات",
-    "toChanges": "عرض التغييرات",
-    "matchedBy": {
-      "number": "مطابقة برقم الموظف",
-      "email": "مطابقة بالبريد المهني"
-    },
-    "bringIn": "{count, plural, =0 {لا شيء لإدخاله} one {إدخال تغيير واحد} other {إدخال # تغييرات}}",
-    "back": "ما فهمه Fusion",
-    "new": "جدد",
-    "changed": "تغيّروا",
-    "notInFile": "غير موجودين في هذا الملف",
-    "unchanged": "دون تغيير",
     "units": "الوحدات",
     "jobs": "الوظائف",
-    "newLine": "{title}، {unit}، يبدأ في {date}",
-    "newManager": "فريق {name}",
     "field": {
       "jobTitle": "الوظيفة",
       "unit": "الوحدة",
@@ -418,27 +386,24 @@
       "employeeNumber": "الرقم الوظيفي"
     },
     "none": "لا أحد",
-    "keep": "إبقاؤه كما هو",
-    "end": "لقد غادر",
-    "kept": "أُبقي كما هو",
-    "ending": "يغادر في {date}",
-    "undo": "تغيير",
-    "applyFrom": "تسري التغييرات من",
-    "applyHint": "تظهر مؤرخة في سجل كل شخص",
-    "toCheck": "للتحقق أيضًا",
-    "nothing": "لا شيء في هذه الملفات يغيّر ما في Fusion."
+    "nothing": "لا شيء في هذه الملفات يغيّر ما في Fusion.",
+    "people": "الأشخاص",
+    "unchangedCount": "{count, plural, one {شخص واحد يبقى كما هو} other {# أشخاص يبقون كما هم}}"
   },
   "stopped": {
     "title": "توقف الإدخال عند الصف {row}",
     "titleLines": "توقف الإدخال في منتصف الطريق",
-    "meta": "فقد Fusion الاتصال في منتصف الطريق",
-    "in": "تم إدخاله",
-    "inValue": "{units, plural, one {وحدة واحدة} other {# وحدات}}، {jobs, plural, one {وظيفة واحدة} other {# وظائف}}، {people, plural, one {شخص واحد} other {# أشخاص}}",
-    "notYet": "لم يُدخل بعد",
-    "notYetValue": "{count, plural, =0 {من يتبع لمن} one {شخص واحد، ومن يتبع لمن} other {# أشخاص، ومن يتبع لمن}}",
-    "invited": "المدعوون",
-    "nobody": "لا أحد",
+    "meta": "فقد Fusion الاتصال في منتصف الطريق.",
+    "notYetValue": "{count, plural, =0 {لم يُدخل بعد من يتبع لمن} one {لم يُدخل بعد شخص واحد ومن يتبع لمن} other {لم يُدخل بعد # أشخاص ومن يتبع لمن}}",
     "retry": "إعادة المحاولة من الصف {row}",
-    "retryLines": "إعادة المحاولة"
+    "retryLines": "إعادة المحاولة",
+    "nobodyInvited": "لم يُدعَ أحد."
+  },
+  "settle": {
+    "label": "للحسم",
+    "left": "{count} للحسم",
+    "settled": "حُسم {done} من {total}",
+    "change": "تغيير",
+    "changeOne": "تغيير: {what}"
   }
 }

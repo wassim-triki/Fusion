@@ -166,6 +166,9 @@ public sealed partial class FirstPersonTests
     {
         public Task<IReadOnlyDictionary<int, string>> ReadColumnsAsync(CompanyImportKind kind, IReadOnlyList<CompanyImportAiColumn> columns, IReadOnlyCollection<string> taken, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyDictionary<int, string>>(new Dictionary<int, string>());
+
+        public Task<IReadOnlyDictionary<string, string>> SuggestFamiliesAsync(IReadOnlyList<string> titles, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
     }
 
     /// <summary>Identity's side: records the link and says it's done.</summary>

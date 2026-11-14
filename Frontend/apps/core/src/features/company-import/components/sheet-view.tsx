@@ -1,124 +1,190 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@repo/ds";
+import {
+  Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+  PersonAvatar, Popover, PopoverAnchor, PopoverContent,
+} from "@repo/ds";
 import { cn } from "@repo/ds/lib/utils";
-import { PEOPLE_FIELDS, UNIT_FIELDS, type CompanyImportDto, type CompanyImportField, type CompanyImportSheetDto, type ReadColumnDto } from "@repo/api";
-import { AlertTriangle, Check } from "@repo/ds/icons";
-import type { useImportChange } from "../api/use-company-import";
-import { AiMark, useFieldLabel } from "./import-parts";
+import {
+  coreImportQueryKeys, PEOPLE_FIELDS, UNIT_FIELDS,
+  type ColumnQuestionDto, type CompanyImportDto, type CompanyImportField, type CompanyImportSheetDto, type ReadColumnDto, type SheetRowDto,
+} from "@repo/api";
+import { useApiQuery } from "@repo/api/query";
+import { Check, ChevronDown, Pencil } from "@repo/ds/icons";
+import { useImportApi, type useImportChange } from "../api/use-company-import";
+import { Spark, useFieldLabel } from "./import-parts";
+
+type Change = ReturnType<typeof useImportChange>;
+
+/** The name a row carries, for the face beside it. */
+function nameOf(sheet: CompanyImportSheetDto, row: SheetRowDto): string | null {
+  const cell = (field: CompanyImportField) => {
+    const column = sheet.columns.find((item) => item.field === field);
+    return column ? row.cells[column.index]?.trim() || null : null;
+  };
+  return cell("fullName") ?? ([cell("firstName"), cell("lastName")].filter(Boolean).join(" ") || null);
+}
 
 /**
- * The person's spreadsheet with Fusion's reading labelled over each column (D-22): sure readings ticked, the AI's
- * marked with a sparkle, half-recognised ones asked, left-out columns faded. Every label opens the meanings to pick.
+ * The file read in place (D-126): the person's own table, each column headed by what Fusion reads it as over the
+ * file's header. A question sits on its column; left-out columns are dimmed; any heading opens the meanings to pick.
  */
-export function SheetView({ data, fileId, sheet, change }: { data: CompanyImportDto; fileId: string; sheet: CompanyImportSheetDto; change: ReturnType<typeof useImportChange> }) {
+export function SheetView({ data, fileId, sheet, change, asked, onAsked }: {
+  data: CompanyImportDto; fileId: string; sheet: CompanyImportSheetDto; change: Change;
+  /** The question open on this sheet, if the person is looking at one. */
+  asked: string | null; onAsked: (key: string | null) => void;
+}) {
   const t = useTranslations("companyImport.sheet");
   const label = useFieldLabel();
+  const api = useImportApi();
+  const [all, setAll] = useState(false);
   const fields = sheet.kind === "Units" ? UNIT_FIELDS : PEOPLE_FIELDS;
-  const columns = sheet.columns;
   const faded = (column: ReadColumnDto) => column.state === "out" || column.state === "empty";
-  const more = sheet.count - sheet.preview.length;
+  const questions = data.questions.filter((question) => question.fileId === fileId && question.sheet === sheet.name && question.index >= 0 && question.answer === null);
+  const questionAt = (index: number) => questions.find((question) => question.index === index);
+  const nameColumn = sheet.columns.find((column) => column.field === "fullName") ?? sheet.columns.find((column) => column.field === "firstName");
+
+  const everyRow = useApiQuery(
+    coreImportQueryKeys.rows(data.id, fileId, sheet.name),
+    useCallback((signal: AbortSignal) => api.rows(data.id, fileId, sheet.name, signal), [api, data.id, fileId, sheet.name]),
+    { enabled: all },
+  );
+  const rows = all && everyRow.data ? everyRow.data : sheet.preview;
 
   const choose = (column: ReadColumnDto, field: CompanyImportField | null) =>
-    void change.run("column", (api, version) => api.setColumn(data.id, version, { fileId, sheet: sheet.name, index: column.index, field }));
+    void change.run("column", (client, version) => client.setColumn(data.id, version, { fileId, sheet: sheet.name, index: column.index, field }));
 
   return (
-    <div className="overflow-x-auto border-t border-border">
-      <table className="w-full min-w-max border-separate border-spacing-0 type-meta">
-        <thead>
-          <tr>
-            <th className="w-9" />
-            {columns.map((column) => (
-              <th key={column.index} className={cn("h-[3.25rem] min-w-32 px-1.5 text-start align-middle font-normal", column.state === "ask" && "bg-warning/[0.07]")}>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild disabled={change.pending !== null}>
-                    <button type="button" className={chipClass(column)} aria-label={t("change", { header: column.header ?? "" })}>
-                      <ChipBody column={column} label={label} />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto">
-                    <DropdownMenuLabel>{t("what", { header: column.header ?? "" })}</DropdownMenuLabel>
-                    {fields.map((field) => (
-                      <DropdownMenuItem key={field} onSelect={() => choose(column, field)}>
-                        {column.field === field ? <Check className="size-4" aria-hidden /> : <span className="size-4" />}
-                        {label(field)}
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => choose(column, "out")}>
-                      {column.field === null && column.state === "out" ? <Check className="size-4" aria-hidden /> : <span className="size-4" />}
-                      {t("leaveOut")}
-                    </DropdownMenuItem>
-                    {column.state === "person" ? <DropdownMenuItem onSelect={() => choose(column, null)}><span className="size-4" />{t("fusionsReading")}</DropdownMenuItem> : null}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </th>
-            ))}
-          </tr>
-          <tr>
-            <th className="h-[1.875rem] w-9 border-b border-border bg-inlay" />
-            {columns.map((column) => (
-              <th key={column.index} className={cn("h-[1.875rem] border-b border-s border-border bg-inlay px-2.5 text-start type-code font-normal text-muted-foreground", faded(column) && "opacity-50")}>
-                {column.header ?? t("noHeader")}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {sheet.preview.map((row) => (
-            <tr key={row.row} className={row.me ? "bg-primary-tint" : undefined}>
-              <td className="h-[2.125rem] w-9 border-b border-border text-center tabular-nums text-muted-foreground">{row.row}</td>
-              {columns.map((column) => (
-                <td key={column.index} className={cn("h-[2.125rem] max-w-56 truncate border-b border-s border-border px-2.5 text-foreground", faded(column) && "text-muted-foreground opacity-50", column.state === "ask" && "bg-warning/[0.07]")}>
-                  {row.cells[column.index] || <span className="text-muted-foreground">–</span>}
-                </td>
-              ))}
-            </tr>
-          ))}
-          {more > 0 ? (
+    <section className="rounded-surface bg-card px-[1.125rem] pb-1.5 pt-4" aria-label={sheet.name}>
+      <div className={cn("overflow-x-auto", all && "max-h-[34rem] overflow-y-auto")}>
+        <table className="w-full min-w-max border-separate border-spacing-0 text-[0.8125rem]">
+          <thead>
             <tr>
-              <td className="h-[2.125rem] w-9 text-center text-muted-foreground">…</td>
-              <td colSpan={columns.length} className="px-2.5 text-muted-foreground">{t(`more.${sheet.kind === "Units" ? "Units" : "People"}`, { count: more })}</td>
+              {sheet.columns.map((column) => {
+                const question = questionAt(column.index);
+                return (
+                  <th key={column.index} className={cn("sticky top-0 z-[1] min-w-24 border-b border-border bg-card px-1 pb-2.5 pt-1 text-start align-bottom font-normal", faded(column) && "opacity-45")}>
+                    {question ? (
+                      <Popover open={asked === question.key} onOpenChange={(open) => onAsked(open ? question.key : null)}>
+                        <PopoverAnchor asChild>
+                          <button type="button" onClick={() => onAsked(asked === question.key ? null : question.key)}
+                            className="grid w-full rounded-detail bg-primary-tint px-1.5 py-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <b className="truncate font-semibold text-foreground">{t("ask", { field: label(question.lean) })}</b>
+                            <span className="type-code truncate text-xs text-muted-foreground">{column.header ?? t("noHeader")}</span>
+                          </button>
+                        </PopoverAnchor>
+                        <PopoverContent align="center" sideOffset={10} className="grid w-[25rem] gap-3 rounded-inset p-[1.125rem]" onOpenAutoFocus={(event) => event.preventDefault()}>
+                          <ColumnQuestion question={question} sheet={sheet} count={data.questions.filter((item) => item.answer === null).length} change={change} id={data.id} />
+                        </PopoverContent>
+                      </Popover>
+                    ) : (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild disabled={change.pending !== null}>
+                          <button type="button" aria-label={t("change", { header: column.header ?? "" })}
+                            className="grid w-full rounded-detail px-1.5 py-1 text-start transition-colors hover:bg-inlay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <b className="flex min-w-0 items-center gap-1 font-semibold text-foreground">
+                              <span className="truncate">{column.state === "empty" ? t("empty") : label(column.field ?? "out")}</span>
+                              {column.state === "ai" ? <Spark className="size-3" /> : null}
+                            </b>
+                            <span className="type-code truncate text-xs text-muted-foreground">{column.header ?? t("noHeader")}</span>
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto">
+                          <DropdownMenuLabel>{t("what", { header: column.header ?? "" })}</DropdownMenuLabel>
+                          {fields.map((field) => (
+                            <DropdownMenuItem key={field} onSelect={() => choose(column, field)}>
+                              {column.field === field ? <Check className="size-4" aria-hidden /> : <span className="size-4" />}
+                              {label(field)}
+                            </DropdownMenuItem>
+                          ))}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onSelect={() => choose(column, "out")}>
+                            {column.field === null && column.state === "out" ? <Check className="size-4" aria-hidden /> : <span className="size-4" />}
+                            {t("leaveOut")}
+                          </DropdownMenuItem>
+                          {column.state === "person" ? <DropdownMenuItem onSelect={() => choose(column, null)}><span className="size-4" />{t("fusionsReading")}</DropdownMenuItem> : null}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </th>
+                );
+              })}
             </tr>
-          ) : null}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.row}>
+                {sheet.columns.map((column) => {
+                  const value = row.cells[column.index];
+                  const name = column.index === nameColumn?.index ? nameOf(sheet, row) : null;
+                  return (
+                    <td key={column.index} className={cn("h-10 max-w-56 border-b border-border px-2.5 text-foreground", faded(column) && "opacity-45")}>
+                      {faded(column) ? (
+                        <span aria-hidden className="text-muted-foreground">····</span>
+                      ) : questionAt(column.index) ? (
+                        <span className="type-code -mx-1 block truncate rounded-detail bg-primary-tint px-1.5 py-1">{value || "–"}</span>
+                      ) : name ? (
+                        <span className="flex min-w-0 items-center gap-2"><PersonAvatar name={name} size="xs" /><span className="truncate">{value}</span></span>
+                      ) : (
+                        <span className={cn("block truncate", !value && "text-muted-foreground")}>{value || "–"}</span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex h-[2.625rem] items-center gap-3 type-meta text-muted-foreground">
+        <span className="tabular-nums">{t("rows", { shown: rows.length, count: sheet.rows })}</span>
+        {sheet.rows > sheet.preview.length ? (
+          <Button variant="ghost" size="sm" onClick={() => setAll(!all)} disabled={all && everyRow.isLoading} className="text-foreground">
+            {all ? t("fewer") : t("all")} <ChevronDown className={cn("size-3.5 transition-transform", all && "rotate-180")} aria-hidden />
+          </Button>
+        ) : null}
+        <span className="ms-auto inline-flex items-center gap-1.5"><Pencil className="size-3.5" aria-hidden />{t("hint")}</span>
+      </div>
+    </section>
   );
 }
 
-function chipClass(column: ReadColumnDto) {
-  return cn(
-    "inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-control border px-2 py-1 text-start type-meta-strong transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-    column.state === "ask" && "border-warning/60 text-warning",
-    (column.state === "out" || column.state === "empty") && "border-dashed bg-transparent font-normal text-muted-foreground",
-    !["ask", "out", "empty"].includes(column.state) && "border-border bg-inlay text-foreground",
-  );
-}
+/** A half-recognised header, or dates that read two ways: asked on the column, Fusion's suggestion first with the sparkle. */
+function ColumnQuestion({ question, sheet, count, change, id }: { question: ColumnQuestionDto; sheet: CompanyImportSheetDto; count: number; change: Change; id: string }) {
+  const t = useTranslations("companyImport.question");
+  const answer = (value: string) => void change.run("answer", (api, version) => api.answer(id, version, question.key, value));
+  const dates = question.kind === "dates";
+  // The values as people carry them: a few rows of the file, each with its face.
+  const held = sheet.preview
+    .map((row) => ({ name: nameOf(sheet, row), value: row.cells[question.index]?.trim() }))
+    .filter((item): item is { name: string | null; value: string } => Boolean(item.value))
+    .slice(0, 5);
+  const examples = held.length > 0 ? held : question.values.slice(0, 5).map((value) => ({ name: null, value }));
 
-function ChipBody({ column, label }: { column: ReadColumnDto; label: (field: string) => string }) {
-  const t = useTranslations("companyImport.sheet");
-  if (column.state === "ask")
-    return (
-      <>
-        <AlertTriangle className="size-3 shrink-0" aria-hidden />
-        <span className="truncate">{t("ask", { field: label(column.lean ?? "out") })}</span>
-      </>
-    );
-  if (column.state === "out") return <span>{t("leftOut")}</span>;
-  if (column.state === "empty") return <span>{t("empty")}</span>;
-  if (column.state === "ai")
-    return (
-      <>
-        <span className="truncate">{label(column.field ?? "out")}</span>
-        <AiMark hint={t("aiRead", { header: column.header ?? "", field: label(column.field ?? "out").toLowerCase() })} />
-      </>
-    );
   return (
     <>
-      <Check className="size-3 shrink-0 text-muted-foreground" aria-hidden />
-      <span className="truncate">{label(column.field ?? "out")}</span>
+      <span className="type-eyebrow text-primary-ink">{t("count", { count })}</span>
+      <p className="font-editorial text-xl font-medium leading-tight text-foreground">
+        {dates ? t("dates.title", { example: question.values[0] ?? "" }) : t("title", { header: question.header, field: t(`phrase.${question.lean}` as never) })}
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {examples.map((item, i) => (
+          <span key={i} className="inline-flex items-center gap-2 rounded-detail bg-inlay px-2.5 py-1.5 type-meta text-foreground">
+            {item.name ? <><PersonAvatar name={item.name} size="xs" className="size-5" />{item.name.split(" ")[0]}</> : null}
+            <b className="type-code text-xs font-medium">{item.value}</b>
+          </span>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => answer(dates ? "dmy" : question.lean)} disabled={change.pending !== null}>
+          <Spark className="text-primary-foreground" /> {dates ? t("dates.dayFirst") : t("yes", { field: t(`phrase.${question.lean}` as never) })}
+        </Button>
+        <Button variant="outline" onClick={() => answer(dates ? "mdy" : "out")} disabled={change.pending !== null}>
+          {dates ? t("dates.monthFirst") : t("out", { header: question.header })}
+        </Button>
+      </div>
     </>
   );
 }

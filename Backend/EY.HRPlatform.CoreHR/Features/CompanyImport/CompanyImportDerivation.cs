@@ -24,6 +24,9 @@ public static class CompanyImportDerivation
     /// <summary>The answer that dates an import's changes: they apply from this day (today unless the person says).</summary>
     public const string ApplyFromKey = "applyFrom";
     public const string NoManagersKey = "noManagers";
+    /// <summary>The family the person gave a job, and the one Fusion's AI suggested for it (empty: it had none).</summary>
+    public static string FamilyKey(string jobKey) => $"family|{jobKey}";
+    public static string SuggestedFamilyKey(string jobKey) => $"familyAi|{jobKey}";
 
     public static CompanyImportProposal Derive(
         IReadOnlyList<CompanyImportSheetInput> inputs, CompanyImportDecisions decisions, CompanyImportSnapshot snapshot)
@@ -546,7 +549,8 @@ public static class CompanyImportDerivation
 
             // Checks for what the files couldn't settle.
             // The closest unit by name or by code; it's offered under its name.
-            var unitChoices = units.Values.Where(unit => unit.Key != RootAddedKey)
+            // A unit an answer added is never offered back as the closest one (B-366): the choices don't move with the answer.
+            var unitChoices = units.Values.Where(unit => unit.Key != RootAddedKey && !unit.Added)
                 .SelectMany(unit => unit.Code is null ? [(unit.Key, unit.Name)] : new[] { (unit.Key, unit.Name), (unit.Key, unit.Code) }).ToList();
             foreach (var (missingKey, list) in unitMissing)
             {
@@ -735,7 +739,9 @@ public static class CompanyImportDerivation
                         .ThenBy(g => g.Key, StringComparer.Ordinal).First().Key;
                     var hit = existing.GetValueOrDefault(CatalogName.Normalize(title));
                     var level = MostCommon(set.Select(h => h.Row.Values.GetValueOrDefault(F.JobLevel).Value));
-                    var family = MostCommon(set.Select(h => h.Row.Values.GetValueOrDefault(F.JobFamily).Value));
+                    var jobKey = $"j:{CatalogName.Normalize(title)}";
+                    // The family the person gave the job wins over the files'.
+                    var family = decisions.Answers.GetValueOrDefault(FamilyKey(jobKey)) ?? MostCommon(set.Select(h => h.Row.Values.GetValueOrDefault(F.JobFamily).Value));
                     // A job already in Fusion takes the level and family the files give it, where they give one.
                     var changes = new List<ProposedChange>();
                     if (hit is not null)
@@ -747,8 +753,11 @@ public static class CompanyImportDerivation
                         if (family is not null && CatalogName.Normalize(family) != CatalogName.Normalize(heldFamily)) changes.Add(new(F.JobFamily, heldFamily, family));
                         else family = heldFamily;
                     }
-                    jobs.Add(new ProposedJob($"j:{CatalogName.Normalize(title)}", hit?.Name ?? title, hit?.Id, level, family,
-                        set.Select(h => h.Title).Distinct(StringComparer.Ordinal).ToList(), set.Count, changes.Count > 0 ? changes : null));
+                    // No family from the person, the files or Fusion: the one Fusion's AI grouped the title into (B-245).
+                    var suggested = family is null && decisions.Answers.GetValueOrDefault(SuggestedFamilyKey(jobKey)) is { Length: > 0 };
+                    if (suggested) family = decisions.Answers[SuggestedFamilyKey(jobKey)];
+                    jobs.Add(new ProposedJob(jobKey, hit?.Name ?? title, hit?.Id, level, family,
+                        set.Select(h => h.Title).Distinct(StringComparer.Ordinal).ToList(), set.Count, changes.Count > 0 ? changes : null, suggested));
                 }
             }
         }
@@ -809,8 +818,10 @@ public static class CompanyImportDerivation
             else if (people.Count > 0)
                 facts.Add(new CompanyImportFact("unitsFromPeople", unitList.Count(unit => unit.ExistingId is null && !unit.Added && unit.Key != RootAddedKey), 0, null, []));
             var titles = jobs.Sum(job => job.Titles.Count);
-            var families = jobs.Select(job => job.Family).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Count();
-            if (jobs.Count > 0) facts.Add(new CompanyImportFact("jobs", jobs.Count, titles, families > 0 ? families.ToString(CultureInfo.InvariantCulture) : null, []));
+            var families = jobs.Where(job => job.Family is not null).GroupBy(job => job.Family!, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(group => group.Sum(job => job.Count)).Select(group => group.Key).ToList();
+            if (jobs.Count > 0)
+                facts.Add(new CompanyImportFact("jobs", jobs.Count, titles, families.Count > 0 ? families.Count.ToString(CultureInfo.InvariantCulture) : null, families.Take(8).ToList()));
             if (places.Count > 0) facts.Add(new CompanyImportFact("places", places.Count, 0, null, places.OrderByDescending(p => p.Count).Select(p => p.Name).ToList()));
 
             var unitsFrom = people.Count == 0 ? snapshot.Today : people.Min(person => person.StartDate);

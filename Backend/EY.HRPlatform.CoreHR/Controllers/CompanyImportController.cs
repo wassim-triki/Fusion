@@ -61,6 +61,11 @@ public sealed class CompanyImportController(CompanyImportService imports, ICoreA
     [HttpGet("{id:guid}")]
     public Task<IActionResult> Get(Guid id, CancellationToken cancellationToken) => Run(() => Read(id, cancellationToken));
 
+    /// <summary>Every row of one sheet, as the file has it.</summary>
+    [HttpGet("{id:guid}/files/{fileId:guid}/rows")]
+    public Task<IActionResult> Rows(Guid id, Guid fileId, [FromQuery] string? sheet, CancellationToken cancellationToken)
+        => Run(async () => Ok(ApiResponse<IReadOnlyList<SheetRowDto>>.Success(await imports.RowsAsync(id, fileId, sheet ?? string.Empty, cancellationToken))));
+
     [HttpPost("{id:guid}/files")]
     [RequestSizeLimit(UploadLimit)]
     [RequestFormLimits(MultipartBodyLengthLimit = UploadLimit)]

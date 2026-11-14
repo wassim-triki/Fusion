@@ -30,6 +30,7 @@ public sealed class CompanyImportControllerAuthorizationTests
         Assert.IsType<ForbidResult>((await controller.Earlier(default)).Result);
         Assert.IsType<ForbidResult>(controller.Template());
         Assert.IsType<ForbidResult>(await controller.Get(id, default));
+        Assert.IsType<ForbidResult>(await controller.Rows(id, Guid.NewGuid(), "People", default));
         Assert.IsType<ForbidResult>(await controller.Start([], null, default));
         Assert.IsType<ForbidResult>(await controller.Answer(id, "\"1\"", new("k", "v"), default));
         Assert.IsType<ForbidResult>(await controller.Say(id, new("Rim reports to Nour"), default));

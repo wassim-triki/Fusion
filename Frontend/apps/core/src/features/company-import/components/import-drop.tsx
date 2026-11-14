@@ -1,19 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, AlertDescription, Button } from "@repo/ds";
-import { PageContainer } from "@repo/ds/shell";
+import { Alert, AlertDescription, Button, PersonAvatar } from "@repo/ds";
+import { PageContainer, Section } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { ApiError, checkImportFiles, CORE_IMPORT_MAX_FILES, coreImportQueryKeys } from "@repo/api";
 import { useTenantSummary } from "@repo/api/query";
 import { canImportCoreEmployees, canManageCoreOrganization, useAuth, PageRefusal } from "@repo/auth";
-import { AlertTriangle, Download, FileSpreadsheet, FileText, Upload } from "@repo/ds/icons";
+import { AlertTriangle, Download, FileSpreadsheet, FileText, Plus, Upload } from "@repo/ds/icons";
 import { downloadBlob } from "@/lib/download";
 import { useActiveImport, useEarlierImports, useImportApi } from "../api/use-company-import";
-import { EarlierImports } from "./again-step";
+import { importHref } from "./import-skeleton";
 import { FileIcon, ImportHeader } from "./import-parts";
 
 /** Whoever can bring the company in: it makes units and people. */
@@ -114,9 +115,9 @@ export function DropZone({ onFiles, disabled, slim }: { onFiles: (files: File[])
   if (slim)
     return (
       <>
-        <Button variant="outline" onClick={() => input.current?.click()} disabled={disabled}>
-          <Upload className="size-4" aria-hidden /> {t("add")}
-        </Button>
+        <Button variant="outline" size="icon-lg" onClick={() => input.current?.click()} disabled={disabled} aria-label={t("add")} title={t("add")}>
+              <Plus className="size-4" aria-hidden />
+            </Button>
         {picker}
       </>
     );
@@ -189,5 +190,29 @@ export function ReadingFiles({ files }: { files: File[] }) {
         ))}
       </div>
     </PageContainer>
+  );
+}
+
+/** Earlier imports, each opening what it brought in. */
+function EarlierImports({ items, className }: { items: NonNullable<ReturnType<typeof useEarlierImports>["data"]>; className?: string }) {
+  const t = useTranslations("companyImport.earlier");
+  const format = useFormatter();
+  return (
+    <Section title={t("title")} flush className={className}>
+      <ul>
+        {items.map((item) => (
+          <li key={item.id} className="flex min-h-14 items-center gap-4 border-b border-border px-5 py-3 last:border-b-0">
+            <PersonAvatar name={item.by} size="md" />
+            <div className="min-w-0 flex-1">
+              <p className="type-label text-foreground">{t("by", { date: format.dateTime(new Date(item.broughtInAt), { day: "numeric", month: "short" }), name: item.by })}</p>
+              <p className="type-meta truncate text-muted-foreground">
+                {item.fileNames.join(", ")} · {item.people > 0 || item.changed === 0 ? t("counts", { people: item.people, units: item.units }) : t("changed", { count: item.changed })}
+              </p>
+            </div>
+            <Link href={importHref(item.id, "bring")} className="type-label text-primary-ink hover:underline">{t("open")}</Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }

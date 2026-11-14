@@ -1,7 +1,6 @@
 {
   "title": "Importer votre entreprise",
   "template": "Modèle",
-  "lean": "suggestion de Fusion",
   "loading": "Chargement de l’import",
   "error": "L’import n’a pas pu se charger.",
   "gone": {
@@ -13,7 +12,7 @@
     "hint": "Personnes, unités et postes, Excel ou CSV, toute mise en page, autant de fichiers que vous en avez",
     "choose": "Choisir des fichiers",
     "release": "Déposez-les pour les lire",
-    "add": "Ajouter des fichiers"
+    "add": "Ajouter un fichier"
   },
   "earlier": {
     "title": "Imports précédents",
@@ -34,52 +33,46 @@
     "unreadable": "Fusion n’a pas pu lire ces fichiers. Réessayez."
   },
   "understood": {
-    "title": "Ce que Fusion a compris",
-    "questions": "{count, plural, one {# question} other {# questions}}",
+    "title": "{count, plural, one {Fusion a lu votre fichier} other {Fusion a lu vos # fichiers}}",
     "startOver": "Recommencer",
     "startOverTitle": "Recommencer ?",
     "startOverBody": "Les fichiers et vos réponses sont abandonnés. Rien n’a été importé.",
     "keep": "Continuer",
-    "toChart": "Voir sur l’organigramme",
     "removeFile": "Retirer {name}",
-    "nothing": "Ni personnes ni unités",
-    "count": {
-      "People": "{count, plural, one {# personne} other {# personnes}}",
-      "Units": "{count, plural, one {# unité} other {# unités}}"
-    },
-    "sheetCount": {
-      "People": "Feuille {sheet} · {count, plural, one {# personne} other {# personnes}}",
-      "Units": "Feuille {sheet} · {count, plural, one {# unité} other {# unités}}"
-    },
     "kind": {
       "People": "Personnes",
       "Units": "Unités",
       "Unknown": "Laissée de côté"
     },
-    "readByFusion": "Lu par Fusion",
     "unknownSheet": "Feuille <b>{sheet}</b> · {count, plural, one {# ligne} other {# lignes}} que Fusion ne sait pas placer",
-    "leftOut": "laissée de côté",
     "readAs": {
       "People": "Ce sont des personnes",
       "Units": "Ce sont des unités"
     },
-    "leftRows": {
-      "left": "{count, plural, one {# personne partie} other {# personnes parties}}",
-      "oneName": "{count, plural, one {# ligne avec un seul nom} other {# lignes avec un seul nom}}",
-      "noName": "{count, plural, one {# ligne sans nom} other {# lignes sans nom}}",
-      "unitNoName": "{count, plural, one {# unité sans nom} other {# unités sans nom}}",
-      "already": "{count, plural, one {# personne partie, déjà dans Fusion} other {# personnes parties, déjà dans Fusion}}",
-      "decided": "{count, plural, one {# personne laissée de côté par vous} other {# personnes laissées de côté par vous}}"
-    }
+    "crumb": "Ce que Fusion a compris",
+    "questionsLeft": "{count, plural, one {# question restante} other {# questions restantes}}",
+    "review": "Vérifier {people, plural, =0 {} one {# personne} other {# personnes}}{both, select, yes { et } other {}}{units, plural, =0 {} one {# unité} other {# unités}}",
+    "files": "Fichiers",
+    "comeIn": {
+      "People": "{count, plural, one {# personne arrive.} other {# personnes arrivent.}}",
+      "Units": "{count, plural, one {# unité arrive.} other {# unités arrivent.}}"
+    },
+    "stayOut": {
+      "left": "{count, plural, one {# a quitté {company} et reste de côté.} other {# ont quitté {company} et restent de côté.}}",
+      "oneName": "{count, plural, one {# ligne n’a qu’un seul nom et reste de côté.} other {# lignes n’ont qu’un seul nom et restent de côté.}}",
+      "noName": "{count, plural, one {# ligne n’a pas de nom et reste de côté.} other {# lignes n’ont pas de nom et restent de côté.}}",
+      "unitNoName": "{count, plural, one {# unité n’a pas de nom et reste de côté.} other {# unités n’ont pas de nom et restent de côté.}}",
+      "already": "{count, plural, one {# personne partie est déjà dans Fusion.} other {# personnes parties sont déjà dans Fusion.}}",
+      "decided": "{count, plural, one {Vous en avez laissé # de côté.} other {Vous en avez laissé # de côté.}}"
+    },
+    "seeThem": "Les voir",
+    "andMore": "et {count} de plus"
   },
   "question": {
     "title": "{header} est-il {field} ?",
-    "values": "{values} · {count, plural, one {# valeur} other {# valeurs}}",
-    "yes": "Oui, {field}",
-    "out": "Laisser de côté",
+    "yes": "Oui, c’est {field}",
+    "out": "Non, laisser {header} de côté",
     "change": "Modifier",
-    "fieldDone": "{header} est {field}",
-    "outDone": "{header} est laissé de côté",
     "phrase": {
       "employeeNumber": "le matricule",
       "personId": "une référence pour chaque personne",
@@ -110,7 +103,8 @@
       "monthFirst": "Mois d’abord",
       "dayFirstDone": "Les dates de {header} commencent par le jour",
       "monthFirstDone": "Les dates de {header} commencent par le mois"
-    }
+    },
+    "count": "{count, plural, one {# question} other {# questions}}"
   },
   "fields": {
     "out": {
@@ -186,25 +180,16 @@
     "leaveOut": "Laisser de côté",
     "fusionsReading": "Revenir à la lecture de Fusion",
     "noHeader": "Sans en-tête",
-    "more": {
-      "People": "{count, plural, one {# personne de plus} other {# personnes de plus}}",
-      "Units": "{count, plural, one {# unité de plus} other {# unités de plus}}"
-    },
     "ask": "{field} ?",
-    "leftOut": "Laissée de côté",
     "empty": "Vide",
-    "aiRead": "Fusion a lu « {header} » comme {field}"
+    "rows": "{shown} sur {count, plural, one {# ligne} other {# lignes}}",
+    "all": "Afficher toutes les lignes",
+    "fewer": "Afficher moins de lignes",
+    "hint": "Cliquez sur une colonne pour changer ce qu’elle est"
   },
   "across": {
-    "title": "D’un fichier à l’autre",
+    "title": "Comment les fichiers s’assemblent",
     "managers": "{count} {of, plural, one {personne sur # a} other {personnes sur # ont}} un manager",
-    "foundBy": {
-      "number": "Trouvés par matricule",
-      "reference": "Trouvés par référence",
-      "email": "Trouvés par e-mail professionnel",
-      "name": "Trouvés par nom",
-      "head": "D’après le responsable de chaque unité"
-    },
     "top": "{name} est tout en haut",
     "tops": "{count, plural, one {# personne n’a} other {# personnes n’ont}} pas de manager",
     "unitsAll": "L’unité de chacun est dans {file}",
@@ -214,50 +199,29 @@
     "rootAdded": "{count} unités n’ont rien au-dessus d’elles : Fusion les place sous {company}",
     "jobs": "{titles, plural, one {# intitulé devient} other {# intitulés deviennent}} {count, plural, one {# poste} other {# postes}}",
     "jobsFamilies": "{titles, plural, one {# intitulé devient} other {# intitulés deviennent}} {count, plural, one {# poste} other {# postes}} en {families, plural, one {# famille} other {# familles}}",
-    "sameJob": "{count, plural, one {Deux intitulés sont peut-être le même poste} other {# paires d’intitulés sont peut-être le même poste}}",
-    "onChart": "Sur l’organigramme",
     "you": "{name}, ligne {row}, c’est vous",
-    "youDetail": "Rattaché à votre compte par l’e-mail professionnel",
+    "youDetail": "Même e-mail professionnel que votre compte",
     "places": "{count, plural, one {# lieu} other {# lieux}}",
-    "left": "Laissé de côté"
-  },
-  "left": {
-    "columns": "{count, plural, one {la colonne {names}} other {les colonnes {names}}}",
-    "left": "{count, plural, one {# personne partie} other {# personnes parties}}",
-    "already": "{count, plural, one {# personne partie, déjà dans Fusion} other {# personnes parties, déjà dans Fusion}}",
-    "decided": "{count, plural, one {# personne laissée de côté par vous} other {# personnes laissées de côté par vous}}",
-    "oneName": "{count, plural, one {# ligne avec un seul nom} other {# lignes avec un seul nom}}",
-    "noName": "{count, plural, one {# ligne sans nom} other {# lignes sans nom}}",
-    "unitNoName": "{count, plural, one {# unité sans nom} other {# unités sans nom}}",
-    "sheet": "{count, plural, one {# ligne sur une feuille que Fusion ne sait pas placer} other {# lignes sur des feuilles que Fusion ne sait pas placer}}"
+    "inReview": "Réglé à la vérification"
   },
   "chart": {
-    "back": "Ce que Fusion a compris",
+    "back": "Retour aux fichiers",
     "title": "Vérifier {company}",
-    "bringIn": "{count, plural, one {Importer # personne} other {Importer # personnes}}",
-    "bringUnits": "{count, plural, one {Importer # unité} other {Importer # unités}}",
+    "bringIn": "Importer {what}",
     "failure": {
       "changed": "L’entreprise ou les fichiers ont changé depuis l’affichage de l’organigramme. Revérifiez, puis importez.",
       "failed": "Fusion n’a pas pu importer l’entreprise. Rien n’a été importé. Réessayez."
     },
     "views": "Vues",
     "tab": {
-      "people": "Personnes · {count}",
-      "units": "Unités · {count}",
-      "jobs": "Postes · {count}"
+      "people": "Personnes",
+      "units": "Unités",
+      "jobs": "Postes",
+      "changed": "Modifiés",
+      "new": "{count, plural, one {# nouvelle} other {# nouvelles}}"
     },
-    "find": "Trouver une personne",
-    "toCheck": "À vérifier",
-    "left": "{count} restants",
-    "allChecked": "Tout est vérifié",
-    "takeLeans": "Suivre Fusion pour le reste",
+    "find": "Trouver quelqu’un",
     "noPeople": "Personne de nouveau à importer",
-    "teamOf": "{name} · {count, plural, one {# direct} other {# directs}}",
-    "more": "{count} de plus",
-    "flag": "À vérifier",
-    "you": "Vous",
-    "direct": "{count} directs",
-    "changedByYou": "Modifié par vous",
     "noUnits": "Aucune unité",
     "new": "Nouvelle",
     "inFusion": "Déjà dans Fusion",
@@ -267,16 +231,49 @@
     "jobs": "{count, plural, one {# poste} other {# postes}}",
     "fromTitles": "à partir de {count} intitulés",
     "lookAlike": "ressemble à un autre intitulé",
-    "crumb": "Vérification"
+    "crumb": "Vérification",
+    "nothing": "Rien à importer",
+    "n": {
+      "people": "{count, plural, one {# personne} other {# personnes}}",
+      "units": "{count, plural, one {# unité} other {# unités}}",
+      "changes": "{count, plural, one {# modification} other {# modifications}}"
+    },
+    "settleFirst": "{count} à régler d’abord",
+    "applyFrom": "Modifications à partir du",
+    "peopleView": "Vue",
+    "byTeam": "Par équipe",
+    "asTable": "Tableau",
+    "noneFound": "Personne ne s’appelle {name}",
+    "starts": "Arrive {date}",
+    "since": "Depuis le {date}",
+    "showAll": "Afficher les {count}",
+    "toSettle": "À régler",
+    "column": {
+      "person": "Personne",
+      "job": "Poste",
+      "unit": "Unité",
+      "manager": "Manager",
+      "start": "Arrivée"
+    },
+    "range": "{from} à {to} sur {count}",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "familyName": "Nom de la famille",
+    "moveThere": "Y placer {title}",
+    "cancel": "Annuler",
+    "changeFamily": "Changer la famille de {title}",
+    "familyOf": "{title} est dans",
+    "newFamily": "Une nouvelle famille",
+    "fusionsFamily": "Revenir à la lecture de Fusion"
   },
   "check": {
     "theFiles": "les fichiers",
     "unitMissing": {
-      "one": "L’unité de {name} n’est pas dans {file}",
-      "many": "L’unité de {count} personnes n’est pas dans {file}"
+      "one": "L’unité de {name}, {unit}, n’est pas dans {file}",
+      "many": "L’unité de {count} personnes, {unit}, n’est pas dans {file}"
     },
-    "unitParent": "L’unité au-dessus de {unit} n’est pas dans les fichiers",
-    "managerMissing": "Le manager de {name} n’est pas dans les fichiers",
+    "unitParent": "L’unité au-dessus de {unit}, {value}, n’est pas dans les fichiers",
+    "managerMissing": "Le manager de {name}, {value}, n’est pas dans les fichiers",
     "twice": {
       "manager": "{name} a deux managers",
       "unit": "{name} a deux unités",
@@ -286,7 +283,7 @@
       "place": "{name} a deux lieux",
       "startDate": "{name} a deux dates d’arrivée"
     },
-    "sameJob": "Deux intitulés ressemblent à un seul poste",
+    "sameJob": "Est-ce un seul poste ? {titles}",
     "managerLoop": "{names} se rapportent l’un à l’autre",
     "noStart": {
       "one": "{name} n’a pas de date d’arrivée",
@@ -296,11 +293,8 @@
       "one": "{name} n’a pas d’intitulé de poste",
       "many": "{count} personnes n’ont pas d’intitulé de poste"
     },
-    "says": "{file} indique {value}",
-    "fileSays": "Le fichier indique {value}",
-    "disagree": "Les fichiers ne sont pas d’accord",
     "option": {
-      "addUnit": "Ajouter {name}",
+      "addUnit": "Ajouter {name} comme nouvelle unité",
       "underRoot": "La placer sous {company}",
       "noManager": "Pas de manager",
       "merge": "En faire un seul poste",
@@ -310,16 +304,23 @@
       "startOn": "Les faire commencer le {date}",
       "giveJob": "Leur donner le poste {title}",
       "keepStart": "Garder le {date}",
-      "fileStart": "Utiliser le {date}"
+      "fileStart": "Utiliser le {date}",
+      "putIn": "Placer {name} dans {unit}",
+      "putThemIn": "Les placer dans {unit}",
+      "under": "La placer sous {unit}",
+      "manager": "{name} est le manager",
+      "hasLeft": "La personne est partie",
+      "keepPerson": "La garder telle quelle",
+      "fromFile": "{value}, comme l’indique {file}"
     },
-    "from": {
-      "closest": "La plus proche",
-      "current": "Dans Fusion",
-      "new": "Nouvelle unité"
+    "notInFile": "{name} n’est pas dans ces fichiers",
+    "firstStart": {
+      "you": "Votre date d’arrivée : Fusion a le {current}, le fichier indique le {file}",
+      "other": "Date d’arrivée de {name} : Fusion a le {current}, le fichier indique le {file}"
     }
   },
   "say": {
-    "label": "Autre chose ne va pas ? Dites-le",
+    "label": "Autre chose à changer ? Dites-le",
     "example": "{name} se rapporte à {manager}",
     "exampleFallback": "Rania travaille à Tunis",
     "show": "Voir",
@@ -328,14 +329,12 @@
     "nothing": "Rien",
     "notThat": "Pas ça",
     "apply": "Appliquer",
-    "changed": "Modifié par vous, pas par le fichier",
     "undo": "Annuler"
   },
   "bring": {
     "crumb": "Import",
     "title": "Import de {company}",
     "doneTitle": "{company} est dans Fusion",
-    "doneMeta": "Aujourd’hui à {time} · depuis {files}",
     "counts": {
       "people": "{count, plural, one {personne} other {personnes}}",
       "units": "{count, plural, one {unité} other {unités}}",
@@ -343,32 +342,17 @@
       "places": "{count, plural, one {lieu} other {lieux}}",
       "lines": "{count, plural, one {lien hiérarchique} other {liens hiérarchiques}}"
     },
-    "facts": {
-      "units": "{count, plural, one {# unité} other {# unités}}",
-      "jobs": "{count, plural, one {# poste} other {# postes}}",
-      "people": "{count} sur {of, plural, one {# personne} other {# personnes}}",
-      "lines": "{count} sur {of, plural, one {# lien hiérarchique} other {# liens hiérarchiques}}"
-    },
     "leave": "Vous pouvez quitter cette page. Fusion continue.",
-    "next": {
-      "title": "Ensuite : invitez vos collaborateurs",
-      "nobody": "Personne n’a encore été invité",
-      "orgChart": "Ouvrir l’organigramme",
-      "invite": "Inviter vos collaborateurs",
-      "progress": "Configuration : {done} sur {total}"
+    "of": {
+      "people": "{count, plural, one {sur # personne} other {sur # personnes}}",
+      "lines": "{count, plural, one {sur # lien hiérarchique} other {sur # liens hiérarchiques}}"
     },
-    "worth": {
-      "title": "À regarder",
-      "left": "Laissé de côté",
-      "decided": "{count, plural, one {# chose décidée par vous à la place des fichiers} other {# choses décidées par vous à la place des fichiers}}",
-      "decidedNames": "Dont {names}",
-      "noEmail": "{count, plural, one {# personne n’a pas d’e-mail professionnel} other {# personnes n’ont pas d’e-mail professionnel}}",
-      "noEmailDetail": "Elles ne peuvent pas être invitées sans e-mail",
-      "noPlace": "{count, plural, one {# personne n’a pas de lieu} other {# personnes n’ont pas de lieu}}",
-      "seeWho": "Voir qui"
-    },
-    "doneChanged": "{count, plural, one {modification} other {modifications}}",
-    "doneEnded": "{count, plural, one {départ} other {départs}}"
+    "invite": "{count, plural, one {Inviter # personne} other {Inviter vos # collaborateurs}}",
+    "fullChart": "Ouvrir l’organigramme complet",
+    "chart": "Le haut de l’entreprise",
+    "moreUnits": "{count} unités de plus",
+    "changed": "{count, plural, one {# modification} other {# modifications}}",
+    "ended": "{count, plural, one {# départ} other {# départs}}"
   },
   "badFile": {
     "format": "Fusion lit les fichiers Excel et CSV",
@@ -383,28 +367,12 @@
   },
   "noManagers": {
     "title": "Aucune colonne pour les managers",
-    "detail": "Pas nécessaire pour importer les personnes",
     "without": "Continuer sans managers",
-    "add": "J'ajoute une colonne",
     "done": "On continue sans managers"
   },
   "again": {
-    "crumb": "Modifications",
-    "toChanges": "Voir les modifications",
-    "matchedBy": {
-      "number": "Rapprochés par matricule",
-      "email": "Rapprochés par e-mail professionnel"
-    },
-    "bringIn": "{count, plural, =0 {Rien à importer} one {Importer # modification} other {Importer # modifications}}",
-    "back": "Ce que Fusion a compris",
-    "new": "Nouveaux",
-    "changed": "Modifiés",
-    "notInFile": "Absents de ce fichier",
-    "unchanged": "Inchangés",
     "units": "Unités",
     "jobs": "Postes",
-    "newLine": "{title}, {unit}, arrive le {date}",
-    "newManager": "Équipe de {name}",
     "field": {
       "jobTitle": "Poste",
       "unit": "Unité",
@@ -418,27 +386,24 @@
       "employeeNumber": "Matricule"
     },
     "none": "Aucun",
-    "keep": "Le garder tel quel",
-    "end": "Il est parti",
-    "kept": "Gardé tel quel",
-    "ending": "Part le {date}",
-    "undo": "Changer",
-    "applyFrom": "Modifications à partir du",
-    "applyHint": "Visible et daté dans l'historique de chacun",
-    "toCheck": "À vérifier aussi",
-    "nothing": "Rien dans ces fichiers ne change ce que Fusion contient."
+    "nothing": "Rien dans ces fichiers ne change ce que Fusion contient.",
+    "people": "Personnes",
+    "unchangedCount": "{count, plural, one {# personne reste telle quelle} other {# personnes restent telles quelles}}"
   },
   "stopped": {
     "title": "L'import s'est arrêté à la ligne {row}",
     "titleLines": "L'import s'est arrêté en cours de route",
-    "meta": "Fusion a perdu la connexion en cours de route",
-    "in": "Importé",
-    "inValue": "{units, plural, one {# unité} other {# unités}}, {jobs, plural, one {# poste} other {# postes}}, {people, plural, one {# personne} other {# personnes}}",
-    "notYet": "Pas encore",
-    "notYetValue": "{count, plural, =0 {Les liens hiérarchiques} one {# personne et les liens hiérarchiques} other {# personnes et les liens hiérarchiques}}",
-    "invited": "Invités",
-    "nobody": "Personne",
+    "meta": "Fusion a perdu la connexion en cours de route.",
+    "notYetValue": "{count, plural, =0 {Les liens hiérarchiques ne sont pas encore importés} one {# personne et les liens hiérarchiques ne sont pas encore importés} other {# personnes et les liens hiérarchiques ne sont pas encore importés}}",
     "retry": "Reprendre à la ligne {row}",
-    "retryLines": "Reprendre"
+    "retryLines": "Reprendre",
+    "nobodyInvited": "Personne n’a été invité."
+  },
+  "settle": {
+    "label": "À régler",
+    "left": "{count} à régler",
+    "settled": "{done} sur {total} réglés",
+    "change": "Modifier",
+    "changeOne": "Modifier : {what}"
   }
 }

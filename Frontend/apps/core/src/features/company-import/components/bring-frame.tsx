@@ -1,249 +1,211 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useFormatter, useTranslations } from "next-intl";
-import { Button, PersonAvatar, Spinner } from "@repo/ds";
-import { PageContainer, ProgressSegments, Section } from "@repo/ds/shell";
-import { useSetupGuide } from "@repo/api/query";
-import { canViewTenantAdministration, useAuth } from "@repo/auth";
+import type { CSSProperties } from "react";
+import { useTranslations } from "next-intl";
+import { Button, PersonAvatar } from "@repo/ds";
+import { PageContainer } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
-import type { CompanyImportDto, CompanyImportProgressDto } from "@repo/api";
-import { AlertTriangle, Check, CheckCircle2, Clock, File as FileGlyph, Mail, MapPin, Network, PencilLine, RefreshCw } from "@repo/ds/icons";
+import type { CompanyImportDto, WallGroupDto } from "@repo/api";
+import { Maximize, RefreshCw, UserPlus } from "@repo/ds/icons";
 import { useImportChange } from "../api/use-company-import";
-import { leftSummary } from "./understood";
+import { Faces } from "./import-parts";
 
-type FactState = "done" | "now" | "wait";
+type Count = { key: "people" | "units" | "lines" | "jobs" | "places"; value: number; of?: number };
 
-/** How far along the bring-in is, from what has really been created: units, then jobs, then people, then reporting lines. */
-export function bringFraction(progress: CompanyImportProgressDto | null, people: number, lines: number): number {
-  if (!progress) return 0;
-  switch (progress.phase) {
-    case "waiting": return 0.02;
-    case "units": return 0.06;
-    case "jobs": return 0.12;
-    case "people": return 0.15 + 0.7 * (people ? progress.people / people : 1);
-    case "lines": return 0.85 + 0.12 * (lines ? progress.reportingLines / lines : 1);
-    case "saving": return 0.98;
-  }
+// Where each count floats: its hue, size, place in the sky (left in %, top in rem), and how it drifts.
+const SKY: Record<Count["key"], { hue: number; size: number; left: number; top: number; seconds: number; drift: number }> = {
+  people: { hue: 1, size: 15, left: 33, top: 7.5, seconds: 9, drift: 12 },
+  units: { hue: 2, size: 11.25, left: 8, top: 3.75, seconds: 7, drift: -10 },
+  lines: { hue: 4, size: 11.25, left: 68, top: 3, seconds: 8, drift: 9 },
+  jobs: { hue: 3, size: 9.375, left: 14, top: 19.5, seconds: 6, drift: 7 },
+  places: { hue: 5, size: 7.5, left: 72, top: 20, seconds: 7.5, drift: -8 },
+};
+
+const FLOAT = "@keyframes import-float{from{transform:translate(0,0)}50%{transform:translate(var(--drift),-14px)}to{transform:translate(calc(var(--drift)*-1),10px)}}";
+
+/** The counts as bubbles that float (D-129): big while bringing in, compact beside the title once done. */
+function Bubbles({ counts, compact }: { counts: Count[]; compact?: boolean }) {
+  const t = useTranslations("companyImport.bring");
+  const scale = compact ? 0.52 : 1;
+  return (
+    <div className={cn("relative w-full", compact ? "h-[15.5rem]" : "h-[32.5rem]")} aria-live="polite">
+      <style>{FLOAT}</style>
+      {counts.map((count) => {
+        const at = SKY[count.key];
+        const size = at.size * scale;
+        return (
+          <div key={count.key}
+            className="absolute grid place-content-center rounded-full border-[1.5px] border-[color:color-mix(in_oklab,var(--hue)_55%,transparent)] bg-[color:color-mix(in_oklab,var(--hue)_16%,var(--card))] text-center"
+            style={{
+              "--hue": `var(--identity-${at.hue})`, "--drift": `${at.drift * scale}px`, width: `${size}rem`, height: `${size}rem`,
+              insetInlineStart: `${compact ? at.left * 0.92 : at.left}%`, top: `${at.top * (compact ? 0.48 : 1)}rem`,
+              animation: `import-float ${at.seconds}s ease-in-out infinite alternate`,
+            } as CSSProperties}>
+            <b className="font-editorial font-medium leading-none tabular-nums text-foreground" style={{ fontSize: `${size * 0.34}rem` }}>{count.value}</b>
+            <small className={cn("text-muted-foreground", compact ? "text-[0.6875rem]" : "text-[0.8125rem]")}>
+              {count.of === undefined ? t(`counts.${count.key}`, { count: count.value }) : t(`of.${count.key}` as "of.people", { count: count.of })}
+            </small>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
- * Bringing in and Brought in, one centred frame (D-29): the company's people fill into their departments as they're
- * created, one line of facts and a bar underneath; finished, the same frame with the counts, the next step and what's
- * worth a look. Nothing waits half-empty.
+ * Bringing in and done (D-129), one split frame: the title and the counts on the left, on the right the bubbles
+ * while people are created, then the top of the company's chart as the proof. One action once it's in: invite.
  */
 export function BringFrame({ data }: { data: CompanyImportDto }) {
   const t = useTranslations("companyImport.bring");
-  const format = useFormatter();
   const tStop = useTranslations("companyImport.stopped");
   const done = data.status === "BroughtIn";
   const stopped = data.status === "Stopped" ? data.stopped : null;
   const result = data.result;
   const progress = data.progress;
-  const total = done ? (result?.people ?? 0) : data.counts.people;
-  const lines = done ? (result?.reportingLines ?? 0) : data.counts.reportingLines;
-  const created = done ? total : progress?.phase === "lines" || progress?.phase === "saving" ? total : (progress?.people ?? 0);
-  const fileNames = done ? (result?.fileNames ?? data.files.map((file) => file.name)) : data.files.map((file) => file.name);
-  const files = format.list(fileNames, { type: "conjunction" });
+  const phase = progress?.phase ?? "waiting";
+  const past = (...phases: string[]) => phases.includes(phase);
+  const people = data.counts.people;
+  const lines = data.counts.reportingLines;
+  const created = past("lines", "saving") ? people : (progress?.people ?? 0);
 
-  const state = (phase: CompanyImportProgressDto["phase"], after: CompanyImportProgressDto["phase"][]): FactState => {
-    const current = progress?.phase ?? "waiting";
-    if (current === phase) return "now";
-    return after.includes(current) ? "done" : "wait";
-  };
+  const counts: Count[] = done && result
+    ? [
+        { key: "people", value: result.people }, { key: "units", value: result.units }, { key: "lines", value: result.reportingLines },
+        { key: "jobs", value: result.jobs }, { key: "places", value: result.places },
+      ]
+    : [
+        { key: "people", value: created, of: people },
+        { key: "units", value: past("waiting", "units") ? 0 : data.counts.newUnits },
+        { key: "lines", value: past("saving") ? lines : (progress?.reportingLines ?? 0), of: lines },
+        { key: "jobs", value: past("waiting", "units", "jobs") ? 0 : data.counts.jobs },
+        { key: "places", value: past("waiting", "units", "jobs") ? 0 : data.counts.places },
+      ];
 
-  let offset = 0;
-  const groups = data.wall.map((group) => {
-    const filled = Math.max(0, Math.min(group.count, created - offset));
-    offset += group.count;
-    return { ...group, filled };
-  });
+  const title = done ? t("doneTitle", { company: data.companyName })
+    : stopped ? (stopped.row ? tStop("title", { row: stopped.row }) : tStop("titleLines"))
+    : t("title", { company: data.companyName });
 
   return (
-    <PageContainer width="wide" className="pb-12">
-      <div className="mx-auto grid max-w-[60rem] gap-6">
-        <header className="grid justify-items-center gap-2 pt-2 text-center">
-          <p className="inline-flex items-center gap-1.5 type-meta text-muted-foreground">
-            {done ? <CheckCircle2 className="size-4 text-success" aria-hidden /> : stopped ? <AlertTriangle className="size-4 text-warning" aria-hidden /> : <FileGlyph className="size-4" aria-hidden />}
-            {done && result
-              ? t("doneMeta", { time: format.dateTime(new Date(result.broughtInAt), { hour: "2-digit", minute: "2-digit" }), files })
-              : stopped ? <span className="text-warning">{tStop("meta")}</span> : files}
-          </p>
-          <h1 className="type-display text-balance text-foreground">
-            {done ? t("doneTitle", { company: data.companyName })
-              : stopped ? (stopped.row ? tStop("title", { row: stopped.row }) : tStop("titleLines"))
-              : t("title", { company: data.companyName })}
-          </h1>
-        </header>
-
-        <section className="grid gap-6 rounded-surface bg-card px-8 pb-7 pt-8" aria-busy={!done && !stopped} aria-live="polite">
-          <div className="flex flex-wrap items-start justify-center gap-x-8 gap-y-6">
-            {groups.map((group) => (
-              <div key={group.name} className="grid max-w-[15rem] gap-2">
-                <p className="flex items-baseline justify-between gap-3">
-                  <span className="type-label truncate text-foreground">{group.name}</span>
-                  <b className="type-meta tabular-nums text-muted-foreground">{group.filled}</b>
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {group.people.map((name, i) => (
-                    <span key={`${name}-${i}`} className={cn("transition-[opacity,transform,filter] duration-500", i < group.filled ? "opacity-100" : "scale-90 opacity-20 grayscale")}>
-                      <PersonAvatar name={name} size="xs" />
-                    </span>
-                  ))}
-                  {group.count > group.people.length ? (
-                    <span className="grid h-6 place-items-center rounded-full bg-inlay px-2 type-meta tabular-nums text-muted-foreground">
-                      +{group.count - group.people.length}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            ))}
-          </div>
-
+    <PageContainer width="wide" className="pb-8">
+      <div className="grid min-h-[calc(100dvh-10.5rem)] items-center gap-[2.125rem] lg:grid-cols-[20.625rem_minmax(0,1fr)]" aria-busy={!done && !stopped}>
+        <div className="grid gap-[1.375rem]">
+          <h1 className="text-balance font-editorial text-[2.625rem] font-medium leading-[1.1] tracking-[-0.015em] text-foreground">{title}</h1>
           {done && result ? (
-            <div className="flex flex-wrap justify-center gap-x-9 gap-y-3 border-t border-border pt-5 animate-in fade-in-0">
-              {(
-                [
-                  ["people", result.people],
-                  ["units", result.units],
-                  ["jobs", result.jobs],
-                  ["places", result.places],
-                  ["lines", result.reportingLines],
-                  ["changed", result.changed],
-                  ["ended", result.ended],
-                ] as const
-              ).filter(([key, value]) => value > 0 || (key !== "changed" && key !== "ended" && result.changed === 0)).map(([key, value]) => (
-                <div key={key} className="grid justify-items-center">
-                  <b className="type-metric text-foreground">{value}</b>
-                  <span className="type-meta text-muted-foreground">
-                    {key === "changed" ? t("doneChanged", { count: value }) : key === "ended" ? t("doneEnded", { count: value }) : t(`counts.${key}`, { count: value })}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <>
+              <Bubbles counts={counts} compact />
+              {result.changed + result.ended > 0 ? (
+                <p className="type-body text-muted-foreground">
+                  {[result.changed > 0 ? t("changed", { count: result.changed }) : null, result.ended > 0 ? t("ended", { count: result.ended }) : null].filter(Boolean).join(" · ")}
+                </p>
+              ) : null}
+              {result.people > 0 ? (
+                <Button size="lg" className="h-[2.875rem] justify-self-start px-[1.375rem] text-[0.9375rem]" asChild>
+                  <Link href="/people?invite=1"><UserPlus className="size-4" aria-hidden /> {t("invite", { count: result.people })}</Link>
+                </Button>
+              ) : (
+                <Button size="lg" className="h-[2.875rem] justify-self-start px-[1.375rem] text-[0.9375rem]" asChild>
+                  <Link href="/organization">{t("fullChart")}</Link>
+                </Button>
+              )}
+            </>
           ) : (
-            <div className="grid gap-3.5">
-              <div className="h-2 overflow-hidden rounded-full bg-inlay">
-                <i className={cn("block h-full rounded-full transition-[width] duration-500", stopped ? "bg-warning" : "bg-primary")} style={{ width: `${Math.round(bringFraction(progress, total, lines) * 100)}%` }} />
-              </div>
-              <div className="flex flex-wrap justify-center gap-x-7 gap-y-2">
-                <Fact state={state("units", ["jobs", "people", "lines", "saving"])}>{t("facts.units", { count: data.counts.newUnits })}</Fact>
-                <Fact state={state("jobs", ["people", "lines", "saving"])}>{t("facts.jobs", { count: data.counts.jobs })}</Fact>
-                <Fact state={state("people", ["lines", "saving"])}>{t("facts.people", { count: created, of: total })}</Fact>
-                <Fact state={state("lines", ["saving"])}>{t("facts.lines", { count: progress?.reportingLines ?? 0, of: lines })}</Fact>
-              </div>
-              {stopped ? null : <p className="text-center type-meta text-muted-foreground">{t("leave")}</p>}
-            </div>
+            <>
+              <dl className="grid gap-2.5">
+                {counts.map((count) => (
+                  <div key={count.key} className="flex items-baseline gap-3">
+                    <dd className="w-[4.625rem] text-end font-editorial text-3xl font-medium tabular-nums text-foreground">{count.value}</dd>
+                    <dt className="text-muted-foreground">
+                      {count.of === undefined ? t(`counts.${count.key}`, { count: count.value }) : t(`of.${count.key}` as "of.people", { count: count.of })}
+                    </dt>
+                  </div>
+                ))}
+              </dl>
+              {stopped ? <Stopped data={data} stopped={stopped} /> : <p className="text-muted-foreground">{t("leave")}</p>}
+            </>
           )}
-        </section>
-
-        {done && result ? <Finished data={data} /> : null}
-        {stopped ? <Stopped data={data} stopped={stopped} /> : null}
+        </div>
+        {done ? <TopOfChart data={data} /> : <Bubbles counts={counts} />}
       </div>
     </PageContainer>
   );
 }
 
-/** Stopped partway (D-29): the same frame with what's in, what isn't, nobody invited, and Try again from the row. */
+/** Stopped partway (D-29): what isn't in yet, nobody invited, and Try again from the row. */
 function Stopped({ data, stopped }: { data: CompanyImportDto; stopped: NonNullable<CompanyImportDto["stopped"]> }) {
   const t = useTranslations("companyImport.stopped");
   const change = useImportChange(data.id);
-  const facts: [string, string][] = [
-    [t("in"), t("inValue", { units: stopped.units, jobs: stopped.jobs, people: stopped.people })],
-    [t("notYet"), t("notYetValue", { count: stopped.peopleLeft })],
-    [t("invited"), t("nobody")],
-  ];
   return (
-    <section className="flex flex-wrap items-center gap-x-10 gap-y-5 rounded-surface bg-card px-6 py-5">
-      <dl className="flex flex-1 flex-wrap gap-x-10 gap-y-3">
-        {facts.map(([label, value]) => (
-          <div key={label} className="grid gap-0.5">
-            <dt className="type-meta text-muted-foreground">{label}</dt>
-            <dd className="type-label text-foreground">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <Button onClick={() => void change.run("resume", (api, version) => api.resume(data.id, version))} disabled={change.pending !== null}>
+    <div className="grid gap-3">
+      <p className="text-muted-foreground">{t("meta")} {t("notYetValue", { count: stopped.peopleLeft })}. {t("nobodyInvited")}</p>
+      <Button size="lg" className="justify-self-start" onClick={() => void change.run("resume", (api, version) => api.resume(data.id, version))} disabled={change.pending !== null}>
         <RefreshCw className="size-4" aria-hidden /> {stopped.row ? t("retry", { row: stopped.row }) : t("retryLines")}
       </Button>
-      {change.error ? <p className="w-full type-meta text-destructive">{change.error}</p> : null}
+      {change.error ? <p className="type-meta text-destructive">{change.error}</p> : null}
+    </div>
+  );
+}
+
+const TOP_UNITS = 6;
+
+/** The proof: the company at the top, the units under it with who leads them and their people's faces. */
+function TopOfChart({ data }: { data: CompanyImportDto }) {
+  const t = useTranslations("companyImport.bring");
+  const root = data.wall.find((group) => group.root);
+  const under = data.wall.filter((group) => !group.root);
+  const shown = under.length > TOP_UNITS ? under.slice(0, TOP_UNITS - 1) : under;
+  const rest = under.slice(shown.length);
+  const head = root?.head ?? root?.people[0] ?? null;
+
+  return (
+    <section aria-label={t("chart")}
+      className="relative grid min-h-[32.5rem] content-center justify-items-center overflow-hidden rounded-surface px-5 py-12 shadow-[inset_0_0_0_1px_var(--border)] [background-image:radial-gradient(circle,var(--border)_1.2px,transparent_1.4px)] [background-size:22px_22px]">
+      <Button variant="ghost" size="sm" className="absolute end-2.5 top-2" asChild>
+        <Link href="/organization"><Maximize className="size-3.5" aria-hidden /> {t("fullChart")}</Link>
+      </Button>
+      <div className="flex w-[15rem] items-center gap-2.5 rounded-inset bg-card px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--border)]">
+        {head ? <PersonAvatar name={head} size="md" /> : null}
+        <span className="grid min-w-0">
+          <b className="truncate font-editorial text-[0.9375rem] font-medium text-foreground">{data.companyName}</b>
+          {head ? <small className="truncate text-xs text-muted-foreground">{head}</small> : null}
+        </span>
+      </div>
+      {shown.length > 0 ? (
+        <>
+          <span className="h-6 w-[1.5px] bg-input" aria-hidden />
+          <div className="flex w-full items-start justify-center gap-3">
+            {shown.map((group, i) => <UnitColumn key={group.name} group={group} first={i === 0} last={i === shown.length - 1 && rest.length === 0} />)}
+            {rest.length > 0 ? (
+              <UnitColumn first={false} last group={{ name: t("moreUnits", { count: rest.length }), count: rest.reduce((sum, group) => sum + group.count, 0), people: rest.flatMap((group) => group.people.slice(0, 3)), head: null, root: false }} />
+            ) : null}
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }
 
-function Fact({ state, children }: { state: FactState; children: ReactNode }) {
-  const Icon = state === "done" ? Check : Clock;
+function UnitColumn({ group, first, last }: { group: WallGroupDto; first: boolean; last: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 type-label tabular-nums", state === "wait" ? "text-muted-foreground" : "text-foreground")}>
-      {state === "now" ? <Spinner aria-hidden className="text-primary-ink" /> : <Icon className={cn("size-4", state === "done" && "text-success")} aria-hidden />}
-      {children}
-    </span>
-  );
-}
-
-/** Brought in: the setup's next step, then what's worth a look. */
-function Finished({ data }: { data: CompanyImportDto }) {
-  const t = useTranslations("companyImport.bring");
-  const tLeft = useTranslations("companyImport.left");
-  const result = data.result!;
-  const { user } = useAuth();
-  // The company's setup guide (D-09): bringing the company in was its step; the segments say how far setup has come.
-  const guide = useSetupGuide({
-    enabled: canViewTenantAdministration(user),
-    selfEmployeeId: user?.employeeId,
-    performance: Boolean(user?.moduleEntitlements?.includes("Performance")),
-  });
-  const left = leftSummary(data, (key, values) => tLeft(key, values));
-  const rows: { key: string; icon: ReactNode; title: string; detail?: string; action?: ReactNode }[] = [];
-  if (left) rows.push({ key: "left", icon: <FileGlyph className="size-4" aria-hidden />, title: t("worth.left"), detail: left });
-  if (result.decided > 0)
-    rows.push({ key: "decided", icon: <PencilLine className="size-4" aria-hidden />, title: t("worth.decided", { count: result.decided }), detail: result.decidedNames.length ? t("worth.decidedNames", { names: result.decidedNames.join(", ") }) : undefined });
-  if (result.missingEmail > 0)
-    rows.push({ key: "email", icon: <Mail className="size-4" aria-hidden />, title: t("worth.noEmail", { count: result.missingEmail }), detail: t("worth.noEmailDetail"), action: <Button variant="ghost" size="sm" asChild><Link href="/people">{t("worth.seeWho")}</Link></Button> });
-  if (result.missingPlace > 0)
-    rows.push({ key: "place", icon: <MapPin className="size-4" aria-hidden />, title: t("worth.noPlace", { count: result.missingPlace }), action: <Button variant="ghost" size="sm" asChild><Link href="/people">{t("worth.seeWho")}</Link></Button> });
-
-  return (
-    <>
-      <section className="flex flex-wrap items-center gap-6 rounded-surface bg-card px-6 py-5 animate-in fade-in-0">
-        <div className="grid min-w-0 flex-1 gap-0.5">
-          <p className="type-section-title text-foreground">{t("next.title")}</p>
-          <p className="type-meta text-muted-foreground">{t("next.nobody")}</p>
-          {canViewTenantAdministration(user) && !guide.pending ? (
-            <ProgressSegments
-              className="mt-2"
-              done={guide.doneCount}
-              total={guide.steps.length}
-              label={t("next.progress", { done: guide.doneCount, total: guide.steps.length })}
-            />
-          ) : null}
+    <div className="relative grid min-w-0 max-w-[12.5rem] flex-1 justify-items-center pt-5">
+      {/* The line down from the company: across to the neighbours, then down to this unit. */}
+      <span aria-hidden className={cn("absolute top-0 h-[1.5px] bg-input", first ? "start-1/2 end-[-0.375rem]" : last ? "start-[-0.375rem] end-1/2" : "inset-x-[-0.375rem]", first && last && "hidden")} />
+      <span aria-hidden className="absolute start-1/2 top-0 h-5 w-[1.5px] bg-input" />
+      <div className="grid w-full gap-2 rounded-inset bg-card px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--border)]">
+        <b className="truncate font-editorial text-sm font-medium text-foreground">{group.name}</b>
+        <span className="flex items-center gap-1.5">
+          <Faces names={group.people.slice(0, 3)} />
+          <span className="ms-auto type-meta tabular-nums text-muted-foreground">{group.count}</span>
+        </span>
+        {group.head ? <small className="truncate text-[0.71875rem] text-muted-foreground">{group.head}</small> : null}
+      </div>
+      {group.people.length > 3 ? (
+        <div className="mt-3 flex flex-wrap justify-center gap-1.5" aria-hidden>
+          {group.people.slice(3, 15).map((name, i) => <PersonAvatar key={`${name}-${i}`} name={name} size="xs" />)}
+          {group.count > 15 ? <span className="grid h-6 place-items-center rounded-full bg-card px-2 type-meta tabular-nums text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">+{group.count - 15}</span> : null}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild>
-            <Link href="/organization"><Network className="size-4" aria-hidden /> {t("next.orgChart")}</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/people?invite=1"><Mail className="size-4" aria-hidden /> {t("next.invite")}</Link>
-          </Button>
-        </div>
-      </section>
-      {rows.length > 0 ? (
-        <Section title={t("worth.title")} flush className="animate-in fade-in-0">
-          <ul>
-            {rows.map((row) => (
-              <li key={row.key} className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 border-b border-border px-5 py-3.5 last:border-b-0">
-                <span className="grid size-10 place-items-center rounded-control bg-inlay text-muted-foreground">{row.icon}</span>
-                <div className="grid min-w-0 gap-0.5">
-                  <p className="type-label text-foreground">{row.title}</p>
-                  {row.detail ? <p className="type-meta text-muted-foreground">{row.detail}</p> : null}
-                </div>
-                {row.action ?? <span />}
-              </li>
-            ))}
-          </ul>
-        </Section>
       ) : null}
-    </>
+    </div>
   );
 }

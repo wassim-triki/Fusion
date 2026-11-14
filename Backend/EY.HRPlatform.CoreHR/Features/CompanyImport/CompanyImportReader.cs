@@ -38,6 +38,10 @@ public sealed class CompanyImportReader(ISafeTabularSourceReader reader, ICompan
         return new CompanyImportReadFile(inspection.FileName, inspection.Format, inspection.Sha256, inspection.ByteLength, sheets);
     }
 
+    /// <summary>Job families for titles the files give none (B-245), by the AI within its budget; empty when it has nothing.</summary>
+    public Task<IReadOnlyDictionary<string, string>> SuggestFamiliesAsync(IReadOnlyList<string> titles, CancellationToken cancellationToken)
+        => ai.SuggestFamiliesAsync(titles, cancellationToken);
+
     /// <summary>What's wrong with a file, in one of the few ways the person can act on.</summary>
     public static string Problem(string code) => code switch
     {

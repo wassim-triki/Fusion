@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ds";
+import { PersonAvatar, type PersonAvatarSize } from "@repo/ds";
 import { cn } from "@repo/ds/lib/utils";
-import type { CompanyImportDto, CompanyImportField } from "@repo/api";
+import type { CompanyImportField } from "@repo/api";
 import { FileSpreadsheet, FileText, Sparkles } from "@repo/ds/icons";
 
 export function FileIcon({ format, className }: { format: string; className?: string }) {
@@ -12,31 +12,19 @@ export function FileIcon({ format, className }: { format: string; className?: st
   return <Icon className={cn("size-4", className)} aria-hidden />;
 }
 
-/** The files of the import, under its title. */
-export function FileLine({ files }: { files: CompanyImportDto["files"] }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {files.map((file) => (
-        <span key={file.id} className="inline-flex h-7 items-center gap-1.5 rounded-control border border-border bg-inlay px-2.5 type-meta text-foreground">
-          <FileIcon format={file.format} className="text-muted-foreground" />
-          {file.name}
-        </span>
-      ))}
-    </div>
-  );
+/** The sparkle: what Fusion suggests (D-126). On its own it's decoration; the words beside it say what. */
+export function Spark({ className }: { className?: string }) {
+  return <Sparkles className={cn("size-3.5 shrink-0 text-primary-ink", className)} aria-hidden />;
 }
 
-/** Fusion's AI reading, marked quietly (D-24); the tooltip says what it read. */
-export function AiMark({ hint, className }: { hint: string; className?: string }) {
+/** A few faces, overlapping. */
+export function Faces({ names, size = "xs", className }: { names: string[]; size?: PersonAvatarSize; className?: string }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span tabIndex={0} aria-label={hint} className={cn("inline-grid shrink-0 place-items-center text-primary-ink", className)}>
-          <Sparkles className="size-3.5" aria-hidden />
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{hint}</TooltipContent>
-    </Tooltip>
+    <span className={cn("flex", className)} aria-hidden>
+      {names.map((name, i) => (
+        <PersonAvatar key={`${name}-${i}`} name={name} size={size} className={cn("ring-2 ring-card", i > 0 && "-ms-1.5")} />
+      ))}
+    </span>
   );
 }
 
@@ -46,28 +34,15 @@ export function useFieldLabel() {
   return (field: CompanyImportField | string) => t(`${field}.label` as never);
 }
 
-/** The header of an import step: title, the files under it, actions at the end. */
-export function ImportHeader({ title, back, files, actions }: { title: ReactNode; back?: ReactNode; files?: CompanyImportDto["files"]; actions?: ReactNode }) {
+/** The header of an import step: the title (with a line under it), actions at the end. */
+export function ImportHeader({ title, under, actions }: { title: ReactNode; under?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-5">
-      <div className="grid min-w-0 gap-2">
-        {back}
-        <h1 className="type-page-title text-foreground">{title}</h1>
-        {files && files.length > 0 ? <FileLine files={files} /> : null}
+    <header className="mb-5 flex flex-wrap items-center justify-between gap-5">
+      <div className="grid min-w-0 gap-1.5">
+        <h1 className="type-display text-foreground">{title}</h1>
+        {under}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
-  );
-}
-
-/** A proportion as a thin bar: filled, then what still needs a look. */
-export function ShareBar({ count, of, warn = 0 }: { count: number; of: number; warn?: number }) {
-  if (of <= 0) return null;
-  return (
-    <span className="flex h-2 w-56 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-      <i className="block h-full rounded-detail bg-foreground/70" style={{ flex: count }} />
-      {warn > 0 ? <i className="block h-full rounded-detail bg-warning" style={{ flex: warn }} /> : null}
-      {of - count - warn > 0 ? <i className="block h-full rounded-detail bg-inlay" style={{ flex: of - count - warn }} /> : null}
-    </span>
   );
 }

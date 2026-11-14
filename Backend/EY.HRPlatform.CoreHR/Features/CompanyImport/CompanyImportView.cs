@@ -3,7 +3,7 @@ namespace EY.HRPlatform.CoreHR.Features.CompanyImport;
 /// <summary>The import as the screens draw it: the labelled sheets, the chart's three views, the checks and fixes.</summary>
 public static class CompanyImportView
 {
-    private const int PreviewRows = 3;
+    private const int PreviewRows = 8;
 
     public static CompanyImportDto Build(CompanyImportSession session, CompanyImportProposal proposal, string? viewerEmail, CompanyImportProgressDto? progress)
     {
@@ -18,7 +18,7 @@ public static class CompanyImportView
                 var emailColumn = sheet.Columns.FirstOrDefault(column => column.Field == CompanyImportFields.WorkEmail)?.Index;
                 var preview = rows.Take(PreviewRows).Select((cells, i) => new SheetRowDto(i + 2, cells, IsViewer(cells, emailColumn, viewer))).ToList();
                 var mine = viewer is null || emailColumn is null ? -1 : rows.ToList().FindIndex(cells => IsViewer(cells, emailColumn, viewer));
-                if (mine >= PreviewRows) preview[^1] = new SheetRowDto(mine + 2, rows[mine], true);
+                if (mine >= PreviewRows && preview.Count > 0) preview[^1] = new SheetRowDto(mine + 2, rows[mine], true);
                 return new CompanyImportSheetDto(sheet.Sheet, sheet.Kind.ToString(), sheet.Rows, sheet.PeopleCount, sheet.LeftCount, sheet.Columns, preview);
             }).ToList(), Problem(group.ToList())));
         })
@@ -48,7 +48,7 @@ public static class CompanyImportView
             byManager.GetValueOrDefault(person.Key)?.Count ?? 0, Total(person.Key),
             viewer is not null && person.Email == viewer, checksBySubject.GetValueOrDefault(person.Key) ?? [],
             person.Fixes.Select(fix => fix.Field).ToList(), person.StartAssumed,
-            $"{person.Origin.FileName} · {person.Origin.Row}")).ToList();
+            $"{person.Origin.FileName} · {person.Origin.Row}", person.StartDate)).ToList();
         var inUnit = proposal.People.GroupBy(person => person.UnitKey).ToDictionary(group => group.Key, group => group.Count());
         var heads = proposal.People.ToDictionary(person => person.Key, person => person.DisplayName);
         var units = proposal.Units.Select(unit => new ChartUnitDto(unit.Key, unit.Name, unit.Type, unit.ParentKey, unit.ExistingId is not null, unit.Added,
@@ -56,7 +56,7 @@ public static class CompanyImportView
             proposal.Checks.Where(check => check.Answer is null && check.Subject == unit.Key).Select(check => check.Key).ToList())).ToList();
         var jobs = proposal.Jobs.Select(job => new ChartJobDto(job.Key, job.Title, job.Level, job.Family, job.Titles, job.Count, job.ExistingId is not null,
             proposal.Checks.Where(check => check.Kind == "sameJob" && check.Answer is null && check.Key == $"job|{CompanyImportDerivation.Loose(job.Titles[0])}")
-                .Select(check => check.Key).ToList())).ToList();
+                .Select(check => check.Key).ToList(), job.FamilySuggested)).ToList();
         var fixes = proposal.People.SelectMany(person => person.Fixes.Select(fix =>
             new FixDto(fix.Id, person.Key, person.DisplayName, fix.Field, fix.From, fix.To, fix.Text))).ToList();
 
@@ -165,10 +165,19 @@ public static class CompanyImportView
     /// <summary>People grouped under the unit just below the top, in bring-in order; a group shows its first faces.</summary>
     public static IReadOnlyList<WallGroupDto> Wall(CompanyImportProposal proposal)
     {
-        var name = proposal.Units.ToDictionary(unit => unit.Key, unit => unit.Name);
+        var units = proposal.Units.ToDictionary(unit => unit.Key);
+        var names = proposal.People.ToDictionary(person => person.Key, person => person.DisplayName);
         var group = WallGroupOf(proposal);
         return proposal.People.GroupBy(person => group(person.UnitKey))
-            .Select(group => new WallGroupDto(name.GetValueOrDefault(group.Key) ?? group.Key, group.Count(), group.Take(WallFaces).Select(person => person.DisplayName).ToList()))
+            .Select(group =>
+            {
+                var unit = units.GetValueOrDefault(group.Key);
+                // The unit's head; for the top of the company with none named, whoever reports to nobody.
+                var head = unit?.HeadKey is { } key ? names.GetValueOrDefault(key)
+                    : group.Key == proposal.RootKey ? group.FirstOrDefault(person => person.ManagerKey is null && person.ExistingManagerId is null)?.DisplayName : null;
+                return new WallGroupDto(unit?.Name ?? group.Key, group.Count(), group.Take(WallFaces).Select(person => person.DisplayName).ToList(),
+                    head, group.Key == proposal.RootKey);
+            })
             .ToList();
     }
 

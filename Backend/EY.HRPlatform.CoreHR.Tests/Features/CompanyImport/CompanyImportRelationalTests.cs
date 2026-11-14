@@ -384,8 +384,79 @@ public sealed class CompanyImportRelationalTests(ITestOutputHelper output)
     private static CompanyImportUpload Csv(string name, string text)
         => new(new MemoryStream(Encoding.UTF8.GetBytes(text.Replace("\r\n", "\n"))), name, "text/csv");
 
-    private static CompanyImportService Service(CoreHRDbContext db, Guid tenant)
-        => new(db, TestTenantContext.WithTenant(tenant), new CompanyImportReader(new SafeTabularSourceReader(), new NoAi()));
+    /// <summary>B-245, B-366 and the sheet's rows: families Fusion suggests and the person changes; a unit answer keeps its choices.</summary>
+    [RelationalDatabaseFact]
+    public async Task Families_are_suggested_a_unit_answer_keeps_its_choices_and_rows_stay_in_their_tenant()
+    {
+        await WithDatabaseAsync(async (cs, tenant) =>
+        {
+            Guid id;
+            await using (var db = Db(cs, tenant))
+                id = await Service(db, tenant, new FamilyAi()).StartAsync([Csv("people.csv", People), Csv("units.csv", Units)], "Carthage Digital Group", Amira, default);
+
+            async Task<CompanyImportDto> Read()
+            {
+                await using var db = Db(cs, tenant);
+                return await Service(db, tenant).GetAsync(id, null, default);
+            }
+            async Task Answer(string key, string? value)
+            {
+                var version = (await Read()).Version;
+                await using var db = Db(cs, tenant);
+                await Service(db, tenant, new FamilyAi()).AnswerAsync(id, version, new AnswerRequest(key, value), default);
+            }
+
+            // The files carry no family: Fusion groups the titles it can place, marked as its own; the rest have none.
+            var read = await Read();
+            var qa = read.Chart.Jobs.First(job => job.Title.StartsWith("QA Automation", StringComparison.Ordinal));
+            Assert.Equal(("Engineering", true), (qa.Family, qa.FamilySuggested));
+            Assert.Null(read.Chart.Jobs.Single(job => job.Title == "Customer Success Manager").Family);
+            Assert.Contains("Engineering", read.Facts.Single(fact => fact.Kind == "jobs").Names);
+
+            // The person's family wins and is no longer a suggestion; taking it back returns Fusion's.
+            await Answer(CompanyImportDerivation.FamilyKey(qa.Key), " Quality ");
+            qa = (await Read()).Chart.Jobs.Single(job => job.Key == qa.Key);
+            Assert.Equal(("Quality", false), (qa.Family, qa.FamilySuggested));
+            await Answer(CompanyImportDerivation.FamilyKey(qa.Key), null);
+            Assert.True((await Read()).Chart.Jobs.Single(job => job.Key == qa.Key).FamilySuggested);
+            var unknown = await Assert.ThrowsAsync<CompanyImportException>(() => Answer(CompanyImportDerivation.FamilyKey("j:nobody"), "Quality"));
+            Assert.Equal(404, unknown.Status);
+
+            // B-366: adding PGC as a new unit leaves the check's choices as they were; the added unit isn't offered back.
+            read = await Read();
+            var unit = Assert.Single(read.Checks, check => check.Kind == "unitMissing");
+            var before = unit.Options.Select(option => (option.Key, option.Label, option.Lean)).ToArray();
+            await Answer(unit.Key, "add");
+            read = await Read();
+            unit = Assert.Single(read.Checks, check => check.Kind == "unitMissing");
+            Assert.Equal("add", unit.Answer);
+            Assert.Equal(before, unit.Options.Select(option => (option.Key, option.Label, option.Lean)).ToArray());
+            Assert.Contains(read.Chart.Units, item => item.Name == "PGC" && item.Added);
+
+            // Every row of a sheet, for its own tenant only.
+            var file = read.Files[0];
+            await using (var db = Db(cs, tenant))
+                Assert.Equal(6, (await Service(db, tenant).RowsAsync(id, file.Id, file.Sheets[0].Name, default)).Count);
+            var other = Guid.NewGuid();
+            await using (var db = Db(cs, other))
+            {
+                var refused = await Assert.ThrowsAsync<CompanyImportException>(() => Service(db, other).RowsAsync(id, file.Id, file.Sheets[0].Name, default));
+                Assert.Equal(404, refused.Status);
+            }
+        });
+    }
+
+    private static CompanyImportService Service(CoreHRDbContext db, Guid tenant, ICompanyImportAi? ai = null)
+        => new(db, TestTenantContext.WithTenant(tenant), new CompanyImportReader(new SafeTabularSourceReader(), ai ?? new NoAi()));
+
+    private sealed class FamilyAi : ICompanyImportAi
+    {
+        public Task<IReadOnlyDictionary<int, string>> ReadColumnsAsync(CompanyImportKind kind, IReadOnlyList<CompanyImportAiColumn> columns, IReadOnlyCollection<string> taken, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<int, string>>(new Dictionary<int, string>());
+
+        public Task<IReadOnlyDictionary<string, string>> SuggestFamiliesAsync(IReadOnlyList<string> titles, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<string, string>>(titles.Where(title => title.Contains("Eng", StringComparison.Ordinal)).ToDictionary(title => title, _ => "Engineering"));
+    }
 
     private static CompanyImportBringIn BringIn(CoreHRDbContext db, Guid tenant)
     {
@@ -398,6 +469,9 @@ public sealed class CompanyImportRelationalTests(ITestOutputHelper output)
     {
         public Task<IReadOnlyDictionary<int, string>> ReadColumnsAsync(CompanyImportKind kind, IReadOnlyList<CompanyImportAiColumn> columns, IReadOnlyCollection<string> taken, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyDictionary<int, string>>(new Dictionary<int, string>());
+
+        public Task<IReadOnlyDictionary<string, string>> SuggestFamiliesAsync(IReadOnlyList<string> titles, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
     }
 
     private static CoreHRDbContext Db(string connectionString, Guid tenantId)

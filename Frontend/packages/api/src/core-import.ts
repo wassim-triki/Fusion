@@ -129,6 +129,8 @@ export interface ChartPersonDto {
   startAssumed: boolean;
   /** "people.xlsx · 3" */
   from: string;
+  /** The day they start (or started), ISO. */
+  start: string;
 }
 
 export interface ChartUnitDto {
@@ -152,6 +154,8 @@ export interface ChartJobDto {
   count: number;
   existing: boolean;
   checks: string[];
+  /** The family is Fusion's grouping of the title, not the files' and not the person's. */
+  familySuggested: boolean;
 }
 
 export interface CompanyImportChartDto {
@@ -309,6 +313,10 @@ export interface WallGroupDto {
   name: string;
   count: number;
   people: string[];
+  /** Who leads the unit; for the top of the company with none named, whoever reports to nobody. */
+  head: string | null;
+  /** The top of the company. */
+  root: boolean;
 }
 
 export interface CompanyImportEarlierDto {
@@ -339,6 +347,7 @@ export const coreImportPaths = {
   session: (id: string) => `/corehr/imports/${id}`,
   files: (id: string) => `/corehr/imports/${id}/files`,
   file: (id: string, fileId: string) => `/corehr/imports/${id}/files/${fileId}`,
+  rows: (id: string, fileId: string, sheet: string) => `/corehr/imports/${id}/files/${fileId}/rows?sheet=${encodeURIComponent(sheet)}`,
   columns: (id: string) => `/corehr/imports/${id}/columns`,
   answers: (id: string) => `/corehr/imports/${id}/answers`,
   leans: (id: string) => `/corehr/imports/${id}/leans`,
@@ -355,6 +364,7 @@ export const coreImportQueryKeys = {
   active: () => [...coreImportQueryKeys.all, "active"] as const,
   earlier: () => [...coreImportQueryKeys.all, "earlier"] as const,
   session: (id: string) => [...coreImportQueryKeys.all, "session", id] as const,
+  rows: (id: string, fileId: string, sheet: string) => [...coreImportQueryKeys.all, "rows", id, fileId, sheet] as const,
 };
 
 /** Files one import takes (CoreHR `CompanyImportService.MaxFiles`). */
@@ -381,6 +391,7 @@ export function createCoreImportApi(client: ApiClient) {
     earlier: (signal?: AbortSignal) => client.get<CompanyImportEarlierDto[]>(coreImportPaths.earlier(), { signal }),
     template: () => client.get<Blob>(coreImportPaths.template(), { responseType: "blob" }),
     session: (id: string, signal?: AbortSignal) => client.get<CompanyImportDto>(coreImportPaths.session(id), { signal }),
+    rows: (id: string, fileId: string, sheet: string, signal?: AbortSignal) => client.get<SheetRowDto[]>(coreImportPaths.rows(id, fileId, sheet), { signal }),
     start: (files: File[], companyName?: string) => client.post<CompanyImportDto>(coreImportPaths.base(), form(files, companyName)),
     addFiles: (id: string, version: number, files: File[]) => client.post<CompanyImportDto>(coreImportPaths.files(id), form(files), ifMatch(version)),
     removeFile: (id: string, version: number, fileId: string) => client.delete<CompanyImportDto>(coreImportPaths.file(id, fileId), ifMatch(version)),
@@ -388,7 +399,6 @@ export function createCoreImportApi(client: ApiClient) {
       client.put<CompanyImportDto>(coreImportPaths.columns(id), change, ifMatch(version)),
     answer: (id: string, version: number, key: string, value: string | null) =>
       client.put<CompanyImportDto>(coreImportPaths.answers(id), { key, value }, ifMatch(version)),
-    takeLeans: (id: string, version: number) => client.post<CompanyImportDto>(coreImportPaths.leans(id), undefined, ifMatch(version)),
     say: (id: string, text: string) => client.post<CompanyImportSaidDto | null>(coreImportPaths.say(id), { text }),
     addFix: (id: string, version: number, fix: { personKey: string; field: string; value: string; text: string }) =>
       client.post<CompanyImportDto>(coreImportPaths.fixes(id), fix, ifMatch(version)),

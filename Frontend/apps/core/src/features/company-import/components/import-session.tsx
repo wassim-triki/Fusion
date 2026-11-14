@@ -4,21 +4,20 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Button } from "@repo/ds";
+import { Button, TooltipProvider } from "@repo/ds";
 import { PageContainer, EmptyPage } from "@repo/ds/shell";
 import { ApiError } from "@repo/api";
 import { useCompanyImport } from "../api/use-company-import";
 import { useCanImport } from "./import-drop";
 import { BringFrame } from "./bring-frame";
-import { AgainStep } from "./again-step";
-import { ChartStep } from "./chart-step";
+import { Review } from "./review";
 import { Understood } from "./understood";
 import { ImportSkeleton, importStepFromParam, useImportCrumb, type ImportStep } from "./import-skeleton";
 import { PageFailure, PageRefusal } from "@repo/auth";
 
 /**
  * One import, from What Fusion understood to Brought in (D-22, D-29). The step follows the import's own state:
- * the chart opens only once every question about the files is answered; bringing in and brought in are one frame.
+ * Review opens only once every question about the files is answered; bringing in and brought in are one frame.
  */
 export default function ImportSession({ id }: { id: string }) {
   const t = useTranslations("companyImport");
@@ -31,7 +30,7 @@ export default function ImportSession({ id }: { id: string }) {
   // The import's state decides the step; the URL's step only shapes loading.
   const view: ImportStep | null = !data ? null
     : data.status === "BringingIn" || data.status === "Stopped" || data.status === "BroughtIn" ? "bring"
-    : (step === "chart" || step === "again") && !questionsOpen ? (data.again ? "again" : "chart") : "understood";
+    : step === "review" && !questionsOpen ? "review" : "understood";
   useImportCrumb(id, view ?? step);
 
   useEffect(() => {
@@ -49,7 +48,5 @@ export default function ImportSession({ id }: { id: string }) {
   if (!data || data.status === "Discarded") return <ImportSkeleton step={step} />;
 
   if (view === "bring") return <BringFrame data={data} />;
-  if (view === "chart") return <ChartStep data={data} />;
-  if (view === "again") return <AgainStep data={data} />;
-  return <Understood data={data} />;
+  return <TooltipProvider>{view === "review" ? <Review data={data} /> : <Understood data={data} />}</TooltipProvider>;
 }

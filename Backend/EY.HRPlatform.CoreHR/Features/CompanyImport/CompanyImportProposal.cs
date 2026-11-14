@@ -37,7 +37,7 @@ public sealed record ProposedUnit(
 
 public sealed record ProposedJob(
     string Key, string Title, Guid? ExistingId, string? Level, string? Family, IReadOnlyList<string> Titles, int Count,
-    IReadOnlyList<ProposedChange>? Changes = null);
+    IReadOnlyList<ProposedChange>? Changes = null, bool FamilySuggested = false);
 
 /// <summary>Someone in Fusion the files don't list, whose employment the person chose to end: their last day.</summary>
 public sealed record ProposedEnd(Guid EmployeeId, string Name, DateOnly LastDay);

@@ -19,6 +19,7 @@ import { CountTile, DueChip, ReviewSection, StageTrack, dayLabel, dueIn, type St
 import { useTranslations } from "next-intl";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { useSay } from "@repo/ds/lib/say";
+import { NextCard, em, type NextColumn } from "../year/year-next";
 import type { Say } from "@/i18n/say";
 
 /**
@@ -52,7 +53,7 @@ function Workspace({ data }: { data: ReviewsWorkspaceDto }) {
         title={t("reviews")}
         size="display"
         description={headline(data, running, headlineWords, format.locale)}
-        actions={data.canAdminister ? (
+        actions={data.canAdminister && lead !== "firstRound" ? (
           <Button variant="outline" asChild><Link href={withCycle(newReviewRoundHref(), data.cycleId)}><Plus className="size-4" aria-hidden />{t("newRound")}</Link></Button>
         ) : writes ? <YourReviewsCount rows={data.toWrite} /> : null}
       />
@@ -439,18 +440,39 @@ function RunningRoundCard({ round, cycleId, cycleEnd }: { round: ReviewsWorkspac
   );
 }
 
+/**
+ * Before the year's first round (B-484): the Year's next step (D-105). The serif headline, one action, and the year's
+ * figures as columns: who's in it, whose plans are approved, its last day.
+ */
 function FirstRoundCard({ data }: { data: ReviewsWorkspaceDto }) {
   const format = useFormat();
   const t = useTranslations("reviews.FirstRoundCard");
+  const year = data.cycleName ?? "";
+  // The last day as a figure: day and month, the year is in the headline.
+  const ends = data.cycleEnd
+    ? new Intl.DateTimeFormat(format.locale, { day: "numeric", month: "short" }).format(new Date(`${data.cycleEnd.slice(0, 10)}T12:00:00`))
+    : null;
+  const columns: NextColumn[] = [
+    ...(data.cycleFacts
+      ? [
+          { key: "in", number: data.cycleFacts.participants, label: t("inYear"), tone: "ok" as const },
+          { key: "approved", number: data.cycleFacts.approvedPlans, label: t("approved"), tone: "pr" as const },
+        ]
+      : []),
+    ...(ends ? [{ key: "ends", number: ends, label: t("yearEnds"), tone: "mu" as const }] : []),
+  ];
   return (
-    <section className="rounded-surface border border-dashed border-border p-6">
-      <h2 className="type-panel-title text-foreground">{t("setUpTheReview", { value: data.cycleName ?? "cycle" })}</h2>
-      <p className="mt-1 type-meta text-muted-foreground">
-        {data.cycleFacts ? t("inTheCycleApprovedPlans", { participants: data.cycleFacts.participants, approvedPlans: data.cycleFacts.approvedPlans }) : null}
-        {data.cycleEnd ? " " + t("cycleEnds", { cycleEnd: dayLabel(data.cycleEnd, format.locale) }) : null}
-      </p>
-      <Button className="mt-4" asChild><Link href={withCycle(newReviewRoundHref(), data.cycleId)}><Plus className="size-4" aria-hidden />{t("newRound")}</Link></Button>
-    </section>
+    <NextCard
+      caret={null}
+      eyebrow={t("eyebrow")}
+      headline={t.rich("headline", { year, em })}
+      action={
+        <Button size="lg" asChild>
+          <Link href={withCycle(newReviewRoundHref(), data.cycleId)}><Plus className="size-4" aria-hidden />{t("setUp")}</Link>
+        </Button>
+      }
+      columns={columns}
+    />
   );
 }
 

@@ -127,8 +127,13 @@ describe("Reviews workspace", () => {
 
     state.data = workspace({ canAdminister: true, cycleFacts: { participants: 145, approvedPlans: 138 } });
     render(<ReviewsWorkspace />);
-    expect(screen.getByText("Set up the FY2027 review")).toBeTruthy();
-    expect(screen.getByText(/145 in the cycle, 138 approved plans/)).toBeTruthy();
+    // The Year's next step (B-484): the headline, one action, the year's figures as columns.
+    expect(screen.getByRole("heading", { name: /^Set up FY2027\s?.s review round$/ })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /Set up the round/ })).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: /New round/ })).toBeNull();
+    expect(screen.getByText("145")).toBeTruthy();
+    expect(screen.getByText("Approved plans")).toBeTruthy();
+    expect(screen.getByText("138")).toBeTruthy();
   });
 
   it("says what failed when the workspace can't load", () => {

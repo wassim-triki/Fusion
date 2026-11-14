@@ -26,10 +26,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
-- [ ] **B-397** Stack 2 · Fusion-wide, run overnight 2026-11-13/14 ([brief](plans/B-397-overnight.md)) · Shell, `@repo/ds`, all our apps · 2026-11-09
-          Waits only on B-484. The taste items decided overnight (D-119 to D-124 in `design/decisions.md`, each "agent's call overnight, to review"), built and screened. Account: amira.khelifi@midyear-14.example.test (password in `FUSION_LOCAL_PASSWORD`). Screens: `plans/B-397-screens/` (dark, 1440×900). were accepted 2026-11-14; sweeps closed in LOG. Applying the foundation to Core HR comes with B-396.
-  - [ ] **B-484** Reviews before a round exists looks bad; the user, 2026-11-14, on the overnight screen: "That empty state reviews screen u just took.. ew". Still a dashed box (D-120), a dot-strung stat line (B-347), "New round" twice, a thin page. Redraw as the Year's next step (D-105), direction approved by the user: eyebrow with the date, serif headline, one action, the year's figures as columns, past results under it · Performance · 2026-11-14
-
 - [ ] **B-479** Performance leftovers: everything accepted 2026-11-13 but the 1:1s list's right column · Performance
   - [ ] **B-482** The 1:1s list's right column (Actions you owe, This week) reads poorly beside the new next-1:1 card; the user, 2026-11-13: "except for that ugly ass right column in the 1:1 page the rest is good". Rethink what sits beside the next 1:1 (or whether anything does) · Performance · 2026-11-13
 

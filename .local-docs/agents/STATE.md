@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** the B-397 overnight run (row 16), finished 2026-11-14: decisions D-119 to D-124 built and In review (B-480, B-376, B-379, B-373, B-333, B-418); sweeps B-347, B-375, B-382, B-394 closed; morning summary at the top of LOG. Before it: the Performance stack (B-479).
+**Last finished:** B-484, the Reviews page before a round exists, as the Year's next step (2026-11-14); B-397 (Fusion-wide) closed with it. Before it: the overnight run (D-119 to D-124).
 
 ## Active work
 
@@ -18,4 +18,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 | 20 | Core HR, chapter 2: drawings | B-374, B-380, B-384, B-385, B-386 | People and invitations, Roles and a role's page, Approvals, Changes and approvals, Change history. Explorer, then a build session. |
 | 21 | Core HR, chapter 3: drawings | B-339, B-387, B-388, B-377, B-372, B-383 | Brand, Reports, Core HR's front page; polish of the person page, the Make a change panel and Team. Explorer, then a build session; B-396 closes when accepted. |
 
-In review: B-397 (waits on B-484, the Reviews page before a round exists, Ready), B-479 (waits on B-482, the 1:1s list's right column). Ready leftovers: B-483 (photos where a DTO has no id), B-442 (Help at the foot, needs sources), B-478 (leavers during the year).
+In review: B-479 (waits on B-482, the 1:1s list's right column). Ready leftovers: B-483 (photos where a DTO has no id), B-442 (Help at the foot, needs sources), B-478 (leavers during the year).

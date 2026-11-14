@@ -451,10 +451,12 @@
     "afterManagerReviews": "After manager reviews"
   },
   "FirstRoundCard": {
-    "setUpTheReview": "Set up the {value} review",
-    "inTheCycleApprovedPlans": "{participants} in the cycle, {approvedPlans} approved plans",
-    "cycleEnds": "· {cycleEnd} cycle ends",
-    "newRound": "New round"
+    "eyebrow": "Your next step",
+    "headline": "Set up <em>{year}</em>'s review round",
+    "setUp": "Set up the round",
+    "inYear": "In the year",
+    "approved": "Approved plans",
+    "yearEnds": "Year ends"
   },
   "RoundList": {
     "rounds": "{value} rounds",

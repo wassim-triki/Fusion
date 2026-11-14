@@ -451,10 +451,12 @@
     "afterManagerReviews": "بعد تقييمات المديرين"
   },
   "FirstRoundCard": {
-    "setUpTheReview": "إعداد تقييم {value}",
-    "inTheCycleApprovedPlans": "{participants} في الدورة، {approvedPlans} خطط معتمدة",
-    "cycleEnds": "· نهاية الدورة {cycleEnd}",
-    "newRound": "جولة جديدة"
+    "eyebrow": "خطوتك التالية",
+    "headline": "جهّز جولة التقييم لـ <em>{year}</em>",
+    "setUp": "تجهيز الجولة",
+    "inYear": "في السنة",
+    "approved": "خطط معتمدة",
+    "yearEnds": "نهاية السنة"
   },
   "RoundList": {
     "rounds": "جولات {value}",

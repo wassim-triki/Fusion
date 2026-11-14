@@ -1,5 +1,7 @@
 # LOG — the one history
 
+- ✓ **B-484** the Reviews page before a round exists, redrawn and closed on the user's "deliver and close", 2026-11-14: the Year's next step (D-105, `NextCard`): "Your next step", the serif headline "Set up FY2027's review round" with one "Set up the round" action, the year's figures as columns (in the year, approved plans, the day it ends); the header's duplicate New round goes on this state; the dashed box and the dot-strung line are gone (en, fr, ar). Screen `plans/B-397-screens/B-484-reviews-first-round.png`. Evidence: performance type-check clean; vitest reviews workspace 6/6. With it ✓ **B-397** (Fusion-wide) closes.
+
 - ✓ **B-480, B-376, B-379, B-373, B-333, B-418** accepted 2026-11-14 (user: "Alright, approved"), with D-119 to D-124. **B-397** stays In review for **B-484** (the Reviews page before a round exists), whose redraw direction the user approved.
 
 - **B-484** boarded 2026-11-14 under B-397 (still In review): the user on the Reviews screen before a round exists, "ew". The overnight sweep missed it (a dashed box and a dot-strung line survive there).

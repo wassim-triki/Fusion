@@ -451,10 +451,12 @@
     "afterManagerReviews": "Après les évaluations des managers"
   },
   "FirstRoundCard": {
-    "setUpTheReview": "Préparer l’évaluation {value}",
-    "inTheCycleApprovedPlans": "{participants} dans le cycle, {approvedPlans} plans approuvés",
-    "cycleEnds": "· fin du cycle le {cycleEnd}",
-    "newRound": "Nouvelle campagne"
+    "eyebrow": "Votre prochaine étape",
+    "headline": "Préparez la campagne d'évaluation <em>{year}</em>",
+    "setUp": "Préparer la campagne",
+    "inYear": "Dans l'année",
+    "approved": "Plans approuvés",
+    "yearEnds": "Fin de l'année"
   },
   "RoundList": {
     "rounds": "{value} campagnes",

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Check, Lock } from "@repo/ds/icons";
 import { Input } from "@repo/ds/components/ui/input";
-import { AsyncButton } from "@repo/ds/shell";
+import { EmptyPart, AsyncButton } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { useGoalMutations } from "../../../api/use-performance";
 import { directionScopeLabel, type ObjectiveRecord } from "../objective-record-model";
@@ -67,9 +67,7 @@ export function ContributionSection({ record }: { record: ObjectiveRecord }) {
   if (children.length === 0) {
     return (
       <RecordSection label={t("contributionBaseline")}>
-        <p className="rounded-surface border border-dashed border-border p-4 type-body text-muted-foreground">
-          {t("noAlignedObjectivesContributeYet")}
-        </p>
+        <EmptyPart title={t("noAlignedObjectivesContributeYet")} />
       </RecordSection>
     );
   }

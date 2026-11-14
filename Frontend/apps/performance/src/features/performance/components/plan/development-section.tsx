@@ -29,7 +29,7 @@ import {
 import { Input } from "@repo/ds/components/ui/input";
 import { Label } from "@repo/ds/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@repo/ds/components/ui/native-select";
-import { AsyncButton } from "@repo/ds/shell";
+import { EmptyPart, AsyncButton } from "@repo/ds/shell";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { cn } from "@repo/ds/lib/utils";
 import { usePerformanceWords } from "@repo/performance-ui";
@@ -77,14 +77,14 @@ export function DevelopmentSection({ cycleId, employeeId }: { cycleId: string; e
           <div className="space-y-3">
             {plan.carryOver ? <CarryOverOffer plan={plan} cycleId={cycleId} employeeId={employeeId} /> : null}
             {plan.goals.length === 0 && plan.carryOver ? null : plan.goals.length === 0 ? (
-              <div className="flex flex-col items-center rounded-surface border border-dashed border-border px-6 py-8 text-center">
-                <p className="type-label text-foreground">{t("noDevelopmentGoalsYet")}</p>
-                {plan.canEdit ? (
-                  <Button writes size="sm" className="mt-4" onClick={() => setComposer({})}>
+              <EmptyPart
+                title={t("noDevelopmentGoalsYet")}
+                action={plan.canEdit ? (
+                  <Button writes size="sm" onClick={() => setComposer({})}>
                     <Plus className="size-4" data-icon="inline-start" /> {t("addAGoal")}
                   </Button>
-                ) : null}
-              </div>
+                ) : undefined}
+              />
             ) : (
               plan.goals.map((goal) => (
                 <GoalCard key={goal.id} goal={goal} plan={plan} cycleId={cycleId} employeeId={employeeId} onEdit={() => setComposer({ goal })} />

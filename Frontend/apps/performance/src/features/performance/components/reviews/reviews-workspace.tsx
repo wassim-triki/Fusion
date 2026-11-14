@@ -503,7 +503,8 @@ function BottomRow({ data, ownIsLead }: { data: ReviewsWorkspaceDto; ownIsLead: 
       : null,
   ].filter(Boolean);
   if (parts.length === 0) return null;
-  return <div className="grid gap-6 lg:grid-cols-2">{parts}</div>;
+  // Peers end together; a part alone takes the row, never half of it (D-124).
+  return <div className={parts.length > 1 ? "grid items-stretch gap-6 lg:grid-cols-2" : "grid"}>{parts}</div>;
 }
 
 function OwnCompact({ own, cycleId }: { own: ReviewsWorkspaceOwnDto; cycleId: string | null }) {

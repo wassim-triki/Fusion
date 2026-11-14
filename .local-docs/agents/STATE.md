@@ -7,10 +7,11 @@
 **B-397 overnight run** (row 16, unattended, started 2026-11-13). Brief: `plans/B-397-overnight.md`. Phases, a commit each:
 1. Sweeps B-347, B-375, B-382, B-394. — *done, committed* (LOG entry "phase 1"; follow-up B-483).
 2. Decisions D-119–D-124 in `design/decisions.md` + DESIGN.md rules. — *done, committed with 3a*
-3. Builds: a top bar (*done*) · b empty states (*done*) · c loading (*done*) · d entity panel (*done*) · e invitation page (*done*) · f edges (*next*) · c loading · d entity panel · e invitation page · f edges.
+3. Builds: a top bar (*done*) · b empty states (*done*) · c loading (*done*) · d entity panel (*done*) · e invitation page (*done*) · f edges (*done*)
+4. Close (*next*) · c loading · d entity panel · e invitation page · f edges.
 4. Close: suites (Core HR, Performance full), cold builds, screens, board, LOG summary.
 
-Where it stands: phase 1 committed (44042945); decisions written; 3a–3e committed (security review done). Next 3f: edges sweep with screens (start stack, Playwright, dark 1440×900), then 4 close: full Core HR + Performance suites, screens per taste item, board In review, LOG morning summary. Frontend stopped; backends up.
+Where it stands: phase 1 committed (44042945); decisions written; 3a–3f committed; screens in `plans/B-397-screens/` (script: scratchpad `screens.cjs`, theme forced dark via localStorage). Next 4: full Core HR + Performance suites, cold builds of core, performance, shell (one at a time), board In review, LOG morning summary, STATE reset. Frontend stopped; backends up.
 
 ## Next
 

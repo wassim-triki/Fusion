@@ -24,20 +24,22 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In progress
 
-- [ ] **B-397** Stack 2 · Fusion-wide · Shell, `@repo/ds`, all our apps · 2026-11-09
-          Run overnight 2026-11-13/14 as one unattended session ([brief](plans/B-397-overnight.md)): the agent decides the taste items (D-119 onwards) and sends them to In review. Earlier rounds: [page](https://claude.ai/artifact/Kq91ddwjiTPb4BrEEVzCLF), [plan](plans/B-397-foundation.md); applying them to Core HR comes with B-396; Home after Performance, since it surfaces what matters from both.
-  - **Foundation**
-    - [ ] **B-480** The top bar across Fusion: breadcrumbs for the whole app or none, and where a module's context (Performance's year) lives; the user, 2026-11-13, on B-435: "if we are to choose breadcrumbs in the top bar they have to be for the whole app, so that's why the year being there introduced inconsistencies; the bigger question is about the top bar, breadcrumbs and year architecture". Performance now shows no year in the top bar (B-435); Settings and year setup still show crumbs there · all our apps · 2026-11-13
-    - [ ] **B-418** Sections' edges lined up (D-95): every page's sections share edges with no gaps or misalignment, by arranging content, never filler (the colour half, nothing brown in light mode, was accepted with B-370 on 2026-11-13) · all our apps · 2026-11-10
-          The user, at 3e (the Insights charts in light mode): "I don't like that the right bar graphs and some stuff is colored brown … no empty spaces or misalignment in the edges of sections". The colour went in with B-370 (In review); the edges rule is held in every Performance slice and in B-396's Core HR pass.
-    - [ ] **B-376** Empty states across the product are mostly bad: grey words in a box ("No cycle", "No review", "Nobody is starting soon", the Organization Plan); give them real design · all our apps · 2026-11-09
-    - [ ] **B-379** Loading shapes across the product: almost every surface shows a loading shape that doesn't match it, at least on first load (Home, Brand, the import, Organization, Roles, …); one pass over all of them · all our apps · 2026-11-09
-    - [ ] **B-373** One way to show an entity's details: today a person, a unit and others each open in a different kind of panel; move them all to the Make a change panel's template, the one the user likes · Core HR, Shell · 2026-11-09
-  - **Shell surfaces**
-    - [ ] **B-333** The invitation page (`/activate-invitation`): rethink the page as a whole · Shell · 2026-11-09
-          Notes: the "Do you work here?" choice wants to be simpler, friendlier, more compact (B-333); answering yes adds the job title field and the left column jumps with it, the columns must be independent (B-334); the left column's logo and name block is weak, its background empty and boring (a photo or a better pattern), the plain "Fusion" mark (B-335, see B-332); black fields on black, fills changing inconsistently, the page taller than the screen (B-336). The employee's variant (Mariam's) fits the screen without scrolling: keep every variant within it.
-
 ## In review
+
+- [ ] **B-397** Stack 2 · Fusion-wide, run overnight 2026-11-13/14 ([brief](plans/B-397-overnight.md)) · Shell, `@repo/ds`, all our apps · 2026-11-09
+          Every taste item below was decided by the agent overnight (D-119 to D-124 in `design/decisions.md`, each "agent's call overnight, to review"), built and screened. Account: amira.khelifi@midyear-14.example.test (password in `FUSION_LOCAL_PASSWORD`). Screens: `plans/B-397-screens/` (dark, 1440×900). Sweeps B-347, B-375, B-382, B-394 closed in LOG. Applying the foundation to Core HR comes with B-396.
+  - [ ] **B-480** The top bar (D-119): one breadcrumb on every page of every module, never the year or a tab · all our apps · 2026-11-13
+          Look at: the crumb on Home ("Home"), Performance › Reviews, a review (Performance › Reviews › the person), a 1:1 (› 1:1s › the person), the year setup (› Year › Set up FY2028), Core HR › Organization, Settings › Core HR › Roles. http://localhost:3000/performance/reviews. Screen `B-480-topbar-performance.png`.
+  - [ ] **B-376** Empty states as a family by situation (D-120); no dashed box with an icon anywhere · all our apps · 2026-11-09
+          Look at: Core HR's front page bottom (records complete with a check, no open roles; the two cards end together) http://localhost:3000/core; a person page's About when empty (striped, "Write a few words") and its Performance parts with no year or no review (the step track striped); Organization's Planned list when nothing is planned; Goals › You's Development when empty. Screen `B-376-front-page-empties.png`. The department cards on the front page repeat "Nothing planned in the next 30 days" six times: the agent left them (B-396's front page pass).
+  - [ ] **B-379** Loading shapes (D-121) · Core HR settings, the import · 2026-11-09
+          Look at: open Settings › Core HR › Roles, Brand, a role's page, Administrators from another page: each loads at its own width in its own shape (the roles matrix, the brand studio), no jump from a narrow column. The import's drop page loads as its drop zone. Screen `B-379-roles-loading.png` (data held back to show it).
+  - [ ] **B-373** One entity panel (D-122, `RecordPanel`) · Core HR · 2026-11-09
+          Look at: Organization › People, click a person (and an open role): the Make a change panel's frame with facts as rows and Open profile, Change job, Add open role in its footer; Structure, click a unit: the same header. http://localhost:3000/core/organization?view=people. Screen `B-373-person-panel.png`.
+  - [ ] **B-333** The invitation page (D-123) · Shell · 2026-11-09
+          Look at: the company's side stays put at the screen's height while Yes/No adds the job title; the warm field with dots and rings; the form on a card (no black fields on black); "Do you work at Carthage?" as one row with Yes / No; everything within 1440×900. Sign-in and password reset share the frame. Needs a fresh invitation link (a new company from Platform, or Mailpit), or see screen `B-333-invitation.png`.
+  - [ ] **B-418** Sections' edges (D-124) · all our apps · 2026-11-10
+          Look at: Reviews with only past results (one full-width card now), and the swept pages' screens `B-418-*.png` (Home, Core HR, People, the Year, Goals, 1:1s, Feedback). Fixed what was off; the rest looked aligned.
 
 - [ ] **B-479** Performance leftovers: everything accepted 2026-11-13 but the 1:1s list's right column · Performance
   - [ ] **B-482** The 1:1s list's right column (Actions you owe, This week) reads poorly beside the new next-1:1 card; the user, 2026-11-13: "except for that ugly ass right column in the 1:1 page the rest is good". Rethink what sits beside the next 1:1 (or whether anything does) · Performance · 2026-11-13

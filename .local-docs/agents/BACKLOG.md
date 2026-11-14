@@ -149,7 +149,7 @@ Security and scale that must hold once Fusion is online; nothing changes in the 
 
 ### Parked
 
-- [ ] **B-230** Parked by the user, 2026-11-06; don't offer it again unprompted. Demo photos for Carthage's people (slice 6's row); every page draws initials today · Core HR · 2026-10-31
+- [ ] **B-230** Parked by the user, 2026-11-06; don't offer it again unprompted. Reaffirmed 2026-11-14: demo fixes belong to a separate demo-dedicated pass; the app and its code come first. Demo photos for Carthage's people (slice 6's row); every page draws initials today · Core HR · 2026-10-31
 
 ## Needs discussion
 

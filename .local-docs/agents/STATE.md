@@ -14,6 +14,7 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
+| 18 | **Photos where the data names a person without an id** | B-483 | Server sends the employee id where a DTO names a person (Performance: update requests, Reviews' own/input/closed/not-acknowledged, the Year's next faces and waiting-on manager, a value's latest praise, the 1:1 start card; Shell: Home's company card, top bar search); the screen passes it to `PersonInitials`/`PersonFace` (B-382's lookup). Tests that the id reaches only who already sees the person. Medium effort. |
 | 19 | Core HR, chapter 1: drawings | B-396: B-352, B-245, B-371, B-420 | An explorer for the import (What Fusion understood, Review, the done page as the wow, B-366's bug) and Organization as one surface on the People chart (List with drag and drop, Plan's empty state). The walk's notes on each item are the brief (`design/walkthrough-2026-11-09.md`). Then a build session from the picks. |
 | 20 | Core HR, chapter 2: drawings | B-374, B-380, B-384, B-385, B-386 | People and invitations, Roles and a role's page, Approvals, Changes and approvals, Change history. Explorer, then a build session. |
 | 21 | Core HR, chapter 3: drawings | B-339, B-387, B-388, B-377, B-372, B-383 | Brand, Reports, Core HR's front page; polish of the person page, the Make a change panel and Team. Explorer, then a build session; B-396 closes when accepted. |

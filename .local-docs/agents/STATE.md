@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** Core HR chapter 2's Roles, Approvals and Change history built (B-380, B-384, B-386, In review), 2026-11-14: screens in `plans/B-380-screens/`. Before it: People, inviting and requests (accepted).
+**Last finished:** Core HR chapter 2's Roles, Approvals and Change history built (B-380, B-384, B-386, accepted), 2026-11-14: screens in `plans/B-380-screens/`. Before it: People, inviting and requests (accepted).
 
 ## Active work
 
@@ -16,4 +16,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 |---|---|---|---|
 | 21 | Core HR, chapter 3: drawings | B-339, B-387, B-388, B-377, B-372, B-383 | Brand, Reports, Core HR's front page; polish of the person page, the Make a change panel and Team. Explorer, then a build session; B-396 closes when accepted. |
 
-In review: B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`), B-380 with B-384 and B-386 (Roles, Approvals, Change history; screens in `plans/B-380-screens/`). Ready leftovers: B-493 (icons mean one thing everywhere), B-442 (Help at the foot, needs sources).
+In review: B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Ready leftovers: B-493 (icons mean one thing everywhere), B-442 (Help at the foot, needs sources).

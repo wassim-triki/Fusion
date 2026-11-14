@@ -27,24 +27,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
-- [ ] **B-380**, **B-384** and **B-386**: Roles, Approvals and Change history, built from the picks (D-135 to D-138, D-140) · Core HR · 2026-11-14
-          Look at: the six screens in `plans/B-380-screens/` beside the drawing (`plans/B-396-core-hr-2.html`). They show:
-          1. Roles as a card per role.
-          2. The Managers role: who has it as one band, with Yasmine Trabelsi "invited, starts on joining" under Also, and a track per area.
-          3. Administrators: who, what, then history as quiet lines.
-          4. The add-administrator modal.
-          5. Approvals: who approves, and each kind of change as its path.
-          6. Change history by day, with before and after.
-          Live as Amira Khelifi, the administrator: http://localhost:3000/core/settings/roles (password in `FUSION_LOCAL_PASSWORD`).
-          Try:
-          - In Administrators › Add, search for someone only invited: they show their invitation's address, and choosing them, with your password, puts them in Who as "Invited, starts on joining".
-          - Flip a kind of change in Approvals.
-          - Filter Change history by Roles.
-          Deviations:
-          - Change history puts the person's name, then "·", before each sentence, because many settings sentences don't start with a verb.
-          - The role page drops the "As they see it" preview, as the picked layout does; "See Fusion as…" moved to the ⋯ menu.
-          - The add-administrator modal lists people who sign in first; invited people show when searched or scrolled to.
-
 - [ ] **B-371** Organization as one surface, built from the picks (D-130 to D-132) · Core HR · 2026-11-14
           Look at: the five screens in `plans/B-371-screens/` beside screen 4 of the drawing (`plans/B-396-core-hr-1.html`): the chart with one header, the dot grid, the population dock and the time pill (1); someone selected (2); Units on the same header and dock (3); List with people under their units and drag grips (4); Plan with its months and a card per change (5). Live as Amira Khelifi, the administrator: http://localhost:3000/core/organization (password in `FUSION_LOCAL_PASSWORD`). Try: pick "Not invited yet" in the dock, open someone and Invite them; drag a row in List onto another; Plan › See the chart on a day; as Mariam Gharbi, a manager, the time pill now shows on People.
 - [ ] **B-352** The import, redrawn from the picks (D-126 to D-129), with **B-245** (job families Fusion suggests, marked with the sparkle, changeable on Review › Jobs) · Core HR · 2026-11-14
@@ -69,7 +51,7 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
 - [ ] **B-396** Stack 3 · Core HR after the walk · Core HR · 2026-11-09
           Functions apart from visuals (user, 2026-11-09). The surfaces follow B-397's foundation once it's decided in B-390's first chapter.
           Chapter 1 (B-352, B-245, B-371, B-420) drawn 2026-11-14: `plans/B-396-core-hr-1.html`, [explorer](https://claude.ai/artifact/1wFHSxEfQB9aCELPcQMnwV); picked the same day (D-126 to D-132, `plans/B-396-core-hr-1.answers.json`); the import built 2026-11-14 (B-352, In review); Organization built 2026-11-14 (B-371, In review).
-          Chapter 2 (B-374, B-380, B-384, B-385, B-386) drawn and picked 2026-11-14: `plans/B-396-core-hr-2.html`, [explorer](https://claude.ai/artifact/59H7wzxzPJg2Nx827uLi5N), D-133 to D-140, `plans/B-396-core-hr-2.answers.json`; People, inviting and requests built 2026-11-14 (B-374, B-385, accepted); Roles, Approvals and Change history built 2026-11-14 (B-380, B-384, B-386, In review).
+          Chapter 2 (B-374, B-380, B-384, B-385, B-386) drawn and picked 2026-11-14: `plans/B-396-core-hr-2.html`, [explorer](https://claude.ai/artifact/59H7wzxzPJg2Nx827uLi5N), D-133 to D-140, `plans/B-396-core-hr-2.answers.json`; People, inviting and requests built 2026-11-14 (B-374, B-385, accepted); Roles, Approvals and Change history built and accepted 2026-11-14 (B-380, B-384, B-386).
   - **Functions**
   - **Surfaces to rethink**
     - [ ] **B-339** Brand (`/core/settings/brand`): rethink the page as a whole · Core HR · 2026-11-09

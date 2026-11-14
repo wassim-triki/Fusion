@@ -1,5 +1,7 @@
 # LOG — the one history
 
+- ✓ **B-380**, **B-384** and **B-386** accepted 2026-11-14 (user: "Perfect").
+
 - **B-380**, **B-384** and **B-386** built 2026-11-14 (queue row 20c), sent to In review: D-135 to D-138 and D-140 from `plans/B-396-core-hr-2.html`.
   - D-137 on the server (Identity):
     - A role or Administrators can be chosen for someone only invited. It waits on their invitation (`InviteAccessProfile.IsChosen` and `ChosenByUserId`, migration `ChooseRolesForInvitedPeople`) and applies when they accept. Administrators applies only while whoever chose them is still an administrator (`AdministratorOnJoining`, in TenantAdministration).

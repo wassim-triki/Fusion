@@ -12,7 +12,7 @@ export type PendingConfirmation =
   | { action: "requirementOff" }
   | { action: "saveConnection"; form: Record<string, string> }
   | { action: "setPassword" }
-  | { action: "addAdministrator"; userId: string; name: string };
+  | { action: "addAdministrator"; userId: string; employeeId?: string; name: string };
 
 /**
  * Leaves to sign in again with the provider (B-191 D12); the provider sends the browser back here with

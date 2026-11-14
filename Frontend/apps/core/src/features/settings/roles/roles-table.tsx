@@ -1,102 +1,120 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, ChartNoAxesColumn, Lock, Plus, Users } from "@repo/ds/icons";
-import { RECOMMENDED_ADMINISTRATORS, type FusionSettingsSection, type RoleAreaDto, type RoleCellDto, type RoleSummaryDto } from "@repo/api";
-import {
-  Button,
-  cn,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Label,
-  PersonAvatar,
-} from "@repo/ds";
+import { useLocale } from "next-intl";
+import { Plus, ShieldCheck } from "@repo/ds/icons";
+import { RECOMMENDED_ADMINISTRATORS, type FusionSettingsSection, type RoleAreaDto, type RoleSummaryDto } from "@repo/api";
+import { Button, cn, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label } from "@repo/ds";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
 import { useCreateRole, useRoles } from "@/features/settings/api/use-core-access";
 import { useSaveFailure, useSettingsSay, type Say } from "@/features/settings/say";
-import { cellOf, toCells, weightOf } from "./role-model";
+import { cellOf, toCells } from "./role-model";
 import { ADMINISTRATORS_PATH } from "./paths";
-import { holderSummary, useRuleValues } from "./role-words";
+import { conditionWords, useRuleValues } from "./role-words";
 import { PageFailure } from "@repo/auth";
 import { PersonFace } from "../../people/components/workforce-ui";
-import { RolesMatrixSkeleton } from "../section-skeletons";
+import { RolesCardsSkeleton } from "../section-skeletons";
 
-const GROUPS = ["core", "performance", "company"] as const;
+const CARD = "rounded-surface bg-card outline-none transition-colors hover:ring-1 hover:ring-input focus-visible:ring-2 focus-visible:ring-ring";
 
-/** Two marks: one for a look (see, propose), both for acting (change, approve). */
-export function LevelPips({ cell }: { cell: RoleCellDto }) {
-  const weight = weightOf(cell.level);
+function Faces({ role, size = "size-6" }: { role: RoleSummaryDto; size?: string }) {
+  if (!role.faces.length) return null;
   return (
-    <span aria-hidden className="inline-flex shrink-0 gap-[3px]">
-      {[1, 2].map((step) => (
-        <span
-          key={step}
-          className={cn(
-            // eslint-disable-next-line no-restricted-syntax -- the drawing's 12×8 pip, a mark below the radius roles
-            "h-2 w-3 rounded-[3px] border",
-            step <= weight ? "border-transparent bg-foreground/78" : "border-input bg-inlay"
-          )}
-        />
+    <span className="flex shrink-0">
+      {role.faces.map((face, index) => (
+        <PersonFace key={face.userId} employeeId={face.employeeId} name={face.name} size="xs" className={cn(size, "ring-2 ring-card", index > 0 && "-ms-2")} />
       ))}
     </span>
   );
 }
 
-function Cell({ cell, say }: { cell: RoleCellDto; say: Say }) {
-  if (cell.level === "none") {
-    return (
-      <span aria-label={say("roles.levels.none")} className="type-control text-muted-foreground">
-        –
-      </span>
-    );
+/** Who has a role, in the card's corner: faces, then how they come to have it and how many (never "Protected"). */
+function Who({ role, names, say }: { role: RoleSummaryDto; names: Map<string, string>; say: Say }) {
+  let how: string;
+  switch (role.holderKind) {
+    case "everyone":
+      how = say("roles.holders.everyone");
+      break;
+    case "team":
+      how = say("roles.holders.team");
+      break;
+    case "rule": {
+      const [first, ...rest] = conditionWords(role.conditions, names, say);
+      how = first ? (rest.length ? `${first} + ${rest.length}` : first) : say("roles.holders.summaryRule");
+      break;
+    }
+    default:
+      how = say("roles.holders.chosen");
   }
+  const nobody = role.holderCount === 0;
   return (
-    <span className="inline-flex items-center gap-[9px] whitespace-nowrap type-control-label text-foreground">
-      <LevelPips cell={cell} />
-      {say(`roles.levels.${cell.level}`)}
-      {cell.reach ? <span className="font-normal text-muted-foreground">{say(`roles.reaches.${cell.reach}`)}</span> : null}
+    <span className="flex min-w-0 items-center gap-2">
+      <Faces role={role} />
+      <span className="grid min-w-0">
+        <b className="truncate type-label text-foreground">{nobody ? say("roles.list.nobodyYet") : how}</b>
+        <small className="truncate type-meta text-muted-foreground tabular-nums">
+          {nobody ? say("roles.list.administratorsDoIt") : say("roles.people", { count: role.holderCount })}
+        </small>
+      </span>
     </span>
   );
 }
 
-function Faces({ role, say }: { role: RoleSummaryDto; say: Say }) {
-  const short = role.isAdministrators && role.holderCount < RECOMMENDED_ADMINISTRATORS;
+function AdministratorsCard({ role, say }: { role: RoleSummaryDto; say: Say }) {
+  const locale = useLocale();
+  const firstNames = role.faces.map((face) => (role.faces.length > 1 ? face.name.split(/\s+/)[0] ?? face.name : face.name));
   return (
-    <span className="flex items-center gap-2">
-      {role.faces.length ? (
-        <span className="flex -space-x-2">
-          {role.faces.map((face) => (
-            <PersonFace key={face.userId} employeeId={face.employeeId} name={face.name} size="xs" className="ring-2 ring-card" />
-          ))}
+    <Link href={ADMINISTRATORS_PATH} className={cn(CARD, "flex flex-wrap items-center gap-x-[18px] gap-y-2 px-[22px] py-4 md:col-span-2")}>
+      <span className="type-section-title text-foreground">{say("roles.administrators.name")}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        <Faces role={role} />
+        <span className="grid min-w-0">
+          <b className="truncate type-label text-foreground">{new Intl.ListFormat(locale, { type: "conjunction" }).format(firstNames)}</b>
+          {role.holderCount < RECOMMENDED_ADMINISTRATORS ? (
+            <small className="type-meta text-muted-foreground">{say("roles.list.secondRecommended")}</small>
+          ) : null}
         </span>
-      ) : null}
-      <span className={cn("type-meta tabular-nums", short ? "text-warning" : "text-muted-foreground")}>
-        {short
-          ? say("roles.administrators.progressShort", { count: role.holderCount, recommended: RECOMMENDED_ADMINISTRATORS })
-          : role.holderCount}
       </span>
-    </span>
+      <span className="ms-auto flex items-center gap-2 type-body text-muted-foreground">
+        <ShieldCheck aria-hidden className="size-4" />
+        <b className="font-semibold text-foreground">{say("roles.administrators.everything")}</b>
+        {say("roles.administrators.line")}
+      </span>
+    </Link>
   );
 }
 
-function RoleHeader({ role, names, say }: { role: RoleSummaryDto; names: Map<string, string>; say: Say }) {
+function RoleCard({ role, areas, names, say }: { role: RoleSummaryDto; areas: RoleAreaDto[]; names: Map<string, string>; say: Say }) {
+  const cells = toCells(role.cells);
+  const lines = areas
+    .filter((area) => !area.administratorsOnly)
+    .map((area) => ({ area, cell: cellOf(cells, area.id) }))
+    .filter(({ cell }) => cell.level !== "none");
   return (
-    <Link
-      href={role.isAdministrators ? ADMINISTRATORS_PATH : `/settings/roles/${role.id}`}
-      className="-m-3 grid gap-2 rounded-menu border border-transparent p-3 text-start outline-none transition-colors hover:bg-inlay focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <span className="flex min-w-0 items-center gap-1.5 type-panel-title text-foreground" title={role.isAdministrators ? undefined : role.name}>
-        <span className="truncate">{role.isAdministrators ? say("roles.administrators.name") : role.name}</span>
-        {role.isAdministrators ? <Lock aria-hidden className="size-3.5 text-muted-foreground" /> : null}
+    <Link href={`/settings/roles/${role.id}`} className={cn(CARD, "grid content-start gap-3 px-[22px] py-[18px]")}>
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="truncate type-section-title text-foreground" title={role.name}>{role.name}</span>
+        <span className="ms-auto flex min-w-0 justify-end">
+          <Who role={role} names={names} say={say} />
+        </span>
       </span>
-      <span className="truncate type-meta text-muted-foreground">{holderSummary(role, names, say)}</span>
-      <Faces role={role} say={say} />
+      <span className="grid gap-x-7 gap-y-[7px] border-t border-border pt-3 sm:grid-cols-2">
+        {lines.length ? (
+          lines.map(({ area, cell }) => (
+            <span key={area.id} className="flex min-w-0 items-center gap-3 type-meta">
+              <span className="truncate text-muted-foreground">{say(`roles.areas.${area.id}.label`)}</span>
+              <span className="ms-auto whitespace-nowrap text-foreground">
+                <b className="font-semibold">{say(`roles.levels.${cell.level}`)}</b>
+                {cell.reach ? ` · ${say(`roles.reaches.${cell.reach}`)}` : null}
+              </span>
+            </span>
+          ))
+        ) : (
+          <span className="type-meta text-muted-foreground">{say("roles.list.noAccess")}</span>
+        )}
+      </span>
     </Link>
   );
 }
@@ -139,81 +157,7 @@ function NewRoleDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   );
 }
 
-const GROUP_ICON = { core: Users, performance: ChartNoAxesColumn, company: Building2 } as const;
-
-/** A group's heading: a small amber tile and the group's name. */
-export function AreaGroupTitle({ group, say }: { group: (typeof GROUPS)[number]; say: Say }) {
-  const Icon = GROUP_ICON[group];
-  return (
-    <span className="flex items-center gap-2">
-      <span className="grid size-6 place-items-center rounded-control-sm bg-primary-tint text-primary-ink">
-        <Icon aria-hidden className="size-3.5" />
-      </span>
-      <span className="type-subsection-title text-foreground">{say(`roles.groups.${group}`)}</span>
-    </span>
-  );
-}
-
-function Matrix({ areas, roles, say, names }: { areas: RoleAreaDto[]; roles: RoleSummaryDto[]; say: Say; names: Map<string, string> }) {
-  const cells = roles.map((role) => toCells(role.cells));
-  const groups = GROUPS.map((group) => ({ group, rows: areas.filter((area) => area.group === group) })).filter((g) => g.rows.length);
-  return (
-    <div className="overflow-x-auto rounded-surface bg-card px-1.5 pt-1 pb-1.5">
-      <table className="w-full min-w-max table-fixed border-collapse">
-        <colgroup>
-          <col className="w-[230px]" />
-          {roles.map((role) => (
-            <col key={role.id} className="w-[180px]" />
-          ))}
-        </colgroup>
-        <thead>
-          <tr className="border-b border-border">
-            <th scope="col" className="sticky start-0 z-10 bg-card px-3 pt-[22px] pb-3.5 ps-5 align-bottom">
-              <span className="sr-only">{say("roles.title")}</span>
-            </th>
-            {roles.map((role) => (
-              <th key={role.id} scope="col" className={cn("px-3 pt-[22px] pb-3.5 align-bottom font-normal", role.isAdministrators && "opacity-70")}>
-                <RoleHeader role={role} names={names} say={say} />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {groups.flatMap(({ group, rows }, groupIndex) => [
-            <tr key={group} className="border-b border-border">
-              <th scope="colgroup" colSpan={roles.length + 1} className="sticky start-0 h-[52px] bg-card px-3 ps-5 text-start align-middle font-normal">
-                <AreaGroupTitle group={group} say={say} />
-              </th>
-            </tr>,
-            ...rows.map((area, rowIndex) => (
-              <tr
-                key={area.id}
-                className={cn("border-b border-border", groupIndex === groups.length - 1 && rowIndex === rows.length - 1 && "border-b-0")}
-              >
-                <th scope="row" className="sticky start-0 z-10 h-[50px] bg-card px-3 ps-5 text-start align-middle font-normal">
-                  <span className="block truncate py-0.5 type-label text-foreground">{say(`roles.areas.${area.id}.label`)}</span>
-                </th>
-                {roles.map((role, index) => (
-                  <td key={role.id} className={cn("h-[50px] px-3 align-middle", role.isAdministrators && "opacity-70")}>
-                    {area.administratorsOnly && !role.isAdministrators ? (
-                      <span aria-label={say("roles.administratorsOnly")} className="type-control text-muted-foreground">
-                        –
-                      </span>
-                    ) : (
-                      <Cell cell={cellOf(cells[index]!, area.id)} say={say} />
-                    )}
-                  </td>
-                ))}
-              </tr>
-            )),
-          ])}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** Settings › Roles: every role and what it can do, side by side (D-25). */
+/** Settings › Roles: Administrators on top, then a card per role saying who has it and what it can do (D-135). */
 export function RolesSettings({ section }: { section: FusionSettingsSection }) {
   const say = useSettingsSay();
   const sectionName = useSettingsSectionName();
@@ -231,12 +175,27 @@ export function RolesSettings({ section }: { section: FusionSettingsSection }) {
     );
   }
 
+  let cards: ReactNode = null;
+  if (roles.data) {
+    const administrators = roles.data.roles.find((role) => role.isAdministrators);
+    cards = (
+      <div className="grid gap-4 md:grid-cols-2">
+        {administrators ? <AdministratorsCard role={administrators} say={say} /> : null}
+        {roles.data.roles
+          .filter((role) => !role.isAdministrators)
+          .map((role) => (
+            <RoleCard key={role.id} role={role} areas={roles.data!.areas} names={names} say={say} />
+          ))}
+      </div>
+    );
+  }
+
   return (
     <SettingsPage
       title={title}
       studio
       loading={!roles.data}
-      skeleton={<RolesMatrixSkeleton />}
+      skeleton={<RolesCardsSkeleton />}
       lastChange={section.lastChange}
       setUpAt={section.setUpAt}
       viewOnly={!editable}
@@ -249,7 +208,7 @@ export function RolesSettings({ section }: { section: FusionSettingsSection }) {
         ) : null
       }
     >
-      {roles.data ? <Matrix areas={roles.data.areas} roles={roles.data.roles} say={say} names={names} /> : null}
+      {cards}
       {editable ? <NewRoleDialog open={creating} onOpenChange={setCreating} /> : null}
     </SettingsPage>
   );

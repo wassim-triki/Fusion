@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** Core HR chapter 2's People, inviting and requests built (B-374, B-385, In review), 2026-11-14: screens in `plans/B-374-screens/`. Before it: Core HR chapter 2 picked (D-133 to D-140).
+**Last finished:** Core HR chapter 2's Roles, Approvals and Change history built (B-380, B-384, B-386, In review), 2026-11-14: screens in `plans/B-380-screens/`. Before it: People, inviting and requests (accepted).
 
 ## Active work
 
@@ -14,7 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 20c | Core HR, chapter 2: build Roles, Approvals and Change history | B-380, B-384, B-386 | Port D-135 to D-138 and D-140 from `plans/B-396-core-hr-2.html`. D-137 changes who can hold a role (someone only invited, Administrators too; today an invitation naming Administrators is refused): server tests with negatives, cross-tenant included, and `security-review`; high effort. |
 | 21 | Core HR, chapter 3: drawings | B-339, B-387, B-388, B-377, B-372, B-383 | Brand, Reports, Core HR's front page; polish of the person page, the Make a change panel and Team. Explorer, then a build session; B-396 closes when accepted. |
 
-In review: B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Ready leftovers: B-493 (icons mean one thing everywhere), B-442 (Help at the foot, needs sources).
+In review: B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`), B-380 with B-384 and B-386 (Roles, Approvals, Change history; screens in `plans/B-380-screens/`). Ready leftovers: B-493 (icons mean one thing everywhere), B-442 (Help at the foot, needs sources).

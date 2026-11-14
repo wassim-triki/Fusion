@@ -1,6 +1,7 @@
 using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Domain.Enums;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
+using EY.HRPlatform.Identity.Features.Roles;
 using EY.HRPlatform.Identity.Features.SingleSignOn;
 using EY.HRPlatform.Identity.Features.TenantAdministration;
 using EY.HRPlatform.Identity.Models.Responses;
@@ -18,7 +19,8 @@ public sealed record AdministratorActionRequest(string? Reason);
 /// <param name="UserId">Someone in this company who already signs in.</param>
 /// <param name="Password">The caller's own password, asked again for every administrator they add.</param>
 /// <param name="Sso">Instead of the password, a fresh sign-in through the caller's provider (B-191).</param>
-public sealed record AddAdministratorRequest(Guid UserId, string? Password, bool Sso = false);
+/// <param name="EmployeeId">Instead of <paramref name="UserId"/>: someone only invited, who becomes one on joining (D-137).</param>
+public sealed record AddAdministratorRequest(Guid UserId, string? Password, bool Sso = false, Guid? EmployeeId = null);
 
 /// <summary>
 /// The customer Access Management surface: who administers this tenant, and what
@@ -110,6 +112,11 @@ public sealed class TenantAccessController(
             return Problem(code, message, status);
         }
 
+        if (request.UserId == Guid.Empty && request.EmployeeId is { } employeeId)
+        {
+            return await ChooseInvitedAdministratorAsync(tenantId, employeeId, actorId, cancellationToken);
+        }
+
         // Only someone who already signs in to this company: an Active membership on an active account with a
         // password or a provider link. Fusion's own staff hold no membership, and are refused here even if one existed.
         var membership = await dbContext.TenantMemberships.IgnoreQueryFilters()
@@ -134,6 +141,35 @@ public sealed class TenantAccessController(
         return Translate(await lifecycle.GrantAuthorityAsync(Command(tenantId, membership.Id, null), cancellationToken));
     }
 
+    /// <summary>People invited who become administrators on joining, while whoever chose them still is one.</summary>
+    [HttpGet("administrators/invited")]
+    public async Task<IActionResult> InvitedAdministrators(CancellationToken cancellationToken)
+        => Resolve(out var tenantId, requireManage: false, out var refusal, rolesReaders: true)
+            ? Success(await projection.GetInvitedAdministratorsAsync(tenantId, cancellationToken))
+            : refusal;
+
+    /// <summary>Stops someone invited from becoming an administrator on joining; their invitation stays.</summary>
+    [HttpDelete("administrators/invited/{employeeId:guid}")]
+    public async Task<IActionResult> CancelInvitedAdministrator(Guid employeeId, CancellationToken cancellationToken)
+    {
+        if (!Resolve(out var tenantId, requireManage: true, out var refusal))
+        {
+            return refusal;
+        }
+
+        var rows = await InvitedAdministratorRows(tenantId, employeeId).ToListAsync(cancellationToken);
+        if (rows.Count == 0)
+        {
+            return Problem("not-found", "Nobody invited is waiting to become an administrator.", StatusCodes.Status404NotFound);
+        }
+
+        dbContext.InviteAccessProfiles.RemoveRange(rows.Select(row => row.Row));
+        dbContext.AccessAuditEvents.Add(InvitedEvent(tenantId, User.GetUserId(), rows[0].Invite, "Invited", "None",
+            "No longer an administrator on joining."));
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
     /// <summary>Covers self-removal: the actor names their own membership.</summary>
     [HttpPost("administrators/{membershipId:guid}/authority:revoke")]
     public async Task<IActionResult> RevokeAuthority(
@@ -144,6 +180,71 @@ public sealed class TenantAccessController(
             : refusal;
 
     // ── plumbing ─────────────────────────────────────────
+
+    /// <summary>
+    /// Someone invited who hasn't joined becomes an administrator on joining (D-137). The grant waits on their
+    /// open invitation, whose address never changes, so it can only reach the person it was sent to.
+    /// </summary>
+    private async Task<IActionResult> ChooseInvitedAdministratorAsync(
+        Guid tenantId, Guid employeeId, Guid actorId, CancellationToken cancellationToken)
+    {
+        var invitations = await OpenInvitations.ForEmployeesAsync(dbContext, tenantId, [employeeId], cancellationToken);
+        var administrators = await dbContext.AccessProfiles.IgnoreQueryFilters()
+            .Where(profile => profile.TenantId == tenantId && profile.InternalKey == TenantAdministratorAuthority.InternalKey)
+            .Select(profile => (Guid?)profile.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (!invitations.TryGetValue(employeeId, out var inviteId) || administrators is null)
+        {
+            return Problem("not-eligible", "Only people who sign in to this company, or are invited to, can be made administrators.",
+                StatusCodes.Status409Conflict);
+        }
+
+        var profileId = administrators.Value;
+        var invite = await dbContext.InviteTokens.IgnoreQueryFilters().AsNoTracking().FirstAsync(item => item.Id == inviteId, cancellationToken);
+        var row = await dbContext.InviteAccessProfiles.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(item => item.InviteTokenId == inviteId && item.AccessProfileId == profileId, cancellationToken);
+        if (row is null)
+        {
+            dbContext.InviteAccessProfiles.Add(InviteAccessProfile.Choose(tenantId, inviteId, profileId, actorId));
+        }
+        else
+        {
+            row.MarkChosen(actorId);
+        }
+
+        dbContext.AccessAuditEvents.Add(InvitedEvent(tenantId, actorId, invite, "None", "Invited",
+            "Administrator on joining."));
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Success(employeeId);
+    }
+
+    private IQueryable<InvitedAdministratorRow> InvitedAdministratorRows(Guid tenantId, Guid employeeId)
+        => from row in dbContext.InviteAccessProfiles.IgnoreQueryFilters()
+           join invite in OpenInvitations.Of(dbContext, tenantId) on row.InviteTokenId equals invite.Id
+           join profile in dbContext.AccessProfiles.IgnoreQueryFilters() on row.AccessProfileId equals profile.Id
+           where row.TenantId == tenantId && invite.EmployeeId == employeeId
+               && profile.TenantId == tenantId && profile.InternalKey == TenantAdministratorAuthority.InternalKey
+           select new InvitedAdministratorRow(row, invite);
+
+    private sealed record InvitedAdministratorRow(InviteAccessProfile Row, InviteToken Invite);
+
+    /// <summary>Recorded for Change history like any other administrator change, naming the person invited.</summary>
+    private static AccessAuditEvent InvitedEvent(Guid tenantId, Guid actorId, InviteToken invite, string before, string after, string summary)
+    {
+        var person = $"{invite.FirstName} {invite.LastName}".Trim() is { Length: > 0 } name ? name : invite.Email;
+        return AccessAuditEvent.Create(
+            tenantId,
+            actorId,
+            actorName: string.Empty,
+            actorRole: TenantAdministratorAuthority.DisplayName,
+            action: after == "Invited" ? AccessAuditActions.AuthorityGranted : AccessAuditActions.AuthorityRevoked,
+            resourceType: AccessAuditActions.ResourceTypeAdministrator,
+            resourceId: invite.Id.ToString(),
+            summary: summary,
+            beforeJson: System.Text.Json.JsonSerializer.Serialize(new { state = before, person }),
+            afterJson: System.Text.Json.JsonSerializer.Serialize(new { state = after, person }),
+            correlationId: invite.EmployeeId?.ToString());
+    }
 
     private AdministratorCommand Command(Guid tenantId, Guid membershipId, string? reason)
         => new(tenantId, membershipId, User.GetUserId(), ReadIfMatch(), reason);

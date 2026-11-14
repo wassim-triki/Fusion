@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useLocale } from "next-intl";
-import { ChevronRight } from "@repo/ds/icons";
+import { ArrowRight, ChevronRight, Search } from "@repo/ds/icons";
 import type { AccessAuditEventDto, FusionSettingsSection, RoleCellDto, SettingsAuditEventDto } from "@repo/api";
-import { cn, NativeSelect, NativeSelectOption } from "@repo/ds";
-import { formatDate, formatDateParts, formatTime } from "@repo/ds/lib/dates";
+import { Input } from "@repo/ds";
+import { FilterChips } from "@repo/ds/choice";
+import { formatDate, formatTime } from "@repo/ds/lib/dates";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
 import { useAccessAudit } from "@/features/settings/api/use-core-access";
 import { useSettingsAudit } from "@/features/settings/api/use-tenant-settings";
@@ -14,6 +16,8 @@ import { sayInEnglish, useSettingsSay, type Say } from "@/features/settings/say"
 import { settingWords } from "@/features/settings/roles/role-words";
 import { LANGUAGES } from "@/features/settings/sections/brand";
 import { PageFailure } from "@repo/auth";
+import { usePeopleDirectory } from "@/features/people/api/use-people-directory";
+import { PersonFace } from "../../people/components/workforce-ui";
 
 /** The profile fields Employee fields names (`employeeFields.fields.<key>.label`). */
 const FIELDS = new Set(["firstName", "lastName", "email", "hireDate", "phone", "jobTitle", "workLocation", "employmentType"]);
@@ -315,6 +319,10 @@ export function roleChange(
   // Who administers the company, and seeing Fusion as someone (B-178): the records name the person.
   const person = ((after ?? before) as { person?: unknown } | null)?.person;
   if (Object.hasOwn(ADMINISTRATOR_ACTIONS, action)) {
+    const state = (record: unknown) => (record as { state?: unknown } | null)?.state;
+    if (typeof person === "string" && person && state(after) === "Invited") return { headline: said("madeAdminOnJoining", { person }), lines: [] };
+    if (typeof person === "string" && person && state(before) === "Invited" && state(after) === "None")
+      return { headline: said("notAdminOnJoining", { person }), lines: [] };
     return typeof person === "string" && person
       ? { headline: said(ADMINISTRATOR_ACTIONS[action]!, { person }), lines: [] }
       : { headline: said("adminChange"), lines: [] };
@@ -416,94 +424,80 @@ export function isSettingsChange(entry: Pick<AccessAuditEventDto, "action">): bo
   );
 }
 
-/** The week's period key; every other period is named by its month. */
-const THIS_WEEK = "this-week";
-
-/** "This week", then each month ("October", "October 2025" outside this year), newest first. */
-export function periodOf(at: Date, now: Date = new Date(), say: Say = sayInEnglish, locale?: string): string {
-  if (now.getTime() - at.getTime() < 7 * 86_400_000) return say("changeHistory.thisWeek");
-  return monthOf(at, now, locale);
+/** "Today, Sat 14 Nov", "Yesterday, Fri 13 Nov", then "Mon 9 Nov" (with the year outside this one). */
+export function dayOf(at: Date, now: Date = new Date(), say: Say = sayInEnglish, locale?: string): string {
+  const date = formatDate(at, { weekday: true, now, locale });
+  const start = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+  const days = Math.round((start(now) - start(at)) / 86_400_000);
+  return days === 0 ? say("changeHistory.today", { date }) : days === 1 ? say("changeHistory.yesterday", { date }) : date;
 }
 
-function monthOf(at: Date, now: Date, locale?: string): string {
-  const name = formatDateParts(at, { month: "long" }, "–", locale);
-  const month = name.charAt(0).toUpperCase() + name.slice(1);
-  return at.getFullYear() === now.getFullYear() ? month : `${month} ${at.getFullYear()}`;
+const dayKey = (at: Date) => `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
+
+/** Where an entry's setting lives; Settings has a page for each section id. */
+const hrefOf = (entry: HistoryEntry) => `/settings/${entry.section}`;
+
+function Values({ line }: { line: ChangeLine }) {
+  const say = useSettingsSay();
+  return (
+    <span className="flex flex-wrap items-center gap-2 type-meta">
+      {/* eslint-disable-next-line no-restricted-syntax -- the drawing's value chip radius */}
+      <span className="rounded-[10px] bg-inlay px-2.5 py-1.5 text-muted-foreground">{line.before}</span>
+      <ArrowRight aria-hidden className="size-3.5 text-muted-foreground rtl:rotate-180" />
+      <span className="sr-only">{say("changeHistory.changedTo")}</span>
+      {/* eslint-disable-next-line no-restricted-syntax -- the drawing's value chip radius */}
+      <span className="rounded-[10px] bg-primary-tint px-2.5 py-1.5 font-semibold text-primary-ink">{line.after}</span>
+    </span>
+  );
 }
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts.length > 1 ? `${parts[0]![0]}${parts[parts.length - 1]![0]}` : (parts[0] ?? "").slice(0, 2)) || "?").toUpperCase();
-}
-
-function Entry({ entry, thisWeek }: { entry: HistoryEntry; thisWeek: boolean }) {
+function Entry({ entry, faceOf }: { entry: HistoryEntry; faceOf: (name: string) => string | null }) {
   const say = useSettingsSay();
   const locale = useLocale();
   const sectionName = useSettingsSectionName();
-  const [open, setOpen] = useState(false);
-  const openable = entry.lines.length > 0;
   const actor = entry.actor ?? say("changeHistory.someone");
-  const when = thisWeek
-    ? `${formatDate(entry.at, { weekday: true, locale }).split(" ")[0]} ${formatTime(entry.at, "–", locale)}`
-    : formatDate(entry.at, { locale });
-  const body = (
-    <>
-      <span className="w-[72px] shrink-0 whitespace-nowrap pt-0.5 type-meta tabular-nums text-muted-foreground">{when}</span>
-      <span
-        aria-hidden
-        className="grid size-7 shrink-0 place-items-center rounded-full bg-inlay text-[10px] font-semibold text-foreground/85 ring-1 ring-border"
-      >
-        {initials(actor)}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="type-label font-semibold text-foreground">{actor}</span>
-          <span className="rounded-control bg-inlay px-1.5 py-0.5 type-meta text-muted-foreground">
-            {sectionName({ id: entry.section, label: entry.section })}
-          </span>
-        </span>
-        <span className="text-sm text-foreground/90">{entry.headline}</span>
-        {open ? (
-          <span className="mt-1 flex flex-col gap-1">
-            {entry.lines.map((line) => (
-              <span key={line.label} className="flex flex-wrap items-baseline gap-2 type-meta">
-                <span className="text-muted-foreground">{line.label}</span>
-                <span className="text-muted-foreground line-through">{line.before}</span>
-                <span aria-hidden className="text-muted-foreground">→</span>
-                <span className="sr-only">{say("changeHistory.changedTo")}</span>
-                <span className="font-semibold text-foreground">{line.after}</span>
-              </span>
-            ))}
-          </span>
-        ) : null}
-      </span>
-      {openable ? (
-        <ChevronRight aria-hidden className={cn("mt-1 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
-      ) : null}
-    </>
-  );
   return (
-    <li>
-      {openable ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-          className={cn(
-            "flex w-full items-start gap-3 rounded-surface px-4 py-3 text-start outline-none transition-colors hover:bg-card focus-visible:ring-2 focus-visible:ring-ring",
-            open && "bg-card"
-          )}
-        >
-          {body}
-        </button>
-      ) : (
-        <div className="flex items-start gap-3 px-4 py-3">{body}</div>
-      )}
+    <li className="border-t border-border first:border-t-0">
+      <Link
+        href={hrefOf(entry)}
+        className="group -mx-3 flex items-start gap-3 rounded-control px-3 py-[13px] outline-none transition-colors hover:bg-inlay focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="w-10 shrink-0 pt-[5px] font-mono type-meta tabular-nums text-muted-foreground">{formatTime(entry.at, "–", locale)}</span>
+        <PersonFace employeeId={faceOf(actor)} name={actor} size="sm" className="size-7" />
+        <span className="grid min-w-0 flex-1 gap-1.5 pt-[3px]">
+          <span className="type-body text-foreground">
+            <b className="font-semibold">{actor}</b>
+            <span className="text-muted-foreground"> · </span>
+            {entry.headline}
+          </span>
+          {entry.lines.length === 1 ? (
+            <Values line={entry.lines[0]!} />
+          ) : entry.lines.length > 1 ? (
+            <span className="grid gap-1.5">
+              {entry.lines.map((line, index) => (
+                <span key={`${line.label}-${index}`} className="flex flex-wrap items-center gap-2">
+                  <span className="type-meta text-muted-foreground">{line.label}</span>
+                  <Values line={line} />
+                </span>
+              ))}
+            </span>
+          ) : null}
+        </span>
+        <span className="mt-[3px] inline-flex h-7 shrink-0 items-center rounded-full border border-border px-2.5 type-meta text-muted-foreground">
+          {sectionName({ id: entry.section, label: entry.section })}
+        </span>
+        <ChevronRight aria-hidden className="mt-[9px] size-[15px] shrink-0 text-muted-foreground transition-colors group-hover:text-foreground rtl:rotate-180" />
+      </Link>
     </li>
   );
 }
 
-/** Settings › Change history: every Core HR settings change, newest first. Read-only for everyone. */
+const ALL = "all";
+
+/**
+ * Settings › Change history (D-140): one ledger by day, the time, the face, the sentence, its section, and the old and
+ * new value where there is one; sections and people as filters, with a search; an entry opens the setting it changed.
+ */
 export function ChangeHistorySettings({ section }: { section: FusionSettingsSection }) {
   const say = useSettingsSay();
   const locale = useLocale();
@@ -511,8 +505,10 @@ export function ChangeHistorySettings({ section }: { section: FusionSettingsSect
   const title = sectionName(section);
   const settings = useSettingsAudit();
   const access = useAccessAudit();
-  const [sectionFilter, setSectionFilter] = useState("");
-  const [actorFilter, setActorFilter] = useState("");
+  const directory = usePeopleDirectory();
+  const [sectionFilter, setSectionFilter] = useState<string>(ALL);
+  const [actorFilter, setActorFilter] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const english = locale === "en";
   const entries = useMemo(
@@ -523,90 +519,111 @@ export function ChangeHistorySettings({ section }: { section: FusionSettingsSect
       ].sort((a, b) => b.at.getTime() - a.at.getTime()),
     [settings.data, access.data, say, english]
   );
+  // A face for whoever made the change, matched by name in the people directory (audit records keep a name, not an id).
+  const faces = useMemo(() => {
+    const byName = new Map<string, string>();
+    for (const person of directory.data?.people ?? []) if (person.employeeId) byName.set(person.displayName, person.employeeId);
+    return byName;
+  }, [directory.data]);
+  const faceOf = (name: string) => faces.get(name) ?? null;
   const name = (id: string) => sectionName({ id, label: id });
   const actorName = (entry: HistoryEntry) => entry.actor ?? say("changeHistory.someone");
-  const sections = [...new Set(entries.map((entry) => entry.section))].sort((a, b) => name(a).localeCompare(name(b), locale));
-  const actors = [...new Set(entries.map(actorName))].sort((a, b) => a.localeCompare(b, locale));
-  const shown = entries.filter(
-    (entry) => (!sectionFilter || entry.section === sectionFilter) && (!actorFilter || actorName(entry) === actorFilter)
+  const words = search.trim().toLocaleLowerCase(locale);
+  const found = entries.filter(
+    (entry) =>
+      !words ||
+      [actorName(entry), entry.headline, name(entry.section), ...entry.lines.flatMap((line) => [line.label, line.before, line.after])]
+        .some((text) => text.toLocaleLowerCase(locale).includes(words))
   );
+  const byPerson = found.filter((entry) => !actorFilter || actorName(entry) === actorFilter);
+  const shown = byPerson.filter((entry) => sectionFilter === ALL || entry.section === sectionFilter);
+  const sections = [...new Set(byPerson.map((entry) => entry.section))].sort((a, b) => name(a).localeCompare(name(b), locale));
+  const counted = (id: string) => byPerson.filter((entry) => entry.section === id).length;
+  const actors = [...new Set(entries.map(actorName))].sort((a, b) => a.localeCompare(b, locale));
   const now = new Date();
-  const periods = shown.reduce<{ key: string; period: string; entries: HistoryEntry[] }[]>((groups, entry) => {
-    const thisWeek = now.getTime() - entry.at.getTime() < 7 * 86_400_000;
-    const key = thisWeek ? THIS_WEEK : `${entry.at.getFullYear()}-${entry.at.getMonth()}`;
+  const days = shown.reduce<{ key: string; day: string; entries: HistoryEntry[] }[]>((groups, entry) => {
+    const key = dayKey(entry.at);
     const last = groups[groups.length - 1];
     if (last?.key === key) last.entries.push(entry);
-    else groups.push({ key, period: periodOf(entry.at, now, say, locale), entries: [entry] });
+    else groups.push({ key, day: dayOf(entry.at, now, say, locale), entries: [entry] });
     return groups;
   }, []);
+  const clear = () => {
+    setSectionFilter(ALL);
+    setActorFilter(null);
+    setSearch("");
+  };
 
   if (settings.error && !settings.data) {
     return (
-      <SettingsPage title={title}>
+      <SettingsPage title={title} wide>
         <PageFailure error={settings.error} onRetry={() => void settings.refetch()} headingLevel={2} />
       </SettingsPage>
     );
   }
 
   return (
-    <SettingsPage title={title} loading={settings.isLoading}>
-      <div className="flex flex-wrap gap-2">
-        <NativeSelect
-          aria-label={say("changeHistory.section")}
-          value={sectionFilter}
-          onChange={(event) => setSectionFilter(event.target.value)}
-          size="sm"
-        >
-          <NativeSelectOption value="">{say("changeHistory.allSections")}</NativeSelectOption>
-          {sections.map((id) => (
-            <NativeSelectOption key={id} value={id}>
-              {name(id)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <NativeSelect
-          aria-label={say("changeHistory.person")}
-          value={actorFilter}
-          onChange={(event) => setActorFilter(event.target.value)}
-          size="sm"
-        >
-          <NativeSelectOption value="">{say("changeHistory.anyone")}</NativeSelectOption>
-          {actors.map((name) => (
-            <NativeSelectOption key={name} value={name}>
-              {name}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
+    <SettingsPage title={title} wide loading={settings.isLoading}>
+      <div className="grid gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full max-w-[270px]">
+            <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={say("changeHistory.find")} aria-label={say("changeHistory.find")} className="ps-9" />
+          </div>
+          <FilterChips
+            type="single"
+            label={say("changeHistory.section")}
+            value={sectionFilter}
+            onChange={setSectionFilter}
+            options={[
+              { value: ALL, label: say("changeHistory.allSections"), count: byPerson.length },
+              ...sections.map((id) => ({ value: id, label: name(id), count: counted(id) })),
+            ]}
+          />
+          {actors.length > 1 ? (
+            <span className="ms-auto flex flex-wrap items-center gap-1.5">
+              <span className="type-meta text-muted-foreground">{say("changeHistory.by")}</span>
+              <FilterChips
+                type="single"
+                clearable
+                label={say("changeHistory.person")}
+                value={actorFilter}
+                onChange={setActorFilter}
+                options={actors.map((actor) => ({
+                  value: actor,
+                  label: actor.split(/\s+/)[0] ?? actor,
+                  hint: actor,
+                  icon: <PersonFace employeeId={faceOf(actor)} name={actor} size="xs" className="size-[18px]" />,
+                }))}
+              />
+            </span>
+          ) : null}
+        </div>
 
-      {entries.length === 0 ? (
-        <p className="type-body-secondary text-muted-foreground">{say("changeHistory.empty")}</p>
-      ) : shown.length === 0 ? (
-        <p className="type-body-secondary text-muted-foreground">
-          {say("changeHistory.noMatch")}{" "}
-          <button
-            type="button"
-            className="font-semibold text-foreground hover:underline"
-            onClick={() => {
-              setSectionFilter("");
-              setActorFilter("");
-            }}
-          >
-            {say("changeHistory.clearFilters")}
-          </button>
-        </p>
-      ) : (
-        periods.map((group) => (
-          <section key={group.key} aria-label={group.period} className="flex flex-col gap-1">
-            <h2 className="type-subsection-title">{group.period}</h2>
-            <ul className="-mx-4 flex flex-col">
-              {group.entries.map((entry) => (
-                <Entry key={entry.id} entry={entry} thisWeek={group.key === THIS_WEEK} />
-              ))}
-            </ul>
-          </section>
-        ))
-      )}
+        {entries.length === 0 ? (
+          <p className="type-body-secondary text-muted-foreground">{say("changeHistory.empty")}</p>
+        ) : shown.length === 0 ? (
+          <p className="type-body-secondary text-muted-foreground">
+            {words ? say("changeHistory.noMatchFor", { what: search.trim() }) : say("changeHistory.noMatch")}{" "}
+            <button type="button" className="font-semibold text-foreground hover:underline" onClick={clear}>
+              {say("changeHistory.clearFilters")}
+            </button>
+          </p>
+        ) : (
+          <div className="rounded-surface bg-card px-[26px] py-2">
+            {days.map((group) => (
+              <section key={group.key} aria-label={group.day} className="grid gap-x-2.5 border-t border-border first:border-t-0 md:grid-cols-[170px_minmax(0,1fr)]">
+                <h2 className="pt-3.5 type-panel-title text-foreground">{group.day}</h2>
+                <ul className="grid">
+                  {group.entries.map((entry) => (
+                    <Entry key={entry.id} entry={entry} faceOf={faceOf} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
     </SettingsPage>
   );
 }

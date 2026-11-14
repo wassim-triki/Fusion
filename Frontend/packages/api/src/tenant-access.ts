@@ -71,7 +71,7 @@ export interface AdministratorHistoryItemDto {
   actorName: string | null;
 }
 
-/** Someone who could be made an administrator; only people who already sign in can be (`signsIn`). */
+/** Someone who could be made an administrator: someone who signs in, or someone only invited, who becomes one on joining (D-137). */
 export interface AdministratorCandidateDto {
   /** Empty for someone invited who hasn't signed in yet. */
   userId: string;
@@ -79,10 +79,24 @@ export interface AdministratorCandidateDto {
   name: string;
   jobTitle: string | null;
   signsIn: boolean;
+  invited: boolean;
+  /** For someone invited: where their invitation goes. */
+  email: string | null;
+}
+
+/** Someone invited who becomes an administrator on joining. */
+export interface InvitedAdministratorDto {
+  employeeId: string;
+  name: string;
+  email: string;
+  chosenAt: string;
+  chosenByName: string | null;
 }
 
 export interface AddAdministratorRequest {
+  /** Empty when adding someone only invited by `employeeId`. */
   userId: string;
+  employeeId?: string;
   /** The caller's own password, asked for every administrator they add. */
   password?: string;
   /** Instead of the password: a fresh sign-in through the caller's provider (B-191). */
@@ -207,6 +221,8 @@ export const tenantAccessPaths = {
   administrators: () => "/identity/tenant-access/administrators",
   administratorHistory: () => "/identity/tenant-access/administrators/history",
   administratorCandidates: () => "/identity/tenant-access/administrators/candidates",
+  invitedAdministrators: () => "/identity/tenant-access/administrators/invited",
+  invitedAdministrator: (employeeId: string) => `/identity/tenant-access/administrators/invited/${employeeId}`,
   revokeAuthority: (membershipId: string) =>
     `/identity/tenant-access/administrators/${membershipId}/authority:revoke`,
   inspectInvitation: () => "/identity/tenant-access/invitations/inspect",
@@ -218,6 +234,7 @@ export const tenantAccessQueryKeys = {
   summary: () => [...tenantAccessQueryKeys.all(), "summary"] as const,
   administrators: () => [...tenantAccessQueryKeys.all(), "administrators"] as const,
   administratorHistory: () => [...tenantAccessQueryKeys.all(), "administrators", "history"] as const,
+  invitedAdministrators: () => [...tenantAccessQueryKeys.all(), "administrators", "invited"] as const,
   administratorCandidates: (search: string) =>
     [...tenantAccessQueryKeys.all(), "administrators", "candidates", search] as const,
 } as const;

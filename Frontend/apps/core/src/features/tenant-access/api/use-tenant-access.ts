@@ -10,6 +10,7 @@ import {
   type AddAdministratorRequest,
   type AdministratorCandidateDto,
   type AdministratorHistoryItemDto,
+  type InvitedAdministratorDto,
   type TenantAccessProblemType,
   type TenantAccessSummaryDto,
   type TenantAdministratorDto,
@@ -92,6 +93,21 @@ export function useAdministratorHistory(enabled = true) {
   });
 }
 
+/** People invited who become administrators on joining (D-137). */
+export function useInvitedAdministrators(enabled = true) {
+  const { isAuthenticated } = useAuth();
+  const client = useMemo(() => createPlatformApiClient(), []);
+
+  const queryFn = useCallback(
+    (signal: AbortSignal) => client.get<InvitedAdministratorDto[]>(tenantAccessPaths.invitedAdministrators(), { signal }),
+    [client]
+  );
+
+  return useApiQuery(tenantAccessQueryKeys.invitedAdministrators(), queryFn, {
+    enabled: isAuthenticated && enabled,
+  });
+}
+
 /** People who could be added, for the add sheet; only administrators may ask. */
 export function useAdministratorCandidates(search: string, enabled = true) {
   const { isAuthenticated } = useAuth();
@@ -119,6 +135,17 @@ export function useAddAdministrator() {
 
   return useApiMutation<unknown, AddAdministratorRequest>(
     (request) => client.post(tenantAccessPaths.administrators(), request),
+    { onSuccess: () => refreshAdministrators(queryClient) }
+  );
+}
+
+/** Someone invited no longer becomes an administrator on joining; their invitation stays. */
+export function useCancelInvitedAdministrator() {
+  const client = useMemo(() => createPlatformApiClient(), []);
+  const queryClient = useApiQueryClient();
+
+  return useApiMutation<void, string>(
+    (employeeId) => client.delete<void>(tenantAccessPaths.invitedAdministrator(employeeId)),
     { onSuccess: () => refreshAdministrators(queryClient) }
   );
 }

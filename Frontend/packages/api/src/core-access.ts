@@ -159,6 +159,8 @@ export interface RoleHolderDto {
   email: string | null;
   isChosen: boolean;
   byRule: boolean;
+  /** Only invited (no account yet, `userId` empty): chosen by name, it starts when they join (D-137). */
+  invited: boolean;
 }
 
 export interface RoleDetailDto {
@@ -180,6 +182,8 @@ export interface SaveRoleRequest {
   conditions: RoleConditionDto[];
   /** The accounts chosen by name. */
   chosenUserIds: string[];
+  /** People only invited, chosen by name; the role starts when they join. */
+  chosenInvitedEmployeeIds: string[];
 }
 
 export type PersonRoleReasonKind =
@@ -203,10 +207,12 @@ export interface PersonRoleDto {
 }
 
 export interface RoleCandidateDto {
+  /** Empty for someone only invited. */
   userId: string;
   employeeId: string;
   name: string;
   email: string | null;
+  invited: boolean;
 }
 
 export const coreAccessPaths = {

@@ -381,14 +381,16 @@ public sealed class AccessProfileService(
         if (validProfiles.Any(profile => profile.InternalKey is TenantAdministratorAuthority.InternalKey or AccessProfileTemplates.RetiredOrgAdminKey))
             throw new InvalidOperationException("An invitation can't make someone an administrator.");
 
+        // The invitation's baseline is replaced; what was chosen for the person by name (a role, Administrators) stays.
         var existing = await dbContext.InviteAccessProfiles
             .IgnoreQueryFilters()
             .Where(assignment => assignment.TenantId == tenantId && assignment.InviteTokenId == inviteId)
             .ToListAsync(cancellationToken);
 
-        dbContext.InviteAccessProfiles.RemoveRange(existing);
-        dbContext.InviteAccessProfiles.AddRange(normalizedIds.Select(profileId =>
-            InviteAccessProfile.Create(tenantId, inviteId, profileId)));
+        dbContext.InviteAccessProfiles.RemoveRange(existing.Where(assignment => !assignment.IsChosen && !normalizedIds.Contains(assignment.AccessProfileId)));
+        dbContext.InviteAccessProfiles.AddRange(normalizedIds
+            .Where(profileId => existing.All(assignment => assignment.AccessProfileId != profileId))
+            .Select(profileId => InviteAccessProfile.Create(tenantId, inviteId, profileId)));
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -415,11 +417,23 @@ public sealed class AccessProfileService(
 
     public async Task ApplyInviteProfilesAsync(InviteToken invite, ApplicationUser user, CancellationToken cancellationToken = default)
     {
-        var inviteProfiles = await dbContext.InviteAccessProfiles
+        var inviteRows = await dbContext.InviteAccessProfiles
             .IgnoreQueryFilters()
-            .Where(assignment => assignment.InviteTokenId == invite.Id)
-            .Select(assignment => assignment.AccessProfileId)
+            .Where(assignment => assignment.InviteTokenId == invite.Id && assignment.TenantId == invite.TenantId)
+            .Select(assignment => new { assignment.AccessProfileId, assignment.IsChosen, assignment.ChosenByUserId })
             .ToListAsync(cancellationToken);
+
+        // Administrators chosen while they were only invited (D-137): authority, not a role row, granted below.
+        var administratorsId = await dbContext.AccessProfiles.IgnoreQueryFilters()
+            .Where(profile => profile.TenantId == invite.TenantId && profile.InternalKey == TenantAdministratorAuthority.InternalKey)
+            .Select(profile => (Guid?)profile.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        var administratorRow = inviteRows.FirstOrDefault(row => row.AccessProfileId == administratorsId && row.IsChosen);
+        var chosenIds = inviteRows.Where(row => row.IsChosen).Select(row => row.AccessProfileId).ToHashSet();
+        var inviteProfiles = inviteRows
+            .Where(row => row.AccessProfileId != administratorsId)
+            .Select(row => row.AccessProfileId)
+            .ToList();
 
         if (inviteProfiles.Count == 0)
         {
@@ -442,13 +456,15 @@ public sealed class AccessProfileService(
 
         // A role people hold by its holders (everyone, anyone with a team, a rule) is held provisionally here so
         // the first sign-in has it; the next recompute confirms or removes it. Any other role was chosen.
-        var heldByRule = await dbContext.AccessProfiles
+        var heldByRule = (await dbContext.AccessProfiles
             .IgnoreQueryFilters()
             .Where(profile => profile.TenantId == invite.TenantId
                 && inviteProfiles.Contains(profile.Id)
                 && profile.HolderKind != AccessProfileHolderKinds.Chosen)
             .Select(profile => profile.Id)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken))
+            .Where(profileId => !chosenIds.Contains(profileId))
+            .ToList();
 
         var assignedIds = existingAssignments.Select(assignment => assignment.AccessProfileId).ToHashSet();
         var inviteMembershipId = await ResolveActiveMembershipIdAsync(invite.TenantId, user.Id, cancellationToken);
@@ -461,6 +477,10 @@ public sealed class AccessProfileService(
                     : UserAccessProfile.Create(invite.TenantId, user.Id, profileId, inviteMembershipId));
             }
         }
+
+        // An administrator chosen while invited becomes one on joining (D-137).
+        if (administratorRow?.ChosenByUserId is { } chosenBy)
+            await TenantAdministration.AdministratorOnJoining.GrantAsync(dbContext, invite, user, inviteMembershipId, chosenBy, cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
 

@@ -1,6 +1,7 @@
 using EY.HRPlatform.SharedKernel.Auth;
 using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Domain.Enums;
+using EY.HRPlatform.Identity.Features.Roles;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -94,8 +95,13 @@ public static class AdministratorOrigins
 /// <param name="Kind">An <see cref="AdministratorOrigins"/> value for a grant; <c>removed</c> or <c>stepped-down</c> for a removal.</param>
 public sealed record AdministratorHistoryItem(DateTime At, string Kind, string PersonName, string? ActorName);
 
-/// <summary>Someone in the company who could be made an administrator; only people who already sign in can be.</summary>
-public sealed record AdministratorCandidate(Guid UserId, Guid? EmployeeId, string Name, string? JobTitle, bool SignsIn);
+/// <summary>Someone in the company who could be made an administrator: someone who signs in, or someone only invited
+/// (no UserId yet), who becomes one on joining (D-137). An account that can't sign in yet is shown, not choosable.</summary>
+/// <param name="Email">For someone invited: the address their invitation goes to, so whoever adds them sees who will join.</param>
+public sealed record AdministratorCandidate(Guid UserId, Guid? EmployeeId, string Name, string? JobTitle, bool SignsIn, bool Invited = false, string? Email = null);
+
+/// <summary>Someone invited who becomes an administrator on joining, and who chose them.</summary>
+public sealed record InvitedAdministrator(Guid EmployeeId, string Name, string Email, DateTime ChosenAt, string? ChosenByName);
 
 public sealed record AccessActivityItem(
     Guid Id,
@@ -127,6 +133,8 @@ public interface ITenantAccessProjection
 
     Task<IReadOnlyList<AdministratorCandidate>> GetAdministratorCandidatesAsync(
         Guid tenantId, string? search, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<InvitedAdministrator>> GetInvitedAdministratorsAsync(Guid tenantId, CancellationToken cancellationToken = default);
 
     Task<AccessActivityPage> GetActivityPageAsync(
         Guid tenantId,
@@ -389,12 +397,10 @@ public sealed class TenantAccessProjection(AppIdentityDbContext dbContext) : ITe
                 membership.User!.PasswordHash != null || dbContext.ExternalLogins.Any(link => link.UserId == membership.UserId)))
             .ToListAsync(cancellationToken);
 
-        // People invited to sign in who haven't yet: shown so the person adding sees why they can't be chosen.
-        var now = DateTime.UtcNow;
-        var invited = dbContext.InviteTokens.IgnoreQueryFilters().AsNoTracking()
-            .Where(invite => invite.TenantId == tenantId
-                && invite.Purpose == InvitationPurpose.WorkforceAccount
-                && invite.AcceptedAt == null && !invite.IsRevoked && invite.SupersededAt == null && invite.ExpiresAt > now);
+        // People invited to sign in who haven't yet: chosen, they become administrators on joining (D-137).
+        var waiting = (await GetInvitedAdministratorsAsync(tenantId, cancellationToken)).Select(item => item.EmployeeId).ToList();
+        var invited = OpenInvitations.Of(dbContext, tenantId).AsNoTracking()
+            .Where(invite => !waiting.Contains(invite.EmployeeId!.Value));
         if (term.Length > 0)
         {
             invited = invited.Where(invite => ((invite.FirstName ?? "") + " " + (invite.LastName ?? "")).ToUpper().Contains(term)
@@ -415,8 +421,31 @@ public sealed class TenantAccessProjection(AppIdentityDbContext dbContext) : ITe
                 invite.EmployeeId,
                 $"{invite.FirstName} {invite.LastName}".Trim() is { Length: > 0 } name ? name : invite.Email,
                 null,
-                false)),
+                false,
+                Invited: true,
+                Email: invite.Email)),
         ];
+    }
+
+    public async Task<IReadOnlyList<InvitedAdministrator>> GetInvitedAdministratorsAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        var administratorsId = await dbContext.AccessProfiles.IgnoreQueryFilters().AsNoTracking()
+            .Where(profile => profile.TenantId == tenantId && profile.InternalKey == TenantAdministratorAuthority.InternalKey)
+            .Select(profile => (Guid?)profile.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (administratorsId is not { } profileId)
+        {
+            return [];
+        }
+
+        var chosen = await OpenInvitations.StillChosenByAnAdministratorAsync(dbContext, tenantId,
+            await OpenInvitations.ChosenAsync(dbContext, tenantId, profileId, cancellationToken), cancellationToken);
+        var names = await ResolveNamesAsync(chosen.Where(item => item.ChosenByUserId.HasValue).Select(item => item.ChosenByUserId!.Value), cancellationToken);
+        return chosen
+            .OrderBy(item => item.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .Select(item => new InvitedAdministrator(item.EmployeeId, item.DisplayName, item.Email, item.ChosenAt,
+                item.ChosenByUserId is { } by && names.TryGetValue(by, out var name) && name.Length > 0 ? name : null))
+            .ToList();
     }
 
     public async Task<AccessActivityPage> GetActivityPageAsync(

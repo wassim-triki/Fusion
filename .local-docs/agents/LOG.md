@@ -1,5 +1,24 @@
 # LOG — the one history
 
+- **B-380**, **B-384** and **B-386** built 2026-11-14 (queue row 20c), sent to In review: D-135 to D-138 and D-140 from `plans/B-396-core-hr-2.html`.
+  - D-137 on the server (Identity):
+    - A role or Administrators can be chosen for someone only invited. It waits on their invitation (`InviteAccessProfile.IsChosen` and `ChosenByUserId`, migration `ChooseRolesForInvitedPeople`) and applies when they accept. Administrators applies only while whoever chose them is still an administrator (`AdministratorOnJoining`, in TenantAdministration).
+    - The invitation's address never changes, so a waiting grant can only reach that person. Re-sending keeps what was chosen; revoking drops it.
+    - Adding an invited administrator still asks for your password. Waiting administrators can be listed and cancelled. Both are recorded in Change history.
+  - security-review: nothing high-confidence. Everything is tenant-scoped and the endpoints need the manage permission.
+  - Screens:
+    - Roles as cards, and a role's page with who has it on top and a level track per area. The preview panel is gone.
+    - Administrators as one page with a modal.
+    - Approvals as paths with a two-way choice.
+    - Change history by day with filters, a search and before → after values.
+  - Demo: `data/role-for-invited.cjs` (Yasmine Trabelsi on Managers).
+  - Evidence:
+    - Identity: Passed 641, Failed 0, Skipped 0, including new invited-role and invited-administrator tests with cross-tenant and permission negatives.
+    - Core vitest (settings, i18n): 7 files, 36 passed.
+    - Core type-check passes.
+    - No cold build: no routes, layouts or Next config changed.
+    - Six screens in `plans/B-380-screens/`.
+
 - ✓ **B-374** and **B-385** accepted 2026-11-14 (user: "I checked the screenshots and yes, very good"); liked the new invite icon and asked for a general pass so every icon means one thing: B-493 (Ready).
 
 - **B-374** with **B-385** built 2026-11-14 (queue row 20b), sent to In review: D-133, D-134 and D-139 from `plans/B-396-core-hr-2.html`. Server: People filters by In Fusion (not invited, invited, signs in; only with the sign-in facts, nobody without them), and the directory carries each person's sign-in and employee id only for viewers who may see Fusion access (`CanViewAccess`), with the negative test; Home's access work items open People on that filter. People: tabs gone, one bar on cards and table with the In Fusion filter, Cards first; the table shows Person, Job, Unit, Manager (opens the manager), Since and In Fusion, with a Status filter keeping Starting soon, Leaving and Left (deviation); nothing matching says what was asked; "Invite N people" in the header. Inviting is its own page `/people/invite` (`invite-people.tsx`; `InviteSheet` and `?invite=1` gone, the import's done page and the setup guide link to it): Who as three cards with faces and counts, Choose as a searchable checklist (deviation from the people-picker), When now or later, the reminder line pointing to Settings › Sign-in, the email in each language; sending lands on People's cards filtered to Invited. Inviting has its own icon (UserRoundPlus) on cards, the table menu, the chart's panel, access history, and a person's ⋯ menu gains "Invite {name} to Fusion". Changes and approvals: Waiting for you, Asked by you and Answered as filters, a card per request answered in place (Approve says when it applies, Decline asks why in the card), answered rows under the cards or under the empty words. On the screens the Everyone list counted a joiner waiting for their first day (78 against 77); the page now leaves such joiners out as the server does. Evidence: CoreHR Passed 474 | Failed 0 | Skipped 0; core vitest (people-profile-workspace, changes) 29 passed, `changes-page.test.tsx` new; auth setup-foot 2 passed; core type-check and lint clean; cold `pnpm --filter core build` passed (`/people/invite` listed); three screens in `plans/B-374-screens/`.

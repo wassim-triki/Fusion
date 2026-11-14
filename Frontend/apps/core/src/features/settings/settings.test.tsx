@@ -30,7 +30,7 @@ import { IntlTestProvider } from "@repo/ds/testing";
 import dsFr from "@repo/ds/messages/fr.json";
 import { loadCoreMessages } from "@/i18n/messages";
 import type { Say } from "./say";
-import { brandChange, describeChange, isSettingsChange, periodOf, roleChange } from "./sections/change-history";
+import { brandChange, dayOf, describeChange, isSettingsChange, roleChange } from "./sections/change-history";
 import { invitationsConsequence } from "./sections/sign-in";
 import { CoreSettingsSectionHost } from "./section-host";
 import { EmployeeFieldsSettings } from "./sections/employee-fields";
@@ -130,8 +130,7 @@ describe("In French", () => {
       after: "Managers et RH",
       sentence: "Seuls les managers et les RH voient l’organigramme.",
     });
-    expect(periodOf(new Date(2026, 8, 3), new Date(2026, 9, 24), sayInFrench, "fr")).toBe("Septembre");
-    expect(periodOf(new Date(2026, 9, 22), new Date(2026, 9, 24), sayInFrench, "fr")).toBe("Cette semaine");
+    expect(dayOf(new Date(2026, 9, 24, 9), new Date(2026, 9, 24, 18), sayInFrench, "fr")).toMatch(/^Aujourd’hui, /);
   });
 });
 
@@ -157,6 +156,13 @@ describe("Role changes in change history", () => {
       .toBe("Made Nour Ben Ali an administrator");
     expect(roleChange("AdministratorAuthorityRevoked", person("Nour Ben Ali"), json({ state: "None", person: "Nour Ben Ali" }))?.headline)
       .toBe("Removed Nour Ben Ali as an administrator");
+    // Someone only invited (D-137): chosen to become one on joining, and that undone.
+    expect(roleChange("AdministratorAuthorityGranted", json({ state: "None", person: "Salma Trabelsi" }), json({ state: "Invited", person: "Salma Trabelsi" }))?.headline)
+      .toBe("Chose Salma Trabelsi to become an administrator on joining");
+    expect(roleChange("AdministratorAuthorityRevoked", json({ state: "Invited", person: "Salma Trabelsi" }), json({ state: "None", person: "Salma Trabelsi" }))?.headline)
+      .toBe("Stopped Salma Trabelsi becoming an administrator on joining");
+    expect(roleChange("AdministratorAuthorityGranted", json({ state: "Invited", person: "Salma Trabelsi" }), person("Salma Trabelsi"))?.headline)
+      .toBe("Made Salma Trabelsi an administrator");
     expect(roleChange("AdministratorAuthoritySelfRemoved", null, null)?.headline).toBe("Changed who administers the company");
     expect(roleChange("FusionSeenAs", null, json({ person: "Mariam Gharbi" }))?.headline).toBe("Saw Fusion as Mariam Gharbi");
     expect(isSettingsChange({ action: "FusionSeenAs" })).toBe(true);

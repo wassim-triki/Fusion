@@ -15,7 +15,7 @@ public interface IRoleService
     Task<RolesOverviewDto> GetOverviewAsync(Guid tenantId, CancellationToken cancellationToken);
     Task<RoleDetailDto> GetRoleAsync(Guid tenantId, Guid roleId, CancellationToken cancellationToken);
     Task<RoleDetailDto> CreateRoleAsync(Guid tenantId, CreateRoleRequest request, CancellationToken cancellationToken);
-    Task<RoleDetailDto> SaveRoleAsync(Guid tenantId, Guid roleId, uint expectedVersion, SaveRoleRequest request, CancellationToken cancellationToken);
+    Task<RoleDetailDto> SaveRoleAsync(Guid tenantId, Guid roleId, uint expectedVersion, SaveRoleRequest request, CancellationToken cancellationToken, Guid? actorUserId = null);
     Task DeleteRoleAsync(Guid tenantId, Guid roleId, CancellationToken cancellationToken);
     Task<IReadOnlyList<PersonRoleDto>?> GetPersonRolesAsync(Guid tenantId, Guid employeeId, CancellationToken cancellationToken);
     Task<IReadOnlyList<RoleCandidateDto>> FindCandidatesAsync(Guid tenantId, string? search, CancellationToken cancellationToken);
@@ -93,10 +93,19 @@ public sealed class RoleService(
         }
 
         people = people.OrderBy(person => person.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        return new RoleDetailDto(
-            Summary(profile, areas, people.Count, people.Take(3).Select(person => new RoleFaceDto(person.UserId, person.EmployeeId, person.Name)).ToList()),
-            areas,
-            people);
+        var holding = people.Count;
+        var faces = people.Take(3).Select(person => new RoleFaceDto(person.UserId, person.EmployeeId, person.Name)).ToList();
+
+        // People only invited, chosen by name: it starts when they join (D-137). Administrators waiting count only
+        // while whoever chose them still administers the company, as on joining.
+        var invited = await OpenInvitations.ChosenAsync(dbContext, tenantId, profile.Id, cancellationToken);
+        if (IsAdministrators(profile))
+            invited = await OpenInvitations.StillChosenByAnAdministratorAsync(dbContext, tenantId, invited, cancellationToken);
+        people.AddRange(invited
+            .OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .Select(person => new RoleHolderDto(Guid.Empty, person.EmployeeId, person.DisplayName, person.Email, IsChosen: true, ByRule: false, Invited: true)));
+
+        return new RoleDetailDto(Summary(profile, areas, holding, faces), areas, people);
     }
 
     public async Task<RoleDetailDto> CreateRoleAsync(Guid tenantId, CreateRoleRequest request, CancellationToken cancellationToken)
@@ -113,7 +122,7 @@ public sealed class RoleService(
     }
 
     public async Task<RoleDetailDto> SaveRoleAsync(
-        Guid tenantId, Guid roleId, uint expectedVersion, SaveRoleRequest request, CancellationToken cancellationToken)
+        Guid tenantId, Guid roleId, uint expectedVersion, SaveRoleRequest request, CancellationToken cancellationToken, Guid? actorUserId = null)
     {
         var profile = await dbContext.AccessProfiles.IgnoreQueryFilters()
             .Include(item => item.Grants)
@@ -156,7 +165,17 @@ public sealed class RoleService(
             .Select(membership => new { membership.Id, membership.UserId })
             .ToListAsync(cancellationToken);
         if (chosen.Count != chosenUserIds.Count)
-            throw new InvalidOperationException("Only people who already sign in to Fusion can be chosen.");
+            throw new InvalidOperationException("Only people who sign in to Fusion, or are invited to, can be chosen.");
+
+        // People only invited: each needs an open invitation here; the role starts when they join (D-137).
+        var invitedEmployeeIds = (request.ChosenInvitedEmployeeIds ?? []).Where(id => id != Guid.Empty).Distinct().ToList();
+        if (holderKind == AccessProfileHolderKinds.Everyone && invitedEmployeeIds.Count > 0)
+            throw new InvalidOperationException("Everyone already has this role.");
+        if (chosenUserIds.Count + invitedEmployeeIds.Count > MaxChosen)
+            throw new InvalidOperationException($"Choose at most {MaxChosen} people; a rule fits larger groups.");
+        var invitations = await OpenInvitations.ForEmployeesAsync(dbContext, tenantId, invitedEmployeeIds, cancellationToken);
+        if (invitations.Count != invitedEmployeeIds.Count)
+            throw new InvalidOperationException("Only people who sign in to Fusion, or are invited to, can be chosen.");
 
         if (profile.Type != AccessProfileTypes.SystemSeeded)
         {
@@ -185,6 +204,32 @@ public sealed class RoleService(
         foreach (var (userId, membershipId) in chosenUsers.Where(member => rows.All(row => row.UserId != member.Key)))
         {
             dbContext.UserAccessProfiles.Add(UserAccessProfile.Create(tenantId, userId, profile.Id, membershipId));
+        }
+
+        // Chosen while invited: a row on their invitation, applied on joining. Unchoosing removes it; the invitation's
+        // own baseline row for this role becomes chosen when picked here.
+        var waiting = await (
+                from row in dbContext.InviteAccessProfiles.IgnoreQueryFilters()
+                join invite in OpenInvitations.Of(dbContext, tenantId) on row.InviteTokenId equals invite.Id
+                where row.TenantId == tenantId && row.AccessProfileId == profile.Id
+                select row)
+            .ToListAsync(cancellationToken);
+        var wanted = invitations.Values.ToHashSet();
+        foreach (var row in waiting)
+        {
+            if (wanted.Contains(row.InviteTokenId))
+            {
+                if (!row.IsChosen)
+                    row.MarkChosen(actorUserId);
+            }
+            else if (row.IsChosen)
+            {
+                dbContext.InviteAccessProfiles.Remove(row);
+            }
+        }
+        foreach (var inviteId in wanted.Where(inviteId => waiting.All(row => row.InviteTokenId != inviteId)))
+        {
+            dbContext.InviteAccessProfiles.Add(InviteAccessProfile.Choose(tenantId, inviteId, profile.Id, actorUserId));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -300,11 +345,28 @@ public sealed class RoleService(
                 || (item.NormalizedEmail != null && item.NormalizedEmail.Contains(term)));
         }
 
-        return await query
+        var signsIn = await query
             .OrderBy(item => item.FirstName).ThenBy(item => item.LastName)
             .Take(20)
-            .Select(item => new RoleCandidateDto(item.Id, item.EmployeeId, (item.FirstName + " " + item.LastName).Trim(), item.Email))
+            .Select(item => new RoleCandidateDto(item.Id, item.EmployeeId, (item.FirstName + " " + item.LastName).Trim(), item.Email, false))
             .ToListAsync(cancellationToken);
+
+        // People invited who haven't joined yet can be chosen too; the role starts when they do (D-137).
+        var invited = OpenInvitations.Of(dbContext, tenantId).AsNoTracking();
+        if (term.Length > 0)
+        {
+            invited = invited.Where(invite => ((invite.FirstName ?? "") + " " + (invite.LastName ?? "")).ToUpper().Contains(term)
+                || invite.Email.ToUpper().Contains(term));
+        }
+        var waiting = (await invited
+                .OrderBy(invite => invite.FirstName).ThenBy(invite => invite.LastName)
+                .Take(10)
+                .Select(invite => new { EmployeeId = invite.EmployeeId!.Value, invite.FirstName, invite.LastName, invite.Email })
+                .ToListAsync(cancellationToken))
+            .Where(invite => signsIn.All(person => person.EmployeeId != invite.EmployeeId))
+            .Select(invite => new RoleCandidateDto(Guid.Empty, invite.EmployeeId,
+                $"{invite.FirstName} {invite.LastName}".Trim() is { Length: > 0 } name ? name : invite.Email, invite.Email, true));
+        return [.. signsIn, .. waiting];
     }
 
     private async Task RecomputeOrQueueAsync(Guid tenantId, CancellationToken cancellationToken)

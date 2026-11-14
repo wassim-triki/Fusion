@@ -27,6 +27,24 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-380**, **B-384** and **B-386**: Roles, Approvals and Change history, built from the picks (D-135 to D-138, D-140) · Core HR · 2026-11-14
+          Look at: the six screens in `plans/B-380-screens/` beside the drawing (`plans/B-396-core-hr-2.html`). They show:
+          1. Roles as a card per role.
+          2. The Managers role: who has it as one band, with Yasmine Trabelsi "invited, starts on joining" under Also, and a track per area.
+          3. Administrators: who, what, then history as quiet lines.
+          4. The add-administrator modal.
+          5. Approvals: who approves, and each kind of change as its path.
+          6. Change history by day, with before and after.
+          Live as Amira Khelifi, the administrator: http://localhost:3000/core/settings/roles (password in `FUSION_LOCAL_PASSWORD`).
+          Try:
+          - In Administrators › Add, search for someone only invited: they show their invitation's address, and choosing them, with your password, puts them in Who as "Invited, starts on joining".
+          - Flip a kind of change in Approvals.
+          - Filter Change history by Roles.
+          Deviations:
+          - Change history puts the person's name, then "·", before each sentence, because many settings sentences don't start with a verb.
+          - The role page drops the "As they see it" preview, as the picked layout does; "See Fusion as…" moved to the ⋯ menu.
+          - The add-administrator modal lists people who sign in first; invited people show when searched or scrolled to.
+
 - [ ] **B-371** Organization as one surface, built from the picks (D-130 to D-132) · Core HR · 2026-11-14
           Look at: the five screens in `plans/B-371-screens/` beside screen 4 of the drawing (`plans/B-396-core-hr-1.html`): the chart with one header, the dot grid, the population dock and the time pill (1); someone selected (2); Units on the same header and dock (3); List with people under their units and drag grips (4); Plan with its months and a card per change (5). Live as Amira Khelifi, the administrator: http://localhost:3000/core/organization (password in `FUSION_LOCAL_PASSWORD`). Try: pick "Not invited yet" in the dock, open someone and Invite them; drag a row in List onto another; Plan › See the chart on a day; as Mariam Gharbi, a manager, the time pill now shows on People.
 - [ ] **B-352** The import, redrawn from the picks (D-126 to D-129), with **B-245** (job families Fusion suggests, marked with the sparkle, changeable on Review › Jobs) · Core HR · 2026-11-14
@@ -51,17 +69,9 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
 - [ ] **B-396** Stack 3 · Core HR after the walk · Core HR · 2026-11-09
           Functions apart from visuals (user, 2026-11-09). The surfaces follow B-397's foundation once it's decided in B-390's first chapter.
           Chapter 1 (B-352, B-245, B-371, B-420) drawn 2026-11-14: `plans/B-396-core-hr-1.html`, [explorer](https://claude.ai/artifact/1wFHSxEfQB9aCELPcQMnwV); picked the same day (D-126 to D-132, `plans/B-396-core-hr-1.answers.json`); the import built 2026-11-14 (B-352, In review); Organization built 2026-11-14 (B-371, In review).
-          Chapter 2 (B-374, B-380, B-384, B-385, B-386) drawn and picked 2026-11-14: `plans/B-396-core-hr-2.html`, [explorer](https://claude.ai/artifact/59H7wzxzPJg2Nx827uLi5N), D-133 to D-140, `plans/B-396-core-hr-2.answers.json`; People, inviting and requests built 2026-11-14 (B-374, B-385, In review); Roles, Approvals and Change history queued as row 20c.
+          Chapter 2 (B-374, B-380, B-384, B-385, B-386) drawn and picked 2026-11-14: `plans/B-396-core-hr-2.html`, [explorer](https://claude.ai/artifact/59H7wzxzPJg2Nx827uLi5N), D-133 to D-140, `plans/B-396-core-hr-2.answers.json`; People, inviting and requests built 2026-11-14 (B-374, B-385, accepted); Roles, Approvals and Change history built 2026-11-14 (B-380, B-384, B-386, In review).
   - **Functions**
   - **Surfaces to rethink**
-    - [ ] **B-380** Roles (`/core/settings/roles` and a role's page): functionally very good, the design lacking; the list needs polish, a role's page a rethink of its layout · Core HR · 2026-11-09
-          Notes, the list: good enough at first glance; the empty top-left cell should say what the rows and the columns are; a legend somewhere should explain what the cells mean.
-          Notes, a role's page (Manager): the two columns aren't bad in themselves, the way they're used is; Who has it: a stranded "Anyone with a team" select, a stranded "+ Person" across a huge empty space, a rule line "1 of 1" that makes no sense, Show them / Hide them for no clear reason: right functions, confusing UI; What managers can do: good, the selects inside the sentences especially, but the whole right side of the card is empty.
-          Notes, who holds what: the user concluded Amira, the administrator, had no administrator rights and that nobody did; she holds Administrators (the data says so), but the column reads "Protected" with a small face and "1 of at least 2", never her name. HR starts with nobody, not even the administrator, which surprised the user; an administrator already does everything HR does, so granting her HR changes nothing: the page should make both obvious.
-          Notes, Administrators page: the Who section is good (Amira's card clean, the empty second-administrator card and its call to action clear); a whole History card is questionable; the page is two columns with the right one always empty, content over ~70% of the width, still empty after adding a second administrator (Mariam); the empty "add" card in a two-column grid leaves a dead cell.
-          Notes, adding an administrator (and roles in general): only people who have accepted their invitation can be picked, so in a new company the choice is tiny (here only Aicha); (D) whether a role can be given to someone invited and take effect on acceptance. Adding an administrator doesn't deserve a whole drawer: a polished modal.
-    - [ ] **B-384** Approvals (`/core/settings/approvals`): unclear what each switch does and who does what; "Place · waits for approval" only says it once on; "Who approves" is a stranded card at the bottom that doesn't say where the list comes from (whoever holds Approve changes for the whole company in Roles: today the two administrators, the same people for every kind of change); rethink the page · Core HR · 2026-11-09
-    - [ ] **B-386** Change history (Settings › Change history): the content is good, complete and tagged; the page is one of the ugliest in the product; redesign it · Core HR · 2026-11-09
     - [ ] **B-339** Brand (`/core/settings/brand`): rethink the page as a whole · Core HR · 2026-11-09
           Notes: the loading shape doesn't match the page (B-339); from the guide it opens inside Core HR with its sidebar suddenly full, unclear where you are (B-340); previews should show rich, plainly sample content rather than the company's empty state, previews in general (B-341, reverses B-249's stand-in decision); the logo upload should reuse the profile photo editor, crop and position (B-342).
   - **Surfaces to polish**

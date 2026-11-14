@@ -114,6 +114,104 @@ public sealed class AdministratorsAndViewAsTests : IAsyncLifetime
         Assert.False(await IsAdministratorAsync(world, world.Member.Id));
     }
 
+    // ── Someone only invited (D-137) ─────────────────────
+
+    [SkippableFact]
+    public async Task Someone_invited_is_made_an_administrator_with_the_password_and_becomes_one_on_joining()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var world = await ArrangeAsync();
+        var salma = await InviteAsync(world.Db, world.TenantId, "salma@atlas.example", "Salma");
+
+        var wrong = await Administrators(world, Admin(world)).AddAdministrator(new AddAdministratorRequest(Guid.Empty, "not-it", EmployeeId: salma.EmployeeId), default);
+        Assert.Equal((403, "password-incorrect"), Problem(wrong));
+        Assert.Empty(await new TenantAccessProjection(world.Db).GetInvitedAdministratorsAsync(world.TenantId));
+
+        var added = await Administrators(world, Admin(world)).AddAdministrator(new AddAdministratorRequest(Guid.Empty, AdminPassword, EmployeeId: salma.EmployeeId), default);
+        Assert.IsType<OkObjectResult>(added);
+        var waiting = Assert.Single(await new TenantAccessProjection(world.Db).GetInvitedAdministratorsAsync(world.TenantId));
+        Assert.Equal((salma.EmployeeId, "Salma Invited", "Ada Admin"), (waiting.EmployeeId, waiting.Name, waiting.ChosenByName));
+        // Nothing is granted before joining, and they're no longer offered as a candidate.
+        Assert.Equal(1, await world.Db.TenantAdministratorAssignments.IgnoreQueryFilters().CountAsync(item => item.TenantId == world.TenantId && item.RevokedAt == null));
+        Assert.DoesNotContain(await new TenantAccessProjection(world.Db).GetAdministratorCandidatesAsync(world.TenantId, null),
+            candidate => candidate.EmployeeId == salma.EmployeeId);
+
+        var accountId = await AcceptAsync(world.Db, salma.Credential, "Salma");
+
+        Assert.True(await IsAdministratorAsync(world, accountId));
+        Assert.Empty(await new TenantAccessProjection(world.Db).GetInvitedAdministratorsAsync(world.TenantId));
+        var history = await new TenantAccessProjection(world.Db).GetAdministratorHistoryAsync(world.TenantId);
+        Assert.Contains(history, item => item.Kind == AdministratorOrigins.Administrator && item.PersonName == "Salma Invited" && item.ActorName == "Ada Admin");
+    }
+
+    [SkippableFact]
+    public async Task Only_this_companys_open_invitations_can_wait_to_become_administrators()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var world = await ArrangeAsync();
+        var other = Tenant.Create("Elsewhere");
+        world.Db.Tenants.Add(other);
+        await world.Db.SaveChangesAsync();
+        var elsewhere = await InviteAsync(world.Db, other.Id, "yassine@elsewhere.example", "Yassine");
+        var revoked = await InviteAsync(world.Db, world.TenantId, "rania@atlas.example", "Rania");
+        var invite = await world.Db.InviteTokens.IgnoreQueryFilters().SingleAsync(item => item.Id == revoked.InviteId);
+        invite.Revoke();
+        await world.Db.SaveChangesAsync();
+
+        foreach (var employeeId in new[] { elsewhere.EmployeeId, revoked.EmployeeId, Guid.NewGuid() })
+        {
+            var result = await Administrators(world, Admin(world)).AddAdministrator(new AddAdministratorRequest(Guid.Empty, AdminPassword, EmployeeId: employeeId), default);
+            Assert.Equal((409, "not-eligible"), Problem(result));
+        }
+
+        // Someone who doesn't administer the company can neither choose nor cancel, password or not.
+        var salma = await InviteAsync(world.Db, world.TenantId, "salma@atlas.example", "Salma");
+        var member = Member(world, world.Member);
+        Assert.Equal((403, "permission-denied"), Problem(await Administrators(world, member)
+            .AddAdministrator(new AddAdministratorRequest(Guid.Empty, MemberPassword, EmployeeId: salma.EmployeeId), default)));
+        Assert.False(await world.Db.InviteAccessProfiles.IgnoreQueryFilters().AnyAsync(row => row.IsChosen));
+
+        Assert.IsType<OkObjectResult>(await Administrators(world, Admin(world))
+            .AddAdministrator(new AddAdministratorRequest(Guid.Empty, AdminPassword, EmployeeId: salma.EmployeeId), default));
+        Assert.Equal((403, "permission-denied"), Problem(await Administrators(world, member).CancelInvitedAdministrator(salma.EmployeeId, default)));
+        // Another company's administrator reaches nothing here.
+        var foreignAdmin = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+            new Claim(CustomClaimTypes.TenantId, other.Id.ToString()),
+            new Claim(CustomClaimTypes.CorePermission, CorePermissionClaimValue.Encode(CorePermissions.AccessAssignmentsManage, PermissionScopes.Tenant)),
+        ], "test"));
+        Assert.Equal((404, "not-found"), Problem(await AdministratorsIn(world, other.Id, foreignAdmin).CancelInvitedAdministrator(salma.EmployeeId, default)));
+        Assert.Single(await new TenantAccessProjection(world.Db).GetInvitedAdministratorsAsync(world.TenantId));
+    }
+
+    [SkippableFact]
+    public async Task Cancelled_or_left_by_whoever_chose_them_they_join_without_becoming_one()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var world = await ArrangeAsync();
+        var salma = await InviteAsync(world.Db, world.TenantId, "salma@atlas.example", "Salma");
+        var omar = await InviteAsync(world.Db, world.TenantId, "omar@atlas.example", "Omar");
+        foreach (var invited in new[] { salma, omar })
+        {
+            Assert.IsType<OkObjectResult>(await Administrators(world, Admin(world))
+                .AddAdministrator(new AddAdministratorRequest(Guid.Empty, AdminPassword, EmployeeId: invited.EmployeeId), default));
+        }
+
+        // Salma is cancelled; Omar's chooser, Ada, stops being an administrator (Mo stays one) before he joins.
+        Assert.IsType<NoContentResult>(await Administrators(world, Admin(world)).CancelInvitedAdministrator(salma.EmployeeId, default));
+        Assert.IsType<OkObjectResult>(await Administrators(world, Admin(world)).AddAdministrator(new AddAdministratorRequest(world.Member.Id, AdminPassword), default));
+        var ada = await world.Db.TenantMemberships.IgnoreQueryFilters().AsNoTracking().SingleAsync(item => item.TenantId == world.TenantId && item.UserId == world.AdminId);
+        Assert.IsType<OkObjectResult>(await Administrators(world, Admin(world)).RevokeAuthority(ada.Id, null, default));
+        Assert.Empty(await new TenantAccessProjection(world.Db).GetInvitedAdministratorsAsync(world.TenantId));
+
+        var salmaId = await AcceptAsync(world.Db, salma.Credential, "Salma");
+        var omarId = await AcceptAsync(world.Db, omar.Credential, "Omar");
+
+        Assert.False(await IsAdministratorAsync(world, salmaId));
+        Assert.False(await IsAdministratorAsync(world, omarId));
+    }
+
     // ── Seeing Fusion as someone ─────────────────────────
 
     [SkippableFact]
@@ -326,6 +424,54 @@ public sealed class AdministratorsAndViewAsTests : IAsyncLifetime
         };
     }
 
+    private static TenantAccessController AdministratorsIn(World world, Guid tenantId, ClaimsPrincipal user)
+    {
+        world.Db.ChangeTracker.Clear();
+        return new TenantAccessController(
+            new TenantAccessProjection(world.Db),
+            new TenantAdministratorLifecycleService(world.Db, new TenantContinuityCommandExecutor(world.Db)),
+            world.Db,
+            new EY.HRPlatform.Identity.Features.SingleSignOn.SsoStepUp(RelationalTestDatabase.CreateUserManager(world.Db), world.Db),
+            TestTenantContext.WithTenant(tenantId))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = user } },
+        };
+    }
+
+    /// <summary>An open workforce invitation for a new person, with the company's Employee baseline, and its credential.</summary>
+    private static async Task<(Guid EmployeeId, Guid InviteId, string Credential)> InviteAsync(
+        AppIdentityDbContext db, Guid tenantId, string email, string firstName)
+    {
+        var users = RelationalTestDatabase.CreateUserManager(db);
+        var profiles = new AccessProfileService(db, users);
+        await profiles.EnsureTenantAccessProfilesAsync(tenantId);
+        var employeeProfile = await db.AccessProfiles.IgnoreQueryFilters()
+            .Where(profile => profile.TenantId == tenantId && profile.InternalKey == AccessProfileTemplates.Employee.InternalKey)
+            .Select(profile => profile.Id)
+            .SingleAsync();
+
+        var employeeId = Guid.NewGuid();
+        var invite = InviteToken.CreateWorkforce(email, tenantId, PlatformRole.Employee, Guid.NewGuid(), firstName, "Invited", employeeId);
+        var credential = BootstrapCredential.Issue();
+        invite.IssueCredential(credential.Selector, BootstrapCredential.Digest(credential.Secret));
+        db.InviteTokens.Add(invite);
+        await db.SaveChangesAsync();
+        await profiles.SetInviteAccessProfilesAsync(tenantId, invite.Id, [employeeProfile]);
+        db.ChangeTracker.Clear();
+        return (employeeId, invite.Id, credential.RawValue);
+    }
+
+    private static async Task<Guid> AcceptAsync(AppIdentityDbContext db, string credential, string firstName)
+    {
+        db.ChangeTracker.Clear();
+        var users = RelationalTestDatabase.CreateUserManager(db);
+        var result = await new EY.HRPlatform.Identity.Features.WorkforceAccounts.WorkforceInvitationAcceptanceService(db, users, new AccessProfileService(db, users))
+            .AcceptAsync(new EY.HRPlatform.Identity.Features.WorkforceAccounts.WorkforceAcceptanceRequest(credential, null, firstName, "Invited", "Str0ng!Passw0rd"));
+        Assert.Equal(EY.HRPlatform.Identity.Features.WorkforceAccounts.WorkforceAcceptanceOutcome.Accepted, result.Outcome);
+        db.ChangeTracker.Clear();
+        return result.AccountId!.Value;
+    }
+
     private static ViewAsController ViewAs(World world, ClaimsPrincipal user)
     {
         world.Db.ChangeTracker.Clear();
@@ -433,7 +579,7 @@ public sealed class AdministratorsAndViewAsTests : IAsyncLifetime
         public Task<RolesOverviewDto> GetOverviewAsync(Guid tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<RoleDetailDto> GetRoleAsync(Guid tenantId, Guid roleId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<RoleDetailDto> CreateRoleAsync(Guid tenantId, CreateRoleRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<RoleDetailDto> SaveRoleAsync(Guid tenantId, Guid roleId, uint expectedVersion, SaveRoleRequest request, CancellationToken cancellationToken)
+        public Task<RoleDetailDto> SaveRoleAsync(Guid tenantId, Guid roleId, uint expectedVersion, SaveRoleRequest request, CancellationToken cancellationToken, Guid? actorUserId = null)
             => throw new NotSupportedException();
         public Task DeleteRoleAsync(Guid tenantId, Guid roleId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<PersonRoleDto>?> GetPersonRolesAsync(Guid tenantId, Guid employeeId, CancellationToken cancellationToken)

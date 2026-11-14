@@ -128,7 +128,7 @@ public class CoreAccessControllerPermissionTests
         Assert.IsType<OkObjectResult>((await controller.SaveRole(Guid.NewGuid(), SaveRequest(), "\"1\"", CancellationToken.None)).Result);
 
         var after = System.Text.Json.JsonSerializer.Serialize(audit.After);
-        Assert.Contains($"\"chosen\":[{{\"userId\":\"{chosen}\",\"name\":\"Aicha Bouazizi\"}}]", after);
+        Assert.Contains($"\"chosen\":[{{\"userId\":\"{chosen}\",\"name\":\"Aicha Bouazizi\",\"invited\":false}}]", after);
         Assert.Contains("\"name\":\"Recruiters\"", after);
         Assert.Contains("\"chosen\":[]", System.Text.Json.JsonSerializer.Serialize(audit.Before));
     }
@@ -248,7 +248,7 @@ public class CoreAccessControllerPermissionTests
         public Task<RoleDetailDto> CreateRoleAsync(Guid tenantId, CreateRoleRequest request, CancellationToken cancellationToken)
             => Task.FromResult(Detail(Guid.NewGuid(), request.Name));
 
-        public Task<RoleDetailDto> SaveRoleAsync(Guid tenantId, Guid roleId, uint expectedVersion, SaveRoleRequest request, CancellationToken cancellationToken)
+        public Task<RoleDetailDto> SaveRoleAsync(Guid tenantId, Guid roleId, uint expectedVersion, SaveRoleRequest request, CancellationToken cancellationToken, Guid? actorUserId = null)
             => Task.FromResult(Detail(roleId, request.Name, Saved));
 
         public Task DeleteRoleAsync(Guid tenantId, Guid roleId, CancellationToken cancellationToken)

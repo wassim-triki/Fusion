@@ -436,4 +436,105 @@ public sealed class RoleHoldersTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             profiles.SetInviteAccessProfilesAsync(TenantA, Guid.NewGuid(), [world.Roles["Atlas staff"]]));
     }
+
+    // ── Someone only invited (D-137) ─────────────────────
+
+    /// <summary>An open invitation in a company, with the Employees baseline, and the credential its recipient presents.</summary>
+    private static async Task<(Guid EmployeeId, Guid InviteId, string Credential)> InviteAsync(World world, Guid tenantId, string name, Guid baselineRoleId)
+    {
+        var employeeId = Guid.NewGuid();
+        var invite = InviteToken.CreateWorkforce($"{name}@invited.test", tenantId, PlatformRole.Employee, Guid.NewGuid(), name, "Invited", employeeId);
+        var credential = EY.HRPlatform.Identity.Features.TenantProvisioning.BootstrapCredential.Issue();
+        invite.IssueCredential(credential.Selector, EY.HRPlatform.Identity.Features.TenantProvisioning.BootstrapCredential.Digest(credential.Secret));
+        world.Db.InviteTokens.Add(invite);
+        await world.Db.SaveChangesAsync();
+        await new AccessProfileService(world.Db, RelationalTestDatabase.CreateUserManager(world.Db))
+            .SetInviteAccessProfilesAsync(tenantId, invite.Id, [baselineRoleId]);
+        world.Db.ChangeTracker.Clear();
+        return (employeeId, invite.Id, credential.RawValue);
+    }
+
+    private static async Task<RoleDetailDto> ChooseAsync(World world, string role, string kind, IReadOnlyList<Guid> invited)
+    {
+        var service = world.Service();
+        var detail = await service.GetRoleAsync(TenantA, world.Roles[role], CancellationToken.None);
+        var saved = await service.SaveRoleAsync(TenantA, world.Roles[role], detail.Role.Version,
+            new SaveRoleRequest(role, null, detail.Role.Cells, kind, [], [], invited), CancellationToken.None, world.People["admin"].UserId);
+        world.Db.ChangeTracker.Clear();
+        return saved;
+    }
+
+    [Fact]
+    public async Task A_role_chosen_for_someone_invited_shows_as_waiting_and_is_theirs_on_joining()
+    {
+        await using var world = await ArrangeAsync();
+        var salma = await InviteAsync(world, TenantA, "Salma", world.Roles["Employees"]);
+
+        var saved = await ChooseAsync(world, "Managers", AccessProfileHolderKinds.Team, [salma.EmployeeId]);
+        var waiting = Assert.Single(saved.Holders, holder => holder.Invited);
+        Assert.Equal((Guid.Empty, salma.EmployeeId, "Salma Invited", true), (waiting.UserId, waiting.EmployeeId, waiting.Name, waiting.IsChosen));
+        Assert.Contains(await world.Service().FindCandidatesAsync(TenantA, "salma", CancellationToken.None),
+            candidate => candidate.Invited && candidate.EmployeeId == salma.EmployeeId);
+
+        // Sending the invitation again resets its baseline, never what was chosen on a role's page.
+        await new AccessProfileService(world.Db, RelationalTestDatabase.CreateUserManager(world.Db))
+            .SetInviteAccessProfilesAsync(TenantA, salma.InviteId, [world.Roles["Employees"]]);
+        world.Db.ChangeTracker.Clear();
+
+        var accepted = await new WorkforceInvitationAcceptanceService(world.Db, RelationalTestDatabase.CreateUserManager(world.Db),
+                new AccessProfileService(world.Db, RelationalTestDatabase.CreateUserManager(world.Db)))
+            .AcceptAsync(new WorkforceAcceptanceRequest(salma.Credential, null, "Salma", "Invited", "Str0ng!Passw0rd"));
+        Assert.Equal(WorkforceAcceptanceOutcome.Accepted, accepted.Outcome);
+        world.Db.ChangeTracker.Clear();
+
+        // Chosen, so it stays though she has no team; and the role page now lists her as someone who signs in.
+        world.Facts.ByTenant[TenantA].Add(new(salma.EmployeeId, [Engineering, Company], null, null, 0));
+        await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
+        var row = await world.Db.UserAccessProfiles.IgnoreQueryFilters().AsNoTracking()
+            .SingleAsync(item => item.UserId == accepted.AccountId && item.AccessProfileId == world.Roles["Managers"]);
+        Assert.True(row.IsChosen);
+        var after = await world.Service().GetRoleAsync(TenantA, world.Roles["Managers"], CancellationToken.None);
+        Assert.Contains(after.Holders, holder => holder.UserId == accepted.AccountId && !holder.Invited);
+        Assert.DoesNotContain(after.Holders, holder => holder.Invited);
+    }
+
+    [Fact]
+    public async Task Unchoosing_someone_invited_takes_the_role_off_their_invitation()
+    {
+        await using var world = await ArrangeAsync();
+        var salma = await InviteAsync(world, TenantA, "Salma", world.Roles["Employees"]);
+        await ChooseAsync(world, "Managers", AccessProfileHolderKinds.Team, [salma.EmployeeId]);
+
+        var saved = await ChooseAsync(world, "Managers", AccessProfileHolderKinds.Team, []);
+
+        Assert.DoesNotContain(saved.Holders, holder => holder.Invited);
+        Assert.False(await world.Db.InviteAccessProfiles.IgnoreQueryFilters()
+            .AnyAsync(row => row.InviteTokenId == salma.InviteId && row.AccessProfileId == world.Roles["Managers"]));
+        // The invitation's own baseline is untouched.
+        Assert.True(await world.Db.InviteAccessProfiles.IgnoreQueryFilters()
+            .AnyAsync(row => row.InviteTokenId == salma.InviteId && row.AccessProfileId == world.Roles["Employees"]));
+    }
+
+    [Fact]
+    public async Task Only_an_open_invitation_in_this_company_can_be_chosen()
+    {
+        await using var world = await ArrangeAsync();
+        var elsewhere = await InviteAsync(world, TenantB, "Yassine", world.Roles["Atlas staff"]);
+        var revoked = await InviteAsync(world, TenantA, "Rania", world.Roles["Employees"]);
+        var invite = await world.Db.InviteTokens.IgnoreQueryFilters().SingleAsync(item => item.Id == revoked.InviteId);
+        invite.Revoke();
+        await world.Db.SaveChangesAsync();
+        var salma = await InviteAsync(world, TenantA, "Salma", world.Roles["Employees"]);
+
+        foreach (var employeeId in new[] { elsewhere.EmployeeId, revoked.EmployeeId, Guid.NewGuid() })
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => ChooseAsync(world, "Managers", AccessProfileHolderKinds.Team, [employeeId]));
+        }
+        // Everyone already has Employees, invited or not.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ChooseAsync(world, "Employees", AccessProfileHolderKinds.Everyone, [salma.EmployeeId]));
+
+        var candidates = await world.Service().FindCandidatesAsync(TenantA, null, CancellationToken.None);
+        Assert.DoesNotContain(candidates, candidate => candidate.EmployeeId == elsewhere.EmployeeId || candidate.EmployeeId == revoked.EmployeeId);
+        Assert.False(await world.Db.InviteAccessProfiles.IgnoreQueryFilters().AnyAsync(row => row.IsChosen));
+    }
 }

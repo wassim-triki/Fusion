@@ -39,29 +39,32 @@ public sealed record RolesOverviewDto(
     IReadOnlyList<RoleSummaryDto> Roles,
     RoleChangeDto? LastChange);
 
-/// <summary>Someone who holds the role, and whether by name, by its holders, or both.</summary>
-public sealed record RoleHolderDto(Guid UserId, Guid? EmployeeId, string Name, string? Email, bool IsChosen, bool ByRule);
+/// <summary>Someone who holds the role, and whether by name, by its holders, or both. Someone only invited has no account
+/// yet (an empty UserId): chosen by name, the role starts when they join (D-137).</summary>
+public sealed record RoleHolderDto(Guid UserId, Guid? EmployeeId, string Name, string? Email, bool IsChosen, bool ByRule, bool Invited = false);
 
 public sealed record RoleDetailDto(RoleSummaryDto Role, IReadOnlyList<RoleAreaDto> Areas, IReadOnlyList<RoleHolderDto> Holders);
 
 public sealed record CreateRoleRequest(string Name, string? Description);
 
 /// <param name="ChosenUserIds">The accounts chosen by name (they must already sign in to this company).</param>
+/// <param name="ChosenInvitedEmployeeIds">People only invited, chosen by name: each needs an open invitation here.</param>
 public sealed record SaveRoleRequest(
     string Name,
     string? Description,
     IReadOnlyList<RoleCellDto> Cells,
     string HolderKind,
     IReadOnlyList<RoleConditionDto> Conditions,
-    IReadOnlyList<Guid> ChosenUserIds);
+    IReadOnlyList<Guid> ChosenUserIds,
+    IReadOnlyList<Guid>? ChosenInvitedEmployeeIds = null);
 
 /// <summary>Why a person has a role: everyone, has a team, a rule (with the conditions they meet), chosen, administrator.</summary>
 public sealed record PersonRoleReasonDto(string Kind, IReadOnlyList<RoleConditionDto> Conditions, int? DirectReports);
 
 public sealed record PersonRoleDto(Guid RoleId, string Name, bool IsAdministrators, IReadOnlyList<PersonRoleReasonDto> Reasons);
 
-/// <summary>A person who signs in and can be chosen for a role.</summary>
-public sealed record RoleCandidateDto(Guid UserId, Guid EmployeeId, string Name, string? Email);
+/// <summary>A person who can be chosen for a role: someone who signs in, or someone only invited (no UserId yet).</summary>
+public sealed record RoleCandidateDto(Guid UserId, Guid EmployeeId, string Name, string? Email, bool Invited = false);
 
 public static class PersonRoleReasons
 {

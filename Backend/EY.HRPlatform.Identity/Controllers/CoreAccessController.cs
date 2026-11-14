@@ -201,7 +201,7 @@ public sealed class CoreAccessController(
         try
         {
             var before = await roles.GetRoleAsync(tenantId.Value, roleId, cancellationToken);
-            var after = await roles.SaveRoleAsync(tenantId.Value, roleId, version, request, cancellationToken);
+            var after = await roles.SaveRoleAsync(tenantId.Value, roleId, version, request, cancellationToken, User.GetUserId());
             await accessAuditService.RecordAsync(tenantId.Value, "access.profile.updated", "AccessProfile", roleId.ToString(),
                 $"Role '{after.Role.Name}' updated.", Recorded(before), Recorded(after), User, cancellationToken);
             await roleMail.SendProfileChangesAsync(tenantId.Value, User.GetUserId(), HolderChanges(roleId, before, after), cancellationToken);
@@ -277,7 +277,7 @@ public sealed class CoreAccessController(
     {
         var record = JsonSerializer.SerializeToNode(role.Role, JsonSerializerOptions.Web)!.AsObject();
         record["chosen"] = JsonSerializer.SerializeToNode(
-            role.Holders.Where(holder => holder.IsChosen).Select(holder => new { holder.UserId, holder.Name }),
+            role.Holders.Where(holder => holder.IsChosen).Select(holder => new { holder.UserId, holder.Name, holder.Invited }),
             JsonSerializerOptions.Web);
         return record;
     }
@@ -285,8 +285,9 @@ public sealed class CoreAccessController(
     private static IReadOnlyList<(Guid UserId, IReadOnlyCollection<Guid> Before, IReadOnlyCollection<Guid> After)> HolderChanges(
         Guid roleId, RoleDetailDto before, RoleDetailDto after)
     {
-        var was = before.Holders.Select(holder => holder.UserId).ToHashSet();
-        var now = after.Holders.Select(holder => holder.UserId).ToHashSet();
+        // Someone only invited has no account to tell yet; they hear on joining.
+        var was = before.Holders.Where(holder => !holder.Invited).Select(holder => holder.UserId).ToHashSet();
+        var now = after.Holders.Where(holder => !holder.Invited).Select(holder => holder.UserId).ToHashSet();
         return was.Union(now)
             .Where(userId => was.Contains(userId) != now.Contains(userId))
             .Select(userId => (userId,

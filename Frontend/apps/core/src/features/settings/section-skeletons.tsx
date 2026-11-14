@@ -11,29 +11,21 @@ export interface SectionShape {
   body?: ReactNode;
 }
 
-/** Roles: the matrix of areas by roles, its header of role names and faces, its grouped rows. */
-export function RolesMatrixSkeleton() {
-  const roles = 4;
+/** Roles: Administrators as one wide card, then a card per role with its name, who, and its lines (D-135). */
+export function RolesCardsSkeleton() {
   return (
-    <div aria-hidden className="overflow-hidden rounded-surface bg-card px-1.5 pt-1 pb-1.5">
-      <div className="grid grid-cols-[230px_repeat(4,180px)] items-end border-b border-border">
-        <span />
-        {Array.from({ length: roles }, (_, index) => (
-          <div key={index} className="grid gap-2 px-3 pt-[22px] pb-3.5">
-            <Skeleton className="h-4 w-24" />
-            <div className="flex -space-x-1.5">{[0, 1, 2].map((face) => <Skeleton key={face} className="size-6 rounded-full ring-2 ring-card" />)}</div>
-          </div>
-        ))}
+    <div aria-hidden className="grid gap-4 md:grid-cols-2">
+      <div className="flex h-[72px] items-center gap-4 rounded-surface bg-card px-[22px] md:col-span-2">
+        <Skeleton className="h-5 w-36" />
+        <Skeleton className="size-6 rounded-full" />
+        <Skeleton className="h-4 w-32" />
       </div>
-      {[3, 4, 3].map((rows, group) => (
-        <div key={group}>
-          <div className="flex h-[52px] items-center border-b border-border ps-5"><Skeleton className="h-4 w-28" /></div>
-          {Array.from({ length: rows }, (_, row) => (
-            <div key={row} className="grid h-12 grid-cols-[230px_repeat(4,180px)] items-center border-b border-border last:border-b-0">
-              <Skeleton className="ms-5 h-3.5 w-36" />
-              {Array.from({ length: roles }, (_, cell) => <Skeleton key={cell} className="mx-3 h-6 w-24 rounded-control-sm" />)}
-            </div>
-          ))}
+      {[0, 1, 2, 3].map((card) => (
+        <div key={card} className="grid gap-3 rounded-surface bg-card px-[22px] py-[18px]">
+          <div className="flex items-center justify-between"><Skeleton className="h-5 w-28" /><Skeleton className="h-6 w-32" /></div>
+          <div className="grid grid-cols-2 gap-x-7 gap-y-2.5 border-t border-border pt-3">
+            {[0, 1, 2, 3].map((line) => <Skeleton key={line} className="h-3.5 w-full" />)}
+          </div>
         </div>
       ))}
     </div>
@@ -60,7 +52,7 @@ export function BrandStudioSkeleton() {
 
 /** The shape a section loads in; sections not listed are the plain settings column. */
 export function sectionShape(id: string): SectionShape {
-  if (id === "roles") return { width: "studio", body: <RolesMatrixSkeleton /> };
+  if (id === "roles") return { width: "studio", body: <RolesCardsSkeleton /> };
   if (id === "brand") return { width: "studio", body: <BrandStudioSkeleton /> };
   if (id === "employee-fields") return { width: "studio" };
   return {};

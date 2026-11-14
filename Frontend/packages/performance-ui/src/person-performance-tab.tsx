@@ -68,8 +68,8 @@ export function PersonPerformanceTab({ state, renderLink, onBook }: PersonPerfor
   const { summary } = state;
   const cycle = summary.currentCycle;
   const said = [
-    ...(summary.praise?.items ?? []).map((item) => ({ id: item.id, text: item.message, by: item.author.name, at: item.givenAt })),
-    ...(summary.feedback?.items ?? []).map((item) => ({ id: item.id, text: item.message, by: item.author.name, at: item.sentAt })),
+    ...(summary.praise?.items ?? []).map((item) => ({ id: item.id, text: item.message, by: item.author.name, byId: item.author.id, at: item.givenAt })),
+    ...(summary.feedback?.items ?? []).map((item) => ({ id: item.id, text: item.message, by: item.author.name, byId: item.author.id, at: item.sentAt })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 2);
   const nothing = !cycle && !summary.reviews && !summary.praise && !summary.feedback && !summary.oneOnOne && !summary.oneOnOneBooking;
   if (nothing) return <EmptyPart title={t("nothingToSee")} />;
@@ -96,7 +96,7 @@ export function PersonPerformanceTab({ state, renderLink, onBook }: PersonPerfor
                   <figure key={item.id} className="grid content-between gap-2.5 rounded-inset bg-inlay p-4">
                     <blockquote dir="auto" className="type-narrative line-clamp-4 text-[15px] leading-snug text-foreground">“{item.text}”</blockquote>
                     <figcaption className="flex items-center gap-2 type-meta text-muted-foreground">
-                      <PersonInitials name={item.by} size="xs" />
+                      <PersonInitials name={item.by} id={item.byId} size="xs" />
                       {t("byOn", { name: first(item.by) || t("aColleague"), day: words.date(item.at) })}
                     </figcaption>
                   </figure>

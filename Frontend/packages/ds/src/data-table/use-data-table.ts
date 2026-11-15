@@ -53,6 +53,11 @@ export type DataTableFilterField<TData = unknown> =
       single?: boolean;
       maxSelections?: number;
       searchable?: boolean;
+      /**
+       * Server search: the open menu reports what is typed (debounced, "" on opening) and shows `options`
+       * as the matches, unfiltered; `total` counts every match when the server sent fewer.
+       */
+      search?: { onQuery: (query: string) => void; total?: number; loading?: boolean };
       /** Client mode: the row's value(s) for this field, when options have no `match`. */
       value?: (row: TData) => string | string[] | null | undefined;
     })

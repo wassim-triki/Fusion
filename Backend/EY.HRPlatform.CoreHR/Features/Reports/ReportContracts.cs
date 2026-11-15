@@ -12,9 +12,14 @@ public sealed record ReportFieldDto(string Key, string Label, string Kind = "cho
 public sealed record ReportPeriodDto(DateOnly From, DateOnly To);
 public sealed record ReportSeriesDto(string Key, string Label, IReadOnlyList<decimal?> Values, decimal? Change);
 public sealed record ReportPersonDto(string EmployeeKey, IReadOnlyDictionary<string, string?> Values);
-public sealed record ReportPersonOptionDto(string Key, string Name, string? Detail);
+/// <summary>A filter choice. For people, Value is the employee key, Label the name and Detail the job when the viewer may see it.</summary>
+public sealed record ReportOptionDto(string Value, string Label, string? Detail = null);
+/// <summary>A field's choices matching Search, in the definition's dates and the viewer's reach (B-255).</summary>
+public sealed record ReportOptionsRequest(ReportDefinition Definition, string Field, string? Search);
+public sealed record ReportOptionsDto(IReadOnlyList<ReportOptionDto> Options, int Total);
+/// <summary>ChosenPeople names the people a name filter already picked, so their chips read as names.</summary>
 public sealed record ReportRunDto(IReadOnlyList<ReportPeriodDto> Periods, IReadOnlyList<ReportSeriesDto> Series,
-    IReadOnlyList<decimal?> Totals, IReadOnlyList<ReportFieldDto> Fields, IReadOnlyList<ReportPersonDto> People, string Unit, IReadOnlyDictionary<string, IReadOnlyList<string>> FilterOptions, IReadOnlyList<ReportPersonOptionDto> PersonOptions);
+    IReadOnlyList<decimal?> Totals, IReadOnlyList<ReportFieldDto> Fields, IReadOnlyList<ReportPersonDto> People, string Unit, IReadOnlyList<ReportOptionDto> ChosenPeople);
 public sealed record SavedReportDto(Guid Id, string Name, ReportDefinition Definition, bool CanEdit, IReadOnlyList<Guid> RoleIds);
 public sealed record ReportSummaryDto(Guid Id, string Name, bool CanEdit);
 public sealed record ReportRoleDto(Guid Id, string Name, bool Held);

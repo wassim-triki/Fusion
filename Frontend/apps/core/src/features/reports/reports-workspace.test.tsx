@@ -23,8 +23,13 @@ const state = vi.hoisted(() => ({
   manyRun: {
     periods: [{ from: "2026-01-01", to: "2026-01-01" }],
     series: Array.from({ length: 12 }, (_, i) => ({ key: `group-${i + 1}`, label: `Group ${i + 1}`, values: [1], change: 0 })),
-    totals: [12], fields: [], people: [], unit: "people", filterOptions: {}, personOptions: [],
+    totals: [12], fields: [], people: [], unit: "people", chosenPeople: [],
   },
+  options: {
+    division: [{ value: "Engineering", label: "Engineering", detail: null }, { value: "Sales", label: "Sales", detail: null }],
+    name: [{ value: "person-1", label: "Pat Lee", detail: "Engineer" }, { value: "person-2", label: "Pat Lee", detail: "Manager" }],
+  } as Record<string, { value: string; label: string; detail: string | null }[]>,
+  searches: [] as unknown[][],
   share: vi.fn(),
   save: vi.fn(),
   push: vi.fn(),
@@ -60,10 +65,14 @@ vi.mock("@repo/api/query", () => ({
     key: string[],
     _fetch: unknown,
     options?: { enabled?: boolean }
-  ) => ({
+  ) => {
+    if (key[1] === "options" && options?.enabled !== false) state.searches.push(key);
+    return {
     data:
       options?.enabled === false || (key[1] === "run" && (state.runLoading || state.runError))
         ? undefined
+        : key[1] === "options"
+          ? { options: (state.options[String(key[8])] ?? []).filter((o: { label: string }) => o.label.toLowerCase().includes(String(key[9]).toLowerCase())), total: 2 }
         : key[1] === "fields"
           ? [
               { key: "division", label: "Division", kind: "choice" },
@@ -106,14 +115,14 @@ vi.mock("@repo/api/query", () => ({
                     fields: [],
                     people: [],
                     unit: state.unit,
-                    filterOptions: { division: ["Engineering", "Sales"] },
-                    personOptions: [{ key: "person-1", name: "Pat Lee", detail: "Engineer" }, { key: "person-2", name: "Pat Lee", detail: "Manager" }],
+                    chosenPeople: [],
                   },
     isLoading: key[1] === "run" && state.runLoading,
     isFetching: key[1] === "run" && state.runLoading,
     error: key[1] === "run" && state.runError ? new Error("failed") : null,
     refetch: vi.fn(),
-  }),
+    };
+  },
 }));
 
 beforeEach(() => {
@@ -127,6 +136,7 @@ beforeEach(() => {
   state.manySeries = false;
   state.runLoading = false;
   state.runError = false;
+  state.searches = [];
 });
 
 describe("Reports", () => {
@@ -188,7 +198,7 @@ describe("Reports", () => {
     expect(filters).toHaveAttribute("aria-expanded", "true");
     await user.click(screen.getByRole("button", { name: "Filter by Name" }));
     expect(screen.getByRole("textbox", { name: "Name" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" })).toBeInTheDocument();
     expect(screen.getByRole("menuitemcheckbox", { name: "Pat Lee · Manager" })).toBeInTheDocument();
     await user.click(screen.getByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" }));
     expect(screen.getByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" })).toHaveAttribute("aria-checked", "true");
@@ -206,6 +216,20 @@ describe("Reports", () => {
     expect(screen.getByRole("button", { name: "Time with the company: 1 to 3 years" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Remove Time with the company filter" }));
     expect(screen.getByRole("button", { name: "Filter by Time with the company" })).toBeInTheDocument();
+  }, 15_000);
+
+  it("asks the server for a filter's choices only once its menu opens, then for what is typed (B-255)", async () => {
+    const user = userEvent.setup();
+    render(<ReportsWorkspace reportId="headcount" />);
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    expect(state.searches).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Filter by Name" }));
+    await screen.findByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" });
+    expect(state.searches.at(-1)).toEqual(expect.arrayContaining(["name", ""]));
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "nobody");
+    await waitFor(() => expect(state.searches.at(-1)).toEqual(expect.arrayContaining(["name", "nobody"])));
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" })).not.toBeInTheDocument();
+    expect(state.searches.every((key) => key[8] === "name")).toBe(true);
   });
 
   it("resets field search after the picker is closed", async () => {
@@ -233,7 +257,7 @@ describe("Reports", () => {
     render(<ReportsWorkspace reportId="headcount" />);
     await user.click(screen.getByRole("button", { name: "Filters" }));
     await user.click(screen.getByRole("button", { name: "Filter by Division" }));
-    await user.click(screen.getByRole("menuitemcheckbox", { name: "Engineering" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Engineering" }));
     await user.click(screen.getByRole("menuitemcheckbox", { name: "Sales" }));
     expect(screen.getByRole("menuitemcheckbox", { name: "Engineering" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("menuitemcheckbox", { name: "Sales" })).toHaveAttribute("aria-checked", "true");

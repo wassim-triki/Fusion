@@ -6,7 +6,7 @@ import { chartPeriodData, countBreakdown, rankReportGroups, reportChartKind, Rep
 import type { ReportMeasure, ReportRunDto } from "@repo/api";
 
 const texts = { overall: "Overall", joiners: "Joiners", leavers: "Leavers", compare: "Compare", more: () => "More", less: "Less", noData: "Unavailable", empty: "No records", limit: "Limit", years: "years", people: "people", other: "Other", reset: "Reset", topGroups: "Latest" };
-const base: ReportRunDto = { periods: [{from: "2025-01-01", to: "2025-12-31"}, {from: "2026-01-01", to: "2026-12-31"}], series: [{key:"A",label:"A",values:[1,2],change:1}], totals:[1,2], fields:[], people:[], unit:"people", filterOptions:{}, personOptions:[] };
+const base: ReportRunDto = { periods: [{from: "2025-01-01", to: "2025-12-31"}, {from: "2026-01-01", to: "2026-12-31"}], series: [{key:"A",label:"A",values:[1,2],change:1}], totals:[1,2], fields:[], people:[], unit:"people", chosenPeople:[] };
 function show(run: ReportRunDto, measure: ReportMeasure) { return render(<ReportChart run={run} labels={["2025", "2026"]} title="Chart" measure={measure} locale="en" selectedSeries={[]} onSelectedSeriesChange={vi.fn()} seriesLabel={(label) => label} texts={texts} legendLimit={8} onLegendLimitChange={vi.fn()} />); }
 describe("Report charts", () => {
   it("uses a ranked comparison for a single snapshot", () => {

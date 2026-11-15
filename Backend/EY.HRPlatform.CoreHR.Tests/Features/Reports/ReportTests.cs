@@ -19,6 +19,10 @@ public sealed class ReportTests
     private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
     private static ReportDefinition Definition(string measure = "headcount") => new(measure, "division", "range", Today.AddYears(-1), Today, "year", [], ["name", "job"]);
     private static ReportViewer Hr => new(Owner, null, PermissionScopes.Tenant, true, true);
+    private static async Task<IReadOnlyList<ReportOptionDto>> Options(ReportEngine engine, ReportDefinition d, string field, ReportViewer viewer, string? search = null)
+        => (await engine.OptionsAsync(new(d, field, search), viewer, default)).Options;
+    private static async Task<IReadOnlyList<string>> Values(ReportEngine engine, ReportDefinition d, string field, ReportViewer viewer)
+        => (await Options(engine, d, field, viewer)).Select(o => o.Label).ToList();
     /// <summary>Who the front page has on a date, with their details then.</summary>
     private static List<(FrontPagePersonDto Person, FrontPageSpanDto Span)> On(FrontPageDto front, DateOnly date) => front.People
         .SelectMany(p => p.Spans.Where(s => s.From <= date && (s.To is null || date < s.To)).Select(s => (p, s))).ToList();
@@ -220,8 +224,9 @@ public sealed class ReportTests
             var run = await engine.RunAsync(Definition(measure) with { Mode = mode }, Hr, default);
             Assert.Equal(measure == "open-roles" || mode == "date" ? 1 : 2, run.Periods.Count);
             Assert.DoesNotContain(run.Series, s => s.Label.Contains("Secret"));
-            Assert.DoesNotContain(run.FilterOptions.Values.SelectMany(values => values), value => value.Contains("Other") || value.Contains("Secret"));
-            if (measure == "open-roles") Assert.Contains("Analyst", run.FilterOptions["job"]);
+            foreach (var field in new[] { "name", "unit", "division", "job", "place" })
+                Assert.DoesNotContain(await Values(engine, Definition(measure) with { Mode = mode }, field, Hr), value => value.Contains("Other") || value.Contains("Secret"));
+            if (measure == "open-roles") Assert.Contains("Analyst", await Values(engine, Definition(measure), "job", Hr));
             Assert.DoesNotContain(run.People, p => p.Values.Values.Any(v => v?.Contains("Other") == true));
             if (measure is "headcount" or "places" or "jobs") Assert.Equal(2m, run.Totals[^1]);
             if (measure == "open-roles") Assert.Equal(1m, run.Totals[^1]);
@@ -260,10 +265,27 @@ public sealed class ReportTests
         var world = await Seed();
         await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
         var engine = new ReportEngine(db, Settings().Object);
-        var run = await engine.RunAsync(Definition() with { Filters = [new("name", ["no match"])] }, Hr, default);
+        var definition = Definition() with { Filters = [new("name", ["no match"])] };
+        var run = await engine.RunAsync(definition, Hr, default);
         Assert.All(run.Totals, total => Assert.Equal(0m, total));
-        Assert.Contains(run.FilterOptions["name"], name => name.Contains("Person2"));
-        Assert.Contains(run.FilterOptions["name"], name => name.Contains("Person1"));
+        var names = await Values(engine, definition, "name", Hr);
+        Assert.Contains(names, name => name.Contains("Person2"));
+        Assert.Contains(names, name => name.Contains("Person1"));
+    }
+
+    [Fact]
+    public async Task Filter_choices_are_searched_and_capped_on_the_server()
+    {
+        var world = await Seed();
+        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
+        var engine = new ReportEngine(db, Settings().Object);
+        var found = await engine.OptionsAsync(new(Definition(), "name", "person1"), Hr, default);
+        Assert.Equal(1, found.Total);
+        Assert.Contains("Person1", Assert.Single(found.Options).Label);
+        Assert.Empty((await engine.OptionsAsync(new(Definition(), "name", "nobody"), Hr, default)).Options);
+        await Assert.ThrowsAsync<ArgumentException>(() => engine.OptionsAsync(new(Definition(), "name", new string('a', 101)), Hr, default));
+        var team = new ReportViewer(Guid.NewGuid(), world.Manager, PermissionScopes.DirectReports, false, false);
+        Assert.All(await Options(engine, Definition(), "name", team), option => Assert.Contains("Person1", option.Label));
     }
 
     [Fact]
@@ -280,8 +302,9 @@ public sealed class ReportTests
         var engine = new ReportEngine(db, Settings().Object);
         var run = await engine.RunAsync(Definition() with { Filters = [new("field:skills", ["SQL"])] }, Hr, default);
         Assert.Equal(1m, run.Totals[^1]);
-        Assert.Contains("SQL", run.FilterOptions["field:skills"]);
-        Assert.Contains("React", run.FilterOptions["field:skills"]);
+        var tags = await Values(engine, Definition(), "field:skills", Hr);
+        Assert.Contains("SQL", tags);
+        Assert.Contains("React", tags);
     }
 
     [Fact]
@@ -293,27 +316,27 @@ public sealed class ReportTests
             employee.UpdatePreferredName("Same name");
         await db.SaveChangesAsync();
         var engine = new ReportEngine(db, Settings().Object);
-        var all = await engine.RunAsync(Definition() with { Mode = "date" }, Hr, default);
-        Assert.Equal(2, all.PersonOptions.Count(option => option.Name == "Same name Test"));
+        var onDate = Definition() with { Mode = "date" };
+        var all = await engine.RunAsync(onDate, Hr, default);
+        var allPeople = await Options(engine, onDate, "name", Hr);
+        Assert.Equal(2, allPeople.Count(option => option.Label == "Same name Test"));
         var person = all.People.First();
-        var selected = await engine.RunAsync(Definition() with { Mode = "date", Filters = [new("name", [person.EmployeeKey])] }, Hr, default);
+        var selected = await engine.RunAsync(onDate with { Filters = [new("name", [person.EmployeeKey])] }, Hr, default);
         Assert.Single(selected.People);
         Assert.Equal(person.EmployeeKey, selected.People[0].EmployeeKey);
         var viewer = new ReportViewer(Guid.NewGuid(), world.Manager, PermissionScopes.DirectReports, false, false);
-        var visible = await engine.RunAsync(Definition() with { Mode = "date" }, viewer, default);
-        Assert.All(visible.PersonOptions, option => Assert.Contains(visible.People, p => p.EmployeeKey == option.Key));
-        Assert.DoesNotContain(all.PersonOptions, option => option.Name.Contains("Other"));
-        var past = await engine.RunAsync(Definition(), Hr, default);
-        var departed = past.PersonOptions.First(option => option.Name.Contains("Person2"));
-        var absent = await engine.RunAsync(Definition() with { Mode = "date", Filters = [new("name", [departed.Key])] }, Hr, default);
+        var visible = await engine.RunAsync(onDate, viewer, default);
+        Assert.All(await Options(engine, onDate, "name", viewer), option => Assert.Contains(visible.People, p => p.EmployeeKey == option.Value));
+        Assert.DoesNotContain(allPeople, option => option.Label.Contains("Other"));
+        var departed = (await Options(engine, Definition(), "name", Hr)).First(option => option.Label.Contains("Person2"));
+        var absent = await engine.RunAsync(onDate with { Filters = [new("name", [departed.Value])] }, Hr, default);
         Assert.Empty(absent.People);
-        Assert.Contains(absent.PersonOptions, option => option.Key == departed.Key && option.Name == departed.Name);
+        Assert.Contains(absent.ChosenPeople, option => option.Value == departed.Value && option.Label == departed.Label);
         var config = TenantSettingsDto.DefaultEmployeeFieldConfig;
         config["jobTitle"] = new FieldConfig(Visible: true, Required: false, VisibleToEmployee: false, VisibleToManager: false);
         var settings = Settings();
         settings.Setup(s => s.GetCurrentAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new TenantSettingsDto { EmployeeFieldConfig = config });
-        var restricted = await new ReportEngine(db, settings.Object).RunAsync(Definition() with { Mode = "date", Fields = ["name"] }, viewer, default);
-        Assert.All(restricted.PersonOptions, option => Assert.Null(option.Detail));
+        Assert.All(await Options(new ReportEngine(db, settings.Object), onDate with { Fields = ["name"] }, "name", viewer), option => Assert.Null(option.Detail));
     }
 
     [Fact]
@@ -354,15 +377,15 @@ public sealed class ReportTests
         Assert.NotNull(shared); Assert.False(shared.CanEdit);
         var run = await engine.RunAsync(shared.Definition, viewer, default);
         Assert.Equal(1m, run.Totals[^1]); Assert.Single(run.People);
-        Assert.All(run.FilterOptions["name"], name => Assert.Contains("Person1", name));
+        var reach = await Options(engine, shared.Definition, "name", viewer);
+        Assert.All(reach, option => Assert.Contains("Person1", option.Label));
         var csv = System.Text.Encoding.UTF8.GetString(ReportService.Export(run, false).Bytes);
         Assert.Contains("Person1", csv); Assert.DoesNotContain("Person2", csv); Assert.DoesNotContain("Other", csv);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SaveAsync(null, new("No", Definition()), viewer, default));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ShareAsync(saved.Id, [], viewer, default));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.DeleteAsync(saved.Id, viewer, default));
-        var adminRun = await engine.RunAsync(Definition() with { Mode = "date" }, Hr, default);
-        var outside = adminRun.PersonOptions.First(p => !run.PersonOptions.Any(member => member.Key == p.Key));
-        var restricted = await service.SaveAsync(null, new("Outside", Definition() with { Filters = [new("name", [outside.Key])] }), Hr, default);
+        var outside = (await Options(engine, Definition() with { Mode = "date" }, "name", Hr)).First(p => !reach.Any(member => member.Value == p.Value));
+        var restricted = await service.SaveAsync(null, new("Outside", Definition() with { Filters = [new("name", [outside.Value])] }), Hr, default);
         Assert.True(await service.ShareAsync(restricted!.Id, [Role], Hr, default));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.GetAsync(restricted.Id, viewer, default));
         Assert.True(await service.ShareAsync(saved.Id, [], Hr, default));
@@ -380,7 +403,7 @@ public sealed class ReportTests
         var engine = new ReportEngine(db, Settings().Object);
         var viewer = new ReportViewer(Guid.NewGuid(), world.Manager, PermissionScopes.DirectReports, false, false);
         Assert.DoesNotContain(await engine.FieldsAsync(viewer, default), f => f.Key == "field:private");
-        Assert.DoesNotContain("field:private", (await engine.RunAsync(Definition(), viewer, default)).FilterOptions.Keys);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => engine.OptionsAsync(new(Definition(), "field:private", null), viewer, default));
         var jobsAdmin = ReportViewer.From(new ClaimsPrincipal(new ClaimsIdentity([
             new Claim(ClaimTypes.NameIdentifier, Owner.ToString()),
             new Claim(CustomClaimTypes.CorePermission, CorePermissionClaimValue.Encode(CorePermissions.OverviewView, PermissionScopes.Tenant)),

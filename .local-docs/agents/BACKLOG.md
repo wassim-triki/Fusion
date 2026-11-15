@@ -60,13 +60,6 @@ Each is a project of its own: a decision page first, then sessions.
         From B-114 D8: AI output (plan coach, review starters, calibration summaries) answers in the person's language.
         2026-10-26, user: skip for now ("skin b116 for now"); French and Arabic screens are done (B-114, B-115 closed). Not next.
       User 2026-10-30: B-116 is low priority for now.
-### Before hosting
-
-Security and scale that must hold once Fusion is online; nothing changes in the demo.
-
-- [ ] **B-421** Measure the shell's `/api` proxy in a production build before hosting: in dev every routed request through the Next shell costs ~450 ms (its `/api` route handler, even `favicon.ico`), static files 12 ms, the Gateway 2 ms (B-419). Core HR's app was measured in production, the shell wasn't · Platform · 2026-11-10
-- [ ] **B-255** Scale Reports filter values with viewer-scoped server search when company data grows; report runs currently return the complete allowed value set.
-
 ### Cleanup and tooling
 
 - [ ] **B-496** Interview's and Training's SMTP senders await `SendMailAsync` with no bound, the cause found for Identity's stalled mail (B-445); a quiet relay holds their sends indefinitely. Theirs to fix (`FusionMailer.DeliverAsync` is the shared way); tell the owners · Interview, Training · 2026-11-15

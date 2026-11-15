@@ -36,8 +36,19 @@ export interface ReportRunDto {
   fields: ReportFieldDto[];
   people: { employeeKey: string; values: Record<string, string | null> }[];
   unit: "people" | "years" | "percent";
-  filterOptions: Record<string, string[]>;
-  personOptions: { key: string; name: string; detail: string | null }[];
+  /** The people a name filter already picked, so their chips read as names. */
+  chosenPeople: ReportOptionDto[];
+}
+/** A filter choice; for people, `value` is the employee key and `detail` the job when visible. */
+export interface ReportOptionDto {
+  value: string;
+  label: string;
+  detail: string | null;
+}
+/** Up to 50 of a field's choices matching the search, within the viewer's reach; `total` counts every match. */
+export interface ReportOptionsDto {
+  options: ReportOptionDto[];
+  total: number;
 }
 export interface SavedReportDto {
   id: string;
@@ -121,6 +132,8 @@ export function createCoreReportsApi(client: ApiClient) {
       client.get<ReportRoleDto[]>(`${path}/roles`, { signal }),
     run: (definition: ReportDefinition, signal?: AbortSignal) =>
       client.post<ReportRunDto>(`${path}/run`, definition, { signal }),
+    options: (definition: ReportDefinition, field: string, search: string, signal?: AbortSignal) =>
+      client.post<ReportOptionsDto>(`${path}/options`, { definition, field, search }, { signal }),
     save: (name: string, definition: ReportDefinition, id?: string) =>
       id
         ? client.put<SavedReportDto>(`${path}/${encodeURIComponent(id)}`, {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RowData } from "@tanstack/react-table";
 import { Plus, Search, X } from "../icons";
 import { useLocale, useTranslations } from "next-intl";
@@ -261,13 +261,23 @@ function ValueMenu({
 }) {
   const t = useTranslations("ds.table");
   const [query, setQuery] = useState("");
+  const onQuery = field.type === "options" ? field.search?.onQuery : undefined;
+  const onQueryRef = useRef(onQuery);
+  onQueryRef.current = onQuery;
+  useEffect(() => {
+    if (!onQueryRef.current) return;
+    const term = query.trim();
+    const timer = setTimeout(() => onQueryRef.current?.(term), term ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [query]);
   if (field.type !== "options") return null;
 
   const selected = (value as string[] | undefined) ?? [];
   const term = query.trim().toLowerCase();
-  const matches = term
+  const matches = term && !field.search
     ? field.options.filter((o) => o.label.toLocaleLowerCase().includes(term))
     : field.options;
+  const total = Math.max(field.search?.total ?? 0, matches.length);
   // Keep the first choices in place as they are checked. Selected values outside that
   // window replace unselected ones, so clearing a search does not hide the choice.
   const options = matches.slice(0, VISIBLE_OPTIONS);
@@ -291,7 +301,7 @@ function ValueMenu({
 
   return (
     <>
-      {field.searchable || field.options.length > SEARCH_THRESHOLD ? (
+      {field.searchable || field.search || field.options.length > SEARCH_THRESHOLD ? (
         <MenuSearch
           value={query}
           onChange={setQuery}
@@ -355,9 +365,9 @@ function ValueMenu({
         })
       )}
       {options.length === 0 ? (
-        <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("noOptions")}</p>
-      ) : matches.length > options.length ? (
-        <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("refineOptions", { shown: options.length, total: matches.length })}</p>
+        field.search?.loading ? null : <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("noOptions")}</p>
+      ) : total > options.length ? (
+        <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("refineOptions", { shown: options.length, total })}</p>
       ) : null}
     </>
   );

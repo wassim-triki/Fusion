@@ -51,10 +51,27 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
         return built;
     }
 
-    public Task<ReportRunDto> RunAsync(ReportDefinition d, ReportViewer viewer, CancellationToken ct)
-        => RunCoreAsync(d, viewer, ct);
+    public async Task<ReportRunDto> RunAsync(ReportDefinition d, ReportViewer viewer, CancellationToken ct)
+        => (await RunCoreAsync(d, viewer, ct)).Run;
 
-    private async Task<ReportRunDto> RunCoreAsync(ReportDefinition d, ReportViewer viewer, CancellationToken ct, FrontPageProjection? frontPage = null)
+    public const int OptionLimit = 50;
+
+    /// <summary>
+    /// A filter's choices, searched here rather than sent whole with every run (B-255): the same dates and reach
+    /// as the run, so a menu never offers a value the viewer's report could not contain.
+    /// </summary>
+    public async Task<ReportOptionsDto> OptionsAsync(ReportOptionsRequest request, ReportViewer viewer, CancellationToken ct)
+    {
+        if (request.Definition is null || string.IsNullOrEmpty(request.Field) || request.Search?.Length > 100)
+            throw new ArgumentException("Choose a field to search.");
+        var (_, options) = await RunCoreAsync(request.Definition, viewer, ct, optionsField: request.Field);
+        var term = request.Search?.Trim() ?? "";
+        var matches = options!.Where(o => o.Label.Contains(term, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        return new(matches.Take(OptionLimit).ToList(), matches.Count);
+    }
+
+    private async Task<(ReportRunDto Run, IReadOnlyList<ReportOptionDto>? Options)> RunCoreAsync(ReportDefinition d, ReportViewer viewer,
+        CancellationToken ct, FrontPageProjection? frontPage = null, string? optionsField = null)
     {
         if (!viewer.CanSee) throw new UnauthorizedAccessException();
         if (frontPage is null) Validate(d);
@@ -68,7 +85,7 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
         var allowed = fields.Select(f => f.Key).ToHashSet();
         // Refuse hidden fields even in filters: aggregates must not become a visibility oracle.
         if (!allowed.Contains(d.GroupBy) || d.Fields.Any(f => !allowed.Contains(f)) || d.Filters.Any(f => !allowed.Contains(f.Field))
-            || d.Measure == "tenure" && !allowed.Contains("tenure"))
+            || d.Measure == "tenure" && !allowed.Contains("tenure") || optionsField is not null && !allowed.Contains(optionsField))
             throw new UnauthorizedAccessException("A field is not visible to this viewer.");
 
         var kinds = fields.ToDictionary(f => f.Key, f => f.Kind);
@@ -135,18 +152,19 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
         var series = new Dictionary<string, decimal?[]>();
         var totals = new decimal?[periods.Count];
         var details = new List<ReportPersonDto>();
-        var personOptions = new Dictionary<string, ReportPersonOptionDto>();
+        var personOptions = new Dictionary<string, ReportOptionDto>();
         var selectedPeople = d.Filters.Where(f => f.Field == "name").SelectMany(f => f.Values).ToHashSet();
         if (d.Measure != "open-roles")
             foreach (var person in people.Values.Where(p => selectedPeople.Contains(p.StableEmployeeKey)))
-                personOptions[person.StableEmployeeKey] = new(person.StableEmployeeKey, person.DisplayName, null);
-        var filterOptions = allowed.ToDictionary(key => key, _ => new HashSet<string>());
+                personOptions[person.StableEmployeeKey] = new(person.StableEmployeeKey, person.DisplayName);
+        // Choices are gathered before filters apply, so they survive a filtered-empty result; only the asked field's.
+        var peopleField = optionsField == "name" && d.Measure != "open-roles";
+        var optionValues = new HashSet<string>();
         void CollectOptions(Dictionary<string, string?> cells)
         {
-            foreach (var (key, value) in cells)
-                if (allowed.Contains(key))
-                    foreach (var option in CellValues(key, value).Where(option => option.Length <= 500))
-                        filterOptions[key].Add(option);
+            if (optionsField is null || peopleField) return;
+            foreach (var option in CellValues(optionsField, cells.GetValueOrDefault(optionsField)).Where(option => option.Length <= 500))
+                optionValues.Add(option);
         }
         var openRoles = await db.OpenRoles.AsNoTracking().Where(r => r.Status == OpenRoleStatus.Open
             && (branch == null || branch.Contains(r.ManagerEmployeeId) || r.ManagerEmployeeId == viewer.EmployeeId)).ToListAsync(ct);
@@ -195,7 +213,8 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
                     };
                     foreach (var key in allowed.Where(k => k.StartsWith("field:", StringComparison.Ordinal))) cells[key] = values.GetValueOrDefault((person.Id, key));
                     CollectOptions(cells);
-                    personOptions[person.StableEmployeeKey] = new(person.StableEmployeeKey, person.DisplayName, allowed.Contains("job") ? assignment?.JobTitle : null);
+                    if (peopleField || selectedPeople.Contains(person.StableEmployeeKey))
+                        personOptions[person.StableEmployeeKey] = new(person.StableEmployeeKey, person.DisplayName, allowed.Contains("job") ? assignment?.JobTitle : null);
                     if (d.Filters.Any(f => !Matches(f, cells, person.StableEmployeeKey))) continue;
                     rows.Add((cells.GetValueOrDefault(d.GroupBy) ?? "", kind, person.Id, cells,
                         d.Measure == "tenure" ? decimal.Parse(cells["tenure"]!, CultureInfo.InvariantCulture) : 1));
@@ -240,10 +259,13 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
                 details.AddRange(rows.Where(r => r.Person != Guid.Empty).DistinctBy(r => r.Person).Select(r => new ReportPersonDto(
                     people[r.Person].StableEmployeeKey, d.Fields.Distinct().ToDictionary(f => f, f => r.Cells.GetValueOrDefault(f)))));
         }
-        return new(periods, series.OrderBy(pair => pair.Key).Select(pair => new ReportSeriesDto(pair.Key, pair.Key, pair.Value, pair.Value[^1] - pair.Value[0])).ToList(),
+        var byName = personOptions.Values.OrderBy(option => option.Label).ThenBy(option => option.Value);
+        var run = new ReportRunDto(periods, series.OrderBy(pair => pair.Key).Select(pair => new ReportSeriesDto(pair.Key, pair.Key, pair.Value, pair.Value[^1] - pair.Value[0])).ToList(),
             totals, fields.Where(f => d.Fields.Contains(f.Key)).ToList(), details, d.Measure == "tenure" ? "years" : d.Measure == "turnover" ? "percent" : "people",
-            filterOptions.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<string>)pair.Value.Order().ToList()),
-            personOptions.Values.OrderBy(option => option.Name).ThenBy(option => option.Key).ToList());
+            byName.Where(option => selectedPeople.Contains(option.Value)).ToList());
+        IReadOnlyList<ReportOptionDto>? options = optionsField is null ? null : peopleField ? byName.ToList()
+            : optionValues.Order().Select(value => new ReportOptionDto(value, value)).ToList();
+        return (run, options);
     }
 
     public static List<ReportPeriodDto> Periods(ReportDefinition d)

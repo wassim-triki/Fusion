@@ -64,6 +64,7 @@ import { toast } from "sonner";
 import { downloadBlob } from "@/lib/download";
 import { useBreadcrumbLabel } from "@repo/ds/shell";
 import { ReportNumberFilter } from "./report-number-filter";
+import { ReportChoiceFilter } from "./report-choice-filter";
 import { ReportChart } from "./report-chart";
 import { PeopleResultsSkeleton, ReportResultsSkeleton, ReportsPageSkeleton } from "@/shell/route-skeletons";
 
@@ -734,33 +735,18 @@ function ReportEditor({
                   from={active?.from} to={active?.to}
                   onChange={(range) => change(range ? { values: [], ...range } : undefined)} />
               );
-              const personField = f.kind === "person" && definition.measure !== "open-roles";
-              const people = run.data?.personOptions ?? [];
-              const nameCounts = new Map<string, number>();
-              const detailCounts = new Map<string, number>();
-              for (const person of people) {
-                nameCounts.set(person.name, (nameCounts.get(person.name) ?? 0) + 1);
-                const pair = JSON.stringify([person.name, person.detail]);
-                detailCounts.set(pair, (detailCounts.get(pair) ?? 0) + 1);
+              if (f.kind === "date" && !active?.values.length) {
+                const field: DataTableFilterField<unknown> = { id: f.key, label: fieldLabel(f.key), type: "dateRange" };
+                return (
+                  <FilterFieldChip key={f.key} disabled={disabled} field={field} value={active && { from: active.from, to: active.to }}
+                    onChange={(next) => change(next && !Array.isArray(next) && (next.from || next.to) ? { values: [], from: next.from, to: next.to } : undefined)} />
+                );
               }
-              const values = [...new Set([...(run.data?.filterOptions?.[f.key] ?? []), ...(active?.values ?? [])])].sort();
-              const options = personField ? [
-                ...people.map((person) => ({
-                  value: person.key,
-                  label: (nameCounts.get(person.name) ?? 0) > 1
-                    ? [person.name, person.detail, (detailCounts.get(JSON.stringify([person.name, person.detail])) ?? 0) > 1 || !person.detail ? person.key : null].filter(Boolean).join(" · ") : person.name,
-                })),
-                ...(active?.values ?? []).filter((key) => !people.some((person) => person.key === key)).map((key) => ({ value: key, label: key })),
-              ] : values.map((value) => ({ value, label: value }));
-              const field: DataTableFilterField<unknown> = f.kind === "date" && !active?.values.length
-                ? { id: f.key, label: fieldLabel(f.key), type: "dateRange" }
-                : { id: f.key, label: fieldLabel(f.key), type: "options", maxSelections: 100,
-                    searchable: f.kind === "person", options };
-              const value = field.type === "dateRange" ? (active && { from: active.from, to: active.to }) : active?.values;
               return (
-                <FilterFieldChip key={f.key} disabled={disabled} field={field} value={value}
-                  onChange={(next) => change(Array.isArray(next) ? (next.length ? { values: next } : undefined) :
-                    next && (next.from || next.to) ? { values: [], from: next.from, to: next.to } : undefined)} />
+                <ReportChoiceFilter key={f.key} api={api} definition={definition} field={f.key} label={fieldLabel(f.key)}
+                  person={f.kind === "person" && definition.measure !== "open-roles"} selected={active?.values ?? []}
+                  chosen={run.data?.chosenPeople ?? []} disabled={disabled}
+                  onChange={(values) => change(values.length ? { values } : undefined)} />
               );
             })}
           </div>

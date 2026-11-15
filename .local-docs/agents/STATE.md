@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** row 24, 2026-11-15: sign-on domains proved by DNS (B-296), In review for its Settings wording; re-checking proved domains boarded (B-498). Before it: row 23, the Gateway's log, forwarded addresses, a leaver's calendar feed and the company's country.
+**Last finished:** row 25, 2026-11-15: before hosting, scale. The shell's `/api` costs ~11 ms in production, nothing to fix (B-421 ○); Reports filter menus are searched on the server (B-255 ○). Before it: row 24, sign-on domains proved by DNS (B-296, In review).
 
 ## Active work
 
@@ -14,7 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 25 | Before hosting: scale | B-421, B-255 | Measure the shell's `/api` proxy in a cold production build (background, one heavy job) and fix it only if it's the shell's cost; Reports filter values searched on the server within the viewer's scope. |
 | 26 | Pick the next big feature | B-442, B-090, B-105/B-116 | A decision page, not code: Help at the foot (needs its sources), the product tour, or server text in the person's language. The user picks; the build gets its own rows. |
 
 In review: B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). Waiting on the user: B-485 (replace the expired local Groq key; AI features run on rules until then).

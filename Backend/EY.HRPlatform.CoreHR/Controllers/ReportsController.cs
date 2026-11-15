@@ -49,6 +49,14 @@ public sealed class ReportsController(ReportService reports, ReportEngine engine
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
 
+    [HttpPost("options")]
+    public async Task<IActionResult> Options([FromBody] ReportOptionsRequest request, CancellationToken ct)
+    {
+        if (!Viewer.CanSee) return Forbid();
+        try { return Ok(ApiResponse<ReportOptionsDto>.Success(await engine.OptionsAsync(request, Viewer, ct))); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
     [HttpPost("export")]
     public async Task<IActionResult> Export([FromBody] ReportDefinition definition, [FromQuery] string format, CancellationToken ct)
     {

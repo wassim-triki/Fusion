@@ -16,4 +16,6 @@ When a scope or decision page asks the user to choose UI (colours, empty states,
 
 **Third, B-147 explorer (2026-11-15):** the user picked shapes but said "the specific ui/ux needs to be much cleaner, better, less AI slop and more of our design rules, and the friendliness and wow factors". A quick mock on an old explorer frame (stock AI sparkle, chat bubbles, plain cards) gets the shapes chosen but not the look. So: read `DESIGN.md` and `design/direction.md` before drawing, and draw every variant at shipping quality, since the drawing is what gets ported.
 
+**Fourth, B-147 explorer 2 (2026-11-15):** drawn on real screenshots of the running app (dark, 1440×900, inlined as WebP) with real demo data, and only the new parts drawn on top in the DS's tokens: the look was taken without complaint and the user moved straight to taste picks. Do this for any surface that sits over existing pages.
+
 **How to apply:** for any decision page, inventory the situations in the code first, draw 2–3 variants per situation, preselect the pick, keep copy to labels. Related: [[scope-with-depth-ladders]], [[ui-no-explanatory-text]], [[decide-surface-architecture-yourself]].

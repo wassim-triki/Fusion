@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** row 28, 2026-11-15: B-147's screens, round 2 ([explorer 2](https://claude.ai/artifact/5ex5fokX5VcQCMEsm3cjdY)); look taken, three taste picks changed, the corner bubble to make bubblier. Before it: row 27, 2026-11-15: B-147's screens, round 1; shapes picked, the look sent back. Before it: row 26, 2026-11-15: B-147's scope settled ([plan](plans/B-147-fusion-assistant.md)); retrieval hybrid at the user's ask. Before it: row 25, 2026-11-15: before hosting, scale. The shell's `/api` costs ~11 ms in production, nothing to fix (B-421 ○); Reports filter menus are searched on the server (B-255 ○). Before it: row 24, sign-on domains proved by DNS (B-296, In review).
+**Last finished:** rows 28–29, 2026-11-15: B-147's screens settled ([explorer 2](https://claude.ai/artifact/5ex5fokX5VcQCMEsm3cjdY)): drawn on the real app, a round corner bubble with a hello, Ask Fusion first in Ctrl K. Before it: row 27, 2026-11-15: B-147's screens, round 1; shapes picked, the look sent back. Before it: row 26, 2026-11-15: B-147's scope settled ([plan](plans/B-147-fusion-assistant.md)); retrieval hybrid at the user's ask. Before it: row 25, 2026-11-15: before hosting, scale. The shell's `/api` costs ~11 ms in production, nothing to fix (B-421 ○); Reports filter menus are searched on the server (B-255 ○). Before it: row 24, sign-on domains proved by DNS (B-296, In review).
 
 ## Active work
 
@@ -14,7 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 29 | Ask Fusion's launcher bubble | B-147 | Small explorer. User on explorer 2: "the bubble needs to be more bubbly … see how the industry does this and incorporate it in a friendly UI". Look at how Intercom, HubSpot, Zendesk, Notion and similar draw the corner chat bubble (shape, size, open/close morph, hint), then add a "Bubble" moment with 2–3 friendly variants to `plans/B-147-explorer-2.html` (backdrops are real screenshots inlined as WebP; edit the built file directly), keep the user's picks, republish to the same artifact. Answers to `B-147-explorer-2.answers.json`. |
-| 30 | Ask Fusion, build 1: the service and the window | B-147 | High effort (auth). Plan's Next 2(a): the Assistant service behind the gateway, Groq tool calls, first people lookups as the asker (authz + cross-tenant negatives, security-review), and the window ported literally from explorer 2 (corner bubble, Ctrl J, page context, lookups ticking). Later rows: the plan's 2(b)–(e). |
+| 30 | Ask Fusion, build 1: the service and the window | B-147 | High effort (auth). Plan's Next 2(a): the Assistant service behind the gateway, Groq tool calls, first people lookups as the asker (authz + cross-tenant negatives, security-review), and the window ported literally from explorer 2 (the round corner bubble with its hello, Ctrl J, page context, lookups ticking). Later rows: the plan's 2(b)–(e). |
 
 In review: B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

@@ -26,34 +26,9 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
-- [ ] **B-493** Icons mean one thing everywhere: a pass over our apps so each icon stands for one action or idea (inviting to Fusion has UserRoundPlus since B-374; e.g. the mail icon on a person's card, which opens the mail app, sits beside it and should read clearly as "email them"); list each icon's meaning, fix the ones used for two things, and record the map in `DESIGN.md` · Core HR, Performance, shared · 2026-11-14
-          Look at: the icon map in `DESIGN.md` › Icons, and in the app the sidebar (My team's own glyph), People's directory card (mail button says "Email {name}"; Copy on the org chart card), Organization › Add (a person: door; a unit: building) and a private 1:1 note or Manager-only feedback (eye off). Live as Amira Khelifi, the administrator: http://localhost:3000/core/people (password in `FUSION_LOCAL_PASSWORD`).
-- [ ] **B-371** Organization as one surface, built from the picks (D-130 to D-132) · Core HR · 2026-11-14
-          Look at: the five screens in `plans/B-371-screens/` beside screen 4 of the drawing (`plans/B-396-core-hr-1.html`): the chart with one header, the dot grid, the population dock and the time pill (1); someone selected (2); Units on the same header and dock (3); List with people under their units and drag grips (4); Plan with its months and a card per change (5). Live as Amira Khelifi, the administrator: http://localhost:3000/core/organization (password in `FUSION_LOCAL_PASSWORD`). Try: pick "Not invited yet" in the dock, open someone and Invite them; drag a row in List onto another; Plan › See the chart on a day; as Mariam Gharbi, a manager, the time pill now shows on People.
-- [ ] **B-352** The import, redrawn from the picks (D-126 to D-129), with **B-245** (job families Fusion suggests, marked with the sparkle, changeable on Review › Jobs) · Core HR · 2026-11-14
-          Look at: the four screens in `plans/B-352-screens/` beside the drawing (`plans/B-396-core-hr-1.html`): What Fusion understood (the Grade question on its column), Review (the settle card showing both items, people by team), bringing in (the bubbles), done (the counts and the top of the chart). Live: drop Carthage's two files at http://localhost:3000/core/import as a new company's administrator. Families need a working Groq key (B-485).
-
 ## Ready
 
 - [ ] **B-485** The local Groq key (`GROQ_API_KEY`) has expired: Groq answers 401 "expired_api_key", so the import's AI (column reading, job families) and every other AI feature run on their rules alone locally; the user replaces the key · local setup · 2026-11-14
-
-
-
-
-
-
-### After the walkthrough (B-331): three stacks, in order (Performance, Fusion-wide, Core HR; STATE queue rows 13 to 21)
-
-From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkthrough-2026-11-09.md`; the B-numbers on notes trace to them). One item per surface: notes are evidence for rethinking the surface as a whole, not a list of fixes; functions sit apart from visuals. (D) = needs discussion.
-
-- [ ] **B-396** Stack 3 · Core HR after the walk · Core HR · 2026-11-09
-          Functions apart from visuals (user, 2026-11-09). The surfaces follow B-397's foundation once it's decided in B-390's first chapter.
-          Chapter 1 (B-352, B-245, B-371, B-420) drawn 2026-11-14: `plans/B-396-core-hr-1.html`, [explorer](https://claude.ai/artifact/1wFHSxEfQB9aCELPcQMnwV); picked the same day (D-126 to D-132, `plans/B-396-core-hr-1.answers.json`); the import built 2026-11-14 (B-352, In review); Organization built 2026-11-14 (B-371, In review).
-          Chapter 2 (B-374, B-380, B-384, B-385, B-386) drawn and picked 2026-11-14: `plans/B-396-core-hr-2.html`, [explorer](https://claude.ai/artifact/59H7wzxzPJg2Nx827uLi5N), D-133 to D-140, `plans/B-396-core-hr-2.answers.json`; People, inviting and requests built 2026-11-14 (B-374, B-385, accepted); Roles, Approvals and Change history built and accepted 2026-11-14 (B-380, B-384, B-386).
-          Chapter 3 (B-339, B-387, B-388, B-377, B-372, B-383) drawn 2026-11-14: `plans/B-396-core-hr-3.html`, [explorer](https://claude.ai/artifact/PULGBfkwbh7DjJ5b7NTopS); picked 2026-11-15 (D-141 to D-146, `plans/B-396-core-hr-3.answers.json`); front page, Reports and Brand built and accepted 2026-11-15 (B-388, B-387, B-339); person page, Make a change and Team built and accepted 2026-11-15 (B-377, B-372, B-383): chapter 3 done. How the guide opens Brand (B-340) waits for the guide's own design.
-  - **Functions**
-  - **Surfaces to rethink**
-  - **Surfaces to polish**
 
 Prep for the demo, not active work.
 

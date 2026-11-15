@@ -16,4 +16,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 |---|---|---|---|
 | 23 | Pick the next big feature | B-442, B-090, B-105/B-116 | A decision page, not code: Help at the foot (needs its sources), the product tour, or server text in the person's language. The user picks; the build gets its own rows. |
 
-In review: B-493 (icons; the map in `DESIGN.md`), B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Waiting on the user: B-485 (replace the expired local Groq key; AI features run on rules until then).
+In review: none (B-493, B-371, B-352 accepted 2026-11-15, closing B-396 and the walkthrough's stacks). Waiting on the user: B-485 (replace the expired local Groq key; AI features run on rules until then).

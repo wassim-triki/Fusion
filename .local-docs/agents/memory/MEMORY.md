@@ -71,6 +71,7 @@
 - [Board holds context, not code](board-holds-context-not-code.md) — LOG/STATE/BACKLOG say why and what the user said; never retell the code.
 - [STATE for every task](state-for-every-task.md) — set Active work before the first edit, audits included.
 - [`next` takes the top row](next-takes-top-row.md) — "next" runs STATE's top queue row end to end and commits.
+- ["Proceed" is not "next"](proceed-is-not-next.md) — accepting a review item never starts the next row; one big feature per decision page.
 - [Fresh session for applies](fresh-session-for-applies.md) — each coding task in a new session; cold-pickup recipe in STATE first.
 - [Build speed mode](build-speed-mode.md) — one slice = one session, one agent, one commit; only proving tests; never cut authz/isolation tests.
 - [Minimize ETA, no fluff](minimize-eta-no-fluff.md) — shortest path, checks in background, few screenshots.

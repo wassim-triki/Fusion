@@ -30,8 +30,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
       Look at: `/core/settings/details`, the Public holidays block: where it sits, and whether three upcoming holidays is the right amount.
 - [ ] **B-296** A sign-on domain is proved only by a DNS TXT record carrying the company's own token; Settings › Sign-in shows the record to copy and a Check DNS button · Identity, Core HR · 2026-11-05
       Look at: `/core/settings/sign-in`, Email domains, as `amira.khelifi@sso-mw3qfmtb.example.test` (local password): its domain lost its old test-sign-in proof, so it shows the record. Whether the two copy lines and "Waiting for its DNS record" read clearly.
-- [ ] **B-497** Home's Needs you for a calibrator: each flagged review is its own row, answered in place like a plan (the manager's level and why it's flagged, the manager's words, Keep {level} with Undo; Look at it opens calibration to change it with a reason) · Performance · 2026-11-15
-      Look at: Home as Amira Khelifi, the administrator, on the `yearend` preset (`amira.khelifi@yearend-3.example.test`, local password): 15 rows. Whether that many reads right on Home, or it should show a few and "N more in calibration".
 
 ## Ready
 

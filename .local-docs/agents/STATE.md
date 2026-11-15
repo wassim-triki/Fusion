@@ -14,6 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 26 | Pick the next big feature | B-090, B-147 | A decision page, not code: the product tour or the Fusion assistant. The user picks; the build gets its own rows. |
+| 26 | The next big feature's decision page | B-090 or B-147 | Waits on the user: they choose the feature (the product tour or the Fusion assistant) before the session starts. Then one decision page for that feature only, in a fresh session at high effort (user, 2026-11-15); the build gets its own rows. An earlier page that compared and scoped both at once was discarded. |
 
-In review: B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains), B-497 (a calibrator's Home rows, `yearend`). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

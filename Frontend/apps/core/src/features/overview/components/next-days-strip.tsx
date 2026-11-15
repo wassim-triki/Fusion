@@ -74,13 +74,15 @@ export function NextDaysStrip({
   }
   const lanes = Math.max(2, ...placed.map((p) => p.lane + 1));
   const shift = lanes > 2 ? 0 : -44;
+  // As tall as the chips it uses and the week labels, no taller (B-495).
+  const height = Math.max(136 + shift, ...placed.map((p) => LANES[p.lane]!.top + shift + 36)) + 8;
   const weeks = [0, 7, 14, 21, 28].map((d) => addDays(today, d));
 
   return (
     <div
       ref={box}
       className="relative"
-      style={{ height: lanes > 2 ? 244 : 156 }}
+      style={{ height }}
     >
       <span
         aria-hidden

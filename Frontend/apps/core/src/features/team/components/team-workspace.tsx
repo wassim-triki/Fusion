@@ -26,7 +26,7 @@ function TeamOverview({ band }: { band: TeamBandData }) {
   return (
     <div className="mt-6 grid gap-5">
       <ComingUp band={band} />
-      <div className="grid items-start gap-5 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
+      <div className="grid gap-5 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
         <TeamYear band={band} />
         <AboutTeam team={team} photos={band.photos} />
       </div>

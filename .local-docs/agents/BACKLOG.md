@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-495.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-496.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -27,6 +27,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-495** Even vertical gaps on the person page and Team: Overview as two column stacks, Team's pair stretched to one height, the 30-day strip only as tall as its chips · Core HR · 2026-11-15
+          Look at: `plans/B-377-screens/` 1-person-overview and 4b-team-bottom beside 6-before-person and 7-before-team: every gap on the person page is the same (two column stacks), Team's year and About your team end level, Coming up has no empty band under its chips.
 - [ ] **B-494** The person page's other design (D-144 option A: rail and sections) at `/core/people/{key}/rail`, a switch on both pages, to compare and decide; removed after the pick · Core HR · 2026-11-15
           Look at: any person page and flip the "Page design" switch at the bottom: Facts in the band (as built) or Rail and sections (http://localhost:3000/core/people/{key}/rail). Say which parts to keep; the losing design and the switch then go.
 - [ ] **B-377, B-372, B-383** Core HR's person page, Make a change and Team, built from the picks (D-144 to D-146) · Core HR · 2026-11-15

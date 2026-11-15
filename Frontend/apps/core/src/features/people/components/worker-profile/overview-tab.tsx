@@ -242,21 +242,18 @@ export function OverviewTab({
     );
   }
 
-  // A grid of stories (D-144): About wide with what's coming beside it, then their people beside the job's story.
+  // A grid of stories (D-144), as two column stacks so every gap is the same however long a section runs (B-495):
+  // the person's own story wide, what is coming and their people narrow.
+  const narrow = [...side, ...(hasPeople ? [<div key="people" className="min-w-0">{people}</div>] : [])];
   return (
-    <div className="grid gap-5">
-      {about || side.length > 0 ? (
-        <div className={cn("grid items-start gap-5", about && side.length > 0 && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
-          {about}
-          {side.length > 0 ? <div className="grid min-w-0 content-start gap-5">{side}</div> : null}
-        </div>
-      ) : null}
-      {checklist}
-      <div className={cn("grid items-start gap-5", hasPeople && "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]")}>
-        {hasPeople ? people : null}
+    <div className={cn("grid items-start gap-5", narrow.length > 0 && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
+      <div className="grid min-w-0 gap-5">
+        {about}
+        {checklist}
         {history}
+        {performanceSection}
       </div>
-      {performanceSection}
+      {narrow.length > 0 ? <div className="grid min-w-0 gap-5">{narrow}</div> : null}
     </div>
   );
 }

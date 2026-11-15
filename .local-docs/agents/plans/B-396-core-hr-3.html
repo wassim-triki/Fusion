@@ -1,0 +1,867 @@
+<title>Core HR Chapter Three</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Explorer chrome: a quiet bar of choices around full-size 1440x900 Fusion frames drawn in D-32's tokens. */
+:root {
+  --bg: oklch(0.975 0.004 286); --fg: oklch(0.2 0.006 286); --muted: oklch(0.52 0.014 286); --line: oklch(0.91 0.004 286);
+  --chip: oklch(0.993 0.004 286); --accent: oklch(0.852 0.199 91.9); --accent-ink: oklch(0.28 0.07 60); --focus: oklch(0.55 0.13 264);
+  --sans: "Geist", "Segoe UI", system-ui, sans-serif; --serif: "Lora", Georgia, serif; --mono: "Geist Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: oklch(0.185 0.004 286); --fg: oklch(0.97 0.002 286); --muted: oklch(0.72 0.012 286); --line: oklch(1 0 0 / 0.1);
+  --chip: oklch(0.235 0.004 286); --accent: oklch(0.795 0.184 86); --accent-ink: oklch(0.28 0.07 60); --focus: oklch(0.75 0.12 264); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: oklch(0.185 0.004 286); --fg: oklch(0.97 0.002 286); --muted: oklch(0.72 0.012 286); --line: oklch(1 0 0 / 0.1);
+  --chip: oklch(0.235 0.004 286); --accent: oklch(0.795 0.184 86); --accent-ink: oklch(0.28 0.07 60); --focus: oklch(0.75 0.12 264); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button { font: inherit; color: inherit; }
+.xbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar-in, main { max-width: 1480px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-block: 10px; }
+.name { font-family: var(--serif); font-size: 19px; font-weight: 500; }
+.grow { flex: 1; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; }
+.seg button { border: 0; background: none; padding: 5px 13px; border-radius: 999px; font-size: 13px; cursor: pointer; color: var(--muted); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--chip); color: var(--fg); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+.saved { font-size: 12px; color: var(--muted); min-width: 60px; }
+main { padding-block: 18px 60px; display: grid; gap: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ctl > span { font-size: 12px; color: var(--muted); }
+.stage { border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); background: var(--chip); }
+.scaler { transform-origin: 0 0; width: 1440px; height: 900px; }
+.qs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.q { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 9px; align-content: start; min-width: 0; }
+.q-t { font-weight: 600; }
+.q-fixed { font-size: 13px; color: var(--muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick { border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; text-align: left; }
+.pick[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+textarea.note { width: 100%; min-height: 64px; background: var(--chip); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; font: inherit; resize: vertical; }
+.banner { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+
+/* ================= The Fusion frame, D-32 ================= */
+.fx {
+  --page: oklch(0.215 0.004 286); --card: oklch(0.255 0.004 286); --inlay: oklch(0.29 0.004 286); --sb: oklch(0.2 0.004 286); --pop: oklch(0.3 0.005 286);
+  --f: oklch(0.97 0.002 286); --mu: oklch(0.72 0.012 286); --hl: oklch(1 0 0 / 0.08); --edge: oklch(1 0 0 / 0.2);
+  --pr: oklch(0.795 0.184 86); --pri: oklch(0.28 0.07 60); --pr-text: oklch(0.83 0.16 88); --prs: oklch(0.8 0.18 86 / 0.14);
+  --ok: oklch(0.78 0.15 162); --wa: oklch(0.82 0.16 86); --no: oklch(0.704 0.191 22.2);
+  --i1: oklch(0.76 0.12 255); --i2: oklch(0.78 0.1 185); --i3: oklch(0.8 0.15 140); --i4: oklch(0.75 0.14 295); --i5: oklch(0.76 0.15 340); --i6: oklch(0.78 0.13 60);
+  --shadow: 0 14px 40px -18px oklch(0 0 0 / 0.7); --lift: 0 22px 50px -14px oklch(0 0 0 / 0.8);
+  --r-surface: 20px; --r-inset: 14px; --r-control: 12px;
+  width: 1440px; height: 900px; display: flex; position: relative; overflow: hidden;
+  background: var(--page); color: var(--f); font-family: var(--sans); font-size: 14px; line-height: 1.45; color-scheme: dark;
+}
+.fx[data-t="light"] {
+  --page: oklch(0.975 0.004 286); --card: oklch(0.993 0.003 286); --inlay: oklch(0.958 0.004 286); --sb: oklch(0.965 0.004 286); --pop: oklch(0.995 0.002 286);
+  --f: oklch(0.2 0.006 286); --mu: oklch(0.52 0.014 286); --hl: oklch(0.91 0.004 286); --edge: oklch(0.8 0.004 286);
+  --pr: oklch(0.852 0.199 91.9); --pri: oklch(0.28 0.07 60); --pr-text: oklch(0.55 0.13 70); --prs: oklch(0.85 0.19 92 / 0.22);
+  --ok: oklch(0.55 0.15 160); --wa: oklch(0.55 0.13 70); --no: oklch(0.577 0.245 27.3);
+  --i1: oklch(0.52 0.15 255); --i2: oklch(0.52 0.1 185); --i3: oklch(0.53 0.14 140); --i4: oklch(0.52 0.17 295); --i5: oklch(0.55 0.18 340); --i6: oklch(0.58 0.15 50);
+  --shadow: 0 14px 40px -18px oklch(0 0 0 / 0.25); --lift: 0 22px 50px -16px oklch(0 0 0 / 0.3); color-scheme: light;
+}
+@supports (corner-shape: squircle) { .fx { --r-surface: 36px; --r-inset: 22px; --r-control: 22px; } .fx .card, .fx .inl, .fx .btn, .fx .pc, .fx .canvas { corner-shape: squircle; } }
+.fx svg.ic { width: var(--s, 18px); height: var(--s, 18px); flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fx .sb { width: 248px; flex: none; background: var(--sb); padding: 16px 12px 12px; display: flex; flex-direction: column; gap: 1px; box-shadow: inset -1px 0 0 var(--hl); }
+.fx .co { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; }
+.fx .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--pr); color: var(--pri); display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+.fx .co b { display: block; font-size: 14px; } .fx .co small { color: var(--mu); font-size: 12px; }
+.fx .ni { display: flex; align-items: center; gap: 11px; padding: 7px 10px; border-radius: var(--r-control); color: var(--mu); font-size: 14px; }
+.fx .ni.on { background: var(--inlay); color: var(--f); font-weight: 600; }
+.fx .ni.sub { padding-left: 22px; }
+.fx .ni.head { color: var(--f); font-weight: 600; margin-top: 8px; }
+.fx .sep { height: 1px; background: var(--hl); margin: 10px 4px; }
+.fx .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.fx .top { height: 56px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 22px 0 28px; box-shadow: inset 0 -1px 0 var(--hl); }
+.fx .search { margin-left: auto; width: 300px; height: 36px; border-radius: var(--r-control); background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); color: var(--mu); display: flex; align-items: center; gap: 9px; padding: 0 12px; font-size: 13px; }
+.fx .search kbd { margin-left: auto; font: 11px var(--mono); background: var(--inlay); padding: 1px 6px; border-radius: 6px; }
+.fx .tb { color: var(--mu); display: grid; place-items: center; width: 34px; height: 34px; }
+.fx .crumb { display: flex; align-items: center; gap: 8px; color: var(--mu); font-size: 14px; }
+.fx .crumb b { color: var(--f); font-weight: 600; }
+.fx .scroll { flex: 1; overflow: hidden; position: relative; }
+.fx .pg { padding: 26px 36px 30px; display: grid; gap: 20px; align-content: start; height: 100%; }
+.fx .t-page { font-family: var(--serif); font-weight: 500; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; }
+.fx .t-sec { font-family: var(--serif); font-weight: 500; font-size: 19px; }
+.fx .t-words { font-family: var(--serif); font-weight: 500; }
+.fx .mu { color: var(--mu); } .fx .sm { font-size: 12.5px; } .fx .num { font-variant-numeric: tabular-nums; } .fx .mono { font-family: var(--mono); font-size: 12px; }
+.fx .eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; color: var(--pr-text); }
+.fx .card { background: var(--card); border-radius: var(--r-surface); padding: 20px 22px; display: grid; gap: 14px; align-content: start; }
+.fx .inl { background: var(--inlay); border-radius: var(--r-inset); padding: 12px 14px; }
+.fx .row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.fx .col { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.fx .end { margin-left: auto; }
+.fx .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fx .btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--r-control); background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); font-weight: 600; font-size: 13.5px; white-space: nowrap; flex: none; }
+.fx .card .btn, .fx .panel .btn { background: var(--inlay); }
+.fx .btn.p { background: var(--pr); color: var(--pri); box-shadow: none; }
+.fx .btn.big { height: 46px; padding: 0 22px; font-size: 15px; }
+.fx .btn.q { background: none; box-shadow: none; color: var(--mu); padding: 0 8px; }
+.fx .btn.ib { width: 36px; padding: 0; justify-content: center; color: var(--mu); }
+.fx .btn .ic { --s: 16px; }
+.fx .spark { color: var(--pr-text); }
+.fx .av { width: var(--a, 30px); height: var(--a, 30px); border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--a, 30px) * 0.36); font-weight: 600; flex: none;
+  color: var(--c); background: color-mix(in oklab, var(--c) 18%, var(--card)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--c) 60%, transparent); }
+.fx .faces { display: flex; } .fx .faces .av { margin-left: -6px; box-shadow: 0 0 0 2px var(--card), inset 0 0 0 1.5px color-mix(in oklab, var(--c) 60%, transparent); } .fx .faces .av:first-child { margin-left: 0; }
+.fx .tabs { display: flex; gap: 4px; }
+.fx .tab { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: var(--r-control); color: var(--mu); font-size: 14px; white-space: nowrap; }
+.fx .tab.on { background: var(--card); color: var(--f); font-weight: 600; box-shadow: inset 0 0 0 1px var(--hl); }
+.fx .tab b { font-weight: 600; color: var(--f); }
+.fx .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 99px; background: var(--inlay); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.fx .pill.on { background: var(--prs); color: var(--pr-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--pr) 50%, transparent); }
+.fx .pill.ok { color: var(--ok); }
+.fx .field { height: 36px; border-radius: var(--r-control); background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); display: flex; align-items: center; gap: 9px; padding: 0 12px; color: var(--mu); font-size: 13px; }
+.fx .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--mu)); flex: none; }
+
+/* the read table */
+.fx .sheet { display: grid; grid-template-columns: 56px 140px 150px minmax(0,1fr) 84px 58px 72px 64px 86px 60px 56px; column-gap: 10px; align-items: center; }
+.fx .sheet > span { padding: 0 2px; }
+.fx .sh-head { padding: 4px 0 10px; box-shadow: 0 1px 0 var(--hl); }
+.fx .sh-head b { display: block; font-size: 13px; font-weight: 600; }
+.fx .sh-row { height: 40px; font-size: 13px; }
+.fx .sh-row + .sh-row { box-shadow: 0 -1px 0 var(--hl); }
+.fx .ask { background: var(--prs); border-radius: 8px; padding: 3px 6px !important; height: 100%; display: grid; align-content: center; }
+.fx .out { opacity: .42; }
+.fx .pop { position: absolute; background: var(--pop); border-radius: var(--r-inset); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); padding: 16px 18px; display: grid; gap: 12px; z-index: 3; }
+.fx .link { display: flex; align-items: center; gap: 10px; padding: 11px 0; }
+.fx .link + .link { box-shadow: 0 -1px 0 var(--hl); }
+.fx .chipf { font: 12px var(--mono); padding: 2px 8px; border-radius: 7px; background: var(--inlay); white-space: nowrap; }
+.fx .wire { flex: none; width: 34px; height: 1.5px; background: var(--edge); position: relative; }
+.fx .wire::after { content: ""; position: absolute; right: -1px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--edge); }
+.fx .map { display: grid; grid-template-columns: 1fr 18px 1fr; gap: 7px 8px; align-items: center; font-size: 13px; }
+
+/* review */
+.fx .band { display: grid; grid-template-columns: 250px 230px minmax(0,1fr) 60px; gap: 18px; align-items: center; height: 50px; }
+.fx .band + .band, .fx .peo + .band { box-shadow: 0 -1px 0 var(--hl); }
+.fx .peo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 4px 0 16px; }
+.fx .pc { background: var(--inlay); border-radius: var(--r-inset); padding: 10px 12px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fx .pc b { display: block; font-size: 13px; font-weight: 600; } .fx .pc small { display: block; font-size: 12px; color: var(--mu); }
+.fx .pc.dash { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--pr) 55%, transparent); }
+.fx .trow { display: grid; grid-template-columns: 250px minmax(0,1fr) 190px 210px 150px; gap: 16px; align-items: center; height: 48px; font-size: 13.5px; }
+.fx .trow + .trow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .trow.h { height: 40px; font-size: 12.5px; color: var(--mu); }
+.fx .settle { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--pr) 45%, transparent); }
+
+/* done */
+.fx .centre { display: grid; justify-items: center; text-align: center; gap: 18px; }
+.fx .sky { position: relative; width: 900px; height: 400px; }
+.fx .bub { position: absolute; border-radius: 50%; display: grid; place-content: center; text-align: center; background: color-mix(in oklab, var(--c) 16%, var(--card)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--c) 55%, transparent);
+  animation: float var(--d, 7s) ease-in-out infinite alternate; }
+.fx .bub b { font-family: var(--serif); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.fx .bub small { color: var(--mu); font-size: 13px; }
+@keyframes float { from { transform: translate(0, 0); } 50% { transform: translate(var(--dx, 8px), -14px); } to { transform: translate(calc(var(--dx, 8px) * -1), 10px); } }
+@media (prefers-reduced-motion: reduce) { .fx .bub { animation: none; } }
+.fx .canvas { position: relative; border-radius: var(--r-surface); box-shadow: inset 0 0 0 1px var(--hl); overflow: hidden;
+  background-color: var(--page); background-image: radial-gradient(circle, var(--hl) 1.2px, transparent 1.4px); background-size: 22px 22px; }
+.fx .canvas.on-card { background-color: var(--card); }
+.fx .node { position: absolute; background: var(--card); border-radius: var(--r-inset); box-shadow: inset 0 0 0 1px var(--hl); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+.fx .canvas.on-card .node { background: var(--inlay); }
+.fx .node b { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; } .fx .node small { display: block; font-size: 11.5px; color: var(--mu); line-height: 1.3; }
+.fx .node.sel { box-shadow: inset 0 0 0 2px var(--pr); }
+.fx .node.unit b { font-family: var(--serif); font-weight: 500; font-size: 14px; }
+.fx .node.ghost { background: none; box-shadow: none; border: 1.5px dashed var(--pr); }
+.fx .more { position: absolute; transform: translateX(-50%); font-size: 11.5px; font-weight: 600; padding: 1px 9px; border-radius: 99px; background: var(--inlay); box-shadow: inset 0 0 0 1px var(--hl); }
+.fx .edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fx .edges path { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.fx .tally { display: flex; gap: 34px; align-items: baseline; }
+.fx .tally b { font-family: var(--serif); font-weight: 500; font-size: 26px; margin-right: 7px; font-variant-numeric: tabular-nums; }
+
+/* organization */
+.fx .segv { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-control); background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); }
+.fx .segv span { padding: 5px 13px; border-radius: calc(var(--r-control) - 3px); font-size: 13.5px; color: var(--mu); display: inline-flex; gap: 6px; align-items: center; cursor: default; }
+.fx .segv span.on { background: var(--inlay); color: var(--f); font-weight: 600; }
+.fx .segv [data-lens] { cursor: pointer; }
+.fx .dock { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 6px; }
+.fx .dock .pill { background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); padding: 6px 12px; }
+.fx .dock .pill.on { background: var(--prs); }
+.fx .time { position: absolute; right: 16px; bottom: 16px; height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 8px; border-radius: 99px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hl), var(--shadow); }
+.fx .time .trk { width: 250px; height: 4px; border-radius: 9px; background: var(--inlay); position: relative; }
+.fx .time .trk i { position: absolute; left: 62%; top: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--pr); box-shadow: 0 0 0 3px var(--card); }
+.fx .panel { position: absolute; top: 16px; right: 16px; bottom: 76px; width: 340px; background: var(--card); border-radius: var(--r-surface); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); padding: 22px; display: grid; gap: 16px; align-content: start; z-index: 2; }
+.fx .frame { position: absolute; background: var(--card); border-radius: var(--r-surface); box-shadow: inset 0 0 0 1px var(--hl); padding: 14px; display: grid; gap: 9px; align-content: start; }
+.fx .frame .pc { padding: 8px 10px; }
+.fx .lrow { display: grid; grid-template-columns: 26px minmax(0,1fr) 260px 220px 110px; gap: 14px; align-items: center; height: 46px; font-size: 13.5px; position: relative; }
+.fx .lrow + .lrow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .lrow.h { height: 38px; font-size: 12.5px; color: var(--mu); }
+.fx .lrow.target { background: var(--prs); border-radius: var(--r-control); box-shadow: inset 0 0 0 1.5px var(--pr); }
+.fx .lrow.drag { background: var(--pop); border-radius: var(--r-control); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); transform: translate(54px, -18px) rotate(-0.6deg); z-index: 2; }
+.fx .lrow.gap { opacity: .3; }
+.fx .axis { position: relative; height: 74px; }
+.fx .axis .ln { position: absolute; left: 0; right: 0; top: 26px; height: 2px; background: var(--hl); }
+.fx .axis .mo { position: absolute; top: 40px; font-size: 12.5px; color: var(--mu); transform: translateX(-50%); }
+.fx .axis .tk { position: absolute; top: 20px; width: 2px; height: 14px; background: var(--edge); }
+.fx .axis .mk { position: absolute; top: 15px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: var(--pr); color: var(--pri); display: grid; place-items: center; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 4px var(--card); }
+.fx .axis .now { position: absolute; top: 0; font-size: 12px; font-weight: 600; transform: translateX(-50%); }
+.fx .axis .slot { position: absolute; top: 14px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; border: 1.5px dashed var(--edge); background: var(--card); display: grid; place-items: center; color: var(--mu); }
+.fx .mini { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--inlay); font-size: 12.5px; }
+/* chapter 2 */
+.fx .pill.fl { background: var(--card); box-shadow: inset 0 0 0 1px var(--hl); padding: 6px 12px; }
+.fx .pill.fl.on { background: var(--prs); }
+.fx .grid5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.fx .pcard { background: var(--card); border-radius: var(--r-surface); padding: 16px; display: grid; gap: 10px; align-content: start; position: relative; min-width: 0; }
+.fx .pcard.dim { opacity: .5; }
+.fx .tick { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--edge); display: grid; place-items: center; }
+.fx .tick.on { background: var(--pr); color: var(--pri); box-shadow: none; }
+.fx .prow { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) 104px 132px 24px; gap: 16px; align-items: center; height: 50px; font-size: 13.5px; }
+.fx .prow + .prow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .prow.h, .fx .htab.h { height: 40px; font-size: 12.5px; color: var(--mu); }
+.fx .lnk { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
+.fx .well { width: 42px; height: 42px; border-radius: var(--r-control); background: var(--inlay); display: grid; place-items: center; flex: none; }
+.fx .opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-control); background: var(--inlay); }
+.fx .opt.on { background: var(--prs); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--pr) 55%, transparent); }
+.fx .opt.dim { opacity: .55; }
+.fx .radio { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--edge); flex: none; }
+.fx .opt.on .radio { box-shadow: inset 0 0 0 5px var(--pr); }
+.fx .ibar { position: absolute; left: 36px; right: 36px; bottom: 20px; height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 14px 0 18px; border-radius: var(--r-surface); background: var(--pop); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); z-index: 3; }
+.fx .toast { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); height: 50px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px; border-radius: 99px; background: var(--pop); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); white-space: nowrap; z-index: 3; }
+.fx .mx { display: grid; grid-template-columns: 150px 216px repeat(10, minmax(0, 1fr)); column-gap: 8px; align-items: center; height: 66px; font-size: 13px; }
+.fx .mx + .mx { box-shadow: 0 -1px 0 var(--hl); }
+.fx .mx.h { height: 34px; } .fx .mx.h2 { height: 34px; font-size: 12px; color: var(--mu); box-shadow: none; }
+.fx .mx small { font-size: 11.5px; display: block; }
+.fx .mx .grp { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 8px; background: var(--inlay); }
+.fx .allc { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-radius: var(--r-control); background: var(--prs); }
+.fx .sel { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 9px; background: var(--inlay); box-shadow: inset 0 0 0 1px var(--hl); font-weight: 600; white-space: nowrap; }
+.fx .srow { display: flex; align-items: center; gap: 7px; height: 40px; flex-wrap: nowrap; white-space: nowrap; }
+.fx .srow + .srow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .dashed { background: none; box-shadow: inset 0 0 0 1.5px var(--hl); border: 0; outline: 1.5px dashed var(--edge); outline-offset: -1.5px; box-shadow: none; }
+.fx .veil { position: absolute; inset: 0; background: color-mix(in oklab, var(--page) 70%, transparent); z-index: 3; }
+.fx .modal { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); width: 520px; background: var(--card); border-radius: var(--r-surface); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); padding: 24px; display: grid; gap: 16px; z-index: 4; }
+.fx .krow { display: grid; grid-template-columns: 220px minmax(0,1fr) auto; gap: 18px; align-items: center; height: 78px; }
+.fx .krow + .krow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .step { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 99px; background: var(--inlay); font-size: 12.5px; white-space: nowrap; }
+.fx .step.on { background: var(--prs); color: var(--pr-text); font-weight: 600; }
+.fx .step.warn { box-shadow: inset 0 0 0 1.5px var(--no); color: var(--no); background: none; }
+.fx .quote { font-family: var(--serif); font-style: italic; font-size: 16px; line-height: 1.4; }
+.fx .li { padding: 9px 10px; border-radius: var(--r-control); gap: 10px; }
+.fx .li.on { background: var(--inlay); }
+.fx .li small { display: block; font-size: 12px; }
+.fx .hday { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; align-items: start; }
+.fx .hday + .hday { box-shadow: 0 -1px 0 var(--hl); }
+.fx .hrow { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; }
+.fx .hrow > .mono { padding-top: 5px; width: 40px; }
+.fx .hrow + .hrow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .htab { display: grid; grid-template-columns: 150px 150px minmax(0,1fr) 150px 150px 170px; gap: 14px; align-items: center; height: 46px; font-size: 13px; }
+.fx .htab + .htab { box-shadow: 0 -1px 0 var(--hl); }
+.fx .htab b { font-weight: 600; }
+.fx .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.fx .tcard { position: relative; display: grid; grid-template-rows: 1fr auto; overflow: hidden; border-radius: var(--r-surface); background: var(--card); min-width: 0; }
+.fx .tcard.mine { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--pr) 45%, transparent); }
+.fx .tc-top { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 16px 16px; min-width: 0; }
+.fx .tc-top > * { max-width: 100%; }
+.fx .tc-foot { display: flex; align-items: center; gap: 9px; background: var(--inlay); padding: 9px 12px 9px 14px; min-width: 0; }
+.fx .tc-foot .new { color: var(--pr-text); display: grid; }
+.fx .tag { position: absolute; right: 12px; top: 12px; padding: 2px 9px; border-radius: 99px; background: var(--prs); color: var(--pr-text); font-size: 12px; font-weight: 500; }
+.fx .withrail { display: grid; grid-template-columns: minmax(0, 1fr) 22px; gap: 18px; align-items: start; }
+.fx .rail { display: grid; justify-items: center; gap: 1px; font-size: 11.5px; color: var(--mu); }
+.fx .rail .on { color: var(--pr-text); font-weight: 700; } .fx .rail .off { opacity: .35; }
+.fx .wopt { position: relative; display: grid; gap: 8px; align-content: start; padding: 16px; border-radius: var(--r-inset); background: var(--inlay); min-width: 0; }
+.fx .wopt.on { background: var(--prs); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--pr) 60%, transparent); }
+.fx .wopt .faces .av { box-shadow: 0 0 0 2px var(--inlay), inset 0 0 0 1.5px color-mix(in oklab, var(--c) 60%, transparent); }
+.fx .slotf { width: 30px; height: 30px; border-radius: 50%; border: 1.5px dashed var(--edge); background: var(--inlay); display: grid; place-items: center; color: var(--mu); margin-left: -6px; }
+.fx .slotf:first-child { margin-left: 0; }
+/* chapter 3 */
+.fx .side { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 480px; background: var(--card); border-radius: var(--r-surface); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); padding: 22px 24px; display: grid; grid-template-rows: auto auto 1fr auto; gap: 16px; z-index: 4; }
+.fx .side .field, .fx .side .btn:not(.p) { background: var(--inlay); }
+.fx .frow { display: grid; grid-template-columns: 128px minmax(0, 1fr) 16px; gap: 12px; align-items: center; min-height: 44px; font-size: 13.5px; }
+.fx .frow + .frow { box-shadow: 0 -1px 0 var(--hl); }
+.fx .frow .ic { color: var(--mu); }
+.fx .warn { color: var(--no); }
+.fx .photo { border-radius: 50%; flex: none; display: grid; place-items: end center; overflow: hidden; color: oklch(1 0 0 / 0.75); font-family: var(--serif);
+  background: radial-gradient(circle at 50% 38%, oklch(0.78 0.05 60) 0 22%, transparent 23%), radial-gradient(ellipse at 50% 100%, oklch(0.5 0.08 255) 0 48%, transparent 49%), linear-gradient(160deg, oklch(0.62 0.07 230), oklch(0.42 0.06 280));
+  box-shadow: 0 0 0 4px var(--card), 0 0 0 6.5px var(--pr); }
+.fx .fact { display: flex; align-items: center; gap: 8px; font-size: 13.5px; white-space: nowrap; }
+.fx .fact .ic { color: var(--pr-text); }
+.fx .lift { transform: translateY(-4px); box-shadow: var(--lift), inset 0 0 0 1px var(--hl); }
+.fx .bars { display: flex; align-items: flex-end; gap: 14px; height: 250px; padding: 0 4px; }
+.fx .bars > span { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; }
+.fx .bars i { display: block; border-radius: 5px; }
+.fx .sw { width: 30px; height: 30px; border-radius: 50%; background: var(--c); flex: none; }
+.fx .sw.on { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--c); }
+.fx .ol { position: absolute; border: 1.5px dashed var(--pr); border-radius: 12px; }
+.fx .ol > b { position: absolute; top: -11px; left: 10px; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--pr); color: var(--pri); }
+.fx .cal { display: grid; grid-template-columns: repeat(7, 28px); gap: 2px 0; font-size: 12px; text-align: center; }
+.fx .cal span { height: 26px; display: grid; place-items: center; }
+.fx .cal .in { background: var(--prs); }
+.fx .cal .a, .fx .cal .z { background: var(--pr); color: var(--pri); font-weight: 700; border-radius: 8px; }
+.fx .cal .h { color: var(--mu); font-size: 11px; }
+.fx .seg3 { display: flex; height: 10px; border-radius: 99px; overflow: hidden; gap: 2px; }
+.fx .seg3 i { display: block; }
+.fx .strip { position: relative; height: 150px; }
+.fx .strip .ln { position: absolute; left: 0; right: 0; top: 74px; height: 2px; background: var(--hl); }
+.fx .strip .wk { position: absolute; top: 68px; width: 2px; height: 14px; background: var(--edge); }
+.fx .strip .wl { position: absolute; top: 86px; font-size: 11.5px; color: var(--mu); transform: translateX(-50%); white-space: nowrap; }
+.fx .strip .ev { position: absolute; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 99px; background: var(--inlay); font-size: 12.5px; white-space: nowrap; transform: translateX(-18px); }
+.fx .strip .ev small { color: var(--mu); }
+.fx .strip .stem { position: absolute; width: 1.5px; background: var(--edge); }
+.fx .strip .pt { position: absolute; top: 69px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--pr); box-shadow: 0 0 0 3px var(--card); }
+.fx .knob { position: absolute; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--pr); box-shadow: 0 0 0 4px var(--card), 0 4px 12px oklch(0 0 0 / 0.4); }
+.fx .tip { position: absolute; background: var(--pop); border-radius: 12px; box-shadow: var(--lift), inset 0 0 0 1px var(--hl); padding: 8px 12px; font-size: 12.5px; white-space: nowrap; z-index: 2; }
+.fx .gstep { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--mu); white-space: nowrap; }
+.fx .gstep i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11.5px; font-weight: 700; background: var(--inlay); }
+.fx .gstep.done i { background: var(--prs); color: var(--pr-text); }
+.fx .gstep.on { color: var(--f); font-weight: 600; } .fx .gstep.on i { background: var(--pr); color: var(--pri); }
+.fx .btn.q { border: 0; border-radius: var(--r-control); padding: 0 8px; display: inline-flex; gap: 7px; }
+.fx .olw { position: relative; outline: 1.5px dashed var(--pr); outline-offset: 7px; border-radius: 12px; }
+.fx .olw::before { content: attr(data-l); position: absolute; top: -20px; left: -6px; font-size: 11px; font-weight: 600; line-height: 1.4; padding: 0 8px; border-radius: 99px; background: var(--pr); color: var(--pri); font-family: var(--sans); font-style: normal; white-space: nowrap; z-index: 1; }
+</style>
+
+<header class="xbar">
+  <div class="bar-in">
+    <span class="name">Core HR 3: front page, reports, brand, person, changes, team</span>
+    <div class="seg" role="group" aria-label="Screen" id="screens"></div>
+    <span class="grow"></span>
+    <div class="seg" role="group" aria-label="Frame theme" id="themes"></div>
+    <span class="saved" id="saved">Saved in this browser</span>
+  </div>
+</header>
+<main>
+  <div class="banner" id="banner" hidden></div>
+  <div class="controls" id="controls"></div>
+  <div class="stage" id="stage"><div class="scaler" id="scaler"><div class="fx" id="fx"></div></div></div>
+  <div class="qs" id="qs"></div>
+  <div class="q">
+    <label class="q-t" for="note">Anything else</label>
+    <textarea class="note" id="note" placeholder="What's off, what you'd keep, what's missing"></textarea>
+  </div>
+</main>
+
+<script>
+// ---------- icons (stroke, 24 grid) ----------
+const PATHS = {
+  home: "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z",
+  chart: "M5 20V10M12 20V4M19 20v-7",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0",
+  users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 3 6",
+  org: "M12 3v5M6 13v-2h12v2M12 8v3M4 13h4v4H4zM16 13h4v4h-4zM10 4h4v4h-4z",
+  swap: "M7 7h11l-3-3M17 17H6l3 3",
+  cal: "M5 6h14v14H5zM5 10h14M9 4v4M15 4v4",
+  gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .3-1.4-1.4.3-2-3-1-1 2h-2l-1-2-3 1 .3 2L5.8 7.3 3.8 7l-1 3 2 1v2l-2 1 1 3 2-.3 1.4 1.4-.3 2 3 1 1-2h2l1 2 3-1-.3-2 1.4-1.4 2 .3 1-3-2-1z",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0",
+  x: "M6 6l12 12M18 6L6 18",
+  plus: "M12 5v14M5 12h14",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  arrow: "M5 12h14M13 6l6 6-6 6",
+  down: "M6 9l6 6 6-6",
+  right: "M9 6l6 6-6 6",
+  redo: "M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5",
+  file: "M7 3h7l4 4v14H7zM14 3v4h4",
+  spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z",
+  join: "M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a7 7 0 0 1 11-5.7M18 14v6M15 17h6",
+  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+  play: "M8 5l11 7-11 7z",
+  dots: "M5 12h.01M12 12h.01M19 12h.01",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  expand: "M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6",
+};
+const ic = (n, s) => `<svg class="ic" viewBox="0 0 24 24" ${s ? `style="--s:${s}px"` : ""} aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
+const spark = (s = 14) => `<span class="spark">${ic("spark", s)}</span>`;
+
+// ---------- people (Carthage; fictional) ----------
+const P = {
+  nabil: ["Nabil Zouari", 6, "Chief Executive Officer"], amira: ["Amira Khelifi", 1, "People Operations Manager"], salah: ["Salah Ben Hassine", 6, "VP Engineering"],
+  ines: ["Ines Chebbi", 4, "VP Product"], omar: ["Omar Mansour", 2, "VP Consulting"], khaled: ["Khaled Ayed", 6, "Delivery Director"],
+  sofiene: ["Sofiene Jebali", 5, "Chief Financial Officer"], meriem: ["Meriem Hamrouni", 1, "Chief People Officer"],
+  mariam: ["Mariam Gharbi", 4, "Engineering Manager"], walid: ["Walid Trabelsi", 3, "Engineering Manager"], nour: ["Nour Ben Salem", 2, "Software Architect"],
+  aicha: ["Aicha Bouazizi", 2, "Senior Software Engineer"], fares: ["Fares Lachheb", 3, "Software Engineer"], rim: ["Rim Mahjoub", 3, "QA Automation Engineer"],
+  leila: ["Leila Gharsalli", 5, "Software Engineer"], hiba: ["Hiba Mejri", 5, "People Operations Specialist"], yasmine: ["Yasmine Trabelsi", 1, "Software Engineer"],
+};
+const nm = (k) => P[k][0], first = (k) => P[k][0].split(" ")[0];
+const ini = (k) => P[k][0].split(" ").map((w) => w[0]).slice(0, 2).join("");
+const av = (k, a = 30) => `<span class="av" style="--a:${a}px;--c:var(--i${P[k][1]})" title="${P[k][0]}">${ini(k)}</span>`;
+const faces = (ks, a = 24) => `<span class="faces">${ks.map((k) => av(k, a)).join("")}</span>`;
+const pc = (k, cls = "", sub) => `<span class="pc ${cls}">${av(k, 32)}<span class="cut"><b class="cut">${nm(k)}</b><small class="cut">${sub || P[k][2]}</small></span></span>`;
+const DIV = [
+  ["Engineering", "salah", 34, ["mariam", "walid", "nour", "aicha"], ["Engineering A Core", "Engineering A Platform", "Engineering B Core"]],
+  ["Product", "ines", 14, ["rim", "leila", "fares"], ["Product A Core", "Product B Platform"]],
+  ["Consulting", "omar", 18, ["nour", "yasmine", "hiba"], ["Consulting A", "Consulting B"]],
+  ["Delivery", "khaled", 16, ["walid", "leila", "aicha"], ["Delivery A Core", "Delivery B"]],
+  ["Finance & Operations", "sofiene", 11, ["fares", "rim"], ["Finance", "Operations"]],
+  ["People & Growth", "meriem", 7, ["amira", "hiba"], ["People & Growth A Core"]],
+];
+const FILES = ["Carthage People.csv", "Carthage Departments.csv"];
+
+Object.assign(PATHS, {
+  left: "M15 6l-6 6 6 6",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+  grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  rows: "M4 6h16M4 12h16M4 18h16",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+});
+const UNIT = { nabil: "Carthage Digital Group", amira: "People & Growth", salah: "Engineering", ines: "Product", omar: "Consulting", khaled: "Delivery", sofiene: "Finance & Operations", meriem: "People & Growth",
+  mariam: "Engineering A Core", walid: "Engineering A Platform", nour: "Engineering B Core", aicha: "Engineering A Core", fares: "Engineering A Core", rim: "Engineering A Core", leila: "Engineering A Core", hiba: "People & Growth", yasmine: "Engineering A Core" };
+const MGR = { amira: "meriem", hiba: "meriem", mariam: "salah", walid: "salah", nour: "salah", aicha: "mariam", fares: "mariam", rim: "mariam", leila: "mariam", yasmine: "mariam" };
+const mgr = (k) => MGR[k] || (k === "nabil" ? null : "nabil");
+Object.assign(PATHS, {
+  img: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
+  crop: "M6 2v16h16M2 6h16v16",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5",
+  door: "M6 3h10v18H6zM16 12h5M18 9l3 3-3 3",
+  pin: "M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  brief: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
+  target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01",
+  minus: "M5 12h14",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  download: "M12 4v12M7 11l5 5 5-5M4 20h16",
+  idcard: "M3 6h18v12H3zM8 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 16a3 3 0 0 1 6 0M14 10h4M14 14h3",
+});
+P.salah[2] = "VP Engineering";
+
+// ---------- answers ----------
+const Q = {
+  scrub: { t: "Moving through time on Growth", screen: "front", sit: "scrub", o: [["a", "Hover shows, a click moves the page"], ["b", "Drag a handle from Today"]], rec: "b" },
+  next30: { t: "The next 30 days", screen: "front", sit: "page", o: [["a", "One strip across the month"], ["b", "A column per week"]], rec: "a" },
+  todo: { t: "Records and open roles", screen: "front", sit: "quiet", o: [["a", "One card; one line when all done"], ["b", "Two cards; each a line when done"]], rec: "a" },
+  reset: { t: "Back to the ready-made", screen: "reports", sit: "changed", o: [["a", "Reset beside the title"], ["b", "Changed controls marked, Reset at the end"]], rec: "a" },
+  share: { t: "Share", screen: "reports", sit: "save", o: [["a", "Inside Save: who sees it, by role"], ["b", "Its own button: Let roles see it"], ["c", "Drop it"]], rec: "a" },
+  brand: { t: "The Brand page", screen: "brand", sit: "page", o: [["a", "Fields left, a big preview right"], ["b", "The preview is the page: click what you change"]], rec: "a" },
+  guide: { t: "Opened from the guide", screen: "brand", sit: "guide", o: [["a", "The guide's own frame, no sidebar"], ["b", "Settings, with the guide's step on top"]], rec: "a" },
+  layout: { t: "The person page", screen: "person", sit: "overview", o: [["a", "Today's, polished: rail and sections"], ["b", "Bolder: facts in the band, a grid of stories"]], rec: "b" },
+  coming: { t: "A coming change", screen: "person", sit: "coming", o: [["a", "A card: from → to, opens its date"], ["b", "A line under the band"]], rec: "a" },
+  job: { t: "The Job section", screen: "person", sit: "job", o: [["a", "The title big, three facts under it"], ["b", "Four facts as equal tiles"]], rec: "a" },
+  reportsTo: { t: "Reports to", screen: "change", sit: "reports", o: [["a", "Now, then New"], ["b", "One picker holding today's manager"]], rec: "b" },
+  leave: { t: "Leave dates", screen: "change", sit: "leave", o: [["a", "One range picker, lengths as chips"], ["b", "How long first, then from"]], rec: "a" },
+  ending: { t: "Their people, when a manager leaves", screen: "change", sit: "end", o: [["a", "One for all, change any one"], ["b", "A row each, with All to Salah"]], rec: "a" },
+  apv: { t: "A new company's approvals", screen: "change", sit: "draft", o: [["a", "Off: the panel says it applies"], ["b", "On for managers' changes"]], rec: "a" },
+  below: { t: "Below the hero", screen: "team", sit: "page", o: [["a", "Three cards in a row"], ["b", "Coming up across, then the year and the team"]], rec: "b" },
+};
+const DECIDED = {
+  front: [["The page", "Stays as it is; only the chart, the 30 days and the bottom change."], ["On a date", "A pill says the date, with Back to today."], ["Empty", "Short lines, never empty boxes (B-376)."]],
+  reports: [["Save", "The main action, on the right."], ["Export", "Beside it, quiet."], ["Changing", "Dates, grouping and filters change your view, never the ready-made."]],
+  brand: [["Previews", "Rich sample content, marked Sample (reverses B-249)."], ["The logo", "Placed with the profile photo editor: crop and position."], ["Loading", "The skeleton has the page's shape."]],
+  person: [["Titles", "In the serif; their content not."], ["Their words", "About and the like in quotes, in the serif."], ["Tabs", "An icon each, here and on Team."], ["The photo", "Up to 10 MB; the ring stays, in the accent; the change-photo button solid in dark."], ["Their people", "+2 more loads the rest in place."], ["Plain words", "No \"the whole story\"."]],
+  change: [["Describe it", "No example in the field; one line says Fusion fills the fields."], ["While drafting", "Says what it reads, field by field."], ["Loose words", "\"senior engineer\" and \"sousse\" still find the job and the place."], ["Each field", "A chevron, not a pencil."], ["Same date", "Said when the date is picked, with Open it."], ["Editing", "The same panel, Describe it included."], ["Also changes", "Gone."]],
+  team: [["The hero", "Stays: title, cards, Give praise in the brand's colour."], ["Cards", "Lift on hover; long lines wrap inside."], ["Tabs", "An icon each."], ["The chart", "Takes Organization's fixes (B-371)."]],
+};
+const KEY = "b396-core-hr-3";
+const blank = () => ({ answers: Object.fromEntries(Object.entries(Q).map(([k, q]) => [k, q.rec])), note: "" });
+let state = blank();
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.answers) state = { ...blank(), ...s, answers: { ...blank().answers, ...s.answers } }; } catch {}
+const A = (k) => state.answers[k];
+const ui = { screen: "front", theme: "dark", sit: { front: "page", reports: "plain", brand: "page", person: "overview", change: "describe", team: "page" } };
+let db = null, dirty = false, writing = false, saveTimer = null;
+
+// ---------- frame chrome ----------
+function sidebar(here) {
+  const core = [["home", "Overview", "front"], ["user", "My profile", "me"], ["users", "My team", "team"], ["users", "People", "people"], ["org", "Organization", "org"], ["swap", "Changes and approvals", "changes"], ["chart", "Reports", "reports"]];
+  return `<aside class="sb">
+    <div class="co"><span class="logo">C</span><span><b>Carthage Digital Group</b><small>Fusion</small></span></div>
+    <span class="ni">${ic("home")}Home</span><span class="ni">${ic("chart")}Insights</span><div class="sep"></div>
+    <span class="ni head">${ic("org")}Core HR</span>
+    ${core.map(([i, l, k]) => `<span class="ni sub ${here === k ? "on" : ""}">${ic(i, 16)}${l}</span>`).join("")}
+    <div class="sep"></div><span class="ni">${ic("gear")}Settings</span></aside>`;
+}
+function setbar(here) {
+  const items = ["Brand", "Details", "Fields", "Lists", "Jobs", "Places", "Roles", "Changes and approvals", "Joining and leaving", "Sign-in", "Notifications", "Change history"];
+  return `<aside class="sb">
+    <div class="co"><span class="logo">C</span><span><b>Carthage Digital Group</b><small>Fusion</small></span></div>
+    <span class="ni">${ic("left")}Back to Fusion</span><div class="sep"></div>
+    <span class="ni head">${ic("gear")}Settings</span>
+    ${items.map((l) => `<span class="ni sub ${here === l ? "on" : ""}">${l}</span>`).join("")}</aside>`;
+}
+const topbar = (left, who = "amira") => `<div class="top">${left || ""}<span class="search">${ic("search", 16)}Search people, teams, anything<kbd>Ctrl K</kbd></span><span class="tb">${ic("bell")}</span>${av(who, 30)}</div>`;
+const crumb = (...p) => `<span class="crumb">${p.map((x, i) => (i === p.length - 1 ? `<b>${x}</b>` : `${x} <span>›</span>`)).join(" ")}</span>`;
+const frame = (side, cr, body, over = "", who) => `${side}<div class="main">${topbar(cr, who)}<div class="scroll"><div class="pg">${body}</div>${over}</div></div>`;
+const sel = (t) => `<span class="sel">${t}${ic("down", 12)}</span>`;
+const ok = (s = 14) => `<span style="color:var(--ok);display:grid">${ic("check", s)}</span>`;
+
+// ---------- 1. Front page ----------
+const GROWTH = [12, 14, 15, 18, 22, 24, 27, 30, 31, 35, 38, 40, 44, 47, 52, 55, 58, 61, 63, 66, 70, 74, 77, 80, 83, 86, 88, 90, 92];
+const AT = 24;
+function growth(w, h, mode, variant) {
+  const n = GROWTH.length, x = (i) => 12 + (i * (w - 24)) / (n - 1), y = (v) => h - 34 - (v / 100) * (h - 52);
+  const line = GROWTH.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+  const yrs = ["2019", "2020", "2021", "2022", "2023", "2024", "2025", "2026"].map((t, k) => `<text x="${12 + (k * (w - 24)) / 7}" y="${h - 10}" style="font-size:11.5px;fill:var(--mu)" text-anchor="middle">${t}</text>`).join("");
+  const dot = (i) => `<circle cx="${x(i)}" cy="${y(GROWTH[i])}" r="5" style="fill:var(--pr);stroke:var(--card);stroke-width:3"/>`;
+  const vline = (i, dash) => `<line x1="${x(i)}" x2="${x(i)}" y1="6" y2="${h - 34}" style="stroke:var(--pr);stroke-width:1.5${dash ? ";stroke-dasharray:4 4" : ""}"/>`;
+  const on = mode === "moved" || (mode === "scrub");
+  const svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible;font-family:var(--sans)">
+    <defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--pr);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--pr);stop-opacity:0"/></linearGradient></defs>
+    <path d="${line}L${x(n - 1)} ${h - 34}L${x(0)} ${h - 34}Z" style="fill:url(#gf)"/><path d="${line}" style="fill:none;stroke:var(--pr);stroke-width:2"/>
+    ${mode === "moved" ? `<rect x="${x(AT)}" y="4" width="${x(n - 1) - x(AT) + 4}" height="${h - 38}" style="fill:var(--card);opacity:.6"/>` : ""}
+    ${on ? vline(AT, mode === "scrub" && variant === "a") + dot(AT) : ""}${mode === "moved" && variant === "a" ? "" : dot(n - 1)}${yrs}</svg>`;
+  let over = "";
+  if (mode === "scrub" && variant === "a") over = `<span class="tip" style="left:${x(AT) - 92}px;top:-6px"><b class="num">83 people</b> <span class="mu">· January 2025</span><br><span class="mu">Click to see Fusion then</span></span>`;
+  if (variant === "b") {
+    const k = on ? AT : n - 1;
+    over = `<span style="position:absolute;left:12px;right:12px;top:${h + 6}px;height:4px;border-radius:9px;background:var(--inlay)"></span>
+      <span style="position:absolute;left:12px;width:${x(k) - 12}px;top:${h + 6}px;height:4px;border-radius:9px;background:var(--prs)"></span>
+      <span class="knob" style="left:${x(k)}px;top:${h - 1}px"></span>
+      <span class="sm ${on ? "" : "mu"}" style="position:absolute;left:${x(k)}px;top:${h + 20}px;transform:translateX(-50%);font-weight:600;white-space:nowrap">${on ? "January 2025" : "Today"}</span>
+      ${mode === "scrub" ? `<span class="sm mu" style="position:absolute;left:${x(n - 1)}px;top:${h + 20}px;transform:translateX(-50%)">Today</span>` : ""}`;
+  }
+  return `<div style="position:relative;height:${variant === "b" ? h + 40 : h}px">${svg}${over}</div>`;
+}
+const EV = [[2, "yasmine", "Yasmine joins", "16 Nov"], [9, "leila", "Leila's leave starts", "23 Nov"], [17, "aicha", "Aicha moves to Sousse", "1 Dec"], [17, "fares", "Fares becomes Senior Software Engineer", "1 Dec"], [27, "rim", "Rim's last day", "11 Dec"]];
+function strip(evs, w) {
+  const X = (d) => 16 + (d / 30) * (w - 32);
+  const weeks = [[0, "Today"], [2, "16 Nov"], [9, "23 Nov"], [16, "30 Nov"], [23, "7 Dec"], [30, "14 Dec"]];
+  let up = true;
+  const ev = evs.map(([d, k, t, date]) => {
+    const top = up; up = !up;
+    return `<span class="stem" style="left:${X(d)}px;top:${top ? 40 : 80}px;height:${top ? 30 : 32}px"></span><span class="pt" style="left:${X(d)}px"></span>
+      <span class="ev" style="left:${X(d)}px;top:${top ? 8 : 108}px">${av(k, 24)}<span>${t}</span><small class="num">${date}</small></span>`;
+  }).join("");
+  return `<div class="strip"><span class="ln"></span>${weeks.map(([d, l]) => `<span class="wk" style="left:${X(d)}px"></span><span class="wl" style="left:${X(d)}px">${l}</span>`).join("")}${ev}</div>`;
+}
+function weeks(evs) {
+  const W = [["This week", 0, 7], ["From 23 Nov", 7, 14], ["From 30 Nov", 14, 21], ["From 7 Dec", 21, 31]];
+  return `<div class="grid4">${W.map(([l, a, b]) => { const es = evs.filter(([d]) => d >= a && d < b);
+    return `<div class="inl col" style="gap:10px;padding:14px"><span class="sm mu" style="font-weight:600">${l}</span>${es.length ? es.map(([, k, t, date]) => `<span class="row" style="gap:9px;align-items:flex-start">${av(k, 24)}<span class="col" style="gap:0"><span class="sm" style="font-weight:500">${t}</span><span class="sm mu num">${date}</span></span></span>`).join("") : `<span class="sm mu">Nothing</span>`}</div>`; }).join("")}</div>`;
+}
+const REC = [["hiba", "Phone, personal email"], ["yasmine", "First day"], ["leila", "Place"]];
+const ROLES_OPEN = [["QA Engineer", "Engineering A Core", "from 1 Dec"], ["Finance Analyst", "Finance", "from 15 Jan"]];
+const recRow = ([k, what]) => `<span class="row" style="gap:10px;height:36px">${av(k, 28)}<b style="font-weight:600">${nm(k)}</b><span class="mu sm">${what}</span><span class="end sm lnk">Complete</span></span>`;
+const roleRow = ([j, u, d]) => `<span class="row" style="gap:10px;height:36px"><span class="well" style="width:28px;height:28px;border-radius:50%">${ic("plus", 13)}</span><b style="font-weight:600">${j}</b><span class="mu sm">${u} · ${d}</span></span>`;
+function todo(quiet) {
+  if (A("todo") === "a") {
+    if (quiet) return `<section class="card" style="padding:16px 22px"><div class="row">${ok(18)}<span>Every record complete</span><span class="mu">·</span><span class="mu">No open roles</span><span class="end sm lnk">Open a role</span></div></section>`;
+    return `<section class="card" style="gap:6px"><div class="row"><span class="t-sec">To complete</span><span class="end sm mu num">3 records · 2 open roles</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:36px"><div class="col" style="gap:0">${REC.map(recRow).join("")}</div><div class="col" style="gap:0">${ROLES_OPEN.map(roleRow).join("")}</div></div></section>`;
+  }
+  if (quiet) return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px"><section class="card" style="padding:16px 22px"><div class="row">${ok(18)}Every record complete</div></section><section class="card" style="padding:16px 22px"><div class="row">${ok(18)}No open roles<span class="end sm lnk">Open a role</span></div></section></div>`;
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px"><section class="card" style="gap:4px"><div class="row"><span class="t-sec">Records to complete</span><span class="end sm mu num">3</span></div>${REC.map(recRow).join("")}</section>
+    <section class="card" style="gap:4px"><div class="row"><span class="t-sec">Open roles</span><span class="end sm mu num">2</span></div>${ROLES_OPEN.map(roleRow).join("")}</section></div>`;
+}
+function frontScreen() {
+  const sit = ui.sit.front, moved = sit === "moved", quiet = sit === "quiet", v = A("scrub");
+  const n = moved ? 83 : 92, places = moved ? [["Tunis", 58, "i1"], ["Sousse", 25, "i2"]] : [["Tunis", 61, "i1"], ["Sousse", 19, "i2"], ["Sfax", 12, "i4"]];
+  const evs = quiet ? [EV[2]] : EV;
+  const head = `<div class="row" style="align-items:flex-end"><div class="col"><span class="t-page">Core HR</span><span class="mu num">${n} people · ${places.length} places · since March 2019</span></div>
+    ${moved ? `<span class="pill on end" style="height:36px;padding:0 6px 0 14px;font-size:13.5px">${ic("clock", 15)}1 January 2025<span class="btn" style="height:28px;margin-left:6px;background:var(--card)">Back to today</span></span>` : `<span class="row end"><span class="btn">${ic("users", 16)}Your team</span><span class="btn p">${ic("join", 16)}Add people</span></span>`}</div>`;
+  const gro = `<section class="card" style="gap:10px"><div class="row"><span class="t-sec">Growth</span><span class="end mu num"><b style="color:var(--f);font-family:var(--serif);font-size:22px;font-weight:500">${n}</b> ${moved ? "then" : "today"} · <span style="color:var(--ok)">+14 in a year</span></span></div>${growth(640, v === "b" ? 150 : 180, sit === "page" || quiet ? "" : sit, v)}</section>`;
+  const peo = `<section class="card" style="gap:12px"><div class="row"><span class="t-sec">People</span><span class="segv end"><span class="on">Place</span><span>Time here</span></span></div>
+    ${places.map(([p, c, col]) => `<div class="col" style="gap:6px"><div class="row sm"><b style="font-weight:600">${p}</b><span class="end mu num">${c}</span></div><span style="height:8px;border-radius:9px;background:var(--inlay);display:block"><i style="display:block;height:100%;width:${(c / n) * 100}%;border-radius:9px;background:var(--${col})"></i></span></div>`).join("")}
+    <span class="sm mu" style="margin-top:auto">Last joined 2 Nov, Hiba Mejri</span></section>`;
+  const nx = `<section class="card" style="gap:${A("next30") === "a" ? 2 : 14}px"><div class="row"><span class="t-sec">Next 30 days</span><span class="end sm lnk">Every planned change</span></div>${A("next30") === "a" ? strip(evs, 1052) : weeks(evs)}${quiet && A("next30") === "a" ? "" : ""}</section>`;
+  return frame(sidebar("front"), crumb("Core HR", "Overview"), `${head}<div style="display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:20px">${gro}${peo}</div>${nx}${todo(quiet)}`);
+}
+
+// ---------- 2. Reports ----------
+function reportsScreen() {
+  const sit = ui.sit.reports, changed = sit !== "plain", saving = sit === "save", r = A("reset"), sh = A("share");
+  const lib = `<section class="card" style="padding:14px 10px;gap:2px;align-content:start">
+    <span class="sm mu" style="padding:4px 10px">Ready-made</span>
+    ${["Headcount", "Joiners and leavers", "Turnover", "Time with the company", "Where people work", "Jobs", "Open roles"].map((l, i) => `<span class="li row ${i === 0 ? "on" : ""}" style="font-weight:${i === 0 ? 600 : 400}">${l}</span>`).join("")}
+    <span class="sm mu" style="padding:16px 10px 4px">Yours</span><span class="li row">Engineering hires 2026</span><span class="li row">Sousse office</span>${saving && sh !== "x" ? "" : ""}</section>`;
+  const mark = (on) => (changed && r === "b" && on ? "on" : "");
+  const ctl = (lbl, val, on) => `<span class="pill fl ${mark(on)}" style="height:34px;padding:0 12px"><span class="mu">${lbl}</span> <b style="font-weight:600">${val}</b>${ic("down", 12)}</span>`;
+  const bar = `<div class="row" style="gap:8px">${ctl("Dates", changed ? "Jan 2024 – Nov 2026" : "Last 12 months", true)}${ctl("Group by", "Division")}${ctl("Every", changed ? "Quarter" : "Month", true)}
+    ${changed ? `<span class="pill fl ${mark(true)}" style="height:34px;padding:0 12px">Place is <b style="font-weight:600">Sousse</b>${ic("x", 12)}</span>` : `<span class="pill fl" style="height:34px;padding:0 12px">${ic("plus", 13)}Filter</span>`}
+    ${changed && r === "b" ? `<span class="btn q end">${ic("redo", 15)}Reset</span>` : ""}</div>`;
+  const cols = changed ? 12 : 12;
+  const seed = [[18, 9, 6], [19, 9, 6], [20, 10, 6], [21, 10, 7], [22, 10, 7], [22, 11, 7], [23, 11, 8], [24, 12, 8], [25, 12, 8], [26, 13, 9], [27, 13, 9], [28, 14, 9]];
+  const lbls = changed ? ["Q1 24", "Q2", "Q3", "Q4", "Q1 25", "Q2", "Q3", "Q4", "Q1 26", "Q2", "Q3", "Q4"] : ["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+  const k = changed ? 1.1 : 1.9;
+  const chart = `<div class="tally"><span><b>${changed ? 25 : 92}</b><span class="mu">people${changed ? " in Sousse" : ""}</span></span><span><b style="color:var(--ok)">+${changed ? 9 : 14}</b><span class="mu">${changed ? "since Jan 2024" : "in a year"}</span></span><span><b>3</b><span class="mu">divisions</span></span></div><div class="bars" style="height:340px">${seed.slice(0, cols).map((s) => `<span>${s.map((v, i) => `<i style="height:${v * 3.6 * k}px;background:var(--i${[1, 2, 4][i]})"></i>`).join("")}</span>`).join("")}</div>
+    <div class="row" style="gap:14px;padding:0 4px">${lbls.map((l) => `<span class="sm mu" style="flex:1;text-align:center">${l}</span>`).join("")}</div>
+    <div class="row sm" style="gap:16px">${[["Engineering", 1], ["Consulting", 2], ["Delivery", 4]].map(([l, i]) => `<span class="row" style="gap:6px"><span class="dot" style="--c:var(--i${i})"></span>${l}</span>`).join("")}</div>`;
+  const title = `<div class="row" style="align-items:flex-start"><div class="col"><div class="row" style="gap:10px"><span class="t-page" style="font-size:28px">Headcount</span>
+      ${changed && r === "a" ? `<span class="pill on" style="height:30px">Changed<span style="opacity:.5">·</span><span class="row" style="gap:5px">${ic("redo", 13)}Back to Headcount</span></span>` : ""}</div><span class="mu">People employed${changed ? ", Sousse" : ""}</span></div>
+    <span class="row end">${sh === "b" ? `<span class="btn">${ic("users", 15)}Let roles see it</span>` : ""}<span class="btn">${ic("download", 15)}Export</span><span class="btn p">Save${ic("down", 13)}</span></span></div>`;
+  const pop = saving ? `<div class="pop" style="right:36px;top:86px;width:380px"><span class="t-sec">Save to Yours</span>
+      <div class="col" style="gap:6px"><span class="sm mu">Name</span><span class="field" style="color:var(--f);background:var(--inlay)">Headcount in Sousse since 2024</span></div>
+      ${sh === "a" ? `<div class="col" style="gap:8px"><span class="sm mu">Who sees it</span><span class="opt"><span class="radio"></span>Only you</span><span class="opt on" style="flex-wrap:wrap"><span class="radio"></span>You and these roles<span class="row" style="gap:6px;width:100%;padding-left:26px"><span class="pill on">${ic("check", 12)}HR</span><span class="pill">${ic("plus", 12)}Managers</span><span class="pill">${ic("plus", 12)}Finance</span></span></span><span class="sm mu">Each sees only the people their role allows</span></div>` : ""}
+      <div class="row"><span class="btn q end">Cancel</span><span class="btn p">${sh === "a" ? "Save for you and HR" : "Save"}</span></div></div>` : "";
+  return frame(sidebar("reports"), crumb("Core HR", "Reports", "Headcount"), `<div style="display:grid;grid-template-columns:232px minmax(0,1fr);gap:20px;height:100%">${lib}
+    <section class="card" style="gap:16px">${title}${bar}${chart}</section></div>`, pop);
+}
+
+// ---------- 3. Brand ----------
+const SW = [["oklch(0.795 0.184 86)", true], ["oklch(0.7 0.14 40)"], ["oklch(0.68 0.12 185)"], ["oklch(0.62 0.15 255)"], ["oklch(0.6 0.17 300)"]];
+const swatches = () => SW.map(([c, on]) => `<span class="sw ${on ? "on" : ""}" style="--c:${c}"></span>`).join("") + `<span class="well" style="width:30px;height:30px;border-radius:50%">${ic("plus", 14)}</span>`;
+function brandFields() {
+  return `<section class="card" style="gap:20px;align-content:start">
+    <div class="col" style="gap:8px"><span class="sm mu">Logo</span><div class="row"><span class="logo" style="width:64px;height:64px;font-size:30px;border-radius:18px">C</span><div class="col" style="gap:6px"><span class="row" style="gap:8px"><span class="btn">${ic("crop", 15)}Place it</span><span class="btn q">Replace</span></span><span class="sm mu">SVG, PNG or JPEG, up to 10 MB</span></div></div></div>
+    <div class="col" style="gap:6px"><span class="sm mu">Company name</span><span class="field" style="color:var(--f);background:var(--inlay)">Carthage Digital Group</span></div>
+    <div class="col" style="gap:6px"><span class="sm mu">Welcome line, on sign-in</span><span class="field" style="color:var(--f);background:var(--inlay)">Good to see you.</span></div>
+    <div class="col" style="gap:10px"><span class="sm mu">Colour <span class="spark">· from your logo</span></span><div class="row" style="gap:12px">${swatches()}</div></div>
+    <div class="col" style="gap:6px"><span class="sm mu">Language for new people</span>${sel("English")}</div></section>`;
+}
+const SAMPLE = [["Sami Haddad", 1], ["Lina Masri", 3], ["Youssef Amri", 4], ["Nadia Ferchichi", 5]];
+const sav = (n, c, a = 30) => `<span class="av" style="--a:${a}px;--c:var(--i${c})">${n.split(" ").map((w) => w[0]).join("")}</span>`;
+function miniHome() {
+  return `<div style="display:flex;height:100%;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--hl);background:var(--page)">
+    <div style="width:170px;background:var(--sb);padding:14px 10px;display:grid;gap:4px;align-content:start;font-size:12px"><div class="row" style="gap:8px;padding-bottom:10px"><span class="logo" style="width:26px;height:26px;font-size:13px;border-radius:8px">C</span><b style="font-size:12px;line-height:1.2">Carthage Digital Group</b></div>
+      ${["Home", "Core HR", "Performance", "Learning"].map((l, i) => `<span class="ni" style="font-size:12px;padding:6px 8px;${i === 0 ? "background:var(--inlay);color:var(--f);font-weight:600" : ""}">${l}</span>`).join("")}</div>
+    <div style="flex:1;padding:22px 24px;display:grid;gap:14px;align-content:start;min-width:0">
+      <div class="row"><span class="t-words" style="font-size:24px">Good morning, Sami</span><span class="pill end" style="font-size:11.5px">Sample</span></div>
+      <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px"><div class="card" style="padding:14px 16px;gap:8px"><span class="eyebrow">Today</span><span class="t-words" style="font-size:17px">Lina joins your team on Monday</span><span class="btn p" style="height:30px;font-size:12.5px;justify-self:start">Say welcome</span></div>
+        <div class="card" style="padding:14px 16px;gap:8px"><span class="sm mu">Your goals</span><span class="t-words" style="font-size:26px">3 of 4</span><span class="seg3"><i style="flex:3;background:var(--pr)"></i><i style="flex:1;background:var(--inlay)"></i></span></div></div>
+      <div class="card" style="padding:14px 16px;gap:10px"><span class="sm mu">Your team</span><div class="row" style="gap:16px">${SAMPLE.map(([n, c]) => `<span class="row" style="gap:8px">${sav(n, c, 28)}<span class="sm">${n.split(" ")[0]}</span></span>`).join("")}</div></div>
+      <div class="card" style="padding:14px 16px;gap:8px"><span class="sm mu">Coming up</span>${[["Youssef's leave starts", "Mon"], ["Quarterly check-ins open", "1 Dec"]].map(([t, d]) => `<span class="row sm">${t}<span class="end mu num">${d}</span></span>`).join("")}</div></div></div>`;
+}
+function signIn(big, outlines) {
+  const s = big ? 1.25 : 1, o = (l, html, block) => (outlines ? `<span class="olw" data-l="${l}" style="display:${block ? "block;width:100%" : "inline-block"}">${html}</span>` : html);
+  return `<div style="position:relative;height:100%;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--hl);background:radial-gradient(ellipse at 50% 0%, var(--prs), transparent 60%), var(--page);display:grid;place-items:center">
+    <div style="width:${380 * s}px;display:grid;gap:${18 * s}px;justify-items:center;text-align:center;position:relative">
+      ${o("Logo", `<span class="logo" style="width:${64 * s}px;height:${64 * s}px;font-size:${30 * s}px;border-radius:${18 * s}px">C</span>`)}
+      ${o("Name", `<span class="t-words" style="font-size:${26 * s}px;line-height:1.15">Carthage Digital Group</span>`)}${o("Welcome line", `<span class="mu" style="font-size:${15 * s}px">Good to see you.</span>`)}
+      <span class="field" style="width:100%;height:${42 * s}px;background:var(--card)">${ic("mail", 15)}Work email</span>
+      ${o("Colour", `<span class="btn p" style="width:100%;justify-content:center;height:${44 * s}px">Continue</span>`, true)}
+    </div></div>`;
+}
+const brandSave = `<span class="row end" style="gap:10px"><span class="sm mu">Unsaved changes</span><span class="btn q">Discard</span><span class="btn p">Save changes</span></span>`;
+function brandBody() {
+  if (A("brand") === "a") return `<div class="row"><span class="t-page">Brand</span>${brandSave}</div>
+    <div style="display:grid;grid-template-columns:380px minmax(0,1fr);gap:20px;height:640px">${brandFields()}
+      <section class="card" style="grid-template-rows:auto 1fr;gap:14px"><div class="row"><span class="segv" style="background:var(--inlay)"><span class="on" style="background:var(--card)">Home</span><span>Sign-in</span><span>Invitation email</span></span><span class="sm mu end">Sample people, your brand</span></div>${miniHome()}</section></div>`;
+  return `<div class="row"><span class="t-page">Brand</span><span class="segv" style="margin-left:18px"><span>Home</span><span class="on">Sign-in</span><span>Invitation email</span></span>${brandSave}</div>
+    <section class="card" style="height:680px;padding:14px;position:relative;grid-template-rows:1fr">${signIn(true, true)}
+      <div class="pop" style="right:40px;bottom:60px;width:300px"><div class="row"><b>Colour</b><span class="sm spark end">From your logo</span></div><div class="row" style="gap:12px">${swatches()}</div><span class="field" style="background:var(--inlay)"><span class="sw" style="--c:oklch(0.795 0.184 86);width:18px;height:18px"></span><span class="mono" style="color:var(--f)">#F2B705</span></span></div>
+      <span class="pill" style="position:absolute;left:30px;top:28px">Click what you'd change</span></section>`;
+}
+function cropModal() {
+  return `<div class="veil"></div><div class="modal" style="width:620px;top:80px"><div class="row"><span class="t-sec" style="font-size:22px">Place your logo</span><span class="btn ib end">${ic("x")}</span></div>
+    <div style="display:grid;grid-template-columns:320px 1fr;gap:22px">
+      <div style="position:relative;height:320px;border-radius:var(--r-inset);overflow:hidden;background:repeating-conic-gradient(var(--inlay) 0 25%, var(--card) 0 50%) 0 0/20px 20px">
+        <span class="logo" style="position:absolute;left:40px;top:40px;width:240px;height:240px;font-size:120px;border-radius:56px">C</span>
+        <span style="position:absolute;left:60px;top:60px;width:200px;height:200px;border-radius:44px;box-shadow:0 0 0 999px oklch(0 0 0 / .5),inset 0 0 0 2px #fff"></span>
+        <span style="position:absolute;left:126px;top:60px;width:1px;height:200px;background:oklch(1 0 0 / .35)"></span><span style="position:absolute;left:193px;top:60px;width:1px;height:200px;background:oklch(1 0 0 / .35)"></span>
+        <span style="position:absolute;top:126px;left:60px;height:1px;width:200px;background:oklch(1 0 0 / .35)"></span><span style="position:absolute;top:193px;left:60px;height:1px;width:200px;background:oklch(1 0 0 / .35)"></span></div>
+      <div class="col" style="gap:16px"><span class="sm mu">Where it shows</span>
+        <div class="row" style="gap:12px"><span class="logo" style="width:34px;height:34px;font-size:17px">C</span><span class="sm">The sidebar</span></div>
+        <div class="row" style="gap:12px"><span class="logo" style="width:56px;height:56px;font-size:27px;border-radius:16px">C</span><span class="sm">Sign-in and emails</span></div>
+        <div class="col" style="gap:8px;margin-top:auto"><span class="sm mu">Zoom</span><div class="row" style="gap:10px">${ic("minus", 14)}<span style="flex:1;height:4px;border-radius:9px;background:var(--inlay);position:relative"><span class="knob" style="left:40%;top:-7px"></span></span>${ic("plus", 14)}</div></div></div></div>
+    <div class="row"><span class="btn q">${ic("redo", 15)}Choose another file</span><span class="btn q end">Cancel</span><span class="btn p">Use this logo</span></div></div>`;
+}
+function brandScreen() {
+  const sit = ui.sit.brand;
+  if (sit === "guide" && A("guide") === "a") {
+    const steps = ["Your company", "Brand", "People", "Roles", "Invite"];
+    return `<div class="main"><div class="top" style="gap:22px"><span class="row" style="gap:10px"><span class="logo" style="width:30px;height:30px;font-size:15px;border-radius:9px">C</span><b>Setting up Carthage</b></span>
+      <span class="row" style="gap:18px;margin-left:24px">${steps.map((s, i) => `<span class="gstep ${i < 1 ? "done" : i === 1 ? "on" : ""}"><i>${i < 1 ? "✓" : i + 1}</i>${s}</span>`).join("")}</span>
+      <span class="btn q end">${ic("left", 15)}Back to the guide</span></div>
+      <div class="scroll"><div class="pg" style="padding:26px 48px">${brandBody().replace(brandSave, `<span class="row end" style="gap:10px"><span class="btn q">Skip for now</span><span class="btn p">Save, then People${ic("arrow", 15)}</span></span>`)}</div></div></div>`;
+  }
+  const top = sit === "guide" ? `<div class="inl row" style="padding:10px 14px"><span class="gstep on"><i>2</i>Step 2 of 5 in the guide: your brand</span><span class="btn q end">${ic("left", 15)}Back to the guide</span><span class="btn">Next: People${ic("arrow", 15)}</span></div>` : "";
+  return frame(setbar("Brand"), crumb("Settings", "Core HR", "Brand"), top + brandBody(), sit === "logo" ? cropModal() : "");
+}
+
+// ---------- 4. Person page ----------
+const TABS = [["user", "Overview"], ["brief", "Job"], ["idcard", "Personal"], ["target", "Performance"]];
+const photo = (k, s) => `<span class="photo" style="width:${s}px;height:${s}px"></span>`;
+function band(k, tab, bold) {
+  const facts = k === "mariam"
+    ? [["pin", "Tunis · Lac 2"], ["clock", "5 years here"], ["mail", "mariam.gharbi@carthage.example"]]
+    : [["pin", "Sfax"], ["clock", "2 years here"], ["mail", "aicha.bouazizi@carthage.example"]];
+  const people = bold && k === "mariam" ? `<span class="row" style="gap:10px;margin-left:8px;white-space:nowrap"><span class="sm mu">Reports to</span>${av("salah", 26)}<span class="sm mu" style="margin-left:10px">Their people</span>${faces(["aicha", "fares", "rim"], 26)}<span class="sm lnk">+2</span></span>` : "";
+  return `<section class="card" style="padding:24px 28px 0;gap:18px">
+    <div class="row" style="gap:24px;align-items:center">${photo(k, 112)}<div class="col" style="gap:6px"><span class="t-page" style="font-size:34px">${nm(k)}</span><span class="mu" style="font-size:15px">${P[k][2]} · ${UNIT[k]}</span>
+      <div class="row" style="gap:22px;margin-top:6px">${facts.map(([i, t]) => `<span class="fact">${ic(i, 16)}${t}</span>`).join("")}${people}</div></div>
+      <span class="row end" style="align-self:flex-start"><span class="btn p">${ic("swap", 15)}Make a change</span><span class="btn ib">${ic("dots")}</span></span></div>
+    <div class="tabs" style="margin:0 -8px">${TABS.map(([i, l]) => `<span class="tab ${l === tab ? "on" : ""}" style="${l === tab ? "background:none;box-shadow:inset 0 -2px 0 var(--pr);border-radius:0" : ""}">${ic(i, 15)}${l}</span>`).join("")}</div></section>`;
+}
+function comingCard() {
+  return `<section class="card settle" style="gap:12px"><div class="row"><span class="eyebrow">Coming up</span><span class="t-words" style="font-size:18px">Tue 1 December</span><span class="btn ib end" style="width:30px;height:30px">${ic("dots", 16)}</span></div>
+    <div class="map" style="grid-template-columns:90px 1fr 18px 1fr"><span class="mu">Place</span><span>Tunis · Lac 2</span><span class="mu">${ic("arrow", 14)}</span><b>Sousse</b><span class="mu">Unit</span><span>Engineering A Core</span><span class="mu">${ic("arrow", 14)}</span><b>Engineering B Core</b></div>
+    <div class="row sm"><span class="mu">Salah planned it · waits for Amira</span><span class="end row" style="gap:5px;font-weight:600;color:var(--pr-text)">See her on 1 Dec${ic("arrow", 14)}</span></div></section>`;
+}
+const comingLine = () => `<div class="inl row" style="padding:12px 16px;background:var(--card)"><span class="eyebrow">Coming up</span><span><b>Tue 1 Dec:</b> moves to Sousse, in Engineering B Core</span><span class="sm mu">Salah planned it · waits for Amira</span><span class="btn end">See 1 Dec${ic("arrow", 14)}</span><span class="btn ib">${ic("dots")}</span></div>`;
+function about(empty, big) {
+  return `<section class="card" style="gap:10px"><span class="t-sec">About</span>${empty ? `<span class="t-words mu" style="font-size:${big ? 20 : 16}px;font-style:italic">Mariam hasn't written about herself yet.</span>` : `<span class="quote" style="font-size:${big ? 22 : 16}px">“I build teams that ship calmly. Ask me about climbing, old maps and good coffee in Tunis.”</span>`}</section>`;
+}
+function perf(empty) {
+  if (empty) return `<section class="card" style="gap:10px"><span class="t-sec">Performance</span><span class="mu">No goals in this cycle yet.</span></section>`;
+  return `<section class="card" style="gap:10px"><div class="row"><span class="t-sec">Performance</span><span class="end sm mu">2026 cycle</span></div><div class="row" style="gap:8px"><span class="t-words" style="font-size:26px">3 of 4</span><span class="mu">goals on track</span></div>
+    <span class="seg3"><i style="flex:3;background:var(--ok)"></i><i style="flex:1;background:var(--wa)"></i></span><span class="sm mu">Mid-year check-in, Fri 12 Dec</span></section>`;
+}
+const history = () => `<section class="card" style="gap:6px"><span class="t-sec">Job and history</span>${[["2024", "Engineering Manager", "Engineering A Core"], ["2022", "Senior Software Engineer", "Engineering A Core"], ["2021", "Joined as Software Engineer", "Tunis"]].map(([y, t, s]) => `<div class="hrow" style="padding:9px 0"><span class="mono mu">${y}</span><span class="col" style="gap:0"><b style="font-weight:600">${t}</b><span class="sm mu">${s}</span></span></div>`).join("")}</section>`;
+function railA() {
+  return `<section class="card" style="gap:16px;align-content:start"><div class="col" style="gap:8px"><span class="sm mu">Reports to</span>${pc("salah")}</div>
+    <div class="col" style="gap:8px"><span class="sm mu">Their people</span>${["aicha", "fares", "rim"].map((k) => `<span class="row" style="gap:10px">${av(k, 28)}<span class="col" style="gap:0"><b class="sm" style="font-weight:600">${nm(k)}</b><span class="sm mu">${P[k][2]}</span></span></span>`).join("")}<span class="sm lnk">+2 more</span></div>
+    <div class="col" style="gap:10px">${[["cal", "First day", "Mon 6 Sep 2021"], ["brief", "Employment", "Full-time"], ["pin", "Place", "Tunis · Lac 2"]].map(([i, l, v]) => `<span class="row" style="gap:10px"><span class="well" style="width:32px;height:32px">${ic(i, 15)}</span><span class="col" style="gap:0"><span class="sm mu">${l}</span><b style="font-weight:600">${v}</b></span></span>`).join("")}</div></section>`;
+}
+function personScreen() {
+  const sit = ui.sit.person, empty = sit === "empty", coming = sit === "coming";
+  if (sit === "job") {
+    const facts = [["Unit", "Engineering A Core"], ["Place", "Tunis · Lac 2"], ["Reports to", "Salah Ben Hassine"]];
+    const job = A("job") === "a"
+      ? `<section class="card" style="gap:16px"><span class="t-sec">Job</span><span class="t-words" style="font-size:28px;line-height:1.1">Engineering Manager</span><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${facts.map(([l, v]) => `<div class="col" style="gap:2px"><span class="sm mu">${l}</span><b style="font-weight:600">${v}</b></div>`).join("")}</div></section>`
+      : `<section class="card" style="gap:14px"><span class="t-sec">Job</span><div class="grid4">${[["Job", "Engineering Manager"], ...facts].map(([l, v]) => `<div class="inl col" style="gap:4px"><span class="sm mu">${l}</span><b style="font-weight:600">${v}</b></div>`).join("")}</div></section>`;
+    const emp = `<section class="card" style="gap:12px"><span class="t-sec">Employment</span>${[["First day", "Mon 6 Sep 2021"], ["Type", "Full-time"], ["Contract", "Permanent"]].map(([l, v]) => `<div class="row sm"><span class="mu" style="width:110px">${l}</span><b style="font-weight:600">${v}</b></div>`).join("")}</section>`;
+    return frame(sidebar("people"), crumb("People", "Mariam Gharbi"), `${band("mariam", "Job", A("layout") === "b")}${job}<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:20px">${emp}${history()}</div>`);
+  }
+  const b = A("layout") === "b";
+  const line = coming && A("coming") === "b" ? comingLine() : "";
+  const card = coming && A("coming") === "a" ? comingCard() : "";
+  const body = b
+    ? `<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px">${about(empty, true)}${card || perf(empty)}</div>
+       <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px">${card ? perf(empty) : `<section class="card" style="gap:10px"><span class="t-sec">Their people</span>${["aicha", "fares", "rim"].map((k) => `<span class="row" style="gap:10px">${av(k, 28)}<b class="sm" style="font-weight:600">${nm(k)}</b><span class="sm mu cut">${P[k][2]}</span></span>`).join("")}<span class="sm lnk">+2 more</span></section>`}${history()}</div>`
+    : `<div style="display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start">${railA()}<div style="display:grid;gap:20px">${card}${about(empty)}<div style="display:grid;grid-template-columns:1fr 1.3fr;gap:20px">${perf(empty)}${history()}</div></div></div>`;
+  return frame(sidebar("people"), crumb("People", "Mariam Gharbi"), `${band("mariam", "Overview", b)}${line}${body}`);
+}
+
+// ---------- 5. Make a change ----------
+const caret = () => ic("down", 14);
+const frow = (l, v, s) => `<div class="frow"><span class="mu">${l}</span><span class="row" style="gap:8px">${v}${s ? spark(13) : ""}</span>${caret()}</div>`;
+function apvFoot(date) {
+  if (A("apv") === "a") return `<div class="row" style="padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="col" style="gap:0"><b style="font-weight:600">Applies on ${date}</b><span class="sm mu">Nobody approves this kind of change</span></span><span class="btn p end">Schedule for ${date}</span></div>`;
+  return `<div class="row" style="padding-top:14px;box-shadow:0 -1px 0 var(--hl)">${faces(["amira", "meriem"], 26)}<span class="col" style="gap:0"><b style="font-weight:600">Waits for Amira or Meriem</b><span class="sm mu">Then applies on ${date}</span></span><span class="btn p end">Send to approve</span></div>`;
+}
+function changePanel(sit) {
+  const kind = sit === "leave" ? "Leave" : sit === "end" ? "Leaving" : "Change";
+  const who = sit === "end" ? "mariam" : "aicha";
+  const head = `<div class="row">${av(who, 36)}<span class="col" style="gap:0"><span class="t-sec" style="font-size:21px">Make a change</span><span class="sm mu">${nm(who)}</span></span><span class="btn ib end">${ic("x")}</span></div>`;
+  const kinds = `<span class="segv" style="background:var(--inlay);justify-self:start">${[["swap", "Change"], ["sun", "Leave"], ["door", "Leaving"]].map(([i, l]) => `<span class="${l === kind ? "on" : ""}" style="${l === kind ? "background:var(--card)" : ""}">${ic(i, 14)}${l}</span>`).join("")}</span>`;
+  let body = "", foot = apvFoot("1 Dec");
+  const typed = sit !== "describe";
+  const describe = `<div class="col" style="gap:7px"><div class="inl" style="min-height:${typed ? 70 : 64}px;${typed ? "" : "color:var(--mu)"}">${typed ? "move aicha to sousse in december as lead engineer" : "Describe it"}</div>
+    ${sit === "draft" ? `<div class="col sm" style="gap:5px;padding:2px 2px 0"><span class="row" style="gap:7px">${ok(13)}Place: <b>Sousse</b> <span class="mu">from “sousse”</span></span><span class="row" style="gap:7px">${ok(13)}Job: <b>Lead Software Engineer</b> <span class="mu">from “lead engineer”</span></span><span class="row" style="gap:7px"><span class="spark">${ic("spark", 13)}</span>Reading the date: “in december”…</span></div>` : `<span class="row sm mu" style="gap:6px">${spark(13)}Fusion fills the fields from your words</span>`}</div>`;
+  if (sit === "describe" || sit === "draft" || sit === "taken") {
+    const d = sit !== "describe";
+    body = `${describe}<div class="col" style="gap:0">${frow("Job", d ? "<b>Lead Software Engineer</b>" : "Senior Software Engineer", d)}${frow("Reports to", `${av("mariam", 22)}Mariam Gharbi`)}${frow("Place", d ? "<b>Sousse</b>" : "Sfax", d)}${frow("Employment", "Full-time")}
+      ${frow("From", sit === "draft" ? `<span class="mu">Reading…</span>` : sit === "taken" ? "<b>Tue 1 Dec</b>" : `<span class="mu">Pick a date</span>`)}
+      ${sit === "taken" ? `<div class="row sm warn" style="gap:8px;padding:2px 0 8px 140px">Aicha already has a change on 1 Dec<span class="lnk" style="color:var(--f);font-weight:600">Open it</span></div>` : ""}</div>`;
+    if (sit === "taken") foot = `<div class="row" style="padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="sm mu">Pick a day after 1 Dec</span><span class="btn p end" style="opacity:.45">Schedule</span></div>`;
+    if (sit === "describe") foot = `<div class="row" style="padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="sm mu">Change a field or describe it</span><span class="btn p end" style="opacity:.45">Schedule</span></div>`;
+  }
+  if (sit === "reports") {
+    const list = `<div class="inl" style="padding:6px;display:grid;gap:2px"><span class="field" style="background:var(--card);margin-bottom:4px">${ic("search", 14)}Search people</span>${["walid", "nour", "salah"].map((k) => `<span class="row li" style="padding:6px 8px">${av(k, 24)}<span class="sm"><b style="font-weight:600">${nm(k)}</b> <span class="mu">· ${P[k][2]}</span></span></span>`).join("")}</div>`;
+    const rt = A("reportsTo") === "a"
+      ? `<div class="col" style="gap:8px"><div class="row"><b style="font-weight:600">Reports to</b><span class="sm lnk end">No manager</span></div>
+          <div class="row sm" style="gap:10px"><span class="mu" style="width:40px">Now</span>${av("mariam", 26)}<b style="font-weight:600">Mariam Gharbi</b></div>
+          <div class="row sm" style="gap:10px"><span class="mu" style="width:40px">New</span><span class="field" style="flex:1;background:var(--inlay)">Choose someone<span class="end">${caret()}</span></span></div>${list}</div>`
+      : `<div class="col" style="gap:8px"><div class="row"><b style="font-weight:600">Reports to</b><span class="sm lnk end">No manager</span></div>
+          <span class="field" style="background:var(--inlay);color:var(--f);box-shadow:inset 0 0 0 1.5px var(--pr)">${av("mariam", 24)}Mariam Gharbi<span class="pill" style="font-size:11.5px;padding:1px 8px;background:var(--card)">today</span><span class="end">${caret()}</span></span>${list}</div>`;
+    body = `${describe.replace("move aicha to sousse in december as lead engineer", "Describe it").replace("min-height:70px;", "min-height:64px;color:var(--mu);")}<div class="col" style="gap:0">${frow("Job", "Senior Software Engineer")}</div>${rt}`;
+    foot = `<div class="row" style="padding-top:14px;box-shadow:0 -1px 0 var(--hl)"><span class="sm mu">Change a field or describe it</span><span class="btn p end" style="opacity:.45">Schedule</span></div>`;
+  }
+  if (sit === "leave") {
+    const month = (name, start, days, a, z) => `<div class="col" style="gap:6px"><b class="sm" style="text-align:center">${name}</b><div class="cal">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="h">${d}</span>`).join("")}${"<span></span>".repeat(start)}${Array.from({ length: days }, (_, i) => { const d = i + 1, cls = d === a ? "a" : d === z ? "z" : (a && d > a && (!z || d < z)) || (!a && z && d < z) ? "in" : ""; return `<span class="${cls} num">${d}</span>`; }).join("")}</div></div>`;
+    const dates = A("leave") === "a"
+      ? `<div class="col" style="gap:10px"><b style="font-weight:600">When</b><span class="field" style="background:var(--inlay);color:var(--f)">${ic("cal", 15)}Mon 23 Nov – Fri 4 Dec</span>
+          <div class="row" style="gap:6px"><span class="pill">1 week</span><span class="pill on">2 weeks</span><span class="pill">Not known yet</span></div>
+          <div class="inl row" style="justify-content:space-around;align-items:flex-start">${month("November", 6, 30, 23, 0)}${month("December", 1, 31, 0, 4)}</div></div>`
+      : `<div class="col" style="gap:10px"><b style="font-weight:600">How long</b><div class="row" style="gap:6px"><span class="pill">1 week</span><span class="pill on">2 weeks</span><span class="pill">3 weeks</span><span class="pill">Other</span><span class="pill">Not known yet</span></div>
+          <b style="font-weight:600;margin-top:6px">From</b><span class="field" style="background:var(--inlay);color:var(--f)">${ic("cal", 15)}Mon 23 Nov</span><span class="row sm mu" style="gap:6px">${ok(13)}Back on Mon 7 Dec</span></div>`;
+    body = `<div class="col" style="gap:0">${frow("Kind", "Annual leave")}</div>${dates}`;
+    foot = apvFoot("23 Nov").replace("this kind of change", "leave");
+  }
+  if (sit === "end") {
+    const ppl = ["aicha", "fares", "rim"];
+    const rows = A("ending") === "a"
+      ? `<div class="col" style="gap:8px"><b style="font-weight:600">Their 3 people go to</b><span class="field" style="background:var(--inlay);color:var(--f)">${av("salah", 24)}Salah Ben Hassine<span class="sm mu">· her manager</span><span class="end">${caret()}</span></span>
+          <div class="col" style="gap:0;padding-left:4px">${ppl.map((k) => `<div class="row sm" style="height:40px;gap:10px">${av(k, 24)}<b style="font-weight:600">${nm(k)}</b>${k === "rim" ? `<span class="pill on" style="font-size:11.5px">${ic("arrow", 11)}Walid Trabelsi</span>` : `<span class="mu">${ic("arrow", 11)} Salah</span>`}<span class="end lnk">${k === "rim" ? "Undo" : "Change"}</span></div>`).join("")}</div></div>`
+      : `<div class="col" style="gap:8px"><div class="row"><b style="font-weight:600">Their 3 people</b><span class="btn end" style="height:30px">All to Salah Ben Hassine</span></div>
+          ${ppl.map((k) => `<div class="row sm" style="gap:10px">${av(k, 24)}<b style="font-weight:600;width:120px" class="cut">${nm(k)}</b><span class="field" style="flex:1;background:var(--inlay);height:34px;color:var(--f)">${k === "rim" ? "Walid Trabelsi" : "Salah Ben Hassine"}<span class="end">${caret()}</span></span></div>`).join("")}</div>`;
+    body = `<div class="col" style="gap:0">${frow("Last day", "<b>Fri 18 Dec</b>")}${frow("Reason", "Resignation")}</div>${rows}<div class="col" style="gap:6px"><span class="sm mu">Note, for HR</span><span class="inl" style="min-height:52px;color:var(--mu)">Optional</span></div>`;
+    foot = apvFoot("18 Dec");
+  }
+  return `<div class="veil"></div><div class="side">${head}${kinds}<div class="col" style="gap:16px;align-content:start;overflow:hidden">${body}</div>${foot}</div>`;
+}
+function changeScreen() {
+  const sit = ui.sit.change, who = sit === "end" ? "mariam" : "aicha";
+  return frame(sidebar("people"), crumb("People", nm(who)), `${band(who, "Overview", A("layout") === "b")}<div style="display:grid;grid-template-columns:300px 1fr;gap:20px">${railA()}${about(false)}</div>`, changePanel(sit), "mariam");
+}
+
+// ---------- 6. Team ----------
+const TEAM = [["aicha", "On leave until Fri 4 Dec"], ["fares", "Senior Software Engineer from 1 Dec"], ["rim", "Last day Fri 11 Dec"], ["leila", "1:1 on Thursday"], ["yasmine", "Joins Mon 16 Nov", "New"]];
+function teamYear() {
+  return `<section class="card" style="gap:12px"><div class="row"><span class="t-sec">The team's year</span><span class="end sm lnk">Performance tab</span></div><div class="row" style="gap:8px"><span class="t-words" style="font-size:30px">18</span><span class="mu">objectives</span></div>
+    <span class="seg3" style="height:12px"><i style="flex:12;background:var(--ok)"></i><i style="flex:3;background:var(--wa)"></i><i style="flex:1;background:var(--no)"></i><i style="flex:2;background:var(--inlay)"></i></span>
+    <div class="row sm" style="gap:14px;flex-wrap:wrap">${[["12 on track", "ok"], ["3 at risk", "wa"], ["1 off track", "no"], ["2 without a status", "edge"]].map(([l, c]) => `<span class="row" style="gap:6px"><span class="dot" style="--c:var(--${c})"></span>${l}</span>`).join("")}</div><span class="sm mu">4 of 5 updated in the last 30 days</span></section>`;
+}
+function teamAbout() {
+  return `<section class="card" style="gap:14px"><div class="row"><span class="t-sec">About your team</span><span class="end sm lnk">Show on the org chart</span></div>
+    <div class="col" style="gap:6px"><span class="sm mu">Your manager</span>${pc("salah")}</div>
+    <div class="row" style="gap:28px"><div class="col" style="gap:4px"><span class="sm mu">Places</span><span class="row sm" style="gap:10px"><b>Tunis 3</b><b>Sfax 1</b><b>Sousse 1</b></span></div><div class="col" style="gap:4px"><span class="sm mu">Open roles</span><b class="sm">QA Engineer, from 1 Dec</b></div></div></section>`;
+}
+function teamScreen() {
+  const quiet = ui.sit.team === "quiet", b = A("below") === "b";
+  const evs = quiet ? [[17, "fares", "Fares becomes Senior", "1 Dec"]] : [[2, "yasmine", "Yasmine joins", "16 Nov"], [5, "leila", "1:1 with Leila", "Thu 19 Nov"], [9, "aicha", "Aicha's leave starts", "23 Nov"], [17, "fares", "Fares becomes Senior", "1 Dec"], [27, "rim", "Rim's last day", "11 Dec"]];
+  const head = `<div class="row" style="align-items:flex-end"><div class="col"><span class="t-page">Your team</span><span class="mu">5 people · Engineering A Core</span></div><span class="row end"><span class="btn">${ic("cal", 15)}Plan a 1:1</span><span class="btn p">${ic("heart", 15)}Give praise</span></span></div>
+    <div class="tabs"><span class="tab on">${ic("users", 15)}Overview</span><span class="tab">${ic("org", 15)}Org chart</span></div>`;
+  const cards = `<div class="grid5">${TEAM.map(([k, s, tag], i) => `<div class="tcard ${i === 1 ? "lift" : ""}">${tag ? `<span class="tag">${tag}</span>` : ""}<div class="tc-top">${av(k, 56)}<b style="margin-top:10px;font-size:14.5px">${nm(k)}</b><span class="sm mu">${P[k][2]}</span></div>
+    <div class="tc-foot" style="align-items:flex-start"><span class="sm" style="line-height:1.35">${s}</span></div></div>`).join("")}</div>`;
+  const upList = `<section class="card" style="gap:4px"><div class="row" style="padding-bottom:6px"><span class="t-sec">Coming up</span><span class="end sm mu">Next 30 days</span></div>${evs.map(([, k, t, d]) => `<div class="row" style="height:42px;gap:10px">${av(k, 26)}<span class="sm" style="font-weight:500">${t}</span><span class="end sm mu num">${d}</span></div>`).join("")}${quiet ? `<span class="sm mu" style="padding-top:6px">Nothing else until 14 Dec</span>` : ""}</section>`;
+  const below = b
+    ? `<section class="card" style="gap:2px"><div class="row"><span class="t-sec">Coming up</span><span class="end sm mu">Next 30 days</span></div>${strip(evs, 1052)}</section><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px">${teamYear()}${teamAbout()}</div>`
+    : `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">${upList}${teamYear()}${teamAbout()}</div>`;
+  return frame(sidebar("team"), crumb("Core HR", "My team"), `${head}${cards}${below}`, "", "mariam");
+}
+
+// ---------- render ----------
+const SCREENS = [["front", "Front page"], ["reports", "Reports"], ["brand", "Brand"], ["person", "Person page"], ["change", "Make a change"], ["team", "Team"]];
+const SITS = {
+  front: [["page", "The page"], ["scrub", "Moving through time"], ["moved", "On a date"], ["quiet", "A quiet month"]],
+  reports: [["plain", "Headcount, as it comes"], ["changed", "Changed"], ["save", "Saving"]],
+  brand: [["page", "Brand"], ["logo", "Placing the logo"], ["guide", "From the guide"]],
+  person: [["overview", "Overview"], ["coming", "A change coming"], ["empty", "Nothing written yet"], ["job", "Job"]],
+  change: [["describe", "Describe it"], ["draft", "Drafting"], ["reports", "Reports to"], ["taken", "Date taken"], ["leave", "Leave"], ["end", "A manager leaving"]],
+  team: [["page", "The page"], ["quiet", "A quiet month"]],
+};
+const DRAW = { front: frontScreen, reports: reportsScreen, brand: brandScreen, person: personScreen, change: changeScreen, team: teamScreen };
+
+function renderChrome() {
+  document.getElementById("screens").innerHTML = SCREENS.map(([k, l]) => `<button type="button" data-screen="${k}" aria-pressed="${ui.screen === k}">${l}</button>`).join("");
+  document.getElementById("themes").innerHTML = [["dark", "Dark"], ["light", "Light"]].map(([k, l]) => `<button type="button" data-theme-pick="${k}" aria-pressed="${ui.theme === k}">${l}</button>`).join("");
+  document.getElementById("controls").innerHTML = `<div class="ctl"><span>Situation</span><div class="seg" role="group" aria-label="Situation">${SITS[ui.screen].map(([k, l]) => `<button type="button" data-sit="${k}" aria-pressed="${ui.sit[ui.screen] === k}">${l}</button>`).join("")}</div></div>`;
+  const qs = Object.entries(Q).filter(([, q]) => q.screen === ui.screen).map(([k, q]) => `<div class="q"><span class="q-t">${q.t}</span><div class="opts">${q.o.map(([v, l]) => `<button type="button" class="pick" data-q="${k}" data-v="${v}" aria-pressed="${A(k) === v}">${l}</button>`).join("")}</div></div>`);
+  qs.push(`<div class="q"><span class="q-t">Decided</span>${DECIDED[ui.screen].map(([t, l]) => `<span class="q-fixed"><b style="color:var(--fg);font-weight:600">${t}:</b> ${l}</span>`).join("")}</div>`);
+  document.getElementById("qs").innerHTML = qs.join("");
+  const note = document.getElementById("note"); if (document.activeElement !== note) note.value = state.note || "";
+}
+function renderFrame() { const fx = document.getElementById("fx"); fx.dataset.t = ui.theme; fx.innerHTML = DRAW[ui.screen](); }
+function fit() {
+  const stage = document.getElementById("stage"), scaler = document.getElementById("scaler");
+  const s = Math.min(1, stage.clientWidth / 1440);
+  scaler.style.transform = `scale(${s})`; stage.style.height = `${900 * s}px`;
+}
+function render() { renderChrome(); renderFrame(); fit(); }
+window.addEventListener("resize", fit);
+
+document.addEventListener("click", (e) => {
+  const lens = e.target.closest("[data-lens]"); if (lens) { ui.lens = lens.dataset.lens; return render(); }
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.screen) { ui.screen = b.dataset.screen; return render(); }
+  if (b.dataset.themePick) { ui.theme = b.dataset.themePick; try { localStorage.setItem(KEY + "-t", ui.theme); } catch {} return render(); }
+  if (b.dataset.sit) { ui.sit[ui.screen] = b.dataset.sit; return render(); }
+  if (b.dataset.q) {
+    state.answers[b.dataset.q] = b.dataset.v;
+    const q = Q[b.dataset.q]; if (q.sit) ui.sit[q.screen] = q.sit; // a pick about one situation shows it
+    persist(); return render();
+  }
+});
+document.getElementById("note").addEventListener("input", (e) => { state.note = e.target.value; persist(); });
+
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  const s = document.getElementById("saved");
+  if (!db) { s.textContent = "Saved in this browser"; return; }
+  dirty = true; s.textContent = "Saving…"; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+}
+async function flush() {
+  if (writing || !dirty) return;
+  writing = true; dirty = false; const s = document.getElementById("saved");
+  try { await db.doc("picks/main").set({ answers: { ...state.answers }, note: state.note || "", at: new Date().toISOString() }); s.textContent = dirty ? "Saving…" : "Saved"; }
+  catch (err) { s.textContent = "Not saved"; if (err && ["permission_denied", "not_granted", "invalid_argument"].includes(err.code)) { const bn = document.getElementById("banner"); bn.textContent = "You can view this page but not change it."; bn.hidden = false; } }
+  writing = false; if (dirty) flush();
+}
+
+try { const t = localStorage.getItem(KEY + "-t"); if (t === "light" || t === "dark") ui.theme = t; } catch {}
+render();
+(async () => {
+  try { db = window.claude?.use ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) { document.getElementById("saved").textContent = "Saved in this browser"; return; }
+  document.getElementById("saved").textContent = "Saved";
+  db.doc("picks/main").onSnapshot((snap) => {
+    if (!snap.exists || dirty || writing || snap.metadata?.hasPendingWrites) return;
+    if (document.activeElement?.id === "note") return;
+    const data = JSON.parse(JSON.stringify(snap.data() || {})); // snapshots are frozen
+    state = { ...blank(), answers: { ...blank().answers, ...(data.answers || {}) }, note: data.note || "" };
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    render();
+  }, () => {});
+})();
+</script>

@@ -1,0 +1,25 @@
+{
+  "source": "https://claude.ai/artifact/PULGBfkwbh7DjJ5b7NTopS",
+  "db": "picks/main",
+  "version": 132,
+  "at": "2026-11-15T00:43:21.044Z",
+  "answers": {
+    "scrub": "a",
+    "next30": "a",
+    "todo": "a",
+    "reset": "b",
+    "share": "a",
+    "brand": "b",
+    "guide": "a",
+    "layout": "b",
+    "coming": "a",
+    "job": "a",
+    "reportsTo": "b",
+    "leave": "a",
+    "ending": "a",
+    "apv": "a",
+    "below": "b"
+  },
+  "note": "\"Opened from the guide\" stil ldont wanna assume how the tour guide feature gonna be ike  just yet... althoug that brand page deicsions about the page is itself the preview is interesting\n\nfor your team page, dont butcher the design i todl yo uai already liek abotu the hero seciton specifically, polish it yes, but dont just disregard it, i have told you explicityl that i kinda liked it",
+  "dropped": "guide: the user won't decide how the guide opens Brand until the guide itself is designed; the saved 'a' is the preselected default, not a pick."
+}

@@ -96,6 +96,7 @@
 - [Explorers show only new screens](explorers-show-only-new-screens.md) — accepted screens stay in the decisions file.
 - [Artifact db snapshots are frozen](artifact-db-snapshots-frozen.md) — clone `snap.data()` before using it as state.
 - [Port accepted drawings closely](port-accepted-drawings-closely.md) — build to the explorer's specs; reviewed side by side.
+- [Liked parts stay as built](liked-parts-stay-as-built.md) — what the user likes is kept from the code and polished, never redrawn.
 - [Redesigns: bold, not tweaks](redesigns-bold-not-tweaks.md) — change structure from the surface's job.
 - [Reuse only if it fits](reuse-only-if-it-fits.md) — judge an existing pattern against the target design.
 - [Brain dumps are examples](brain-dumps-are-examples.md) — named features are signals, not rules.

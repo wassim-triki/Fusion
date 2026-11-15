@@ -1,5 +1,7 @@
 # LOG — the one history
 
+- Core HR chapter 3 drawn 2026-11-14 and picked 2026-11-15 (queue row 21): `plans/B-396-core-hr-3.html`, [explorer](https://claude.ai/artifact/PULGBfkwbh7DjJ5b7NTopS), picks in `plans/B-396-core-hr-3.answers.json`, D-141 to D-146. The user's picks differed from the recommendations on Growth (hover, then click to move the page), Reports' reset (marked controls, Reset at the end) and Brand (the preview is the page). How the guide opens Brand was left undecided until the guide is designed. On Team the user asked that the liked hero be kept from the code and only polished (memory `liked-parts-stay-as-built`). Built in queue rows 21b and 21c.
+
 - ✓ **B-380**, **B-384** and **B-386** accepted 2026-11-14 (user: "Perfect").
 
 - **B-380**, **B-384** and **B-386** built 2026-11-14 (queue row 20c), sent to In review: D-135 to D-138 and D-140 from `plans/B-396-core-hr-2.html`.

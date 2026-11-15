@@ -8,11 +8,10 @@ import type { PersonLeaveDto } from "@repo/api";
 import { LinkTabs, PageContainer, StatusBadge } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { usePhoto, useTenantSummary } from "@repo/api/query";
-import { BriefcaseBusiness, CalendarDays, Clock, Mail, MapPin, Phone, TreePalm, type IconComponent } from "@repo/ds/icons";
-import { useSay } from "@repo/ds/lib/say";
+import { Clock, Mail, MapPin, Phone, TreePalm, type IconComponent } from "@repo/ds/icons";
 import { Monogram, useWorkforceDate } from "../workforce-ui";
 import { LeaveMark } from "../leave";
-import { formatEmploymentType, tenure, type WorkerProfileReport, type WorkerProfileView } from "./worker-profile-view";
+import { tenure, type WorkerProfileReport, type WorkerProfileView } from "./worker-profile-view";
 
 export type ProfileTab = "overview" | "job" | "personal" | "performance" | "documents" | "access";
 
@@ -44,8 +43,6 @@ export interface WorkerProfileProps {
   workEmailAction?: ReactNode;
   /** The current tab's body. */
   children?: ReactNode;
-  /** "rail": D-144's other option (the people and employment facts in a rail beside the tab), kept to compare (B-494). */
-  design?: "band" | "rail";
 }
 
 const BAND_FACES = 3;
@@ -66,7 +63,6 @@ export function WorkerProfile({
   teammates,
   workEmailAction,
   children,
-  design = "band",
 }: WorkerProfileProps) {
   const t = useTranslations("profile");
   const photo = usePhoto(view.photoUrl);
@@ -115,7 +111,7 @@ export function WorkerProfile({
               </div>
               {headerActions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{headerActions}</div> : null}
             </div>
-            <Facts view={view} teammates={design === "band" ? teammates : undefined} workEmailAction={workEmailAction} people={design === "band"} />
+            <Facts view={view} teammates={teammates} workEmailAction={workEmailAction} />
           </div>
         </div>
 
@@ -126,14 +122,7 @@ export function WorkerProfile({
         )}
       </section>
 
-      {design === "rail" ? (
-        <div className="mt-6 grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <Rail view={view} teammates={teammates} />
-          <div className="min-w-0">{children}</div>
-        </div>
-      ) : (
-        <div className="mt-6 min-w-0">{children}</div>
-      )}
+      <div className="mt-6 min-w-0">{children}</div>
     </PageContainer>
   );
 }
@@ -148,7 +137,7 @@ function Fact({ icon: Icon, children, title }: { icon: IconComponent; children: 
 }
 
 /** The band's facts (D-144): place, time here, contact, leave; then who they report to and their team, as faces. */
-function Facts({ view, teammates, workEmailAction, people = true }: { view: WorkerProfileView; teammates?: WorkerProfileReport[]; workEmailAction?: ReactNode; people?: boolean }) {
+function Facts({ view, teammates, workEmailAction }: { view: WorkerProfileView; teammates?: WorkerProfileReport[]; workEmailAction?: ReactNode }) {
   const t = useTranslations("profile.glance");
   const workforceDate = useWorkforceDate();
   const format = useFormat();
@@ -182,7 +171,7 @@ function Facts({ view, teammates, workEmailAction, people = true }: { view: Work
       ) : workEmailAction ? <Fact icon={Mail}>{workEmailAction}</Fact> : null}
       {view.phone ? <Fact icon={Phone}>{view.phone}</Fact> : null}
       {view.leave ? <LeaveFact leave={view.leave} /> : null}
-      {people && (view.manager || teamSize > 0) ? (
+      {view.manager || teamSize > 0 ? (
         <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {view.manager ? (
             <span className="inline-flex items-center gap-2">
@@ -213,70 +202,6 @@ function Facts({ view, teammates, workEmailAction, people = true }: { view: Work
         </span>
       ) : null}
     </div>
-  );
-}
-
-const RAIL_PEOPLE = 5;
-
-/** D-144's option A, kept to compare (B-494): who they report to, their people, and their employment facts, beside the tab. */
-function Rail({ view, teammates }: { view: WorkerProfileView; teammates?: WorkerProfileReport[] }) {
-  const t = useTranslations("profile.rail");
-  const tg = useTranslations("profile.glance");
-  const tj = useTranslations("profile.job");
-  const say = useSay("profile");
-  const workforceDate = useWorkforceDate();
-  const leads = view.directReportCount > 0;
-  const people = leads ? view.directReports.slice(0, RAIL_PEOPLE) : (teammates ?? []).slice(0, RAIL_PEOPLE);
-  const total = leads ? view.directReportCount : (teammates?.length ?? 0);
-  const facts = [
-    { icon: CalendarDays, label: tj("started"), value: view.employmentStart ? workforceDate(view.employmentStart, { month: "short" }) : null },
-    { icon: BriefcaseBusiness, label: tj("type"), value: view.employmentType ? formatEmploymentType(view.employmentType, { say }) : null },
-    { icon: MapPin, label: tg("place"), value: view.workLocation },
-  ].filter((fact) => fact.value);
-  return (
-    <aside aria-label={t("label", { name: view.displayName })} className="grid gap-5 rounded-surface bg-card p-5 lg:sticky lg:top-6">
-      <div className="grid gap-2">
-        <p className="type-meta text-muted-foreground">{tg("reportsTo")}</p>
-        {view.manager ? (
-          <Link href={view.manager.href} className="group flex min-w-0 items-center gap-3 rounded-control bg-inlay px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Monogram name={view.manager.name} photoUrl={view.manager.photoUrl} size="md" />
-            <span className="truncate type-label text-foreground group-hover:underline">{view.manager.name}</span>
-          </Link>
-        ) : (
-          <p className="type-body text-muted-foreground">{t("noManager")}</p>
-        )}
-      </div>
-      {people.length > 0 ? (
-        <div className="grid gap-2">
-          <p className="type-meta text-muted-foreground">
-            {leads ? tg("theirPeople") : view.manager ? tg("managersTeam", { name: view.manager.name.split(" ")[0] ?? view.manager.name }) : tg("team")}
-          </p>
-          {people.map((person) => (
-            <Link key={person.href} href={person.href} className="group flex min-w-0 items-center gap-2.5 outline-none focus-visible:rounded-control focus-visible:ring-2 focus-visible:ring-ring">
-              <Monogram name={person.name} photoUrl={person.photoUrl} size="sm" />
-              <span className="min-w-0">
-                <span className="block truncate type-label text-foreground group-hover:underline">{person.name}</span>
-                {person.jobTitle ? <span className="block truncate type-meta text-muted-foreground">{person.jobTitle}</span> : null}
-              </span>
-            </Link>
-          ))}
-          {total > people.length ? <p className="type-label text-primary-ink">{t("more", { count: total - people.length })}</p> : null}
-        </div>
-      ) : null}
-      {facts.length > 0 ? (
-        <dl className="grid gap-3">
-          {facts.map(({ icon: Icon, label, value }) => (
-            <div key={label} className="flex items-center gap-3">
-              <span className="grid size-8 shrink-0 place-items-center rounded-control bg-inlay text-muted-foreground"><Icon className="size-4" aria-hidden /></span>
-              <span className="min-w-0">
-                <dt className="type-meta text-muted-foreground">{label}</dt>
-                <dd className="truncate type-label text-foreground">{value}</dd>
-              </span>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-    </aside>
   );
 }
 

@@ -132,10 +132,7 @@ export function OverviewTab({
   performanceHref,
   checklist,
   teammates,
-  design = "band",
 }: {
-  /** "rail": the sections stacked beside the rail (D-144 option A, kept to compare, B-494). */
-  design?: "band" | "rail";
   view: WorkerProfileView;
   /** Others on the same manager, for someone without reports. */
   teammates?: WorkerProfileReport[];
@@ -228,19 +225,6 @@ export function OverviewTab({
       {performance}
     </Section>
   ) : null;
-
-  if (design === "rail") {
-    // Option A: the coming changes, About, then the rest stacked; their people are in the rail.
-    return (
-      <div className="grid gap-5">
-        {side}
-        {about}
-        {checklist}
-        {history}
-        {performanceSection}
-      </div>
-    );
-  }
 
   // A grid of stories (D-144), as two column stacks so every gap is the same however long a section runs (B-495):
   // the person's own story wide, what is coming and their people narrow.

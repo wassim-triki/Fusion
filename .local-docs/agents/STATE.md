@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** Core HR chapter 3, build 2: person page, Make a change and Team (B-377, B-372, B-383), 2026-11-15, In review. Before it: build 1 (front page, Reports, Brand), accepted.
+**Last finished:** the person page design picked (B-494: the gallery kept, the rail variant removed) and even gaps (B-495, accepted), 2026-11-15. Before it: Core HR chapter 3, build 2: person page, Make a change and Team (B-377, B-372, B-383), 2026-11-15, In review. Before it: build 1 (front page, Reports, Brand), accepted.
 
 ## Active work
 
@@ -15,4 +15,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 | # | Session | Board items | Notes |
 |---|---|---|---|
 
-In review: B-495 (even vertical gaps; before/after in `plans/B-377-screens/`), B-494 (the person page's other design at `/people/{key}/rail`, a switch on both, to decide), B-377, B-372, B-383 (person page, Make a change, Team; screens in `plans/B-377-screens/`), B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Ready leftovers: B-493 (icons mean one thing everywhere), B-442 (Help at the foot, needs sources).
+In review: B-377, B-372, B-383 (person page, Make a change, Team; screens in `plans/B-377-screens/`), B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Ready leftovers: B-493 (icons mean one thing everywhere), B-442 (Help at the foot, needs sources).

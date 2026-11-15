@@ -1,5 +1,7 @@
 # LOG — the one history
 
+- ✓ **B-494** decided 2026-11-15 (user: keep "our new redesign"): the person page keeps the gallery design, facts and people in the band. The rail and sections variant, its `/people/{key}/rail` route and the Page design switch are removed.
+- ✓ **B-495** accepted 2026-11-15 (user: "Sure"): even vertical gaps on the person page and Team.
 - **B-495** built 2026-11-15, sent to In review (user: the gallery redesign is liked, but the vertical gaps between sections are uneven): the person page's Overview is two column stacks (About, the checklist, Job and history and Performance wide; coming changes, Coming up and Their people narrow), so every gap is the same and only the column ends differ; Team's year and About your team stretch to one height; the 30-day strip (Team and the front page) is only as tall as the chips it uses.
 - ○ 2026-11-15: `prune-local-docs.ps1` read only a board line naming one item, so a line naming several ("B-377, B-372, B-383") lost its screens on the next stack start. It now counts every ID in the bold label; the screens were retaken.
 - **B-494** built 2026-11-15, sent to In review: D-144's other option for the person page (the band's facts without people; a rail with who they report to, their people and employment facts; the sections stacked) at `/core/people/{key}/rail`, with a "Page design" switch at the foot of both pages, so the user can compare and decide. Temporary: the losing design and the switch go after the pick.

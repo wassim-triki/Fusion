@@ -30,6 +30,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
       Look at: `/core/settings/details`, the Public holidays block: where it sits, and whether three upcoming holidays is the right amount.
 - [ ] **B-296** A sign-on domain is proved only by a DNS TXT record carrying the company's own token; Settings › Sign-in shows the record to copy and a Check DNS button · Identity, Core HR · 2026-11-05
       Look at: `/core/settings/sign-in`, Email domains, as `amira.khelifi@sso-mw3qfmtb.example.test` (local password): its domain lost its old test-sign-in proof, so it shows the record. Whether the two copy lines and "Waiting for its DNS record" read clearly.
+- [ ] **B-497** Home's Needs you for a calibrator: each flagged review is its own row, answered in place like a plan (the manager's level and why it's flagged, the manager's words, Keep {level} with Undo; Look at it opens calibration to change it with a reason) · Performance · 2026-11-15
+      Look at: Home as Amira Khelifi, the administrator, on the `yearend` preset (`amira.khelifi@yearend-3.example.test`, local password): 15 rows. Whether that many reads right on Home, or it should show a few and "N more in calibration".
 
 ## Ready
 
@@ -45,10 +47,6 @@ Each is a project of its own: a decision page first, then sessions. Row 26 picks
       User 2026-10-31: the change drafter (B-179) could use it too, as a wow factor rather than a need; today it sends the company's whole lists, which fits.
       User 2026-11-09 (B-331 walk, after Describe it in Make a change): the assistant should act, not only answer: describe what you want in words and it does it, like Describe it drafts a change today, with the person confirming. Details later.
       2026-10-30, B-164 scope: questions about people in plain words (D2 rung 3, reports) land here; "describe a change" (I2) shares its AI plumbing. Moved up to Ready 2026-11-15 (user agreed the board proposal): our modules are built, so its old wait on B-163 is gone.
-
-### Polish
-
-- [ ] **B-497** Home's Needs you for a calibrator is the generic work item ("N reviews to look at"), not acted in place; left from Calibration slice 9 (B-432) for slice 10 · Performance · 2026-11-15
 
 ### Parked
 

@@ -2,7 +2,10 @@ using EY.HRPlatform.Performance.Domain.Calibration;
 using EY.HRPlatform.Performance.Domain.Notifications;
 using EY.HRPlatform.Performance.Domain.Reviews;
 using EY.HRPlatform.Performance.Features.Calibration;
+using EY.HRPlatform.Performance.Features.Work;
+using EY.HRPlatform.Performance.Infrastructure.Notifications;
 using EY.HRPlatform.Performance.Tests.TestHelpers;
+using EY.HRPlatform.SharedKernel.Api;
 using Microsoft.EntityFrameworkCore;
 using static EY.HRPlatform.Performance.Tests.TestHelpers.CalibrationWorld;
 
@@ -100,5 +103,39 @@ public sealed class CalibrationByExceptionTests
             .Handle(new(world.Round.Id, rim.Id, Hr, kept.Value.Version, true), default);
         Assert.True(undone.IsSuccess);
         Assert.Equal(1, (await ReadAsync(db, world)).Value.ToLookAt.Count);
+    }
+
+    [Fact]
+    public async Task A_calibrator_keeps_a_flagged_rating_from_Home_and_never_sees_their_own()
+    {
+        var store = TestStore.ForNewTenant();
+        await using var db = store.NewContext();
+        var me = Guid.NewGuid();
+        var world = await SeedAsync(db, store, [new("Rim", "Omar"), new("Khaled", "Omar"), new("Sara", "Omar", EmployeeId: me)], potential: false);
+        var rim = world.Of("Rim");
+        var sara = world.Of("Sara");
+        await PlanAsync(db, world, rim, ("Data platform move", 100m, 30m));
+        await SubmitManagerAsync(db, rim, 5);
+        await PlanAsync(db, world, sara, ("Own goal", 100m, 20m));
+        await SubmitManagerAsync(db, sara, 5);
+        var actor = new WorkActor(me, Guid.NewGuid(), false, false, false, true);
+        async Task<List<FusionWorkItemDto>> Rows() => (await new GetWorkItemsHandler(db).Handle(new(actor), default)).Value
+            .Where(item => item.Kind == "calibration").ToList();
+
+        // One row per flagged review, Sara's own never among them; Keep says the level, and a change opens calibration.
+        var row = Assert.Single(await Rows());
+        Assert.Equal(("Rim", rim.SubjectEmployeeId), (row.Subject!.DisplayName, row.Subject.EmployeeId));
+        Assert.Contains("goals came out at 30%", row.Context, StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith("Keep ", row.Decision!.ApproveLabel);
+        Assert.Null(row.Decision.DeclinePath);
+        Assert.Equal(PerformanceNotificationTemplates.CalibrationPath(world.Round.Id), row.Href);
+
+        // Keep posts the version Home read: the manager's level is kept and the row goes.
+        var version = uint.Parse(row.Decision.ApprovePath.Split("version=")[1]);
+        DecideCalibrationCommand Keep() => new(world.Round.Id, rim.Id, Hr, null, null, version, true);
+        var kept = await new DecideCalibrationHandler(db, new TestPerformanceAudit(db), new PerformanceNotifications(db)).Handle(Keep(), default);
+        Assert.True(kept.IsSuccess, kept.IsSuccess ? null : kept.Error.Message);
+        Assert.Equal((true, 5), (kept.Value.Decision!.Kept, kept.Value.Rating));
+        Assert.Empty(await Rows());
     }
 }

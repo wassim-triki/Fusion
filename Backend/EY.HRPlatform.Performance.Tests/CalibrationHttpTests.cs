@@ -41,6 +41,7 @@ public sealed class CalibrationHttpTests
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(calibration)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"{calibration}/everyone")).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync(decision, new { rating = 4, expectedVersion = 0 })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync($"{calibration}/subjects/{world.ReviewId}/keep?version=0", new { })).StatusCode);
         }
 
         // Any holder of the grant calibrates; no one opens or staffs a session first.
@@ -145,6 +146,7 @@ public sealed class CalibrationHttpTests
         Assert.DoesNotContain("Own manager note", ownRaw);
         Assert.Equal(HttpStatusCode.Forbidden, (await self.PutAsJsonAsync($"{calibration}/subjects/{world.Own}/decision",
             new { rating = 5, reason = "Self", expectedVersion = 0 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await self.PostAsJsonAsync($"{calibration}/subjects/{world.Own}/keep?version=0", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await self.PutAsJsonAsync($"{calibration}/subjects/{world.Other}/decision",
             new { rating = 4, expectedVersion = 0 })).StatusCode);
     }
@@ -161,6 +163,7 @@ public sealed class CalibrationHttpTests
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.PutAsJsonAsync($"{path}/subjects/{world.ReviewId}/decision",
             new { rating = 3, reason = "Elsewhere", expectedVersion = 0 })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.DeleteAsync($"{path}/subjects/{world.ReviewId}/decision?expectedVersion=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.PostAsJsonAsync($"{path}/subjects/{world.ReviewId}/keep?version=0", new { })).StatusCode);
     }
 
     private sealed record TwoSubjects(Guid CycleId, Guid RoundId, Guid Other, Guid Own, Guid SelfEmployeeId);

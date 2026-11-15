@@ -48,7 +48,8 @@ public sealed record CalibrationSubjectDto(Guid ReviewId, int Rating, Calibratio
 
 public sealed record GetCalibrationQuery(Guid RoundId, CalibratorIdentity Actor, bool HasGrant, bool CanRelease) : IQuery<Result<CalibrationDto>>;
 public sealed record GetCalibrationEveryoneQuery(Guid RoundId, CalibratorIdentity Actor, bool HasGrant) : IQuery<Result<CalibrationEveryoneDto>>;
-public sealed record DecideCalibrationCommand(Guid RoundId, Guid ReviewId, CalibratorIdentity Actor, int Rating, string? Reason, uint ExpectedVersion,
+/// <summary>A null <paramref name="Rating"/> keeps the manager's level (Home's one-click Keep, B-497).</summary>
+public sealed record DecideCalibrationCommand(Guid RoundId, Guid ReviewId, CalibratorIdentity Actor, int? Rating, string? Reason, uint ExpectedVersion,
     bool HasGrant) : ICommand<Result<CalibrationSubjectDto>>;
 public sealed record UndoCalibrationDecisionCommand(Guid RoundId, Guid ReviewId, CalibratorIdentity Actor, uint ExpectedVersion, bool HasGrant)
     : ICommand<Result<CalibrationSubjectDto>>;
@@ -274,8 +275,11 @@ public sealed class GetCalibrationHandler(PerformanceDbContext db) : IQueryHandl
         });
     }
 
+    private Task<Dictionary<Guid, string>> WordsAsync(Guid[] reviewIds, Guid roundId, CancellationToken token)
+        => ManagerWordsAsync(db, reviewIds, roundId, token);
+
     /// <summary>The manager's first answer in the round's question order: their words beside the flag.</summary>
-    private async Task<Dictionary<Guid, string>> WordsAsync(Guid[] reviewIds, Guid roundId, CancellationToken token)
+    internal static async Task<Dictionary<Guid, string>> ManagerWordsAsync(PerformanceDbContext db, Guid[] reviewIds, Guid roundId, CancellationToken token)
     {
         var answers = await (from answer in db.ReviewQuestionAnswers.AsNoTracking()
                              join question in db.ReviewQuestionSnapshots.AsNoTracking() on answer.QuestionSnapshotId equals question.Id
@@ -332,7 +336,7 @@ public sealed class DecideCalibrationHandler(PerformanceDbContext db, IPerforman
         var scale = (await CalibrationSessions.LevelsAsync(db, round, token)).ToList();
         var before = subject.CurrentRating;
         CalibrationAdjustment? adjustment;
-        try { adjustment = subject.Decide(command.Rating, command.Reason, scale.Select(l => l.Value).ToArray(), command.Actor, PerformanceClock.UtcNow); }
+        try { adjustment = subject.Decide(command.Rating ?? subject.OriginalRating, command.Reason, scale.Select(l => l.Value).ToArray(), command.Actor, PerformanceClock.UtcNow); }
         catch (ArgumentException ex)
         {
             return Result.Failure<CalibrationSubjectDto>(PerformanceErrors.Validation(PerformanceErrors.Codes.CalibrationInvalid, ex.Message));

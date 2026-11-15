@@ -79,11 +79,12 @@ public sealed record FusionWorkItemDto(
 
 /// <summary>
 /// A yes or no the home can give in place (B-179): paths below the module's gateway prefix for approving and declining;
-/// declining sends <c>{ "reason": "…" }</c>, which is required. <paramref name="DeclineLabel"/> names the no when it isn't a
+/// declining sends <c>{ "reason": "…" }</c>, which is required; null when the no is only taken where the work lives (a
+/// calibration change needs a new level and a reason). <paramref name="DeclineLabel"/> names the no when it isn't a
 /// decline ("Ask for a change"), <paramref name="ApproveLabel"/> the yes when it says more than Approve ("Approve the plan");
 /// <paramref name="Approved"/> says what approving did.
 /// </summary>
-public sealed record FusionWorkDecisionDto(string ApprovePath, string DeclinePath, string? DeclineLabel = null, string? ApproveLabel = null,
+public sealed record FusionWorkDecisionDto(string ApprovePath, string? DeclinePath, string? DeclineLabel = null, string? ApproveLabel = null,
     FusionWorkDoneDto? Approved = null);
 
 /// <summary>

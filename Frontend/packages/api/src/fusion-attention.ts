@@ -75,7 +75,8 @@ export interface FusionWorkBooking {
 
 export interface FusionWorkDecision {
   approvePath: string;
-  declinePath: string;
+  /** Null when the no is only taken where the work lives. */
+  declinePath: string | null;
   /** What the no is called when it isn't a decline ("Ask for a change"). */
   declineLabel?: string | null;
   /** What the yes is called when it says more than Approve ("Approve the plan"). */

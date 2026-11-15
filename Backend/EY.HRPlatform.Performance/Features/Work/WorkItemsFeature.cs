@@ -1,4 +1,5 @@
 using EY.HRPlatform.Performance.Features.Calibration;
+using EY.HRPlatform.Performance.Domain.Calibration;
 using EY.HRPlatform.Performance.Domain.Common;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Objectives;
@@ -102,7 +103,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         ["manager-assessment"] = "Write the review",
         ["peer-input"] = "Answer",
         ["acknowledge-result"] = "Read your result",
-        ["calibration"] = "Look at them",
+        ["calibration"] = "Look at it",
         ["round-release"] = "Release results",
     };
 
@@ -461,17 +462,54 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         foreach (var round in rounds)
         {
             var state = await CalibrationState.LoadAsync(db, round, null, token);
-            var toLookAt = state.Reviews.Count(r => state.ToLookAt(r) && r.SubjectEmployeeId != actor.EmployeeId);
-            if (actor.Calibrates && toLookAt > 0)
-                items.Add(new(Id("calibration", round.Id), Module, "calibration",
-                    toLookAt == 1 ? "1 review to look at" : $"{toLookAt} reviews to look at", round.Name, null,
-                    PerformanceNotificationTemplates.CalibrationPath(round.Id), Section: Sections.Reviews));
+            if (actor.Calibrates) await FlaggedAsync(round, state, actor, items, token);
             var ready = state.Reviews.Count(state.Ready);
             var waiting = state.Reviews.Count(r => CalibrationState.Writing(r) || state.ToLookAt(r));
             if (actor.Administers && ready > 0 && waiting == 0)
                 items.Add(new(Id("round-release", round.Id), Module, "round-release",
                     ready == 1 ? "1 result to release" : $"{ready} results to release", round.Name, null,
                     PerformanceNotificationTemplates.YearPath, Section: Sections.Reviews, Steps: WorkSteps.RoundRelease(round.CalibrationEnabled)));
+        }
+    }
+
+    /// <summary>
+    /// Each flagged review the calibrator hasn't looked at (never their own), answered in place like a plan (B-497): who,
+    /// the manager's level and why it's flagged, the manager's words, and Keep in one click. Changing the level needs a
+    /// reason, so it stays on the calibration page ("Look at it").
+    /// </summary>
+    private async Task FlaggedAsync(ReviewRound round, CalibrationState state, WorkActor actor, List<FusionWorkItemDto> items, CancellationToken token)
+    {
+        var flagged = state.Reviews.Where(r => state.ToLookAt(r) && r.SubjectEmployeeId != actor.EmployeeId)
+            .OrderBy(r => r.SubjectDisplayName, StringComparer.OrdinalIgnoreCase).ToList();
+        if (flagged.Count == 0) return;
+        var words = await GetCalibrationHandler.ManagerWordsAsync(db, flagged.Select(r => r.Id).ToArray(), round.Id, token);
+        string Level(int value) => state.Levels.FirstOrDefault(l => l.Value == value)?.Label ?? value.ToString();
+        foreach (var review in flagged)
+        {
+            var first = FirstName(review.SubjectDisplayName);
+            var manager = FirstName(review.ReviewerDisplayName);
+            var rating = state.Original(review);
+            var level = Level(rating);
+            var flag = state.Flags[review.Id];
+            var why = flag.Kind switch
+            {
+                CalibrationFlagKind.Goals => $"their goals came out at {Math.Round((flag.Grade ?? 0) * 100)}%",
+                CalibrationFlagKind.Moved when flag.LastRating is int last => last > rating
+                    ? $"down from {Level(last)} last year" : $"up from {Level(last)} last year",
+                CalibrationFlagKind.RatesHigh => $"{manager} rates higher than most managers",
+                CalibrationFlagKind.RatesLow => $"{manager} rates lower than most managers",
+                _ => "flagged for a look",
+            };
+            var version = state.Subject(review)?.Version ?? 0;
+            items.Add(new FusionWorkItemDto(Id("calibration", review.Id), Module, "calibration",
+                $"{manager} rated {first} {level}", $"{char.ToUpperInvariant(why[0])}{why[1..]} · {round.Name}", null,
+                PerformanceNotificationTemplates.CalibrationPath(round.Id), new FusionWorkSubjectDto(review.SubjectDisplayName, review.SubjectEmployeeId),
+                Sections.Reviews,
+                Decision: new FusionWorkDecisionDto($"/review-rounds/{round.Id}/calibration/subjects/{review.Id}/keep?version={version}", null,
+                    ApproveLabel: $"Keep {level}", Approved: new FusionWorkDoneDto($"{first} stays at {level}", $"{manager} is told")))
+            {
+                Quote = words.GetValueOrDefault(review.Id),
+            });
         }
     }
 }

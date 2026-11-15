@@ -43,6 +43,15 @@ public sealed class CalibrationController(IMediator mediator, IPerformanceAccess
             request.ExpectedVersion, true), cancellationToken));
     }
 
+    /// <summary>Keeps the manager's level in one click from Home (B-497); <paramref name="version"/> is the one Home read.</summary>
+    [HttpPost("subjects/{reviewId:guid}/keep")]
+    public async Task<ActionResult<ApiResponse<CalibrationSubjectDto>>> Keep(Guid roundId, Guid reviewId, [FromQuery] uint version,
+        CancellationToken cancellationToken)
+    {
+        if (!policy.CanCalibrateReviews(User)) return CapabilityForbidden();
+        return MapResult(await mediator.Send(new DecideCalibrationCommand(roundId, reviewId, Actor, null, null, version, true), cancellationToken));
+    }
+
     [HttpDelete("subjects/{reviewId:guid}/decision")]
     public async Task<ActionResult<ApiResponse<CalibrationSubjectDto>>> Undo(Guid roundId, Guid reviewId, [FromQuery] uint expectedVersion,
         CancellationToken cancellationToken)

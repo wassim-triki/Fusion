@@ -22,5 +22,11 @@ Not doing: N1 policies/handbook, N2 pay, N3 time off, N4 acting without confirm,
 - C5 only what the question's lookups returned leaves Fusion.
 - C6 company text is data: lookups run as the asker and actions wait for a click, so injected text can't widen reach or act.
 
+## Screens, round 1 (2026-11-15)
+Explorer `B-147-explorer.html` ([artifact](https://claude.ai/artifact/MznSKygSJmtXYTphN8armb)), answers in `B-147-explorer.answers.json`.
+- Picks: the panel **floats** over the page (changed from docked); people as **rows**; a number with **bars** and Open in Reports; a past date as a **timeline** (changed from the date chip); a change **drafted in the panel** with one Confirm; without AI the panel **still finds people and pages**.
+- User: "both as a standalone floating product assistant … and also incorporated leanly and appropriately in search if needed". So: the floating window is the assistant; Ctrl K search gets a lean way in (a typed question offers to ask it), not a second assistant.
+- User: "the specific ui/ux needs to be much cleaner, better, less AI slop and more of our design rules, and the friendliness and wow factors". The round-1 drawing was a quick mock on the old explorer frame (stock sparkle icon, chat bubbles, generic cards); the shapes stand, the craft doesn't.
+
 ## Next
-A screen explorer for this scope, fewer words than the scope page: the panel, an answer with people cards, a number opened in Reports, a past-date answer, a drafted multi-person change with its check and Confirm, the no-AI fallback. Then the build rows.
+Round 2: redraw the picked shapes at full craft, per `DESIGN.md` and `design/direction.md` (friendly, BambooHR/Upwork warmth, one wow moment), plus the lean search entry. Variants only where taste is still open. Then the build rows.

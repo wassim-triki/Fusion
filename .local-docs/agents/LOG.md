@@ -1,5 +1,6 @@
 # LOG — the one history
 
+- ✓ **B-388**, **B-387** and **B-339** accepted 2026-11-15 (user: "Perfect"): the front page, Reports and Brand as built.
 - **B-388**, **B-387** and **B-339** built 2026-11-15 (queue row 21b), sent to In review: D-141 to D-143 from `plans/B-396-core-hr-3.html`.
   - Front page (D-141):
     - Hovering Growth shows a month's numbers and "Click to see Fusion then"; only a click (or the arrow keys, or the slider) moves the page. While on another date, the header shows the date with Back to today.

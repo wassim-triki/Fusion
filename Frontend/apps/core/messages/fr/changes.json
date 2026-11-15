@@ -37,7 +37,11 @@
     "missingJob": "Le poste <b>{title}</b> n'existe pas encore",
     "addJob": "L'ajouter",
     "askForJob": "Demandez aux RH de l'ajouter",
-    "addJobFailed": "Fusion n'a pas pu ajouter ce poste."
+    "addJobFailed": "Fusion n'a pas pu ajouter ce poste.",
+    "reportsTo": "Rend compte à",
+    "team": "Équipe",
+    "lastDay": "Dernier jour",
+    "reports": "Équipe directe"
   },
   "when": {
     "from": "À partir du",
@@ -45,15 +49,6 @@
     "lastDay": "Dernier jour",
     "today": "Aujourd'hui",
     "otherDate": "Autre date"
-  },
-  "effects": {
-    "title": "Change aussi",
-    "performance": "Performance",
-    "reviewerStays": "L'évaluation {cycle} reste avec {name}",
-    "oneOnOnesEnd": "Les 1:1 avec {name} se terminent {when}",
-    "endsToday": "aujourd'hui",
-    "endsOn": "le {date}",
-    "dottedEnds": "Le lien en pointillé avec {name} se termine, car cette personne devient le manager"
   },
   "end": {
     "reportsGoTo": "Les collaborateurs vont à",
@@ -64,8 +59,11 @@
     "moves": "Change le {date}",
     "endsOn": "Se termine le {date}",
     "dottedLine": "Lien en pointillé de {person} avec {manager}",
-    "addNote": "Ajouter une note",
-    "note": "Note"
+    "goTo": "{count, plural, one {Son collaborateur passe} other {Ses # collaborateurs passent}} à",
+    "theirManager": "Manager de {name}",
+    "nobodyYet": "Personne pour l’instant",
+    "noteForHr": "Note, pour les RH",
+    "optional": "Facultatif"
   },
   "start": {
     "workerId": "Matricule",
@@ -74,13 +72,13 @@
   },
   "summary": {
     "today": "Prend effet <b>aujourd'hui</b>",
-    "scheduled": "Prévu le <b>{date}</b>",
     "withTeam": "{name} et {count, plural, one {# collaborateur} other {# collaborateurs}} changent le <b>{date}</b>",
     "reportsMove": "{count, plural, one {# collaborateur change} other {# collaborateurs changent}} le <b>{date}</b>",
     "lastDay": "Dernier jour le <b>{date}</b>",
     "joins": "Rejoint l'équipe de {manager} le <b>{date}</b>",
     "joinsNoManager": "Commence le <b>{date}</b>",
-    "onceApproved": "S'applique le <b>{date}</b>, une fois approuvé"
+    "lastDayPlain": "Dernier jour {date}",
+    "reportsMovePlain": "{count, plural, one {# collaborateur change} other {# collaborateurs changent}} le {date}"
   },
   "action": {
     "save": "Enregistrer",
@@ -129,7 +127,10 @@
     "changeLeave": "Modifier",
     "endEarly": "Terminer plus tôt",
     "cancelLeave": "Annuler l'absence",
-    "inEffect": "En vigueur"
+    "inEffect": "En vigueur",
+    "more": "Plus",
+    "planned": "Prévu par {name}",
+    "see": "Voir {name} le {date}"
   },
   "badge": {
     "moves": "Change le {date}",
@@ -196,13 +197,18 @@
   },
   "describe": {
     "label": "Décrivez-le",
-    "placeholder": "Par exemple : promouvoir {name} Consultant senior au 1er janvier",
-    "drafting": "Rédaction…",
     "theChange": "Le changement",
     "failed": "Fusion n'a pas pu le rédiger. Remplissez le changement ci-dessous.",
     "read": {
       "nothing": "Aucun poste, lieu, motif ni date trouvé. Remplissez le changement ci-dessous.",
       "leaving": "Cela ressemble à un dernier jour : utilisez Fin d'emploi."
+    },
+    "hint": "Fusion remplit les champs à partir de vos mots",
+    "reading": {
+      "job": "Lecture du poste…",
+      "unit": "Lecture de l’unité…",
+      "place": "Lecture du lieu…",
+      "date": "Lecture de la date…"
     }
   },
   "types": {
@@ -218,10 +224,6 @@
     "noteFor": "Note pour {name}",
     "note": "Note",
     "optional": "(facultatif)",
-    "approver": "{name} approuve",
-    "approvers": "{name} ou {count, plural, one {# autre personne} other {# autres personnes}} approuvent",
-    "approverUnknown": "La personne qui approuve les changements répondra",
-    "why": "Votre entreprise approuve {types}",
     "send": "Envoyer pour approbation"
   },
   "requests": {
@@ -343,24 +345,41 @@
     "type": "Type",
     "from": "Du",
     "until": "Au",
-    "lastDayOff": "dernier jour d'absence",
     "notKnown": "Pas encore connu",
     "days": "{count, plural, one {# jour ouvré} other {# jours ouvrés}} · retour le {back}",
     "open": "Sans date de fin : indiquez le dernier jour dès qu’il est connu.",
     "started": "Commencée le {date}. Le premier jour reste ; un dernier jour plus tôt la termine.",
-    "alsoTitle": "Effets",
-    "shows": "Apparaît comme absent sur la page de {name}, dans Personnes, l'organigramme et l'équipe de son responsable. Les collègues voient « Absent », pas le type.",
-    "performance": "La performance continue : plans, points d’étape et 1:1 restent tels quels.",
-    "summary": "Absence à partir du <b>{date}</b>",
-    "summaryChange": "Absence à partir du <b>{date}</b>, modifiée",
     "save": "Enregistrer l'absence",
     "saved": "L'absence de {name} commence le {date}",
     "changed": "Absence modifiée",
-    "noTypes": "Ajoutez d'abord des types d'absence dans Paramètres › Listes."
+    "noTypes": "Ajoutez d'abord des types d'absence dans Paramètres › Listes.",
+    "when": "Quand",
+    "length": "Durée",
+    "oneWeek": "1 semaine",
+    "twoWeeks": "2 semaines"
   },
   "blocked": {
     "missingJob": "Ajoutez <b>{title}</b> ou choisissez un autre poste pour enregistrer",
     "nothing": "Choisissez ce qui change pour enregistrer",
     "manager": "Choisissez le nouveau responsable pour enregistrer"
+  },
+  "managerToday": "Manager actuel",
+  "managerWas": "Avant : {name}",
+  "clash": {
+    "taken": "{name} a déjà un changement le {date}",
+    "open": "L’ouvrir",
+    "pickAfter": "Choisissez un jour après le {date}"
+  },
+  "apply": {
+    "today": "S’applique aujourd’hui",
+    "on": "S’applique le {date}",
+    "nobody": "Personne n’approuve ce type de changement",
+    "nobodyLeave": "Personne n’approuve les congés",
+    "withTeam": "{count, plural, one {# collaborateur change} other {# collaborateurs changent}} avec cette personne",
+    "waits": "En attente de {name}",
+    "waitsTwo": "En attente de {name} ou {other}",
+    "waitsMany": "En attente de {name} ou {count, plural, one {# autre} other {# autres}}",
+    "waitsUnknown": "En attente de la personne qui approuve",
+    "then": "Puis s’applique le {date}"
   }
 }

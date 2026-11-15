@@ -28,11 +28,11 @@ function usePeopleApi() {
   return useMemo(() => createCorePeopleApi(client), [client]);
 }
 
-export function usePeople(params: PeopleQueryParams) {
+export function usePeople(params: PeopleQueryParams, on = true) {
   const api = usePeopleApi();
   const { user, isAuthenticated, isLoading } = useAuth();
   const enabled =
-    !isLoading && isAuthenticated && canAccessEmployeeRoster(user);
+    on && !isLoading && isAuthenticated && canAccessEmployeeRoster(user);
   return useApiQuery(
     corePeopleQueryKeys.list(params),
     useCallback((signal) => api.people(params, signal), [api, params]),

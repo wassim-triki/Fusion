@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, ArrowRightLeft, BriefcaseBusiness, Cake, Coffee, Gift, LogOut, PartyPopper, TreePalm, UserPlus, type IconComponent } from "../icons";
+import { AlertTriangle, ArrowRightLeft, BriefcaseBusiness, Cake, Coffee, Gift, LogOut, Network, PartyPopper, Target, TreePalm, UserPlus, UsersRound, type IconComponent } from "../icons";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import { PersonAvatar } from "../components/ui/person-avatar";
@@ -87,6 +87,9 @@ const ICON: Record<TeamNext["kind"], IconComponent> = {
 
 export type TeamBandTab = "overview" | "performance" | "orgChart";
 
+/** A mark per tab (D-146), as on the person page. */
+const TAB_ICON: Record<TeamBandTab, IconComponent> = { overview: UsersRound, performance: Target, orgChart: Network };
+
 export interface TeamBandProps {
   manager: { name: string; jobTitle: string | null; photo: string | null; href?: string };
   people: TeamBandPerson[];
@@ -138,7 +141,7 @@ export function TeamBand({ manager, people, tabs, current, praiseHref, actions }
         {praiseHref || actions ? (
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {praiseHref ? (
-              <Button asChild variant="outline">
+              <Button asChild>
                 <a href={praiseHref}>
                   <PartyPopper data-icon="inline-start" aria-hidden />
                   {t("givePraise")}
@@ -191,26 +194,26 @@ export function TeamBand({ manager, people, tabs, current, praiseHref, actions }
                     </div>
                     <p
                       className={cn(
-                        "-mx-2.5 flex w-[calc(100%+20px)] items-center justify-center gap-1.5 border-t border-border px-1.5 py-2 text-[11.5px] font-medium whitespace-nowrap text-muted-foreground",
+                        "-mx-2.5 mt-auto flex w-[calc(100%+20px)] items-start justify-center gap-1.5 border-t border-border px-2 py-2 text-center text-[11.5px] leading-snug font-medium text-muted-foreground",
                         next?.kind === "OneOnOne" && next.today && "text-primary-ink",
                         (next?.kind === "atRisk" || next?.kind === "offTrack") && "text-warning"
                       )}
                     >
-                      {Icon ? <Icon className="size-[13px] shrink-0" aria-hidden /> : null}
-                      <span className="truncate">{next ? wordNext(next) : t("next.none")}</span>
+                      {Icon ? <Icon className="mt-px size-[13px] shrink-0" aria-hidden /> : null}
+                      <span className="min-w-0 break-words">{next ? wordNext(next) : t("next.none")}</span>
                     </p>
                   </>
                 );
                 const className =
-                  "relative grid w-[138px] shrink-0 justify-items-center gap-2.5 rounded-control border border-border bg-card px-2.5 pt-4 text-center before:absolute before:-top-5 before:left-1/2 before:h-5 before:w-px before:bg-input";
+                  "relative flex w-[138px] shrink-0 flex-col items-center gap-2.5 rounded-control border border-border bg-card px-2.5 pt-4 text-center before:absolute before:-top-5 before:left-1/2 before:h-5 before:w-px before:bg-input";
                 return (
                   <li key={person.employeeKey} className="flex">
                     {person.href && person.external ? (
-                      <a href={person.href} className={cn(className, "outline-none transition-colors hover:border-input focus-visible:ring-2 focus-visible:ring-ring")}>
+                      <a href={person.href} className={cn(className, "outline-none transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-input hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring")}>
                         {card}
                       </a>
                     ) : person.href ? (
-                      <Link href={person.href} className={cn(className, "outline-none transition-colors hover:border-input focus-visible:ring-2 focus-visible:ring-ring")}>
+                      <Link href={person.href} className={cn(className, "outline-none transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-input hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring")}>
                         {card}
                       </Link>
                     ) : (
@@ -224,7 +227,7 @@ export function TeamBand({ manager, people, tabs, current, praiseHref, actions }
         ) : null}
       </div>
 
-      <LinkTabs label={t("tabsLabel")} tabs={tabs.map((tab) => ({ ...tab, label: t(`tabs.${tab.key}`) }))} current={current} className="mt-5 pb-5" />
+      <LinkTabs label={t("tabsLabel")} tabs={tabs.map((tab) => ({ ...tab, label: t(`tabs.${tab.key}`), icon: TAB_ICON[tab.key] }))} current={current} className="mt-5 pb-5" />
     </section>
   );
 }

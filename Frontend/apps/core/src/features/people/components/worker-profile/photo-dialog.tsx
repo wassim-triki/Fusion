@@ -19,7 +19,7 @@ import { useRefusal } from "@/i18n/words";
 import { usePhotoMutations } from "../../api/use-people";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 10 * 1024 * 1024;
 /** The saved photo is OUTPUT pixels square. */
 const OUTPUT = 512;
 

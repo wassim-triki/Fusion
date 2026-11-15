@@ -72,7 +72,7 @@ import { useProfileTabs } from "./worker-profile/profile-tabs";
 import { useRecentRecord } from "@repo/api/react";
 import { useChangeSheet } from "../changes/change-sheet";
 import { usePendingRequestCards } from "@/features/changes/pending-requests";
-import { ComingUpCard } from "../changes/coming-up";
+import { ComingUpCard, changeDay } from "../changes/coming-up";
 import { DottedLines } from "../changes/dotted-lines";
 import { useChangeRights } from "../changes/use-changes";
 import { useInvitationMutations } from "../api/use-people-directory";
@@ -274,7 +274,8 @@ export default function PeopleProfileWorkspace({
     ? [
         ...pendingRequests.cards,
         ...employee.comingUp.map((change) => (
-          <ComingUpCard key={change.id} change={change} canChange={change.details.isReportingOnly ? rights.lines : rights.people} onEdit={changeSheet.edit} />
+          <ComingUpCard key={change.id} change={change} canChange={change.details.isReportingOnly ? rights.lines : rights.people} onEdit={changeSheet.edit}
+            seeHref={canExplore ? `${pathname}?asOf=${changeDay(change)}` : undefined} />
         )),
       ]
     : [];
@@ -353,6 +354,7 @@ export default function PeopleProfileWorkspace({
       timeline={explores && !timelineForbidden ? { isLoading: timeline.isLoading } : undefined}
       jobHref={tabHref("job")}
       checklist={isAsOf ? undefined : <ChecklistSection employeeKey={employeeKey} isSelf={isSelf} />}
+      teammates={teammates}
     />
   );
 
@@ -432,8 +434,8 @@ export default function PeopleProfileWorkspace({
       <WorkerProfile
         view={view}
         headingRef={headingRef}
-        orgChartHref={orgChartHref}
         tabs={tabsKnown ? tabs : undefined}
+        workEmailAction={workEmailAction}
         currentTab={tab}
         teammates={teammates}
         nameBadge={
@@ -446,7 +448,7 @@ export default function PeopleProfileWorkspace({
         }
         photoAction={
           canChangePhoto ? (
-            <Button writes size="icon" variant="outline" className="size-9 rounded-full bg-popover shadow-raised" aria-label={tPhoto("changePhoto")} onClick={() => setPhotoOpen(true)}>
+            <Button writes size="icon" variant="outline" className="size-9 rounded-full bg-popover shadow-raised dark:bg-popover dark:hover:bg-muted" aria-label={tPhoto("changePhoto")} onClick={() => setPhotoOpen(true)}>
               <Camera className="size-4" aria-hidden />
             </Button>
           ) : undefined

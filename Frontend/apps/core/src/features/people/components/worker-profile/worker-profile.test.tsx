@@ -65,19 +65,18 @@ const tabs = [
 ];
 
 describe("WorkerProfile", () => {
-  it("draws the band: name, job, a glance row with manager, team, time with the company and place, and the tabs", () => {
+  it("draws the band (D-144): name, job and unit, the facts, who they report to and their team, and the tabs", () => {
     const view = fromPeopleProfile(person(), undefined, null);
     const mates = ["Fares Labidi", "Meriem Hamrouni", "Salah Jaziri"].map((name, index) => ({ name, href: `/people/CDG-10${index}` }));
     render(<WorkerProfile view={view} tabs={tabs} currentTab="overview" teammates={mates} headerActions={<button type="button">More actions</button>} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Aicha Bouazizi" })).toBeInTheDocument();
-    expect(screen.getByText("QA Automation Engineer")).toBeInTheDocument();
-    expect(screen.getByText("Consulting A Core, in Client Solutions")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /Mariam Gharbi/ })[0]).toHaveAttribute("href", "/people/CDG-004");
+    expect(screen.getByText("QA Automation Engineer · Consulting A Core, in Client Solutions")).toBeInTheDocument();
+    expect(screen.getByText("Ariana")).toBeInTheDocument();
+    expect(screen.getByTitle("With Carthage Digital Group since 15 Dec 2021")).toBeInTheDocument();
+    expect(screen.getByText("aicha.bouazizi@example.test")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Reports to Mariam Gharbi" })).toHaveAttribute("href", "/people/CDG-004");
     expect(screen.getByText("Mariam's team")).toBeInTheDocument();
-    expect(screen.getByText("4 people")).toBeInTheDocument();
-    expect(screen.getByText("With Carthage Digital Group since 15 Dec 2021")).toBeInTheDocument();
-    expect(screen.getByText("Works from")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "More actions" })).toBeInTheDocument();
     // An active person carries no status chip; tabs are links, the current one marked.
     expect(screen.queryByText("Active")).not.toBeInTheDocument();
@@ -85,17 +84,7 @@ describe("WorkerProfile", () => {
     expect(screen.getByRole("link", { name: "Job" })).not.toHaveAttribute("aria-current");
   });
 
-  it("keeps the rail: contact, hire date and employee number", () => {
-    const view = fromPeopleProfile(person(), undefined, null);
-    render(<WorkerProfile view={view} tabs={tabs} currentTab="job" />);
-
-    expect(screen.getByText("aicha.bouazizi@example.test")).toBeInTheDocument();
-    expect(screen.getByText("Hire date")).toBeInTheDocument();
-    expect(screen.getByText("15 December 2021")).toBeInTheDocument();
-    expect(screen.getByText("Employee number")).toBeInTheDocument();
-  });
-
-  it("shows a manager's own team in the glance, and a former person's state", () => {
+  it("shows a manager's own people as faces with how many more, and a former person's state", () => {
     const view = fromPeopleProfile(
       person({
         employment: { state: "Former", start: "2020-01-01", end: "2026-01-31", employmentType: "FullTime" },
@@ -107,8 +96,8 @@ describe("WorkerProfile", () => {
     );
     render(<WorkerProfile view={view} tabs={tabs} currentTab="overview" />);
 
-    expect(screen.getByText("Their team")).toBeInTheDocument();
-    expect(screen.getByText("7 people")).toBeInTheDocument();
+    expect(screen.getByText("Their people")).toBeInTheDocument();
+    expect(screen.getByText("+6")).toBeInTheDocument();
     expect(screen.getByText("Former")).toBeInTheDocument();
   });
 });

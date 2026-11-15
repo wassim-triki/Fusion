@@ -12,10 +12,11 @@ import {
   createDataTableColumnHelper,
   useDataTable,
 } from "@repo/ds/data-table";
-import { ArrowRight, BriefcaseBusiness, ChartNoAxesColumnIncreasing, Layers, MapPin, Plus, RotateCcw, Users, type IconComponent } from "@repo/ds/icons";
+import { ArrowRight, MapPin, Plus, RotateCcw, Users, type IconComponent } from "@repo/ds/icons";
 import { Monogram, useWorkforceDate } from "../workforce-ui";
 import { useTenure } from "./worker-profile";
-import type { WorkerProfileView } from "./worker-profile-view";
+import { formatEmploymentType, type WorkerProfileView } from "./worker-profile-view";
+import { useSay } from "@repo/ds/lib/say";
 
 export interface JobHistoryState {
   rows: PeopleJobHistoryRowDto[] | undefined;
@@ -51,7 +52,21 @@ export function JobTab({
   return (
     <div className="space-y-5">
       <TheJob view={view} />
-      <EmploymentFigures view={view} rows={jobHistory?.rows} />
+      <div className={cn("grid items-start gap-5", timeline && (timeline.isLoading || timeline.events.length > 0) && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]")}>
+        <EmploymentFigures view={view} rows={jobHistory?.rows} />
+        {timeline && (timeline.isLoading || timeline.events.length > 0) ? (
+          <JobSection title={t("history")}>
+            {timeline.isLoading && timeline.events.length === 0 ? (
+              <div className="space-y-3">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-2/3" />
+              </div>
+            ) : (
+              <ProfileTimeline events={timeline.events} />
+            )}
+          </JobSection>
+        ) : null}
+      </div>
 
       {jobHistory ? (
         <JobSection title={t("information")} aside={jobHistory.rows ? t("records", { count: jobHistory.rows.length }) : undefined}>
@@ -87,18 +102,6 @@ export function JobTab({
         </JobSection>
       ) : null}
 
-      {timeline && (timeline.isLoading || timeline.events.length > 0) ? (
-        <JobSection title={t("history")}>
-          {timeline.isLoading && timeline.events.length === 0 ? (
-            <div className="space-y-3">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-2/3" />
-            </div>
-          ) : (
-            <ProfileTimeline events={timeline.events} />
-          )}
-        </JobSection>
-      ) : null}
     </div>
   );
 }
@@ -154,19 +157,32 @@ export function JobFacts({ facts, columns = 2 }: { facts: JobFact[]; columns?: 2
   );
 }
 
-/** The job as the company's catalogue has it (B-195): title, family and level, where it sits and where from. */
+/**
+ * The job (D-144): its title big, in the serif, with its family and level under it, then three facts: the unit, the
+ * place and who they report to.
+ */
 function TheJob({ view }: { view: WorkerProfileView }) {
   const t = useTranslations("profile.job");
   const facts: JobFact[] = [
-    { label: t("jobTitle"), value: view.jobTitle, icon: BriefcaseBusiness },
-    { label: t("family"), value: view.jobFamily, icon: Layers },
-    { label: t("level"), value: view.jobLevel, icon: ChartNoAxesColumnIncreasing },
     { label: t("unit"), value: view.orgUnitName, icon: Users },
     { label: t("location"), value: view.workLocation, icon: MapPin },
+    {
+      label: t("reportsTo"),
+      value: view.manager?.name,
+      icon: Users,
+      person: view.manager ? { name: view.manager.name, href: view.manager.href, photoUrl: view.manager.photoUrl } : undefined,
+    },
   ];
-  if (!facts.some((fact) => fact.value)) return null;
+  const kind = [view.jobFamily, view.jobLevel].filter(Boolean).join(" · ");
+  if (!view.jobTitle && !facts.some((fact) => fact.value)) return null;
   return (
     <Section title={t("theJob")}>
+      {view.jobTitle ? (
+        <div className="mb-5">
+          <p className="font-editorial text-[1.75rem] leading-tight text-foreground">{view.jobTitle}</p>
+          {kind ? <p className="mt-1 type-body text-muted-foreground">{kind}</p> : null}
+        </div>
+      ) : null}
       <JobFacts facts={facts} columns={3} />
     </Section>
   );
@@ -186,25 +202,28 @@ function sinceOf(rows: PeopleJobHistoryRowDto[], same: (row: PeopleJobHistoryRow
 
 function EmploymentFigures({ view, rows }: { view: WorkerProfileView; rows?: PeopleJobHistoryRowDto[] }) {
   const t = useTranslations("profile.job");
+  const say = useSay("profile");
   const workforceDate = useWorkforceDate();
   const tenureOf = useTenure();
-  if (!view.employmentStart) return null;
+  if (!view.employmentStart && !view.employmentType && !view.employeeNumber) return null;
   const inJob = rows?.length ? sinceOf(rows, (row, current) => row.jobTitle === current.jobTitle) : view.assignmentEffectiveFrom;
   const inUnit = rows?.length ? sinceOf(rows, (row, current) => row.orgUnitId === current.orgUnitId) : null;
   const figures = [
-    { label: t("started"), value: workforceDate(view.employmentStart, { month: "short" }) },
-    { label: t("withCompany"), value: tenureOf(view.employmentStart, "narrow") },
-    { label: t("inJob"), value: tenureOf(inJob, "narrow") },
-    { label: view.orgUnitName ? t("inUnit", { unit: view.orgUnitName }) : null, value: tenureOf(inUnit, "narrow") },
-  ].filter((figure): figure is { label: string; value: string } => Boolean(figure.label && figure.value));
+    { label: t("started"), value: view.employmentStart ? workforceDate(view.employmentStart, { month: "short" }) : null },
+    { label: t("withCompany"), value: tenureOf(view.employmentStart) },
+    { label: t("inJob"), value: tenureOf(inJob) },
+    { label: view.orgUnitName ? t("inUnit", { unit: view.orgUnitName }) : null, value: tenureOf(inUnit) },
+    { label: t("type"), value: view.employmentType ? formatEmploymentType(view.employmentType, { say }) : null },
+    { label: t("employeeNumber"), value: view.employeeNumber, code: true },
+  ].filter((figure): figure is { label: string; value: string; code?: boolean } => Boolean(figure.label && figure.value));
 
   return (
     <Section title={t("employment")}>
-      <dl className="flex flex-wrap gap-x-10 gap-y-4">
+      <dl className="grid gap-3">
         {figures.map((figure) => (
-          <div key={figure.label} className="min-w-0">
-            <dt className="max-w-48 truncate type-label text-muted-foreground">{figure.label}</dt>
-            <dd className="mt-1 type-metric text-foreground">{figure.value}</dd>
+          <div key={figure.label} className="grid grid-cols-[9rem_minmax(0,1fr)] items-baseline gap-3">
+            <dt className="truncate type-body text-muted-foreground">{figure.label}</dt>
+            <dd className={cn("min-w-0 break-words type-label text-foreground", figure.code && "type-code")}>{figure.value}</dd>
           </div>
         ))}
       </dl>

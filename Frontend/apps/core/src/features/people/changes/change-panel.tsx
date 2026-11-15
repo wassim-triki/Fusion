@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { QuickPicks } from "@repo/ds/choice";
-import { Button, DatePicker, Skeleton, Spinner, Textarea, cn } from "@repo/ds";
+import { Button, DatePicker, DateRangePicker, Skeleton, Textarea, cn } from "@repo/ds";
 import { RecordPanelHeader, StatusBadge } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import type {
@@ -14,7 +14,7 @@ import type {
   PeopleProfileDto,
   WorkforceChangeDto,
 } from "@repo/api";
-import { Check, MessageSquare, Pencil, Sparkles, Stamp, Target, Undo2, UserRound } from "@repo/ds/icons";
+import { ArrowRight, Check, ChevronDown, Sparkles, Undo2 } from "@repo/ds/icons";
 import { useCompanyWorkWeek } from "@repo/api/query";
 import { useRefusal } from "@/i18n/words";
 import { JobPicker, PlacePicker } from "@/features/catalog/components/catalog-pickers";
@@ -31,7 +31,6 @@ import {
   useChangeRights,
   useProposeChange,
   useEndEmploymentPreview,
-  useLineEffects,
   useManagerOptions,
 } from "./use-changes";
 
@@ -55,7 +54,7 @@ const firstName = (name: string) => name.split(" ")[0] ?? name;
  * panel's slot on the chart. It shows the result before saving, and saving names its date.
  */
 export function ChangePanel({
-  employeeKey, kind, editing, initialManagerKey, onClose, onDraft, onSaved,
+  employeeKey, kind, editing, initialManagerKey, onClose, onDraft, onSaved, onOpenChange,
 }: {
   employeeKey: string;
   kind: ChangeKind;
@@ -67,6 +66,8 @@ export function ChangePanel({
   onDraft?: (draft: ChangeDraft) => void;
   /** A job change was saved: the chart keeps its preview until it reads the change back. */
   onSaved?: () => void;
+  /** Opens a change the person already has (a picked date clashes with it). */
+  onOpenChange?: (change: WorkforceChangeDto) => void;
 }) {
   const profile = usePeopleProfile(employeeKey);
   const t = useTranslations("changes");
@@ -98,7 +99,8 @@ export function ChangePanel({
       ) : kind === "leave" ? (
         <LeaveForm person={person} editing={editing ?? null} onClose={onClose} />
       ) : (
-        <JobForm person={person} editing={editing ?? null} initialManagerKey={initialManagerKey ?? null} onClose={onClose} onDraft={onDraft} onSaved={onSaved} reportingOnly={!rights.people && !rights.propose} />
+        <JobForm person={person} editing={editing ?? null} initialManagerKey={initialManagerKey ?? null} onClose={onClose} onDraft={onDraft} onSaved={onSaved}
+          onOpenChange={onOpenChange} reportingOnly={!rights.people && !rights.propose} />
       )}
     </div>
   );
@@ -120,7 +122,7 @@ const DRAFT_PAUSE_MS = 900;
  * asks for it on that type of change.
  */
 function JobForm({
-  person, editing, initialManagerKey, onClose, onDraft, onSaved, reportingOnly,
+  person, editing, initialManagerKey, onClose, onDraft, onSaved, onOpenChange, reportingOnly,
 }: {
   person: PeopleProfileDto;
   editing: WorkforceChangeDto | null;
@@ -128,6 +130,7 @@ function JobForm({
   onClose: () => void;
   onDraft?: (draft: ChangeDraft) => void;
   onSaved?: () => void;
+  onOpenChange?: (change: WorkforceChangeDto) => void;
   reportingOnly: boolean;
 }) {
   const t = useTranslations("changes");
@@ -141,8 +144,10 @@ function JobForm({
   const draft = useChangeDraft(key);
   const cancel = useCancelChange();
   const d = editing?.details;
-  // HR and proposers go through the one door that decides whether it waits; edits and reporting admins keep theirs.
-  const describes = !editing && (rights.people || rights.propose);
+  // HR and proposers describe the change, new or edited (D-145); a new one goes through the one door that decides
+  // whether it waits, an edit and a reporting admin's change keep theirs.
+  const describes = rights.people || rights.propose;
+  const proposes = !editing && describes;
 
   const [date, setDate] = useState(editing?.effectiveDate ?? todayIso());
   const [chosen, setChosen] = useState<ChangePersonRef | null>(d?.managerChanged ? d.managerTo : null);
@@ -220,7 +225,7 @@ function JobForm({
   ];
   const required = new Set(approvals.data?.types.filter((type) => type.required).map((type) => type.type) ?? []);
   const waiting = touched.filter((type) => required.has(type));
-  const waits = describes && !rights.people && waiting.length > 0;
+  const waits = proposes && !rights.people && waiting.length > 0;
   const approvers = (approvals.data?.approvers ?? []).filter((approver) => approver.employeeId !== rights.employeeId);
 
   useEffect(() => {
@@ -230,8 +235,13 @@ function JobForm({
     });
   }, [onDraft, managerChanged, noManager, chosen, current, teamShown, teamStays, teamManager]);
 
-  const effects = useLineEffects(employeeId, noManager ? null : chosen?.employeeId ?? null, managerChanged);
-  const dottedEnds = chosen && person.dottedLineManagers.some((line) => line.employeeKey === chosen.employeeKey) ? chosen : null;
+  // A new change has to come after the last one already planned for the person (the server says the same on save).
+  const latest = person.comingUp
+    .filter((item) => item.kind !== "Leave" && item.id !== editing?.id && item.status === "Scheduled")
+    .map((item) => item.effectiveDate)
+    .sort()
+    .at(-1);
+  const clash = latest && date <= latest ? person.comingUp.find((item) => item.effectiveDate === latest && item.kind !== "Leave") ?? null : null;
 
   const setByHand = (part: Part) => {
     byHand.current.add(part);
@@ -301,7 +311,7 @@ function JobForm({
       note: note.trim() || null,
     };
     try {
-      if (describes) {
+      if (proposes) {
         const result = await propose.mutateAsync({ job: request, description: said.trim() || null });
         if (result.request) toast.success(t("request.sent", { name: firstName(person.identity.displayName) }));
         else if (result.change) announce(result.change);
@@ -325,40 +335,45 @@ function JobForm({
     toast.success(message, { action: { label: t("saved.undo"), onClick: () => void cancel.mutateAsync(saved.id).then(() => toast.success(t("saved.undone"))) } });
   };
 
-  const summary = waits
-    ? t.rich("summary.onceApproved", { date: format.date(date), b })
-    : teamShown && teamStays
-      ? t.rich("summary.withTeam", { name: firstName(person.identity.displayName), count: person.directReportCount, date: format.date(date), b })
-      : isToday ? t.rich("summary.today", { b }) : t.rich("summary.scheduled", { date: format.date(date), b });
   const busy = changeJob.isLoading || editChange.isLoading || propose.isLoading;
-  const blocked = missingJob && !anything ? t.rich("blocked.missingJob", { title: missingJob, b })
+  const blocked = clash ? t("clash.pickAfter", { date: format.date(clash.effectiveDate) })
+    : missingJob && !anything ? t.rich("blocked.missingJob", { title: missingJob, b })
     : !anything ? t("blocked.nothing")
     : noManager === false && managerChanged && !chosen ? t("blocked.manager")
     : null;
+  const managerValue: ChangePersonRef | null = chosen ?? (current ? { employeeId: current.employeeId ?? "", employeeKey: current.employeeKey, displayName: current.displayName } : null);
 
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px] pb-4 pt-1.5">
         {describes ? (
-          <section className="py-3.5">
-            <div className="grid gap-2 rounded-inset border border-input bg-field p-3.5 focus-within:ring-2 focus-within:ring-ring">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="change-say" className="type-meta text-muted-foreground">{t("describe.label")}</label>
-                {draft.isLoading ? <Spinner aria-label={t("describe.drafting")} className="size-3.5 text-muted-foreground" /> : null}
-              </div>
+          <section className="grid gap-2 py-3.5">
+            <div className="rounded-inset border border-input bg-field p-3.5 focus-within:ring-2 focus-within:ring-ring">
               <Textarea
                 id="change-say"
+                aria-label={t("describe.label")}
                 value={said}
                 onChange={(event) => { setSaid(event.target.value); setRead(null); }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void readIt(said); }
                 }}
-                placeholder={t("describe.placeholder", { name: firstName(person.identity.displayName) })}
+                placeholder={t("describe.label")}
                 rows={2}
                 maxLength={400}
                 className="min-h-[44px] resize-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
               />
-              {read ? <p role="status" className="type-meta text-warning">{t(`describe.read.${read}`)}</p> : null}
+            </div>
+            <div role="status" aria-live="polite" className="grid gap-1 px-0.5 type-meta">
+              {draft.isLoading ? (
+                <Reading />
+              ) : read ? (
+                <span className="text-warning">{t(`describe.read.${read}`)}</span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                  <Sparkles className="size-3.5 text-primary" aria-hidden />
+                  {t("describe.hint")}
+                </span>
+              )}
             </div>
           </section>
         ) : null}
@@ -434,33 +449,37 @@ function JobForm({
                   <DateChoice label={t("when.from")} value={date} onChange={(next) => { setByHand("date"); setDate(next); }} options={[todayIso(), firstOfNextMonth()]} />
                 </div>
               ) : null}
+              {describes && clash ? <Clash person={person} change={clash} onOpen={onOpenChange} /> : null}
             </div>
           </Block>
         )}
 
-        <Block title={t("reportsTo")}>
-          <div className={cn(current && "grid grid-cols-[18px_minmax(0,1fr)] gap-x-2.5")}>
-            {current ? <Rail /> : null}
-            {current ? (
-              <div className="flex min-h-[46px] items-center gap-2.5 opacity-55">
-                <Monogram name={current.displayName} size="md" />
-                <span className="min-w-0 truncate type-label font-medium">{current.displayName}</span>
-              </div>
-            ) : null}
-            {noManager ? (
-              <div className="flex min-h-[46px] items-center justify-between gap-3 rounded-control border px-3">
-                <span className="type-label">{t("noManager")}</span>
-                <Button type="button" size="icon-sm" variant="ghost" aria-label={t("facts.undo")} title={t("facts.undo")} onClick={() => setNoManager(false)}><Undo2 className="size-4" /></Button>
-              </div>
-            ) : (
-              <PersonPicker date={date} forEmployee={employeeId} value={chosen} onChange={(next) => { setChosen(next); setNoManager(false); }} />
-            )}
-          </div>
-          {current && !noManager ? (
-            <button type="button" className="justify-self-start type-meta text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" onClick={() => { setNoManager(true); setChosen(null); }}>
-              {t("chooseNoManager")}
+        <Block
+          title={t("reportsTo")}
+          aside={current && !noManager ? (
+            <button type="button" className="type-meta text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" onClick={() => { setNoManager(true); setChosen(null); }}>
+              {t("noManager")}
             </button>
-          ) : null}
+          ) : undefined}
+        >
+          {noManager ? (
+            <div className="flex min-h-[46px] items-center justify-between gap-3 rounded-control border px-3">
+              <span className="type-label">{t("noManager")}</span>
+              <Button type="button" size="icon-sm" variant="ghost" aria-label={t("facts.undo")} title={t("facts.undo")} onClick={() => setNoManager(false)}><Undo2 className="size-4" /></Button>
+            </div>
+          ) : (
+            <div className="grid gap-1.5">
+              <PersonPicker date={date} forEmployee={employeeId} value={managerValue} onChange={(next) => { setChosen(next); setNoManager(false); }} />
+              <p className="flex items-center gap-2 type-meta text-muted-foreground">
+                {managerChanged && current ? (
+                  <>
+                    <span>{t("managerWas", { name: current.displayName })}</span>
+                    <button type="button" className="font-semibold text-foreground underline-offset-4 hover:underline" onClick={() => setChosen(null)}>{t("facts.undo")}</button>
+                  </>
+                ) : current ? t("managerToday") : null}
+              </p>
+            </div>
+          )}
         </Block>
 
         {teamShown ? (
@@ -496,26 +515,11 @@ function JobForm({
         ) : null}
 
         {describes && !reportingOnly ? null : (
-          <WhenBlock label={t("when.from")} value={date} onChange={setDate} options={[todayIso(), firstOfNextMonth()]} />
+          <>
+            <WhenBlock label={t("when.from")} value={date} onChange={setDate} options={[todayIso(), firstOfNextMonth()]} />
+            {clash ? <Clash person={person} change={clash} onOpen={onOpenChange} /> : null}
+          </>
         )}
-
-        {managerChanged && (effects.data?.reviewersStay.length || effects.data?.oneOnOnesEnd.length || dottedEnds) ? (
-          <Block title={t("effects.title")} aside={effects.data?.reviewersStay.length || effects.data?.oneOnOnesEnd.length ? t("effects.performance") : undefined}>
-            <div className="grid gap-2">
-              {effects.data?.reviewersStay.map((item) => (
-                <Effect key={item.cycleId} icon={<Target className="size-[15px]" />}>
-                  {t.rich("effects.reviewerStays", { cycle: item.cycleName, name: item.reviewerName, b })}
-                </Effect>
-              ))}
-              {effects.data?.oneOnOnesEnd.map((item) => (
-                <Effect key={item.seriesId} icon={<MessageSquare className="size-[15px]" />}>
-                  {t("effects.oneOnOnesEnd", { name: item.managerName, when: isToday ? t("effects.endsToday") : t("effects.endsOn", { date: format.date(date) }) })}
-                </Effect>
-              ))}
-              {dottedEnds ? <Effect icon={<DottedMark />}>{t("effects.dottedEnds", { name: dottedEnds.displayName })}</Effect> : null}
-            </div>
-          </Block>
-        ) : null}
 
         {describes ? (
           <Block>
@@ -527,38 +531,54 @@ function JobForm({
           </Block>
         ) : null}
 
-        {waits ? (
-          <div className="mt-1 flex items-center gap-3 rounded-inset border bg-inlay px-3.5 py-3 animate-in fade-in-0 duration-300">
-            {approvers.length ? (
-              <span className="flex shrink-0">
-                {approvers.slice(0, 3).map((approver, index) => (
-                  <Monogram key={`${approver.displayName}-${index}`} name={approver.displayName} size="md" className={cn("ring-2 ring-inlay", index > 0 && "-ms-2")} />
-                ))}
-              </span>
-            ) : (
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted"><Stamp className="size-4 text-muted-foreground" /></span>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="type-label font-semibold">
-                {approvers.length === 0 ? t("request.approverUnknown")
-                  : approvers.length === 1 ? t("request.approver", { name: approvers[0]!.displayName })
-                  : t("request.approvers", { name: approvers[0]!.displayName, count: approvers.length - 1 })}
-              </p>
-              <p className="type-meta text-muted-foreground">{t("request.why", { types: waiting.map((type) => t(`types.${type}`)).join(", ") })}</p>
-            </div>
-            <Check aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          </div>
-        ) : null}
-
         {error ? <p role="alert" className="pt-2 type-body text-destructive">{error}</p> : null}
       </div>
-      <Footer summary={blocked ?? summary}>
-        <Button type="button" variant="ghost" onClick={onClose}>{t("action.cancel")}</Button>
+      <ApplyFooter
+        blocked={blocked}
+        date={date}
+        waits={waits ? approvers : null}
+        nobody={proposes && !rights.people && !waits}
+        team={teamShown && teamStays ? person.directReportCount : 0}
+      >
         <Button writes type="button" disabled={blocked !== null || busy} onClick={() => void save()}>
           {waits ? t("request.send") : isToday ? t("action.save") : t("action.schedule", { date: format.date(date) })}
         </Button>
-      </Footer>
+      </ApplyFooter>
     </>
+  );
+}
+
+/** A picked date that isn't after the person's last planned change: said at once, with the way to that change. */
+function Clash({ person, change, onOpen }: { person: PeopleProfileDto; change: WorkforceChangeDto; onOpen?: (change: WorkforceChangeDto) => void }) {
+  const t = useTranslations("changes.clash");
+  const format = useFormat();
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-control bg-warning-subtle px-3 py-2 type-meta text-foreground">
+      <span>{t("taken", { name: firstName(person.identity.displayName), date: format.date(change.effectiveDate) })}</span>
+      {onOpen ? (
+        <button type="button" className="font-semibold text-primary-ink underline-offset-4 hover:underline" onClick={() => onOpen(change)}>
+          {t("open")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+const READING = ["job", "unit", "place", "date"] as const;
+
+/** While Fusion drafts, it says which part it is reading, in turn (D-145). */
+function Reading() {
+  const t = useTranslations("changes.describe.reading");
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setStep((value) => (value + 1) % READING.length), 700);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+      <Sparkles className="size-3.5 animate-pulse text-primary" aria-hidden />
+      {t(READING[step]!)}
+    </span>
   );
 }
 
@@ -574,7 +594,7 @@ function EndForm({ person, editing, onClose }: { person: PeopleProfileDto; editi
   const [bulk, setBulk] = useState<ChangePersonRef | null | undefined>(undefined);
   const [overrides, setOverrides] = useState<Record<string, ChangePersonRef | "none">>(() =>
     Object.fromEntries((editing?.details.reassigned ?? []).map((item) => [item.person.employeeId, item.manager ?? "none"])));
-  const [noteOpen, setNoteOpen] = useState(Boolean(editing?.note));
+  const [changing, setChanging] = useState<string | null>(null);
   const [note, setNote] = useState(editing?.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const preview = useEndEmploymentPreview(key, lastDay);
@@ -584,6 +604,8 @@ function EndForm({ person, editing, onClose }: { person: PeopleProfileDto; editi
   const targetOf = (id: string) => overrides[id] ?? target;
   const missing = toMove.some((report) => !targetOf(report.person.employeeId));
   const boundary = addDay(lastDay);
+  const isDefault = Boolean(target && preview.data?.defaultManager && target.employeeKey === preview.data.defaultManager.employeeKey);
+  const dropOverride = (id: string) => setOverrides(({ [id]: _dropped, ...rest }) => rest);
 
   const save = async () => {
     setError(null);
@@ -611,48 +633,64 @@ function EndForm({ person, editing, onClose }: { person: PeopleProfileDto; editi
         <WhenBlock label={t("when.lastDay")} value={lastDay} onChange={setLastDay} options={[todayIso(), lastOfMonth()]} />
 
         {preview.isLoading ? <div className="py-3"><Skeleton className="h-24" /></div> : reports.length ? (
-          <Block title={t("end.reportsGoTo")} aside={toMove.length > 1 ? (
-            <div className="w-44"><PersonPicker compact date={boundary} value={target} onChange={setBulk} excludeKey={key} /></div>
-          ) : undefined}>
+          // One choice sends them all to one manager; any one can then go elsewhere (D-145).
+          <Block title={toMove.length ? t("end.goTo", { count: toMove.length }) : t("end.reportsGoTo")}>
+            {toMove.length ? (
+              <div className="grid gap-1">
+                <PersonPicker date={boundary} value={target} onChange={setBulk} excludeKey={key} />
+                {isDefault ? <span className="type-meta text-muted-foreground">{t("end.theirManager", { name: firstName(person.identity.displayName) })}</span> : null}
+              </div>
+            ) : null}
             <div>
-              {reports.map((report) => (
-                <div key={report.person.employeeId} className="group grid min-h-12 grid-cols-[minmax(0,1fr)_176px] items-center gap-2.5 border-b py-1.5 last:border-b-0">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Monogram name={report.person.displayName} size="md" />
-                    <div className="min-w-0">
-                      <p className="truncate type-label font-semibold">{report.person.displayName}</p>
-                      <p className="truncate type-meta text-muted-foreground">
-                        {report.outcome === "LeavesFirst" && report.outcomeDate ? t("end.leaves", { date: format.date(report.outcomeDate) })
-                          : report.outcome === "MovesFirst" && report.outcomeDate ? t("end.moves", { date: format.date(report.outcomeDate) })
-                          : report.directReportCount ? t("end.withTeam", { count: report.directReportCount })
-                          : report.jobTitle}
-                      </p>
+              {reports.map((report) => {
+                const id = report.person.employeeId;
+                const own = overrides[id];
+                const to = targetOf(id);
+                return (
+                  <div key={id} className="grid gap-1.5 border-b py-2 last:border-b-0">
+                    <div className="flex min-h-9 items-center gap-2.5">
+                      <Monogram name={report.person.displayName} size="sm" />
+                      <span className="min-w-0 truncate type-label font-semibold">{report.person.displayName}</span>
+                      {report.outcome === "Reassign" ? (
+                        <>
+                          {own ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-tint px-2 py-0.5 text-[12px] font-medium text-primary-ink">
+                              <ArrowRight className="size-3 rtl:rotate-180" aria-hidden />
+                              {own === "none" ? t("noManager") : own.displayName}
+                            </span>
+                          ) : (
+                            <span className="inline-flex min-w-0 items-center gap-1 truncate type-meta text-muted-foreground">
+                              <ArrowRight className="size-3 shrink-0 rtl:rotate-180" aria-hidden />
+                              {to && to !== "none" ? firstName(to.displayName) : t("end.nobodyYet")}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            className="ms-auto shrink-0 type-meta font-semibold text-primary-ink underline-offset-4 hover:underline"
+                            onClick={() => (own ? dropOverride(id) : setChanging(changing === id ? null : id))}
+                          >
+                            {own ? t("facts.undo") : t("facts.change")}
+                          </button>
+                        </>
+                      ) : (
+                        <StatusBadge tone="danger" className="ms-auto">
+                          {report.outcome === "LeavesFirst" ? t("end.leavesFirst") : t("end.movesFirst")}
+                        </StatusBadge>
+                      )}
                     </div>
-                  </div>
-                  {report.outcome === "Reassign" ? (
-                    targetOf(report.person.employeeId) === "none" ? (
-                      <div className="flex min-h-[34px] items-center justify-between gap-2 rounded-control border px-2.5 text-[13px]">
-                        <span className="text-muted-foreground">{t("noManager")}</span>
-                        <Button type="button" size="icon-xs" variant="ghost" aria-label={t("facts.undo")} title={t("facts.undo")}
-                          onClick={() => setOverrides(({ [report.person.employeeId]: _dropped, ...rest }) => rest)}><Undo2 className="size-3.5" /></Button>
-                      </div>
-                    ) : (
+                    {changing === id && !own ? (
                       <PersonPicker
                         compact
                         allowNone
                         date={boundary}
-                        forEmployee={report.person.employeeId}
-                        value={(targetOf(report.person.employeeId) as ChangePersonRef | null) ?? null}
-                        onChange={(next) => setOverrides((all) => ({ ...all, [report.person.employeeId]: next ?? "none" }))}
+                        forEmployee={id}
+                        value={null}
+                        onChange={(next) => { setOverrides((all) => ({ ...all, [id]: next ?? "none" })); setChanging(null); }}
                       />
-                    )
-                  ) : (
-                    <StatusBadge tone="danger" className="justify-self-start">
-                      {report.outcome === "LeavesFirst" ? t("end.leavesFirst") : t("end.movesFirst")}
-                    </StatusBadge>
-                  )}
-                </div>
-              ))}
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           </Block>
         ) : null}
@@ -669,26 +707,18 @@ function EndForm({ person, editing, onClose }: { person: PeopleProfileDto; editi
           </Block>
         ) : null}
 
-        <Block>
-          {noteOpen ? (
-            <Textarea autoFocus value={note} onChange={(event) => setNote(event.target.value)} aria-label={t("end.note")} rows={3} maxLength={1000} />
-          ) : (
-            <button type="button" className="justify-self-start type-meta font-semibold text-muted-foreground hover:text-foreground" onClick={() => setNoteOpen(true)}>
-              + {t("end.addNote")}
-            </button>
-          )}
+        <Block title={t("end.noteForHr")}>
+          <Textarea value={note} onChange={(event) => setNote(event.target.value)} aria-label={t("end.noteForHr")} placeholder={t("end.optional")} rows={2} maxLength={1000} className="resize-none" />
         </Block>
 
         {error ? <p role="alert" className="pt-2 type-body text-destructive">{error}</p> : null}
       </div>
-      <Footer summary={toMove.length
-        ? t.rich("summary.reportsMove", { count: toMove.length, date: format.date(boundary), b })
-        : t.rich("summary.lastDay", { date: format.date(lastDay), b })}>
-        <Button type="button" variant="ghost" onClick={onClose}>{t("action.cancel")}</Button>
+      <ApplyFooter blocked={null} date={lastDay} title={t("summary.lastDayPlain", { date: format.date(lastDay, { weekday: true }) })}
+        sub={toMove.length ? t("summary.reportsMovePlain", { count: toMove.length, date: format.date(boundary) }) : null}>
         <Button writes type="button" variant="destructive" disabled={missing || preview.isLoading || endEmployment.isLoading || editChange.isLoading} onClick={() => void save()}>
           {t("action.end", { date: format.date(lastDay) })}
         </Button>
-      </Footer>
+      </ApplyFooter>
     </>
   );
 }
@@ -819,8 +849,13 @@ function LeaveForm({ person, editing, onClose }: { person: PeopleProfileDto; edi
   useEffect(() => { if (!typeId && types[0]) setTypeId(types[0].id); }, [typeId, types]);
 
   const earliestUntil = started ? plusDays(today, -1) > from ? plusDays(today, -1) : from : from;
-  const untilOptions = [plusDays(mondayFrom(from) === from ? from : mondayFrom(from), 4), plusDays(mondayFrom(from) === from ? from : mondayFrom(from), 11)]
-    .filter((day) => day >= earliestUntil);
+  // A length as a chip (D-145): the last working day of one or two weeks from the first day.
+  const works = (value: string) => week.length === 0 || week.includes(dayOf(value).getUTCDay());
+  const weeksFrom = (count: number) => { let day = plusDays(from, count * 7 - 1); while (!works(day) && day > from) day = plusDays(day, -1); return day; };
+  const lengths = [
+    { value: weeksFrom(1), label: t("leave.oneWeek") },
+    { value: weeksFrom(2), label: t("leave.twoWeeks") },
+  ].filter((option) => option.value >= earliestUntil);
   const span = until && until >= from ? leaveSpan(from, until, week) : null;
   const required = new Set(approvals.data?.types.filter((type) => type.required).map((type) => type.type) ?? []);
   const describes = !editing && (rights.people || rights.propose);
@@ -858,32 +893,28 @@ function LeaveForm({ person, editing, onClose }: { person: PeopleProfileDto; edi
               options={types.map((value) => ({ value: value.id, label: value.label }))} />
           )}
         </Block>
-        <Block title={t("leave.from")}>
+        <Block title={t("leave.when")}>
           {started ? (
-            <p className="type-meta text-muted-foreground">{t("leave.started", { date: format.date(from) })}</p>
+            <>
+              <p className="type-meta text-muted-foreground">{t("leave.started", { date: format.date(from) })}</p>
+              <DatePicker value={until ?? undefined} min={earliestUntil} onChange={(next) => { if (next) setUntil(next); }} aria-label={t("leave.until")} placeholder={t("when.otherDate")} />
+            </>
           ) : (
-            <DateChoice label={t("leave.from")} value={from}
-              onChange={(next) => { setFrom(next); if (until && until < next) setUntil(next); }}
-              options={[nextMonday, plusDays(nextMonday, 7)]} />
+            <DateRangePicker
+              aria-label={t("leave.when")}
+              value={{ from, to: until ?? undefined }}
+              min={today}
+              onChange={(next) => {
+                if (next.from) setFrom(next.from);
+                setUntil(next.to ?? null);
+              }}
+            />
           )}
-        </Block>
-        <Block title={t("leave.until")} aside={t("leave.lastDayOff")}>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="w-44">
-              <DatePicker value={until ?? undefined} min={earliestUntil} onChange={(next) => { if (next) setUntil(next); }} placeholder={t("when.otherDate")} />
-            </div>
-            <QuickPicks label={t("leave.until")} value={until ?? "open"} onPick={(next) => setUntil(next === "open" ? null : next)}
-              options={[...untilOptions.map((day) => ({ value: day, label: format.date(day) })), { value: "open", label: t("leave.notKnown") }]} />
-          </div>
+          <QuickPicks label={t("leave.length")} value={until ?? "open"} onPick={(next) => setUntil(next === "open" ? null : next)}
+            options={[...lengths, { value: "open", label: t("leave.notKnown") }]} />
           <p className="type-meta text-muted-foreground">
-            {span ? t("leave.days", { count: span.count, back: format.date(span.back) }) : until === null ? t("leave.open") : null}
+            {span ? t("leave.days", { count: span.count, back: format.date(span.back, { weekday: true }) }) : until === null ? t("leave.open") : null}
           </p>
-        </Block>
-        <Block title={t("leave.alsoTitle")}>
-          <div className="grid gap-2">
-            <Effect icon={<UserRound className="size-[15px]" />}>{t("leave.shows", { name: firstName(person.identity.displayName) })}</Effect>
-            <Effect icon={<Target className="size-[15px]" />}>{t("leave.performance")}</Effect>
-          </div>
         </Block>
         <Block>
           <label htmlFor="leave-note" className="type-label font-semibold">
@@ -891,28 +922,13 @@ function LeaveForm({ person, editing, onClose }: { person: PeopleProfileDto; edi
           </label>
           <Textarea id="leave-note" value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={1000} className="resize-none" />
         </Block>
-        {waits ? (
-          <div className="mt-1 flex items-center gap-3 rounded-inset border bg-inlay px-3.5 py-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted"><Stamp className="size-4 text-muted-foreground" /></span>
-            <div className="min-w-0 flex-1">
-              <p className="type-label font-semibold">
-                {approvers.length === 0 ? t("request.approverUnknown")
-                  : approvers.length === 1 ? t("request.approver", { name: approvers[0]!.displayName })
-                  : t("request.approvers", { name: approvers[0]!.displayName, count: approvers.length - 1 })}
-              </p>
-              <p className="type-meta text-muted-foreground">{t("request.why", { types: t("types.leave") })}</p>
-            </div>
-          </div>
-        ) : null}
         {error ? <p role="alert" className="pt-2 type-body text-destructive">{error}</p> : null}
       </div>
-      <Footer summary={waits ? t.rich("summary.onceApproved", { date: format.date(from), b })
-        : editing ? t.rich("leave.summaryChange", { date: format.date(from), b }) : t.rich("leave.summary", { date: format.date(from), b })}>
-        <Button type="button" variant="ghost" onClick={onClose}>{t("action.cancel")}</Button>
+      <ApplyFooter blocked={null} date={from} waits={waits ? approvers : null} nobody={describes && !rights.people && !waits} leave>
         <Button writes type="button" disabled={!valid || busy} onClick={() => void save()}>
           {waits ? t("request.send") : editing ? t("leave.save") : from === today ? t("action.save") : t("action.schedule", { date: format.date(from) })}
         </Button>
-      </Footer>
+      </ApplyFooter>
     </>
   );
 }
@@ -936,17 +952,6 @@ export function Block({ title, aside, children }: { title?: string; aside?: Reac
       ) : null}
       {children}
     </section>
-  );
-}
-
-/** Before → after: a grey dot for what is, an amber one for what will be. */
-function Rail() {
-  return (
-    <div aria-hidden className="row-span-2 flex flex-col items-center py-[15px]">
-      <i className="size-2 shrink-0 rounded-full bg-muted-foreground/50" />
-      <span className="w-[1.5px] flex-1 bg-gradient-to-b from-muted-foreground/50 to-primary" />
-      <i className="size-2 shrink-0 rounded-full bg-primary ring-4 ring-primary/15" />
-    </div>
   );
 }
 
@@ -991,7 +996,7 @@ function FactLabel({ label, changed = false, drafted = false }: { label: string;
   );
 }
 
-/** One job fact: as it is, or struck through with the new value in bold; the pencil opens its editor in place. */
+/** One job fact: as it is, or struck through with the new value in bold; the chevron opens its editor in place. */
 function FactRow({
   label, current, next, open, onOpen, onUndo, onDone, fixed = false, drafted = false, children,
 }: {
@@ -1025,7 +1030,7 @@ function FactRow({
       ) : next ? (
         icon(t("undo"), <Undo2 className="size-4" />, onUndo)
       ) : open ? <span /> : (
-        icon(t("change"), <Pencil className="size-3.5" />, onOpen)
+        icon(t("change"), <ChevronDown className="size-4" />, onOpen)
       )}
     </div>
   );
@@ -1093,6 +1098,68 @@ export function Footer({ summary, children }: { summary: ReactNode; children: Re
   return (
     <footer className="flex items-center gap-2.5 border-t bg-popover px-[22px] py-3.5">
       <p className="min-w-0 flex-1 type-meta text-muted-foreground">{summary}</p>
+      {children}
+    </footer>
+  );
+}
+
+/**
+ * The panel's foot (D-145): when the change applies and whether someone approves it first, said before the click,
+ * beside the one action. `blocked` says what is missing instead.
+ */
+export function ApplyFooter({
+  blocked, date, waits = null, nobody = false, team = 0, leave = false, title, sub, children,
+}: {
+  blocked: ReactNode | null;
+  date: string;
+  /** Who approves it, when it waits; null when it applies on its own. */
+  waits?: { displayName: string }[] | null;
+  /** A manager's change no one approves: said, so they know it applies as it is. */
+  nobody?: boolean;
+  /** Reports who change with the person. */
+  team?: number;
+  leave?: boolean;
+  /** Replaces the "Applies on …" line (an end of employment names its last day). */
+  title?: ReactNode;
+  sub?: ReactNode;
+  children: ReactNode;
+}) {
+  const t = useTranslations("changes.apply");
+  const format = useFormat();
+  const day = format.date(date, { weekday: true });
+  const line = (top: ReactNode, below: ReactNode) => (
+    <span className="grid min-w-0 flex-1">
+      <b className="truncate type-label font-semibold text-foreground">{top}</b>
+      {below ? <span className="truncate type-meta text-muted-foreground">{below}</span> : null}
+    </span>
+  );
+  return (
+    <footer className="flex items-center gap-3 border-t bg-popover px-[22px] py-3.5">
+      {blocked ? (
+        <p className="min-w-0 flex-1 type-meta text-muted-foreground">{blocked}</p>
+      ) : waits ? (
+        <>
+          {waits.length ? (
+            <span className="flex shrink-0">
+              {waits.slice(0, 2).map((approver, index) => (
+                <Monogram key={`${approver.displayName}-${index}`} name={approver.displayName} size="sm" className={cn("ring-2 ring-popover", index > 0 && "-ms-2")} />
+              ))}
+            </span>
+          ) : null}
+          {line(
+            waits.length === 0 ? t("waitsUnknown")
+              : waits.length === 1 ? t("waits", { name: firstName(waits[0]!.displayName) })
+              : waits.length === 2 ? t("waitsTwo", { name: firstName(waits[0]!.displayName), other: firstName(waits[1]!.displayName) })
+              : t("waitsMany", { name: firstName(waits[0]!.displayName), count: waits.length - 1 }),
+            t("then", { date: day })
+          )}
+        </>
+      ) : (
+        line(
+          title ?? (date === todayIso() ? t("today") : t("on", { date: day })),
+          sub ?? (nobody ? (leave ? t("nobodyLeave") : t("nobody")) : team > 0 ? t("withTeam", { count: team }) : null)
+        )
+      )}
       {children}
     </footer>
   );

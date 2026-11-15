@@ -151,7 +151,9 @@
     "history": "History",
     "theJob": "The job",
     "family": "Family",
-    "level": "Level"
+    "level": "Level",
+    "type": "Type",
+    "employeeNumber": "Employee number"
   },
   "personal": {
     "legalName": "Legal name",
@@ -204,7 +206,7 @@
     "title": "Photo of {name}",
     "choose": "Choose a photo",
     "chooseAnother": "Choose another",
-    "hint": "JPG, PNG or WebP, up to 5 MB",
+    "hint": "JPG, PNG or WebP, up to 10 MB",
     "zoom": "Zoom",
     "position": "Drag or use the arrow keys to position the photo",
     "remove": "Remove photo",
@@ -215,7 +217,7 @@
     "removed": "Photo removed.",
     "failed": "The photo could not be saved.",
     "wrongType": "Choose a JPG, PNG or WebP image.",
-    "tooLarge": "Choose an image up to 5 MB.",
+    "tooLarge": "Choose an image up to 10 MB.",
     "unreadable": "This image could not be read. Choose another."
   },
   "glance": {
@@ -226,7 +228,11 @@
     "people": "{count, plural, one {# person} other {# people}}",
     "withCompanySince": "With {company} since {date}",
     "since": "Here since {date}",
-    "place": "Works from"
+    "place": "Works from",
+    "here": "{tenure} here",
+    "reportsTo": "Reports to",
+    "reportsToName": "Reports to {name}",
+    "theirPeople": "Their people"
   },
   "overview": {
     "comingUp": "Coming up",

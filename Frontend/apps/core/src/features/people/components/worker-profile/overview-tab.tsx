@@ -4,15 +4,18 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { EmployeeProfileFieldDto, PersonPerformanceSummaryDto } from "@repo/api";
-import { Button, Skeleton, Textarea, cn } from "@repo/ds";
+import { Button, Skeleton, Spinner, Textarea, cn } from "@repo/ds";
+import { useAuth } from "@repo/auth";
+import { canAccessEmployeeRoster } from "@/lib/employee-roster-access";
 import { EmptyPart, Section, Said } from "@repo/ds/shell";
 import { ArrowRight, BarChart3, BriefcaseBusiness, Inbox, MapPin, Users } from "@repo/ds/icons";
 import { toast } from "sonner";
 import { useRefusal } from "@/i18n/words";
-import { usePeopleFields, useUpdatePeopleAbout } from "../../api/use-people";
+import { usePeople, usePeopleFields, useUpdatePeopleAbout } from "../../api/use-people";
+import { Monogram } from "../workforce-ui";
 import { ProfileFields } from "./profile-fields";
 import { JobFacts, ProfileTimeline, type JobFact } from "./job-tab";
-import type { WorkerProfileView } from "./worker-profile-view";
+import type { WorkerProfileReport, WorkerProfileView } from "./worker-profile-view";
 
 const HISTORY_ROWS = 4;
 const ANNIVERSARY_WINDOW_DAYS = 60;
@@ -128,8 +131,11 @@ export function OverviewTab({
   jobHref,
   performanceHref,
   checklist,
+  teammates,
 }: {
   view: WorkerProfileView;
+  /** Others on the same manager, for someone without reports. */
+  teammates?: WorkerProfileReport[];
   /** The person or whoever changes their personal details. */
   canEditAbout: boolean;
   isSelf: boolean;
@@ -168,68 +174,121 @@ export function OverviewTab({
   const facts: JobFact[] = [
     { label: t("job"), value: view.jobTitle, icon: BriefcaseBusiness },
     { label: t("unit"), value: view.orgUnitName, icon: Users },
-    {
-      label: t("manager"),
-      value: view.manager?.name,
-      icon: Users,
-      person: view.manager ? { name: view.manager.name, href: view.manager.href, photoUrl: view.manager.photoUrl } : undefined,
-    },
     { label: t("place"), value: view.workLocation, icon: MapPin },
   ];
   const hasFacts = facts.some((fact) => fact.value);
+  const showsHistory = Boolean(timeline) && (timeline!.isLoading || recent.length > 0);
 
+  const about = view.about || canEditAbout || (fields.data?.some((field) => field.area === "About") ?? false) ? (
+    <AboutSection
+      view={view}
+      canEdit={canEditAbout}
+      isSelf={isSelf}
+      fields={(fields.data ?? []).filter((field) => field.area === "About")}
+    />
+  ) : null;
+  // Beside About: what is coming (a card per change, then the other modules' dates).
+  const side = [
+    ...changes,
+    ...(rows.length > 0 ? [
+      <Section key="coming-up" title={t("comingUp")} flush>
+        <ul className="divide-y divide-border">
+          {rows.map((row) => <UpcomingRow key={row.key} item={row} />)}
+        </ul>
+      </Section>,
+    ] : []),
+  ];
+  const people = <TheirPeople view={view} teammates={teammates} />;
+  const hasPeople = view.directReportCount > 0 || (teammates?.length ?? 0) > 0;
+
+  const history = (
+    <Section title={t("jobAndHistory")} action={jobHref ? <SectionLink href={jobHref}>{t("openJob")}</SectionLink> : undefined}>
+      {showsHistory ? (
+        timeline!.isLoading && recent.length === 0 ? (
+          <div className="space-y-3">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-2/3" />
+          </div>
+        ) : (
+          <ProfileTimeline events={recent} />
+        )
+      ) : hasFacts ? (
+        <JobFacts facts={facts} columns={3} />
+      ) : (
+        <p className="type-body text-muted-foreground">{t("noJob")}</p>
+      )}
+    </Section>
+  );
+
+  // A grid of stories (D-144): About wide with what's coming beside it, then their people beside the job's story.
   return (
-    <div className="space-y-5">
-      {view.about || canEditAbout || (fields.data?.some((field) => field.area === "About") ?? false) ? (
-        <AboutSection
-          view={view}
-          canEdit={canEditAbout}
-          isSelf={isSelf}
-          fields={(fields.data ?? []).filter((field) => field.area === "About")}
-        />
+    <div className="grid gap-5">
+      {about || side.length > 0 ? (
+        <div className={cn("grid items-start gap-5", about && side.length > 0 && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
+          {about}
+          {side.length > 0 ? <div className="grid min-w-0 content-start gap-5">{side}</div> : null}
+        </div>
       ) : null}
-
       {checklist}
-
-      {changes.length > 0 || rows.length > 0 ? (
-        <Section title={t("comingUp")} flush={rows.length > 0 && changes.length === 0}>
-          {changes.length > 0 ? <div className={cn("grid gap-2.5", rows.length > 0 && "mb-4")}>{changes}</div> : null}
-          {rows.length > 0 ? (
-            <ul className={cn("divide-y divide-border", changes.length > 0 && "-mx-5 -mb-5 border-t border-border")}>
-              {rows.map((row) => (
-                <UpcomingRow key={row.key} item={row} />
-              ))}
-            </ul>
-          ) : null}
-        </Section>
-      ) : null}
-
+      <div className={cn("grid items-start gap-5", hasPeople && "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]")}>
+        {hasPeople ? people : null}
+        {history}
+      </div>
       {performance ? (
         <Section title={t("performance")} className="has-[[data-slot=section-body]:empty]:hidden" action={performanceHref ? <SectionLink href={performanceHref}>{t("openPerformance")}</SectionLink> : undefined}>
           {performance}
         </Section>
       ) : null}
-
-      <Section title={t("jobAndHistory")} action={jobHref ? <SectionLink href={jobHref}>{t("openJob")}</SectionLink> : undefined}>
-        {hasFacts ? (
-          <JobFacts facts={facts} />
-        ) : (
-          <p className="type-body text-muted-foreground">{t("noJob")}</p>
-        )}
-        {timeline ? (
-          timeline.isLoading && recent.length === 0 ? (
-            <div className="mt-5 space-y-3">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-2/3" />
-            </div>
-          ) : recent.length > 0 ? (
-            <div className="mt-6 border-t border-border pt-5">
-              <ProfileTimeline events={recent} />
-            </div>
-          ) : null
-        ) : null}
-      </Section>
     </div>
+  );
+}
+
+const PEOPLE_SHOWN = 5;
+
+/**
+ * Their people (D-144): a manager's reports, or the manager's team for anyone else, with their jobs; "+N more" loads
+ * the rest here, from People, for whoever may read it.
+ */
+function TheirPeople({ view, teammates }: { view: WorkerProfileView; teammates?: WorkerProfileReport[] }) {
+  const t = useTranslations("profile.rail");
+  const tg = useTranslations("profile.glance");
+  const leads = view.directReportCount > 0;
+  const { user } = useAuth();
+  const canLoad = canAccessEmployeeRoster(user);
+  const [all, setAll] = useState(false);
+  const rest = usePeople({ manager: view.employeeKey, state: "Active", pageSize: 100, sort: "Name", direction: "Asc" }, leads && all);
+  const loaded: WorkerProfileReport[] | null = rest.data
+    ? rest.data.items.map((row) => ({ name: row.displayName, href: `/people/${row.employeeKey}`, jobTitle: row.work?.jobTitle ?? null, photoUrl: row.photoUrl }))
+    : null;
+  const people = leads ? (all && loaded ? loaded : view.directReports.slice(0, PEOPLE_SHOWN)) : (teammates ?? []);
+  const total = leads ? view.directReportCount : people.length;
+  const hidden = total - people.length;
+  const managerFirst = view.manager?.name.split(" ")[0];
+  return (
+    <Section
+      title={leads ? tg("theirPeople") : managerFirst ? tg("managersTeam", { name: managerFirst }) : tg("team")}
+      meta={String(total)}
+    >
+      <ul className="grid gap-1">
+        {people.map((person) => (
+          <li key={person.href}>
+            <Link href={person.href} className="group flex min-w-0 items-center gap-3 rounded-control py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Monogram name={person.name} photoUrl={person.photoUrl} size="sm" />
+              <span className="min-w-0">
+                <span className="block truncate type-label text-foreground group-hover:underline">{person.name}</span>
+                {person.jobTitle ? <span className="block truncate type-meta text-muted-foreground">{person.jobTitle}</span> : null}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {leads && hidden > 0 && canLoad ? (
+        <Button variant="link" className="mt-1 h-auto p-0 type-label text-primary-ink" disabled={all && rest.isLoading} onClick={() => setAll(true)}>
+          {all && rest.isLoading ? <Spinner className="size-3.5" /> : null}
+          {t("more", { count: hidden })}
+        </Button>
+      ) : null}
+    </Section>
   );
 }
 
@@ -306,7 +365,7 @@ function AboutSection({
         </form>
       ) : view.about ? (
         <Said>{view.about}</Said>
-      ) : fields.length === 0 ? (
+      ) : !view.about ? (
         // An empty About stays in its place, striped, with the way to fill it for whoever can (D-120 E2).
         <EmptyPart
           title={isSelf ? t("aboutEmptySelf") : t("aboutEmpty")}

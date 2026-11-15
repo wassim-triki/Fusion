@@ -4,10 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PeopleProfileDto, WorkforceChangeDetails, WorkforceChangeDto } from "@repo/api";
 
-const { rights, draft, createJob } = vi.hoisted(() => ({
+const { rights, draft, createJob, coming, approvalTypes } = vi.hoisted(() => ({
   rights: { people: true, lines: true, seeComing: true, propose: false, approve: false, jobs: true, employeeId: "me" },
   draft: vi.fn(),
   createJob: vi.fn(),
+  coming: { current: [] as unknown[] },
+  approvalTypes: { current: [{ type: "job", required: true }, { type: "leave", required: true }] },
 }));
 
 vi.mock("./use-changes", () => ({
@@ -23,7 +25,7 @@ vi.mock("./use-changes", () => ({
   useLineEffects: () => ({ data: undefined }),
   useManagerOptions: () => ({ data: [], isLoading: false }),
   useEndEmploymentPreview: () => ({ data: undefined, isLoading: false }),
-  useApprovalSettings: () => ({ data: { types: [{ type: "job", required: true }, { type: "leave", required: true }], approvers: [{ employeeId: "amira-id", displayName: "Amira Khelifi" }], canManage: false } }),
+  useApprovalSettings: () => ({ data: { types: approvalTypes.current, approvers: [{ employeeId: "amira-id", displayName: "Amira Khelifi" }], canManage: false } }),
   useChangeDraft: () => ({ isLoading: false, mutateAsync: draft }),
   useProposeChange: () => ({ isLoading: false, mutateAsync: vi.fn() }),
 }));
@@ -41,7 +43,7 @@ vi.mock("@repo/api/query", async (original) => ({
   ...(await original<typeof import("@repo/api/query")>()),
   useCompanyWorkWeek: () => ({ data: { workingDays: [1, 2, 3, 4, 5] } }),
 }));
-vi.mock("../api/use-people", () => ({ usePeopleProfile: () => ({ data: person() }) }));
+vi.mock("../api/use-people", () => ({ usePeopleProfile: () => ({ data: { ...person(), comingUp: coming.current } }) }));
 vi.mock("@/features/organization/api/use-organization", () => ({ useOrganizationHierarchy: () => ({ data: { roots: [] }, isLoading: false }) }));
 
 import { setWriteLock } from "@repo/ds";
@@ -87,36 +89,45 @@ const leaveNow: WorkforceChangeDto = {
   details: details({ leaveTypeId: "annual", leaveType: "Annual leave", leaveUntil: "2099-11-20", isReportingOnly: false }),
 };
 
+/** Opens the card's ⋯ menu, the way a keyboard does. */
+function openMenu() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+}
+
 describe("people changes", () => {
   it("keeps a change greyed while seeing Fusion as someone (B-220)", () => {
     act(() => setWriteLock("You're seeing Fusion as Hela, so nothing can be changed"));
     render(<ComingUpCard change={leaveNow} canChange onEdit={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "End early" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "More" })).toBeDisabled();
     act(() => setWriteLock(null));
   });
 
   it("names leave under way by its return, and HR ends it early rather than cancelling it", () => {
     render(<ComingUpCard change={leaveNow} canChange onEdit={vi.fn()} />);
     expect(screen.getByText("Back from annual leave")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "End early" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Cancel leave" })).not.toBeInTheDocument();
+    openMenu();
+    expect(screen.getByRole("menuitem", { name: "End early" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Cancel leave" })).not.toBeInTheDocument();
   });
 
   it("sends a manager's leave for their report for approval when the company approves leave", () => {
     Object.assign(rights, { people: false, propose: true });
     render(<ChangePanel employeeKey="HELA" kind="leave" onClose={vi.fn()} />);
     expect(screen.getByText("Annual leave")).toBeInTheDocument();
-    expect(screen.getByText("Amira Khelifi approves")).toBeInTheDocument();
+    expect(screen.getByText("Waits for Amira")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send for approval" })).toBeEnabled();
     Object.assign(rights, { people: true, propose: false });
   });
 
-  it("names a coming move and its ripple, with Edit and Cancel", () => {
-    render(<ComingUpCard change={move} canChange onEdit={vi.fn()} />);
+  it("names a coming move from → to, opens its date, and keeps Edit and Cancel under its ⋯ (D-144)", () => {
+    render(<ComingUpCard change={move} canChange onEdit={vi.fn()} seeHref="/people/HELA?asOf=2099-12-01" />);
     expect(screen.getByText("Moves to Amira Khelifi's team")).toBeInTheDocument();
+    expect(screen.getByText("Omar Mansour")).toBeInTheDocument();
     expect(screen.getByText("Team of 5 stays with Omar Mansour")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cancel change" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /See Hela on/ })).toHaveAttribute("href", "/people/HELA?asOf=2099-12-01");
+    openMenu();
+    expect(screen.getByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Cancel change" })).toBeInTheDocument();
   });
 
   it("words a change dated today as already in effect, still undoable today (B-399)", () => {
@@ -124,12 +135,13 @@ describe("people changes", () => {
     render(<><ComingUpCard change={today} canChange onEdit={vi.fn()} /><ChangeBadge change={today} /></>);
     expect(screen.getByText("In effect")).toBeInTheDocument();
     expect(screen.getByText("Moved today")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cancel change" })).toBeInTheDocument();
+    openMenu();
+    expect(screen.getByRole("menuitem", { name: "Cancel change" })).toBeInTheDocument();
   });
 
   it("offers no actions to someone who can't change it", () => {
     render(<ComingUpCard change={move} canChange={false} />);
-    expect(screen.queryByRole("button", { name: "Cancel change" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
   });
 
   it("says what stays when cancelling, never 'Are you sure?'", () => {
@@ -179,7 +191,7 @@ describe("people changes", () => {
     expect(await screen.findByText("Senior Cybersecurity Manager")).toBeInTheDocument();
     expect(draft).toHaveBeenCalledWith("Promote Hela to Senior Cybersecurity Manager from 1 January");
     expect(screen.getAllByRole("img", { name: "Filled by Fusion from your sentence" }).length).toBeGreaterThan(0);
-    expect(screen.getByText("Amira Khelifi approves")).toBeInTheDocument();
+    expect(screen.getByText("Waits for Amira")).toBeInTheDocument();
     expect(screen.getByText("Level 4")).toBeInTheDocument();
     expect(screen.getByText("Promotion")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send for approval" })).toBeEnabled();
@@ -206,6 +218,28 @@ describe("people changes", () => {
     fireEvent.keyDown(screen.getByLabelText("Describe it"), { key: "Enter" });
     await waitFor(() => expect(draft).toHaveBeenCalledTimes(2));
     expect(screen.queryByText("Senior Cybersecurity Manager")).not.toBeInTheDocument();
+  });
+
+  it("says a picked date clashes with the change already planned, and offers to open it (D-145)", () => {
+    coming.current = [move];
+    const open = vi.fn();
+    render(<ChangePanel employeeKey="HELA" kind="job" onClose={vi.fn()} onOpenChange={open} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Hela already has a change on 1 Dec 2099/);
+    expect(screen.getByText(/Pick a day after 1 Dec 2099/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open it" }));
+    expect(open).toHaveBeenCalledWith(move);
+    coming.current = [];
+  });
+
+  it("tells a manager their change applies on its date when nobody approves it (D-145)", () => {
+    Object.assign(rights, { people: false, propose: true });
+    approvalTypes.current = [];
+    render(<ChangePanel employeeKey="HELA" kind="leave" onClose={vi.fn()} />);
+    expect(screen.getByText(/^Applies on/)).toBeInTheDocument();
+    expect(screen.getByText("Nobody approves leave")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Schedule for/ })).toBeEnabled();
+    approvalTypes.current = [{ type: "job", required: true }, { type: "leave", required: true }];
+    Object.assign(rights, { people: true, propose: false });
   });
 
   it("shows a reporting admin only the line: job facts are absent, not greyed", () => {

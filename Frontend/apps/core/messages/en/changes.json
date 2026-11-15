@@ -37,7 +37,11 @@
     "missingJob": "There's no <b>{title}</b> job yet",
     "addJob": "Add it",
     "askForJob": "Ask HR to add it",
-    "addJobFailed": "Fusion couldn't add that job."
+    "addJobFailed": "Fusion couldn't add that job.",
+    "reportsTo": "Reports to",
+    "team": "Team",
+    "lastDay": "Last day",
+    "reports": "Reports"
   },
   "when": {
     "from": "From",
@@ -45,15 +49,6 @@
     "lastDay": "Last day",
     "today": "Today",
     "otherDate": "Other date"
-  },
-  "effects": {
-    "title": "Also changes",
-    "performance": "Performance",
-    "reviewerStays": "{cycle} review stays with {name}",
-    "oneOnOnesEnd": "1:1s with {name} end {when}",
-    "endsToday": "today",
-    "endsOn": "on {date}",
-    "dottedEnds": "The dotted line to {name} ends, as they become the manager"
   },
   "end": {
     "reportsGoTo": "Reports go to",
@@ -64,8 +59,11 @@
     "moves": "Moves {date}",
     "endsOn": "Ends on {date}",
     "dottedLine": "{person}'s dotted line to {manager}",
-    "addNote": "Add a note",
-    "note": "Note"
+    "goTo": "{count, plural, one {Their person goes} other {Their # people go}} to",
+    "theirManager": "{name}’s manager",
+    "nobodyYet": "Nobody yet",
+    "noteForHr": "Note, for HR",
+    "optional": "Optional"
   },
   "start": {
     "workerId": "Employee ID",
@@ -74,13 +72,13 @@
   },
   "summary": {
     "today": "Takes effect <b>today</b>",
-    "scheduled": "Scheduled for <b>{date}</b>",
     "withTeam": "{name} and {count, plural, one {# report} other {# reports}} change on <b>{date}</b>",
     "reportsMove": "{count, plural, one {# report moves} other {# reports move}} on <b>{date}</b>",
     "lastDay": "Last day <b>{date}</b>",
     "joins": "Joins {manager}'s team on <b>{date}</b>",
     "joinsNoManager": "Starts on <b>{date}</b>",
-    "onceApproved": "Applies <b>{date}</b>, once approved"
+    "lastDayPlain": "Last day {date}",
+    "reportsMovePlain": "{count, plural, one {# report moves} other {# reports move}} on {date}"
   },
   "action": {
     "save": "Save change",
@@ -129,7 +127,10 @@
     "changeLeave": "Change",
     "endEarly": "End early",
     "cancelLeave": "Cancel leave",
-    "inEffect": "In effect"
+    "inEffect": "In effect",
+    "more": "More",
+    "planned": "{name} planned it",
+    "see": "See {name} on {date}"
   },
   "badge": {
     "moves": "Moves {date}",
@@ -196,13 +197,18 @@
   },
   "describe": {
     "label": "Describe it",
-    "placeholder": "For example: promote {name} to Senior Consultant from 1 January",
-    "drafting": "Drafting…",
     "theChange": "The change",
     "failed": "Fusion couldn't draft that. Fill in the change below.",
     "read": {
       "nothing": "No job, place, reason or date found. Fill in the change below.",
       "leaving": "That reads as a last day: use End employment instead."
+    },
+    "hint": "Fusion fills the fields from your words",
+    "reading": {
+      "job": "Reading the job…",
+      "unit": "Reading the unit…",
+      "place": "Reading the place…",
+      "date": "Reading the date…"
     }
   },
   "types": {
@@ -218,10 +224,6 @@
     "noteFor": "Note for {name}",
     "note": "Note",
     "optional": "(optional)",
-    "approver": "{name} approves",
-    "approvers": "{name} or {count, plural, one {# other} other {# others}} approve",
-    "approverUnknown": "Whoever approves changes answers it",
-    "why": "Your company approves {types}",
     "send": "Send for approval"
   },
   "requests": {
@@ -343,24 +345,41 @@
     "type": "Type",
     "from": "From",
     "until": "Until",
-    "lastDayOff": "last day off",
     "notKnown": "Not known yet",
     "days": "{count, plural, one {# working day} other {# working days}} · back {back}",
     "open": "Open-ended: set the last day when it is known.",
     "started": "Started {date}. The first day stays; an earlier last day ends it early.",
-    "alsoTitle": "Also changes",
-    "shows": "Shows as on leave on {name}'s page, in People, the org chart and their manager's team. Colleagues see \"On leave\", not the type.",
-    "performance": "Performance carries on: plans, check-ins and 1:1s stay as they are.",
-    "summary": "Leave from <b>{date}</b>",
-    "summaryChange": "Leave from <b>{date}</b>, changed in place",
     "save": "Save leave",
     "saved": "{name}'s leave is set from {date}",
     "changed": "Leave changed",
-    "noTypes": "Add leave types in Settings › Lists first."
+    "noTypes": "Add leave types in Settings › Lists first.",
+    "when": "When",
+    "length": "How long",
+    "oneWeek": "1 week",
+    "twoWeeks": "2 weeks"
   },
   "blocked": {
     "missingJob": "Add <b>{title}</b> or pick another job to save",
     "nothing": "Pick what changes to save",
     "manager": "Pick the new manager to save"
+  },
+  "managerToday": "Today’s manager",
+  "managerWas": "Was {name}",
+  "clash": {
+    "taken": "{name} already has a change on {date}",
+    "open": "Open it",
+    "pickAfter": "Pick a day after {date}"
+  },
+  "apply": {
+    "today": "Applies today",
+    "on": "Applies on {date}",
+    "nobody": "Nobody approves this kind of change",
+    "nobodyLeave": "Nobody approves leave",
+    "withTeam": "{count, plural, one {# report changes} other {# reports change}} with them",
+    "waits": "Waits for {name}",
+    "waitsTwo": "Waits for {name} or {other}",
+    "waitsMany": "Waits for {name} or {count, plural, one {# other} other {# others}}",
+    "waitsUnknown": "Waits for whoever approves changes",
+    "then": "Then applies on {date}"
   }
 }

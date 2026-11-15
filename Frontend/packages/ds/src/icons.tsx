@@ -8,6 +8,7 @@ import { forwardRef, type ForwardRefExoticComponent, type RefAttributes } from "
 import { HugeiconsIcon, type HugeiconsProps, type IconSvgElement } from "@hugeicons/react";
 import {
   Activity01Icon,
+  IdentityCardIcon,
   Add01Icon,
   AddCircleIcon,
   Agreement01Icon,
@@ -374,6 +375,7 @@ export const UserCheck = icon(UserCheck01Icon, "UserCheck");
 export const UserRoundCheck = UserCheck;
 export const UserRoundSearch = icon(UserSearch01Icon, "UserRoundSearch");
 export const UserPen = icon(UserEdit01Icon, "UserPen");
+export const IdCard = icon(IdentityCardIcon, "IdCard");
 export const Building = icon(Building01Icon, "Building");
 export const Building2 = icon(Building03Icon, "Building2");
 export const Landmark = icon(Building06Icon, "Landmark");

@@ -8,12 +8,12 @@ import { Section } from "@repo/ds/shell";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { ArrowRight, MapPin, Network } from "@repo/ds/icons";
 import { ChecklistSection } from "@/features/checklists/checklist-section";
-import { UpcomingRow, useDayParts, type UpcomingItem } from "@/features/people/components/worker-profile/overview-tab";
+import { NextDaysStrip, type StripEvent } from "@/features/overview/components/next-days-strip";
 import { TeamFrame, type TeamBandData } from "./team-frame";
 
 const WINDOW_DAYS = 30;
 
-/** The Team page's Overview (D-27): the rail, then Coming up, the joiner's first week and the team's year. */
+/** The Team page's Overview (D-146): Coming up across the page, the team's year beside the team, the joiner's first week. */
 export default function TeamWorkspace() {
   return <TeamFrame tab="overview">{(band) => <TeamOverview band={band} />}</TeamFrame>;
 }
@@ -24,130 +24,66 @@ function TeamOverview({ band }: { band: TeamBandData }) {
   // The first week shown is the next joiner's, while they are still to come.
   const joiner = team.members.filter((person) => person.joinsOn).sort((a, b) => a.joinsOn!.localeCompare(b.joinsOn!))[0];
   return (
-    <div className="mt-8 grid items-start gap-10 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-11">
-      <TeamRail team={team} photos={band.photos} />
-      <div className="min-w-0 space-y-5">
-        <ComingUp band={band} />
-        {joiner ? (
-          <ChecklistSection employeeKey={joiner.employeeKey} isSelf={false} owner="manager" title={t("firstWeek", { name: joiner.displayName.split(" ")[0] ?? joiner.displayName })} />
-        ) : null}
+    <div className="mt-6 grid gap-5">
+      <ComingUp band={band} />
+      <div className="grid items-start gap-5 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
         <TeamYear band={band} />
+        <AboutTeam team={team} photos={band.photos} />
       </div>
+      {joiner ? (
+        <ChecklistSection employeeKey={joiner.employeeKey} isSelf={false} owner="manager" title={t("firstWeek", { name: joiner.displayName.split(" ")[0] ?? joiner.displayName })} />
+      ) : null}
     </div>
   );
 }
 
-/** The rail (D-27): who the manager reports to, where the team works, and the roles still open. */
-function TeamRail({ team, photos }: { team: MyTeamDto; photos: ReadonlyMap<string, string> }) {
-  const t = useTranslations("team.rail");
-  const locale = useLocale();
-  const places = [...team.members.reduce((counts, person) => {
-    if (person.place) counts.set(person.place, (counts.get(person.place) ?? 0) + 1);
-    return counts;
-  }, new Map<string, number>())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const day = (iso: string) => dateFormatter({ day: "numeric", month: "short" }, locale).format(new Date(`${iso}T12:00:00`));
-  const group = "grid gap-2 border-t border-border py-4 first:border-t-0 first:pt-0";
+const isoDay = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-  return (
-    <aside aria-label={t("label")} className="w-full lg:sticky lg:top-6 lg:pt-1">
-      {team.reportsTo ? (
-        <div className={group}>
-          <p className="type-meta text-muted-foreground">{t("yourManager")}</p>
-          <Link href={`/people/${team.reportsTo.employeeKey}`} className="group flex min-w-0 items-center gap-2.5 outline-none focus-visible:rounded-control focus-visible:ring-2 focus-visible:ring-ring">
-            <PersonAvatar name={team.reportsTo.displayName} photo={team.reportsTo.photoUrl ? photos.get(team.reportsTo.photoUrl) : undefined} size="xs" />
-            <span className="truncate type-body text-foreground group-hover:underline">{team.reportsTo.displayName}</span>
-          </Link>
-        </div>
-      ) : null}
-      {places.length > 0 ? (
-        <div className={group}>
-          <p className="type-meta text-muted-foreground">{t("places")}</p>
-          {places.map(([place, count]) => (
-            <p key={place} className="flex min-w-0 items-center gap-2.5 type-body text-foreground">
-              <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="truncate">{place}</span>
-              <span className="ms-auto tabular-nums text-muted-foreground">{count}</span>
-            </p>
-          ))}
-        </div>
-      ) : null}
-      <div className={group}>
-        <p className="type-meta text-muted-foreground">{t("openRoles")}</p>
-        {team.openRoles.every((role) => role.filledBy) ? (
-          <p className="type-body text-foreground">{t("none")}</p>
-        ) : (
-          team.openRoles.filter((role) => !role.filledBy).map((role) => (
-            <div key={role.id} className="min-w-0">
-              <p className="truncate type-body text-foreground">{role.jobTitle}</p>
-              {role.placeName || role.targetStartDate ? (
-                <p className="truncate type-meta text-muted-foreground">
-                  {[role.placeName, role.targetStartDate ? t("from", { date: day(role.targetStartDate) }) : null].filter(Boolean).join(" · ")}
-                </p>
-              ) : null}
-            </div>
-          ))
-        )}
-        {team.openRoles.filter((role) => role.filledBy).map((role) => (
-          <p key={role.id} className="truncate type-meta text-muted-foreground">{t("filledBy", { job: role.jobTitle, name: role.filledBy ?? "" })}</p>
-        ))}
-      </div>
-      <div className={group}>
-        <Link href="/team/org-chart" className="inline-flex items-center gap-2 type-label text-primary-ink underline-offset-4 hover:underline">
-          <Network className="size-4" aria-hidden />
-          {t("showOnChart")}
-        </Link>
-      </div>
-    </aside>
-  );
-}
-
-/** Coming up for the whole team in the next 30 days (D-27), from Core HR and the manager's 1:1s in Performance. */
+/** Coming up for the whole team in the next 30 days, as one line across the page (D-146), from Core HR and the manager's 1:1s. */
 function ComingUp({ band }: { band: TeamBandData }) {
   const t = useTranslations("team.comingUp");
-  const locale = useLocale();
-  const { month, day } = useDayParts();
   const team = band.team.data!;
-  const people = new Map(team.members.map((person) => [person.employeeKey, person]));
-  const time = (iso: string) => dateFormatter({ hour: "2-digit", minute: "2-digit" }, locale).format(new Date(iso));
+  const byKey = new Map(team.members.map((person) => [person.employeeKey, person]));
+  const byId = new Map(team.members.map((person) => [person.employeeId, person]));
   const now = new Date();
-  const horizon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + WINDOW_DAYS + 1);
+  const today = isoDay(now);
+  const horizon = isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + WINDOW_DAYS));
+  const face = (name: string, photoUrl: string | null | undefined) => (
+    <PersonAvatar name={name} photo={photoUrl ? band.photos.get(photoUrl) : undefined} size="xs" />
+  );
+  const first = (name: string) => name.split(" ")[0] ?? name;
 
-  const core: UpcomingItem[] = team.comingUp.flatMap((event) => {
-    const person = people.get(event.employeeKey);
-    if (!person) return [];
-    const words = eventWords(event, person.displayName, person.jobTitle, t);
+  const core: StripEvent[] = team.comingUp.flatMap((event) => {
+    const person = byKey.get(event.employeeKey);
+    if (!person || event.date < today || event.date > horizon) return [];
     return [{
       key: `${event.kind}-${event.employeeKey}-${event.date}`,
-      at: event.date,
-      when: { top: month(event.date), main: day(event.date) },
-      title: words.title,
-      meta: words.meta,
-      source: "core" as const,
-      href: `/core/people/${event.employeeKey}`,
+      date: event.date,
+      title: eventWords(event, first(person.displayName), person.jobTitle, t).title,
+      face: face(person.displayName, person.photoUrl),
+      href: `/people/${event.employeeKey}`,
     }];
   });
-  const meetings: UpcomingItem[] = (band.perf.oneOnOnes.data?.reports ?? []).flatMap((row) => {
+  const meetings: StripEvent[] = (band.perf.oneOnOnes.data?.reports ?? []).flatMap((row) => {
     const at = row.nextMeetingAt;
-    if (row.ended || !at || new Date(at) >= horizon) return [];
-    const today = new Date(at).toDateString() === now.toDateString();
+    if (row.ended || !at) return [];
+    const date = isoDay(new Date(at));
+    if (date < today || date > horizon) return [];
+    const person = byId.get(row.with.employeeId);
     return [{
       key: `one-on-one-${row.seriesId}`,
-      at,
-      when: today ? { top: t("today"), main: time(at), today: true } : { top: month(at), main: day(at) },
-      title: t("oneOnOne", { name: row.with.displayName }),
-      meta: t("agenda", { count: row.agendaCount }),
-      source: "performance" as const,
-      href: `/performance/one-on-ones/${row.seriesId}`,
+      date,
+      title: t("oneOnOne", { name: first(row.with.displayName) }),
+      face: face(row.with.displayName, person?.photoUrl),
     }];
   });
-  const rows = [...core, ...meetings].sort((a, b) => (a.at ?? "").localeCompare(b.at ?? ""));
+  const events = [...core, ...meetings];
 
   return (
-    <Section title={t("title")} meta={t("window")} flush={rows.length > 0}>
-      {rows.length > 0 ? (
-        <ul className="divide-y divide-border">
-          {rows.map((row) => <UpcomingRow key={row.key} item={row} />)}
-        </ul>
+    <Section title={t("title")} meta={t("window")}>
+      {events.length > 0 ? (
+        <NextDaysStrip today={today} events={events} />
       ) : (
         <p className="type-body text-muted-foreground">{t("empty")}</p>
       )}
@@ -178,6 +114,82 @@ function eventWords(event: TeamEventDto, name: string, jobTitle: string | null, 
     case "LeaveEnds":
       return { title: t("leaveEnds", { name }), meta: event.leaveType ? t("leaveEndsMeta", { type: event.leaveType.toLocaleLowerCase() }) : undefined };
   }
+}
+
+/** About the team (D-146): who the manager reports to, where the team works and the roles still open. */
+function AboutTeam({ team, photos }: { team: MyTeamDto; photos: ReadonlyMap<string, string> }) {
+  const t = useTranslations("team.rail");
+  const locale = useLocale();
+  const places = [...team.members.reduce((counts, person) => {
+    if (person.place) counts.set(person.place, (counts.get(person.place) ?? 0) + 1);
+    return counts;
+  }, new Map<string, number>())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const day = (iso: string) => dateFormatter({ day: "numeric", month: "short" }, locale).format(new Date(`${iso}T12:00:00`));
+  const open = team.openRoles.filter((role) => !role.filledBy);
+
+  return (
+    <Section
+      title={t("label")}
+      action={
+        <Link href="/team/org-chart" className="inline-flex items-center gap-1.5 type-label text-primary-ink underline-offset-4 hover:underline">
+          <Network className="size-4" aria-hidden />
+          {t("showOnChart")}
+        </Link>
+      }
+    >
+      <div className="grid gap-5">
+        {team.reportsTo ? (
+          <div className="grid gap-2">
+            <p className="type-meta text-muted-foreground">{t("yourManager")}</p>
+            <Link href={`/people/${team.reportsTo.employeeKey}`} className="group flex min-w-0 items-center gap-2.5 outline-none focus-visible:rounded-control focus-visible:ring-2 focus-visible:ring-ring">
+              <PersonAvatar name={team.reportsTo.displayName} photo={team.reportsTo.photoUrl ? photos.get(team.reportsTo.photoUrl) : undefined} size="sm" />
+              <span className="min-w-0">
+                <span className="block truncate type-label text-foreground group-hover:underline">{team.reportsTo.displayName}</span>
+                {team.reportsTo.jobTitle ? <span className="block truncate type-meta text-muted-foreground">{team.reportsTo.jobTitle}</span> : null}
+              </span>
+            </Link>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap gap-x-10 gap-y-5">
+          {places.length > 0 ? (
+            <div className="grid content-start gap-2">
+              <p className="type-meta text-muted-foreground">{t("places")}</p>
+              <p className="flex flex-wrap gap-2">
+                {places.map(([place, count]) => (
+                  <span key={place} className="inline-flex items-center gap-1.5 rounded-full bg-inlay px-2.5 py-1 type-meta text-foreground">
+                    <MapPin className="size-3.5 text-muted-foreground" aria-hidden />
+                    {place}
+                    <b className="font-semibold tabular-nums">{count}</b>
+                  </span>
+                ))}
+              </p>
+            </div>
+          ) : null}
+          <div className="grid min-w-0 content-start gap-2">
+            <p className="type-meta text-muted-foreground">{t("openRoles")}</p>
+            {open.length === 0 ? (
+              <p className="type-body text-foreground">{t("none")}</p>
+            ) : (
+              open.map((role) => (
+                <p key={role.id} className="min-w-0 type-body text-foreground">
+                  <b className="font-semibold">{role.jobTitle}</b>
+                  {role.placeName || role.targetStartDate ? (
+                    <span className="text-muted-foreground">
+                      {" · "}
+                      {[role.placeName, role.targetStartDate ? t("from", { date: day(role.targetStartDate) }) : null].filter(Boolean).join(" · ")}
+                    </span>
+                  ) : null}
+                </p>
+              ))
+            )}
+            {team.openRoles.filter((role) => role.filledBy).map((role) => (
+              <p key={role.id} className="truncate type-meta text-muted-foreground">{t("filledBy", { job: role.jobTitle, name: role.filledBy ?? "" })}</p>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Section>
+  );
 }
 
 /** The team's year (D-27): this cycle's objectives by status and how many people updated lately, from Performance. */

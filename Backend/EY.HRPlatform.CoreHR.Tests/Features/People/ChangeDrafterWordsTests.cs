@@ -44,6 +44,15 @@ public sealed class ChangeDrafterWordsTests
     }
 
     [Fact]
+    public void Loose_words_find_the_job_that_shares_the_most_of_them()
+    {
+        var senior = Guid.NewGuid();
+        var jobs = new[] { (Guid.NewGuid(), "Software Engineer"), (senior, "Senior Software Engineer"), (Guid.NewGuid(), "Engineering Manager") };
+        Assert.Equal(senior, ChangeDrafter.ByWords(jobs, ChangeDrafter.Fold("make aicha a senior engineer in december")));
+        Assert.Null(ChangeDrafter.ByWords(jobs, ChangeDrafter.Fold("aicha moves to the engineer pool")));
+    }
+
+    [Fact]
     public void A_word_sharing_the_stem_of_a_name_finds_it()
     {
         var remote = Guid.NewGuid();

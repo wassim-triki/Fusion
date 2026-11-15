@@ -1,5 +1,20 @@
 # LOG — the one history
 
+- **B-377**, **B-372** and **B-383** built 2026-11-15 (queue row 21c), sent to In review: D-144 to D-146 from `plans/B-396-core-hr-3.html`.
+  - Person page (D-144):
+    - The rail is gone. The band carries the facts (place, time here with the exact start on hover, work email, phone, leave), then who they report to and their team as faces with "+N". The photo keeps a ring in the accent; the change-photo button stays solid in dark; a source photo may be up to 10 MB (the upload is still the small crop).
+    - Overview is a grid of stories: About wide, with the coming changes, Coming up and Performance beside it; Their people (a manager's reports, or the manager's team) beside Job and history. "+N more" loads the rest of the reports in place, from People.
+    - A coming change is a card: the date in the serif, what it moves from → to, who planned it, and "See <name> on <date>" opening the page on that day. Edit and Cancel are in its ⋯.
+    - Job: the title big in the serif, its family and level, then the unit, the place and who they report to; Employment (started, with the company, in this job, type, employee number) beside History. Tabs carry an icon each (a new `IdCard` icon for Personal).
+  - Make a change (D-145):
+    - Describe it has no example; one line says Fusion fills the fields; while drafting it says what it reads, part by part. Editing a change is the same panel, Describe it included. Each field opens with a chevron.
+    - The drafter reads loose words without AI too: the job sharing the most words with the sentence, two at least ("senior engineer" finds "Senior Software Engineer"); the AI prompt says to read loosely.
+    - Reports to is one picker holding today's manager, "No manager" beside the title; a changed manager says who it was, with Undo.
+    - A date on or before the person's last planned change is said at once, with Open it; Schedule waits for a later day.
+    - The footer says when it applies, and for a manager whether someone approves it first ("Nobody approves this kind of change", or "Waits for Amira, then applies on …"). Approvals stay off for a new company. "Also changes" is gone.
+    - Leave is one range picker with 1 week, 2 weeks and Not known yet. Ending a manager's employment: one choice sends all their people to one manager, Change sends any one elsewhere (Undo brings them back); the note for HR is always there.
+  - Team (D-146): the hero as built, polished: Give praise in the brand colour, cards lift on hover, the next line wraps inside the card (the overflow bug), tab icons. Below: Coming up across the page as one strip, then the team's year beside About your team.
+
 - ✓ **B-388**, **B-387** and **B-339** accepted 2026-11-15 (user: "Perfect"): the front page, Reports and Brand as built.
 - **B-388**, **B-387** and **B-339** built 2026-11-15 (queue row 21b), sent to In review: D-141 to D-143 from `plans/B-396-core-hr-3.html`.
   - Front page (D-141):

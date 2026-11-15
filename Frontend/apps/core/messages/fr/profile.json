@@ -151,7 +151,9 @@
     "history": "Historique",
     "theJob": "Le poste",
     "family": "Famille",
-    "level": "Niveau"
+    "level": "Niveau",
+    "type": "Type",
+    "employeeNumber": "Matricule"
   },
   "personal": {
     "legalName": "Nom légal",
@@ -204,7 +206,7 @@
     "title": "Photo de {name}",
     "choose": "Choisir une photo",
     "chooseAnother": "En choisir une autre",
-    "hint": "JPG, PNG ou WebP, 5 Mo maximum",
+    "hint": "JPG, PNG ou WebP, 10 Mo maximum",
     "zoom": "Zoom",
     "position": "Faites glisser ou utilisez les flèches pour cadrer la photo",
     "remove": "Retirer la photo",
@@ -215,7 +217,7 @@
     "removed": "Photo retirée.",
     "failed": "La photo n’a pas pu être enregistrée.",
     "wrongType": "Choisissez une image JPG, PNG ou WebP.",
-    "tooLarge": "Choisissez une image de 5 Mo maximum.",
+    "tooLarge": "Choisissez une image de 10 Mo maximum.",
     "unreadable": "Cette image n’a pas pu être lue. Choisissez-en une autre."
   },
   "glance": {
@@ -226,7 +228,11 @@
     "people": "{count, plural, one {# personne} other {# personnes}}",
     "withCompanySince": "Chez {company} depuis le {date}",
     "since": "Ici depuis le {date}",
-    "place": "Travaille depuis"
+    "place": "Travaille depuis",
+    "here": "{tenure} ici",
+    "reportsTo": "Rend compte à",
+    "reportsToName": "Rend compte à {name}",
+    "theirPeople": "Son équipe"
   },
   "overview": {
     "comingUp": "À venir",

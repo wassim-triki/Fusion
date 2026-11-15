@@ -2,9 +2,20 @@
 
 import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
+import { BriefcaseBusiness, FileText, IdCard, LockKeyhole, Target, UserRound, type IconComponent } from "@repo/ds/icons";
 import type { ProfileTab, ProfileTabLink } from "./worker-profile";
 
 const ORDER: ProfileTab[] = ["overview", "job", "personal", "performance", "documents", "access"];
+
+/** A mark per tab (D-144), the same on Team. */
+const ICON: Record<ProfileTab, IconComponent> = {
+  overview: UserRound,
+  job: BriefcaseBusiness,
+  personal: IdCard,
+  performance: Target,
+  documents: FileText,
+  access: LockKeyhole,
+};
 
 /**
  * The person page's tabs as `?tab=` links (Overview is the bare address), keeping the as-of date. A tab the viewer
@@ -29,6 +40,6 @@ export function useProfileTabs(available: Partial<Record<ProfileTab, boolean>>):
   const requested = searchParams.get("tab") as ProfileTab | null;
   return {
     tab: requested && keys.includes(requested) ? requested : "overview",
-    tabs: keys.map((key) => ({ key, label: t(key), href: href(key) })),
+    tabs: keys.map((key) => ({ key, label: t(key), href: href(key), icon: ICON[key] })),
   };
 }

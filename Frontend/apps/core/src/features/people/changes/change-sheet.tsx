@@ -46,7 +46,7 @@ export function useChangeSheet(deepLinkKey?: string) {
         <SheetTitle className="sr-only">{open ? t(open.kind) : ""}</SheetTitle>
         {open ? (
           <ChangePanel key={`${open.employeeKey}-${open.kind}-${open.editing?.id ?? "new"}`}
-            employeeKey={open.employeeKey} kind={open.kind} editing={open.editing} onClose={() => setOpen(null)} />
+            employeeKey={open.employeeKey} kind={open.kind} editing={open.editing} onClose={() => setOpen(null)} onOpenChange={edit} />
         ) : null}
       </SheetContent>
     </Sheet>

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import Link from "next/link";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,14 +14,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Button,
-  cn,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "@repo/ds";
 import { StatusBadge } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import type { WorkforceChangeDto } from "@repo/api";
-import { ArrowRight, Pencil } from "@repo/ds/icons";
+import { ArrowRight, MoreHorizontal, Pencil, X } from "@repo/ds/icons";
 import { useRefusal } from "@/i18n/words";
-import { Monogram } from "../components/workforce-ui";
 import { useCancelChange } from "./use-changes";
 
 const first = (name: string) => name.split(" ")[0] ?? name;
@@ -93,116 +96,159 @@ export function CalendarTile({ date }: { date: string }) {
   );
 }
 
-/** The before → after chips of a change: only what it changes. */
-function Diffs({ change }: { change: WorkforceChangeDto }) {
+/** What a change moves, as label, before and after; a part with no "before" (a join) shows only where it goes. */
+function useChangeMap() {
   const t = useTranslations("changes.coming");
+  const tf = useTranslations("changes.facts");
   const format = useFormat();
-  const d = change.details;
-  const chips: ReactNode[] = [];
-  const chip = (key: string, children: ReactNode, plain = false) => (
-    <span key={key} className={cn("inline-flex h-7 items-center gap-1.5 rounded-control bg-inlay pe-2.5 text-[13px] text-muted-foreground", plain ? "ps-2.5" : "ps-1")}>
-      {children}
-    </span>
-  );
-  const arrow = <ArrowRight className="size-3.5" aria-hidden />;
-  if (change.kind === "Leave") {
-    const from = format.date(change.effectiveDate);
-    const words = onLeaveNow(change)
-      ? change.lastDay ? t("leaveSince", { from, until: format.date(change.lastDay) }) : t("leaveSinceOpen", { from })
-      : change.lastDay && change.back
-        ? t("leaveDates", { from, until: format.date(change.lastDay), back: format.date(change.back) })
-        : t("leaveFromOpen", { from });
-    return <div className="flex flex-wrap gap-2">{chip("leave", words, true)}</div>;
-  }
-  if (change.kind === "JobChange" && d.managerChanged) {
-    chips.push(chip("manager", (
-      <>
-        {d.managerFrom ? <><Monogram name={d.managerFrom.displayName} size="sm" className="size-5 text-[9px]" />{d.managerFrom.displayName} {arrow}</> : null}
-        {d.managerTo ? <><Monogram name={d.managerTo.displayName} size="sm" className="size-5 text-[9px]" /><b className="font-semibold text-foreground">{d.managerTo.displayName}</b></> : null}
-      </>
-    ), !d.managerFrom && !d.managerTo));
-  }
-  if (change.kind === "Join") {
-    if (d.titleTo) chips.push(chip("title", d.titleTo, true));
-    if (d.unitTo) chips.push(chip("unit", d.unitTo, true));
-  } else {
-    if (d.titleChanged) chips.push(chip("title", <>{d.titleFrom} {arrow} <b className="font-semibold text-foreground">{d.titleTo}</b></>, true));
-    if (d.unitChanged) chips.push(chip("unit", <>{d.unitFrom} {arrow} <b className="font-semibold text-foreground">{d.unitTo}</b></>, true));
-    if (d.locationChanged) chips.push(chip("location", <>{d.locationFrom ?? "–"} {arrow} <b className="font-semibold text-foreground">{d.locationTo ?? "–"}</b></>, true));
-  }
-  if (d.teamOutcome && d.teamCount > 0) {
-    chips.push(chip("team", d.teamOutcome === "Along"
-      ? t("teamAlong", { count: d.teamCount })
-      : t("teamStays", { count: d.teamCount, manager: d.teamManager?.displayName ?? "" }), true));
-  }
-  if (d.reassigned?.length) chips.push(chip("reports", t("reportsMove", { count: d.reassigned.length }), true));
-  return chips.length ? <div className="flex flex-wrap gap-2">{chips}</div> : null;
+  return (change: WorkforceChangeDto): { key: string; label: string; from?: string | null; to: ReactNode }[] => {
+    const d = change.details;
+    if (change.kind === "Leave") {
+      const from = format.date(change.effectiveDate);
+      const words = onLeaveNow(change)
+        ? change.lastDay ? t("leaveSince", { from, until: format.date(change.lastDay) }) : t("leaveSinceOpen", { from })
+        : change.lastDay && change.back
+          ? t("leaveDates", { from, until: format.date(change.lastDay), back: format.date(change.back) })
+          : t("leaveFromOpen", { from });
+      return [{ key: "leave", label: d.leaveType ?? t("leaveGeneric"), to: words }];
+    }
+    const rows: { key: string; label: string; from?: string | null; to: ReactNode }[] = [];
+    if (change.kind === "EndEmployment") {
+      rows.push({ key: "last", label: tf("lastDay"), to: format.date(changeDay(change), { weekday: true }) });
+      if (d.reassigned?.length) rows.push({ key: "reports", label: tf("reports"), to: t("reportsMove", { count: d.reassigned.length }) });
+      return rows;
+    }
+    const join = change.kind === "Join";
+    if (d.managerChanged || (join && d.managerTo)) rows.push({ key: "manager", label: tf("reportsTo"), from: join ? undefined : d.managerFrom?.displayName ?? tf("none"), to: d.managerTo?.displayName ?? tf("none") });
+    if (d.titleChanged || (join && d.titleTo)) rows.push({ key: "title", label: tf("title"), from: join ? undefined : d.titleFrom, to: d.titleTo ?? tf("none") });
+    if (d.unitChanged || (join && d.unitTo)) rows.push({ key: "unit", label: tf("unit"), from: join ? undefined : d.unitFrom, to: d.unitTo ?? tf("none") });
+    if (d.locationChanged) rows.push({ key: "place", label: tf("location"), from: d.locationFrom ?? tf("none"), to: d.locationTo ?? tf("none") });
+    if (d.teamOutcome && d.teamCount > 0) {
+      rows.push({
+        key: "team",
+        label: tf("team"),
+        to: d.teamOutcome === "Along"
+          ? t("teamAlong", { count: d.teamCount })
+          : t("teamStays", { count: d.teamCount, manager: d.teamManager?.displayName ?? "" }),
+      });
+    }
+    return rows;
+  };
 }
 
 /**
- * A coming change: its date, what it does, before → after, and Edit / Cancel while it can still be taken back.
- * `compact` is the chart panel's version; the default sits in the profile hero and on My Team.
+ * A coming change (D-144): its date, what it moves from → to, who planned it, and a link that opens the page on its
+ * date. Edit and Cancel sit in its ⋯ while it can still be taken back. `compact` is the chart panel's version.
  */
 export function ComingUpCard({
-  change, canChange, onEdit, action, compact = false,
+  change, canChange, onEdit, action, seeHref, compact = false,
 }: {
   change: WorkforceChangeDto;
   /** Whether the viewer may cancel or edit this change at all (the server decides the rest). */
   canChange: boolean;
   onEdit?: (change: WorkforceChangeDto) => void;
-  /** Replaces Edit / Cancel (My Team's "View profile"). */
+  /** Replaces the ⋯ menu. */
   action?: ReactNode;
+  /** The person's page on the change's date. */
+  seeHref?: string;
   compact?: boolean;
 }) {
   const t = useTranslations("changes.coming");
   const describe = useDescribeChange();
+  const map = useChangeMap();
   const format = useFormat();
   const [cancelling, setCancelling] = useState(false);
+  const leave = change.kind === "Leave";
   // Leave is changed while it stands, cancelled before it starts and ended early once it has.
-  const leaveActions = change.kind === "Leave" && canChange && change.canEdit ? (
-    <div className="flex shrink-0 gap-2">
-      {onEdit ? (
-        <Button writes type="button" size="sm" variant="outline" onClick={() => onEdit(change)}>
-          <Pencil className="size-3.5" /> {change.canCancel ? t("changeLeave") : t("endEarly")}
-        </Button>
-      ) : null}
-      {change.canCancel ? <Button type="button" size="sm" variant="ghost" onClick={() => setCancelling(true)}>{t("cancelLeave")}</Button> : null}
-    </div>
-  ) : null;
-  const actions = action ?? leaveActions ?? (change.kind !== "Leave" && canChange && change.canCancel ? (
-    <div className="flex shrink-0 gap-2">
-      {change.canEdit && onEdit ? (
-        <Button writes type="button" size="sm" variant="outline" onClick={() => onEdit(change)}>
-          <Pencil className="size-3.5" /> {t("edit")}
-        </Button>
-      ) : null}
-      <Button type="button" size="sm" variant="ghost" onClick={() => setCancelling(true)}>{t("cancel")}</Button>
-    </div>
-  ) : null);
-  return (
-    <div className={cn(compact ? "grid gap-3" : "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-control bg-inlay px-4 py-3.5")}>
-      <div className={cn(compact && "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3.5", !compact && "contents")}>
-        <CalendarTile date={changeDay(change)} />
-        <div className="min-w-0">
-          <h4 className="flex flex-wrap items-center gap-2 type-label font-semibold">
-            {describe(change)}
-            {appliedToday(change) && change.kind !== "EndEmployment" ? <StatusBadge tone="success">{t("inEffect")}</StatusBadge> : null}
-          </h4>
-          {compact ? (
+  const editLabel = leave ? (change.canCancel ? t("changeLeave") : t("endEarly")) : t("edit");
+  const canEditIt = canChange && change.canEdit && Boolean(onEdit) && (leave || change.canCancel);
+  const canCancelIt = canChange && change.canCancel;
+  const day = changeDay(change);
+
+  if (compact) {
+    return (
+      <div className="grid gap-3">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3.5">
+          <CalendarTile date={day} />
+          <div className="min-w-0">
+            <h4 className="flex flex-wrap items-center gap-2 type-label font-semibold">
+              {describe(change)}
+              {appliedToday(change) && change.kind !== "EndEmployment" ? <StatusBadge tone="success">{t("inEffect")}</StatusBadge> : null}
+            </h4>
             <p className="mt-0.5 type-meta text-muted-foreground">
-              {change.details.teamOutcome === "Along" && change.details.teamCount
-                ? `${t("teamAlong", { count: change.details.teamCount })} · `
-                : ""}
+              {change.details.teamOutcome === "Along" && change.details.teamCount ? `${t("teamAlong", { count: change.details.teamCount })} · ` : ""}
               {change.createdBy ? t("by", { name: change.createdBy, date: format.date(change.createdAt) }) : null}
             </p>
-          ) : (
-            <div className="mt-1.5"><Diffs change={change} /></div>
-          )}
+          </div>
         </div>
+        {canEditIt || canCancelIt ? (
+          <div className="flex gap-2">
+            {canEditIt ? <Button writes type="button" size="sm" variant="outline" onClick={() => onEdit!(change)}>{editLabel}</Button> : null}
+            {canCancelIt ? <Button type="button" size="sm" variant="ghost" onClick={() => setCancelling(true)}>{leave ? t("cancelLeave") : t("cancel")}</Button> : null}
+          </div>
+        ) : null}
+        {cancelling ? <CancelChangeDialog change={change} onClose={() => setCancelling(false)} /> : null}
       </div>
-      {actions}
+    );
+  }
+
+  const rows = map(change);
+  const first = change.person.displayName.split(" ")[0] ?? change.person.displayName;
+  return (
+    <section className="grid gap-3 rounded-surface bg-card p-5 shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_45%,transparent)]">
+      <div className="flex items-center gap-3">
+        <span className="type-eyebrow text-primary-ink">{appliedToday(change) && !leave ? t("inEffect") : t("title")}</span>
+        <span className="min-w-0 truncate font-editorial text-lg text-foreground">{format.date(day, { weekday: true })}</span>
+        <span className="ms-auto">
+          {action ?? (canEditIt || canCancelIt ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button writes type="button" size="icon-sm" variant="ghost" aria-label={t("more")}>
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canEditIt ? <DropdownMenuItem onSelect={() => onEdit!(change)}><Pencil className="size-4" /> {editLabel}</DropdownMenuItem> : null}
+                {canCancelIt ? (
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setCancelling(true)}>
+                    <X className="size-4" /> {leave ? t("cancelLeave") : t("cancel")}
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null)}
+        </span>
+      </div>
+      <h4 className="type-label font-semibold">{describe(change)}</h4>
+      {rows.length > 0 ? (
+        <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
+          {rows.map((row) => (
+            <div key={row.key} className="contents">
+              <dt className="text-muted-foreground">{row.label}</dt>
+              <dd className="flex min-w-0 flex-wrap items-center gap-x-2">
+                {row.from ? (
+                  <>
+                    <span className="text-muted-foreground">{row.from}</span>
+                    <ArrowRight className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
+                  </>
+                ) : null}
+                <b className="font-semibold text-foreground">{row.to}</b>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-meta">
+        {change.createdBy ? <span className="text-muted-foreground">{t("planned", { name: change.createdBy })}</span> : null}
+        {seeHref ? (
+          <Link href={seeHref} className="ms-auto inline-flex items-center gap-1 font-semibold text-primary-ink underline-offset-4 hover:underline">
+            {t("see", { name: first, date: format.date(day) })}
+            <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
+          </Link>
+        ) : null}
+      </div>
       {cancelling ? <CancelChangeDialog change={change} onClose={() => setCancelling(false)} /> : null}
-    </div>
+    </section>
   );
 }
 

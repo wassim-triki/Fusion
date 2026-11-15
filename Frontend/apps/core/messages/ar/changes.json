@@ -37,7 +37,11 @@
     "missingJob": "لا توجد وظيفة <b>{title}</b> بعد",
     "addJob": "إضافتها",
     "askForJob": "اطلب من الموارد البشرية إضافتها",
-    "addJobFailed": "تعذّر على Fusion إضافة هذه الوظيفة."
+    "addJobFailed": "تعذّر على Fusion إضافة هذه الوظيفة.",
+    "reportsTo": "يتبع",
+    "team": "الفريق",
+    "lastDay": "آخر يوم",
+    "reports": "المرؤوسون"
   },
   "when": {
     "from": "ابتداءً من",
@@ -45,15 +49,6 @@
     "lastDay": "آخر يوم",
     "today": "اليوم",
     "otherDate": "تاريخ آخر"
-  },
-  "effects": {
-    "title": "يتغير أيضًا",
-    "performance": "الأداء",
-    "reviewerStays": "يبقى تقييم {cycle} مع {name}",
-    "oneOnOnesEnd": "تنتهي اجتماعات 1:1 مع {name} {when}",
-    "endsToday": "اليوم",
-    "endsOn": "في {date}",
-    "dottedEnds": "ينتهي الخط المنقط مع {name} لأنه يصبح المدير"
   },
   "end": {
     "reportsGoTo": "ينتقل المرؤوسون إلى",
@@ -64,8 +59,11 @@
     "moves": "ينتقل في {date}",
     "endsOn": "ينتهي في {date}",
     "dottedLine": "الخط المنقط بين {person} و{manager}",
-    "addNote": "إضافة ملاحظة",
-    "note": "ملاحظة"
+    "goTo": "{count, plural, one {ينتقل مرؤوسه إلى} other {ينتقل مرؤوسوه الـ # إلى}}",
+    "theirManager": "مدير {name}",
+    "nobodyYet": "لا أحد بعد",
+    "noteForHr": "ملاحظة للموارد البشرية",
+    "optional": "اختياري"
   },
   "start": {
     "workerId": "رقم الموظف",
@@ -74,13 +72,13 @@
   },
   "summary": {
     "today": "يسري <b>اليوم</b>",
-    "scheduled": "مجدول في <b>{date}</b>",
     "withTeam": "يتغير {name} و{count, plural, one {# مرؤوس} other {# مرؤوسين}} في <b>{date}</b>",
     "reportsMove": "{count, plural, one {ينتقل # مرؤوس} other {ينتقل # مرؤوسين}} في <b>{date}</b>",
     "lastDay": "آخر يوم <b>{date}</b>",
     "joins": "ينضم إلى فريق {manager} في <b>{date}</b>",
     "joinsNoManager": "يبدأ في <b>{date}</b>",
-    "onceApproved": "يسري في <b>{date}</b> بعد الموافقة"
+    "lastDayPlain": "آخر يوم {date}",
+    "reportsMovePlain": "{count, plural, one {ينتقل مرؤوس واحد} other {ينتقل # مرؤوسين}} في {date}"
   },
   "action": {
     "save": "حفظ التغيير",
@@ -129,7 +127,10 @@
     "changeLeave": "تعديل",
     "endEarly": "إنهاء مبكر",
     "cancelLeave": "إلغاء الإجازة",
-    "inEffect": "سارٍ"
+    "inEffect": "سارٍ",
+    "more": "المزيد",
+    "planned": "خطّط له {name}",
+    "see": "عرض {name} في {date}"
   },
   "badge": {
     "moves": "ينتقل {date}",
@@ -196,13 +197,18 @@
   },
   "describe": {
     "label": "صِفه",
-    "placeholder": "مثلاً: ترقية {name} إلى مستشار أول ابتداءً من 1 يناير",
-    "drafting": "جارٍ الصياغة…",
     "theChange": "التغيير",
     "failed": "تعذّرت الصياغة. أكمل التغيير أدناه.",
     "read": {
       "nothing": "لم يُعثر على وظيفة أو مكان أو سبب أو تاريخ. أكمل التغيير أدناه.",
       "leaving": "يبدو هذا آخر يوم عمل: استخدم إنهاء التوظيف."
+    },
+    "hint": "يملأ Fusion الحقول من كلماتك",
+    "reading": {
+      "job": "قراءة الوظيفة…",
+      "unit": "قراءة الوحدة…",
+      "place": "قراءة المكان…",
+      "date": "قراءة التاريخ…"
     }
   },
   "types": {
@@ -218,10 +224,6 @@
     "noteFor": "ملاحظة إلى {name}",
     "note": "ملاحظة",
     "optional": "(اختياري)",
-    "approver": "{name} يوافق",
-    "approvers": "{name} أو {count, plural, one {شخص آخر} other {# آخرون}} يوافقون",
-    "approverUnknown": "يرد عليه من يوافق على التغييرات",
-    "why": "شركتك توافق على {types}",
     "send": "إرسال للموافقة"
   },
   "requests": {
@@ -343,24 +345,41 @@
     "type": "النوع",
     "from": "من",
     "until": "إلى",
-    "lastDayOff": "آخر يوم إجازة",
     "notKnown": "غير معروف بعد",
     "days": "{count, plural, one {يوم عمل واحد} two {يوما عمل} few {# أيام عمل} many {# يوم عمل} other {# يوم عمل}} · العودة {back}",
     "open": "دون تاريخ نهاية: حدّد آخر يوم عندما يُعرف.",
     "started": "بدأت في {date}. يبقى اليوم الأول؛ آخر يوم أبكر ينهيها مبكرًا.",
-    "alsoTitle": "ما يتغيّر أيضًا",
-    "shows": "يظهر في إجازة على صفحة {name} وفي الأشخاص والهيكل التنظيمي وفريق مديره. يرى الزملاء «في إجازة» دون النوع.",
-    "performance": "يستمر الأداء: الخطط والمتابعات ولقاءات 1:1 تبقى كما هي.",
-    "summary": "إجازة من <b>{date}</b>",
-    "summaryChange": "إجازة من <b>{date}</b>، معدّلة",
     "save": "حفظ الإجازة",
     "saved": "تبدأ إجازة {name} في {date}",
     "changed": "عُدّلت الإجازة",
-    "noTypes": "أضف أنواع الإجازات أولًا في الإعدادات › القوائم."
+    "noTypes": "أضف أنواع الإجازات أولًا في الإعدادات › القوائم.",
+    "when": "متى",
+    "length": "المدة",
+    "oneWeek": "أسبوع",
+    "twoWeeks": "أسبوعان"
   },
   "blocked": {
     "missingJob": "أضف <b>{title}</b> أو اختر وظيفة أخرى للحفظ",
     "nothing": "اختر ما يتغير للحفظ",
     "manager": "اختر المدير الجديد للحفظ"
+  },
+  "managerToday": "المدير الحالي",
+  "managerWas": "سابقًا: {name}",
+  "clash": {
+    "taken": "لدى {name} تغيير في {date}",
+    "open": "فتحه",
+    "pickAfter": "اختر يومًا بعد {date}"
+  },
+  "apply": {
+    "today": "يُطبَّق اليوم",
+    "on": "يُطبَّق في {date}",
+    "nobody": "لا أحد يوافق على هذا النوع من التغييرات",
+    "nobodyLeave": "لا أحد يوافق على الإجازات",
+    "withTeam": "{count, plural, one {يتغير مرؤوس واحد} other {يتغير # مرؤوسين}} معه",
+    "waits": "بانتظار {name}",
+    "waitsTwo": "بانتظار {name} أو {other}",
+    "waitsMany": "بانتظار {name} أو {count, plural, one {شخص آخر} other {# آخرين}}",
+    "waitsUnknown": "بانتظار من يوافق على التغييرات",
+    "then": "ثم يُطبَّق في {date}"
   }
 }

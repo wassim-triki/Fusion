@@ -151,7 +151,9 @@
     "history": "السجل",
     "theJob": "الوظيفة",
     "family": "العائلة المهنية",
-    "level": "المستوى"
+    "level": "المستوى",
+    "type": "النوع",
+    "employeeNumber": "الرقم الوظيفي"
   },
   "personal": {
     "legalName": "الاسم القانوني",
@@ -204,7 +206,7 @@
     "title": "صورة {name}",
     "choose": "اختيار صورة",
     "chooseAnother": "اختيار صورة أخرى",
-    "hint": "JPG أو PNG أو WebP، حتى 5 ميغابايت",
+    "hint": "JPG أو PNG أو WebP، حتى 10 ميغابايت",
     "zoom": "تكبير",
     "position": "اسحب أو استخدم مفاتيح الأسهم لضبط موضع الصورة",
     "remove": "إزالة الصورة",
@@ -215,7 +217,7 @@
     "removed": "تمت إزالة الصورة.",
     "failed": "تعذّر حفظ الصورة.",
     "wrongType": "اختر صورة JPG أو PNG أو WebP.",
-    "tooLarge": "اختر صورة لا يتجاوز حجمها 5 ميغابايت.",
+    "tooLarge": "اختر صورة لا يتجاوز حجمها 10 ميغابايت.",
     "unreadable": "تعذّرت قراءة هذه الصورة. اختر صورة أخرى."
   },
   "glance": {
@@ -226,7 +228,11 @@
     "people": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
     "withCompanySince": "في {company} منذ {date}",
     "since": "هنا منذ {date}",
-    "place": "يعمل من"
+    "place": "يعمل من",
+    "here": "{tenure} هنا",
+    "reportsTo": "يتبع",
+    "reportsToName": "يتبع {name}",
+    "theirPeople": "فريقه"
   },
   "overview": {
     "comingUp": "قادم",

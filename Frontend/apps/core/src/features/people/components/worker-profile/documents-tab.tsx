@@ -6,7 +6,7 @@ import type { EmployeeDocumentDto } from "@repo/api";
 import { Button, Skeleton } from "@repo/ds";
 import { Section } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
-import { Download, Eye, FileImage, FileText, Plus, RotateCcw, Trash2 } from "@repo/ds/icons";
+import { Download, Eye, FileImage, FileText, Plus, RefreshCw, Trash2 } from "@repo/ds/icons";
 import { toast } from "sonner";
 import { useRefusal } from "@/i18n/words";
 import { useDocumentMutations, usePeopleDocuments } from "../../api/use-people";
@@ -109,7 +109,7 @@ export function DocumentsTab({ employeeKey, audience }: { employeeKey: string; a
         <div className="flex items-center justify-between gap-4">
           <p className="type-body text-muted-foreground">{t("loadFailed")}</p>
           <Button variant="ghost" size="sm" onClick={() => void documents.refetch()}>
-            <RotateCcw className="size-4" aria-hidden /> {t("retry")}
+            <RefreshCw className="size-4" aria-hidden /> {t("retry")}
           </Button>
         </div>
       ) : documents.data.documents.length === 0 ? (

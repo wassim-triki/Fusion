@@ -51,7 +51,7 @@ public sealed class SmtpWorkforceInvitationEmailSender(
                     options.Password ?? string.Empty);
             }
 
-            await smtpClient.SendMailAsync(message, cancellationToken);
+            await FusionMailer.DeliverAsync(smtpClient, message, TimeSpan.FromMilliseconds(options.TimeoutMilliseconds), cancellationToken);
 
             logger.LogInformation(
                 "Audit Event: WorkforceInvitationEmailSent | InviteId={InviteId} | TenantId={TenantId} | EmployeeId={EmployeeId} | Email={Email}",

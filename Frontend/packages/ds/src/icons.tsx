@@ -188,6 +188,8 @@ import {
   UserCircleIcon,
   UserEdit01Icon,
   UserGroupIcon,
+  UserMultiple02Icon,
+  DoorOpenIcon,
   UserIcon,
   UserMinus01Icon,
   UserRemove01Icon,
@@ -366,7 +368,12 @@ export const CircleUserRound = icon(UserCircleIcon, "CircleUserRound");
 export const Users = icon(UserGroupIcon, "Users");
 export const Users2 = Users;
 export const UsersRound = Users;
+/** Your team (B-493): People is everyone, Team is the people you work with or lead. */
+export const Team = icon(UserMultiple02Icon, "Team");
+/** Invite to Fusion only (B-374, B-493): adding a person or someone joining is Joins. */
 export const UserPlus = icon(UserAdd01Icon, "UserPlus");
+/** Someone new: adding a person, a joiner, someone moving in (B-493). */
+export const Joins = icon(DoorOpenIcon, "Joins");
 export const UserRoundPlus = UserPlus;
 export const UserMinus = icon(UserMinus01Icon, "UserMinus");
 export const UserX = icon(UserRemove01Icon, "UserX");

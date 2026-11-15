@@ -86,4 +86,20 @@ describe("connectFusionFeed", () => {
     stop();
     expect(waits.slice(0, 3)).toEqual([1_000, 2_000, 4_000]);
   });
+
+  it("stops asking when the module says there is no feed (204)", async () => {
+    let calls = 0;
+    const sleep = vi.fn(async () => {});
+    connectFusionFeed(
+      async () => {
+        calls += 1;
+        return new Response(null, { status: 204 });
+      },
+      { onChange: vi.fn(), onConnected: vi.fn() },
+      { sleep }
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(calls).toBe(1);
+    expect(sleep).not.toHaveBeenCalled();
+  });
 });

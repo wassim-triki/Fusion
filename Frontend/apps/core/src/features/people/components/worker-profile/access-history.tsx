@@ -5,7 +5,7 @@ import type { WorkforceAccountHistoryEventDto, WorkforceAccountHistoryKind } fro
 import { Button, Skeleton, cn } from "@repo/ds";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { Section } from "@repo/ds/shell";
-import { LogIn, MailCheck, MailX, RotateCcw, ShieldCheck, ShieldOff, UserCheck, UserRoundPlus, UserX, type IconComponent } from "@repo/ds/icons";
+import { LogIn, MailCheck, MailX, RefreshCw, ShieldCheck, ShieldOff, UserCheck, UserRoundPlus, UserX, type IconComponent } from "@repo/ds/icons";
 import { useAccessHistory } from "@/features/workforce-access/api/use-workforce-access";
 
 const ICON: Record<WorkforceAccountHistoryKind, IconComponent> = {
@@ -43,7 +43,7 @@ export function AccessHistory({ employeeId, firstName }: { employeeId: string; f
         <div className="flex items-center justify-between gap-4 rounded-surface border border-dashed px-5 py-4">
           <p className="type-body text-muted-foreground">{t("unavailable")}</p>
           <Button variant="ghost" size="sm" onClick={() => void history.refetch()}>
-            <RotateCcw className="size-4" aria-hidden /> {t("retry")}
+            <RefreshCw className="size-4" aria-hidden /> {t("retry")}
           </Button>
         </div>
       ) : events.length === 0 ? (

@@ -68,6 +68,7 @@
 ## User preferences
 - [Engineering-first workflow](engineering-first-agent-workflow.md) — features over process; rendered QA on request.
 - [Agent-run board](agent-run-board.md) — agents run `.local-docs/agents`; the user rarely touches it.
+- [Board holds context, not code](board-holds-context-not-code.md) — LOG/STATE/BACKLOG say why and what the user said; never retell the code.
 - [STATE for every task](state-for-every-task.md) — set Active work before the first edit, audits included.
 - [`next` takes the top row](next-takes-top-row.md) — "next" runs STATE's top queue row end to end and commits.
 - [Fresh session for applies](fresh-session-for-applies.md) — each coding task in a new session; cold-pickup recipe in STATE first.

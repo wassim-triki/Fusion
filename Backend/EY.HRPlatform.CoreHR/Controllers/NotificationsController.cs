@@ -44,9 +44,16 @@ public sealed class NotificationsController(CoreNotificationFeed feed, ICoreAcce
     [HttpGet("notifications/stream")]
     public async Task Stream([FromServices] FeedNudgeHub hub, [FromServices] ITenantContext tenant, CancellationToken cancellationToken)
     {
-        if (!tenant.IsResolved || User.GetEmployeeId() is not { } employeeId)
+        if (!tenant.IsResolved)
         {
             Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+        // No employee record (a new company's administrator before the import): no feed, so nothing to stream. 204
+        // tells the client to stop asking; a 403 read as a failure and was retried on every page (B-486).
+        if (User.GetEmployeeId() is not { } employeeId)
+        {
+            Response.StatusCode = StatusCodes.Status204NoContent;
             return;
         }
         using var subscription = hub.Subscribe(new FeedRecipient(tenant.TenantId, employeeId, null));

@@ -12,7 +12,7 @@ import {
   createDataTableColumnHelper,
   useDataTable,
 } from "@repo/ds/data-table";
-import { ArrowRight, MapPin, Plus, RotateCcw, Users, type IconComponent } from "@repo/ds/icons";
+import { ArrowRight, MapPin, Plus, RefreshCw, Users, type IconComponent } from "@repo/ds/icons";
 import { Monogram, useWorkforceDate } from "../workforce-ui";
 import { useTenure } from "./worker-profile";
 import { formatEmploymentType, type WorkerProfileView } from "./worker-profile-view";
@@ -74,7 +74,7 @@ export function JobTab({
             <div className="flex items-center justify-between gap-4 rounded-surface border border-dashed px-5 py-4">
               <p className="type-body text-muted-foreground">{t("historyFailed")}</p>
               <Button variant="ghost" size="sm" onClick={jobHistory.retry}>
-                <RotateCcw className="size-4" aria-hidden /> {t("retry")}
+                <RefreshCw className="size-4" aria-hidden /> {t("retry")}
               </Button>
             </div>
           ) : (

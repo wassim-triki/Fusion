@@ -113,7 +113,7 @@
     "reportsTo": "Rattaché à <b>{name}</b>",
     "leads": "Dirige l'entreprise",
     "noJob": "Pas encore de poste",
-    "write": "Écrire à {name}",
+    "write": "Envoyer un e-mail à {name}",
     "onChart": "Trouver {name} dans l'organigramme",
     "alphabet": "Aller à une lettre",
     "tags": {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { RotateCcw } from "@repo/ds/icons";
+import { RefreshCw } from "@repo/ds/icons";
 import type { PersonRoleDto, PersonRoleReasonDto } from "@repo/api";
 import { Button, Skeleton } from "@repo/ds";
 import { Section } from "@repo/ds/shell";
@@ -54,7 +54,7 @@ export function PersonRoles({ employeeId }: { employeeId: string }) {
         <div className="flex items-center justify-between gap-4 rounded-surface border border-dashed px-5 py-4">
           <p className="type-body text-muted-foreground">{say("roles.access.didNotLoad")}</p>
           <Button variant="ghost" size="sm" onClick={() => void roles.refetch()}>
-            <RotateCcw className="size-4" aria-hidden /> {say("roles.reload")}
+            <RefreshCw className="size-4" aria-hidden /> {say("roles.reload")}
           </Button>
         </div>
       ) : !roles.data ? (

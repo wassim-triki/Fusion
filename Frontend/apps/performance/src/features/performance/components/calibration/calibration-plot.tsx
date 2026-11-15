@@ -69,7 +69,7 @@ export function CalibrationPlot({ calibration, everyone, pending, onChange }: {
             void onChange(drop.person, drop.to, why.trim()).then(() => setDrop(null));
           }}>
           <PersonInitials name={drop.person.name} id={drop.person.employeeId} size="md" />
-          <span className="text-sm text-foreground"><b className="font-semibold">{drop.person.name}</b>, {t("fromTo", { from: label(drop.person.rating), to: label(drop.to) })}</span>
+          <span className="type-body text-foreground"><b className="font-semibold">{drop.person.name}</b>, {t("fromTo", { from: label(drop.person.rating), to: label(drop.to) })}</span>
           <Input autoFocus value={why} onChange={(event) => setWhy(event.target.value)} maxLength={2000} className="h-9 flex-1"
             placeholder={t("whyPlaceholder", { name: firstName(drop.person.reviewerName) })} aria-label={t("why")} />
           <Button type="button" variant="ghost" onClick={() => setDrop(null)}>{t("cancel")}</Button>
@@ -97,7 +97,7 @@ export function CalibrationPlot({ calibration, everyone, pending, onChange }: {
           {TICKS.map((g) => (
             <div key={g} className="pointer-events-none absolute inset-x-0" style={{ top: y(g) }}>
               {g === 0.8 || g === 0.5 ? <div className="border-t border-dashed border-border" /> : null}
-              <span className="absolute -start-12 w-[34px] -translate-y-1/2 text-end text-[13.5px] font-semibold tabular-nums text-foreground">{tick.format(g)}</span>
+              <span className="absolute -start-12 w-[34px] -translate-y-1/2 text-end type-subsection-title tabular-nums text-foreground">{tick.format(g)}</span>
             </div>
           ))}
           {graded.map((p) => {
@@ -113,7 +113,7 @@ export function CalibrationPlot({ calibration, everyone, pending, onChange }: {
                     : p.flagged && !p.decided ? "ring-[1.5px] ring-warning ring-offset-2 ring-offset-card" : "")}>
                   <PersonInitials name={p.name} id={p.employeeId} size={named ? "lg" : "sm"} />
                 </span>
-                {named ? <b className="text-[13.5px] font-semibold whitespace-nowrap text-foreground">{firstName(p.name)}</b> : null}
+                {named ? <b className="type-subsection-title whitespace-nowrap text-foreground">{firstName(p.name)}</b> : null}
               </span>
             );
           })}
@@ -125,11 +125,11 @@ export function CalibrationPlot({ calibration, everyone, pending, onChange }: {
             const delta = count - (s?.lastYear ?? 0);
             return (
               <div key={l.value} className="flex items-center justify-center gap-2.5 pt-3">
-                <span className="font-editorial text-[1.75rem] leading-none font-medium tabular-nums text-foreground">{count}</span>
+                <span className="type-moment-figure text-foreground">{count}</span>
                 <div className="grid">
-                  <b className="text-sm font-semibold text-foreground">{l.label}</b>
+                  <b className="type-subsection-title text-foreground">{l.label}</b>
                   {everyone.lastCycleName ? (
-                    <span className={cn("text-[12.5px]", delta > 0 ? "text-success" : delta < 0 ? "text-destructive" : "text-muted-foreground")}>
+                    <span className={cn("type-meta", delta > 0 ? "text-success" : delta < 0 ? "text-destructive" : "text-muted-foreground")}>
                       {delta ? t("onLast", { delta: delta > 0 ? `+${delta}` : `−${-delta}`, cycle: everyone.lastCycleName }) : t("sameAsLast", { cycle: everyone.lastCycleName })}
                     </span>
                   ) : null}
@@ -140,7 +140,7 @@ export function CalibrationPlot({ calibration, everyone, pending, onChange }: {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-4 type-body text-muted-foreground">
         <span className="inline-flex items-center gap-1.5"><Users aria-hidden className="size-3.5" />{t("dragHint")}</span>
         {ungraded.length ? (
           <span className="ms-auto inline-flex items-center gap-2.5">
@@ -168,8 +168,8 @@ function Zone({ start, span, levels, top, bottom, tone, count, label, labelAt }:
       tone === "destructive" ? "bg-destructive/10 ring-destructive/45 text-destructive" : "bg-warning/12 ring-warning/45 text-warning")}
       style={{ insetInlineStart: `calc(${(start / levels) * 100}% + 6px)`, width: `calc(${(span / levels) * 100}% - 12px)`, top, bottom }}>
       {count ? (
-        <span className={cn("absolute start-3.5 flex items-baseline gap-2 text-sm font-semibold", labelAt === "top" ? "top-3" : "bottom-3")}>
-          <span className="font-editorial text-2xl leading-none tabular-nums">{count}</span>{label}
+        <span className={cn("absolute start-3.5 flex items-baseline gap-2 type-subsection-title", labelAt === "top" ? "top-3" : "bottom-3")}>
+          <span className="type-page-title leading-none tabular-nums">{count}</span>{label}
         </span>
       ) : null}
     </div>

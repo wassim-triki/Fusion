@@ -18,15 +18,16 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-496.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-498.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
 ## In progress
 
-
 ## In review
 
+- [ ] **B-493** Icons mean one thing everywhere: a pass over our apps so each icon stands for one action or idea (inviting to Fusion has UserRoundPlus since B-374; e.g. the mail icon on a person's card, which opens the mail app, sits beside it and should read clearly as "email them"); list each icon's meaning, fix the ones used for two things, and record the map in `DESIGN.md` · Core HR, Performance, shared · 2026-11-14
+          Look at: the icon map in `DESIGN.md` › Icons, and in the app the sidebar (My team's own glyph), People's directory card (mail button says "Email {name}"; Copy on the org chart card), Organization › Add (a person: door; a unit: building) and a private 1:1 note or Manager-only feedback (eye off). Live as Amira Khelifi, the administrator: http://localhost:3000/core/people (password in `FUSION_LOCAL_PASSWORD`).
 - [ ] **B-371** Organization as one surface, built from the picks (D-130 to D-132) · Core HR · 2026-11-14
           Look at: the five screens in `plans/B-371-screens/` beside screen 4 of the drawing (`plans/B-396-core-hr-1.html`): the chart with one header, the dot grid, the population dock and the time pill (1); someone selected (2); Units on the same header and dock (3); List with people under their units and drag grips (4); Plan with its months and a card per change (5). Live as Amira Khelifi, the administrator: http://localhost:3000/core/organization (password in `FUSION_LOCAL_PASSWORD`). Try: pick "Not invited yet" in the dock, open someone and Invite them; drag a row in List onto another; Plan › See the chart on a day; as Mariam Gharbi, a manager, the time pill now shows on People.
 - [ ] **B-352** The import, redrawn from the picks (D-126 to D-129), with **B-245** (job families Fusion suggests, marked with the sparkle, changeable on Review › Jobs) · Core HR · 2026-11-14
@@ -34,10 +35,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## Ready
 
-- [ ] **B-493** Icons mean one thing everywhere: a pass over our apps so each icon stands for one action or idea (inviting to Fusion has UserRoundPlus since B-374; e.g. the mail icon on a person's card, which opens the mail app, sits beside it and should read clearly as "email them"); list each icon's meaning, fix the ones used for two things, and record the map in `DESIGN.md` · Core HR, Performance, shared · 2026-11-14
-          User 2026-11-14, accepting B-374: "keep it consistent in terms of what these icons refer to … make a pass on that generally, not just for this icon."
 - [ ] **B-485** The local Groq key (`GROQ_API_KEY`) has expired: Groq answers 401 "expired_api_key", so the import's AI (column reading, job families) and every other AI feature run on their rules alone locally; the user replaces the key · local setup · 2026-11-14
-- [ ] **B-486** The import's pages log several 403s from something they or the shell load (seen on every step of B-352's screens; the pages work); find which call and stop it · Core HR · 2026-11-14
 
 
 
@@ -99,9 +97,8 @@ Security and scale that must hold once Fusion is online; nothing changes in the 
 
 ### Cleanup and tooling
 
-- [ ] **B-445** Identity stopped sending mail for hours on 2026-11-12 (Mailpit's newest was 11:57; a preset build failed on the bootstrap invitation twice) until Identity was restarted; find why its sender stalls instead of restarting · Identity · 2026-11-12
-
-- [ ] **B-432** Calibration, left from slice 9 (slice accepted 2026-11-12): raw text sizes and radii in `components/calibration/` flagged by the design-role lint (`calibration-page.tsx` and `year-release.tsx` done with B-405's on 2026-11-13); Home's Needs you for a calibrator is the generic work item ("N reviews to look at"), not acted in place (slice 10) · Performance · 2026-11-11
+- [ ] **B-496** Interview's and Training's SMTP senders await `SendMailAsync` with no bound, the cause found for Identity's stalled mail (B-445); a quiet relay holds their sends indefinitely. Theirs to fix (`FusionMailer.DeliverAsync` is the shared way); tell the owners · Interview, Training · 2026-11-15
+- [ ] **B-497** Home's Needs you for a calibrator is the generic work item ("N reviews to look at"), not acted in place; left from Calibration slice 9 (B-432) for slice 10 · Performance · 2026-11-15
 
 ### Parked
 

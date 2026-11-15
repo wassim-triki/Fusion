@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BarChart3, Briefcase, CalendarDays, CalendarRange, CornerDownLeft, Flag, GitPullRequestArrow, Home, MapPin, MessageSquarePlus, MessagesSquare, Search, Settings, ShieldCheck, Star, Target, UserPlus, UserRound, Users, Workflow, ClipboardCheck, type IconComponent } from "@repo/ds/icons";
+import { BarChart3, Briefcase, CalendarRange, ClipboardCheck, CornerDownLeft, Flag, GitPullRequestArrow, Home, Joins, MapPin, MessageSquarePlus, Network, OneOnOnes, Search, Settings, ShieldCheck, Star, Target, Team, UserRound, Users, type IconComponent } from "@repo/ds/icons";
 import { useTranslations } from "next-intl";
 import { visibleFusionModules, type CoreSearchPersonDto } from "@repo/api";
 import { useFusionSearch } from "@repo/api/query";
@@ -40,18 +40,18 @@ import {
 const ICONS: Record<SearchIcon, IconComponent> = {
   home: Home,
   people: Users,
-  chart: Workflow,
+  chart: Network,
   user: UserRound,
-  team: Users,
+  team: Team,
   place: MapPin,
   job: Briefcase,
   goal: Target,
-  oneOnOne: MessagesSquare,
+  oneOnOne: OneOnOnes,
   praise: Star,
   feedback: MessageSquarePlus,
   review: ClipboardCheck,
   report: BarChart3,
-  hire: UserPlus,
+  hire: Joins,
   settings: Settings,
   roles: ShieldCheck,
   cycle: CalendarRange,
@@ -60,10 +60,10 @@ const ICONS: Record<SearchIcon, IconComponent> = {
 };
 
 const ACTION_ICONS: Record<PersonAction["id"], IconComponent> = {
-  orgChart: Workflow,
+  orgChart: Network,
   praise: Star,
   feedback: MessageSquarePlus,
-  oneOnOne: CalendarDays,
+  oneOnOne: OneOnOnes,
   change: Flag,
 };
 

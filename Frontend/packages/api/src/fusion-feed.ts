@@ -66,6 +66,8 @@ export function connectFusionFeed(
     while (!controller.signal.aborted) {
       try {
         const response = await open(controller.signal);
+        // 204: the caller has no feed here (no employee record yet), so there is nothing to wait for (B-486).
+        if (response.status === 204) break;
         if (!response.ok || !response.body)
           throw new Error(`stream ${response.status}`);
         const reader = response.body.getReader();

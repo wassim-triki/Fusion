@@ -16,7 +16,7 @@ import {
   type ColumnQuestionDto, type CompanyImportDto, type CompanyImportFactDto, type CompanyImportField, type CompanyImportFileDto, type CompanyImportKind,
   type CompanyImportSheetDto,
 } from "@repo/api";
-import { AlertTriangle, ArrowRight, Check, ChevronDown, FileX, Network, RotateCcw, Users, X } from "@repo/ds/icons";
+import { AlertTriangle, ArrowRight, Building2, Check, ChevronDown, FileX, RotateCcw, Users, X } from "@repo/ds/icons";
 import { cn } from "@repo/ds/lib/utils";
 import { useImportChange } from "../api/use-company-import";
 import { DropZone } from "./import-drop";
@@ -132,7 +132,7 @@ export function Understood({ data }: { data: CompanyImportDto }) {
               <div className="flex flex-wrap gap-1" role="tablist" aria-label={t("files")}>
                 {tabs.map((item) => {
                   const on = item.id === tab.id;
-                  const Icon = item.sheet.kind === "Units" ? Network : Users;
+                  const Icon = item.sheet.kind === "Units" ? Building2 : Users;
                   return (
                     <button key={item.id} type="button" role="tab" aria-selected={on} onClick={() => { setPicked(item.id); setAsked(null); }}
                       className={cn("inline-flex items-center gap-2 rounded-control px-3 py-1.5 text-sm text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

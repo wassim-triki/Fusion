@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Building2, CheckCircle2, Clock, Hourglass, Layers, ShieldCheck, TriangleAlert, Wrench } from "@repo/ds/icons";
+import { CheckCircle2, Clock, Hourglass, Landmark, Layers, ShieldCheck, TriangleAlert, Wrench } from "@repo/ds/icons";
 import type { IconComponent } from "@repo/ds/icons";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { cn } from "@repo/ds/lib/utils";
@@ -35,7 +35,7 @@ interface Summary {
 const SUMMARIES: Summary[] = [
   {
     filter: "All",
-    icon: Building2,
+    icon: Landmark,
     meaningIcon: Layers,
     // The platform's own accent: this is the whole estate, not a condition.
     tile: "bg-primary-tint text-primary-ink",

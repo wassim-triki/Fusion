@@ -9,7 +9,7 @@ import { DataTableFilters, DataTableSearch, useDataTable, type DataTableFilterFi
 import type { PeopleDirectoryPersonDto } from "@repo/api";
 import { canManageWorkforceAccess, useAuth } from "@repo/auth";
 import { toast } from "sonner";
-import { Building2, Briefcase, LogIn, Mail, MapPin, Network, UserRoundPlus, X } from "@repo/ds/icons";
+import { Briefcase, Building2, LogIn, Mail, MapPin, Network, UserRoundPlus, X } from "@repo/ds/icons";
 import { useInvitationMutations, usePeopleDirectory } from "../api/use-people-directory";
 import { Monogram } from "./workforce-ui";
 import { IN_FUSION, LayoutSwitch, askedFor, inFusionOf } from "./people-layout";
@@ -94,7 +94,7 @@ function PersonCard({ person, tag, mine, onInvite }: {
         ) : null}
         {person.workEmail ? (
           <Button asChild size="icon-sm" variant="ghost" className="relative z-10">
-            <a href={`mailto:${person.workEmail}`} aria-label={t("write", { name: person.displayName })}>
+            <a href={`mailto:${person.workEmail}`} title={t("write", { name: person.displayName })} aria-label={t("write", { name: person.displayName })}>
               <Mail aria-hidden />
             </a>
           </Button>

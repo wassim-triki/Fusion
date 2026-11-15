@@ -30,7 +30,7 @@ import {
   type OrganizationHierarchyNodeDto,
 } from "@repo/api";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Briefcase, CalendarDays, Check, ChevronDown, CircleUserRound, Mail, MapPin, Network, Search, UserPlus, X } from "@repo/ds/icons";
+import { AlertTriangle, ArrowLeft, Briefcase, CalendarDays, Check, ChevronDown, CircleUserRound, Mail, MapPin, Network, Search, User, X } from "@repo/ds/icons";
 import { useCompanyLists, useJobs, usePlaces } from "@/features/catalog/api/use-catalog";
 import { useOrganizationHierarchy } from "@/features/organization/api/use-organization";
 import { OrganizationTree } from "@/features/organization/components/organization-tree";
@@ -526,7 +526,7 @@ export default function AddPerson() {
         <PersonAvatar name={name} size="profile" className="mb-4 size-32 font-editorial text-[2.75rem] sm:mb-0" />
       ) : (
         <span className="mb-4 grid size-32 place-items-center rounded-full border-[1.5px] border-dashed border-muted-foreground/50 text-muted-foreground sm:mb-0">
-          <UserPlus className="size-9" aria-hidden />
+          <User className="size-9" aria-hidden />
         </span>
       )}
       <div className="min-w-0">

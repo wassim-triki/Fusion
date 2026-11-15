@@ -13,7 +13,7 @@ import { Textarea } from "@repo/ds/components/ui/textarea";
 import { AsyncButton } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { PersonInitials } from "@repo/performance-ui";
-import { Lock, Send, Target, Users } from "@repo/ds/icons";
+import { EyeOff, Lock, Send, Target, Users } from "@repo/ds/icons";
 import { useAskForFeedback, useGiveFeedback } from "../../api/use-conversations";
 import { usePersonSummary } from "../../api/use-performance";
 import { localDate } from "../one-on-ones/one-on-one-lib";
@@ -131,7 +131,7 @@ function VisibilityChoice({ value, onChange, receiver }: { value: FeedbackVisibi
     {
       value: "ManagerOnly",
       title: t("managerOnly"),
-      people: <span className="grid size-6 place-items-center rounded-full bg-inlay"><Lock className="size-3.5 text-muted-foreground" /></span>,
+      people: <span className="grid size-6 place-items-center rounded-full bg-inlay"><EyeOff className="size-3.5 text-muted-foreground" /></span>,
       who: name ? t("managerOnlyWho", { name }) : t("managerOnlyWhoAnon"),
     },
   ];

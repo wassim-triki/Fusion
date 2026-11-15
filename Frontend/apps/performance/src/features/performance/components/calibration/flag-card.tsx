@@ -56,12 +56,12 @@ export function FlagCard({ card, scale, pending, onKeep, onChange }: {
       <header className="flex items-center gap-3.5">
         <PersonInitials name={card.name} id={card.employeeId} size="lg" className="size-11" />
         <div className="grid">
-          <b className="text-[15.5px] font-semibold text-foreground">{card.name}</b>
-          <span className="text-sm text-muted-foreground">
+          <b className="type-panel-title text-foreground">{card.name}</b>
+          <span className="type-body text-muted-foreground">
             {card.jobTitle ? t("roleReviewedBy", { role: card.jobTitle, name: card.reviewerName }) : t("reviewedBy", { name: card.reviewerName })}
           </span>
         </div>
-        <span className="ms-auto text-[15px] font-semibold text-warning">{why_}</span>
+        <span className="ms-auto type-panel-title text-warning">{why_}</span>
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)_330px] items-center gap-[34px]">
         <Track marks={marks} scale={scale} />
@@ -69,8 +69,8 @@ export function FlagCard({ card, scale, pending, onKeep, onChange }: {
           <div className="flex items-start gap-3">
             <PersonInitials name={card.reviewerName} id={card.reviewerEmployeeId} size="sm" />
             <div className="grid gap-[3px]">
-              <span className="text-sm text-muted-foreground">{t("words", { name: manager })}</span>
-              <q className="font-serif text-[14.5px] leading-relaxed text-foreground">{card.words}</q>
+              <span className="type-body text-muted-foreground">{t("words", { name: manager })}</span>
+              <q className="type-narrative text-foreground">{card.words}</q>
             </div>
           </div>
         ) : <span />}
@@ -78,9 +78,10 @@ export function FlagCard({ card, scale, pending, onKeep, onChange }: {
       <footer className="flex flex-wrap items-center gap-3 pt-3.5 shadow-[0_-1px_0_var(--border)]">
         <div role="group" aria-label={t("ratingFor", { name: card.name })} className="inline-flex rounded-control bg-inlay p-[3px]">
           {scale.map((l) => (
+            // eslint-disable-next-line no-restricted-syntax -- the rating it had keeps a ring while it changes, which Segmented can't show
             <button key={l.value} type="button" aria-pressed={pick === l.value} onClick={() => setPick(l.value)}
-              className={cn("rounded-[14px] px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground",
-                pick === l.value && "bg-card font-semibold text-foreground shadow-sm",
+              className={cn("rounded-nested px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground",
+                pick === l.value ? "type-control-strong bg-card text-foreground shadow-sm" : "type-control",
                 changing && l.value === card.rating && "ring-[1.5px] ring-inset ring-muted-foreground/60")}>
               {l.label}
             </button>
@@ -96,7 +97,7 @@ export function FlagCard({ card, scale, pending, onKeep, onChange }: {
           </form>
         ) : (
           <>
-            <Link href={reviewHref(card.reviewId)} className="ms-auto text-sm font-medium text-primary-ink hover:underline">{t("readTheReview")}</Link>
+            <Link href={reviewHref(card.reviewId)} className="ms-auto type-label text-primary-ink hover:underline">{t("readTheReview")}</Link>
             <AsyncButton pending={pending} onClick={() => void onKeep()}>{t("keep", { level: level(card.rating) })}</AsyncButton>
           </>
         )}
@@ -120,8 +121,8 @@ function Track({ marks, scale }: { marks: Mark[]; scale: CalibrationLevelDto[] }
         const x = (i / span) * 100;
         return (
           <span key={l.value}>
-            <span className="absolute top-[33px] -ms-px h-2.5 w-0.5 rounded-sm bg-muted-foreground/45" style={{ insetInlineStart: `${x}%` }} />
-            <span className={cn("absolute top-[52px] whitespace-nowrap text-[11.5px] text-muted-foreground", i === 0 ? "" : i === scale.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+            <span className="absolute top-[33px] -ms-px h-2.5 w-0.5 rounded-full bg-muted-foreground/45" style={{ insetInlineStart: `${x}%` }} />
+            <span className={cn("absolute top-[52px] whitespace-nowrap type-meta text-muted-foreground", i === 0 ? "" : i === scale.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
               style={{ insetInlineStart: `${x}%` }}>{l.label}</span>
           </span>
         );
@@ -130,7 +131,7 @@ function Track({ marks, scale }: { marks: Mark[]; scale: CalibrationLevelDto[] }
         <span key={m.tag}>
           <span className={cn("absolute top-[31px] -ms-[7px] size-3.5 rounded-full shadow-[0_0_0_3px_var(--card)] transition-[inset-inline-start] duration-500",
             m.tone === "wa" ? "bg-warning" : "bg-muted-foreground")} style={{ insetInlineStart: `${xs[i]}%` }} />
-          <span className={cn("absolute top-0 whitespace-nowrap rounded-full bg-inlay px-[9px] py-[3px] text-xs font-semibold", edge(xs[i]!),
+          <span className={cn("absolute top-0 whitespace-nowrap rounded-full bg-inlay px-[9px] py-[3px] type-meta-strong", edge(xs[i]!),
             m.tone === "wa" ? "text-warning" : "text-muted-foreground")} style={{ insetInlineStart: `${xs[i]}%` }}>{m.tag}</span>
         </span>
       ))}

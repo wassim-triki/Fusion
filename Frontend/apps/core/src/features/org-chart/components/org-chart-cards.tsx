@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Briefcase, Building2, ChevronDown, ChevronUp, Crosshair, Mail, MapPin, MoreHorizontal, TreePalm, Users } from "@repo/ds/icons";
+import { Briefcase, Building2, ChevronDown, ChevronUp, Copy, Crosshair, MapPin, MoreHorizontal, TreePalm, Users } from "@repo/ds/icons";
 import type { OrgChartPersonDto } from "@repo/api";
 import { usePhoto } from "@repo/api/query";
 import { Spinner, cn } from "@repo/ds";
@@ -89,7 +89,7 @@ function Actions({ person, ctx }: { person: OrgChartPersonDto; ctx: CardContext 
       {person.workEmail ? (
         <button type="button" className="oc-ib rounded-control-sm" aria-label={t("copyEmail")} title={t("copyEmail")}
           onClick={(event) => { event.stopPropagation(); ctx.onCopyEmail(person); }}>
-          <Mail />
+          <Copy />
         </button>
       ) : null}
       <button type="button" className="oc-ib rounded-control-sm" aria-label={t("centre")} title={t("centre")}

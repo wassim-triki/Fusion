@@ -32,7 +32,7 @@ import { useStaffingAccess } from "../api/use-staffing";
 import { FilterFieldChip, isFilterActive, matchesField, type DataTableFilterField, type DataTableFilterState } from "@repo/ds/data-table";
 import { Segmented } from "@repo/ds/choice";
 import { RecordPanelHeader, RecordPanelMark } from "@repo/ds/shell";
-import { AlertTriangle, ArrowRight, ArrowLeftRight, Ban, CalendarDays, ChevronRight, History, MoreHorizontal, Network, Pencil, Plus, Search, Wrench, X } from "@repo/ds/icons";
+import { AlertTriangle, ArrowLeftRight, ArrowRight, Ban, Building2, CalendarDays, ChevronRight, History, MoreHorizontal, Pencil, Plus, Search, Wrench, X } from "@repo/ds/icons";
 import { canManageCoreOrganization, canViewCoreOrganization, canViewTenantAdministration, useAuth, PageRefusal } from "@repo/auth";
 import type {
   OrganizationUnitStateDto,
@@ -144,7 +144,7 @@ function InspectorContent({
       <div className="flex h-full min-h-0 flex-col">
         {/* The entity panel's header (D-122): the unit's mark, its type, its name, its code, close. */}
         <RecordPanelHeader
-          mark={<RecordPanelMark><Network /></RecordPanelMark>}
+          mark={<RecordPanelMark><Building2 /></RecordPanelMark>}
           eyebrow={unit?.typeName ?? t("unit")}
           title={unit?.name ?? model.byId.get(selectedId)?.name ?? t("unit")}
           meta={unit ? (
@@ -851,7 +851,7 @@ export default function OrganizationWorkspace({
                         }}
                         className="flex w-full items-start gap-3 rounded-control px-3 py-2 text-start outline-none hover:bg-muted focus-visible:bg-muted"
                       >
-                        <Network className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                        <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">
                             {unit.name}

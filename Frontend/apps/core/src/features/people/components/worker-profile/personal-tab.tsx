@@ -12,7 +12,7 @@ import {
   type UpdatePersonalRequest,
 } from "@repo/api";
 import { Button, DatePicker, Input, Label, Skeleton, cn } from "@repo/ds";
-import { Clock3, Eye, Lock, Plus, RotateCcw, X } from "@repo/ds/icons";
+import { Clock3, Eye, Lock, Plus, RefreshCw, X } from "@repo/ds/icons";
 import { toast } from "sonner";
 import { useRefusal } from "@/i18n/words";
 import { useFormat } from "@repo/ds/lib/use-format";
@@ -77,7 +77,7 @@ export function PersonalTab({
       <div className="flex items-center justify-between gap-4 rounded-surface border border-dashed px-5 py-4">
         <p className="type-body text-muted-foreground">{t("loadFailed")}</p>
         <Button variant="ghost" size="sm" onClick={() => void personal.refetch()}>
-          <RotateCcw className="size-4" aria-hidden /> {t("retry")}
+          <RefreshCw className="size-4" aria-hidden /> {t("retry")}
         </Button>
       </div>
     );

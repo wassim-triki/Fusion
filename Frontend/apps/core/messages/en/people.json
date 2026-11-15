@@ -113,7 +113,7 @@
     "reportsTo": "Reports to <b>{name}</b>",
     "leads": "Leads the company",
     "noJob": "No job yet",
-    "write": "Write to {name}",
+    "write": "Email {name}",
     "onChart": "Find {name} on the org chart",
     "alphabet": "Jump to a letter",
     "tags": {

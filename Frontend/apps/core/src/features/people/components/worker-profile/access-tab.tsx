@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button, Skeleton } from "@repo/ds";
 import { Section, StatusBadge } from "@repo/ds/shell";
-import { RotateCcw } from "@repo/ds/icons";
+import { RefreshCw } from "@repo/ds/icons";
 import type { WorkerProfileView } from "./worker-profile-view";
 
 /** HR's Access tab: the person's Fusion account, and the work email it signs in with. */
@@ -46,7 +46,7 @@ export function AccessTab({
           <div className="flex items-center justify-between gap-4 rounded-surface border border-dashed px-5 py-4">
             <p className="type-body text-muted-foreground">{t("fusionAccess.unavailable")}</p>
             <Button variant="ghost" size="sm" onClick={onRetry}>
-              <RotateCcw className="size-4" aria-hidden /> {t("fusionAccess.retry")}
+              <RefreshCw className="size-4" aria-hidden /> {t("fusionAccess.retry")}
             </Button>
           </div>
         ) : (

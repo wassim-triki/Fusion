@@ -3,7 +3,7 @@
 import { useMemo, type ComponentType, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSay } from "@repo/ds/lib/say";
-import { AlertCircle, ArrowRight, BarChart3, Building2, Check, CheckCircle2, Globe, LayoutGrid, Pencil, User } from "@repo/ds/icons";
+import { AlertCircle, ArrowRight, BarChart3, Blocks, Check, CheckCircle2, Globe, Landmark, Pencil, User } from "@repo/ds/icons";
 import { Button } from "@repo/ds/components/ui/button";
 import { AsyncButton } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
@@ -106,7 +106,7 @@ export function ReviewStep({
     <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="space-y-3">
         <SummaryCard
-          icon={Building2}
+          icon={Landmark}
           title={t("organization.title")}
           onEdit={onEditStep ? () => onEditStep(ORGANIZATION_STEP) : undefined}
         >
@@ -244,7 +244,7 @@ export function ReviewStep({
             <p className="type-eyebrow mb-3 text-muted-foreground">{t("review.summary")}</p>
             <div className="space-y-2.5">
               <SummaryTile
-                icon={LayoutGrid}
+                icon={Blocks}
                 title={t("review.enabledProducts", { count: enabledProducts.length })}
                 detail={enabledProducts
                   .map((option) => option.label)

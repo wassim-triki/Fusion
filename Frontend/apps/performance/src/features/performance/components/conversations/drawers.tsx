@@ -12,7 +12,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@repo/ds/comp
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { AsyncButton, Said, StatusBadge } from "@repo/ds/shell";
 import { AvatarStack, PersonInitials, PraiseReactions, ValueChip, usePerformanceWords } from "@repo/performance-ui";
-import { ArrowRight, Check, Eye, Lock, OneOnOnes } from "@repo/ds/icons";
+import { ArrowRight, Check, Eye, EyeOff, Lock, OneOnOnes } from "@repo/ds/icons";
 import { useDeletePraise, useFeedbackItem, useFeedbackRequest, useOneOnOne, useOneOnOneCommands, useOneOnOnes, usePraiseItem } from "../../api/use-conversations";
 import { formatDay } from "../one-on-ones/one-on-one-lib";
 import { SubjectChip, firstName } from "./conversation-parts";
@@ -99,7 +99,7 @@ export function FeedbackDrawer({ feedbackId, initial, onClose }: { feedbackId: s
             {feedback.subject ? <Fact label={t("about")}><SubjectChip subject={feedback.subject} link /></Fact> : null}
             <Fact label={t("whoReadsIt")}>
               <span className="flex items-center gap-2 type-body text-foreground">
-                {feedback.visibility === "ManagerOnly" ? <Lock className="size-4 text-muted-foreground" aria-hidden /> : <Eye className="size-4 text-muted-foreground" aria-hidden />}
+                {feedback.visibility === "ManagerOnly" ? <EyeOff className="size-4 text-muted-foreground" aria-hidden /> : <Eye className="size-4 text-muted-foreground" aria-hidden />}
                 {feedback.visibility === "ManagerOnly"
                   ? t("only", { value: feedback.addressedManager?.name ?? "the manager" })
                   : t("andTheirManager", { name: firstName(feedback.receiver.name) })}

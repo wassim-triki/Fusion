@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Home, LayoutGrid, RotateCw, Search } from "@repo/ds/icons";
+import { Home, LayoutDashboard, RotateCw, Search } from "@repo/ds/icons";
 import { useTranslations } from "next-intl";
 import {
   pageFailureKind,
@@ -40,7 +40,7 @@ function OverviewLink({ app, variant = "default" }: { app: FailurePageApp; varia
   return (
     <Button asChild variant={variant}>
       <a href={APPS[app].href}>
-        {app === "shell" ? <Home aria-hidden /> : <LayoutGrid aria-hidden />}
+        {app === "shell" ? <Home aria-hidden /> : <LayoutDashboard aria-hidden />}
         {app === "shell" ? t("goHome") : t("goToOverview")}
       </a>
     </Button>

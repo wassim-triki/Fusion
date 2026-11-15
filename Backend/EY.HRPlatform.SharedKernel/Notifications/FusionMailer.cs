@@ -83,8 +83,25 @@ public static class FusionMailer
         };
         if (!string.IsNullOrWhiteSpace(smtp.Username))
             client.Credentials = new NetworkCredential(smtp.Username, smtp.Password ?? string.Empty);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(30));
-        await client.SendMailAsync(mail, timeout.Token);
+        await DeliverAsync(client, mail, TimeSpan.FromSeconds(30), cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends within <paramref name="timeout"/>. <see cref="SmtpClient.Timeout"/> bounds only the synchronous
+    /// <c>Send</c>: an async send to a relay that accepts the connection and then goes quiet waits for ever, so every
+    /// async send goes through here (B-445).
+    /// </summary>
+    public static async Task DeliverAsync(SmtpClient client, MailMessage mail, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        bounded.CancelAfter(timeout);
+        try
+        {
+            await client.SendMailAsync(mail, bounded.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The mail server did not answer within {timeout.TotalSeconds:0} seconds.");
+        }
     }
 }

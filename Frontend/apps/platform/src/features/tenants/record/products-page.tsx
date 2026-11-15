@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Layers } from "@repo/ds/icons";
+import { Blocks } from "@repo/ds/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -88,7 +88,7 @@ export function TenantProductsDestination() {
   return (
     <section className="rounded-surface bg-card p-5">
       <header className="flex items-center gap-3">
-        <Layers
+        <Blocks
           aria-hidden="true"
           className="size-8 shrink-0 text-muted-foreground"
         />

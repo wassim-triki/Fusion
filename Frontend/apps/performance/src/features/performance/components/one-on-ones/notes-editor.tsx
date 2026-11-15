@@ -5,7 +5,7 @@ import { ApiError, type OneOnOneNotesConflict } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";
 import { Textarea } from "@repo/ds/components/ui/textarea";
 import { cn } from "@repo/ds/lib/utils";
-import { Lock } from "@repo/ds/icons";
+import { EyeOff } from "@repo/ds/icons";
 import { useTranslations } from "next-intl";
 
 export const NOTES_MAX = 10_000;
@@ -95,7 +95,7 @@ export function NotesEditor({
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className={cn("flex items-center gap-1.5 type-label", isPrivate ? "text-muted-foreground" : "text-foreground", compact && "sr-only")}>
-          {isPrivate ? <Lock className="size-3.5" aria-hidden /> : null}
+          {isPrivate ? <EyeOff className="size-3.5" aria-hidden /> : null}
           {label}
         </label>
         <span className="type-meta text-muted-foreground" aria-live="polite">

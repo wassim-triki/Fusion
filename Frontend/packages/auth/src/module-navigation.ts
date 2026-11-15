@@ -13,8 +13,9 @@ import {
   Network,
   OneOnOnes,
   Stamp,
-  User,
   Target,
+  Team,
+  User,
   Users,
 } from "@repo/ds/icons";
 import type { ShellNavItem } from "@repo/ds/shell";
@@ -88,7 +89,7 @@ export function useCorePages(): ModulePages {
     const items = [
       ...page("overview", "/", LayoutDashboard, true),
       ...page("myProfile", "/profile", User, canAccessOwnCoreProfile(user)),
-      ...page("myTeam", "/team", Users, canAccessCoreTeam(user)),
+      ...page("myTeam", "/team", Team, canAccessCoreTeam(user)),
       // Everyone has People: HR's table, the directory for everyone else (D-28).
       ...page("people", "/people", Users, canAccessCorePeople(user) || canAccessOwnCoreProfile(user) || canAccessCoreTeam(user)),
       // One place for the organization: its people chart, structure and list (D-17).

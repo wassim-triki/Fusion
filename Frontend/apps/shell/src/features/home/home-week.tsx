@@ -3,16 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { useFusionUpcoming } from "@repo/api/query";
 import { Skeleton, cn } from "@repo/ds";
-import {
-  CalendarDays,
-  Cake,
-  LogOut,
-  OneOnOnes,
-  Party,
-  TreePalm,
-  UserPlus,
-  type IconComponent,
-} from "@repo/ds/icons";
+import { Cake, CalendarDays, Joins, LogOut, OneOnOnes, Party, TreePalm, type IconComponent } from "@repo/ds/icons";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { agendaEntries, momentDay, type HomeMoment } from "@repo/ds/shell";
 import { HomeCard } from "./home-card";
@@ -26,8 +17,8 @@ const ICONS: Record<string, IconComponent> = {
   Anniversary: Party,
   birthday: Cake,
   Birthday: Cake,
-  Joins: UserPlus,
-  MovesIn: UserPlus,
+  Joins: Joins,
+  MovesIn: Joins,
   Leaves: LogOut,
   MovesOut: LogOut,
   LeaveStarts: TreePalm,

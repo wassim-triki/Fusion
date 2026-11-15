@@ -8,7 +8,7 @@ import { PageFailure } from "@repo/auth";
 import { Button } from "@repo/ds/components/ui/button";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { Segmented } from "@repo/ds/choice";
-import { Building2, ListView, MapView, Plus, User, Users } from "@repo/ds/icons";
+import { Landmark, ListView, MapView, Plus, User, Users } from "@repo/ds/icons";
 import { LinkTabs, PageContainer, EmptyPage, PageSkeleton, type LinkTab } from "@repo/ds/shell";
 import { useAlignmentMap, useCurrentCycle, useGoals } from "../../api/use-performance";
 import { useWorkforceMe } from "../../api/use-workforce-me";
@@ -102,7 +102,7 @@ export function GoalsPlace() {
   const tabs: LinkTab[] = [
     ...(participates ? [{ key: "you", label: t("you"), href: address({ tab: "you" }), icon: User }] : []),
     ...(unit ? [{ key: "unit", label: unit.name, href: address({ tab: "unit" }), icon: Users }] : []),
-    { key: "company", label: t("company"), href: address({ tab: "company" }), icon: Building2 },
+    { key: "company", label: t("company"), href: address({ tab: "company" }), icon: Landmark },
   ];
   const header = (actions?: ReactNode) => (
     <div className="flex flex-wrap items-end gap-3 pt-2">

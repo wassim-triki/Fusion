@@ -113,7 +113,7 @@
     "reportsTo": "يتبع <b>{name}</b>",
     "leads": "يقود الشركة",
     "noJob": "لا وظيفة بعد",
-    "write": "راسل {name}",
+    "write": "أرسل بريدًا إلى {name}",
     "onChart": "اعثر على {name} في الهيكل",
     "alphabet": "انتقل إلى حرف",
     "tags": {

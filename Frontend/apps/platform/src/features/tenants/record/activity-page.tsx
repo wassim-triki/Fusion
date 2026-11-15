@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Clock } from "@repo/ds/icons";
+import { History } from "@repo/ds/icons";
 import { ActivityTimeline } from "./recent-activity";
 import { useTenantRecord } from "./record-shell";
 
@@ -21,7 +21,7 @@ export function TenantActivityDestination() {
   return (
     <section className="rounded-surface bg-card p-5">
       <header className="flex items-center gap-3">
-        <Clock
+        <History
           aria-hidden="true"
           className="size-8 shrink-0 text-muted-foreground"
         />

@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useSay } from "@repo/ds/lib/say";
-import { Building2, Lightbulb } from "@repo/ds/icons";
+import { Landmark, Lightbulb } from "@repo/ds/icons";
 import { Input } from "@repo/ds/components/ui/input";
 import { Textarea } from "@repo/ds/components/ui/textarea";
 import { Field, describedBy } from "../field";
@@ -157,7 +157,7 @@ export function OrganizationStep({
         <div>
           <div className="flex items-start gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-primary-tint text-primary-ink">
-              <Building2 aria-hidden="true" className="size-5" />
+              <Landmark aria-hidden="true" className="size-5" />
             </span>
             <div className="min-w-0">
               <h3 className="type-subsection-title text-foreground">

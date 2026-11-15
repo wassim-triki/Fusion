@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { BarChart3, BookOpen, BrainCircuit, Layers, UsersRound, Video, type IconComponent } from "@repo/ds/icons";
+import { BarChart3, Blocks, BookOpen, BrainCircuit, UsersRound, Video, type IconComponent } from "@repo/ds/icons";
 import { Button } from "@repo/ds/components/ui/button";
 import { cn } from "@repo/ds/lib/utils";
 import { StatusBadge, type StatusTone } from "@repo/ds/shell";
@@ -97,7 +97,7 @@ export function TenantProducts() {
   return (
     <section className="rounded-surface bg-card p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Layers
+        <Blocks
           aria-hidden="true"
           className="size-8 shrink-0 text-muted-foreground"
         />

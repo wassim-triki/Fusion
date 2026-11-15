@@ -36,7 +36,7 @@ import type {
   WorkforceChangeDto,
 } from "@repo/api";
 import { toast } from "sonner";
-import { ArrowLeftRight, Building2, Briefcase, CalendarDays, LogIn, MapPin, MoreHorizontal, Tags, UserRound, UserRoundPlus, UserRoundX, Workflow } from "@repo/ds/icons";
+import { ArrowLeftRight, Briefcase, Building2, CalendarDays, LogIn, MapPin, MoreHorizontal, Network, Tags, UserRound, UserRoundPlus, UserRoundX } from "@repo/ds/icons";
 import { useJobs, usePlaces } from "@/features/catalog/api/use-catalog";
 import { useOrganizationHierarchy } from "@/features/organization/api/use-organization";
 import { usePeople } from "../api/use-people";
@@ -189,7 +189,7 @@ function RowMenu({
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href={`/organization?focus=${encodeURIComponent(person.employeeKey)}`}>
-                <Workflow className="size-4" /> {t("showInChart")}
+                <Network className="size-4" /> {t("showInChart")}
               </Link>
             </DropdownMenuItem>
             {canAll ? (

@@ -9,7 +9,7 @@ import {
   DialogTitle,
   Skeleton,
 } from "@repo/ds";
-import { RotateCcw } from "@repo/ds/icons";
+import { ImageUp } from "@repo/ds/icons";
 import {
   CropWindow,
   Framed,
@@ -184,7 +184,7 @@ export function LogoDialog({
             disabled={busy}
             onClick={() => input.current?.click()}
           >
-            <RotateCcw />
+            <ImageUp />
             {t("chooseAnother")}
           </Button>
           <div className="flex gap-2">

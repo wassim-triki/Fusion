@@ -14,6 +14,8 @@ Fusion is a modular, multi-tenant HRIS: .NET 10 microservices behind a gateway, 
 
 This folder, this file (`.local-docs/agents/AGENTS.md`; the root `AGENTS.md` and `CLAUDE.md` are local pointers to it), `DESIGN.md` and the `fusion-dev` skill are tracked in a public repo: never write a password, key, token or real person's contact into them. `archive/`, `*.local.json` and `.work/` stay local.
 
+**What goes in these files: what the code can't say** (user, 2026-11-15). The code, its tests and git history already say what was built; never restate them (no feature tours, no field lists, no layouts). An entry names the code briefly (item, files, commit) and spends its words on context: why it was done, what the user asked, said or picked and their words, options weighed and rejected and why, root causes and evidence, gotchas, what was left out and why, what it unblocks or waits on. Same for BACKLOG and STATE: the outcome and its context, not a spec of the code. Keep entries compact: a few lines that would still help someone who can read every file but wasn't in the conversation.
+
 Agents run this system; the user should rarely open these files and almost never edit them. Capture what the user asks for, reports, accepts or rejects as it happens. When a session starts or the user asks where things stand, brief them: in flight, waiting on them, next. Keep the hierarchy clean: a parent is an outcome the user would recognise, children are its concrete pieces; split, merge, reparent, reorder and retitle as the conversation moves (IDs never change), and fix stale items or wrong lanes whenever you touch the board.
 
 For every task that changes files (audits, checks and cleanups included):

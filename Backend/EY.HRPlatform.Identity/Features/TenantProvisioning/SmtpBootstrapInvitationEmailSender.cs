@@ -71,7 +71,6 @@ public sealed class SmtpBootstrapInvitationEmailSender(
                 EnableSsl = options.UseSsl,
                 DeliveryMethod = SmtpDeliveryMethod.Network,
                 UseDefaultCredentials = false,
-                Timeout = options.TimeoutMilliseconds,
             };
 
             if (!string.IsNullOrWhiteSpace(options.Username))
@@ -79,7 +78,7 @@ public sealed class SmtpBootstrapInvitationEmailSender(
                 client.Credentials = new NetworkCredential(options.Username, options.Password ?? string.Empty);
             }
 
-            await client.SendMailAsync(mail, cancellationToken);
+            await FusionMailer.DeliverAsync(client, mail, TimeSpan.FromMilliseconds(options.TimeoutMilliseconds), cancellationToken);
             return BootstrapDeliveryOutcome.Sent();
         }
         catch (SmtpException exception)

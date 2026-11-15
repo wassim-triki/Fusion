@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useSay, type Say } from "@repo/ds/lib/say";
-import { Clock } from "@repo/ds/icons";
+import { History } from "@repo/ds/icons";
 import { cn } from "@repo/ds/lib/utils";
 import type { TenantHistoryEntry } from "../api";
 import { isFailureOutcome, useTenantWords } from "../language";
@@ -31,7 +31,7 @@ export function RecentActivity() {
     <section className="rounded-surface bg-card p-5">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Clock aria-hidden="true" className="size-8 text-muted-foreground" />
+          <History aria-hidden="true" className="size-8 text-muted-foreground" />
           <h3 className="text-sm font-semibold text-foreground">
             {t("title")}
           </h3>

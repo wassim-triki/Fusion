@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronDown, FileOutput, MoreHorizontal, Network, Plus, Search, Settings2, Upload, UserPlus } from "@repo/ds/icons";
+import { Building2, ChevronDown, FileOutput, Joins, MoreHorizontal, Plus, Search, Settings2, Upload } from "@repo/ds/icons";
 import { coreOrgChartQueryKeys, coreOrganizationQueryKeys, createCoreOrgChartApi, createCoreOrganizationApi, createPlatformApiClient } from "@repo/api";
 import {
   canAccessCorePeople, canAccessCoreTeam, canManageCoreEmployees, canManageCoreOrganization, canViewCoreOrganization, useAuth,
@@ -257,11 +257,11 @@ export default function OrganizationPlace() {
               <DropdownMenuContent align="end">
                 {canAddPeople ? (
                   <DropdownMenuItem asChild>
-                    <Link href="/people/add"><UserPlus className="size-4" />{t("add.person")}</Link>
+                    <Link href="/people/add"><Joins className="size-4" />{t("add.person")}</Link>
                   </DropdownMenuItem>
                 ) : null}
                 {canManageUnits && established ? (
-                  <DropdownMenuItem onSelect={() => unitCommand("add-unit")}><Network className="size-4" />{t("add.unit")}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => unitCommand("add-unit")}><Building2 className="size-4" />{t("add.unit")}</DropdownMenuItem>
                 ) : null}
               </DropdownMenuContent>
             </DropdownMenu>

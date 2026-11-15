@@ -3,7 +3,7 @@
 import type { PerformanceReviewDto } from "@repo/api";
 import { Said } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
-import { Eye, Lock } from "@repo/ds/icons";
+import { Eye, EyeOff } from "@repo/ds/icons";
 import { dayLabel } from "./review-parts";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@repo/ds/lib/use-format";
@@ -49,7 +49,7 @@ export function CalibratedOutcome({ record }: { record: PerformanceReviewDto }) 
             <p className="mt-1 type-body-secondary text-muted-foreground">{t("theFinalRatingAndYour")}</p>
           </div>
           <div className="rounded-control bg-inlay px-4 py-3">
-            <p className="flex items-center gap-1.5 type-label text-foreground"><Lock className="size-4 text-muted-foreground" aria-hidden />{t("wontSee", { subject })}</p>
+            <p className="flex items-center gap-1.5 type-label text-foreground"><EyeOff className="size-4 text-muted-foreground" aria-hidden />{t("wontSee", { subject })}</p>
             <p className="mt-1 type-body-secondary text-muted-foreground">{t("yourRatingTheReason")}</p>
           </div>
         </div>

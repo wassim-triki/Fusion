@@ -235,6 +235,41 @@ Selection is an amber tint everywhere. A real one-off toggle (a chart node, a si
 
 **Icons.** Hugeicons everywhere (D-78), through the one adapter `@repo/ds/icons` (Lucide's names kept; `lucide-react` is lint-guarded out of our apps and packages). Tabs carry icons (`LinkTabs`' `icon`). Never mix sets in one composition. An icon must aid recognition, state, navigation or discoverability, or it goes. Same concept, same icon everywhere. Default `size-4`, baseline-aligned, text-colored unless semantic. Unfamiliar actions keep a visible label.
 
+**Icon map (B-493).** One meaning per glyph; an alias in `icons.tsx` (`UserRoundPlus`, `UsersRound`, `CalendarRange`, …) is the same glyph and the same meaning. A new meaning gets a new export there, never a borrowed glyph.
+
+| Glyph | Means | Not for |
+| --- | --- | --- |
+| `UserPlus` | Invite to Fusion (send or resend the invitation) | adding a person: `Joins` |
+| `Joins` | Someone new: add a person, a joiner, someone moving in | |
+| `User` | One person: a profile, you, an owner, a photo not yet set | |
+| `Users` | People, a group of them (People, peers, a population) | your team: `Team` |
+| `Team` | Your team: My team, the people you work with or lead | |
+| `Mail` | Email: write to them (`mailto:`), an email address, an email sent | copying an address: `Copy` |
+| `Copy` | Copy to the clipboard | |
+| `Building2` | A unit (team, department) | the company: `Landmark` |
+| `Landmark` | The company (a tenant on Platform) | |
+| `Network` | The org chart and Organization | a unit: `Building2` |
+| `MapPin` | A place | |
+| `Briefcase` | A job, an open role | |
+| `Layers` | A set of things: a job family, a review round, all tenants | products: `Blocks` |
+| `Blocks` | Products a company has | |
+| `Target` | Objectives, goals, the Performance tab | |
+| `OneOnOnes` | 1:1s | |
+| `MessagesSquare` (`FeedbackIcon`) | Feedback | 1:1s |
+| `Sparkles` | Fusion suggested or drafted it (AI or rules) | |
+| `Clock` | Time: when, due, how long, waiting | activity: `History` |
+| `History` | What happened before: activity, history, carried from last year | |
+| `CalendarDays` | Dates, a period, the year | |
+| `RefreshCw` | Try again, reload, issue a fresh one, ask for an update | bringing back: `RotateCcw` |
+| `RotateCcw` | Bring back (un-retire, reactivate), start over | try again: `RefreshCw` |
+| `Undo2` | Undo an edit in place | |
+| `Lock` | Can't be changed (fixed once sent, locked); the password field | private: `EyeOff` |
+| `Eye` / `EyeOff` | Who sees it / private (only some see it); show or hide a password | |
+| `LockKeyhole` | Access (the Access tab) | |
+| `Archive` | Archive or retire, with a way back | |
+| `LayoutDashboard` | Overview | |
+| `LayoutGrid` | Cards view (beside `List`) | |
+
 **Motion is functional.** It shows what changed, preserves orientation, or answers an action: expand and collapse, overlays, state changes, reordering, progress, revealing a control when it's needed (progressive disclosure). Use the DS duration and easing tokens (`--duration-*`, `--ease-*`) and plain `animate-*` utilities. Quick, controlled, coherent; never slow decoration, bounce, simultaneous unrelated movement, or anything that delays interaction. Nothing floats up on hover and nothing moves perpetually.
 
 **People are people.** Person-centric surfaces use a consistent identity grammar: display name in a real type role, a quiet secondary identifier, meaningful current context, restrained initials (photos only when they exist). No invented avatars or illustrations.

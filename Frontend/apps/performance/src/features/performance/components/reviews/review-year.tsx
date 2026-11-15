@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { PerformanceReviewDto, ReviewYearItemDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
-import { Clapping, Lock, MessagesSquare, OneOnOnes, Paperclip, Pencil, Target, Users } from "@repo/ds/icons";
+import { Clapping, EyeOff, MessagesSquare, OneOnOnes, Paperclip, Pencil, Target, Users } from "@repo/ds/icons";
 import { dayMonth } from "../year/year-words";
 
 export type YearFilter = "all" | "goals" | "praise" | "feedback" | "peers" | "oneone";
@@ -118,7 +118,7 @@ function YearItem({ item, lit }: { item: ReviewYearItemDto; lit: boolean }) {
         <span data-kind={item.kind} className={cn("inline-grid size-6 shrink-0 place-items-center rounded-lg bg-inlay", tone)}><Icon aria-hidden className="size-[15px]" /></span>
         <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-md bg-inlay px-[5px] text-[11px] font-semibold tabular-nums">{item.number}</span>
         <span className="min-w-0 truncate">{head}</span>
-        {item.private ? <span className="ms-auto inline-flex shrink-0 items-center gap-1" title={t("private")}><Lock aria-hidden className="size-3.5" /><span className="sr-only">{t("private")}</span></span> : null}
+        {item.private ? <span className="ms-auto inline-flex shrink-0 items-center gap-1" title={t("private")}><EyeOff aria-hidden className="size-3.5" /><span className="sr-only">{t("private")}</span></span> : null}
       </div>
       {item.title ? <span className="type-narrative text-[15px] font-medium leading-snug text-foreground">{item.title}</span> : null}
       {item.body ? (

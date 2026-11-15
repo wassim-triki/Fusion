@@ -205,6 +205,31 @@ export async function openPlatformEventStream(
 }
 
 /**
+ * Posts JSON through the shell's `/api` and hands back the streamed response (Ask Fusion's NDJSON, B-147), with the
+ * browser session's token and language. A refused or expired token is the caller's to show, like any other status.
+ */
+export async function postPlatformStream(path: string, body: unknown, signal: AbortSignal): Promise<Response> {
+  const baseUrl = "/api";
+  const headers: Record<string, string> = { Accept: "application/x-ndjson", "Content-Type": "application/json" };
+  const token = await getBrowserAccessToken(baseUrl);
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  const language = readLanguageCookie();
+  if (language) {
+    headers["Accept-Language"] = language;
+  }
+  return fetch(`${baseUrl}${path.startsWith("/") ? path : `/${path}`}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+    signal,
+    cache: "no-store",
+    credentials: "same-origin",
+  });
+}
+
+/**
  * Marks a session that ended on its own, so sign-in can say so. Only a refused refresh sets it, never the person's own
  * sign-out or a first visit. Per tab, and it stays until they are back in.
  */

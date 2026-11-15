@@ -108,6 +108,8 @@ export interface OrganizationSettingsDto extends CompanyWorkWeekDto {
   timeZone: string;
   branding: BrandingSettingsDto;
   usesDefaultBranding: boolean;
+  /** Ask Fusion answers with AI here (B-147); off, it still finds people and pages. */
+  assistantAnswers: boolean;
 }
 
 export interface PeopleDataSettingsDto {

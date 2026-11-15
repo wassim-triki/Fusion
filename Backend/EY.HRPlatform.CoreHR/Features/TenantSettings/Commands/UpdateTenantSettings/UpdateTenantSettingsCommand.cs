@@ -22,4 +22,5 @@ public sealed record UpdateTenantSettingsCommand(
     ProvisioningSettingsInput? Provisioning = null,
     OrgChartSettingsInput? OrgChart = null,
     int[]? WorkingDays = null,
-    string? Country = null) : ICommand<Result<TenantSettingsDto>>;
+    string? Country = null,
+    bool? AssistantAnswers = null) : ICommand<Result<TenantSettingsDto>>;

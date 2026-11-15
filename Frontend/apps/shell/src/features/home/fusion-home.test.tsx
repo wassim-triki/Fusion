@@ -73,6 +73,7 @@ vi.mock("@repo/auth", async (importOriginal) => {
     useNotificationAlerts: () => ({ alerts: { popups: true, sound: true }, save: vi.fn(), saving: false }),
     YourMenu: () => null,
     TopBarSearch: () => null,
+    AskFusion: () => null,
     FusionSidebar: ({ activePath }: { activePath: string }) => {
       const navigation = useFusionNavigation(null, []);
       return (

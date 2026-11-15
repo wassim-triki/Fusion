@@ -87,7 +87,8 @@
         "move": "naviguer",
         "open": "ouvrir",
         "actions": "actions",
-        "close": "fermer"
+        "close": "fermer",
+        "ask": "demander"
       },
       "verbs": {
         "praise": "féliciter bravo merci praise",
@@ -201,7 +202,8 @@
           "path": "Analyses",
           "keywords": "analyses tableau de bord graphiques effectifs performance chiffres"
         }
-      }
+      },
+      "ask": "Ask Fusion"
     },
     "viewAs": {
       "seeing": "Vous voyez Fusion comme {name}",
@@ -367,6 +369,136 @@
         "invite": "Inviter",
         "roles": "Choisir les rôles",
         "performance": "Préparer l’année"
+      }
+    },
+    "assistant": {
+      "title": "Ask Fusion",
+      "openLabel": "Ask Fusion, Ctrl J",
+      "close": "Fermer Ask Fusion",
+      "composer": "Votre question",
+      "placeholder": "Posez une question sur les personnes, les équipes ou les objectifs",
+      "findPlaceholder": "Trouver des personnes et des pages",
+      "send": "Demander",
+      "tryAgain": "Réessayer",
+      "lookedAt": "Consulté : {what}, au {date}",
+      "openInReports": "Ouvrir dans Rapports",
+      "hello": {
+        "yearsToday": "{name} fête {years, plural, one {# an} other {# ans}} aujourd’hui",
+        "yearsOn": "{name} fête {years, plural, one {# an} other {# ans}} {day}",
+        "yearsOnShort": "et {name} {years} {day}",
+        "joinsToday": "{name} arrive aujourd’hui",
+        "joinsOn": "{name} arrive {day}",
+        "joinsOnShort": "et {name} arrive {day}",
+        "dismiss": "Masquer pour aujourd’hui"
+      },
+      "suggest": {
+        "anniversaries": "Quels anniversaires d’ancienneté approchent ?",
+        "departments": "Combien de personnes dans chaque département ?",
+        "offTrack": "Quels objectifs de mon équipe déraillent ?",
+        "nextOneOnOne": "Quand est mon prochain 1:1 ?",
+        "changeManager": "Où changer le manager de quelqu’un ?",
+        "givePraise": "Où féliciter quelqu’un ?",
+        "reportedTo": "À qui {name} rendait compte le {date} ?",
+        "theirGoals": "Où en sont les objectifs de {name} ?",
+        "reachYears": "Quand {name} atteint {years, plural, one {# an} other {# ans}} ici ?",
+        "managersTeam": "Qui d’autre est dans l’équipe de {name} ?"
+      },
+      "errors": {
+        "off": "Les réponses sont désactivées dans votre entreprise.",
+        "unavailable": "Les réponses ne sont pas disponibles pour le moment. Réessayez dans une minute.",
+        "busy": "Beaucoup de questions en peu de temps. Réessayez dans quelques minutes.",
+        "failed": "Fusion n’a pas pu répondre. Essayez de le demander autrement."
+      },
+      "lookups": {
+        "thinking": "Lecture de votre question",
+        "composing": "Préparation de la réponse",
+        "people": "Personnes correspondant à « {subject} »",
+        "person": "Profil de {subject}",
+        "personAny": "Un profil",
+        "history": "Historique de {subject}",
+        "historyAny": "Un historique",
+        "count": "Personnes visibles, par {subject}",
+        "countAny": "Personnes visibles",
+        "moments": "Anniversaires et arrivées, {subject} prochains jours",
+        "momentsAny": "Anniversaires et arrivées",
+        "team": "Votre équipe",
+        "goals": "Objectifs de {subject}",
+        "goalsAny": "Objectifs du cycle",
+        "teamGoals": "Objectifs de votre équipe",
+        "oneOnOnes": "Vos 1:1",
+        "unknown": "Une recherche",
+        "found": "{count} trouvé(s)",
+        "empty": "Aucun",
+        "refused": "Hors de votre accès",
+        "failed": "Non chargé"
+      },
+      "seen": {
+        "people": "Personnes",
+        "person": "Profil de {subject}",
+        "history": "Historique de {subject}",
+        "count": "Personnes, par {subject}",
+        "moments": "Les personnes et leurs dates d’arrivée",
+        "team": "Votre équipe",
+        "goals": "Objectifs",
+        "teamGoals": "Objectifs de votre équipe",
+        "oneOnOnes": "Vos 1:1",
+        "unknown": "Fusion"
+      },
+      "when": {
+        "thisWeek": "Cette semaine",
+        "nextWeek": "La semaine prochaine",
+        "later": "Plus tard"
+      },
+      "rows": {
+        "yearsToday": "{years, plural, one {# an} other {# ans}} aujourd’hui, {job}",
+        "joinsToday": "Arrive aujourd’hui",
+        "backToday": "De retour aujourd’hui",
+        "givePraise": "Féliciter",
+        "years": "{years, plural, one {# an} other {# ans}}",
+        "joins": "Arrive",
+        "back": "Retour"
+      },
+      "status": {
+        "OnTrack": "En bonne voie",
+        "AtRisk": "À risque",
+        "OffTrack": "En retard",
+        "NotStarted": "Pas commencé",
+        "Draft": "Brouillon",
+        "ReturnedForChanges": "Renvoyé",
+        "Submitted": "Soumis",
+        "Approved": "Approuvé"
+      },
+      "relation": {
+        "Self": "Vous",
+        "Manager": "Manager",
+        "Report": "Votre équipe",
+        "Teammate": "Collègue"
+      },
+      "figure": {
+        "label": "personnes, par {field}"
+      },
+      "timeline": {
+        "noManager": "Pas de manager",
+        "since": "Manager de {name} depuis le {date}",
+        "today": "Aujourd’hui",
+        "openJob": "Ouvrir l’onglet Poste"
+      },
+      "goals": {
+        "yours": "de vos objectifs, {cycle}",
+        "theirs": "des objectifs de {name}, {cycle}",
+        "goal": "Objectif {number}",
+        "openTeam": "Ouvrir Équipe",
+        "openMine": "Ouvrir Mes objectifs"
+      },
+      "meetings": {
+        "with": "1:1 avec {name}",
+        "none": "Non planifié"
+      },
+      "off": {
+        "line": "Les réponses sont désactivées dans votre entreprise.",
+        "unavailable": "Les réponses ne sont pas disponibles pour le moment.",
+        "turnOn": "Activer dans Paramètres",
+        "hint": "Tapez un nom ou une page."
       }
     }
   }

@@ -11,7 +11,7 @@
 #>
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('Performance', 'CoreHR', 'Identity', 'Interview', 'Training')]
+    [ValidateSet('Performance', 'CoreHR', 'Identity', 'Interview', 'Training', 'Assistant')]
     [string]$Service,
     [string]$Filter
 )

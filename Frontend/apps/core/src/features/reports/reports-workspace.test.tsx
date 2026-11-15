@@ -10,7 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { defaultDefinition, ReportsWorkspace } from "./reports-workspace";
+import { askedDefinition, defaultDefinition, ReportsWorkspace } from "./reports-workspace";
 import type { ReportFieldDto } from "@repo/api";
 
 const state = vi.hoisted(() => ({
@@ -34,7 +34,7 @@ const state = vi.hoisted(() => ({
   save: vi.fn(),
   push: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("next/link", () => ({
   default: ({
     children,
@@ -148,6 +148,13 @@ describe("Reports", () => {
     ];
     expect(defaultDefinition("headcount", "2026-01-01", available).fields).toEqual(["name", "division", "place"]);
     expect(defaultDefinition("open-roles", "2026-01-01", available).fields).toEqual([]);
+  });
+  it("opens with the split and day Ask Fusion asked about, only for fields the viewer has", () => {
+    const available: ReportFieldDto[] = [{ key: "unit", label: "Unit", kind: "choice" }];
+    const base = defaultDefinition("headcount", "2026-11-15", available);
+    expect(askedDefinition(base, new URLSearchParams("groupBy=unit&on=2026-11-15"), available))
+      .toMatchObject({ groupBy: "unit", mode: "date", from: "2026-11-15", to: "2026-11-15" });
+    expect(askedDefinition(base, new URLSearchParams("groupBy=field:salary&on=soon"), available)).toEqual(base);
   });
   it("shows People loading until report data arrives and never presents an empty hint on error", () => {
     state.runLoading = true;

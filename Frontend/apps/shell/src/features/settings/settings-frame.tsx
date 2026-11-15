@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { FusionSidebar, YourMenu, TopBarSearch, useAuth, ViewingAsBar } from "@repo/auth";
+import { AskFusion, FusionSidebar, YourMenu, TopBarSearch, useAuth, ViewingAsBar } from "@repo/auth";
 import { AppShell, SettingsBreadcrumb, ThemeProvider, TopBar } from "@repo/ds/shell";
 import { ShellNotificationBell } from "@/features/home/shell-notification-bell";
 
@@ -22,6 +22,7 @@ export function SettingsFrame({ trail, children }: { trail: readonly string[]; c
         header={
           <TopBar left={<SettingsBreadcrumb trail={trail} />}>
             <TopBarSearch />
+            <AskFusion />
             <ShellNotificationBell />
             <YourMenu />
           </TopBar>

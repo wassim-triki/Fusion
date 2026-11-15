@@ -87,7 +87,8 @@
         "move": "تنقل",
         "open": "فتح",
         "actions": "إجراءات",
-        "close": "إغلاق"
+        "close": "إغلاق",
+        "ask": "اسأل"
       },
       "verbs": {
         "praise": "ثناء اشكر praise",
@@ -201,7 +202,8 @@
           "path": "التحليلات",
           "keywords": "رؤى لوحة مؤشرات رسوم بيانية أداء أعداد"
         }
-      }
+      },
+      "ask": "Ask Fusion"
     },
     "viewAs": {
       "seeing": "ترى Fusion كما يراه {name}",
@@ -367,6 +369,136 @@
         "invite": "ادعُ الموظفين",
         "roles": "اختر الأدوار",
         "performance": "أعدّ السنة"
+      }
+    },
+    "assistant": {
+      "title": "Ask Fusion",
+      "openLabel": "Ask Fusion، Ctrl J",
+      "close": "إغلاق Ask Fusion",
+      "composer": "سؤالك",
+      "placeholder": "اسأل عن الأشخاص أو الفرق أو الأهداف",
+      "findPlaceholder": "ابحث عن أشخاص وصفحات",
+      "send": "اسأل",
+      "tryAgain": "أعد المحاولة",
+      "lookedAt": "اطّلع على {what}، حتى {date}",
+      "openInReports": "فتح في التقارير",
+      "hello": {
+        "yearsToday": "{name} يُكمل {years, plural, one {سنة واحدة} two {سنتين} few {# سنوات} many {# سنة} other {# سنة}} اليوم",
+        "yearsOn": "{name} يُكمل {years, plural, one {سنة واحدة} two {سنتين} few {# سنوات} many {# سنة} other {# سنة}} يوم {day}",
+        "yearsOnShort": "و{name} {years} يوم {day}",
+        "joinsToday": "{name} ينضم اليوم",
+        "joinsOn": "{name} ينضم يوم {day}",
+        "joinsOnShort": "و{name} ينضم يوم {day}",
+        "dismiss": "إخفاء لليوم"
+      },
+      "suggest": {
+        "anniversaries": "من لديه ذكرى انضمام قريبة؟",
+        "departments": "كم عدد الأشخاص في كل قسم؟",
+        "offTrack": "أي أهداف فريقي متأخرة؟",
+        "nextOneOnOne": "متى اجتماعي الفردي القادم؟",
+        "changeManager": "أين أغيّر مدير شخص ما؟",
+        "givePraise": "أين أشكر شخصًا ما؟",
+        "reportedTo": "لمن كان {name} يتبع في {date}؟",
+        "theirGoals": "كيف تسير أهداف {name}؟",
+        "reachYears": "متى يُكمل {name} {years, plural, one {سنة واحدة} two {سنتين} few {# سنوات} many {# سنة} other {# سنة}} هنا؟",
+        "managersTeam": "من أيضًا في فريق {name}؟"
+      },
+      "errors": {
+        "off": "الإجابات معطّلة في شركتك.",
+        "unavailable": "الإجابات غير متاحة الآن. أعد المحاولة بعد دقيقة.",
+        "busy": "أسئلة كثيرة في وقت قصير. أعد المحاولة بعد دقائق.",
+        "failed": "لم يتمكن Fusion من الإجابة. جرّب صياغة السؤال بطريقة أخرى."
+      },
+      "lookups": {
+        "thinking": "قراءة سؤالك",
+        "composing": "تجهيز الإجابة",
+        "people": "أشخاص يطابقون «{subject}»",
+        "person": "ملف {subject}",
+        "personAny": "ملف شخصي",
+        "history": "سجل {subject} الوظيفي",
+        "historyAny": "سجل وظيفي",
+        "count": "الأشخاص الظاهرون لك، حسب {subject}",
+        "countAny": "الأشخاص الظاهرون لك",
+        "moments": "ذكريات الانضمام والمنضمون، {subject} يومًا قادمة",
+        "momentsAny": "ذكريات الانضمام والمنضمون",
+        "team": "فريقك",
+        "goals": "أهداف {subject}",
+        "goalsAny": "أهداف الدورة",
+        "teamGoals": "أهداف فريقك",
+        "oneOnOnes": "اجتماعاتك الفردية",
+        "unknown": "بحث",
+        "found": "{count} نتيجة",
+        "empty": "لا شيء",
+        "refused": "خارج صلاحياتك",
+        "failed": "لم يُحمَّل"
+      },
+      "seen": {
+        "people": "الأشخاص",
+        "person": "ملف {subject}",
+        "history": "سجل {subject} الوظيفي",
+        "count": "الأشخاص، حسب {subject}",
+        "moments": "الأشخاص وتواريخ انضمامهم",
+        "team": "فريقك",
+        "goals": "الأهداف",
+        "teamGoals": "أهداف فريقك",
+        "oneOnOnes": "اجتماعاتك الفردية",
+        "unknown": "Fusion"
+      },
+      "when": {
+        "thisWeek": "هذا الأسبوع",
+        "nextWeek": "الأسبوع القادم",
+        "later": "لاحقًا"
+      },
+      "rows": {
+        "yearsToday": "{years, plural, one {سنة واحدة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}} اليوم، {job}",
+        "joinsToday": "ينضم اليوم",
+        "backToday": "يعود اليوم",
+        "givePraise": "اشكره",
+        "years": "{years, plural, one {سنة واحدة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}}",
+        "joins": "ينضم",
+        "back": "يعود"
+      },
+      "status": {
+        "OnTrack": "على المسار",
+        "AtRisk": "معرّض للخطر",
+        "OffTrack": "متأخر",
+        "NotStarted": "لم يبدأ",
+        "Draft": "مسودة",
+        "ReturnedForChanges": "أُعيد",
+        "Submitted": "مُرسل",
+        "Approved": "معتمد"
+      },
+      "relation": {
+        "Self": "أنت",
+        "Manager": "المدير",
+        "Report": "فريقك",
+        "Teammate": "زميل"
+      },
+      "figure": {
+        "label": "شخصًا، حسب {field}"
+      },
+      "timeline": {
+        "noManager": "بلا مدير",
+        "since": "مدير {name} منذ {date}",
+        "today": "اليوم",
+        "openJob": "فتح تبويب الوظيفة"
+      },
+      "goals": {
+        "yours": "من أهدافك، {cycle}",
+        "theirs": "من أهداف {name}، {cycle}",
+        "goal": "الهدف {number}",
+        "openTeam": "فتح الفريق",
+        "openMine": "فتح أهدافي"
+      },
+      "meetings": {
+        "with": "اجتماع فردي مع {name}",
+        "none": "غير محدد"
+      },
+      "off": {
+        "line": "الإجابات معطّلة في شركتك.",
+        "unavailable": "الإجابات غير متاحة الآن.",
+        "turnOn": "التفعيل في الإعدادات",
+        "hint": "اكتب اسمًا أو صفحة."
       }
     }
   }

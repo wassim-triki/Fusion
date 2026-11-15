@@ -26,6 +26,7 @@ public static class TenantSettingsMerger
             Version = version,
             WorkingDays = overrides.WorkingDays ?? defaults.WorkingDays,
             Country = overrides.Country ?? defaults.Country,
+            AssistantAnswers = overrides.AssistantAnswers ?? defaults.AssistantAnswers,
             EmployeeFieldConfig = MergeFieldConfig(defaults.EmployeeFieldConfig, overrides.EmployeeFieldConfig),
             Branding = new BrandingSettings
             {
@@ -74,6 +75,7 @@ public static class TenantSettingsMerger
         public OrgChartSettingsOverrides? OrgChart { get; init; }
         public int[]? WorkingDays { get; init; }
         public string? Country { get; init; }
+        public bool? AssistantAnswers { get; init; }
     }
 
     private sealed record FieldConfigOverrides(bool? Visible, bool? Required, bool? VisibleToEmployee, bool? VisibleToManager);

@@ -24,6 +24,8 @@ export {
 export { useLanguage } from "./language";
 export { YourMenu } from "./components/your-menu";
 export { TopBarSearch } from "./components/top-bar-search";
+export { AskFusion } from "./components/ask-fusion";
+export { openAskFusion } from "./components/ask-fusion-model";
 export { ViewingAsBar } from "./components/viewing-as-bar";
 export {
   ADMINISTRATORS_ROLE,

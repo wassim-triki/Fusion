@@ -26,7 +26,7 @@ public sealed partial class UpdateTenantSettingsCommandHandler(
         if (settings is null)
         {
             var overrides = TenantSettingsOverrideBuilder.Build(null, request.EmployeeFieldConfig, request.Branding, request.SelfService, request.Provisioning,
-                request.OrgChart, request.WorkingDays, request.Country);
+                request.OrgChart, request.WorkingDays, request.Country, request.AssistantAnswers);
             settings =Domain.Entities.TenantSettings.Create(tenantContext.TenantId, overrides);
             dbContext.TenantSettings.Add(settings);
         }
@@ -40,7 +40,7 @@ public sealed partial class UpdateTenantSettingsCommandHandler(
                 request.Branding,
                 request.SelfService,
                 request.Provisioning,
-                request.OrgChart, request.WorkingDays, request.Country));
+                request.OrgChart, request.WorkingDays, request.Country, request.AssistantAnswers));
         }
 
         try

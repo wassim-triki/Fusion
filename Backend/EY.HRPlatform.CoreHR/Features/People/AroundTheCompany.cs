@@ -20,8 +20,12 @@ public enum CompanyMomentKind
 public sealed record CompanyMomentDto(CompanyMomentKind Kind, DateOnly Date, Guid EmployeeId, string EmployeeKey, string DisplayName,
     string? JobTitle, string? PhotoUrl, int? Years = null, int? DaysOff = null);
 
-/// <summary>Employee id comes exclusively from the authenticated caller: their own moments are left out.</summary>
-public sealed record AroundTheCompanyQuery(Guid ViewerId, DateOnly Today) : IQuery<IReadOnlyList<CompanyMomentDto>>;
+/// <summary>
+/// Employee id comes exclusively from the authenticated caller: their own moments are left out. Home reads a week ahead;
+/// Ask Fusion may read up to <see cref="AroundTheCompanyQueryHandler.MaxDaysAhead"/> days ("anniversaries this month").
+/// </summary>
+public sealed record AroundTheCompanyQuery(Guid ViewerId, DateOnly Today, int DaysAhead = AroundTheCompanyQueryHandler.DaysAhead)
+    : IQuery<IReadOnlyList<CompanyMomentDto>>;
 
 /// <summary>
 /// Around the company on Home (D-114): the company's joiners, work anniversaries and people back from leave, from a few days
@@ -34,11 +38,15 @@ public sealed class AroundTheCompanyQueryHandler(CoreHRDbContext dbContext) : IQ
     public const int DaysAhead = 7;
     public const int MinDaysOff = 7;
     public const int MaxMoments = 8;
+    public const int MaxDaysAhead = 60;
+    /// <summary>A longer window keeps every moment in it, up to this many.</summary>
+    public const int MaxLongMoments = 40;
 
     public async Task<IReadOnlyList<CompanyMomentDto>> Handle(AroundTheCompanyQuery request, CancellationToken cancellationToken)
     {
+        var daysAhead = Math.Clamp(request.DaysAhead, DaysAhead, MaxDaysAhead);
         var from = request.Today.AddDays(-DaysBack);
-        var to = request.Today.AddDays(DaysAhead);
+        var to = request.Today.AddDays(daysAhead);
         var fromAt = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var toAt = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
@@ -104,7 +112,7 @@ public sealed class AroundTheCompanyQueryHandler(CoreHRDbContext dbContext) : IQ
 
         return found.Where(item => people.ContainsKey(item.Id))
             .OrderBy(item => item.Date).ThenBy(item => people[item.Id].DisplayName, StringComparer.Ordinal)
-            .Take(MaxMoments)
+            .Take(daysAhead > DaysAhead ? MaxLongMoments : MaxMoments)
             .Select(item =>
             {
                 var person = people[item.Id];

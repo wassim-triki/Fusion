@@ -5,6 +5,7 @@ export {
   finishViewAs,
   isBrowser,
   openPlatformEventStream,
+  postPlatformStream,
   clearSessionExpired,
   markSessionExpired,
   persistLanguageCookie,
@@ -63,3 +64,4 @@ export * from "./core-reports";
 
 export * from "./company-home";
 export * from "./fusion-search";
+export * from "./assistant";

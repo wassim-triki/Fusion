@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -115,8 +115,22 @@ export function defaultDefinition(
   };
 }
 
+/**
+ * A standard report opened from Ask Fusion (B-147) carries its question: `groupBy` names the split and `on` the day,
+ * so the report shows the same count the answer did. Anything the viewer's fields don't offer is ignored.
+ */
+export function askedDefinition(definition: ReportDefinition, params: URLSearchParams, availableFields: ReportFieldDto[]): ReportDefinition {
+  const groupBy = params.get("groupBy");
+  const on = params.get("on");
+  let next = definition;
+  if (groupBy && availableFields.some((field) => field.key === groupBy)) next = { ...next, groupBy };
+  if (on && /^\d{4}-\d{2}-\d{2}$/.test(on)) next = { ...next, mode: "date", from: on, to: on };
+  return next;
+}
+
 export function ReportsWorkspace({ reportId }: { reportId: string }) {
   const t = useTranslations("reports");
+  const params = useSearchParams();
   const { user, isLoading } = useAuth();
   const canSee = canViewCoreReports(user),
     build = canBuildCoreReports(user);
@@ -171,9 +185,13 @@ export function ReportsWorkspace({ reportId }: { reportId: string }) {
       reportId={reportId}
       initial={
         saved.data?.definition ??
-        defaultDefinition(
-          standard ? (reportId as ReportMeasure) : "headcount",
-          todayDate(),
+        askedDefinition(
+          defaultDefinition(
+            standard ? (reportId as ReportMeasure) : "headcount",
+            todayDate(),
+            fields.data ?? []
+          ),
+          new URLSearchParams(params.toString()),
           fields.data ?? []
         )
       }

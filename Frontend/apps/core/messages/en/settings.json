@@ -68,8 +68,14 @@
     "noDaysOff": "No days off",
     "saveChanges": "Save changes",
     "chooseDay": "Choose at least one working day.",
-    "leave": "Leave without saving the work week?",
-    "notSaved": "The work week was not saved."
+    "leave": "Leave without saving these details?",
+    "notSaved": "These details were not saved.",
+    "askFusion": "Ask Fusion",
+    "askFusionAnswers": "Answers questions with AI",
+    "askFusionOn": "Questions and only what they need from Fusion go to the AI provider. Each person gets answers within what they can see.",
+    "askFusionOff": "Ask Fusion still finds people and pages. Nothing goes to the AI provider.",
+    "on": "On",
+    "off": "Off"
   },
   "employeeFields": {
     "didNotLoad": "Employee fields didn't load",

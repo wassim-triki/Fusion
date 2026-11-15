@@ -87,7 +87,8 @@
         "move": "move",
         "open": "open",
         "actions": "actions",
-        "close": "close"
+        "close": "close",
+        "ask": "ask"
       },
       "verbs": {
         "praise": "praise thank kudos",
@@ -201,7 +202,8 @@
           "path": "Insights",
           "keywords": "insights dashboard charts headcount people performance figures"
         }
-      }
+      },
+      "ask": "Ask Fusion"
     },
     "viewAs": {
       "seeing": "Seeing Fusion as {name}",
@@ -367,6 +369,136 @@
         "invite": "Invite people",
         "roles": "Choose roles",
         "performance": "Set up the year"
+      }
+    },
+    "assistant": {
+      "title": "Ask Fusion",
+      "openLabel": "Ask Fusion, Ctrl J",
+      "close": "Close Ask Fusion",
+      "composer": "Your question",
+      "placeholder": "Ask about people, teams or goals",
+      "findPlaceholder": "Find people and pages",
+      "send": "Ask",
+      "tryAgain": "Try again",
+      "lookedAt": "Looked at {what}, as of {date}",
+      "openInReports": "Open in Reports",
+      "hello": {
+        "yearsToday": "{name} has {years, plural, one {# year} other {# years}} today",
+        "yearsOn": "{name} has {years, plural, one {# year} other {# years}} on {day}",
+        "yearsOnShort": "and {name} {years} on {day}",
+        "joinsToday": "{name} joins today",
+        "joinsOn": "{name} joins on {day}",
+        "joinsOnShort": "and {name} joins on {day}",
+        "dismiss": "Hide for today"
+      },
+      "suggest": {
+        "anniversaries": "Whose work anniversaries are coming up?",
+        "departments": "How many people are in each department?",
+        "offTrack": "Whose goals are off track on my team?",
+        "nextOneOnOne": "When is my next 1:1?",
+        "changeManager": "Where do I change someone's manager?",
+        "givePraise": "Where do I give someone praise?",
+        "reportedTo": "Who did {name} report to on {date}?",
+        "theirGoals": "How are {name}'s goals going?",
+        "reachYears": "When does {name} reach {years, plural, one {# year} other {# years}} here?",
+        "managersTeam": "Who else is on {name}'s team?"
+      },
+      "errors": {
+        "off": "Answers are off in your company.",
+        "unavailable": "Answers aren't available right now. Try again in a minute.",
+        "busy": "That's a lot of questions in a short time. Try again in a few minutes.",
+        "failed": "Fusion couldn't answer that. Try asking it another way."
+      },
+      "lookups": {
+        "thinking": "Reading your question",
+        "composing": "Putting it together",
+        "people": "People matching “{subject}”",
+        "person": "{subject}'s profile",
+        "personAny": "A profile",
+        "history": "{subject}'s job history",
+        "historyAny": "A job history",
+        "count": "People you can see, by {subject}",
+        "countAny": "People you can see",
+        "moments": "Anniversaries and joiners, next {subject} days",
+        "momentsAny": "Anniversaries and joiners",
+        "team": "Your team",
+        "goals": "{subject}'s goals",
+        "goalsAny": "Goals this cycle",
+        "teamGoals": "Your team's goals",
+        "oneOnOnes": "Your 1:1s",
+        "unknown": "A lookup",
+        "found": "{count} found",
+        "empty": "None",
+        "refused": "Not yours to see",
+        "failed": "Didn't load"
+      },
+      "seen": {
+        "people": "People",
+        "person": "{subject}'s profile",
+        "history": "{subject}'s job history",
+        "count": "People, by {subject}",
+        "moments": "People and their start dates",
+        "team": "Your team",
+        "goals": "Goals",
+        "teamGoals": "Your team's goals",
+        "oneOnOnes": "Your 1:1s",
+        "unknown": "Fusion"
+      },
+      "when": {
+        "thisWeek": "This week",
+        "nextWeek": "Next week",
+        "later": "Later"
+      },
+      "rows": {
+        "yearsToday": "{years, plural, one {# year} other {# years}} today, {job}",
+        "joinsToday": "Joins today",
+        "backToday": "Back today",
+        "givePraise": "Give praise",
+        "years": "{years, plural, one {# year} other {# years}}",
+        "joins": "Joins",
+        "back": "Back"
+      },
+      "status": {
+        "OnTrack": "On track",
+        "AtRisk": "At risk",
+        "OffTrack": "Off track",
+        "NotStarted": "Not started",
+        "Draft": "Draft",
+        "ReturnedForChanges": "Returned",
+        "Submitted": "Submitted",
+        "Approved": "Approved"
+      },
+      "relation": {
+        "Self": "You",
+        "Manager": "Manager",
+        "Report": "Your team",
+        "Teammate": "Teammate"
+      },
+      "figure": {
+        "label": "people, by {field}"
+      },
+      "timeline": {
+        "noManager": "No manager",
+        "since": "{name}'s manager since {date}",
+        "today": "Today",
+        "openJob": "Open the Job tab"
+      },
+      "goals": {
+        "yours": "of your goals, {cycle}",
+        "theirs": "of {name}'s goals, {cycle}",
+        "goal": "Goal {number}",
+        "openTeam": "Open Team",
+        "openMine": "Open My goals"
+      },
+      "meetings": {
+        "with": "1:1 with {name}",
+        "none": "Not booked"
+      },
+      "off": {
+        "line": "Answers are off in your company.",
+        "unavailable": "Answers aren't available right now.",
+        "turnOn": "Turn on in Settings",
+        "hint": "Type a name or a page."
       }
     }
   }

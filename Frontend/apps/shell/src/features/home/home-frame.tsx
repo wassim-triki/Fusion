@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { FusionSidebar, YourMenu, TopBarSearch, ViewingAsBar } from "@repo/auth";
+import { AskFusion, FusionSidebar, YourMenu, TopBarSearch, ViewingAsBar } from "@repo/auth";
 import { AppBreadcrumb, AppShell, ThemeProvider, TopBar } from "@repo/ds/shell";
 import { ShellNotificationBell } from "./shell-notification-bell";
 
@@ -17,6 +17,7 @@ export function HomeFrame({ children }: { children: ReactNode }) {
         header={
           <TopBar left={<AppBreadcrumb appName={t("home")} pathname="/" navItems={[]} />}>
             <TopBarSearch />
+            <AskFusion />
             <ShellNotificationBell />
             <YourMenu />
           </TopBar>

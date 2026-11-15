@@ -201,10 +201,12 @@ export type SearchItem =
       /** A 1:1 leads with the other person's face. */
       face?: { name: string; photoUrl?: string | null };
     }
-  | { kind: "allPeople"; key: string; label: string; href: string };
+  | { kind: "allPeople"; key: string; label: string; href: string }
+  /** Hands the typed question to Ask Fusion (B-147). */
+  | { kind: "ask"; key: string; question: string; href: string };
 
 export interface SearchGroup {
-  id: "do" | "people" | "teams" | "jobs" | "performance" | "pages" | "yourPeople" | "recent" | "goTo";
+  id: "ask" | "do" | "people" | "teams" | "jobs" | "performance" | "pages" | "yourPeople" | "recent" | "goTo";
   items: SearchItem[];
 }
 
@@ -360,7 +362,7 @@ export function readRecent(storage: Storage | null, key: string): RecentItem[] {
 }
 
 export function rememberRecent(storage: Storage | null, key: string, item: SearchItem): void {
-  if (item.kind === "allPeople") return;
+  if (item.kind === "allPeople" || item.kind === "ask") return;
   const recent: RecentItem = item.kind === "person"
     ? { kind: "person", person: item.person }
     : { kind: "thing", label: item.label, sub: item.sub, icon: item.icon, href: item.href, face: item.face };

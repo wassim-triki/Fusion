@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BarChart3, Briefcase, CalendarRange, ClipboardCheck, CornerDownLeft, Flag, GitPullRequestArrow, Home, Joins, MapPin, MessageSquarePlus, Network, OneOnOnes, Search, Settings, ShieldCheck, Star, Target, Team, UserRound, Users, type IconComponent } from "@repo/ds/icons";
+import { AskFusionMark, BarChart3, Briefcase, CalendarRange, ClipboardCheck, CornerDownLeft, Flag, GitPullRequestArrow, Home, Joins, MapPin, MessageSquarePlus, Network, OneOnOnes, Search, Settings, ShieldCheck, Star, Target, Team, UserRound, Users, type IconComponent } from "@repo/ds/icons";
 import { useTranslations } from "next-intl";
 import { visibleFusionModules, type CoreSearchPersonDto } from "@repo/api";
 import { useFusionSearch } from "@repo/api/query";
@@ -11,6 +11,8 @@ import { Kbd, PersonAvatar, cn } from "@repo/ds";
 import { FilterChips } from "@repo/ds/choice";
 import { onOpenTopBarSearch } from "@repo/ds/shell";
 import { useAuth } from "../auth-context";
+import { useViewAs } from "../view-as";
+import { openAskFusion, readsAsQuestion } from "./ask-fusion-model";
 import {
   GO_TO,
   ICON_HUE,
@@ -117,6 +119,9 @@ export function TopBarSearch() {
 
   const modules = visibleFusionModules(viewer);
   const coreEntitled = modules.some((module) => module.key === "core");
+  const viewing = useViewAs();
+  // Ask Fusion takes a typed question (B-147): first when it reads as one, last otherwise. Not while seeing as someone.
+  const canAsk = coreEntitled && !viewing && Boolean(viewer?.tenantId);
   const storageKey = viewer?.tenantId ? recentStorageKey(viewer.tenantId, viewer.userId) : null;
 
   const verbWords = useMemo<Record<Verb, string>>(
@@ -159,7 +164,12 @@ export function TopBarSearch() {
     [typed, settled, scope, core, performance, pages, rights, verbWords, text],
   );
   const groups = useMemo<SearchGroup[]>(() => {
-    if (results) return results.groups;
+    if (results) {
+      if (!canAsk) return results.groups;
+      const question = settled.trim();
+      const ask: SearchGroup = { id: "ask", items: [{ kind: "ask", key: "ask", question, href: "" }] };
+      return readsAsQuestion(question) ? [ask, ...results.groups] : [...results.groups, ask];
+    }
     const before: SearchGroup[] = [];
     const yours = core && !serverQuery ? core.people : [];
     if (yours.length) before.push({ id: "yourPeople", items: yours.map((person) => ({ kind: "person", key: `face:${person.employeeKey}`, person, href: `/core/people/${encodeURIComponent(person.employeeKey)}` })) });
@@ -167,7 +177,7 @@ export function TopBarSearch() {
     const go = pages.filter((page) => GO_TO.includes(page.id)).map((page) => pageItem(page, text));
     if (go.length) before.push({ id: "goTo", items: go });
     return before;
-  }, [results, core, serverQuery, recent, pages, text]);
+  }, [results, canAsk, settled, core, serverQuery, recent, pages, text]);
   const flat = useMemo(() => groups.flatMap((group) => group.items), [groups]);
   const current = flat[Math.min(active, flat.length - 1)];
   const currentActions = current?.kind === "person" && groups.find((g) => g.items.includes(current))?.id !== "yourPeople"
@@ -189,6 +199,11 @@ export function TopBarSearch() {
     inputRef.current?.blur();
   }, []);
   const go = (href: string, item?: SearchItem) => {
+    if (item?.kind === "ask") {
+      close();
+      openAskFusion(item.question);
+      return;
+    }
     if (item && storageKey) rememberRecent(browserStorage(), storageKey, item);
     close();
     window.location.assign(href);
@@ -361,7 +376,21 @@ export function TopBarSearch() {
       );
     });
 
-  const thingRow = (item: Exclude<SearchItem, { kind: "person" }>) =>
+  const askRow = (item: Extract<SearchItem, { kind: "ask" }>) =>
+    row(item, (on) => (
+      <>
+        <span className="grid size-7 shrink-0 place-items-center rounded-detail bg-inlay text-foreground">
+          <AskFusionMark className="size-[1.125rem]" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-medium">{t("ask")}</div>
+          <div className="truncate text-[0.78125rem] text-muted-foreground">“{item.question}”</div>
+        </div>
+        <CornerDownLeft aria-hidden className={cn("ms-auto size-4 shrink-0 text-muted-foreground", on ? "opacity-100" : "opacity-0")} />
+      </>
+    ));
+
+  const thingRow = (item: Exclude<SearchItem, { kind: "person" | "ask" }>) =>
     row(item, (on) => {
       const icon: SearchIcon = item.kind === "allPeople" ? "people" : item.icon;
       const Icon = ICONS[icon];
@@ -480,17 +509,26 @@ export function TopBarSearch() {
           ) : null}
 
           <div ref={listRef} id={listId} role="listbox" aria-label={t("label")} className="max-h-[32.5rem] overflow-auto px-1 pb-1.5 pt-1">
-            {flat.length === 0 ? (
+            {!groups.some((group) => group.id !== "ask") ? (
               loading ? (
                 <div className="px-5 py-9 text-center text-sm text-muted-foreground">{t("searching")}</div>
               ) : typed ? (
-                <div className="px-5 pb-10 pt-9 text-center text-sm text-muted-foreground">
-                  {t.rich("nothing", { q: settled.trim(), b: (chunks) => <b className="font-medium text-foreground">{chunks}</b> })}
-                  <div className="mt-1 text-[0.78125rem]">{t("nothingHint")}</div>
-                </div>
+                <>
+                  <div className="px-5 pb-10 pt-9 text-center text-sm text-muted-foreground">
+                    {t.rich("nothing", { q: settled.trim(), b: (chunks) => <b className="font-medium text-foreground">{chunks}</b> })}
+                    <div className="mt-1 text-[0.78125rem]">{t("nothingHint")}</div>
+                  </div>
+                  {/* Nothing by that name: Ask Fusion may still know (B-147). */}
+                  {groups.flatMap((group) => group.items).map((item) => (item.kind === "ask" ? <div key={item.key} className="border-t border-border pt-1.5">{askRow(item)}</div> : null))}
+                </>
               ) : null
             ) : (
               groups.map((group) => (
+                group.id === "ask" ? (
+                  <div key={group.id} role="group" aria-label={t("ask")} className={cn(group === groups[0] ? "pt-1" : "mt-1.5 border-t border-border pt-1.5")}>
+                    {group.items.map((item) => (item.kind === "ask" ? askRow(item) : null))}
+                  </div>
+                ) : (
                 <div key={group.id} role="group" aria-label={t(`groups.${group.id}`)}>
                   <div className="flex justify-between px-1.5 pb-1 pt-3 text-xs text-muted-foreground">
                     <span>{t(`groups.${group.id}`)}</span>
@@ -500,15 +538,16 @@ export function TopBarSearch() {
                   </div>
                   {group.id === "yourPeople"
                     ? faces(group)
-                    : group.items.map((item) => (item.kind === "person" ? personRow(item) : thingRow(item)))}
+                    : group.items.map((item) => (item.kind === "person" ? personRow(item) : item.kind === "ask" ? askRow(item) : thingRow(item)))}
                 </div>
+                )
               ))
             )}
           </div>
 
           <div className="flex items-center gap-4 border-t border-border px-2.5 py-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><Kbd>↑</Kbd><Kbd>↓</Kbd> {t("keys.move")}</span>
-            <span className="inline-flex items-center gap-1.5"><Kbd>↵</Kbd> {t("keys.open")}</span>
+            <span className="inline-flex items-center gap-1.5"><Kbd>↵</Kbd> {current?.kind === "ask" ? t("keys.ask") : t("keys.open")}</span>
             {currentActions.length ? <span className="inline-flex items-center gap-1.5"><Kbd>→</Kbd> {t("keys.actions")}</span> : null}
             <span className="inline-flex items-center gap-1.5"><Kbd>Esc</Kbd> {t("keys.close")}</span>
           </div>

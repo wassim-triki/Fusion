@@ -62,6 +62,10 @@ public class AroundTheCompanyTests
             moments.Select(item => (item.Kind, item.Date, item.DisplayName, item.Years, item.DaysOff)));
         Assert.Equal(("Rania job", joiner.StableEmployeeKey, joiner.Id), (moments[2].JobTitle, moments[2].EmployeeKey, moments[2].EmployeeId));
         Assert.DoesNotContain(moments, item => item.EmployeeId == gone.Id || item.EmployeeId == viewer.Id || item.EmployeeId == anniversary.Id && item.Kind != CompanyMomentKind.Anniversary);
+        // Ask Fusion reads further ahead (B-147): "Old"'s anniversary in 20 days joins; the window never passes 60 days.
+        var month = await new AroundTheCompanyQueryHandler(db).Handle(new(viewer.Id, Day(0), 30), default);
+        Assert.Equal((CompanyMomentKind.Anniversary, Day(20), 3), month.Where(item => item.DisplayName == "Old Test").Select(item => (item.Kind, item.Date, item.Years!.Value)).Single());
+        Assert.Equal(month.Count, (await new AroundTheCompanyQueryHandler(db).Handle(new(viewer.Id, Day(0), 9999), default)).Count);
 
         await using var other = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantB), database);
         Assert.Equal(["Foreign Test"], (await new AroundTheCompanyQueryHandler(other).Handle(new(viewer.Id, Day(0)), default)).Select(item => item.DisplayName));
@@ -80,7 +84,7 @@ public class AroundTheCompanyTests
         sender.Setup(s => s.Send(It.Is<AroundTheCompanyQuery>(q => q.ViewerId == id), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<CompanyMomentDto>)[]);
         var controller = new MeController(sender.Object, Mock.Of<ICoreAccessPolicyService>(MockBehavior.Strict)) { ControllerContext = new() { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) } } };
-        var result = await controller.GetAround(default);
+        var result = await controller.GetAround(null, default);
         if (tenant && employee) Assert.IsType<ApiResponse<IReadOnlyList<CompanyMomentDto>>>(Assert.IsType<OkObjectResult>(result).Value);
         else { Assert.IsType<NotFoundObjectResult>(result); sender.VerifyNoOtherCalls(); }
     }

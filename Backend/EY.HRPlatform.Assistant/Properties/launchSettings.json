@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "EY.HRPlatform.Assistant": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "http://localhost:5501"
+    }
+  }
+}

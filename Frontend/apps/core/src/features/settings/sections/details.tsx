@@ -11,7 +11,7 @@ import {
 import { useTenantSummary } from "@repo/api/query";
 import { useStagedSettings, useFusionViewer } from "@repo/api/react";
 import { FUSION_MODULE_ICONS, SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsValue, SettingsSaveBar, useSettingsSectionName } from "@repo/ds/shell";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ds";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from "@repo/ds";
 import { FilterChips } from "@repo/ds/choice";
 import { useSettingsConflictSaver } from "@repo/api/query";
 import { useOrganizationSettings, useUpdateOrganizationSettings } from "../api/use-tenant-settings";
@@ -59,7 +59,7 @@ export function timeZoneLabel(timeZone: string, now: Date = new Date(), language
   }
 }
 
-type DaysOffDraft = { workingDays: number[]; country: string };
+type DaysOffDraft = { workingDays: number[]; country: string; assistantAnswers: boolean };
 type PublicHoliday = { date: string; name: string };
 
 /**
@@ -109,7 +109,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
   const editable = section.access === "manage";
   const failure = useSaveFailure();
   const saved = useMemo<DaysOffDraft | undefined>(
-    () => query.data ? { workingDays: query.data.workingDays, country: query.data.country } : undefined,
+    () => query.data ? { workingDays: query.data.workingDays, country: query.data.country, assistantAnswers: query.data.assistantAnswers } : undefined,
     [query.data]);
   const staged = useStagedSettings(saved,
     (next) => update.mutateAsync({ expectedVersion: query.data?.version ?? null, ...next }),
@@ -117,6 +117,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
   const saver = useSettingsConflictSaver("core", [section.id], staged.conflict);
   const draft = staged.draft?.workingDays;
   const country = staged.draft?.country;
+  const answers = staged.draft?.assistantAnswers;
   const { countries, holidays } = useCountryHolidays(country, locale);
   const setDays = (workingDays: number[]) => staged.update((current) => ({ ...current, workingDays }));
   const preset = COMMON_WEEKS.find((week) => week.days.join() === draft?.join())?.key ?? "customWeek";
@@ -219,6 +220,19 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
                   ))}
                 </ul>
               ) : holidays ? <SettingsValue>{t("noPublicHolidays")}</SettingsValue> : null}
+            </SettingsBlock>
+          ) : null}
+
+          {answers !== undefined ? (
+            <SettingsBlock title={t("askFusion")}>
+              <SettingsRows>
+                <SettingsRow label={t("askFusionAnswers")} description={t(answers ? "askFusionOn" : "askFusionOff")} htmlFor={editable ? "ask-fusion-answers" : undefined}>
+                  {editable ? (
+                    <Switch id="ask-fusion-answers" checked={answers} disabled={staged.saving}
+                      onCheckedChange={(checked) => staged.update((current) => ({ ...current, assistantAnswers: checked }))} />
+                  ) : <SettingsValue>{t(answers ? "on" : "off")}</SettingsValue>}
+                </SettingsRow>
+              </SettingsRows>
             </SettingsBlock>
           ) : null}
 

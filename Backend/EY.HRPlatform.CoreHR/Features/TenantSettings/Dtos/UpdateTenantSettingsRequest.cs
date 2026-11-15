@@ -11,7 +11,8 @@ public sealed record UpdateTenantSettingsRequest(
     ProvisioningSettingsInput? Provisioning,
     OrgChartSettingsInput? OrgChart = null,
     int[]? WorkingDays = null,
-    string? Country = null
+    string? Country = null,
+    bool? AssistantAnswers = null
 );
 
 /// <summary>

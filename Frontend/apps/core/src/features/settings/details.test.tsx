@@ -10,7 +10,7 @@ import { DetailsSettings } from "./sections/details";
 
 const mocks = vi.hoisted(() => ({
   save: vi.fn(), error: null as Error | null,
-  data: { version: 42, workingDays: [1, 2, 3, 4, 5], country: "TN" },
+  data: { version: 42, workingDays: [1, 2, 3, 4, 5], country: "TN", assistantAnswers: true },
 }));
 vi.mock("date-holidays", () => ({
   default: class {
@@ -46,7 +46,7 @@ it("stages the work week, discards it and saves with the current version", async
   expect(screen.getByRole("button", { name: "Saturday" })).toHaveAttribute("aria-pressed", "false");
   await user.click(screen.getByRole("button", { name: "Sunday" }));
   await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5, 7], country: "TN" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5, 7], country: "TN", assistantAnswers: true }));
 });
 it("stages the country with its next public holidays and saves it with the work week", async () => {
   const user = userEvent.setup(); show();
@@ -55,14 +55,23 @@ it("stages the country with its next public holidays and saves it with the work 
   expect((await screen.findAllByText("Fête nationale")).length).toBeGreaterThan(0);
   expect(mocks.save).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "FR" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "FR", assistantAnswers: true }));
+});
+it("stages Ask Fusion's switch and saves it with the rest of the details (B-147)", async () => {
+  const user = userEvent.setup(); show();
+  expect(screen.getByText(/only what they need from Fusion go to the AI provider/)).toBeInTheDocument();
+  await user.click(screen.getByRole("switch", { name: /^Answers questions with AI/ }));
+  expect(screen.getByText("Ask Fusion still finds people and pages. Nothing goes to the AI provider.")).toBeInTheDocument();
+  expect(mocks.save).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "TN", assistantAnswers: false }));
 });
 it("keeps at least one day selected and retains edits when saving fails", async () => {
   mocks.save.mockRejectedValue(new Error("Offline")); const user = userEvent.setup(); show();
   for (const name of ["Tuesday", "Wednesday", "Thursday", "Friday"]) await user.click(screen.getByRole("button", { name }));
   expect(screen.getByRole("button", { name: "Monday" })).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(screen.getByText("The work week was not saved.")).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText("These details were not saved.")).toBeInTheDocument());
   expect(screen.getByRole("button", { name: "Tuesday" })).toHaveAttribute("aria-pressed", "false");
 });
 it("sets common weeks as staged edits and saves the exact Sunday–Thursday days", async () => {
@@ -76,7 +85,7 @@ it("sets common weeks as staged edits and saves the exact Sunday–Thursday days
   expect(screen.getByRole("button", { name: "Sunday" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Friday" })).toHaveAttribute("aria-pressed", "false");
   await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 7], country: "TN" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 7], country: "TN", assistantAnswers: true }));
 });
 it("renders a view-only work week without editing controls", () => {
   show("view"); expect(screen.getByText("Mon–Fri")).toBeInTheDocument();

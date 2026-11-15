@@ -84,6 +84,15 @@ public class TenantSettingsController(
         return Ok(ApiResponse<CompanyWorkWeekDto>.Success(new(settings.WorkingDays, settings.Country)));
     }
 
+    /// <summary>Whether Ask Fusion answers here (B-147): the window and the Assistant service read it as the asker.</summary>
+    [HttpGet("assistant")]
+    public async Task<IActionResult> GetAssistant(CancellationToken cancellationToken)
+    {
+        if (!tenantContext.IsResolved || tenantContext.TenantId == Guid.Empty) return Forbid();
+        var settings = await GetSettingsAsync(cancellationToken);
+        return Ok(ApiResponse<CompanyAssistantDto>.Success(new(settings.AssistantAnswers)));
+    }
+
     [HttpGet("organization")]
     [ProducesResponseType(typeof(ApiResponse<OrganizationSettingsDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetOrganization(CancellationToken cancellationToken)
@@ -113,7 +122,8 @@ public class TenantSettingsController(
         var before = await GetSettingsAsync(cancellationToken);
         var updated = await UpdateSettingsAsync(
             ifMatch,
-            new UpdateTenantSettingsRequest(null, request.Branding, null, null, WorkingDays: request.WorkingDays, Country: request.Country),
+            new UpdateTenantSettingsRequest(null, request.Branding, null, null, WorkingDays: request.WorkingDays, Country: request.Country,
+                AssistantAnswers: request.AssistantAnswers),
             cancellationToken);
 
         await auditService.RecordAsync(
@@ -334,7 +344,8 @@ public class TenantSettingsController(
             return Forbid();
         }
 
-        if ((request.WorkingDays is not null || request.Country is not null) && (!tenantContext.IsResolved || tenantContext.TenantId == Guid.Empty
+        if ((request.WorkingDays is not null || request.Country is not null || request.AssistantAnswers is not null)
+            && (!tenantContext.IsResolved || tenantContext.TenantId == Guid.Empty
             || !accessPolicy.CanManageOrganizationSettings(User))) return Forbid();
         if (request.EmployeeFieldConfig is not null) return BadRequest(ApiResponse.Failure(FieldsMovedMessage));
 
@@ -347,7 +358,7 @@ public class TenantSettingsController(
             request.Branding,
             request.SelfService,
             request.Provisioning,
-            request.OrgChart, request.WorkingDays, request.Country);
+            request.OrgChart, request.WorkingDays, request.Country, request.AssistantAnswers);
 
         var before = await sender.Send(new GetTenantSettingsQuery(), cancellationToken);
         var result = await sender.Send(command, cancellationToken);
@@ -390,7 +401,7 @@ public class TenantSettingsController(
             request.Branding,
             request.SelfService,
             request.Provisioning,
-            request.OrgChart, request.WorkingDays, request.Country), cancellationToken);
+            request.OrgChart, request.WorkingDays, request.Country, request.AssistantAnswers), cancellationToken);
 
         return result.Value;
     }
@@ -404,7 +415,8 @@ public class TenantSettingsController(
             settings.Branding,
             settings.Branding.LogoUrl is null,
             settings.WorkingDays,
-            settings.Country);
+            settings.Country,
+            settings.AssistantAnswers);
 
     private static PeopleDataSettingsDto MapPeopleData(TenantSettingsDto settings)
         => new(
@@ -422,7 +434,7 @@ public class TenantSettingsController(
 
     private static IEnumerable<string> ResolveMutatedSections(UpdateTenantSettingsRequest request)
     {
-        if (request.Branding is not null || request.WorkingDays is not null || request.Country is not null)
+        if (request.Branding is not null || request.WorkingDays is not null || request.Country is not null || request.AssistantAnswers is not null)
             yield return SettingsSectionIds.Organization;
         if (request.EmployeeFieldConfig is not null || request.SelfService is not null || request.OrgChart is not null)
             yield return SettingsSectionIds.PeopleData;
@@ -450,7 +462,8 @@ public class TenantSettingsController(
     }
 }
 
-public sealed record UpdateOrganizationSettingsRequest(BrandingSettingsInput? Branding, int[]? WorkingDays = null, string? Country = null);
+public sealed record UpdateOrganizationSettingsRequest(BrandingSettingsInput? Branding, int[]? WorkingDays = null, string? Country = null,
+    bool? AssistantAnswers = null);
 
 public sealed record UpdatePeopleDataSettingsRequest(
     Dictionary<string, FieldConfigInput>? EmployeeFieldConfig,

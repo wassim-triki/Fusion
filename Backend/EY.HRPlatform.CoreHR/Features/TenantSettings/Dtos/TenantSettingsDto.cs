@@ -22,6 +22,12 @@ public sealed record TenantSettingsDto
     public string Country { get; init; } = "TN";
 
     /// <summary>
+    /// Ask Fusion answers questions with AI (B-147): the company's one switch. Off, it still finds people and pages,
+    /// and no question or company data goes to the AI provider. Default: on.
+    /// </summary>
+    public bool AssistantAnswers { get; init; } = true;
+
+    /// <summary>
     /// Field visibility and requirement configuration for employee records.
     /// </summary>
     public Dictionary<string, FieldConfig> EmployeeFieldConfig { get; init; } = DefaultEmployeeFieldConfig;

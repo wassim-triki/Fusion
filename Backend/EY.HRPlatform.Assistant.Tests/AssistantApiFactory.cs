@@ -1,0 +1,114 @@
+using System.Collections.Concurrent;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json.Nodes;
+using EY.HRPlatform.Assistant.Ai;
+using EY.HRPlatform.Assistant.Lookups;
+using EY.HRPlatform.SharedKernel.Auth;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+
+namespace EY.HRPlatform.Assistant.Tests;
+
+/// <summary>The real HTTP, JWT and policy pipeline, with the Gateway and the AI provider faked at the wire.</summary>
+public sealed class AssistantApiFactory : WebApplicationFactory<Program>
+{
+    private const string Secret = "assistant-http-tests-only-signing-key-0123456789";
+    private const string Issuer = "fusion-assistant-tests";
+    private const string Audience = "fusion-assistant-api-tests";
+
+    public FakeGateway Gateway { get; } = new();
+    public FakeModel Model { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("Jwt:Secret", Secret);
+        builder.UseSetting("Jwt:Issuer", Issuer);
+        builder.UseSetting("Jwt:Audience", Audience);
+        builder.UseSetting("Urls", "http://localhost");
+        builder.UseSetting("ServiceUrls:GatewayBaseUrl", "http://gateway.test");
+        // Never the real provider: a GROQ_API_KEY in the environment must not reach tests.
+        builder.UseSetting("Assistant:Ai:ApiKey", "test-key");
+        builder.UseSetting("Assistant:Ai:Endpoint", "http://127.0.0.1:9/v1");
+        builder.ConfigureServices(services =>
+        {
+            services.AddHttpClient<FusionGateway>().ConfigurePrimaryHttpMessageHandler(() => Gateway);
+            services.AddHttpClient<GroqToolChat>().ConfigurePrimaryHttpMessageHandler(() => Model);
+        });
+    }
+
+    public HttpClient Client(string? token)
+    {
+        var client = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        if (token is not null) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+        return client;
+    }
+
+    public static string Token(Guid? tenantId, IEnumerable<string>? modules = null, bool viewing = false)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+            new(CustomClaimTypes.FullName, "Amira Khelifi"),
+        };
+        if (tenantId is not null) claims.Add(new(CustomClaimTypes.TenantId, tenantId.Value.ToString()));
+        claims.AddRange((modules ?? [ModuleEntitlements.CoreHR]).Select(module => new Claim(CustomClaimTypes.ModuleEntitlement, module)));
+        if (viewing) claims.Add(new(CustomClaimTypes.ViewSession, Guid.NewGuid().ToString()));
+        var token = new JwtSecurityToken(Issuer, Audience, claims, expires: DateTime.UtcNow.AddMinutes(10),
+            signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Secret)), SecurityAlgorithms.HmacSha256));
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+}
+
+/// <summary>The Gateway: answers by path, and remembers who each call claimed to be.</summary>
+public sealed class FakeGateway : HttpMessageHandler
+{
+    private readonly ConcurrentDictionary<string, (HttpStatusCode Status, string Body)> routes = new();
+    public ConcurrentQueue<(string PathAndQuery, string? Authorization, string[] Headers)> Calls { get; } = new();
+
+    public FakeGateway()
+    {
+        Answer("/api/corehr/settings/assistant", """{"answers":true}""");
+    }
+
+    public void Answer(string pathAndQuery, string data, HttpStatusCode status = HttpStatusCode.OK)
+        => routes[pathAndQuery] = (status, status == HttpStatusCode.OK ? $$"""{"data":{{data}},"errors":[]}""" : "{}");
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var path = request.RequestUri!.PathAndQuery;
+        Calls.Enqueue((path, request.Headers.Authorization?.ToString(), request.Headers.Select(header => header.Key).ToArray()));
+        var (status, body) = routes.TryGetValue(path, out var route) ? route : (HttpStatusCode.NotFound, "{}");
+        return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
+    }
+}
+
+/// <summary>The AI provider: plays back tool calls turn by turn, and keeps what it was sent.</summary>
+public sealed class FakeModel : HttpMessageHandler
+{
+    private readonly ConcurrentQueue<JsonArray> turns = new();
+    public ConcurrentQueue<JsonNode> Requests { get; } = new();
+
+    public void Calls(params (string Name, object Arguments)[] calls)
+        => turns.Enqueue(new JsonArray(calls.Select((call, index) => (JsonNode)new JsonObject
+        {
+            ["id"] = $"call-{turns.Count}-{index}",
+            ["type"] = "function",
+            ["function"] = new JsonObject { ["name"] = call.Name, ["arguments"] = System.Text.Json.JsonSerializer.Serialize(call.Arguments) },
+        }).ToArray()));
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Requests.Enqueue(JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!);
+        var calls = turns.TryDequeue(out var next) ? next : new JsonArray();
+        var body = new JsonObject { ["choices"] = new JsonArray(new JsonObject { ["message"] = new JsonObject { ["role"] = "assistant", ["tool_calls"] = calls } }) };
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
+    }
+}

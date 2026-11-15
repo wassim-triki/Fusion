@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-500.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-501.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -26,6 +26,11 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-147** Fusion assistant ("Ask Fusion"): one assistant across the app that answers from the company's own data within what the asker may see, and drafts changes the person confirms · Shell, Core HR, Performance · 2026-10-28
+      Scope settled 2026-11-15 ([plan](plans/B-147-fusion-assistant.md)): every pick kept, the MCP connector pulled in, retrieval hybrid (user: "a rag system … thats what i want"). Screens round 1 the same day: shapes picked (a floating window, plus a lean way in from search); the look sent back as "AI slop". Round 2 (redrawn on the real app): look taken; a round corner bubble with a hello, question-bubble mark, Ask Fusion first in Ctrl K. Build 1 (it answers) done 2026-11-15; build 2 (drafts changes, reads free text) is queue row 31. The MCP connector parked until after it.
+      Picked over the tour 2026-11-15: the tour should show the assistant; tours break when screens change.
+      User 2026-11-09 (B-331 walk): the assistant should act, not only answer, with the person confirming. 2026-10-31: Describe it (B-179) can run on it.
+      Look at (build 1): Carthage · Mid-year as `mariam.gharbi@midyear-14.example.test` or `amira.khelifi@midyear-14.example.test` (local password), http://localhost:3000: the corner bubble and its hello, Ctrl J, a suggestion asked (the lookups ticking, then rows), Ctrl K with a question typed, Aicha's page (the chip, "Who did Aicha report to…" as a timeline), and Settings › Details › Ask Fusion turned off (the finder). Deviations from explorer 2: suggestions end in faces only for anniversaries, the window isn't draggable.
 - [ ] **B-441** The company's country sets its public holidays: Settings › Details, beside the work week, with the next three holidays; the year setup follows it (default Tunisia) · Core HR, Performance · 2026-11-12
       Look at: `/core/settings/details`, the Public holidays block: where it sits, and whether three upcoming holidays is the right amount.
 - [ ] **B-296** A sign-on domain is proved only by a DNS TXT record carrying the company's own token; Settings › Sign-in shows the record to copy and a Check DNS button · Identity, Core HR · 2026-11-05
@@ -35,12 +40,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ### Big features
 
-Each is a project of its own: a decision page first, then sessions. The tour follows the assistant.
+Each is a project of its own: a decision page first, then sessions. The tour follows the assistant (B-147, In review; build 2 next).
 
-- [ ] **B-147** Fusion assistant ("Ask Fusion"): one assistant across the app that answers from the company's own data within what the asker may see, and drafts changes the person confirms · Shell, Core HR, Performance · 2026-10-28
-      Scope settled 2026-11-15 ([plan](plans/B-147-fusion-assistant.md)): every pick kept, the MCP connector pulled in, retrieval hybrid (user: "a rag system … thats what i want"). Screens round 1 the same day: shapes picked (a floating window, plus a lean way in from search); the look sent back as "AI slop". Round 2 (redrawn on the real app): look taken; a round corner bubble with a hello, question-bubble mark, Ask Fusion first in Ctrl K. Screens settled; next: two build rows (30, 31). The MCP connector parked until after them.
-      Picked over the tour 2026-11-15: the tour should show the assistant; tours break when screens change.
-      User 2026-11-09 (B-331 walk): the assistant should act, not only answer, with the person confirming. 2026-10-31: Describe it (B-179) can run on it.
 - [ ] **B-090** Product tour: an interactive walkthrough that takes a new tenant from the platform admin's invite through its first real use of Fusion · Shell, Core, Performance · 2026-10-20
       User: another wow factor that, done right, also carries a realistic demo from the tenant's point of view, "taking over after the initial platform admin invite". Open: where it starts and ends, who it's for (tenant admin, HR, manager, employee), guided steps vs. checklist vs. contextual hints, and whether it runs on real or demo data.
       User 2026-10-29: onboard the person in real time, a tutorial that shows them around and guides them to set up their things; would carry the demo too. 2026-10-30: "i would want a product tour, its a good prio feature"; it needs cleanly engineered features first (now built), its storyline is B-166's journey.
@@ -71,6 +72,8 @@ Kept so they aren't lost; don't offer them unprompted.
 
 ### Before hosting
 
+- [ ] **B-500** Ask Fusion's AI budget: on Groq's free tier a few questions a minute hit its rate limit (each question is 2–3 model turns with nine tools in the prompt); before hosting choose a paid tier, a lighter prompt, or both · Assistant · 2026-11-15
+      Found in build 1's journey: a second question within a minute got "busy". The window says so and offers Try again.
 - [ ] **B-053** Complete the production evidence storage gate · Performance · 2026-10-08
       The tenant retention setting and app-side expiry are implemented under B-056. Production use remains gated until a private shared object store is selected, backup/restore is tested, and malware scanning is in place. Provider selection is still undecided. See [plan](plans/B-053-performance-evidence-storage.md).
 - [ ] **B-498** Re-check proved sign-on domains: once proved by its DNS record (B-296), a domain stays proved even if the record goes or the domain changes hands. Periodic re-checks (and what happens when one fails while the requirement is on) are a product call · Identity · 2026-11-15

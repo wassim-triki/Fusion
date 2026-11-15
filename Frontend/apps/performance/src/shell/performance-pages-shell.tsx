@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { FusionSidebar, YourMenu, TopBarSearch, ViewingAsBar } from "@repo/auth";
+import { AskFusion, FusionSidebar, YourMenu, TopBarSearch, ViewingAsBar } from "@repo/auth";
 import { AppShell, BreadcrumbOverridesProvider, SettingsBreadcrumb, TopBar } from "@repo/ds/shell";
 import { usePerformanceSettingsLabel } from "@/features/settings/performance-settings";
 import { FusionNotificationBell } from "@/shell/fusion-notification-bell";
@@ -32,6 +32,7 @@ export function PerformancePagesShell({ children }: { children: ReactNode }) {
       <AppShell sidebar={<PerformanceSidebarFrame activePath={pathname.replace(/^\/performance/, "") || "/"} />} notice={<ViewingAsBar />} banner={cycleFree ? null : <PastYearBand />} header={
           <TopBar left={left}>
             <TopBarSearch />
+            <AskFusion />
             <FusionNotificationBell />
           <YourMenu />
           </TopBar>

@@ -206,12 +206,14 @@ export function useUpdateOrganizationSettings() {
   const queryClient = useApiQueryClient();
   const afterSave = useAfterSave();
   const { user } = useAuth();
-  return useApiMutation<OrganizationSettingsDto, { expectedVersion: number | null; workingDays: number[]; country: string }>(
-    ({ expectedVersion, workingDays, country }) => client.patch<OrganizationSettingsDto>(tenantSettingsPaths.organization(),
-      { workingDays, country }, { headers: buildIfMatchHeaders(expectedVersion) }),
+  return useApiMutation<OrganizationSettingsDto, { expectedVersion: number | null; workingDays: number[]; country: string; assistantAnswers: boolean }>(
+    ({ expectedVersion, workingDays, country, assistantAnswers }) => client.patch<OrganizationSettingsDto>(tenantSettingsPaths.organization(),
+      { workingDays, country, assistantAnswers }, { headers: buildIfMatchHeaders(expectedVersion) }),
     { onSuccess: async (data) => {
       queryClient.setQueryData(tenantSettingsQueryKeys.organization(), data);
       await queryClient.invalidateQueries({ queryKey: companyHomeKeys.workWeek(user?.tenantId ?? "none") });
+      // Ask Fusion's window reads the switch at its start.
+      await queryClient.invalidateQueries({ queryKey: ["assistant"] });
       await afterSave();
     } },
   );

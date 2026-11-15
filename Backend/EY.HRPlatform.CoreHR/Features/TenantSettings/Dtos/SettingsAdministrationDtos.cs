@@ -47,7 +47,11 @@ public sealed record OrganizationSettingsDto(
     BrandingSettings Branding,
     bool UsesDefaultBranding,
     int[] WorkingDays,
-    string Country);
+    string Country,
+    bool AssistantAnswers);
+
+/// <summary>Whether Ask Fusion answers with AI in this company (B-147), safe for any signed-in tenant member.</summary>
+public sealed record CompanyAssistantDto(bool Answers);
 
 /// <summary>Only the company’s days off: its work week and the country its public holidays follow (B-441), safe for any signed-in tenant member.</summary>
 public sealed record CompanyWorkWeekDto(int[] WorkingDays, string Country);

@@ -20,7 +20,8 @@ public static class TenantSettingsOverrideBuilder
         ProvisioningSettingsInput? provisioning = null,
         OrgChartSettingsInput? orgChart = null,
         int[]? workingDays = null,
-        string? country = null)
+        string? country = null,
+        bool? assistantAnswers = null)
     {
         var root = string.IsNullOrWhiteSpace(existingOverridesJson)
             ? new JsonObject()
@@ -87,6 +88,8 @@ public static class TenantSettingsOverrideBuilder
             root["workingDays"] = JsonSerializer.SerializeToNode(workingDays.Order().ToArray());
         if (country is not null)
             root["country"] = country.ToUpperInvariant();
+        if (assistantAnswers is not null)
+            root["assistantAnswers"] = assistantAnswers.Value;
 
         return root.Count == 0 ? null : root.ToJsonString(JsonOptions);
     }

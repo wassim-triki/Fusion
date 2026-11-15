@@ -14,6 +14,7 @@
    Identity       http://localhost:5101
    CoreHR         http://localhost:5301   (gateway-only)
    Performance    http://localhost:5401   (gateway-only)
+   Assistant      http://localhost:5501   (gateway-only; Ask Fusion, B-147)
    Frontend       shell http://localhost:3000 + our MFEs core 3002 / performance 3004 / platform 3007
                   (-Apps core[,performance,platform] starts the shell with only those;
                   -AllApps also starts Interview, Learning, Recruitment, Onboarding)
@@ -32,7 +33,7 @@
    # Restart ONE service after a code change WITHOUT touching the (warm) frontend:
    pwsh -File <repo>\.agents\skillsusion-dev\scripts\stack.ps1 -Force -Only Identity
    pwsh -File <repo>\.agents\skillsusion-dev\scripts\stack.ps1 -Force -Only Gateway,CoreHR
-   # Names: Gateway, Identity, CoreHR, Performance, Frontend, Mailpit. -Only limits
+   # Names: Gateway, Identity, CoreHR, Performance, Assistant, Frontend, Mailpit. -Only limits
    # start / readiness / final-status to just those, so nothing else is disturbed.
 
  Each service runs in its OWN persistent window, so it survives after
@@ -50,7 +51,7 @@ param(
     [string[]]$Apps,       # start the shell with only these of our MFEs (default: all three); saves memory
     [switch]$NoMailpit,    # skip mailpit
     [switch]$Status,       # read-only: report what is up (incl. the shell->gateway->Performance chain) and exit
-    [ValidateSet('Gateway','Identity','CoreHR','Performance','Frontend','Mailpit')]
+    [ValidateSet('Gateway','Identity','CoreHR','Performance','Assistant','Frontend','Mailpit')]
     [string[]]$Only        # act on ONLY these services (names below); everything else untouched
 )
 
@@ -76,6 +77,7 @@ $Backend = @(
     @{ Name = 'Identity';    Project = 'Backend/EY.HRPlatform.Identity';    Port = 5101; Url = 'http://localhost:5101';        Health = 'http://localhost:5101/health' }
     @{ Name = 'CoreHR';      Project = 'Backend/EY.HRPlatform.CoreHR';      Port = 5301; Url = 'http://localhost:5301';        Health = 'http://localhost:5301/health' }
     @{ Name = 'Performance'; Project = 'Backend/EY.HRPlatform.Performance'; Port = 5401; Url = 'http://localhost:5401';        Health = 'http://localhost:5401/health' }
+    @{ Name = 'Assistant';   Project = 'Backend/EY.HRPlatform.Assistant';   Port = 5501; Url = 'http://localhost:5501';        Health = 'http://localhost:5501/health/live' }
 )
 $FrontendPorts = 3000..3007        # shell 3000 + every MFE port (stopping clears all of them)
 $OurApps       = @('shell', 'core', 'performance', 'platform')   # the shell waits on the MFEs started (scripts/wait-mfes.cjs)

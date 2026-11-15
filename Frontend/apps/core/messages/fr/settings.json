@@ -68,8 +68,14 @@
     "noDaysOff": "Aucun jour non travaillé",
     "saveChanges": "Enregistrer",
     "chooseDay": "Choisissez au moins un jour travaillé.",
-    "leave": "Quitter sans enregistrer la semaine de travail ?",
-    "notSaved": "La semaine de travail n’a pas été enregistrée."
+    "leave": "Quitter sans enregistrer ces informations ?",
+    "notSaved": "Ces informations n’ont pas été enregistrées.",
+    "askFusion": "Ask Fusion",
+    "askFusionAnswers": "Répond aux questions avec l’IA",
+    "askFusionOn": "Les questions, et seulement ce dont elles ont besoin dans Fusion, vont au fournisseur d’IA. Chacun obtient des réponses dans la limite de ce qu’il peut voir.",
+    "askFusionOff": "Ask Fusion trouve toujours les personnes et les pages. Rien ne part vers le fournisseur d’IA.",
+    "on": "Activé",
+    "off": "Désactivé"
   },
   "employeeFields": {
     "didNotLoad": "Impossible de charger les champs collaborateur",

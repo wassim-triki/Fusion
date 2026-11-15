@@ -54,11 +54,12 @@ public sealed class MeController(ISender sender, ICoreAccessPolicyService access
     [HttpGet("around")]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<CompanyMomentDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetAround(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAround([FromQuery] int? days, CancellationToken cancellationToken)
     {
         if (User.GetTenantId() is null || User.GetEmployeeId() is not { } employeeId)
             return NotFound(ApiResponse.Failure("No linked employee record."));
-        var moments = await sender.Send(new AroundTheCompanyQuery(employeeId, DateOnly.FromDateTime(DateTime.UtcNow)), cancellationToken);
+        var moments = await sender.Send(new AroundTheCompanyQuery(employeeId, DateOnly.FromDateTime(DateTime.UtcNow),
+            days ?? AroundTheCompanyQueryHandler.DaysAhead), cancellationToken);
         return Ok(ApiResponse<IReadOnlyList<CompanyMomentDto>>.Success(moments));
     }
 

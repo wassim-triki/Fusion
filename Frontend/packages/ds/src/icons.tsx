@@ -8,6 +8,7 @@ import { forwardRef, type ForwardRefExoticComponent, type RefAttributes } from "
 import { HugeiconsIcon, type HugeiconsProps, type IconSvgElement } from "@hugeicons/react";
 import {
   Activity01Icon,
+  BubbleChatQuestionIcon,
   IdentityCardIcon,
   Add01Icon,
   AddCircleIcon,
@@ -480,6 +481,8 @@ export const Growth = icon(ChartIncreaseIcon, "Growth");
 
 // AI only (D-50): drafts and the coach's suggestions, never "new" or "smart".
 export const Sparkles = icon(SparklesIcon, "Sparkles");
+/** Ask Fusion's mark (B-147): a question in a bubble, on its launcher, its window and in search. */
+export const AskFusionMark = icon(BubbleChatQuestionIcon, "AskFusionMark");
 
 /** An icon component, for props and tables that take one. */
 export type IconComponent = Icon;

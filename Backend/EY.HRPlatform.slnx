@@ -22,4 +22,6 @@
     <Project Path="EY.HRPlatform.Interview.Tests/EY.HRPlatform.Interview.Tests.csproj" />
     <Project Path="EY.HRPlatform.Identity.Tests/EY.HRPlatform.Identity.Tests.csproj" />
   </Folder>
+  <Project Path="EY.HRPlatform.Assistant.Tests/EY.HRPlatform.Assistant.Tests.csproj" />
+  <Project Path="EY.HRPlatform.Assistant/EY.HRPlatform.Assistant.csproj" />
 </Solution>

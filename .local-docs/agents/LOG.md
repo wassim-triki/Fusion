@@ -1,5 +1,6 @@
 # LOG — the one history
 
+- ✓ **B-377**, **B-372** and **B-383** accepted 2026-11-15 (user: "approved"): the person page, Make a change and Team as built; Core HR chapter 3 (B-396) is done.
 - ✓ **B-494** decided 2026-11-15 (user: keep "our new redesign"): the person page keeps the gallery design, facts and people in the band. The rail and sections variant, its `/people/{key}/rail` route and the Page design switch are removed.
 - ✓ **B-495** accepted 2026-11-15 (user: "Sure"): even vertical gaps on the person page and Team.
 - **B-495** built 2026-11-15, sent to In review (user: the gallery redesign is liked, but the vertical gaps between sections are uneven): the person page's Overview is two column stacks (About, the checklist, Job and history and Performance wide; coming changes, Coming up and Their people narrow), so every gap is the same and only the column ends differ; Team's year and About your team stretch to one height; the 30-day strip (Team and the front page) is only as tall as the chips it uses.

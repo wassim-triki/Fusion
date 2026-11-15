@@ -125,8 +125,26 @@ async function main() {
   check("Right secret saved", (await save(TEST_SECRET)).status === 200);
   await roundTrip(tester, { purpose: "test", provider: "company" }, { email: admin });
   settings = data(await call("GET", "/api/identity/sso/settings", null, adminToken));
-  check("Testing as themselves passes, proves the domain and links them",
-    settings.connection.status === "Tested" && settings.domains[0].provedAt && settings.checks.freshOwnLink, settings);
+  check("Testing as themselves passes and links them, but proves nothing (B-296)",
+    settings.connection.status === "Tested" && !settings.domains[0].provedAt && settings.checks.freshOwnLink, settings);
+
+  // 3b. The domain is proved only by its DNS TXT record carrying this company's token (B-296). Records are published
+  // through Identity's Development-only dev-dns endpoint, since nobody owns *.example.test.
+  const record = settings.domains[0];
+  check("The domain shows the record to publish", record.recordName === `_fusion-challenge.${domain}` && /^fusion-domain-verification=[0-9a-f]{32}$/.test(record.recordValue), record);
+  const publish = (values) => fetch(`${BASE}/api/identity/dev-dns/${record.recordName}`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values }),
+  });
+  const checkDomain = (token) => call("POST", `/api/identity/sso/settings/domains/${domain}/check`, null, token);
+  check("No record yet: not proved", code(await checkDomain(adminToken)) === "record-not-found");
+  await publish(["fusion-domain-verification=0123456789abcdef0123456789abcdef"]);
+  check("Another company's token doesn't prove it", code(await checkDomain(adminToken)) === "record-not-found");
+  const carthageEarly = await login("amira.khelifi@example.test");
+  check("Carthage can't check this company's domain", (await checkDomain(carthageEarly)).status === 404);
+  await publish([record.recordValue]);
+  const provedNow = await checkDomain(adminToken);
+  check("Its own record proves the domain", provedNow.status === 200 && Boolean(data(provedNow).domains[0].provedAt), provedNow.json);
+  settings = data(provedNow);
 
   // 4. Two people join; one accepts through the company's provider, one with a password.
   const first = await call("POST", "/api/corehr/me/first-person", { firstName: "Amira", lastName: "Khelifi", jobTitle: "Director", companyName: name }, adminToken);

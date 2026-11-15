@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-498.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-499.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -28,6 +28,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 - [ ] **B-441** The company's country sets its public holidays: Settings › Details, beside the work week, with the next three holidays; the year setup follows it (default Tunisia) · Core HR, Performance · 2026-11-12
       Look at: `/core/settings/details`, the Public holidays block: where it sits, and whether three upcoming holidays is the right amount.
+- [ ] **B-296** A sign-on domain is proved only by a DNS TXT record carrying the company's own token; Settings › Sign-in shows the record to copy and a Check DNS button · Identity, Core HR · 2026-11-05
+      Look at: `/core/settings/sign-in`, Email domains, as `amira.khelifi@sso-mw3qfmtb.example.test` (local password): its domain lost its old test-sign-in proof, so it shows the record. Whether the two copy lines and "Waiting for its DNS record" read clearly.
 
 ## Ready
 
@@ -62,8 +64,6 @@ Each is a project of its own: a decision page first, then sessions.
 
 Security and scale that must hold once Fusion is online; nothing changes in the demo.
 
-- [ ] **B-296** Prove a single sign-on domain by DNS before Fusion is hosted: today the first company to pass a test sign-in from a domain proves it, so a company running its own provider could claim another company's unclaimed domain and show its button on that domain's sign-in page · Identity, Core HR · 2026-11-05
-      Found in the B-191 security review (accepted rung 2 in the plan, D9). A claim never signs anyone in across companies; the risk is the sign-in page steering another company's people to that provider. Fix: a DNS TXT record per domain, checked before it counts as proved.
 - [ ] **B-421** Measure the shell's `/api` proxy in a production build before hosting: in dev every routed request through the Next shell costs ~450 ms (its `/api` route handler, even `favicon.ico`), static files 12 ms, the Gateway 2 ms (B-419). Core HR's app was measured in production, the shell wasn't · Platform · 2026-11-10
 - [ ] **B-255** Scale Reports filter values with viewer-scoped server search when company data grows; report runs currently return the complete allowed value set.
 
@@ -78,6 +78,7 @@ Security and scale that must hold once Fusion is online; nothing changes in the 
 
 ## Needs discussion
 
+- [ ] **B-498** Re-check proved sign-on domains: once proved by its DNS record (B-296), a domain stays proved even if the record goes or the domain changes hands. Periodic re-checks (and what happens when one fails while the requirement is on) are a product call · Identity · 2026-11-15
 - [ ] **B-475** Comments on praise in the company feed (D-114 left them out: no domain for them); worth it only if the feed is used · Performance · 2026-11-13
 
 ### Big features

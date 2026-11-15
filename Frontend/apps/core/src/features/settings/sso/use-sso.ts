@@ -49,6 +49,7 @@ export function useSsoCommands() {
       removeConnection: (confirmation: SsoConfirmation) =>
         client.delete<SsoSettingsDto>(ssoPaths.connection(), { body: confirmation }).then(keep),
       addDomain: (domain: string) => client.post<SsoSettingsDto>(ssoPaths.domains(), { domain }).then(keep),
+      checkDomain: (domain: string) => client.post<SsoSettingsDto>(ssoPaths.checkDomain(domain)).then(keep),
       removeDomain: (domain: string, confirmation: SsoConfirmation) =>
         client.delete<SsoSettingsDto>(ssoPaths.domain(domain), { body: confirmation }).then(keep),
       setRequirement: (on: boolean, confirmation: SsoConfirmation = {}) =>

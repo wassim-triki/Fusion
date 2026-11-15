@@ -12,6 +12,7 @@ export const ssoPaths = {
   connection: () => "/identity/sso/settings/connection",
   domains: () => "/identity/sso/settings/domains",
   domain: (domain: string) => `/identity/sso/settings/domains/${encodeURIComponent(domain)}`,
+  checkDomain: (domain: string) => `/identity/sso/settings/domains/${encodeURIComponent(domain)}/check`,
   requirement: () => "/identity/sso/settings/requirement",
   links: (userId: string) => `/identity/sso/links?userId=${encodeURIComponent(userId)}`,
   link: (linkId: string) => `/identity/sso/links/${encodeURIComponent(linkId)}`,
@@ -107,7 +108,8 @@ export interface SsoSettingsDto {
   /** The redirect address to register with the company's provider, known before the first save. */
   redirectUri: string;
   connection: SsoConnectionDto | null;
-  domains: { domain: string; provedAt: string | null }[];
+  /** A domain is proved only by a TXT record at `recordName` saying `recordValue` (B-296). */
+  domains: { domain: string; provedAt: string | null; recordName: string; recordValue: string }[];
   administrators: { userId: string; name: string; hasPassword: boolean }[];
   you: { hasPassword: boolean; isAdministrator: boolean; confirmWith: SsoProviderKey[]; connectionLinkUsedAt: string | null };
   checks: { tested: boolean; domainProved: boolean; freshOwnLink: boolean; administratorWithPassword: boolean };

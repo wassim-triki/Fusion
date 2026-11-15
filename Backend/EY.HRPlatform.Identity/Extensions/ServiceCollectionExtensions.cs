@@ -259,6 +259,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<Features.SingleSignOn.SsoPolicy>();
         services.AddScoped<Features.SingleSignOn.SsoFlowService>();
         services.AddScoped<Features.SingleSignOn.SsoStepUp>();
+        services.AddSingleton<Features.SingleSignOn.PublicSsoDomainDns>();
+        services.AddSingleton<Features.SingleSignOn.DevSsoDnsRecords>();
+        services.AddSingleton<Features.SingleSignOn.ISsoDomainDns>(sp => sp.GetRequiredService<Features.SingleSignOn.SsoOptions>().IsLocal
+            ? new Features.SingleSignOn.LocalSsoDomainDns(
+                sp.GetRequiredService<Features.SingleSignOn.DevSsoDnsRecords>(),
+                sp.GetRequiredService<Features.SingleSignOn.PublicSsoDomainDns>())
+            : sp.GetRequiredService<Features.SingleSignOn.PublicSsoDomainDns>());
         var ssoPermitsPerMinute = configuration.GetValue("Sso:RateLimitPerMinute", 30);
         var passwordResetPermitsPerMinute = configuration.GetValue("PasswordReset:RateLimitPerMinute", 10);
         services.AddRateLimiter(options =>

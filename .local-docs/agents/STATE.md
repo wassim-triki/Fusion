@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** row 23, 2026-11-15, the first of the hosting batch (user: "batch the pre hosting items", run in the same session on "start here"): the Gateway's forwarding log (B-426), forwarded addresses from config (B-310) and a leaver's calendar feed (B-427) closed; the company's country for public holidays (B-441) is In review. Before it: row 22, the import's 403s, Identity's stalled mail and Calibration's leftovers.
+**Last finished:** row 24, 2026-11-15: sign-on domains proved by DNS (B-296), In review for its Settings wording; re-checking proved domains boarded (B-498). Before it: row 23, the Gateway's log, forwarded addresses, a leaver's calendar feed and the company's country.
 
 ## Active work
 
@@ -14,8 +14,7 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 24 | Before hosting: prove a sign-on domain by DNS | B-296 | High effort, auth: `security-review` and a journey with its cross-company negative. A TXT record per domain, checked before the domain counts as proved. |
 | 25 | Before hosting: scale | B-421, B-255 | Measure the shell's `/api` proxy in a cold production build (background, one heavy job) and fix it only if it's the shell's cost; Reports filter values searched on the server within the viewer's scope. |
 | 26 | Pick the next big feature | B-442, B-090, B-105/B-116 | A decision page, not code: Help at the foot (needs its sources), the product tour, or server text in the person's language. The user picks; the build gets its own rows. |
 
-In review: B-441 (Settings › Details, the Public holidays block). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). Waiting on the user: B-485 (replace the expired local Groq key; AI features run on rules until then).
+In review: B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). Waiting on the user: B-485 (replace the expired local Groq key; AI features run on rules until then).

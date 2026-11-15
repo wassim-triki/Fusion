@@ -37,6 +37,9 @@ public class SsoDomainConfiguration : IEntityTypeConfiguration<SsoDomain>
         builder.ToTable("SsoDomains");
         builder.HasKey(item => item.Id);
         builder.Property(item => item.Domain).HasMaxLength(SsoDomain.DomainMaxLength).IsRequired();
+        builder.Property(item => item.VerificationToken).HasMaxLength(SsoDomain.VerificationTokenLength).IsRequired();
+        builder.Ignore(item => item.RecordName);
+        builder.Ignore(item => item.RecordValue);
         builder.HasIndex(item => new { item.TenantId, item.Domain }).IsUnique();
 
         // A domain can be proved by one company only; an unproved claim blocks nobody.

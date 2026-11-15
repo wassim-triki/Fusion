@@ -472,19 +472,7 @@ public sealed class SsoFlowService(
         Audit(connection.TenantId, actorId, SsoAuditActions.ConnectionTested, connection.Id.ToString(),
             $"Test sign-in through {connection.DisplayName} succeeded as {identity.TrustedEmail}.", new { outcome = "succeeded" });
 
-        // The address it returned proves its domain, when the company listed it and nobody else proved it.
-        var domain = SsoPolicy.DomainOfEmail(identity.TrustedEmail);
-        var listed = await dbContext.SsoDomains.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(item => item.TenantId == connection.TenantId && item.Domain == domain, cancellationToken);
-        var provedNow = false;
-        if (listed is not null && !listed.IsProved
-            && !await dbContext.SsoDomains.IgnoreQueryFilters().AnyAsync(item => item.Domain == domain && item.ProvedAt != null, cancellationToken))
-        {
-            listed.Prove(actorId, now);
-            provedNow = true;
-            Audit(connection.TenantId, actorId, SsoAuditActions.DomainProved, listed.Domain,
-                $"{listed.Domain} proved by a test sign-in.", new { domain = listed.Domain });
-        }
+        // A test never proves a domain: only its DNS record does (B-296).
 
         // The administrator who tested as themselves is linked, which is what lets them require it.
         var actor = await dbContext.Users.IgnoreQueryFilters().FirstAsync(item => item.Id == actorId, cancellationToken);
@@ -504,14 +492,6 @@ public sealed class SsoFlowService(
 
         flow.Succeed(actorId, null, now);
         await dbContext.SaveChangesAsync(cancellationToken);
-
-        if (provedNow && connection.IsRequired)
-        {
-            var ended = await policy.EndPasswordSessionsAsync(connection.TenantId, cancellationToken);
-            await dbContext.SaveChangesAsync(cancellationToken);
-            logger.LogInformation("Proving a domain while required ended {Count} password sessions", ended);
-        }
-
         return LandingFor(flow, true);
     }
 

@@ -167,8 +167,9 @@ public class SsoConnection : ITenantEntity
 }
 
 /// <summary>
-/// An email domain a company claims for its provider. Unproved, it blocks nobody; it is proved by a successful test
-/// sign-in through the company's connection that returns a trusted address in it, and only one company can prove it.
+/// An email domain a company claims for its provider. Unproved, it blocks nobody. It is proved only when the domain's
+/// DNS publishes a TXT record carrying this claim's own token (B-296), so proving it takes control of the domain, not
+/// just of a provider that returns addresses there; only one company can prove it.
 /// </summary>
 public class SsoDomain : ITenantEntity
 {
@@ -180,6 +181,19 @@ public class SsoDomain : ITenantEntity
 
     /// <summary>Lower case, internationalized names as punycode.</summary>
     public string Domain { get; private set; } = string.Empty;
+
+    /// <summary>Random per claim: another company's record never proves this one, and re-adding a domain changes it.</summary>
+    public string VerificationToken { get; private set; } = string.Empty;
+
+    public const string RecordLabel = "_fusion-challenge";
+    public const string RecordPrefix = "fusion-domain-verification=";
+    public const int VerificationTokenLength = 32;
+
+    /// <summary>Where the TXT record goes.</summary>
+    public string RecordName => $"{RecordLabel}.{Domain}";
+
+    /// <summary>What the TXT record says.</summary>
+    public string RecordValue => RecordPrefix + VerificationToken;
 
     public DateTime AddedAt { get; private set; }
     public Guid AddedByUserId { get; private set; }
@@ -197,6 +211,7 @@ public class SsoDomain : ITenantEntity
             TenantId = tenantId,
             ConnectionId = connectionId,
             Domain = domain,
+            VerificationToken = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(VerificationTokenLength / 2)),
             AddedAt = now,
             AddedByUserId = actorUserId,
         };

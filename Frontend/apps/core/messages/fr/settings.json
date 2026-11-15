@@ -650,7 +650,12 @@
     "remove": "Retirer",
     "domains": "Domaines e-mail",
     "proved": "Prouvé le {date}",
-    "unproved": "Prouvé au prochain test depuis une adresse de ce domaine",
+    "unproved": "En attente de son enregistrement DNS",
+    "checkRecord": "Vérifier le DNS",
+    "record": {
+      "name": "Enregistrement TXT",
+      "value": "Valeur"
+    },
     "addDomain": "Ajouter un domaine",
     "add": "Ajouter",
     "passwordAdmins": "Administrateurs avec mot de passe",
@@ -681,7 +686,7 @@
       },
       "removeDomain": {
         "title": "Retirer {domain} ?",
-        "body": "Il ne sera plus prouvé ; un test depuis une adresse de ce domaine le prouvera à nouveau.",
+        "body": "Il ne sera plus prouvé. L’ajouter à nouveau demandera un nouvel enregistrement DNS.",
         "action": "Retirer"
       },
       "saveConnection": {

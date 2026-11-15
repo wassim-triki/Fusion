@@ -650,7 +650,12 @@
     "remove": "Remove",
     "domains": "Email domains",
     "proved": "Proved {date}",
-    "unproved": "Proved at the next test from an address here",
+    "unproved": "Waiting for its DNS record",
+    "checkRecord": "Check DNS",
+    "record": {
+      "name": "TXT record",
+      "value": "Value"
+    },
     "addDomain": "Add a domain",
     "add": "Add",
     "passwordAdmins": "Administrators with a password",
@@ -681,7 +686,7 @@
       },
       "removeDomain": {
         "title": "Remove {domain}?",
-        "body": "It stops being proved; a test from an address there proves it again.",
+        "body": "It stops being proved. Adding it again needs a new DNS record.",
         "action": "Remove"
       },
       "saveConnection": {

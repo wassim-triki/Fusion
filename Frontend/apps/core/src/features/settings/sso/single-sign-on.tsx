@@ -65,6 +65,29 @@ function Row({ label, children, actions, top }: { label: ReactNode; children?: R
   );
 }
 
+/** One line of the TXT record a domain needs, ready to copy into the DNS host. */
+function CopyValue({ say, label, value }: { say: Say; label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="grid grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-3">
+      <span className="type-meta text-muted-foreground">{label}</span>
+      <Input readOnly aria-label={label} value={value} className="h-8 font-mono text-[0.8125rem]" />
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        onClick={() => {
+          void navigator.clipboard?.writeText(value);
+          setCopied(true);
+        }}
+      >
+        {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+        {copied ? say("sso.form.copied") : say("sso.form.copy")}
+      </Button>
+    </div>
+  );
+}
+
 function shortId(value: string | null): string {
   return value && value.length > 12 ? `${value.slice(0, 4)}…${value.slice(-4)}` : (value ?? "");
 }
@@ -392,7 +415,7 @@ export function SingleSignOnBlock() {
           <Row label={say("sso.domains")} top>
             <div className="grid">
               {settings.domains.map((domain) => (
-                <div key={domain.domain} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 border-b border-border py-2 last:border-b-0">
+                <div key={domain.domain} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-2 border-b border-border py-2 last:border-b-0">
                   <span className="font-mono text-[0.8125rem]">{domain.domain}</span>
                   {domain.provedAt ? (
                     <StatusBadge tone="success">
@@ -403,20 +426,33 @@ export function SingleSignOnBlock() {
                     <StatusBadge tone="neutral">{say("sso.unproved")}</StatusBadge>
                   )}
                   {manage ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() =>
-                        domain.provedAt
-                          ? setConfirming({ action: "removeDomain", domain: domain.domain })
-                          : void run(() => commands.removeDomain(domain.domain, {}))
-                      }
-                    >
-                      {say("sso.remove")}
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      {domain.provedAt ? null : (
+                        <Button writes size="sm" variant="outline" disabled={busy} onClick={() => void run(() => commands.checkDomain(domain.domain))}>
+                          {say("sso.checkRecord")}
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() =>
+                          domain.provedAt
+                            ? setConfirming({ action: "removeDomain", domain: domain.domain })
+                            : void run(() => commands.removeDomain(domain.domain, {}))
+                        }
+                      >
+                        {say("sso.remove")}
+                      </Button>
+                    </div>
                   ) : (
                     <span />
+                  )}
+                  {domain.provedAt ? null : (
+                    <div className="col-span-3 grid gap-1.5 pb-1">
+                      <CopyValue say={say} label={say("sso.record.name")} value={domain.recordName} />
+                      <CopyValue say={say} label={say("sso.record.value")} value={domain.recordValue} />
+                    </div>
                   )}
                 </div>
               ))}

@@ -49,6 +49,7 @@ public sealed class SsoSettingsTests(SsoFixture fixture)
             () => controller.RemoveConnection(new SsoConfirmationRequest(SsoFixture.Password, false), default),
             () => controller.AddDomain(new AddSsoDomainRequest(Sso.UniqueDomain()), default),
             () => controller.RemoveDomain(domain, new SsoConfirmationRequest(SsoFixture.Password, false), default),
+            () => controller.CheckDomain(domain, default),
             () => controller.SetRequirement(new SetSsoRequirementRequest(true, null, false), default),
         };
         foreach (var write in writes)
@@ -191,6 +192,8 @@ public sealed class SsoSettingsTests(SsoFixture fixture)
 
             Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/identity/dev-oidc/google/.well-known/openid-configuration")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/identity/dev-oidc/keys")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.PutAsJsonAsync("/api/identity/dev-dns/_fusion-challenge.x.example", new { values = new[] { "x" } })).StatusCode);
+            Assert.IsType<PublicSsoDomainDns>(production.Services.GetRequiredService<ISsoDomainDns>());
             var options = production.Services.GetRequiredService<SsoOptions>();
             Assert.Null(options.TestProviderPrefix);
             Assert.False(options.Microsoft.IsConfigured);
@@ -204,7 +207,7 @@ public sealed class SsoSettingsTests(SsoFixture fixture)
     // ── Domains ──────────────────────────────────────────
 
     [SkippableFact]
-    public async Task Domains_are_proved_only_by_a_test_sign_in_from_them_and_by_one_company()
+    public async Task Domains_are_proved_only_by_their_DNS_record_with_the_companys_own_token_and_by_one_company()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");
         var tenantId = await _sso.AddTenantAsync();
@@ -221,17 +224,64 @@ public sealed class SsoSettingsTests(SsoFixture fixture)
         Assert.Equal("domain-taken", await Sso.ProblemCode(await browser.PostAsJsonAsync("/api/identity/sso/settings/domains", new { domain = elsewhere })));
         Assert.Equal(HttpStatusCode.OK, (await browser.PostAsJsonAsync("/api/identity/sso/settings/domains", new { domain = domain.ToUpperInvariant() })).StatusCode);
 
-        // A test as someone outside the list proves nothing and links nobody.
-        await TestAsync(browser, Sso.Person($"admin@{Sso.UniqueDomain()}"));
-        var data = (await browser.GetFromJsonAsync<JsonElement>("/api/identity/sso/settings")).GetProperty("data");
-        Assert.Equal(JsonValueKind.Null, data.GetProperty("domains")[0].GetProperty("provedAt").ValueKind);
-        Assert.Equal("Tested", data.GetProperty("connection").GetProperty("status").GetString());
-
-        // A test as themselves proves the domain and links them.
+        // A test sign-in as themselves links them but no longer proves the domain.
         await TestAsync(browser, Sso.Person(admin.Email!));
-        data = (await browser.GetFromJsonAsync<JsonElement>("/api/identity/sso/settings")).GetProperty("data");
-        Assert.NotEqual(JsonValueKind.Null, data.GetProperty("domains")[0].GetProperty("provedAt").ValueKind);
+        var data = (await browser.GetFromJsonAsync<JsonElement>("/api/identity/sso/settings")).GetProperty("data");
+        var listed = data.GetProperty("domains")[0];
+        Assert.Equal(JsonValueKind.Null, listed.GetProperty("provedAt").ValueKind);
+        Assert.Equal($"_fusion-challenge.{domain}", listed.GetProperty("recordName").GetString());
+        var value = listed.GetProperty("recordValue").GetString()!;
+        Assert.Matches("^fusion-domain-verification=[0-9a-f]{32}$", value);
         Assert.True(data.GetProperty("checks").GetProperty("freshOwnLink").GetBoolean());
+        Assert.False(data.GetProperty("checks").GetProperty("domainProved").GetBoolean());
+
+        // No record yet, then a record with someone else's token: neither proves it.
+        var check = $"/api/identity/sso/settings/domains/{domain}/check";
+        Assert.Equal("record-not-found", await Sso.ProblemCode(await browser.PostAsync(check, null)));
+        var dns = _sso.Factory.Services.GetRequiredService<DevSsoDnsRecords>();
+        dns.Publish($"_fusion-challenge.{domain}", ["fusion-domain-verification=0123456789abcdef0123456789abcdef"]);
+        Assert.Equal("record-not-found", await Sso.ProblemCode(await browser.PostAsync(check, null)));
+
+        // Its own record among others proves it.
+        dns.Publish($"_fusion-challenge.{domain}", ["v=spf1 -all", $"  {value} "]);
+        var proved = await browser.PostAsync(check, null);
+        Assert.Equal(HttpStatusCode.OK, proved.StatusCode);
+        data = (await proved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+        Assert.NotEqual(JsonValueKind.Null, data.GetProperty("domains")[0].GetProperty("provedAt").ValueKind);
+        Assert.Equal(1, await _sso.CountAsync(db => db.AccessAuditEvents.Where(item => item.TenantId == tenantId && item.Action == SsoAuditActions.DomainProved)));
+
+        // Another company that listed it first, unproved, can't prove it now, even by publishing this company's record.
+        var third = await _sso.AddTenantAsync();
+        var thirdAdmin = await _sso.AddMemberAsync(third, $"admin@{Sso.UniqueDomain()}", administrator: true);
+        await _sso.ConnectAsync(third, thirdAdmin.Id, [], listed: [domain]);
+        var asThird = await _sso.SignedInAsync(thirdAdmin.Email!);
+        Assert.Equal("domain-taken", await Sso.ProblemCode(await asThird.PostAsync(check, null)));
+        Assert.Equal(1, await _sso.CountAsync(db => db.SsoDomains.Where(item => item.Domain == domain && item.ProvedAt != null)));
+
+        // A company can't check a domain it hasn't listed.
+        var asOther = await _sso.SignedInAsync(otherAdmin.Email!);
+        Assert.Equal(HttpStatusCode.NotFound, (await asOther.PostAsync($"/api/identity/sso/settings/domains/{Sso.UniqueDomain()}/check", null)).StatusCode);
+    }
+
+    [SkippableFact]
+    public async Task A_record_published_before_another_company_proves_it_counts_only_for_the_company_whose_token_it_carries()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var domain = Sso.UniqueDomain();
+        var a = await _sso.AddTenantAsync();
+        var b = await _sso.AddTenantAsync();
+        var aAdmin = await _sso.AddMemberAsync(a, $"admin@{Sso.UniqueDomain()}", administrator: true);
+        var bAdmin = await _sso.AddMemberAsync(b, $"admin@{Sso.UniqueDomain()}", administrator: true);
+        await _sso.ConnectAsync(a, aAdmin.Id, [], listed: [domain]);
+        await _sso.ConnectAsync(b, bAdmin.Id, [], listed: [domain]);
+        var aRecord = await _sso.WithDbAsync(db => db.SsoDomains.Where(item => item.TenantId == a).Select(item => item.VerificationToken).SingleAsync());
+        _sso.Factory.Services.GetRequiredService<DevSsoDnsRecords>().Publish($"_fusion-challenge.{domain}", [$"fusion-domain-verification={aRecord}"]);
+
+        var asB = await _sso.SignedInAsync(bAdmin.Email!);
+        Assert.Equal("record-not-found", await Sso.ProblemCode(await asB.PostAsync($"/api/identity/sso/settings/domains/{domain}/check", null)));
+        var asA = await _sso.SignedInAsync(aAdmin.Email!);
+        Assert.Equal(HttpStatusCode.OK, (await asA.PostAsync($"/api/identity/sso/settings/domains/{domain}/check", null)).StatusCode);
+        Assert.Equal(a, await _sso.WithDbAsync(db => db.SsoDomains.Where(item => item.Domain == domain && item.ProvedAt != null).Select(item => item.TenantId).SingleAsync()));
     }
 
     [SkippableFact]
@@ -415,7 +465,8 @@ public sealed class SsoSettingsTests(SsoFixture fixture)
             scope.ServiceProvider.GetRequiredService<SsoPolicy>(),
             scope.ServiceProvider.GetRequiredService<SsoProviderCatalog>(),
             scope.ServiceProvider.GetRequiredService<SsoOidcClient>(),
-            scope.ServiceProvider.GetRequiredService<SsoStepUp>())
+            scope.ServiceProvider.GetRequiredService<SsoStepUp>(),
+            scope.ServiceProvider.GetRequiredService<ISsoDomainDns>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = user } },
         };

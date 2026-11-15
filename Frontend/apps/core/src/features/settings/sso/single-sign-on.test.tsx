@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { SsoSettingsDto } from "@repo/api";
 import { IntlTestProvider } from "@repo/ds/testing";
 import dsEn from "@repo/ds/messages/en.json";
@@ -10,7 +10,7 @@ import { englishMessages } from "@/i18n/messages";
 import { SingleSignOnBlock } from "./single-sign-on";
 
 let settings: SsoSettingsDto;
-const commands = { setProviders: vi.fn(), setRequirement: vi.fn(), refresh: vi.fn() };
+const commands = { setProviders: vi.fn(), setRequirement: vi.fn(), checkDomain: vi.fn(async () => settings), refresh: vi.fn() };
 vi.mock("./use-sso", () => ({
   useSsoSettings: () => ({ data: settings, error: null, refetch: vi.fn() }),
   useSsoCommands: () => commands,
@@ -42,7 +42,14 @@ function base(overrides: Partial<SsoSettingsDto> = {}): SsoSettingsDto {
       requiredEndedSessions: null,
       lastSignInAt: null,
     },
-    domains: [{ domain: "carthagedigital.tn", provedAt: "2026-11-05T14:02:00Z" }],
+    domains: [
+      {
+        domain: "carthagedigital.tn",
+        provedAt: "2026-11-05T14:02:00Z",
+        recordName: "_fusion-challenge.carthagedigital.tn",
+        recordValue: "fusion-domain-verification=3f9a0c1d2e4b5a6978c0d1e2f3a4b5c6",
+      },
+    ],
     administrators: [
       { userId: "a1", name: "Amira Khelifi", hasPassword: true },
       { userId: "a2", name: "Rim Gharbi", hasPassword: false },
@@ -100,6 +107,26 @@ describe("Settings › Sign-in › Single sign-on", () => {
     expect(screen.getByRole("switch", { name: "Sign in with Microsoft" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
+  });
+
+  it("shows an unproved domain's TXT record and checks DNS for it", async () => {
+    settings = base();
+    settings.domains = [{ ...settings.domains[0]!, provedAt: null }];
+    await renderBlock();
+
+    expect(screen.getByText("Waiting for its DNS record")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "TXT record" })).toHaveValue("_fusion-challenge.carthagedigital.tn");
+    expect(screen.getByRole("textbox", { name: "Value" })).toHaveValue("fusion-domain-verification=3f9a0c1d2e4b5a6978c0d1e2f3a4b5c6");
+    fireEvent.click(screen.getByRole("button", { name: "Check DNS" }));
+    expect(commands.checkDomain).toHaveBeenCalledWith("carthagedigital.tn");
+  });
+
+  it("hides the record once the domain is proved", async () => {
+    settings = base();
+    await renderBlock();
+
+    expect(screen.queryByRole("textbox", { name: "TXT record" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Check DNS" })).toBeNull();
   });
 
   it("offers to connect when the company has no provider", async () => {

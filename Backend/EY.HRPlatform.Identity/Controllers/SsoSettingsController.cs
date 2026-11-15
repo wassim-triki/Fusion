@@ -9,6 +9,7 @@ using EY.HRPlatform.SharedKernel.Auth;
 using EY.HRPlatform.SharedKernel.Multitenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace EY.HRPlatform.Identity.Controllers;
@@ -49,7 +50,8 @@ public sealed record SsoConnectionDto(
     int? RequiredEndedSessions,
     DateTime? LastSignInAt);
 
-public sealed record SsoDomainDto(string Domain, DateTime? ProvedAt);
+/// <summary>A domain and the TXT record that proves it: <paramref name="RecordName"/> carrying <paramref name="RecordValue"/>.</summary>
+public sealed record SsoDomainDto(string Domain, DateTime? ProvedAt, string RecordName, string RecordValue);
 
 public sealed record SsoAdministratorDto(Guid UserId, string Name, bool HasPassword);
 
@@ -85,7 +87,8 @@ public sealed class SsoSettingsController(
     SsoPolicy policy,
     SsoProviderCatalog catalog,
     SsoOidcClient oidc,
-    SsoStepUp stepUp) : ControllerBase
+    SsoStepUp stepUp,
+    ISsoDomainDns dns) : ControllerBase
 {
     public static readonly TimeSpan FreshLink = TimeSpan.FromMinutes(15);
 
@@ -245,6 +248,55 @@ public sealed class SsoSettingsController(
         return Ok(ApiResponse<SsoSettingsDto>.Success(await ReadAsync(tenantId, cancellationToken)));
     }
 
+    /// <summary>
+    /// Proves a listed domain (B-296) once its DNS publishes the TXT record carrying this company's token. The record
+    /// is the only proof: a provider returning addresses there doesn't count, so no company can claim a domain whose
+    /// DNS it doesn't control.
+    /// </summary>
+    [HttpPost("settings/domains/{domain}/check")]
+    [EnableRateLimiting(SsoController.RateLimitPolicy)]
+    public async Task<IActionResult> CheckDomain(string domain, CancellationToken cancellationToken)
+    {
+        var (tenantId, refusal) = await ResolveAsync(write: true, cancellationToken);
+        if (refusal is not null) return refusal;
+
+        var normalized = SsoPolicy.NormalizeDomain(domain);
+        var row = await dbContext.SsoDomains.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(item => item.TenantId == tenantId && item.Domain == normalized, cancellationToken);
+        if (row is null) return Problem(404, "not-found", "That domain isn't listed.");
+        if (row.IsProved) return Ok(ApiResponse<SsoSettingsDto>.Success(await ReadAsync(tenantId, cancellationToken)));
+        if (await dbContext.SsoDomains.IgnoreQueryFilters().AnyAsync(item => item.Domain == row.Domain && item.ProvedAt != null, cancellationToken))
+            return Problem(409, "domain-taken", $"Another company has already proved {row.Domain}.");
+
+        var records = await dns.TxtAsync(row.RecordName, cancellationToken);
+        if (records is null)
+            return Problem(503, "dns-unavailable", "Fusion couldn't read DNS just now. Try again in a minute.");
+        if (!records.Any(value => string.Equals(value.Trim(), row.RecordValue, StringComparison.Ordinal)))
+            return Problem(409, "record-not-found",
+                $"No TXT record at {row.RecordName} says {row.RecordValue} yet. New records can take a few minutes to show.");
+
+        row.Prove(User.GetUserId(), DateTime.UtcNow);
+        Audit(tenantId, SsoAuditActions.DomainProved, row.Domain, $"{row.Domain} proved by its DNS record.", null, new { domain = row.Domain });
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Another company proved it a moment earlier; the unique index keeps one.
+            return Problem(409, "domain-taken", $"Another company has already proved {row.Domain}.");
+        }
+
+        var connection = await dbContext.SsoConnections.IgnoreQueryFilters().FirstAsync(item => item.Id == row.ConnectionId, cancellationToken);
+        if (connection.IsRequired)
+        {
+            await policy.EndPasswordSessionsAsync(tenantId, cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return Ok(ApiResponse<SsoSettingsDto>.Success(await ReadAsync(tenantId, cancellationToken)));
+    }
+
     [HttpDelete("settings/domains/{domain}")]
     public async Task<IActionResult> RemoveDomain(string domain, [FromBody] SsoConfirmationRequest? request, CancellationToken cancellationToken)
     {
@@ -372,11 +424,12 @@ public sealed class SsoSettingsController(
         var tenant = await dbContext.Tenants.IgnoreQueryFilters().AsNoTracking().FirstAsync(item => item.Id == tenantId, cancellationToken);
         var connection = await dbContext.SsoConnections.IgnoreQueryFilters().AsNoTracking()
             .FirstOrDefaultAsync(item => item.TenantId == tenantId, cancellationToken);
-        var domains = await dbContext.SsoDomains.IgnoreQueryFilters().AsNoTracking()
-            .Where(item => item.TenantId == tenantId)
-            .OrderBy(item => item.Domain)
-            .Select(item => new SsoDomainDto(item.Domain, item.ProvedAt))
-            .ToListAsync(cancellationToken);
+        var domains = (await dbContext.SsoDomains.IgnoreQueryFilters().AsNoTracking()
+                .Where(item => item.TenantId == tenantId)
+                .OrderBy(item => item.Domain)
+                .ToListAsync(cancellationToken))
+            .Select(item => new SsoDomainDto(item.Domain, item.ProvedAt, item.RecordName, item.RecordValue))
+            .ToList();
         var administrators = await UsableTenantAdministrator.ForTenant(dbContext, tenantId).AsNoTracking()
             .Select(assignment => new SsoAdministratorDto(
                 assignment.UserId, (assignment.User!.FirstName + " " + assignment.User!.LastName).Trim(), assignment.User!.PasswordHash != null))

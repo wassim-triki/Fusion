@@ -99,6 +99,9 @@ app.MapControllers();
 
 // The made-up sign-in provider exists only in Development and Testing (B-191); nowhere else is it mapped.
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+{
     EY.HRPlatform.Identity.Features.SingleSignOn.DevOidcProvider.Map(app);
+    EY.HRPlatform.Identity.Features.SingleSignOn.DevDnsEndpoint.Map(app);
+}
 
 app.Run();

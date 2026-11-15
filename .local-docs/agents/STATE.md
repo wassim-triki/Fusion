@@ -14,6 +14,9 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 23 | Pick the next big feature | B-442, B-090, B-105/B-116 | A decision page, not code: Help at the foot (needs its sources), the product tour, or server text in the person's language. The user picks; the build gets its own rows. |
+| 23 | Before hosting: config and small holes | B-426, B-310, B-427, B-441 | User 2026-11-15: "batch the pre hosting items". Gateway's forwarder log down to Warning in hosted config; forwarded-address proxies from config in the Gateway and Identity (loopback stays the default); a leaver's 1:1 feed reads nothing (check the owner still works there when the feed is read, no new event); the company's country in Core HR settings drives the year's holidays (the field is the one In review piece). |
+| 24 | Before hosting: prove a sign-on domain by DNS | B-296 | High effort, auth: `security-review` and a journey with its cross-company negative. A TXT record per domain, checked before the domain counts as proved. |
+| 25 | Before hosting: scale | B-421, B-255 | Measure the shell's `/api` proxy in a cold production build (background, one heavy job) and fix it only if it's the shell's cost; Reports filter values searched on the server within the viewer's scope. |
+| 26 | Pick the next big feature | B-442, B-090, B-105/B-116 | A decision page, not code: Help at the foot (needs its sources), the product tour, or server text in the person's language. The user picks; the build gets its own rows. |
 
-In review: none (B-493, B-371, B-352 accepted 2026-11-15, closing B-396 and the walkthrough's stacks). Waiting on the user: B-485 (replace the expired local Groq key; AI features run on rules until then).
+In review: none (B-493, B-371, B-352 accepted 2026-11-15, closing B-396 and the walkthrough's stacks). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). Waiting on the user: B-485 (replace the expired local Groq key; AI features run on rules until then).

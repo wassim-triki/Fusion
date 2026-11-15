@@ -27,9 +27,12 @@ $reviewing = [System.Collections.Generic.HashSet[string]]::new()
 $lane = ''
 foreach ($line in Get-Content $Backlog) {
     if ($line -match '^## (.+)$') { $lane = $Matches[1].Trim(); continue }
-    if ($line -match '^\s*- \[[ x]\] \*\*(B-\d+)\*\*') {
-        [void]$onBoard.Add($Matches[1])
-        if ($lane -in 'In progress', 'In review') { [void]$reviewing.Add($Matches[1]) }
+    # A line may name several items together ("**B-377, B-372, B-383**"): each one counts.
+    if ($line -match '^\s*- \[[ x]\] \*\*([^*]+)\*\*') {
+        foreach ($found in [regex]::Matches($Matches[1], 'B-\d+')) {
+            [void]$onBoard.Add($found.Value)
+            if ($lane -in 'In progress', 'In review') { [void]$reviewing.Add($found.Value) }
+        }
     }
 }
 if ($onBoard.Count -eq 0) { Write-Host 'prune-local-docs: no items found on the board; nothing pruned.' -ForegroundColor Yellow; exit 0 }

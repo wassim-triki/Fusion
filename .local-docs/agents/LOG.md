@@ -1,5 +1,6 @@
 # LOG — the one history
 
+- ○ 2026-11-15: `prune-local-docs.ps1` read only a board line naming one item, so a line naming several ("B-377, B-372, B-383") lost its screens on the next stack start. It now counts every ID in the bold label; the screens were retaken.
 - **B-494** built 2026-11-15, sent to In review: D-144's other option for the person page (the band's facts without people; a rail with who they report to, their people and employment facts; the sections stacked) at `/core/people/{key}/rail`, with a "Page design" switch at the foot of both pages, so the user can compare and decide. Temporary: the losing design and the switch go after the pick.
 - **B-377**, **B-372** and **B-383** built 2026-11-15 (queue row 21c), sent to In review: D-144 to D-146 from `plans/B-396-core-hr-3.html`.
   - Person page (D-144):

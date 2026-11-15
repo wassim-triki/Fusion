@@ -251,6 +251,10 @@ foreach ($s in $Backend) {
         continue
     }
     $exe = Join-Path $projectDir "bin/Debug/net10.0/$(Split-Path $s.Project -Leaf).exe"
+    # B-485: the AI key as the user variable holds it now, not as this shell inherited it, so a replaced key
+    # reaches a restarted service without restarting the terminal that runs this script.
+    $groq = [Environment]::GetEnvironmentVariable('GROQ_API_KEY', 'User')
+    if ($groq) { $env:GROQ_API_KEY = $groq }
     if ($s.Name -eq 'Identity') {
         # B-191: real Fusion-wide Microsoft and Google apps, when their user variables are set; otherwise Identity
         # points both at its local test provider. Inherited by the service's window, never written to its command.

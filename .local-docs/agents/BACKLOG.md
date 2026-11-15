@@ -26,6 +26,9 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-441** The company's country sets its public holidays: Settings › Details, beside the work week, with the next three holidays; the year setup follows it (default Tunisia) · Core HR, Performance · 2026-11-12
+      Look at: `/core/settings/details`, the Public holidays block: where it sits, and whether three upcoming holidays is the right amount.
+
 ## Ready
 
 - [ ] **B-485** The local Groq key (`GROQ_API_KEY`) has expired: Groq answers 401 "expired_api_key", so the import's AI (column reading, job families) and every other AI feature run on their rules alone locally; the user replaces the key · local setup · 2026-11-14
@@ -57,16 +60,10 @@ Each is a project of its own: a decision page first, then sessions.
       User 2026-10-30: B-116 is low priority for now.
 ### Before hosting
 
-- [ ] **B-441** Public holidays on the year's setup follow Tunisia (`date-holidays`, TN): record the company's country in Core HR's settings and read holidays from it · Core HR, Performance · 2026-11-12
-
-- [ ] **B-426** Gateway logs at `Yarp: Information` write each forwarded path, so a 1:1 calendar feed's secret lands in the gateway's log; turn `Yarp.ReverseProxy.Forwarder` down to Warning in hosted config (security review of B-424) · Gateway · 2026-11-11
-- [ ] **B-427** A leaver's 1:1 calendar link keeps listing their last 90 days of meetings until revoked; drop the person's feed when their account is deactivated (security review of B-424) · Performance · 2026-11-11
-
 Security and scale that must hold once Fusion is online; nothing changes in the demo.
 
 - [ ] **B-296** Prove a single sign-on domain by DNS before Fusion is hosted: today the first company to pass a test sign-in from a domain proves it, so a company running its own provider could claim another company's unclaimed domain and show its button on that domain's sign-in page · Identity, Core HR · 2026-11-05
       Found in the B-191 security review (accepted rung 2 in the plan, D9). A claim never signs anyone in across companies; the risk is the sign-in page steering another company's people to that provider. Fix: a DNS TXT record per domain, checked before it counts as proved.
-- [ ] **B-310** Before hosting: the Gateway and Identity trust a forwarded client address only from loopback, so once the shell, Gateway and Identity run on separate machines each needs its hop's address in `KnownProxies`, and a shell behind a load balancer needs the stamp to take the balancer's address instead of the socket · Shell, Gateway, Identity · 2026-11-07
 - [ ] **B-421** Measure the shell's `/api` proxy in a production build before hosting: in dev every routed request through the Next shell costs ~450 ms (its `/api` route handler, even `favicon.ico`), static files 12 ms, the Gateway 2 ms (B-419). Core HR's app was measured in production, the shell wasn't · Platform · 2026-11-10
 - [ ] **B-255** Scale Reports filter values with viewer-scoped server search when company data grows; report runs currently return the complete allowed value set.
 

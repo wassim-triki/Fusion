@@ -21,4 +21,5 @@ public sealed record UpdateTenantSettingsCommand(
     SelfServiceSettingsInput? SelfService = null,
     ProvisioningSettingsInput? Provisioning = null,
     OrgChartSettingsInput? OrgChart = null,
-    int[]? WorkingDays = null) : ICommand<Result<TenantSettingsDto>>;
+    int[]? WorkingDays = null,
+    string? Country = null) : ICommand<Result<TenantSettingsDto>>;

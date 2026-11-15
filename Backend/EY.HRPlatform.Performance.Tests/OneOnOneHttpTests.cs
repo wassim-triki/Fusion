@@ -602,4 +602,19 @@ public sealed class OneOnOneHttpTests
         await DataAsync(await nour.DeleteAsync("/api/performance/one-on-ones/calendar-feed"));
         Assert.False((await DataAsync(await nour.GetAsync("/api/performance/one-on-ones/calendar-feed"))).GetProperty("on").GetBoolean());
     }
+
+    [Fact]
+    public async Task A_leaver_s_calendar_feed_reads_nothing()
+    {
+        var w = Arrange();
+        await using var _ = w.Factory;
+        await StartAsync(w, w.Karim, w.Nour, Manager);
+        var made = await DataAsync(await w.As(w.Nour).PostAsync("/api/performance/one-on-ones/calendar-feed", null));
+        var path = new Uri(made.GetProperty("url").GetString()!).AbsolutePath;
+        var anonymous = w.Factory.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync(path)).StatusCode);
+
+        w.Factory.Core.ById[w.Nour] = w.Factory.Core.ById[w.Nour] with { IsActive = false };
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync(path)).StatusCode);
+    }
 }

@@ -63,6 +63,8 @@ export interface ProvisioningSettingsInputDto {
 export interface CompanyWorkWeekDto {
   /** ISO weekdays: Monday = 1, Sunday = 7. */
   workingDays: number[];
+  /** ISO 3166 two-letter code; the company's public holidays follow it (B-441). */
+  country: string;
 }
 
 export interface TenantSettingsDto extends CompanyWorkWeekDto {
@@ -76,6 +78,7 @@ export interface TenantSettingsDto extends CompanyWorkWeekDto {
 
 export interface UpdateTenantSettingsRequest {
   workingDays?: number[] | null;
+  country?: string | null;
   employeeFieldConfig?: Record<string, FieldConfigInputDto> | null;
   branding?: BrandingSettingsInputDto | null;
   selfService?: SelfServiceSettingsInputDto | null;

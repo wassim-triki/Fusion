@@ -8,14 +8,26 @@ import dsEn from "@repo/ds/messages/en.json";
 import { loadCoreMessages } from "@/i18n/messages";
 import { DetailsSettings } from "./sections/details";
 
-const mocks = vi.hoisted(() => ({ save: vi.fn(), error: null as Error | null }));
+const mocks = vi.hoisted(() => ({
+  save: vi.fn(), error: null as Error | null,
+  data: { version: 42, workingDays: [1, 2, 3, 4, 5], country: "TN" },
+}));
+vi.mock("date-holidays", () => ({
+  default: class {
+    constructor(private readonly country?: string) {}
+    getCountries() { return { TN: "Tunisia", FR: "France" }; }
+    getHolidays(year: number) {
+      return this.country === "FR" ? [{ date: `${year + 1}-07-14 00:00:00`, name: "Fête nationale", type: "public" }] : [];
+    }
+  },
+}));
 vi.mock("@repo/api/query", () => ({
   useTenantSummary: () => ({ data: { name: "Carthage", timeZone: "Africa/Tunis" }, error: null }),
   useSettingsConflictSaver: () => null,
 }));
 vi.mock("@repo/api/react", async (original) => ({ ...await original<typeof ApiReact>(), useFusionViewer: () => ({ viewer: null }) }));
 vi.mock("./api/use-tenant-settings", () => ({
-  useOrganizationSettings: () => ({ data: { version: 42, workingDays: [1, 2, 3, 4, 5] }, error: mocks.error, refetch: vi.fn() }),
+  useOrganizationSettings: () => ({ data: mocks.data, error: mocks.error, refetch: vi.fn() }),
   useUpdateOrganizationSettings: () => ({ mutateAsync: mocks.save }),
 }));
 const en = await loadCoreMessages("en");
@@ -34,7 +46,16 @@ it("stages the work week, discards it and saves with the current version", async
   expect(screen.getByRole("button", { name: "Saturday" })).toHaveAttribute("aria-pressed", "false");
   await user.click(screen.getByRole("button", { name: "Sunday" }));
   await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5, 7] }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5, 7], country: "TN" }));
+});
+it("stages the country with its next public holidays and saves it with the work week", async () => {
+  const user = userEvent.setup(); show();
+  await user.click(await screen.findByRole("combobox", { name: "Country" }));
+  await user.click(screen.getByRole("option", { name: "France" }));
+  expect((await screen.findAllByText("Fête nationale")).length).toBeGreaterThan(0);
+  expect(mocks.save).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "FR" }));
 });
 it("keeps at least one day selected and retains edits when saving fails", async () => {
   mocks.save.mockRejectedValue(new Error("Offline")); const user = userEvent.setup(); show();
@@ -55,7 +76,7 @@ it("sets common weeks as staged edits and saves the exact Sunday–Thursday days
   expect(screen.getByRole("button", { name: "Sunday" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Friday" })).toHaveAttribute("aria-pressed", "false");
   await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 7] }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 7], country: "TN" }));
 });
 it("renders a view-only work week without editing controls", () => {
   show("view"); expect(screen.getByText("Mon–Fri")).toBeInTheDocument();

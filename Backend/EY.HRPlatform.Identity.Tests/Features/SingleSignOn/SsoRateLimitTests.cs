@@ -65,9 +65,29 @@ public sealed class SsoRateLimitTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, await DiscoverAsync(Gateway, "192.0.2.11"));
     }
 
-    private async Task<HttpStatusCode> DiscoverAsync(IPAddress connection, string forwardedFor)
+    [SkippableFact]
+    public async Task A_hosted_Gateway_named_in_KnownProxies_forwards_the_client_and_no_one_else_does()
     {
-        var context = await _factory!.Server.SendAsync(http =>
+        Skip.If(_host is null, "No PostgreSQL connection configured.");
+        var hostedGateway = IPAddress.Parse("10.20.0.5");
+        var stranger = IPAddress.Parse("10.20.0.6");
+        var hosted = _host.WithWebHostBuilder(builder => builder
+            .UseSetting("Sso:RateLimitPerMinute", Permits.ToString())
+            .UseSetting("ForwardedHeaders:KnownProxies:0", hostedGateway.ToString()));
+
+        // Each client behind the named Gateway has its own count, so none of these is limited.
+        for (var i = 0; i <= Permits; i++)
+            Assert.Equal(HttpStatusCode.OK, await DiscoverAsync(hostedGateway, $"192.0.2.{i}", hosted));
+
+        // A hop that isn't named is counted by its own address, whatever it claims.
+        for (var i = 0; i < Permits; i++)
+            Assert.Equal(HttpStatusCode.OK, await DiscoverAsync(stranger, $"198.51.100.{i}", hosted));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await DiscoverAsync(stranger, "198.51.100.200", hosted));
+    }
+
+    private async Task<HttpStatusCode> DiscoverAsync(IPAddress connection, string forwardedFor, WebApplicationFactory<Program>? factory = null)
+    {
+        var context = await (factory ?? _factory)!.Server.SendAsync(http =>
         {
             http.Request.Method = HttpMethods.Get;
             http.Request.Path = "/api/identity/sso/discover";

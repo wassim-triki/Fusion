@@ -143,15 +143,19 @@ public sealed class ReadCalendarFeedHandler(PerformanceDbContext db, TenantConte
 
         var me = feed.EmployeeId;
         var series = await OneOnOnePolicy.Readable(db.OneOnOneSeries.AsNoTracking(), me).ToListAsync(token);
+        var others = series.Select(s => s.OtherThan(me)).Distinct().ToList();
+        // A link outlives its owner's job unless it's checked here (B-427): someone who has left reads nothing.
+        // Core HR not answering reads nothing too; the calendar app asks again later.
+        IReadOnlyList<WorkforceSnapshot> people;
+        try { people = await workforce.ResolveAsync(PerformanceClock.UtcNow, [me, .. others], token); }
+        catch (HttpRequestException) { return null; }
+        if (people.FirstOrDefault(p => p.EmployeeId == me)?.IsActive != true) return null;
+
         var ids = series.Select(s => s.Id).ToList();
         var since = PerformanceClock.UtcNow - OneOnOneCalendar.FeedLookBack;
         var meetings = await db.OneOnOneMeetings.AsNoTracking()
             .Where(m => ids.Contains(m.SeriesId) && m.State != OneOnOneMeetingState.NotHeld && m.ScheduledAt >= since)
             .OrderBy(m => m.ScheduledAt).ToListAsync(token);
-        var others = series.Select(s => s.OtherThan(me)).Distinct().ToList();
-        IReadOnlyList<WorkforceSnapshot> people = [];
-        try { people = await workforce.ResolveAsync(PerformanceClock.UtcNow, others, token); }
-        catch (HttpRequestException) { /* Stored names stand in. */ }
         var bySeries = series.ToDictionary(s => s.Id);
         string NameFor(OneOnOneSeries s)
         {

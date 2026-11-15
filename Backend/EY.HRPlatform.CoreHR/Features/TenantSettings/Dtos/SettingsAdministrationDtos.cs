@@ -46,10 +46,11 @@ public sealed record OrganizationSettingsDto(
     string TimeZone,
     BrandingSettings Branding,
     bool UsesDefaultBranding,
-    int[] WorkingDays);
+    int[] WorkingDays,
+    string Country);
 
-/// <summary>Only the company’s work week, safe for any signed-in tenant member.</summary>
-public sealed record CompanyWorkWeekDto(int[] WorkingDays);
+/// <summary>Only the company’s days off: its work week and the country its public holidays follow (B-441), safe for any signed-in tenant member.</summary>
+public sealed record CompanyWorkWeekDto(int[] WorkingDays, string Country);
 
 public sealed record PeopleDataSettingsDto(
     uint? Version,

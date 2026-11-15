@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { PageFailure } from "@repo/auth";
 import {
@@ -38,6 +38,15 @@ export function languageName(locale: string, language = "en"): string {
   }
 }
 
+/** "Tunisia" for "TN", in the person's language; the code itself when the browser can't name it. */
+function countryName(code: string, language: string): string {
+  try {
+    return new Intl.DisplayNames([language], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 /** "Africa/Tunis · UTC+1": the zone and its current offset. */
 export function timeZoneLabel(timeZone: string, now: Date = new Date(), language?: string): string {
   try {
@@ -50,9 +59,43 @@ export function timeZoneLabel(timeZone: string, now: Date = new Date(), language
   }
 }
 
+type DaysOffDraft = { workingDays: number[]; country: string };
+type PublicHoliday = { date: string; name: string };
+
+/**
+ * The countries Fusion has public holidays for, named in the person's language, and the country's holidays from today
+ * through next year (B-441). `date-holidays` loads only on this page.
+ */
+function useCountryHolidays(country: string | undefined, locale: string) {
+  const [countries, setCountries] = useState<{ code: string; name: string }[]>([]);
+  const [holidays, setHolidays] = useState<PublicHoliday[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import("date-holidays").then(({ default: Holidays }) => {
+      if (!live) return;
+      const names = new Intl.DisplayNames([locale], { type: "region" });
+      setCountries(Object.keys(new Holidays().getCountries())
+        .map((code) => ({ code, name: names.of(code) ?? code }))
+        .sort((a, b) => a.name.localeCompare(b.name, locale)));
+      if (!country) return;
+      const calendar = new Holidays(country, { languages: [locale.slice(0, 2), "en"] });
+      const year = new Date().getFullYear();
+      const today = new Date().toISOString().slice(0, 10);
+      setHolidays([year, year + 1]
+        .flatMap((y) => calendar.getHolidays(y))
+        .filter((h) => h.type === "public")
+        .map((h) => ({ date: h.date.slice(0, 10), name: h.name }))
+        .filter((h) => h.date >= today));
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [country, locale]);
+  return { countries, holidays };
+}
+
 /**
  * Settings › Details: the company's facts set when it joined Fusion and changed by the Fusion provider (workspace,
- * industry, time zone), the work week and the modules that are on. The name and language are in Brand.
+ * industry, time zone), its days off (work week and the country its public holidays follow) and the modules that are
+ * on. The name and language are in Brand.
  */
 export function DetailsSettings({ section }: { section: FusionSettingsSection }) {
   const t = useTranslations("settings.details");
@@ -65,11 +108,17 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
   const update = useUpdateOrganizationSettings();
   const editable = section.access === "manage";
   const failure = useSaveFailure();
-  const staged = useStagedSettings(query.data?.workingDays,
-    (workingDays) => update.mutateAsync({ expectedVersion: query.data?.version ?? null, workingDays }),
+  const saved = useMemo<DaysOffDraft | undefined>(
+    () => query.data ? { workingDays: query.data.workingDays, country: query.data.country } : undefined,
+    [query.data]);
+  const staged = useStagedSettings(saved,
+    (next) => update.mutateAsync({ expectedVersion: query.data?.version ?? null, ...next }),
     { leaveMessage: t("leave"), onReload: () => void query.refetch() });
   const saver = useSettingsConflictSaver("core", [section.id], staged.conflict);
-  const draft = staged.draft;
+  const draft = staged.draft?.workingDays;
+  const country = staged.draft?.country;
+  const { countries, holidays } = useCountryHolidays(country, locale);
+  const setDays = (workingDays: number[]) => staged.update((current) => ({ ...current, workingDays }));
   const preset = COMMON_WEEKS.find((week) => week.days.join() === draft?.join())?.key ?? "customWeek";
   const dayName = (day: number, weekday: "long" | "short" = "long") =>
     dateFormatter({ weekday, timeZone: "UTC" }, locale).format(new Date(Date.UTC(2026, 0, 4 + day)));
@@ -117,7 +166,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
               <Select value={preset} disabled={staged.saving} dir={locale === "ar" ? "rtl" : "ltr"}
                 onValueChange={(key) => {
                   const week = COMMON_WEEKS.find((value) => value.key === key);
-                  if (week) staged.update(() => [...week.days]);
+                  if (week) setDays([...week.days]);
                 }}>
                 <SelectTrigger aria-label={t("commonWeeks")}><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -130,7 +179,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
                 <>
                   <FilterChips type="multiple" size="lg" label={t("workWeek")}
                     className="grid grid-cols-4 gap-2 sm:grid-cols-7" disabled={staged.saving}
-                    value={draft.map(String)} onChange={(days) => { if (days.length) staged.update(() => days.map(Number)); }}
+                    value={draft.map(String)} onChange={(days) => { if (days.length) setDays(days.map(Number)); }}
                     options={WEEK_DAYS.map((day) => ({
                       value: String(day), hint: dayName(day),
                       label: <><span aria-hidden>{dayName(day, "short")}</span><span className="sr-only">{dayName(day)}</span></>,
@@ -145,6 +194,31 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
                   {draft.length <= 1 ? <p className="mt-3 type-meta text-muted-foreground">{t("chooseDay")}</p> : null}
                 </>
               ) : <SettingsValue>{formatWorkWeek(draft, locale)}</SettingsValue>}
+            </SettingsBlock>
+          ) : null}
+
+          {country ? (
+            <SettingsBlock title={t("publicHolidays")} action={editable ? (
+              <Select value={country} disabled={staged.saving || !countries.length} dir={locale === "ar" ? "rtl" : "ltr"}
+                onValueChange={(code) => staged.update((current) => ({ ...current, country: code }))}>
+                <SelectTrigger aria-label={t("country")}><SelectValue placeholder={countryName(country, locale)} /></SelectTrigger>
+                <SelectContent>
+                  {countries.map((c) => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : <SettingsValue>{countryName(country, locale)}</SettingsValue>}>
+              {holidays?.length ? (
+                <ul className="grid gap-2 sm:grid-cols-3">
+                  {holidays.slice(0, 3).map((h) => (
+                    <li key={`${h.date}-${h.name}`} className="flex flex-col rounded-control bg-inlay px-4 py-3">
+                      <span className="type-label font-semibold text-foreground">{h.name}</span>
+                      <span className="type-meta text-muted-foreground">
+                        {dateFormatter({ weekday: "short", day: "numeric", month: "long", timeZone: "UTC" }, locale).format(new Date(`${h.date}T00:00:00Z`))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : holidays ? <SettingsValue>{t("noPublicHolidays")}</SettingsValue> : null}
             </SettingsBlock>
           ) : null}
 
@@ -171,7 +245,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
           {editable && draft ? <SettingsSaveBar changes={staged.changes} saving={staged.saving}
             saveLabel={t("saveChanges")}
             error={failure(staged.error, t("notSaved"))} conflict={saver} conflictPending={staged.conflict && !saver}
-            onDiscard={staged.discard} onSave={() => { if (draft.length > 0) void staged.submit(); }} onReload={staged.reload} /> : null}
+            onDiscard={staged.discard} onSave={() => { if (draft?.length) void staged.submit(); }} onReload={staged.reload} /> : null}
         </>
       ) : null}
     </SettingsPage>

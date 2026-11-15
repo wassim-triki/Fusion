@@ -16,6 +16,12 @@ public sealed record TenantSettingsDto
     public int[] WorkingDays { get; init; } = [1, 2, 3, 4, 5];
 
     /// <summary>
+    /// Where the company is, as an ISO 3166 two-letter code: its public holidays follow it (B-441). Default: Tunisia,
+    /// where every company so far is.
+    /// </summary>
+    public string Country { get; init; } = "TN";
+
+    /// <summary>
     /// Field visibility and requirement configuration for employee records.
     /// </summary>
     public Dictionary<string, FieldConfig> EmployeeFieldConfig { get; init; } = DefaultEmployeeFieldConfig;

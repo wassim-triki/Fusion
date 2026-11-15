@@ -281,18 +281,20 @@ function useDaysOff(start: string, end: string): DaysOff {
   const [all, setAll] = useState<Holiday[]>([]);
   const fromYear = Number(start.slice(0, 4));
   const toYear = Number(end.slice(0, 4));
+  const country = week.data?.country;
   useEffect(() => {
+    if (!country) return;
     let live = true;
-    // Public holidays follow Tunisia until a company records its country (B-441).
+    // Public holidays follow the company's country, set in Core HR's Settings › Details (B-441).
     void import("date-holidays").then(({ default: Holidays }) => {
-      const calendar = new Holidays("TN", { languages: [locale.slice(0, 2), "en"] });
+      const calendar = new Holidays(country, { languages: [locale.slice(0, 2), "en"] });
       const found: Holiday[] = [];
       for (let y = fromYear; y <= toYear; y++)
         for (const h of calendar.getHolidays(y)) if (h.type === "public") found.push({ date: h.date.slice(0, 10), name: h.name });
       if (live) setAll(found);
     }).catch(() => undefined);
     return () => { live = false; };
-  }, [fromYear, toYear, locale]);
+  }, [fromYear, toYear, locale, country]);
 
   return useMemo(() => {
     const holidays = all.filter((h) => h.date >= addDays(start, -40) && h.date <= addDays(end, 40));

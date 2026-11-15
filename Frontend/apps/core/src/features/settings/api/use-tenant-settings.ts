@@ -206,9 +206,9 @@ export function useUpdateOrganizationSettings() {
   const queryClient = useApiQueryClient();
   const afterSave = useAfterSave();
   const { user } = useAuth();
-  return useApiMutation<OrganizationSettingsDto, { expectedVersion: number | null; workingDays: number[] }>(
-    ({ expectedVersion, workingDays }) => client.patch<OrganizationSettingsDto>(tenantSettingsPaths.organization(),
-      { workingDays }, { headers: buildIfMatchHeaders(expectedVersion) }),
+  return useApiMutation<OrganizationSettingsDto, { expectedVersion: number | null; workingDays: number[]; country: string }>(
+    ({ expectedVersion, workingDays, country }) => client.patch<OrganizationSettingsDto>(tenantSettingsPaths.organization(),
+      { workingDays, country }, { headers: buildIfMatchHeaders(expectedVersion) }),
     { onSuccess: async (data) => {
       queryClient.setQueryData(tenantSettingsQueryKeys.organization(), data);
       await queryClient.invalidateQueries({ queryKey: companyHomeKeys.workWeek(user?.tenantId ?? "none") });

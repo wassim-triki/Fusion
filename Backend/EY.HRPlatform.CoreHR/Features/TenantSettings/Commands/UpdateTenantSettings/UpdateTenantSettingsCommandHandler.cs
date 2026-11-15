@@ -26,8 +26,8 @@ public sealed partial class UpdateTenantSettingsCommandHandler(
         if (settings is null)
         {
             var overrides = TenantSettingsOverrideBuilder.Build(null, request.EmployeeFieldConfig, request.Branding, request.SelfService, request.Provisioning,
-                request.OrgChart, request.WorkingDays);
-            settings = Domain.Entities.TenantSettings.Create(tenantContext.TenantId, overrides);
+                request.OrgChart, request.WorkingDays, request.Country);
+            settings =Domain.Entities.TenantSettings.Create(tenantContext.TenantId, overrides);
             dbContext.TenantSettings.Add(settings);
         }
         else
@@ -40,7 +40,7 @@ public sealed partial class UpdateTenantSettingsCommandHandler(
                 request.Branding,
                 request.SelfService,
                 request.Provisioning,
-                request.OrgChart, request.WorkingDays));
+                request.OrgChart, request.WorkingDays, request.Country));
         }
 
         try
@@ -59,6 +59,8 @@ public sealed partial class UpdateTenantSettingsCommandHandler(
         if (request.WorkingDays is { } days && (days.Length == 0 || days.Length > 7
             || days.Any(day => day is < 1 or > 7) || days.Distinct().Count() != days.Length))
             throw new ArgumentException("Choose at least one working day, with each day listed once (Monday = 1 through Sunday = 7).");
+        if (request.Country is { } country && !IsCountry(country))
+            throw new ArgumentException("Choose the company's country (a two-letter code such as TN or FR).");
         if (request.EmployeeFieldConfig is not null)
         {
             var unknown = request.EmployeeFieldConfig.Keys.Where(key => !KnownFieldNames.Contains(key)).ToList();
@@ -84,5 +86,12 @@ public sealed partial class UpdateTenantSettingsCommandHandler(
             throw new ArgumentException("ResendCooldownHours must be between 0 and 720.");
         if (request.Provisioning?.RemindAfterDays is < 0 or > 30)
             throw new ArgumentException("RemindAfterDays must be between 0 and 30.");
+    }
+
+    private static bool IsCountry(string code)
+    {
+        if (code.Length != 2 || !code.All(char.IsAsciiLetter)) return false;
+        try { return new System.Globalization.RegionInfo(code).TwoLetterISORegionName.Equals(code, StringComparison.OrdinalIgnoreCase); }
+        catch (ArgumentException) { return false; }
     }
 }

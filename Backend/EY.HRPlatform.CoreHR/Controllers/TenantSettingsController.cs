@@ -81,7 +81,7 @@ public class TenantSettingsController(
     {
         if (!tenantContext.IsResolved || tenantContext.TenantId == Guid.Empty) return Forbid();
         var settings = await GetSettingsAsync(cancellationToken);
-        return Ok(ApiResponse<CompanyWorkWeekDto>.Success(new(settings.WorkingDays)));
+        return Ok(ApiResponse<CompanyWorkWeekDto>.Success(new(settings.WorkingDays, settings.Country)));
     }
 
     [HttpGet("organization")]
@@ -113,7 +113,7 @@ public class TenantSettingsController(
         var before = await GetSettingsAsync(cancellationToken);
         var updated = await UpdateSettingsAsync(
             ifMatch,
-            new UpdateTenantSettingsRequest(null, request.Branding, null, null, WorkingDays: request.WorkingDays),
+            new UpdateTenantSettingsRequest(null, request.Branding, null, null, WorkingDays: request.WorkingDays, Country: request.Country),
             cancellationToken);
 
         await auditService.RecordAsync(
@@ -334,7 +334,7 @@ public class TenantSettingsController(
             return Forbid();
         }
 
-        if (request.WorkingDays is not null && (!tenantContext.IsResolved || tenantContext.TenantId == Guid.Empty
+        if ((request.WorkingDays is not null || request.Country is not null) && (!tenantContext.IsResolved || tenantContext.TenantId == Guid.Empty
             || !accessPolicy.CanManageOrganizationSettings(User))) return Forbid();
         if (request.EmployeeFieldConfig is not null) return BadRequest(ApiResponse.Failure(FieldsMovedMessage));
 
@@ -347,7 +347,7 @@ public class TenantSettingsController(
             request.Branding,
             request.SelfService,
             request.Provisioning,
-            request.OrgChart, request.WorkingDays);
+            request.OrgChart, request.WorkingDays, request.Country);
 
         var before = await sender.Send(new GetTenantSettingsQuery(), cancellationToken);
         var result = await sender.Send(command, cancellationToken);
@@ -390,7 +390,7 @@ public class TenantSettingsController(
             request.Branding,
             request.SelfService,
             request.Provisioning,
-            request.OrgChart, request.WorkingDays), cancellationToken);
+            request.OrgChart, request.WorkingDays, request.Country), cancellationToken);
 
         return result.Value;
     }
@@ -403,7 +403,8 @@ public class TenantSettingsController(
             "UTC",
             settings.Branding,
             settings.Branding.LogoUrl is null,
-            settings.WorkingDays);
+            settings.WorkingDays,
+            settings.Country);
 
     private static PeopleDataSettingsDto MapPeopleData(TenantSettingsDto settings)
         => new(
@@ -421,7 +422,7 @@ public class TenantSettingsController(
 
     private static IEnumerable<string> ResolveMutatedSections(UpdateTenantSettingsRequest request)
     {
-        if (request.Branding is not null || request.WorkingDays is not null)
+        if (request.Branding is not null || request.WorkingDays is not null || request.Country is not null)
             yield return SettingsSectionIds.Organization;
         if (request.EmployeeFieldConfig is not null || request.SelfService is not null || request.OrgChart is not null)
             yield return SettingsSectionIds.PeopleData;
@@ -449,7 +450,7 @@ public class TenantSettingsController(
     }
 }
 
-public sealed record UpdateOrganizationSettingsRequest(BrandingSettingsInput? Branding, int[]? WorkingDays = null);
+public sealed record UpdateOrganizationSettingsRequest(BrandingSettingsInput? Branding, int[]? WorkingDays = null, string? Country = null);
 
 public sealed record UpdatePeopleDataSettingsRequest(
     Dictionary<string, FieldConfigInput>? EmployeeFieldConfig,

@@ -16,14 +16,16 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../content-unavailable", () => ({ ContentUnavailable: () => <div>Unavailable</div> }));
 vi.mock("@repo/auth", () => ({ PageRefusal: () => <div>Refused</div> }));
 vi.mock("@repo/api/query", () => ({
-  useCompanyWorkWeek: () => ({ data: { workingDays: [1, 2, 3, 4, 5] } }),
+  useCompanyWorkWeek: () => ({ data: { workingDays: [1, 2, 3, 4, 5], country: "TN" } }),
   usePhotos: () => new Map(),
   useTenantSummary: () => ({ data: { name: "Carthage" } }),
 }));
 vi.mock("date-holidays", () => ({
+  // Holidays only for the company's country, so the test proves the country reaches the calendar (B-441).
   default: class {
+    constructor(private readonly country: string) {}
     getHolidays(year: number) {
-      return year === 2028 ? [{ date: "2028-04-09 00:00:00", name: "Martyrs' Day", type: "public" }] : [];
+      return this.country === "TN" && year === 2028 ? [{ date: "2028-04-09 00:00:00", name: "Martyrs' Day", type: "public" }] : [];
     }
   },
 }));

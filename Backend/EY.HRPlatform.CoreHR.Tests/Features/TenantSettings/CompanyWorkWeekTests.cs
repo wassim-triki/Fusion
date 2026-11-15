@@ -58,5 +58,27 @@ public class CompanyWorkWeekTests
         Assert.IsType<ForbidResult>(await Controller(TestTenantContext.Unresolved()).GetWorkWeek(default));
         var own = await new TenantSettingsReadService(dbA).GetCurrentAsync(default);
         Assert.Equal([1, 2, 3, 4, 5], own.WorkingDays);
+        // B-441: the country is company management too, like the work week.
+        Assert.IsType<ForbidResult>(await controller.Patch(new(null, null, null, null, Country: "FR"), null, default));
+    }
+
+    [Theory]
+    [InlineData("")] [InlineData("T")] [InlineData("TUN")] [InlineData("ZZ")] [InlineData("1A")]
+    public async Task Country_must_be_a_known_two_letter_code(string country)
+    {
+        var tenant = TestTenantContext.WithTenant(Guid.NewGuid()); await using var db = TestDbContextFactory.Create(tenant);
+        await Assert.ThrowsAsync<ArgumentException>(() => new UpdateTenantSettingsCommandHandler(db, tenant).Handle(new(null, null, null, Country: country), default));
+    }
+
+    [Fact]
+    public async Task Country_defaults_to_Tunisia_and_saves_on_its_own()
+    {
+        Assert.Equal("TN", TenantSettingsMerger.Merge(null).Country);
+        var tenant = TestTenantContext.WithTenant(Guid.NewGuid()); await using var db = TestDbContextFactory.Create(tenant);
+        var handler = new UpdateTenantSettingsCommandHandler(db, tenant);
+        var saved = (await handler.Handle(new(null, null, null, WorkingDays: [1, 2, 3, 4, 5, 6]), default)).Value;
+        Assert.Equal("TN", saved.Country);
+        saved = (await handler.Handle(new(saved.Version, null, null, Country: "fr"), default)).Value;
+        Assert.Equal("FR", saved.Country); Assert.Equal([1, 2, 3, 4, 5, 6], saved.WorkingDays);
     }
 }

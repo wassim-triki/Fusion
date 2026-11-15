@@ -10,7 +10,8 @@ public sealed record UpdateTenantSettingsRequest(
     SelfServiceSettingsInput? SelfService,
     ProvisioningSettingsInput? Provisioning,
     OrgChartSettingsInput? OrgChart = null,
-    int[]? WorkingDays = null
+    int[]? WorkingDays = null,
+    string? Country = null
 );
 
 /// <summary>

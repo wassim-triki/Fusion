@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-499.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-500.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -35,16 +35,16 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ### Big features
 
-Each is a project of its own: a decision page first, then sessions. Row 26 picks between them.
+Each is a project of its own: a decision page first, then sessions. The tour follows the assistant.
 
+- [ ] **B-147** Fusion assistant ("Ask Fusion"): one assistant across the app that answers from the company's own data within what the asker may see, and drafts changes the person confirms · Shell, Core HR, Performance · 2026-10-28
+      Scope settled 2026-11-15 ([plan](plans/B-147-fusion-assistant.md)): every pick kept, the MCP connector pulled in, retrieval hybrid (user: "a rag system … thats what i want"). Next: the screen explorer (queue row 27), then build rows.
+      Picked over the tour 2026-11-15: the tour should show the assistant; tours break when screens change.
+      User 2026-11-09 (B-331 walk): the assistant should act, not only answer, with the person confirming. 2026-10-31: Describe it (B-179) can run on it.
 - [ ] **B-090** Product tour: an interactive walkthrough that takes a new tenant from the platform admin's invite through its first real use of Fusion · Shell, Core, Performance · 2026-10-20
       User: another wow factor that, done right, also carries a realistic demo from the tenant's point of view, "taking over after the initial platform admin invite". Open: where it starts and ends, who it's for (tenant admin, HR, manager, employee), guided steps vs. checklist vs. contextual hints, and whether it runs on real or demo data.
       User 2026-10-29: onboard the person in real time, a tutorial that shows them around and guides them to set up their things; would carry the demo too. 2026-10-30: "i would want a product tour, its a good prio feature"; it needs cleanly engineered features first (now built), its storyline is B-166's journey.
       User 2026-10-30, checkpoint 2: one guidance system with B-164's setup guide (F1): the setup guide on Home is the tour's administrator track; each step opens the real screen where the tour takes over. B-167 built the guide for the tour to extend.
-- [ ] **B-147** Fusion assistant: one AI assistant across the app that answers questions from the tenant's own data (people, org, goals, reviews, conversations) through retrieval over our modules, within what the asker may see; another wow feature for the demo. Decide scope, which modules it reads first, and how it respects permissions (retrieval runs as the asker, never a wider index) · Shell, Core HR, Performance · 2026-10-28
-      User 2026-10-31: the change drafter (B-179) could use it too, as a wow factor rather than a need; today it sends the company's whole lists, which fits.
-      User 2026-11-09 (B-331 walk, after Describe it in Make a change): the assistant should act, not only answer: describe what you want in words and it does it, like Describe it drafts a change today, with the person confirming. Details later.
-      2026-10-30, B-164 scope: questions about people in plain words (D2 rung 3, reports) land here; "describe a change" (I2) shares its AI plumbing. Moved up to Ready 2026-11-15 (user agreed the board proposal): our modules are built, so its old wait on B-163 is gone.
 
 ### Parked
 
@@ -65,6 +65,7 @@ Kept so they aren't lost; don't offer them unprompted.
 ### Big features
 
 - [ ] **B-442** Help at the sidebar's foot (D-93's second half; the setup half shipped with B-474): search help, what's new with a count, asking the people team with who answers. Nothing feeds it yet: no help articles, no release notes, no "who answers" setting; decide the sources before building · shell · 2026-11-12
+- [ ] **B-499** Subscription plans: which features a company's plan includes (the assistant first: today everyone gets it, each within their reach). User 2026-11-15, on B-147's "who gets it": "could be part of subscription model, which could be parked for later discussion" · Platform · 2026-11-15
 - [ ] **B-332** Fusion's front door: agree on Fusion's own identity (logo, wordmark, colours, type, voice) and carry it everywhere Fusion speaks as itself (email template, sign-in and invitation pages, the platform area), then the public landing page before sign-in · Shell, Identity, `@repo/ds` · 2026-11-09
       Merged with B-111 (the landing page) 2026-11-15: two faces of one front door. Today visitors who aren't signed in go straight to `/auth/signin`; the company's own web address belongs here, with hosting (B-164 scope).
 

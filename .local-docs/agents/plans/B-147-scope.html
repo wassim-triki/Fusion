@@ -1,0 +1,575 @@
+<title>Fusion Assistant Scope</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* One reading column; a sticky tally carries the state and the copy action; every feature is a row with its ladder. */
+:root {
+  --bg: #f4f4f6; --surface: #ffffff; --inlay: #f0f0f3; --fg: #18181b; --muted: #5d5d66; --line: #e2e2e7;
+  --accent: #f2c200; --accent-ink: #1b1600; --accent-soft: #fff6cc; --accent-text: #8a6d00;
+  --parity: #2f5fb8; --parity-soft: #e6eefc; --improve: #157347; --improve-soft: #e3f4ea; --new: #8a2fa8; --new-soft: #f6e8fb;
+  --changed: #a35f00; --changed-soft: #fdf0dc; --focus: #2f6fdb;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --r-surface: 20px; --r-control: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1c1c20; --surface: #242429; --inlay: #2c2c32; --fg: #ececef; --muted: #a2a2ab; --line: #34343b;
+    --accent: #ffd21f; --accent-ink: #1b1600; --accent-soft: #3a3110; --accent-text: #ffd21f;
+    --parity: #8fb4ff; --parity-soft: #18233a; --improve: #4cc98a; --improve-soft: #16301f; --new: #e59cff; --new-soft: #2e1a35;
+    --changed: #f2b44f; --changed-soft: #35270f; --focus: #7aa7ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1c1c20; --surface: #242429; --inlay: #2c2c32; --fg: #ececef; --muted: #a2a2ab; --line: #34343b;
+  --accent: #ffd21f; --accent-ink: #1b1600; --accent-soft: #3a3110; --accent-text: #ffd21f;
+  --parity: #8fb4ff; --parity-soft: #18233a; --improve: #4cc98a; --improve-soft: #16301f; --new: #e59cff; --new-soft: #2e1a35;
+  --changed: #f2b44f; --changed-soft: #35270f; --focus: #7aa7ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+main { max-width: 1000px; margin: 0 auto; padding-block: 40px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 52px; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: 42px; letter-spacing: -0.01em; }
+h2 { font-size: 26px; }
+h3 { font-size: 18px; }
+p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; }
+.muted { color: var(--muted); }
+.lede { font-size: 17px; color: var(--muted); max-width: 640px; }
+header { display: grid; gap: 14px; }
+.road { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.road span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
+.road .here { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.tally { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tally-in { max-width: 1000px; margin: 0 auto; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.copybox { display: grid; gap: 8px; }
+.copybox textarea { min-height: 180px; font-family: var(--font-mono); font-size: 12px; }
+.stat { font-size: 13px; color: var(--muted); }
+.stat b { color: var(--fg); font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-control); padding: 7px 14px; cursor: pointer; font-weight: 500; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.saved { font-size: 12px; color: var(--muted); min-width: 70px; text-align: right; }
+.banner { background: var(--inlay); border: 1px solid var(--line); border-radius: var(--r-control); padding: 10px 14px; font-size: 13px; color: var(--muted); }
+section { display: grid; gap: 16px; }
+.sub { color: var(--muted); }
+/* who asks */
+.jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.job { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.job .n { font-family: var(--font-mono); font-size: 12px; color: var(--accent-text); }
+.job .t { font-weight: 600; }
+.job .ask { font-size: 14px; }
+.job .ask q { quotes: "\201C" "\201D"; }
+.job .today { font-size: 13px; color: var(--muted); }
+/* heroes */
+.heroes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 20px; display: grid; gap: 12px; align-content: start; }
+.hero .num { font-family: var(--font-mono); font-size: 12px; color: var(--accent-text); }
+.hero dl { margin: 0; display: grid; gap: 8px; }
+.hero dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.hero dd { margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; border-radius: 999px; padding: 2px 10px; border: 1px solid var(--line); text-decoration: none; white-space: nowrap; }
+.chip.parity { color: var(--parity); background: var(--parity-soft); border-color: transparent; }
+.chip.improvement { color: var(--improve); background: var(--improve-soft); border-color: transparent; }
+.chip.new { color: var(--new); background: var(--new-soft); border-color: transparent; }
+.chip.hero { color: var(--accent-text); background: var(--accent-soft); border-color: transparent; }
+.chip.changed { color: var(--changed); background: var(--changed-soft); border-color: transparent; }
+/* how it works */
+.how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.call { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.call.is-changed { border-color: var(--changed); }
+.call b { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.call .why { font-size: 14px; }
+.call .no { font-size: 13px; color: var(--muted); }
+/* items */
+.area { display: grid; gap: 12px; }
+.area-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-top: 28px; }
+.area-head h3 { font-size: 21px; }
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 18px 20px; display: grid; gap: 12px; scroll-margin-top: 70px; }
+.item.is-changed { border-color: var(--changed); }
+.item-head { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: baseline; }
+.item-head h3 { margin-right: 4px; }
+.id { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.dots { letter-spacing: 2px; color: var(--fg); }
+.ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.rung { position: relative; text-align: left; border: 1px solid var(--line); background: var(--inlay); border-radius: var(--r-control); padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rung:disabled { opacity: 0.35; cursor: default; }
+.rung .rn { font-family: var(--font-mono); font-size: 12px; color: var(--muted); padding-right: 16px; }
+.rung .rt { font-size: 13px; line-height: 1.4; flex: 1; }
+.rung .rc { font-size: 12px; color: var(--muted); }
+.rung[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.rung[aria-pressed="true"] .rn { color: var(--accent-text); font-weight: 600; }
+.rung .star { position: absolute; top: 6px; right: 8px; font-size: 12px; color: var(--accent-text); }
+.note-row { display: grid; gap: 6px; }
+.note-toggle { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; cursor: pointer; justify-self: start; text-decoration: underline; text-underline-offset: 3px; }
+textarea { width: 100%; min-height: 64px; resize: vertical; background: var(--inlay); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-control); padding: 10px 12px; font: inherit; font-size: 14px; }
+/* not doing */
+.out { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.out-item { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-control); padding: 10px 14px; }
+.out-item.pulled { border-color: var(--changed); }
+.out-item .why { font-size: 13px; color: var(--muted); }
+.switch { border: 1px solid var(--line); background: var(--inlay); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.switch[aria-pressed="true"] { background: var(--changed-soft); color: var(--changed); border-color: var(--changed); }
+/* questions */
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 18px 20px; display: grid; gap: 12px; }
+.q.is-changed { border-color: var(--changed); }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.opt { position: relative; text-align: left; border: 1px solid var(--line); background: var(--inlay); border-radius: var(--r-control); padding: 10px 12px; cursor: pointer; display: grid; gap: 6px; align-content: start; }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.opt .rec { font-size: 12px; color: var(--accent-text); }
+.opt .ol { font-size: 13px; color: var(--muted); }
+.sources { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: var(--r-control); font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.toast.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+@media (max-width: 760px) {
+  h1 { font-size: 32px; }
+  .heroes, .how { grid-template-columns: 1fr; }
+  .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .out-item { flex-direction: column; align-items: flex-start; }
+}
+</style>
+<div class="tally" role="region" aria-label="Your choices">
+  <div class="tally-in">
+    <span class="stat">Changed from my picks <b id="t-changed">0</b></span>
+    <span class="stat">Pulled back <b id="t-pulled">0</b></span>
+    <span class="stat">Notes <b id="t-notes">0</b></span>
+    <span class="spacer"></span>
+    <span class="saved" id="saved" aria-live="polite"></span>
+    <button class="btn" id="reset" type="button">Back to my picks</button>
+    <button class="btn primary" id="copy" type="button">Copy my choices</button>
+  </div>
+</div>
+<main>
+  <header>
+    <span class="eyebrow">Fusion · Assistant · Scope</span>
+    <h1>What the Fusion assistant will do</h1>
+    <p class="lede">My picks are preselected. Change a rung, object to a call, pull something back, answer the three questions, leave notes.</p>
+    <div class="road" aria-label="Where this sits">
+      <span class="here">1 Scope</span><span>2 Screens</span><span>3 Build</span><span>Then the product tour</span>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="copybox" id="copybox" hidden>
+      <span class="muted">Copying was blocked here. Select this text and copy it.</span>
+      <textarea id="copytext" readonly aria-label="Your choices as text"></textarea>
+    </div>
+  </header>
+
+  <section aria-labelledby="jobs-h">
+    <h2 id="jobs-h">Who asks, and what</h2>
+    <p class="sub">Everyone gets it. Each person's answers stay within what they may already see.</p>
+    <div class="jobs" id="jobs"></div>
+  </section>
+
+  <section aria-labelledby="heroes-h">
+    <h2 id="heroes-h">Two heroes</h2>
+    <p class="sub">Where Fusion goes past BambooHR, HiBob, Rippling and Workday. Everything else sits clean at what they do.</p>
+    <div class="heroes" id="heroes"></div>
+  </section>
+
+  <section aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <p class="sub">My calls. Leave a note on any you object to.</p>
+    <div class="how" id="how"></div>
+  </section>
+
+  <section aria-labelledby="cat-h">
+    <h2 id="cat-h">Every feature, and how far</h2>
+    <div class="meta"><span>0 not built · 1 works, minimal · 2 what they do · 3 showcase; each rung includes the ones before</span><span>Effort counts from today's code</span><span>★ my pick</span><span>Value: my business case</span><span><span class="chip parity">Parity</span> as they do it</span><span><span class="chip improvement">Improvement</span> better than them</span><span><span class="chip new">New</span> nobody does it</span></div>
+    <div id="areas"></div>
+  </section>
+
+  <section aria-labelledby="out-h">
+    <h2 id="out-h">Not doing</h2>
+    <p class="sub">Pull back anything you want in.</p>
+    <div class="out" id="out"></div>
+  </section>
+
+  <section aria-labelledby="q-h">
+    <h2 id="q-h">Three questions</h2>
+    <div id="questions" style="display:grid;gap:12px"></div>
+  </section>
+
+  <section aria-labelledby="more-h">
+    <h2 id="more-h">Anything missing?</h2>
+    <textarea id="extra" aria-labelledby="more-h" placeholder="A question people would ask, something it should do, something you saw elsewhere"></textarea>
+  </section>
+
+  <section aria-labelledby="src-h">
+    <h3 id="src-h">Studied</h3>
+    <div class="sources" id="sources"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const JOBS = [
+  ["J1", "An employee, about their own work", "Who approves my time off? When is my review due? Who's new in my unit?", "Today: Home, their page, the org chart"],
+  ["J2", "A manager, about their team", "Whose plan still waits on me? Who joined my team this year?", "Today: the Team page, then each person"],
+  ["J3", "HR, about the company", "How many people were in Engineering last March? Who's missing required details?", "Today: Reports, built by hand"],
+  ["J4", "Anyone, to get something done", "Move Aicha to Design from 1 December. Thank Omar for the launch.", "Today: find the screen, fill the form; Describe it in Make a change"],
+];
+
+const HEROES = [
+  { id: "H1", title: "Answers you can check",
+    line: "Every answer is drawn with Fusion's own pieces: people cards, a small chart, a slice of the org chart. Each fact opens its record, each number opens in Reports, and any question can be asked for a past date.",
+    sees: "Mariam Gharbi, the manager, asks who joined her team this year: three people cards, each opening their page. Then how many people were in Engineering on 31 March: a number with its breakdown, opened in Reports with the same filters.",
+    beyond: "BambooHR, HiBob and Rippling cite their sources; Rippling shows the SQL. Fusion opens the exact Reports view behind a number and answers as of any date from its dated history.",
+    items: ["K1", "K2", "T1"] },
+  { id: "H2", title: "Say it, check it, done",
+    line: "Describe a change in words. The assistant drafts it, Fusion runs its own rules on the draft without saving, and you see exactly what changes, from when and who approves before you confirm.",
+    sees: "Amira Khelifi, the administrator, types: move the three Lyon designers to Design from 1 December. Three drafted moves, each checked, one Confirm; they land in each person's history marked as made through the assistant.",
+    beyond: "Rippling and Workday make you confirm what the AI proposes. Fusion shows you the result its rules give before you confirm, and the request still goes through the usual approvals.",
+    items: ["D1", "E1"] },
+];
+
+const HOW = [
+  ["C1", "It reads through the same doors as the screens",
+    "Each lookup is a call to Core HR or Performance through the gateway, made with the asker's own sign-in. Permissions, field visibility and tenant isolation are checked where they are already checked today. No copy of the data, no search index.",
+    "Rejected: a search index of the company (a second copy to secure, and one index can't follow each person's reach); AI-written SQL (it would skip Reports' field rules)."],
+  ["C2", "A small service of its own, behind the gateway",
+    "Neither module owns questions that cross both. The Assistant service holds the conversation and the list of lookups; Core HR and Performance add compact read lookups where a screen's endpoint returns more than the question needs.",
+    "Rejected: putting it inside Core HR (Performance would then answer through Core HR's code)."],
+  ["C3", "It never acts on its own",
+    "An action is a draft the person confirms. On confirm it runs the module's own command (a change request, an approval, praise), with the same rules, approvals and history as the screen. Changes say they were made through the assistant.",
+    "Rejected: undoing afterwards instead of confirming first (HR changes notify people and start approvals)."],
+  ["C4", "Groq, with lookups the model may call",
+    "The same provider and key as the other AI features (gpt-oss-120b), using tool calls. The company's AI switch turns it off. Without AI it still finds people and pages by name, so the button never goes dead.",
+    "Rejected: a second provider just for the assistant."],
+  ["C5", "Only what the question needs leaves Fusion",
+    "The model sees what the lookups returned to the asker for that question, nothing more. Groq doesn't train on API data.",
+    "Rejected: sending whole lists up front, the way Describe it does today (fine for job titles, not for people)."],
+  ["C6", "Company text is read as data, never as instructions",
+    "A goal or note saying “ignore your rules” can't widen what the assistant reads, because lookups run as the asker, and can't act, because every action waits for a click.",
+    "Rejected: filtering suspicious text (it can't be made complete)."],
+];
+
+const AREAS = [
+  { id: "ask", title: "Asking", job: "J1–J3", items: [
+    { id: "K1", title: "People and the organization", tag: "improvement", hero: "H1", biz: 3, pick: 3,
+      what: "People, jobs, units, places, managers, starts and leaves.", today: "Search finds people by name",
+      rungs: ["Not built",
+        ["Finds a person, a unit or a page by name and opens it", "S"],
+        ["Questions about people and the organization, answered with people cards and an org slice", "M"],
+        ["Plus any past date: “who was in Sales in March”, from Fusion's dated history", "M"]] },
+    { id: "K2", title: "Numbers and lists", tag: "improvement", hero: "H1", biz: 3, pick: 3,
+      what: "Headcount, joiners and leavers, breakdowns, missing details.", today: "Reports, built by hand",
+      rungs: ["Not built",
+        ["A count in words", "S"],
+        ["Counts, breakdowns and lists drawn as a small chart or table", "M"],
+        ["Plus each answer opens as a Reports view, to save and share", "M"]] },
+    { id: "K3", title: "Performance", tag: "parity", biz: 3, pick: 2,
+      what: "Plans, goals, progress, 1:1s, feedback, reviews.", today: "Each on its own page",
+      rungs: ["Not built",
+        ["Your own plan, goals and what's due next", "S"],
+        ["Plus your team's: whose plan waits on you, which goals are at risk, who's behind", "M"],
+        ["Plus a brief on one person's year before a 1:1 or review, each line citing its source", "M"]] },
+    { id: "K4", title: "Help with Fusion", tag: "parity", biz: 2, pick: 1,
+      what: "“Where do I add public holidays?”", today: "Nothing; help at the sidebar's foot waits on sources (B-442)",
+      rungs: ["Not built",
+        ["Names the screen or setting and opens it", "S"],
+        ["Answers how-to questions from help articles (none written yet)", "L"],
+        ["Plus shows you around the screen: the product tour (B-090)", "L"]] },
+  ]},
+  { id: "do", title: "Doing", job: "J4", items: [
+    { id: "D1", title: "Changes to people", tag: "improvement", hero: "H2", biz: 3, pick: 3,
+      what: "Job, unit, manager, place, leaving.", today: "Make a change, with Describe it for one person",
+      rungs: ["Not built",
+        ["Drafts one change and opens Make a change filled in; you finish there", "S"],
+        ["Drafts it in the conversation: what changes, from when, who approves, checked by Fusion's rules; confirm there", "M"],
+        ["Plus several people in one sentence, each checked, one Confirm", "M"]] },
+    { id: "D2", title: "Performance actions", tag: "parity", biz: 2, pick: 2,
+      what: "Praise, feedback requests, nudges, 1:1 agenda items.", today: "Each from its own page",
+      rungs: ["Not built",
+        ["Opens the right form, filled in", "S"],
+        ["Drafts it in the conversation and sends it once you confirm", "M"],
+        ["Plus approve or return a plan from the conversation", "M"]] },
+    { id: "D3", title: "Describe it, in Make a change", tag: "parity", biz: 1, pick: 1,
+      what: "The sentence box that drafts one person's change.", today: "Its own AI call, sends the company's lists",
+      rungs: ["Keep as built",
+        ["Runs on the assistant's engine, same results", "S"],
+        null, null] },
+  ]},
+  { id: "around", title: "Around it", job: "All", items: [
+    { id: "E1", title: "Where you open it", tag: "improvement", hero: "H2", biz: 3, pick: 3,
+      what: "How it's reached from any screen.", today: "Not there",
+      rungs: [null,
+        ["Its own page", "S"],
+        ["A panel from any screen, with a shortcut; your page stays", "M"],
+        ["Plus it knows the page you're on: “this person”, “this plan”", "M"]] },
+    { id: "E2", title: "Suggested questions", tag: "parity", biz: 2, pick: 2,
+      what: "What to ask when the box is empty.", today: "Not there",
+      rungs: ["None",
+        ["A few fixed examples", "S"],
+        ["Suggestions by role and by page", "S"],
+        ["Plus suggestions from what's happening: plans due, a joiner starting Monday", "M"]] },
+    { id: "E3", title: "Conversations", tag: "parity", biz: 2, pick: 1,
+      what: "Follow-ups and past conversations.", today: "Not there",
+      rungs: [null,
+        ["One conversation with follow-ups, cleared when you close it", "S"],
+        ["Past conversations kept 30 days, for you only", "M"],
+        ["Plus pin an answer to Home", "M"]] },
+    { id: "T1", title: "What it looked at", tag: "improvement", hero: "H1", biz: 2, pick: 2,
+      what: "How you know an answer is right.", today: "Not there",
+      rungs: [null,
+        ["Links to each record it used", "S"],
+        ["Plus one line under each answer: what it looked up, and that it saw only what you may see", "S"],
+        null] },
+    { id: "E4", title: "Company controls", tag: "parity", biz: 2, pick: 1,
+      what: "What HR and administrators decide about it.", today: "AI switches per module",
+      rungs: [null,
+        ["One switch in Settings, beside the AI switch", "S"],
+        ["Plus a switch per module and a monthly count of use", "S"],
+        ["Plus HR reads the questions people asked (BambooHR does)", "S"]] },
+    { id: "E5", title: "Languages", tag: "parity", biz: 2, pick: 2,
+      what: "English, French, Arabic.", today: "Every screen in all three",
+      rungs: [null,
+        ["English only", "S"],
+        ["Answers in the person's language", "S"],
+        null] },
+  ]},
+];
+
+const OUT = [
+  ["N1", "Answers from policies and the handbook", "Fusion holds no policy documents yet; needs file storage (B-053)"],
+  ["N2", "Pay, payroll and benefits", "No pay data in Fusion"],
+  ["N3", "Time off balances", "No leave module"],
+  ["N4", "Acting without a confirm", "Every action waits for a click (C3)"],
+  ["N5", "Recruitment, Interview, Learning, Onboarding", "Colleagues' modules; later, through their own APIs"],
+  ["N6", "Slack, Teams, email", "Outside integrations"],
+  ["N7", "Voice", "Typing covers it"],
+  ["N8", "Data health checks and alerts", "Parked as B-171"],
+  ["N9", "A connector for Claude or ChatGPT (BambooHR has one)", "Later; the same lookups could serve it"],
+  ["N10", "Training a model on company data", "Never"],
+];
+
+const QUESTIONS = [
+  { id: "Q1", text: "What it's called on screen", rec: "a", options: [
+    ["a", "Ask Fusion", "A verb on the button; Fusion answers"],
+    ["b", "Fusion assistant", "A thing you open"],
+    ["c", "A name of its own", "Like HiBob's Bob or SAP's Joule"]] },
+  { id: "Q2", text: "Who gets it", rec: "a", options: [
+    ["a", "Everyone", "Each within their own reach"],
+    ["b", "Managers and HR", "Employees later"],
+    ["c", "HR and administrators", "The rest later"]] },
+  { id: "Q3", text: "Which hero shines first?", rec: "H2", options: HEROES.map(h => [h.id, h.title, null]) },
+];
+
+const SOURCES = [
+  ["Ask BambooHR", "https://www.bamboohr.com/platform/hr-data-and-reporting/ask-bamboohr"],
+  ["BambooHR Claude connector", "https://www.bamboohr.com/about-bamboohr/press-release/bamboohr-announces-claude-connector-built-on-bamboohr-mcp"],
+  ["HiBob AI", "https://www.hibob.com/platform/core/ai/"],
+  ["Rippling AI", "https://rippling.com/blog/introducing-rippling-ai"],
+  ["Workday agents", "https://blog.workday.com/en-gb/new-workday-sana-itsm-travel-agents.html"],
+  ["SAP Joule for HR", "https://www.cio.com/article/4231331/sap-advances-its-autonomous-ai-agenda-with-yet-more-joule-assistants-and-agents.html"],
+  ["Lattice evidence-based drafts", "https://lattice.com/blog/introducing-evidence-based-review-drafts"],
+];
+
+// ---- state ----
+const KEY = "fusion-b147-scope-v1";
+const picks = {}; for (const a of AREAS) for (const i of a.items) picks[i.id] = i.pick;
+const recs = {}; for (const q of QUESTIONS) recs[q.id] = q.rec;
+const blank = () => ({ rungs: {}, notes: {}, pulled: {}, answers: {}, extra: "" });
+let state = blank();
+let db = null;
+try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) state = { ...blank(), ...saved }; } catch {}
+
+const rungOf = id => (id in state.rungs ? state.rungs[id] : picks[id]);
+const answerOf = id => (id in state.answers ? state.answers[id] : recs[id]);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
+  return n;
+}
+const dots = n => "●".repeat(n) + "○".repeat(3 - n);
+const TAG = { parity: "Parity", improvement: "Improvement", new: "New" };
+const COST = { S: "Small", M: "Medium", L: "Large" };
+const ITEMS = Object.fromEntries(AREAS.flatMap(a => a.items).map(i => [i.id, i]));
+
+let saveTimer = null, writing = false, dirty = false;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  updateTally();
+  const s = document.getElementById("saved");
+  if (!db) { s.textContent = "Saved in this browser"; return; }
+  dirty = true; s.textContent = "Saving…";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 600);
+}
+// One write at a time to the choices document; edits made during a write go out right after it.
+async function flush() {
+  if (writing || !dirty) return;
+  writing = true; dirty = false;
+  const s = document.getElementById("saved");
+  try { await db.doc("scope/main").set({ ...state, at: new Date().toISOString() }); s.textContent = dirty ? "Saving…" : "Saved"; }
+  catch (e) { s.textContent = "Not saved"; if (e && (e.code === "invalid_argument" || e.code === "permission_denied" || e.code === "not_granted")) banner("You can view this page but not change it."); }
+  writing = false;
+  if (dirty) flush();
+}
+function banner(text) { const b = document.getElementById("banner"); b.textContent = text; b.hidden = false; }
+function toast(text) { const t = document.getElementById("toast"); t.textContent = text; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1600); }
+
+// ---- render ----
+function noteRow(id, title, label = "Add a note") {
+  const note = el("div", { class: "note-row" });
+  const area = el("textarea", { id: "note-" + id, "aria-label": `Note on ${title}`, placeholder: "Your note" });
+  area.value = state.notes[id] || "";
+  area.addEventListener("input", () => { if (area.value.trim()) state.notes[id] = area.value; else delete state.notes[id]; persist(); });
+  if (state.notes[id]) note.append(area);
+  else note.append(el("button", { class: "note-toggle", type: "button", onclick: () => { note.replaceChildren(area); area.focus(); } }, label));
+  return note;
+}
+function renderStatic() {
+  document.getElementById("jobs").replaceChildren(...JOBS.map(([n, t, ask, today]) =>
+    el("div", { class: "job" }, el("span", { class: "n" }, n), el("span", { class: "t" }, t), el("span", { class: "ask" }, el("q", {}, ask)), el("span", { class: "today" }, today))));
+  document.getElementById("sources").replaceChildren(...SOURCES.map(([t, u]) => el("a", { href: u, target: "_blank", rel: "noopener" }, t)));
+}
+function renderHow() {
+  document.getElementById("how").replaceChildren(...HOW.map(([id, t, why, no]) =>
+    el("article", { class: "call" + (state.notes[id] ? " is-changed" : ""), id },
+      el("div", { class: "item-head" }, el("span", { class: "id" }, id), el("b", {}, t)),
+      el("p", { class: "why" }, why), el("p", { class: "no" }, no),
+      noteRow(id, t, "Object or add a note"))));
+}
+function renderHeroes() {
+  document.getElementById("heroes").replaceChildren(...HEROES.map(h => el("article", { class: "hero" },
+    el("span", { class: "num" }, h.id), el("h3", {}, h.title), el("p", {}, h.line),
+    el("dl", {}, el("dt", {}, "What the jury sees"), el("dd", {}, h.sees), el("dt", {}, "Beyond them"), el("dd", {}, h.beyond)),
+    el("div", { class: "chips" }, h.items.map(id => el("a", { class: "chip hero", href: "#" + id }, `${id} ${ITEMS[id].title} · rung ${rungOf(id)}`))))));
+}
+function renderItem(i) {
+  const chosen = rungOf(i.id);
+  const changed = chosen !== i.pick;
+  const ladder = el("div", { class: "ladder", role: "group", "aria-label": `${i.title}: how far` },
+    i.rungs.map((r, n) => {
+      const text = r == null ? "Not offered" : (Array.isArray(r) ? r[0] : r);
+      const short = ["Not built", "Minimal", "Like them", "Showcase"][n];
+      return el("button", { class: "rung", type: "button", disabled: r == null, "aria-pressed": String(chosen === n),
+        onclick: () => { if (n === i.pick) delete state.rungs[i.id]; else state.rungs[i.id] = n; persist(); render(); } },
+        el("span", { class: "rn" }, `${n} ${short}`), el("span", { class: "rt" }, text),
+        Array.isArray(r) ? el("span", { class: "rc" }, COST[r[1]]) : null,
+        n === i.pick ? el("span", { class: "star", "aria-label": "my pick" }, "★") : null);
+    }));
+  return el("article", { class: "item" + (changed ? " is-changed" : ""), id: i.id },
+    el("div", { class: "item-head" },
+      el("span", { class: "id" }, i.id), el("h3", {}, i.title),
+      el("span", { class: "chip " + i.tag }, TAG[i.tag]),
+      i.hero ? el("span", { class: "chip hero" }, HEROES.find(h => h.id === i.hero).title) : null,
+      changed ? el("span", { class: "chip changed" }, `Changed from ${i.pick}`) : null),
+    el("div", { class: "meta" },
+      el("span", { style: "color:var(--fg)" }, i.what),
+      el("span", {}, "Today: " + i.today),
+      el("span", {}, "Value ", el("span", { class: "dots", "aria-label": `${i.biz} of 3` }, dots(i.biz)))),
+    ladder, noteRow(i.id, i.title));
+}
+function renderAreas() {
+  document.getElementById("areas").replaceChildren(...AREAS.map(a => el("div", { class: "area" },
+    el("div", { class: "area-head" }, el("h3", {}, a.title), el("span", { class: "id" }, a.job)),
+    a.items.map(renderItem))));
+}
+function renderOut() {
+  document.getElementById("out").replaceChildren(...OUT.map(([id, title, why]) => {
+    const on = Boolean(state.pulled[id]);
+    return el("div", { class: "out-item" + (on ? " pulled" : "") },
+      el("div", {}, el("div", {}, el("span", { class: "id" }, id + " "), el("b", {}, title)), el("div", { class: "why" }, why)),
+      el("button", { class: "switch", type: "button", "aria-pressed": String(on),
+        onclick: () => { if (on) delete state.pulled[id]; else state.pulled[id] = true; persist(); render(); } }, on ? "Pulled back" : "Pull back"));
+  }));
+}
+function renderQuestions() {
+  document.getElementById("questions").replaceChildren(...QUESTIONS.map(q => {
+    const chosen = answerOf(q.id);
+    const changed = chosen !== q.rec;
+    return el("article", { class: "q" + (changed ? " is-changed" : ""), id: q.id },
+      el("div", { class: "item-head" }, el("span", { class: "id" }, q.id), el("h3", {}, q.text),
+        changed ? el("span", { class: "chip changed" }, "Changed from my pick") : null),
+      el("div", { class: "opts", role: "group", "aria-label": q.text }, q.options.map(([oid, label, line]) =>
+        el("button", { class: "opt", type: "button", "aria-pressed": String(chosen === oid),
+          onclick: () => { if (oid === q.rec) delete state.answers[q.id]; else state.answers[q.id] = oid; persist(); render(); } },
+          el("span", {}, label), line ? el("span", { class: "ol" }, line) : null,
+          oid === q.rec ? el("span", { class: "rec" }, "★ my pick") : null))),
+      noteRow(q.id, q.text));
+  }));
+}
+function updateTally() {
+  document.getElementById("t-changed").textContent = Object.keys(state.rungs).length + Object.keys(state.answers).length;
+  document.getElementById("t-pulled").textContent = Object.keys(state.pulled).length;
+  document.getElementById("t-notes").textContent = Object.keys(state.notes).length;
+}
+function render() {
+  const y = window.scrollY;
+  renderHeroes(); renderHow(); renderAreas(); renderOut(); renderQuestions(); updateTally();
+  const extra = document.getElementById("extra"); if (document.activeElement !== extra) extra.value = state.extra || "";
+  window.scrollTo(0, y);
+}
+
+// ---- copy ----
+function summary() {
+  const lines = ["B-147 assistant scope: my choices", ""];
+  const changed = Object.entries(state.rungs);
+  lines.push(changed.length ? "Changed rungs:" : "Rungs: all as you picked.");
+  for (const [id, n] of changed) lines.push(`- ${id} ${ITEMS[id].title}: ${ITEMS[id].pick} → ${n}`);
+  const pulled = Object.keys(state.pulled);
+  if (pulled.length) { lines.push("", "Pulled back from Not doing:"); for (const id of pulled) lines.push(`- ${id} ${OUT.find(o => o[0] === id)[1]}`); }
+  lines.push("", "Questions:");
+  for (const q of QUESTIONS) { const a = answerOf(q.id); const opt = q.options.find(o => o[0] === a); lines.push(`- ${q.id} ${q.text}: ${opt ? opt[1] : a}${a === q.rec ? " (as recommended)" : " (changed)"}`); }
+  const titles = Object.fromEntries([...QUESTIONS.map(q => [q.id, q.text]), ...HOW.map(c => [c[0], c[1]]), ...Object.values(ITEMS).map(i => [i.id, i.title])]);
+  const notes = Object.entries(state.notes);
+  if (notes.length) { lines.push("", "Notes:"); for (const [id, t] of notes) lines.push(`- ${id} ${titles[id] || ""}: ${t.trim()}`); }
+  if ((state.extra || "").trim()) lines.push("", "Anything missing:", state.extra.trim());
+  return lines.join("\n");
+}
+document.getElementById("copy").addEventListener("click", async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it in the chat."); }
+  catch {
+    const box = document.getElementById("copybox"), area = document.getElementById("copytext");
+    area.value = text; box.hidden = false; area.focus(); area.select();
+  }
+});
+let resetArmed = null;
+document.getElementById("reset").addEventListener("click", e => {
+  const b = e.currentTarget;
+  if (!resetArmed) {
+    b.textContent = "Click again to clear";
+    resetArmed = setTimeout(() => { resetArmed = null; b.textContent = "Back to my picks"; }, 3000);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = null; b.textContent = "Back to my picks";
+  state = blank(); persist(); render();
+});
+document.getElementById("extra").addEventListener("input", e => { state.extra = e.target.value; persist(); });
+
+renderStatic(); render();
+
+// Published on claude.ai, choices are saved where Claude can read them; opened as a file, they stay in this browser.
+(async () => {
+  try { db = window.claude?.use ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) { document.getElementById("saved").textContent = ""; return; }
+  db.doc("scope/main").onSnapshot(snap => {
+    // Local edits not yet saved win over what the store last had.
+    if (!snap.exists || dirty || writing || snap.metadata?.hasPendingWrites) return;
+    if (document.activeElement?.tagName === "TEXTAREA") return;
+    // Snapshots are frozen: copy before keeping them as editable state.
+    const data = JSON.parse(JSON.stringify(snap.data() || {}));
+    state = { ...blank(), rungs: data.rungs || {}, notes: data.notes || {}, pulled: data.pulled || {}, answers: data.answers || {}, extra: data.extra || "" };
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    render();
+  }, () => { document.getElementById("saved").textContent = ""; });
+})();
+</script>

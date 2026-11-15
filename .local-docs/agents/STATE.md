@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** row 25, 2026-11-15: before hosting, scale. The shell's `/api` costs ~11 ms in production, nothing to fix (B-421 ○); Reports filter menus are searched on the server (B-255 ○). Before it: row 24, sign-on domains proved by DNS (B-296, In review).
+**Last finished:** row 26, 2026-11-15: B-147's scope settled ([plan](plans/B-147-fusion-assistant.md)); retrieval hybrid at the user's ask. Before it: row 25, 2026-11-15: before hosting, scale. The shell's `/api` costs ~11 ms in production, nothing to fix (B-421 ○); Reports filter menus are searched on the server (B-255 ○). Before it: row 24, sign-on domains proved by DNS (B-296, In review).
 
 ## Active work
 
@@ -14,6 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 26 | The next big feature's decision page | B-090 or B-147 | Waits on the user: they choose the feature (the product tour or the Fusion assistant) before the session starts. Then one decision page for that feature only, in a fresh session at high effort (user, 2026-11-15); the build gets its own rows. An earlier page that compared and scoped both at once was discarded. |
+| 27 | The Fusion assistant's screen explorer | B-147 | High effort. Read `plans/B-147-fusion-assistant.md` first (settled scope, the user's words, C1 hybrid retrieval). Draw only the chosen scope, few words (user: the scope page was "too much text"): the panel, an answer with people cards, a number opened in Reports, a past-date answer, a drafted multi-person change with its check and Confirm, the no-AI fallback. Variants per situation, my pick preselected, answers in the artifact's db and saved to `plans/B-147-explorer.answers.json`. Then the build rows. |
 
 In review: B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

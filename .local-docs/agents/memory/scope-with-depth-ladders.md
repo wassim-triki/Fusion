@@ -15,5 +15,6 @@ When scoping a big rework or feature set, the user doesn't want to be "stuck and
 - Every feature gets a depth ladder (0 none · 1 minimal · 2 established-product parity · 3 showcase) with cost and what it shows; recommend a rung, the user picks.
 - Business value is the agent's case; demo value is the user's call. A few heroes go to rung 3, the core sits clean at 2, cuts go on a visible "not doing" list.
 - A cheap scope page (no screens) comes before the screen explorer, which then mocks the chosen scope only.
+- Keep the words few. B-147's scope page (2026-11-15) got "that was too much text" though the user read it all: rungs of a few words, a one-line reason per architecture call, no "what the jury sees" paragraphs. Don't split one feature's moments into rival "heroes" to rank ("its the same feature no?").
 
 Refines [[decide-surface-architecture-yourself]] (architecture is still the agent's call). Precedent: [[perf-first-principles-rework]]. Related: [[architecture-durable-planning]].

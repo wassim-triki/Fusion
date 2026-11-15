@@ -15,4 +15,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 | # | Session | Board items | Notes |
 |---|---|---|---|
 
-In review: B-377, B-372, B-383 (person page, Make a change, Team; screens in `plans/B-377-screens/`), B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Ready leftovers: B-493 (icons mean one thing everywhere), B-442 (Help at the foot, needs sources).
+In review: B-494 (the person page's other design at `/people/{key}/rail`, a switch on both, to decide), B-377, B-372, B-383 (person page, Make a change, Team; screens in `plans/B-377-screens/`), B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Ready leftovers: B-493 (icons mean one thing everywhere), B-442 (Help at the foot, needs sources).

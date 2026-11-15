@@ -328,5 +328,10 @@
     "backOpen": "Retour pas encore connu",
     "from": "Absent à partir du {date}",
     "typeFrom": "{type} à partir du {date}"
+  },
+  "design": {
+    "label": "Mise en page",
+    "band": "Infos dans le bandeau",
+    "rail": "Colonne et sections"
   }
 }

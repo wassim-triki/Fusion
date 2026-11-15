@@ -89,9 +89,12 @@ export default function PeopleProfileWorkspace({
   employeeKey,
   self = false,
   selfService,
+  design = "band",
 }: {
   employeeKey: string;
   self?: boolean;
+  /** The page's design: "rail" is D-144's other option, at /people/{key}/rail to compare (B-494). */
+  design?: "band" | "rail";
   /** The company's self-service rules, for the person's own Personal tab. */
   selfService?: { canEditPreferredName: boolean; canEditPhone: boolean };
 }) {
@@ -355,6 +358,7 @@ export default function PeopleProfileWorkspace({
       jobHref={tabHref("job")}
       checklist={isAsOf ? undefined : <ChecklistSection employeeKey={employeeKey} isSelf={isSelf} />}
       teammates={teammates}
+      design={design}
     />
   );
 
@@ -436,6 +440,7 @@ export default function PeopleProfileWorkspace({
         headingRef={headingRef}
         tabs={tabsKnown ? tabs : undefined}
         workEmailAction={workEmailAction}
+        design={design}
         currentTab={tab}
         teammates={teammates}
         nameBadge={
@@ -488,6 +493,7 @@ export default function PeopleProfileWorkspace({
         {body}
       </WorkerProfile>
       <AsOfDialog open={asOfOpen} onOpenChange={setAsOfOpen} today={isoDay(employee.viewedDate)} onPick={(date) => { setAsOfOpen(false); goAsOf(date); }} />
+      {self ? null : <DesignSwitch employeeKey={employeeKey} design={design} />}
       {changeSheet.element}
       {pendingRequests.sheet}
       {canViewWorkforceAccess(user) ? (
@@ -541,6 +547,35 @@ export default function PeopleProfileWorkspace({
         returnTo={returnTo}
       />
     </>
+  );
+}
+
+/** Flips between the two person page designs while the user compares them (B-494); goes once one is picked. */
+function DesignSwitch({ employeeKey, design }: { employeeKey: string; design: "band" | "rail" }) {
+  const t = useTranslations("profile.design");
+  const searchParams = useSearchParams();
+  const search = searchParams.toString();
+  const base = `/people/${encodeURIComponent(employeeKey)}`;
+  const options = [
+    { key: "band" as const, label: t("band"), href: base },
+    { key: "rail" as const, label: t("rail"), href: `${base}/rail` },
+  ];
+  return (
+    <nav aria-label={t("label")} className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border bg-popover p-1 shadow-raised">
+      <span className="px-2.5 type-meta text-muted-foreground">{t("label")}</span>
+      {options.map((option) => (
+        <Link
+          key={option.key}
+          href={search ? `${option.href}?${search}` : option.href}
+          aria-current={design === option.key ? "page" : undefined}
+          className={design === option.key
+            ? "rounded-full bg-primary px-3 py-1.5 type-label text-primary-foreground"
+            : "rounded-full px-3 py-1.5 type-label text-muted-foreground hover:bg-foreground/5 hover:text-foreground"}
+        >
+          {option.label}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

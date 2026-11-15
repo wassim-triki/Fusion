@@ -132,7 +132,10 @@ export function OverviewTab({
   performanceHref,
   checklist,
   teammates,
+  design = "band",
 }: {
+  /** "rail": the sections stacked beside the rail (D-144 option A, kept to compare, B-494). */
+  design?: "band" | "rail";
   view: WorkerProfileView;
   /** Others on the same manager, for someone without reports. */
   teammates?: WorkerProfileReport[];
@@ -220,6 +223,25 @@ export function OverviewTab({
     </Section>
   );
 
+  const performanceSection = performance ? (
+    <Section title={t("performance")} className="has-[[data-slot=section-body]:empty]:hidden" action={performanceHref ? <SectionLink href={performanceHref}>{t("openPerformance")}</SectionLink> : undefined}>
+      {performance}
+    </Section>
+  ) : null;
+
+  if (design === "rail") {
+    // Option A: the coming changes, About, then the rest stacked; their people are in the rail.
+    return (
+      <div className="grid gap-5">
+        {side}
+        {about}
+        {checklist}
+        {history}
+        {performanceSection}
+      </div>
+    );
+  }
+
   // A grid of stories (D-144): About wide with what's coming beside it, then their people beside the job's story.
   return (
     <div className="grid gap-5">
@@ -234,11 +256,7 @@ export function OverviewTab({
         {hasPeople ? people : null}
         {history}
       </div>
-      {performance ? (
-        <Section title={t("performance")} className="has-[[data-slot=section-body]:empty]:hidden" action={performanceHref ? <SectionLink href={performanceHref}>{t("openPerformance")}</SectionLink> : undefined}>
-          {performance}
-        </Section>
-      ) : null}
+      {performanceSection}
     </div>
   );
 }

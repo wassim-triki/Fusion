@@ -1,5 +1,6 @@
 # LOG — the one history
 
+- **B-494** built 2026-11-15, sent to In review: D-144's other option for the person page (the band's facts without people; a rail with who they report to, their people and employment facts; the sections stacked) at `/core/people/{key}/rail`, with a "Page design" switch at the foot of both pages, so the user can compare and decide. Temporary: the losing design and the switch go after the pick.
 - **B-377**, **B-372** and **B-383** built 2026-11-15 (queue row 21c), sent to In review: D-144 to D-146 from `plans/B-396-core-hr-3.html`.
   - Person page (D-144):
     - The rail is gone. The band carries the facts (place, time here with the exact start on hover, work email, phone, leave), then who they report to and their team as faces with "+N". The photo keeps a ring in the accent; the change-photo button stays solid in dark; a source photo may be up to 10 MB (the upload is still the small crop).

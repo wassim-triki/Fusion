@@ -328,5 +328,10 @@
     "backOpen": "Return not known yet",
     "from": "Leave from {date}",
     "typeFrom": "{type} from {date}"
+  },
+  "design": {
+    "label": "Page design",
+    "band": "Facts in the band",
+    "rail": "Rail and sections"
   }
 }

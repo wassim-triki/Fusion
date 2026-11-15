@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-494.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-495.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -27,6 +27,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-494** The person page's other design (D-144 option A: rail and sections) at `/core/people/{key}/rail`, a switch on both pages, to compare and decide; removed after the pick · Core HR · 2026-11-15
+          Look at: any person page and flip the "Page design" switch at the bottom: Facts in the band (as built) or Rail and sections (http://localhost:3000/core/people/{key}/rail). Say which parts to keep; the losing design and the switch then go.
 - [ ] **B-377, B-372, B-383** Core HR's person page, Make a change and Team, built from the picks (D-144 to D-146) · Core HR · 2026-11-15
           Look at: the screens in `plans/B-377-screens/` beside screens 4 to 6 of the drawing (`plans/B-396-core-hr-3.html`). (1) The person page: facts and people in the band, the grid of stories, tab icons, the accent ring. (2) Job: the title big with three facts, Employment beside History. (3) Make a change as Mariam Gharbi, a manager, after typing "move aicha to sousse next month as senior engineer": Describe it with no example, the job read loosely, chevrons, one Reports to picker holding today's manager, and the footer saying it waits for Amira or Mouna (Carthage approves job changes; with approvals off it says it applies on its date). (4) Team: the hero as built (Give praise in the brand colour, a card lifted), Coming up across the page, the year and About your team. Live as Amira Khelifi, the administrator, or Mariam (password in `FUSION_LOCAL_PASSWORD`): http://localhost:3000/core/people. Try: a coming change's "See … on <date>" opens the page on that day; pick a date on or before a planned change (it says so, with Open it); Set leave (one range, 1 week / 2 weeks); End employment for a manager (one choice for all, Change per person); "+N more" under Their people.
 

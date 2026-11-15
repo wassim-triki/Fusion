@@ -14,5 +14,8 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
+| 22 | Bugs and leftovers | B-486, B-445, B-432 | Bugs before redraws. The import's 403s (find the call, stop it); why Identity's mail sender stalls until a restart; Calibration's raw sizes and radii under the design-role lint. Closes on evidence (○), no screens. |
+| 23 | Icons mean one thing everywhere | B-493 | One pass over our apps: each icon one action or idea. Small visual change: In review with a short list of what changed, no screens unless asked. |
+| 24 | Pick the next big feature | B-442, B-090, B-105/B-116 | A decision page, not code: Help at the foot (needs its sources), the product tour, or server text in the person's language. The user picks; the build gets its own rows. |
 
-In review: B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Ready leftovers: B-493 (icons mean one thing everywhere), B-442 (Help at the foot, needs sources).
+In review: B-352 (the import; screens in `plans/B-352-screens/`), B-371 (Organization; screens in `plans/B-371-screens/`). Waiting on the user: B-485 (replace the expired local Groq key; AI features run on rules until then).

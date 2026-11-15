@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { FusionSettingsSection, FusionTenantSummaryDto } from "@repo/api";
 import type * as Api from "@repo/api";
 import type * as ApiQuery from "@repo/api/query";
-import type * as ApiReact from "@repo/api/react";
 
 const mocks = vi.hoisted(() => ({
   summary: undefined as FusionTenantSummaryDto | undefined,
@@ -28,11 +27,6 @@ vi.mock("@repo/api", async (importOriginal) => {
     ...actual,
     createCompanyBrandApi: () => ({ save: mocks.save, emailPreview: mocks.emailPreview, company: vi.fn() }),
   };
-});
-
-vi.mock("@repo/api/react", async (importOriginal) => {
-  const actual = await importOriginal<typeof ApiReact>();
-  return { ...actual, useFusionViewer: () => ({ viewer: { fullName: "Amira Khelifi" }, isLoading: false }) };
 });
 
 import { IntlTestProvider } from "@repo/ds/testing";
@@ -89,12 +83,17 @@ describe("Brand studio", () => {
     const user = userEvent.setup();
     renderStudio("manage");
 
-    const name = screen.getByLabelText("Company name");
+    // The preview is the page (D-143): each part opens its own editor where it shows.
+    await user.click(screen.getByRole("button", { name: "Company name" }));
+    const name = await screen.findByRole("textbox", { name: "Company name" });
     await user.clear(name);
     await user.type(name, "Carthage");
-    await user.click(screen.getByRole("button", { name: "#2f5fd0" }));
+    await user.type(screen.getByRole("textbox", { name: "Welcome line" }), "  Good to see you. ");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Color" }));
+    await user.click(await screen.findByRole("button", { name: "#2f5fd0" }));
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("radio", { name: "العربية" }));
-    await user.type(screen.getByLabelText("Welcome line"), "  Good to see you. ");
     expect(mocks.save).not.toHaveBeenCalled();
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
 
@@ -112,20 +111,30 @@ describe("Brand studio", () => {
     );
   });
 
-  it("previews Home in the draft language, right to left in Arabic", async () => {
+  it("previews Home with sample people in the draft language, right to left in Arabic", async () => {
     const user = userEvent.setup();
     renderStudio("manage");
+    expect(screen.getByRole("img", { name: "Home" })).toHaveTextContent("Sample");
     await user.click(screen.getByRole("radio", { name: "العربية" }));
     const home = screen.getByRole("img", { name: "Home" });
-    expect(home.firstElementChild?.nextElementSibling).toHaveAttribute("dir", "rtl");
-    expect(home).toHaveTextContent("صباح الخير، Amira");
+    expect(home).toHaveAttribute("dir", "rtl");
+    expect(home).toHaveTextContent("صباح الخير، سامي");
+  });
+
+  it("offers the logo through the photo editor from the logo itself", async () => {
+    const user = userEvent.setup();
+    renderStudio("manage");
+    await user.click(screen.getByRole("button", { name: "Logo" }));
+    expect(await screen.findByRole("button", { name: "Upload" })).toBeInTheDocument();
+    expect(screen.getByText("SVG, PNG or JPEG, up to 10 MB")).toBeInTheDocument();
   });
 
   it("shows a view-only reader the brand without anything to change", () => {
     renderStudio("view");
     expect(screen.getByText("View only")).toBeInTheDocument();
-    expect(screen.getByLabelText("Company name")).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Upload" })).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Home" })).toHaveTextContent("Carthage Digital Group");
+    expect(screen.queryByRole("button", { name: "Company name" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Logo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   });
 });

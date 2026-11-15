@@ -27,6 +27,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-388**, **B-387**, **B-339** Core HR's front page, Reports and Brand, built from the picks (D-141 to D-143) · Core HR · 2026-11-15
+          Look at: the screens in `plans/B-388-screens/` beside the drawing's Front page, Reports and Brand screens (`plans/B-396-core-hr-3.html`): Growth after a click, the date pill with Back to today, a month's numbers on hover (1); the next 30 days as one strip, and To complete as one card (2); Reports with the changed controls marked and Reset at the end (3); Save with who sees it, by role (4); Brand as the page, Home with sample people (5); Sign-in with the colour open where it shows (6); placing the logo with the photo editor (7). Live as Amira Khelifi, the administrator: http://localhost:3000/core, http://localhost:3000/core/insights/reports/headcount, http://localhost:3000/core/settings/brand (password in `FUSION_LOCAL_PASSWORD`). Brand's guide entry (B-340) is unchanged.
 - [ ] **B-371** Organization as one surface, built from the picks (D-130 to D-132) · Core HR · 2026-11-14
           Look at: the five screens in `plans/B-371-screens/` beside screen 4 of the drawing (`plans/B-396-core-hr-1.html`): the chart with one header, the dot grid, the population dock and the time pill (1); someone selected (2); Units on the same header and dock (3); List with people under their units and drag grips (4); Plan with its months and a card per change (5). Live as Amira Khelifi, the administrator: http://localhost:3000/core/organization (password in `FUSION_LOCAL_PASSWORD`). Try: pick "Not invited yet" in the dock, open someone and Invite them; drag a row in List onto another; Plan › See the chart on a day; as Mariam Gharbi, a manager, the time pill now shows on People.
 - [ ] **B-352** The import, redrawn from the picks (D-126 to D-129), with **B-245** (job families Fusion suggests, marked with the sparkle, changeable on Review › Jobs) · Core HR · 2026-11-14
@@ -52,11 +54,9 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
           Functions apart from visuals (user, 2026-11-09). The surfaces follow B-397's foundation once it's decided in B-390's first chapter.
           Chapter 1 (B-352, B-245, B-371, B-420) drawn 2026-11-14: `plans/B-396-core-hr-1.html`, [explorer](https://claude.ai/artifact/1wFHSxEfQB9aCELPcQMnwV); picked the same day (D-126 to D-132, `plans/B-396-core-hr-1.answers.json`); the import built 2026-11-14 (B-352, In review); Organization built 2026-11-14 (B-371, In review).
           Chapter 2 (B-374, B-380, B-384, B-385, B-386) drawn and picked 2026-11-14: `plans/B-396-core-hr-2.html`, [explorer](https://claude.ai/artifact/59H7wzxzPJg2Nx827uLi5N), D-133 to D-140, `plans/B-396-core-hr-2.answers.json`; People, inviting and requests built 2026-11-14 (B-374, B-385, accepted); Roles, Approvals and Change history built and accepted 2026-11-14 (B-380, B-384, B-386).
-          Chapter 3 (B-339, B-387, B-388, B-377, B-372, B-383) drawn 2026-11-14: `plans/B-396-core-hr-3.html`, [explorer](https://claude.ai/artifact/PULGBfkwbh7DjJ5b7NTopS); picked 2026-11-15 (D-141 to D-146, `plans/B-396-core-hr-3.answers.json`). How the guide opens Brand (B-340) waits for the guide's own design.
+          Chapter 3 (B-339, B-387, B-388, B-377, B-372, B-383) drawn 2026-11-14: `plans/B-396-core-hr-3.html`, [explorer](https://claude.ai/artifact/PULGBfkwbh7DjJ5b7NTopS); picked 2026-11-15 (D-141 to D-146, `plans/B-396-core-hr-3.answers.json`); front page, Reports and Brand built 2026-11-15 (B-388, B-387, B-339, In review). How the guide opens Brand (B-340) waits for the guide's own design.
   - **Functions**
   - **Surfaces to rethink**
-    - [ ] **B-339** Brand (`/core/settings/brand`): rethink the page as a whole · Core HR · 2026-11-09
-          Notes: the loading shape doesn't match the page (B-339); from the guide it opens inside Core HR with its sidebar suddenly full, unclear where you are (B-340); previews should show rich, plainly sample content rather than the company's empty state, previews in general (B-341, reverses B-249's stand-in decision); the logo upload should reuse the profile photo editor, crop and position (B-342).
   - **Surfaces to polish**
     - [ ] **B-377** Person page (`/core/profile`, `/core/people/{key}`): liked ("doesn't look bad", the hero "good, I like it", the photo editor "phenomenal"); polish, not a redesign · Core HR · 2026-11-09
           User 2026-11-09 (colour study): the right column split into separate cards is the old layout tweaked, "no bold design decision whatsoever"; the polish may need a bolder layout (note under D-32).
@@ -79,11 +79,6 @@ From B-331's walk (2026-11-09; the user's words, step by step, in `design/walkth
           Notes, liked: the hero (clear title, clean cards, the call to action); keep and polish it: Give praise in the brand's colour, hover effects on the team members. The team org chart "looks fantastic"; it takes the main chart's fixes (B-371).
           Notes, to fix: tabs here and on the person page should carry an icon each; below the hero it degrades: Coming up looks cut off with so few items, the left rail is basic and boring next to the hero.
           Bug: in the hero, some text overflows out of the team member cards (seen with Aicha's leave set).
-    - [ ] **B-387** Reports (`/core/reports`, a report's page) · Core HR · 2026-11-09
-          Notes: after changing dates there's no clear way back to the ready-made report's own dates and filters (the user re-clicked Headcount, then refreshed); "Share" means letting a role see the report, not a link, and doesn't say so: make it clear and useful, or drop it; Save, the main action, belongs on the right.
-    - [ ] **B-388** Core HR's front page (`/core`, Growth, People, the next 30 days) · Core HR · 2026-11-09
-          Notes: hovering over the Growth chart moves the whole page's date, which surprised the user ("is this intended?"); scrubbing should be deliberate (drag, or a clear preview that snaps back).
-          Notes: the page looks fine overall; the next 30 days runs a little empty with dead space on the right; the bottom cards (Records to complete, Open roles) are scattered with bad empty states: the same cards, empty space and empty states problem again (B-376).
 
 Prep for the demo, not active work.
 

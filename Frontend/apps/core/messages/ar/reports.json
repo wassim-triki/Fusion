@@ -59,7 +59,6 @@
     "quarter": "ربع سنة",
     "year": "سنة"
   },
-  "share": "مشاركة",
   "saveOptions": "خيارات الحفظ الأخرى",
   "saveAs": "حفظ باسم",
   "export": "تصدير",
@@ -84,7 +83,6 @@
   "saveChanges": "حفظ التغييرات",
   "save": "حفظ",
   "saved": "تم حفظ التقرير",
-  "shared": "تم حفظ المشاركة",
   "today": "اليوم",
   "everyone": "الجميع",
   "change": "التغير",
@@ -104,7 +102,6 @@
   "viewerReach": "يرى كل شخص الأشخاص والحقول التي يسمح بها دوره فقط.",
   "saveBeforeShare": "سيتم حفظ تغييراتك قبل المشاركة.",
   "shareFailed": "تعذر حفظ المشاركة. حاول مرة أخرى.",
-  "stopSharing": "إيقاف المشاركة",
   "fieldCount": "الحقول · {count}/30",
   "searchFields": "بحث في الحقول",
   "dateLimit": "اختر فترة لا تتجاوز 30 سنة.",
@@ -116,5 +113,16 @@
   "numberFrom": "{from} سنة فأكثر",
   "numberTo": "حتى {to} سنة",
   "invalidRange": "اختر نطاقًا صالحًا (0 إلى 300).",
-  "apply": "تطبيق"
+  "apply": "تطبيق",
+  "reset": "إعادة الضبط",
+  "resetReadyMade": "العودة إلى {name} كما هو",
+  "resetSaved": "العودة إلى {name} كما حُفظ",
+  "whoSees": "من يراه",
+  "saveToYours": "الحفظ في تقاريرك",
+  "onlyYouHint": "أنت فقط",
+  "saveFor": "حفظ لك ولـ {roles}",
+  "saveOnlyYou": "حفظ لك فقط",
+  "savedShared": "حُفظ التقرير وشورك",
+  "cancel": "إلغاء",
+  "and": " و"
 }

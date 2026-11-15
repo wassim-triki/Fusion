@@ -34,17 +34,16 @@ export function RolesCardsSkeleton() {
 
 /** Brand: the controls' column beside the live preview. */
 export function BrandStudioSkeleton() {
+  // Brand's own shape (D-143): the preview tabs and the language, then the one big preview the page is.
   return (
-    <div aria-hidden className="grid grid-cols-[320px_minmax(0,1fr)] items-start gap-10">
-      <div className="grid gap-7">
-        <div className="grid gap-2.5"><Skeleton className="h-4 w-16" /><div className="flex items-center gap-4"><Skeleton className="size-16 rounded-control" /><Skeleton className="h-8 w-24 rounded-control" /></div></div>
-        <div className="grid gap-2.5"><Skeleton className="h-4 w-28" /><Skeleton className="h-9 w-full rounded-control" /></div>
-        <div className="grid gap-2.5"><Skeleton className="h-4 w-20" /><div className="flex gap-2">{[0, 1, 2, 3, 4].map((swatch) => <Skeleton key={swatch} className="size-8 rounded-detail" />)}</div></div>
-        <div className="grid gap-2.5"><Skeleton className="h-4 w-32" /><Skeleton className="h-9 w-full rounded-control" /></div>
+    <div aria-hidden className="grid gap-5">
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-9 w-80 rounded-control" />
+        <Skeleton className="ms-auto h-9 w-72 rounded-control" />
       </div>
-      <div className="grid gap-3">
-        <div className="flex gap-2">{[0, 1, 2].map((tab) => <Skeleton key={tab} className="h-8 w-24 rounded-control" />)}</div>
-        <Skeleton className="h-[560px] w-full rounded-surface" />
+      <div className="grid gap-3 rounded-surface bg-card p-3.5">
+        <Skeleton className="h-4 w-44" />
+        <Skeleton className="aspect-[16/10] w-full rounded-inset" />
       </div>
     </div>
   );

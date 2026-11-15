@@ -264,17 +264,21 @@ describe("Reports", () => {
     expect(screen.getByRole("link", { name: "Headcount" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save as" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "My headcount" } });
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save for only you" }));
     await waitFor(() => expect(state.save).toHaveBeenCalledWith("My headcount", expect.objectContaining({ measure: "headcount" })));
+    expect(state.share).not.toHaveBeenCalled();
   });
 
-  it("shares an owned report with the chosen role", async () => {
+  it("lets the owner choose who sees a saved report, by role, from Save (D-142)", async () => {
     state.build = true;
+    const user = userEvent.setup();
     render(<ReportsWorkspace reportId="own" />);
-    fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    fireEvent.click(screen.getByLabelText("Managers"));
-    fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Share" })
+    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More save options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Who sees it" }));
+    await user.click(await screen.findByRole("button", { name: "Managers" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Save for you and Managers" })
     );
     await waitFor(() =>
       expect(state.share).toHaveBeenCalledWith("own", ["managers"])
@@ -291,14 +295,11 @@ describe("Reports", () => {
       roleIds: [],
     }));
     render(<ReportsWorkspace reportId="headcount" />);
-    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save as" }));
     expect(screen.getByLabelText("Name")).toHaveValue("Headcount");
-    expect(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Share" })
-    ).toBeDisabled();
-    fireEvent.click(screen.getByLabelText("Managers"));
+    fireEvent.click(await screen.findByRole("button", { name: "Managers" }));
     fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Share" })
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Save for you and Managers" })
     );
     await waitFor(() =>
       expect(state.share).toHaveBeenCalledWith("copy", ["managers"])
@@ -341,6 +342,20 @@ describe("Reports", () => {
     );
   });
 
+  it("marks what changed and resets to the report as saved (D-142)", () => {
+    state.build = true;
+    render(<ReportsWorkspace reportId="own" />);
+    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Choose columns" }));
+    fireEvent.click(screen.getByLabelText("Name"));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Choose columns" })).toHaveClass("bg-primary-tint");
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose columns" })).not.toHaveClass("bg-primary-tint");
+  });
+
   it("retries sharing after a failed share without creating another report", async () => {
     state.build = true;
     state.save.mockImplementation(async (name, definition) => ({
@@ -354,10 +369,10 @@ describe("Reports", () => {
       .mockRejectedValueOnce(new Error("Unavailable"))
       .mockResolvedValueOnce(undefined);
     render(<ReportsWorkspace reportId="headcount" />);
-    fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    fireEvent.click(screen.getByLabelText("Managers"));
+    fireEvent.click(screen.getByRole("button", { name: "Save as" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Managers" }));
     fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Share" })
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Save for you and Managers" })
     );
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
@@ -365,7 +380,7 @@ describe("Reports", () => {
       )
     );
     fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Share" })
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Save for you and Managers" })
     );
     await waitFor(() => expect(state.share).toHaveBeenCalledTimes(2));
     expect(state.save).toHaveBeenCalledTimes(1);

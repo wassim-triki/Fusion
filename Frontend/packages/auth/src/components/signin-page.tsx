@@ -449,10 +449,13 @@ export function SignInFrame({
             </>
           ) : brand ? (
             <>
-              <BrandLogo name={brand.name} logoUrl={brand.logoUrl} />
-              <h2 className="max-w-[30rem] font-editorial text-5xl font-medium leading-[1.1] tracking-tight">{brand.name}</h2>
+              {/* data-brand-part marks what Brand's preview lets an administrator click to change (D-143). */}
+              <span data-brand-part="logo" className="inline-flex">
+                <BrandLogo name={brand.name} logoUrl={brand.logoUrl} />
+              </span>
+              <h2 data-brand-part="name" className="max-w-[30rem] font-editorial text-5xl font-medium leading-[1.1] tracking-tight">{brand.name}</h2>
               {brand.welcomeLine ? (
-                <p className="max-w-[26rem] font-editorial text-xl leading-normal text-foreground/80">{brand.welcomeLine}</p>
+                <p data-brand-part="welcome" className="max-w-[26rem] font-editorial text-xl leading-normal text-foreground/80">{brand.welcomeLine}</p>
               ) : null}
             </>
           ) : (

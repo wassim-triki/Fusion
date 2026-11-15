@@ -59,7 +59,6 @@
     "quarter": "Quarter",
     "year": "Year"
   },
-  "share": "Share",
   "saveOptions": "More save options",
   "saveAs": "Save as",
   "export": "Export",
@@ -84,7 +83,6 @@
   "saveChanges": "Save changes",
   "save": "Save",
   "saved": "Report saved",
-  "shared": "Sharing saved",
   "today": "Today",
   "everyone": "Everyone",
   "change": "Change",
@@ -104,7 +102,6 @@
   "viewerReach": "Each viewer sees only the people and fields their role allows.",
   "saveBeforeShare": "Your changes will be saved before sharing.",
   "shareFailed": "Sharing could not be saved. Try again.",
-  "stopSharing": "Stop sharing",
   "fieldCount": "Fields · {count}/30",
   "searchFields": "Search fields",
   "dateLimit": "Choose a range of up to 30 years.",
@@ -116,5 +113,16 @@
   "numberFrom": "{from}+ years",
   "numberTo": "Up to {to} years",
   "invalidRange": "Choose a valid range (0 to 300).",
-  "apply": "Apply"
+  "apply": "Apply",
+  "reset": "Reset",
+  "resetReadyMade": "Back to {name} as it’s made",
+  "resetSaved": "Back to {name} as saved",
+  "whoSees": "Who sees it",
+  "saveToYours": "Save to your reports",
+  "onlyYouHint": "Only you",
+  "saveFor": "Save for you and {roles}",
+  "saveOnlyYou": "Save for only you",
+  "savedShared": "Report saved and shared",
+  "cancel": "Cancel",
+  "and": " and "
 }

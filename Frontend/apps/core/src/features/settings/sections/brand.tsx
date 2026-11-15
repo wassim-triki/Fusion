@@ -1,11 +1,9 @@
 "use client";
 
-import Image from "next/image";
-
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Mail, Lock, Home, Palette, Upload } from "@repo/ds/icons";
+import { Check, Crosshair, Mail, Lock, Home, Palette, Pencil, Upload } from "@repo/ds/icons";
 import {
   createCompanyBrandApi,
   createPlatformApiClient,
@@ -15,14 +13,15 @@ import {
   type FusionTenantSummaryDto,
 } from "@repo/api";
 import { useTenantSummary } from "@repo/api/query";
-import { useFusionViewer, useStagedSettings } from "@repo/api/react";
+import { useStagedSettings } from "@repo/api/react";
 import { Button, Input } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
 import { FUSION_COLORS, applyCompanyColor, isBrandColor, readableText } from "@repo/ds/brand";
 import { cn } from "@repo/ds/lib/utils";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
-import { EmailPreview, HomePreview, SignInPreview, type BrandDraftView } from "../brand/brand-previews";
-import { prepareLogo, storedLogoColors } from "../brand/prepare-logo";
+import { EmailPreview, HomePreview, SignInPreview, type BrandDraftView, type PartEditors } from "../brand/brand-previews";
+import { LOGO_TYPES, LogoDialog, type LogoSource } from "../brand/logo-dialog";
+import { storedLogoColors } from "../brand/prepare-logo";
 import { useSaveFailure } from "../say";
 import { PageFailure } from "@repo/auth";
 import { BrandStudioSkeleton } from "../section-skeletons";
@@ -53,20 +52,6 @@ function toDraft(summary: FusionTenantSummaryDto): BrandDraft {
     logo: summary.logoUrl ?? null,
     welcomeLine: summary.welcomeLine ?? "",
   };
-}
-
-function Control({ label, htmlFor, children, hint }: { label: string; htmlFor?: string; children: ReactNode; hint?: string }) {
-  return (
-    <section className="flex flex-col gap-2.5 border-t border-border py-5 first:border-t-0 first:pt-0">
-      {htmlFor ? (
-        <label htmlFor={htmlFor} className="type-label font-semibold">{label}</label>
-      ) : (
-        <h2 className="type-label font-semibold">{label}</h2>
-      )}
-      {children}
-      {hint ? <p className="type-meta text-muted-foreground">{hint}</p> : null}
-    </section>
-  );
 }
 
 function Swatch({
@@ -103,16 +88,16 @@ function Swatch({
 }
 
 /**
- * Settings › Brand (B-176, D-02): the company's logo, name, colour and default language, previewed live on Home,
- * sign-in and the invitation email in that language, right to left in Arabic. Nothing changes for anyone until the
- * save; the save is one request to Identity, which checks the same permission the section shows.
+ * Settings › Brand (B-176, D-02; redrawn by D-143): the preview is the page. Home, sign-in or the invitation email
+ * fills the page with sample content in the company's brand; you click the logo, the name, the welcome line or the
+ * colour where it shows and change it there. Nothing changes for anyone until the save; the save is one request to
+ * Identity, which checks the same permission the section shows.
  */
 export function BrandSettings({ section }: { section: FusionSettingsSection }) {
   const t = useTranslations("settings.brand");
   const failure = useSaveFailure();
   const title = useSettingsSectionName()(section);
   const editable = section.access === "manage";
-  const { viewer } = useFusionViewer();
   const queryClient = useQueryClient();
   const summary = useTenantSummary();
   const saved = useMemo(() => (summary.data ? toDraft(summary.data) : undefined), [summary.data]);
@@ -139,8 +124,8 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
   const draft = staged.draft;
 
   const [preview, setPreview] = useState<PreviewKind>("home");
-  const [logoError, setLogoError] = useState<string | null>(null);
   const [logoColors, setLogoColors] = useState<string[]>([]);
+  const [placing, setPlacing] = useState<LogoSource | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   // The saved logo's colours, so "From your logo" is there before anything is uploaded.
@@ -164,26 +149,106 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
 
   const set = (change: Partial<BrandDraft>) => staged.update((current) => ({ ...current, ...change }));
 
-  const chooseFile = async (file: File | undefined) => {
-    if (!file) return;
-    setLogoError(null);
-    try {
-      const prepared = await prepareLogo(file);
-      setLogoColors(prepared.colors);
-      set({ logo: prepared.dataUrl });
-    } catch (error) {
-      setLogoError(error instanceof Error && error.message === "too-large" ? t("logoTooLarge") : t("logoUnreadable"));
-    }
-  };
-
   const view: BrandDraftView | null = draft
     ? { name: draft.name, color: draft.color, language: draft.language, logoSrc: draft.logo, welcomeLine: draft.welcomeLine.trim() || null }
     : null;
   const nameValid = (draft?.name.trim().length ?? 0) >= 2;
-  const firstName = viewer?.fullName?.split(" ")[0] ?? "";
   const anyColor = draft?.color && !FUSION_COLORS.includes(draft.color as never) && !logoColors.includes(draft.color)
     ? draft.color
     : null;
+  const swatches = draft ? (
+    <div className="grid gap-3">
+      {logoColors.length > 0 && draft.logo ? (
+        <div className="grid gap-2">
+          <p className="type-meta text-primary-ink">{t("fromLogo")}</p>
+          <div className="flex flex-wrap gap-2">
+            {logoColors.map((color) => (
+              <Swatch key={color} color={color} label={color} selected={draft.color === color} disabled={!editable} onSelect={() => set({ color })} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <div className="grid gap-2">
+        <p className="type-meta text-muted-foreground">{t("fusion")}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Swatch color="#f4c414" label={t("fusionAmber")} selected={draft.color === null} disabled={!editable} onSelect={() => set({ color: null })} />
+          {FUSION_COLORS.map((color) => (
+            <Swatch key={color} color={color} label={color} selected={draft.color === color} disabled={!editable} onSelect={() => set({ color })} />
+          ))}
+          <label
+            title={t("anyColor")}
+            className={cn(
+              "relative grid size-9 cursor-pointer place-items-center rounded-full bg-[conic-gradient(from_0deg,#e5484d,#f5b800,#46a758,#0ea5a5,#3e63dd,#8e4ec6,#e5484d)] ring-offset-2 ring-offset-background focus-within:ring-2 focus-within:ring-ring",
+              anyColor && "ring-2 ring-foreground",
+            )}
+          >
+            <Palette aria-hidden className="size-4 text-white" />
+            <input
+              type="color"
+              aria-label={t("anyColor")}
+              value={draft.color ?? "#7c4dcc"}
+              onChange={(event) => isBrandColor(event.target.value) && set({ color: event.target.value.toLowerCase() })}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+          </label>
+        </div>
+      </div>
+    </div>
+  ) : null;
+  const nameField = draft ? (
+    <div className="grid gap-2">
+      <label htmlFor="brand-name" className="type-label">{t("name")}</label>
+      <Input id="brand-name" value={draft.name} maxLength={100} aria-invalid={!nameValid} onChange={(event) => set({ name: event.target.value })} />
+      {nameValid ? null : <p className="type-meta text-destructive">{t("nameTooShort")}</p>}
+    </div>
+  ) : null;
+  const welcomeField = draft ? (
+    <div className="grid gap-2">
+      <label htmlFor="brand-welcome" className="type-label">{t("welcomeLine")}</label>
+      <Input
+        id="brand-welcome"
+        value={draft.welcomeLine}
+        maxLength={160}
+        placeholder={t("welcomeLinePlaceholder")}
+        onChange={(event) => set({ welcomeLine: event.target.value })}
+      />
+      <p className="type-meta text-muted-foreground">{t("welcomeLineHint")}</p>
+    </div>
+  ) : null;
+  const editors: PartEditors | undefined =
+    editable && draft
+      ? {
+          logo: {
+            label: t("logo"),
+            content: (
+              <div className="grid gap-3">
+                <p className="type-label">{t("logo")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {draft.logo ? (
+                    <Button type="button" variant="outline" size="sm" onClick={() => setPlacing({ src: draft.logo! })}>
+                      <Crosshair />
+                      {t("placeIt")}
+                    </Button>
+                  ) : null}
+                  <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
+                    <Upload />
+                    {draft.logo ? t("replace") : t("upload")}
+                  </Button>
+                  {draft.logo ? (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => set({ logo: null })}>
+                      {t("remove")}
+                    </Button>
+                  ) : null}
+                </div>
+                <p className="type-meta text-muted-foreground">{t("logoHint")}</p>
+              </div>
+            ),
+          },
+          name: { label: t("name"), content: <>{nameField}{welcomeField}</> },
+          welcome: { label: t("welcomeLine"), content: welcomeField },
+          color: { label: t("color"), content: swatches },
+        }
+      : undefined;
 
   return (
     <SettingsPage
@@ -201,10 +266,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
               type="button"
               variant="ghost"
               disabled={!staged.dirty || staged.saving}
-              onClick={() => {
-                staged.discard();
-                setLogoError(null);
-              }}
+              onClick={() => staged.discard()}
             >
               {t("discard")}
             </Button>
@@ -224,146 +286,67 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
           {staged.error ? (
             <p role="alert" className="-mt-4 type-body text-destructive">{failure(staged.error, t("notSaved"))}</p>
           ) : null}
-          <div className="grid grid-cols-[320px_minmax(0,1fr)] items-start gap-10">
-            <div className="flex flex-col">
-              <Control label={t("logo")} hint={logoError ?? t("logoHint")}>
-                <div className="flex items-center gap-4">
-                  {draft.logo ? (
-                    <Image src={draft.logo} alt={t("logo")} width={64} height={64} unoptimized className="size-16 rounded-control border border-border bg-card object-contain" />
-                  ) : (
-                    <span className="grid size-16 place-items-center rounded-control bg-primary text-2xl font-bold text-primary-foreground">
-                      {draft.name.trim().charAt(0).toUpperCase() || "F"}
-                    </span>
-                  )}
-                  {editable ? (
-                    <div className="flex gap-2">
-                      <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-                        <Upload />
-                        {draft.logo ? t("replace") : t("upload")}
-                      </Button>
-                      {draft.logo ? (
-                        <Button type="button" variant="ghost" size="sm" onClick={() => set({ logo: null })}>
-                          {t("remove")}
-                        </Button>
-                      ) : null}
-                      <input
-                        ref={fileInput}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
-                        className="sr-only"
-                        aria-label={t("logo")}
-                        onChange={(event) => {
-                          void chooseFile(event.target.files?.[0]);
-                          event.target.value = "";
-                        }}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              </Control>
-
-              <Control label={t("name")} htmlFor="brand-name" hint={nameValid ? undefined : t("nameTooShort")}>
-                <Input
-                  id="brand-name"
-                  value={draft.name}
-                  maxLength={100}
-                  disabled={!editable}
-                  aria-invalid={!nameValid}
-                  onChange={(event) => set({ name: event.target.value })}
-                />
-              </Control>
-
-              <Control label={t("welcomeLine")} htmlFor="brand-welcome" hint={t("welcomeLineHint")}>
-                <Input
-                  id="brand-welcome"
-                  value={draft.welcomeLine}
-                  maxLength={160}
-                  disabled={!editable}
-                  placeholder={t("welcomeLinePlaceholder")}
-                  onChange={(event) => set({ welcomeLine: event.target.value })}
-                />
-              </Control>
-
-              <Control label={t("color")}>
-                {logoColors.length > 0 && draft.logo ? (
-                  <div className="flex flex-col gap-2">
-                    <p className="type-meta text-muted-foreground">{t("fromLogo")}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {logoColors.map((color) => (
-                        <Swatch key={color} color={color} label={color} selected={draft.color === color}
-                          disabled={!editable} onSelect={() => set({ color })} />
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-                <div className="flex flex-col gap-2">
-                  <p className="type-meta text-muted-foreground">{t("fusion")}</p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Swatch color="#f4c414" label={t("fusionAmber")} selected={draft.color === null}
-                      disabled={!editable} onSelect={() => set({ color: null })} />
-                    {FUSION_COLORS.map((color) => (
-                      <Swatch key={color} color={color} label={color} selected={draft.color === color}
-                        disabled={!editable} onSelect={() => set({ color })} />
-                    ))}
-                    <label
-                      title={t("anyColor")}
-                      className={cn(
-                        "relative grid size-9 cursor-pointer place-items-center rounded-full bg-[conic-gradient(from_0deg,#e5484d,#f5b800,#46a758,#0ea5a5,#3e63dd,#8e4ec6,#e5484d)] ring-offset-2 ring-offset-background focus-within:ring-2 focus-within:ring-ring",
-                        anyColor && "ring-2 ring-foreground",
-                        !editable && "cursor-default",
-                      )}
-                    >
-                      <Palette aria-hidden className="size-4 text-white" />
-                      <input
-                        type="color"
-                        aria-label={t("anyColor")}
-                        disabled={!editable}
-                        value={draft.color ?? "#7c4dcc"}
-                        onChange={(event) => isBrandColor(event.target.value) && set({ color: event.target.value.toLowerCase() })}
-                        className="absolute inset-0 cursor-pointer opacity-0"
-                      />
-                    </label>
-                  </div>
-                </div>
-              </Control>
-
-              <Control label={t("language")} hint={t("languageHint")}>
-                <Segmented
-                  className="self-start"
-                  label={t("language")}
-                  value={draft.language}
-                  disabled={!editable}
-                  onChange={(language) => set({ language })}
-                  options={LANGUAGES.map((language) => ({
-                    value: language.value,
-                    label: <span lang={language.value}>{language.label}</span>,
-                  }))}
-                />
-              </Control>
-            </div>
-
-            <div className="flex flex-col gap-4 rounded-surface bg-card p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented
+              label={t("preview")}
+              value={preview}
+              onChange={setPreview}
+              options={[
+                { value: "home", label: t("previewHome"), icon: <Home /> },
+                { value: "signin", label: t("previewSignIn"), icon: <Lock /> },
+                { value: "email", label: t("previewEmail"), icon: <Mail /> },
+              ]}
+            />
+            <div className="ms-auto flex items-center gap-3">
+              <span className="type-label text-muted-foreground">{t("language")}</span>
               <Segmented
-                label={t("preview")}
-                value={preview}
-                onChange={setPreview}
-                className="self-start"
-                options={[
-                  { value: "home", label: t("previewHome"), icon: <Home /> },
-                  { value: "signin", label: t("previewSignIn"), icon: <Lock /> },
-                  { value: "email", label: t("previewEmail"), icon: <Mail /> },
-                ]}
+                label={t("language")}
+                value={draft.language}
+                disabled={!editable}
+                onChange={(language) => set({ language })}
+                options={LANGUAGES.map((language) => ({
+                  value: language.value,
+                  label: <span lang={language.value}>{language.label}</span>,
+                }))}
               />
-              {preview === "home" ? (
-                <HomePreview draft={view} firstName={firstName} label={t("previewHome")} />
-              ) : preview === "signin" ? (
-                <SignInPreview draft={view} label={t("previewSignIn")} />
-              ) : (
-                <EmailPreview draft={view} label={t("previewEmail")} failedLabel={t("emailDidNotLoad")} />
-              )}
             </div>
           </div>
-
+          <section className="relative grid gap-3 rounded-surface bg-card p-3.5">
+            {editable && preview !== "email" ? (
+              <p className="flex items-center gap-2 px-1 type-meta text-muted-foreground">
+                <Pencil aria-hidden className="size-4 text-primary-ink" />
+                {t("clickToChange")}
+              </p>
+            ) : null}
+            {preview === "home" ? (
+              <HomePreview draft={view} label={t("previewHome")} editors={editors} />
+            ) : preview === "signin" ? (
+              <SignInPreview draft={view} label={t("previewSignIn")} editors={editors} />
+            ) : (
+              <EmailPreview draft={view} label={t("previewEmail")} failedLabel={t("emailDidNotLoad")} />
+            )}
+          </section>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={LOGO_TYPES}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) setPlacing({ file });
+              event.target.value = "";
+            }}
+          />
+          <LogoDialog
+            source={placing}
+            onClose={() => setPlacing(null)}
+            onUse={(logo) => {
+              setLogoColors(logo.colors);
+              set({ logo: logo.dataUrl });
+            }}
+          />
         </>
       ) : null}
     </SettingsPage>

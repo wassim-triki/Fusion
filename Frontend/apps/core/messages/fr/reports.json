@@ -59,7 +59,6 @@
     "quarter": "Trimestre",
     "year": "Année"
   },
-  "share": "Partager",
   "saveOptions": "Autres options d’enregistrement",
   "saveAs": "Enregistrer sous",
   "export": "Exporter",
@@ -84,7 +83,6 @@
   "saveChanges": "Enregistrer les modifications",
   "save": "Enregistrer",
   "saved": "Rapport enregistré",
-  "shared": "Partage enregistré",
   "today": "Aujourd’hui",
   "everyone": "Tout le monde",
   "change": "Évolution",
@@ -104,7 +102,6 @@
   "viewerReach": "Chaque personne voit uniquement les personnes et les champs autorisés par son rôle.",
   "saveBeforeShare": "Vos modifications seront enregistrées avant le partage.",
   "shareFailed": "Impossible d’enregistrer le partage. Réessayez.",
-  "stopSharing": "Arrêter le partage",
   "fieldCount": "Champs · {count}/30",
   "searchFields": "Rechercher un champ",
   "dateLimit": "Choisissez une période de 30 ans maximum.",
@@ -116,5 +113,16 @@
   "numberFrom": "{from} ans et plus",
   "numberTo": "Jusqu’à {to} ans",
   "invalidRange": "Choisissez une plage valide (0 à 300).",
-  "apply": "Appliquer"
+  "apply": "Appliquer",
+  "reset": "Réinitialiser",
+  "resetReadyMade": "Revenir à {name} tel qu’il est fourni",
+  "resetSaved": "Revenir à {name} tel qu’enregistré",
+  "whoSees": "Qui le voit",
+  "saveToYours": "Enregistrer dans vos rapports",
+  "onlyYouHint": "Vous seul",
+  "saveFor": "Enregistrer pour vous et {roles}",
+  "saveOnlyYou": "Enregistrer pour vous seul",
+  "savedShared": "Rapport enregistré et partagé",
+  "cancel": "Annuler",
+  "and": " et "
 }

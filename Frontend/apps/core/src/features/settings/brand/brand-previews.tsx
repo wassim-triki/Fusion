@@ -2,16 +2,16 @@
 
 import Image from "next/image";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale } from "next-intl";
-import { Home, LayoutGrid, Settings, TrendingUp, Users } from "@repo/ds/icons";
+import { BookOpen, Home, Settings, TrendingUp, Users } from "@repo/ds/icons";
 import { createCompanyBrandApi, createPlatformApiClient, type CompanyLanguage } from "@repo/api";
 import { useApiQuery } from "@repo/api/query";
 import { SignInFrame } from "@repo/auth";
 import authAr from "@repo/auth/messages/ar.json";
 import authEn from "@repo/auth/messages/en.json";
 import authFr from "@repo/auth/messages/fr.json";
-import { Button, Skeleton } from "@repo/ds";
+import { Button, PersonAvatar, Popover, PopoverContent, PopoverTrigger, Skeleton } from "@repo/ds";
 import { brandCss, previewScope } from "@repo/ds/brand";
 import { cn } from "@repo/ds/lib/utils";
 import { HOME_PREVIEW_TEXT } from "./preview-text";
@@ -26,22 +26,38 @@ export interface BrandDraftView {
   welcomeLine: string | null;
 }
 
+/** What Brand's preview lets an administrator click to change (D-143); the screens mark each with data-brand-part. */
+export type BrandPart = "logo" | "name" | "welcome" | "color";
+export type PartEditors = Partial<Record<BrandPart, { label: string; content: ReactNode }>>;
+
+interface Spot {
+  part: BrandPart;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 const SIGN_IN_TEXT = { en: authEn.auth.signIn, fr: authFr.auth.signIn, ar: authAr.auth.signIn };
 const WIDTH = 1440;
 const HEIGHT = 900;
 
 /**
  * A screen at 1440×900, scaled to the preview's width, in the draft's colour and direction. The draft colour is
- * scoped to this frame, so the rest of the page keeps the saved brand until the save.
+ * scoped to this frame, so the rest of the page keeps the saved brand until the save. With editors, each part the
+ * screen marks gets a dashed outline you click to change it right there: the preview is the page (D-143).
  */
-function ScaledScreen({ draft, label, children }: { draft: BrandDraftView; label: string; children: ReactNode }) {
+function ScaledScreen({ draft, label, editors, children }: { draft: BrandDraftView; label: string; editors?: PartEditors; children: ReactNode }) {
   const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
+  const [spots, setSpots] = useState<Spot[]>([]);
   const id = useId().replace(/[^a-z0-9]/gi, "");
+  const parts = Object.keys(editors ?? {}).join();
 
   useEffect(() => {
     const element = outer.current;
-    if (!element) return;
+    if (!element || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setScale(entry.contentRect.width / WIDTH);
     });
@@ -49,16 +65,31 @@ function ScaledScreen({ draft, label, children }: { draft: BrandDraftView; label
     return () => observer.disconnect();
   }, []);
 
+  // Where each marked part sits on the scaled screen; measured again whenever the screen or the draft's text moves it.
+  useLayoutEffect(() => {
+    const box = outer.current?.getBoundingClientRect();
+    if (!box || !inner.current || !parts) {
+      setSpots([]);
+      return;
+    }
+    const wanted = new Set(parts.split(","));
+    setSpots(
+      [...inner.current.querySelectorAll<HTMLElement>("[data-brand-part]")]
+        .filter((element) => wanted.has(element.dataset.brandPart ?? ""))
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          return { part: element.dataset.brandPart as BrandPart, left: rect.left - box.left, top: rect.top - box.top, width: rect.width, height: rect.height };
+        })
+    );
+  }, [scale, parts, draft.name, draft.welcomeLine, draft.logoSrc, draft.language]);
+
   return (
-    <div
-      ref={outer}
-      role="img"
-      aria-label={label}
-      className="relative w-full overflow-hidden rounded-inset border border-border bg-background"
-      style={{ height: HEIGHT * scale }}
-    >
+    <div ref={outer} className="relative w-full overflow-hidden rounded-inset border border-border bg-background" style={{ height: HEIGHT * scale }}>
       <style>{brandCss(draft.color, previewScope(id))}</style>
       <div
+        ref={inner}
+        role="img"
+        aria-label={label}
         data-brand-preview={id}
         dir={draft.language === "ar" ? "rtl" : "ltr"}
         lang={draft.language}
@@ -68,6 +99,35 @@ function ScaledScreen({ draft, label, children }: { draft: BrandDraftView; label
       >
         {children}
       </div>
+      {spots.map((spot) => {
+        const editor = editors?.[spot.part];
+        if (!editor) return null;
+        return (
+          <Popover key={spot.part}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label={editor.label}
+                className="group/part absolute rounded-control outline-dashed outline-[1.5px] outline-offset-4 outline-primary transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 data-[state=open]:bg-primary/10 data-[state=open]:outline-solid"
+                style={{ left: spot.left, top: spot.top, width: spot.width, height: spot.height }}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "pointer-events-none absolute -start-1.5 rounded-full opacity-0 transition-opacity group-hover/part:opacity-100 group-focus-visible/part:opacity-100 group-data-[state=open]/part:opacity-100 bg-primary px-2 text-[11px] leading-5 font-semibold whitespace-nowrap text-primary-foreground",
+                    spot.top < 28 ? "top-full mt-2" : "-top-7"
+                  )}
+                >
+                  {editor.label}
+                </span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="grid w-80 gap-3">
+              {editor.content}
+            </PopoverContent>
+          </Popover>
+        );
+      })}
     </div>
   );
 }
@@ -82,33 +142,33 @@ function Mark({ draft, className }: { draft: BrandDraftView; className?: string 
   );
 }
 
-/** Home as a person in the company sees it: the sidebar's brand, the greeting, work in the company's colour. */
-export function HomePreview({ draft, firstName, label }: { draft: BrandDraftView; firstName: string; label: string }) {
+/** Home as a person in the company sees it, filled with plainly sample people and work (B-341). */
+export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditors }) {
   const text = HOME_PREVIEW_TEXT[draft.language];
   const date = new Intl.DateTimeFormat(draft.language, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const nav = [
     { icon: Home, label: text.home, active: true },
     { icon: Users, label: text.core },
     { icon: TrendingUp, label: text.performance },
+    { icon: BookOpen, label: text.learning },
   ];
   return (
-    <ScaledScreen draft={draft} label={label}>
+    <ScaledScreen draft={draft} label={label} editors={editors}>
       <div className="flex h-full">
         <aside className="flex w-[264px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar px-3 pt-4 text-sidebar-foreground">
           <div className="flex items-center gap-2.5 px-1 pb-4">
-            <Mark draft={draft} className="size-9 rounded-detail text-base" />
+            <span data-brand-part="logo" className="inline-flex shrink-0">
+              <Mark draft={draft} className="size-9 rounded-detail text-base" />
+            </span>
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-semibold">{draft.name || "–"}</span>
+              <span data-brand-part="name" className="truncate text-sm font-semibold">{draft.name || "–"}</span>
               <span className="text-xs text-muted-foreground">Fusion</span>
             </span>
           </div>
           {nav.map(({ icon: Icon, label: item, active }) => (
             <span
               key={item}
-              className={cn(
-                "flex h-9 items-center gap-2.5 rounded-control px-2.5 text-sm",
-                active ? "bg-inlay font-semibold text-foreground" : "text-muted-foreground",
-              )}
+              className={cn("flex h-9 items-center gap-2.5 rounded-control px-2.5 text-sm", active ? "bg-inlay font-semibold text-foreground" : "text-muted-foreground")}
             >
               <Icon className={cn("size-4", active && "text-primary-ink")} />
               {item}
@@ -120,38 +180,52 @@ export function HomePreview({ draft, firstName, label }: { draft: BrandDraftView
           </span>
         </aside>
         <main className="flex-1 px-14 pt-14">
-          <div className="mx-auto flex max-w-[980px] flex-col gap-8">
-            <div className="flex flex-col gap-1.5">
-              <p className="type-meta text-muted-foreground">{date}</p>
-              <h1 className="font-editorial text-4xl font-medium tracking-tight">{text.morning(firstName)}</h1>
+          <div className="mx-auto flex max-w-[980px] flex-col gap-7">
+            <div className="flex items-end gap-4">
+              <div className="flex flex-col gap-1.5">
+                <p className="type-meta text-muted-foreground">{date}</p>
+                <h1 className="font-editorial text-4xl font-medium tracking-tight">{text.morning(text.people[0].split(" ")[0]!)}</h1>
+              </div>
+              <span className="ms-auto rounded-full bg-inlay px-3 py-1 type-meta font-medium text-muted-foreground">{text.sample}</span>
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-6">
+            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-6">
+              <section className="flex flex-col items-start gap-3 rounded-surface bg-card p-6">
+                <p className="type-eyebrow text-primary-ink">{text.today}</p>
+                <h2 className="font-editorial text-2xl font-medium">{text.joins}</h2>
+                <span data-brand-part="color" className="inline-flex">
+                  <Button>{text.welcome}</Button>
+                </span>
+              </section>
               <section className="flex flex-col gap-3 rounded-surface bg-card p-6">
-                <h2 className="type-section-title">{text.needsYou}</h2>
-                {text.items.map((item, index) => (
-                  <div key={item} className="flex items-center gap-4 rounded-inset bg-inlay px-4 py-3.5">
-                    <span className="grid size-9 place-items-center rounded-control bg-primary-tint text-primary-ink">
-                      <LayoutGrid className="size-4" />
+                <p className="type-label text-muted-foreground">{text.goals}</p>
+                <p className="font-editorial text-4xl font-medium tabular-nums">3 / 4</p>
+                <div className="flex h-2 gap-1">
+                  <span className="flex-[3] rounded-full bg-primary" />
+                  <span className="flex-1 rounded-full bg-inlay" />
+                </div>
+                <p className="type-meta text-muted-foreground">{text.goalsDone}</p>
+              </section>
+            </div>
+            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-6">
+              <section className="flex flex-col gap-4 rounded-surface bg-card p-6">
+                <h2 className="type-section-title">{text.yourTeam}</h2>
+                <div className="flex flex-wrap gap-6">
+                  {text.people.map((person) => (
+                    <span key={person} className="flex items-center gap-2.5">
+                      <PersonAvatar name={person} photo={null} size="sm" />
+                      <span className="type-body">{person.split(" ")[0]}</span>
                     </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate type-label font-semibold">{item}</span>
-                      <span className="type-meta text-muted-foreground">{text.sources[index]}</span>
-                    </span>
-                    {index === 0 ? <Button size="sm">{text.open}</Button> : null}
-                  </div>
-                ))}
+                  ))}
+                </div>
               </section>
               <section className="flex flex-col gap-3 rounded-surface bg-card p-6">
                 <h2 className="type-section-title">{text.comingUp}</h2>
-                {text.upcoming.map((item) => (
-                  <p key={item} className="border-b border-border pb-3 type-body last:border-0">{item}</p>
+                {text.upcoming.map(([item, when]) => (
+                  <p key={item} className="flex items-center gap-3 border-b border-border pb-3 type-body last:border-0 last:pb-0">
+                    {item}
+                    <span className="ms-auto type-meta text-muted-foreground tabular-nums">{when}</span>
+                  </p>
                 ))}
-                <h2 className="mt-2 type-section-title">{text.yourTeam}</h2>
-                <div className="flex -space-x-2 rtl:space-x-reverse">
-                  {["#5b8def", "#e0708a", "#3fb68b", "#e2b021"].map((tone) => (
-                    <span key={tone} className="size-9 rounded-full border-2 border-card" style={{ background: tone }} />
-                  ))}
-                </div>
               </section>
             </div>
           </div>
@@ -162,7 +236,7 @@ export function HomePreview({ draft, firstName, label }: { draft: BrandDraftView
 }
 
 /** The company's sign-in page: the real frame, with the form drawn still. */
-export function SignInPreview({ draft, label }: { draft: BrandDraftView; label: string }) {
+export function SignInPreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditors }) {
   const text = SIGN_IN_TEXT[draft.language];
   const field = (name: string) => (
     <div className="flex flex-col gap-2">
@@ -171,7 +245,7 @@ export function SignInPreview({ draft, label }: { draft: BrandDraftView; label: 
     </div>
   );
   return (
-    <ScaledScreen draft={draft} label={label}>
+    <ScaledScreen draft={draft} label={label} editors={editors}>
       <SignInFrame brand={{ name: draft.name || "–", logoUrl: draft.logoSrc, welcomeLine: draft.welcomeLine }} className="h-full">
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
@@ -179,7 +253,9 @@ export function SignInPreview({ draft, label }: { draft: BrandDraftView; label: 
             <p className="type-body text-muted-foreground">{text.to.replace("{company}", draft.name)}</p>
           </div>
           {field(text.email)}
-          <Button size="lg" className="h-11 w-full">{text.continue}</Button>
+          <span data-brand-part="color" className="flex">
+            <Button size="lg" className="h-11 w-full">{text.continue}</Button>
+          </span>
         </div>
       </SignInFrame>
     </ScaledScreen>
@@ -231,14 +307,14 @@ export function EmailPreview({
           title={label}
           srcDoc={html}
           sandbox=""
-          className="h-[560px] w-full rounded-inset border border-border bg-white"
+          className="h-[640px] w-full rounded-inset border border-border bg-white"
         />
       ) : preview.error ? (
-        <p role="alert" className="grid h-[560px] place-items-center rounded-inset border border-border type-body text-muted-foreground">
+        <p role="alert" className="grid h-[640px] place-items-center rounded-inset border border-border type-body text-muted-foreground">
           {failedLabel}
         </p>
       ) : (
-        <Skeleton className="h-[560px] w-full rounded-inset" />
+        <Skeleton className="h-[640px] w-full rounded-inset" />
       )}
     </div>
   );

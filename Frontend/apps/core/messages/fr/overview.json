@@ -45,7 +45,6 @@
     "next30": "Les 30 prochains jours",
     "plannedChanges": "Tous les changements prévus",
     "records": "Dossiers à compléter",
-    "openRecord": "Ouvrir le dossier",
     "recordsComplete": "Aucune information requise manquante.",
     "openRoles": "Postes ouverts",
     "rolesCount": "{count, plural, one {# ouvert} other {# ouverts}}",
@@ -105,6 +104,15 @@
     "filled": "Pourvu",
     "open": "Ouvert",
     "filledBy": "{name}, {day}",
-    "filledOn": "Arrivée {day}"
+    "filledOn": "Arrivée {day}",
+    "backToToday": "Revenir à aujourd’hui",
+    "clickToSee": "Cliquez pour voir Fusion à cette date",
+    "toComplete": "À compléter",
+    "recordsCount": "{count, plural, one {# dossier} other {# dossiers}}",
+    "openRolesCount": "{count, plural, one {# poste ouvert} other {# postes ouverts}}",
+    "complete": "Compléter",
+    "completeFor": "Compléter le dossier de {name}",
+    "allRecordsDone": "Tous les dossiers sont complets",
+    "noOpenRoles": "Aucun poste ouvert"
   }
 }

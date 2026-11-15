@@ -45,7 +45,6 @@
     "next30": "الثلاثون يومًا المقبلة",
     "plannedChanges": "كل التغييرات المخططة",
     "records": "سجلات لاستكمالها",
-    "openRecord": "فتح السجل",
     "recordsComplete": "لا توجد تفاصيل مطلوبة ناقصة.",
     "openRoles": "المناصب الشاغرة",
     "rolesCount": "{count} شاغرة",
@@ -105,6 +104,15 @@
     "filled": "مشغول",
     "open": "مفتوح",
     "filledBy": "{name}، {day}",
-    "filledOn": "يبدأ {day}"
+    "filledOn": "يبدأ {day}",
+    "backToToday": "العودة إلى اليوم",
+    "clickToSee": "انقر لرؤية Fusion في ذلك التاريخ",
+    "toComplete": "للإكمال",
+    "recordsCount": "{count} ملفات",
+    "openRolesCount": "{count} وظائف شاغرة",
+    "complete": "إكمال",
+    "completeFor": "إكمال ملف {name}",
+    "allRecordsDone": "كل الملفات مكتملة",
+    "noOpenRoles": "لا توجد وظائف شاغرة"
   }
 }

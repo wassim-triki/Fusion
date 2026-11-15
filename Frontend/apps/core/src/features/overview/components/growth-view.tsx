@@ -91,18 +91,17 @@ export function GrowthView({
   const readoutPosition = shown
     ? Math.max(2, Math.min(74, (x(shown.date) / W) * 100 - 12))
     : 2;
-  const selectMonth = (clientX: number, element: HTMLElement) => {
+  /** Hovering only reads a month; a click moves the whole page to it (D-141). */
+  const monthAt = (clientX: number, element: HTMLElement) => {
     const bounds = element.getBoundingClientRect();
     const point = ((clientX - bounds.left) / bounds.width) * W;
-    const closest = months.reduce(
+    return months.reduce(
       (best, month) =>
         Math.abs(x(month.date) - point) < Math.abs(x(best.date) - point)
           ? month
           : best,
       months[0]!
-    );
-    setHover(closest.date);
-    onDate(closest.date);
+    ).date;
   };
 
   return (
@@ -113,7 +112,13 @@ export function GrowthView({
         aria-label={t(`level.${data.unitLevel}.chart`)}
         className="outline-none focus-visible:rounded-control focus-visible:ring-2 focus-visible:ring-ring"
         onPointerMove={(event) => {
-          if (!replaying) selectMonth(event.clientX, event.currentTarget);
+          if (!replaying) setHover(monthAt(event.clientX, event.currentTarget));
+        }}
+        onClick={(event) => {
+          if (replaying) return;
+          const month = monthAt(event.clientX, event.currentTarget);
+          setHover(null);
+          onDate(month);
         }}
         onKeyDown={(event) => {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
@@ -138,7 +143,7 @@ export function GrowthView({
       >
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="block w-full cursor-crosshair"
+          className="block w-full cursor-pointer"
           role="img"
           aria-label={t(`level.${data.unitLevel}.chart`)}
         >
@@ -221,6 +226,17 @@ export function GrowthView({
               </text>
             ) : null;
           })}
+          {shown && shown.date !== date && !replaying ? (
+            <line
+              x1={x(shown.date)}
+              x2={x(shown.date)}
+              y1={Y0}
+              y2={Y1}
+              stroke="var(--primary)"
+              strokeWidth={1.5}
+              strokeDasharray="4 4"
+            />
+          ) : null}
           <line
             x1={x(date)}
             x2={x(date)}
@@ -289,6 +305,9 @@ export function GrowthView({
               </p>
             ) : null}
           </div>
+          {shown.date !== date ? (
+            <p className="type-meta text-muted-foreground">{t("clickToSee")}</p>
+          ) : null}
         </div>
       ) : null}
     </div>

@@ -14,10 +14,15 @@ import { FrontPageContent } from "./front-page";
 
 vi.mock("@repo/auth", () => ({
   useAuth: () => ({ user: {} }),
+  useViewAs: () => null,
+  canManageCoreEmployees: () => false,
   canViewCoreOrganization: () => false,
   canAccessCorePeople: () => true,
 }));
-vi.mock("@repo/api/query", () => ({ usePhoto: () => null }));
+vi.mock("@repo/api/query", () => ({
+  usePhoto: () => null,
+  useTenantSummary: () => ({ data: { name: "Carthage", logoUrl: null } }),
+}));
 vi.mock("./growth-view", () => ({
   GrowthView: ({ date }: { date: string }) => (
     <div aria-label="Growth chart">{date}</div>
@@ -110,7 +115,10 @@ describe("Core HR's front page", () => {
     expect(screen.getByLabelText("People wall")).toHaveTextContent(
       "Ada Lee, Bo Kim"
     );
-    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to today" }));
+    expect(
+      screen.queryByRole("button", { name: "Back to today" })
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText("People wall")).toHaveTextContent("Ada Lee");
     expect(screen.getByLabelText("People wall")).not.toHaveTextContent(
       "Bo Kim"
@@ -122,8 +130,10 @@ describe("Core HR's front page", () => {
       screen.getAllByText("Bo Kim joins Engineering").length
     ).toBeGreaterThan(0);
     expect(screen.getByText("Designer")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Phone"));
-    expect(screen.getByRole("link", { name: "Open record" })).toHaveAttribute(
+    expect(screen.getByText("Phone")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Complete Ada Lee’s record" })
+    ).toHaveAttribute(
       "href",
       "/people/ada?tab=personal"
     );
@@ -142,11 +152,12 @@ describe("Core HR's front page", () => {
         data={{ ...data, openRoles: [data.openRoles[0]!, filled, { ...filled, id: "h", job: "Tester", filledByKey: null }] }}
       />
     );
-    expect(screen.getByText("1 open · 2 filled")).toBeInTheDocument();
+    expect(
+      screen.getByText("1 record · 1 open role · 2 filled")
+    ).toBeInTheDocument();
     expect(screen.getByText("Engineering · Bo Kim, Monday")).toBeInTheDocument();
     expect(screen.getByText("Engineering · Starts Monday")).toBeInTheDocument();
     expect(screen.getAllByText("Filled")).toHaveLength(2);
-    expect(screen.getByText("Open")).toBeInTheDocument();
   });
   it("omits regrouping by fields that Reports did not make visible, and renders empty data", () => {
     render(
@@ -167,9 +178,9 @@ describe("Core HR's front page", () => {
     expect(
       screen.queryByRole("radio", { name: "Time here" })
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("No required details missing.")
-    ).toBeInTheDocument();
-    expect(screen.getByText("No open roles.")).toBeInTheDocument();
+    // All done: one line, no empty boxes (D-141).
+    expect(screen.getByText("Every record complete")).toBeInTheDocument();
+    expect(screen.getByText("No open roles")).toBeInTheDocument();
+    expect(screen.queryByText("To complete")).not.toBeInTheDocument();
   });
 });

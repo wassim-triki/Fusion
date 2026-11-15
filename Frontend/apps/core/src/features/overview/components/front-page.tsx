@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   createCoreReportsApi,
@@ -17,12 +17,12 @@ import {
   useAuth,
   useViewAs,
 } from "@repo/auth";
-import { Button, Skeleton } from "@repo/ds";
+import { Button, PersonAvatar, Skeleton } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
 import { EmptyNote, PageContainer, Section } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { OverviewContentSkeleton } from "@/shell/route-skeletons";
-import { ArrowRight, BriefcaseBusiness, ChartNoAxesCombined, ChevronDown, CircleCheck, Plus, Users } from "@repo/ds/icons";
+import { ArrowRight, BriefcaseBusiness, ChartNoAxesCombined, CircleCheck, Clock, Plus, Users } from "@repo/ds/icons";
 import { TimeBar } from "@/features/organization/components/time-bar";
 import { UpcomingRow } from "@/features/people/components/worker-profile/overview-tab";
 import {
@@ -42,6 +42,7 @@ import {
   type Grouping,
 } from "../model/front-page";
 import { GrowthView } from "./growth-view";
+import { NextDaysStrip } from "./next-days-strip";
 import { FrontFace, PeopleView } from "./people-view";
 
 const BUILT_IN_LABELS = [
@@ -63,9 +64,7 @@ const BUILT_IN_LABELS = [
 
 export default function FrontPage() {
   const { user } = useAuth();
-  const viewing = useViewAs();
   const t = useTranslations("overview.front");
-  const company = useTenantSummary();
   const api = useMemo(
     () => createCoreReportsApi(createPlatformApiClient()),
     []
@@ -76,70 +75,87 @@ export default function FrontPage() {
   );
   return (
     <PageContainer width="wide" className="space-y-6 pb-10">
-      <header className="flex items-center gap-4">
-        <div
-          className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-control bg-card type-panel-title"
-          aria-hidden
-        >
-          {company.data?.logoUrl ? (
-            <Image
-              src={company.data.logoUrl}
-              alt=""
-              width={56}
-              height={56}
-              unoptimized
-              className="size-full object-contain"
-            />
-          ) : (
-            (company.data?.name?.charAt(0) ?? "")
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="type-page-title">
-            {company.data?.name ?? t("title")}
-          </h1>
-          {query.data ? (
-            <CompanyMeta data={query.data} />
-          ) : (
-            <Skeleton className="mt-2 h-4 w-64" />
-          )}
-        </div>
-        {canManageCoreEmployees(user) && !viewing ? (
-          <Button writes asChild>
-            <Link href="/people/add">
-              <Plus />
-              {t("addPeople")}
-            </Link>
-          </Button>
-        ) : null}
-      </header>
-      {query.isLoading && !query.data ? (
-        <OverviewContentSkeleton />
-      ) : query.error ? (
-        <Section title={t("unavailable")}>
-          <p role="alert" className="type-body text-muted-foreground">
-            {t("loadFailed")}
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-4"
-            onClick={() => void query.refetch()}
-          >
-            {t("retry")}
-          </Button>
-        </Section>
-      ) : query.data ? (
+      {query.data ? (
         <FrontPageContent data={query.data} />
-      ) : null}
+      ) : (
+        <>
+          <FrontHeader
+            meta={<Skeleton className="mt-2 h-4 w-64" />}
+            end={<AddPeople />}
+          />
+          {query.isLoading ? (
+            <OverviewContentSkeleton />
+          ) : query.error ? (
+            <Section title={t("unavailable")}>
+              <p role="alert" className="type-body text-muted-foreground">
+                {t("loadFailed")}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => void query.refetch()}
+              >
+                {t("retry")}
+              </Button>
+            </Section>
+          ) : null}
+        </>
+      )}
     </PageContainer>
   );
 }
 
-function CompanyMeta({ data }: { data: FrontPageDto }) {
+function AddPeople() {
+  const { user } = useAuth();
+  const viewing = useViewAs();
+  const t = useTranslations("overview.front");
+  return canManageCoreEmployees(user) && !viewing ? (
+    <Button writes asChild>
+      <Link href="/people/add">
+        <Plus />
+        {t("addPeople")}
+      </Link>
+    </Button>
+  ) : null;
+}
+
+/** The company's logo and name; the end holds Add people, or the date the page shows with Back to today (D-141). */
+function FrontHeader({ meta, end }: { meta: ReactNode; end: ReactNode }) {
+  const t = useTranslations("overview.front");
+  const company = useTenantSummary();
+  return (
+    <header className="flex flex-wrap items-center gap-4">
+      <div
+        className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-control bg-card type-panel-title"
+        aria-hidden
+      >
+        {company.data?.logoUrl ? (
+          <Image
+            src={company.data.logoUrl}
+            alt=""
+            width={56}
+            height={56}
+            unoptimized
+            className="size-full object-contain"
+          />
+        ) : (
+          (company.data?.name?.charAt(0) ?? "")
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <h1 className="type-page-title">{company.data?.name ?? t("title")}</h1>
+        {meta}
+      </div>
+      {end}
+    </header>
+  );
+}
+
+function CompanyMeta({ data, date }: { data: FrontPageDto; date: string }) {
   const t = useTranslations("overview.front");
   const format = useFormat();
-  const people = peopleOn(data.people, data.today);
+  const people = peopleOn(data.people, date);
   const departments = new Set(
     people.filter((person) => person.department !== null).map(departmentKey)
   ).size;
@@ -148,6 +164,7 @@ function CompanyMeta({ data }: { data: FrontPageDto }) {
     <p className="mt-1 type-body text-muted-foreground">
       {[
         data.teamOnly ? t("yourTeam") : null,
+        t("count", { count: people.length }),
         t(`level.${data.unitLevel}.count`, { count: departments }),
         data.fields.includes("place") ? t("places", { count: places }) : null,
         t("since", {
@@ -260,17 +277,24 @@ export function FrontPageContent({ data }: { data: FrontPageDto }) {
     const builtIn = BUILT_IN_LABELS.find((key) => key === label);
     return builtIn ? t(`recordLabels.${builtIn}`) : label;
   };
-  const missing = [
-    ...data.recordsToComplete.reduce((groups, person) => {
-      person.missing.forEach((label) =>
-        groups.set(label, [...(groups.get(label) ?? []), person])
-      );
-      return groups;
-    }, new Map<string, FrontPageDto["recordsToComplete"]>()),
-  ].sort((a, b) => b[1].length - a[1].length);
-
   return (
     <>
+      <FrontHeader
+        meta={<CompanyMeta data={data} date={date} />}
+        end={
+          date !== data.today && !replaying ? (
+            <p className="flex h-10 items-center gap-2 rounded-full border border-primary-ring bg-primary-tint ps-3.5 pe-1.5 type-label text-primary-ink">
+              <Clock className="size-4" aria-hidden />
+              <span aria-live="polite">{format.date(date, { year: "always" })}</span>
+              <Button size="sm" variant="outline" className="ms-1.5 h-8 rounded-full" onClick={() => selectDate(data.today)}>
+                {t("backToToday")}
+              </Button>
+            </p>
+          ) : (
+            <AddPeople />
+          )
+        }
+      />
       <section
         className="grid gap-5 rounded-surface bg-section px-7 pt-6 pb-3"
         aria-label={t("history")}
@@ -508,7 +532,20 @@ export function FrontPageContent({ data }: { data: FrontPageDto }) {
         }
       >
         {upcoming.length ? (
-          <ul className="divide-y divide-border">
+          <>
+          <div className="hidden px-5 pt-1 pb-3 md:block">
+            <NextDaysStrip
+              today={data.today}
+              events={upcoming.map((event) => ({
+                key: `${event.date}-${event.kind}-${event.person.employeeKey}`,
+                date: event.date,
+                title: eventTitle(event),
+                face: <FrontFace person={event.person} size="xs" />,
+                href: canOpenPeople ? `/people/${event.person.employeeKey}` : undefined,
+              }))}
+            />
+          </div>
+          <ul className="divide-y divide-border md:hidden">
             {upcoming.map((event) => (
               <UpcomingRow
                 key={`${event.date}-${event.kind}-${event.person.employeeKey}`}
@@ -535,86 +572,71 @@ export function FrontPageContent({ data }: { data: FrontPageDto }) {
               />
             ))}
           </ul>
+          </>
         ) : (
           <EmptyNote>{t("nothingPlanned")}</EmptyNote>
         )}
       </Section>
-      {/* Peers end together (D-124). */}
-      <div className="grid items-stretch gap-6 lg:grid-cols-2">
+      {/* Records and open roles share one card, one line once all is done (D-141). */}
+      {!data.recordsToComplete.length && !open ? (
+        <section className="flex flex-wrap items-center gap-2.5 rounded-surface bg-card px-6 py-4 type-body">
+          <CircleCheck aria-hidden className="size-[18px] text-success" />
+          <span>{t("allRecordsDone")}</span>
+          <span aria-hidden className="text-muted-foreground">·</span>
+          <span className="text-muted-foreground">{t("noOpenRoles")}</span>
+        </section>
+      ) : (
         <Section
-          title={t("records")}
-          meta={t("count", { count: data.recordsToComplete.length })}
-          flush={missing.length > 0}
-        >
-          {missing.length ? (
-            <ul className="divide-y divide-border">
-              {missing.map(([label, records]) => (
-                <li key={label}>
-                  <details className="group/records">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                      <span>
-                        <span className="block type-label">
-                          {recordLabel(label)}
-                        </span>
-                        <span className="block type-meta text-muted-foreground">
-                          {t("count", { count: records.length })}
-                        </span>
-                      </span>
-                      <ChevronDown className="size-4 text-muted-foreground transition-transform group-open/records:rotate-180" />
-                    </summary>
-                    <ul className="mx-5 mb-4 grid gap-2 border-t border-border pt-3">
-                      {records.map((person) => (
-                        <li
-                          key={person.employeeKey}
-                          className="flex items-center justify-between gap-3 type-body"
-                        >
-                          <span className="truncate">{person.displayName}</span>
-                          {canOpenPeople ? (
-                            <Link
-                              href={`/people/${person.employeeKey}?tab=personal`}
-                              className="shrink-0 type-meta text-primary-ink"
-                            >
-                              {t("openRecord")}
-                            </Link>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyNote className="flex items-center gap-2">
-              <CircleCheck aria-hidden className="size-4 text-success" />
-              {t("recordsComplete")}
-            </EmptyNote>
-          )}
-        </Section>
-        <Section
-          title={t("openRoles")}
-          meta={[t("rolesCount", { count: open }), filled ? t("filledCount", { count: filled }) : null]
+          title={t("toComplete")}
+          meta={[
+            data.recordsToComplete.length ? t("recordsCount", { count: data.recordsToComplete.length }) : null,
+            t("openRolesCount", { count: open }),
+            filled ? t("filledCount", { count: filled }) : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
-          flush={data.openRoles.length > 0}
         >
-          {data.openRoles.length ? (
-            <ul className="divide-y divide-border">
-              {data.openRoles.map((role) => (
-                <li key={role.id} className="flex items-center gap-3 px-5 py-4">
-                  {managers.get(role.managerKey ?? "") ? (
-                    <FrontFace
-                      person={managers.get(role.managerKey ?? "")!}
-                      size="sm"
-                    />
-                  ) : (
-                    <BriefcaseBusiness className="size-5 shrink-0 text-muted-foreground" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate type-label">
-                      {role.job ?? t("openRole")}
-                    </p>
-                    <p className="truncate type-meta text-muted-foreground">
+          <div className="grid gap-x-9 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            {data.recordsToComplete.length ? (
+              <ul aria-label={t("records")} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start">
+                {data.recordsToComplete.map((record) => (
+                  <li key={record.employeeKey} className="flex min-h-11 items-center gap-2.5">
+                    <PersonAvatar name={record.displayName} photo={null} size="sm" />
+                    <span className="shrink-0 type-label">{record.displayName}</span>
+                    <span className="min-w-0 flex-1 truncate type-meta text-muted-foreground">
+                      {record.missing.map(recordLabel).join(", ")}
+                    </span>
+                    {canOpenPeople ? (
+                      <Link
+                        href={`/people/${record.employeeKey}?tab=personal`}
+                        aria-label={t("completeFor", { name: record.displayName })}
+                        className="shrink-0 type-meta font-medium text-primary-ink hover:underline"
+                      >
+                        {t("complete")}
+                      </Link>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="flex min-h-11 items-center gap-2 self-start type-body">
+                <CircleCheck aria-hidden className="size-4 text-success" />
+                {t("allRecordsDone")}
+              </p>
+            )}
+            {data.openRoles.length ? (
+              <ul aria-label={t("openRoles")} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start">
+                {data.openRoles.map((role) => (
+                  <li key={role.id} className="flex min-h-11 items-center gap-2.5">
+                    {managers.get(role.managerKey ?? "") ? (
+                      <FrontFace person={managers.get(role.managerKey ?? "")!} size="sm" />
+                    ) : (
+                      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-inlay text-muted-foreground">
+                        <BriefcaseBusiness className="size-4" />
+                      </span>
+                    )}
+                    <span className="max-w-[45%] shrink-0 truncate type-label">{role.job ?? t("openRole")}</span>
+                    <span className="min-w-0 flex-1 truncate type-meta text-muted-foreground">
                       {(role.status === "Filled"
                         ? [
                             role.unit,
@@ -634,35 +656,31 @@ export function FrontPageContent({ data }: { data: FrontPageDto }) {
                                   name: managers.get(role.managerKey ?? "")!.name,
                                 })
                               : null,
-                            role.place,
                             role.targetStartDate
-                              ? t("from", {
-                                  date: format.date(role.targetStartDate),
-                                })
+                              ? t("from", { date: format.date(role.targetStartDate) })
                               : null,
                           ]
                       )
                         .filter(Boolean)
                         .join(" · ")}
-                    </p>
-                  </div>
-                  <span
-                    className={
-                      role.status === "Filled"
-                        ? "inline-flex h-6 shrink-0 items-center rounded-full border border-primary-ring bg-primary-tint px-[9px] type-meta font-medium text-primary-ink"
-                        : "inline-flex h-6 shrink-0 items-center rounded-full border border-border bg-inlay px-[9px] type-meta font-medium"
-                    }
-                  >
-                    {t(role.status === "Filled" ? "filled" : "open")}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyNote>{t("noRoles")}</EmptyNote>
-          )}
+                    </span>
+                    {role.status === "Filled" ? (
+                      <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-primary-ring bg-primary-tint px-[9px] type-meta font-medium text-primary-ink">
+                        {t("filled")}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="flex min-h-11 items-center gap-2 self-start type-body">
+                <CircleCheck aria-hidden className="size-4 text-success" />
+                {t("noOpenRoles")}
+              </p>
+            )}
+          </div>
         </Section>
-      </div>
+      )}
     </>
   );
 }

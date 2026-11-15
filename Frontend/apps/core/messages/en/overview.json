@@ -45,7 +45,6 @@
     "next30": "Next 30 days",
     "plannedChanges": "Every planned change",
     "records": "Records to complete",
-    "openRecord": "Open record",
     "recordsComplete": "No required details missing.",
     "openRoles": "Open roles",
     "rolesCount": "{count, plural, one {# open} other {# open}}",
@@ -105,6 +104,15 @@
     "filled": "Filled",
     "open": "Open",
     "filledBy": "{name}, {day}",
-    "filledOn": "Starts {day}"
+    "filledOn": "Starts {day}",
+    "backToToday": "Back to today",
+    "clickToSee": "Click to see Fusion then",
+    "toComplete": "To complete",
+    "recordsCount": "{count, plural, one {# record} other {# records}}",
+    "openRolesCount": "{count, plural, one {# open role} other {# open roles}}",
+    "complete": "Complete",
+    "completeFor": "Complete {name}’s record",
+    "allRecordsDone": "Every record complete",
+    "noOpenRoles": "No open roles"
   }
 }

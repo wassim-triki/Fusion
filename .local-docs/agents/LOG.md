@@ -1,5 +1,20 @@
 # LOG — the one history
 
+- **B-388**, **B-387** and **B-339** built 2026-11-15 (queue row 21b), sent to In review: D-141 to D-143 from `plans/B-396-core-hr-3.html`.
+  - Front page (D-141):
+    - Hovering Growth shows a month's numbers and "Click to see Fusion then"; only a click (or the arrow keys, or the slider) moves the page. While on another date, the header shows the date with Back to today.
+    - The next 30 days is one strip across the month (`next-days-strip.tsx`): a mark per week, each day's changes alternating above and below; a day that can't fit folds into its neighbour as "+N". Narrow screens keep the list.
+    - Records to complete and open roles are one To complete card, one row per person with what's missing and Complete; when both are done it's one line.
+  - Reports (D-142):
+    - Each control that differs from the ready-made (or the saved report) is marked, and Reset at the end of the controls goes back to it.
+    - Export is quiet, Save is the main action on the right. Share is gone: Save to your reports names the report and chooses who sees it, by role; an owned report's Save menu has Who sees it. The button says the outcome ("Save for you and Managers"). A save whose sharing fails is kept, so a retry only shares.
+  - Brand (D-143):
+    - The preview is the page: Home, Sign-in or the invitation email fills it; on Home and Sign-in the logo, the name, the welcome line and the colour are outlined where they show (the label shows on hover) and open their editor there. The default language sits beside the preview tabs.
+    - Home's preview has plainly sample people and work, marked Sample (reverses B-249).
+    - The logo is placed with the photo editor: its crop window moved to `src/components/image-crop.tsx` (a round window for photos, a rounded square over a checkerboard for logos, which may zoom out); files up to 10 MB.
+    - The skeleton has the page's shape. `SignInFrame` marks its logo, name and welcome line (`data-brand-part`) so the preview can outline them. How the guide opens Brand (B-340) is unchanged.
+  - Tests: overview 13, reports 17, Brand 4, people 59 passed; core and auth type-check clean; lint clean on the touched files. Screens in `plans/B-388-screens/` (7).
+
 - Core HR chapter 3 drawn 2026-11-14 and picked 2026-11-15 (queue row 21): `plans/B-396-core-hr-3.html`, [explorer](https://claude.ai/artifact/PULGBfkwbh7DjJ5b7NTopS), picks in `plans/B-396-core-hr-3.answers.json`, D-141 to D-146. The user's picks differed from the recommendations on Growth (hover, then click to move the page), Reports' reset (marked controls, Reset at the end) and Brand (the preview is the page). How the guide opens Brand was left undecided until the guide is designed. On Team the user asked that the liked hero be kept from the code and only polished (memory `liked-parts-stay-as-built`). Built in queue rows 21b and 21c.
 
 - ✓ **B-380**, **B-384** and **B-386** accepted 2026-11-14 (user: "Perfect").

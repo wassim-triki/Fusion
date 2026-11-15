@@ -51,7 +51,7 @@ import {
   cn,
 } from "@repo/ds";
 import { PageContainer } from "@repo/ds/shell";
-import { Segmented } from "@repo/ds/choice";
+import { FilterChips, Segmented } from "@repo/ds/choice";
 import {
   createDataTableColumnHelper,
   DataTable,
@@ -59,7 +59,7 @@ import {
   FilterFieldChip,
   type DataTableFilterField,
 } from "@repo/ds/data-table";
-import { Bookmark, BriefcaseBusiness, CirclePlus, ChevronDown, Download, Hourglass, MapPin, Percent, UserRoundPlus, UsersRound, Save, Share2, SlidersHorizontal, Trash2 } from "@repo/ds/icons";
+import { Bookmark, BriefcaseBusiness, CirclePlus, ChevronDown, Download, Hourglass, MapPin, Percent, UserRoundPlus, UsersRound, RotateCcw, Save, SlidersHorizontal, Trash2 } from "@repo/ds/icons";
 import { toast } from "sonner";
 import { downloadBlob } from "@/lib/download";
 import { useBreadcrumbLabel } from "@repo/ds/shell";
@@ -213,13 +213,17 @@ function ReportEditor({
     () => createCoreReportsApi(createPlatformApiClient()),
     []
   );
-  const [definition, setDefinition] = useState(() => initial.measure === "open-roles" ? { ...initial, mode: "date" as const, from: todayDate(), to: todayDate() } : initial);
+  const [opening] = useState(() => initial.measure === "open-roles" ? { ...initial, mode: "date" as const, from: todayDate(), to: todayDate() } : initial);
+  const [definition, setDefinition] = useState(opening);
   const [selectedSeries, setSelectedSeries] = useState<string[] | null>(null);
-  const [dialog, setDialog] = useState<"save" | "share" | "delete" | null>(
+  // Who may see a saved report is chosen inside Save (D-142): "save" names a new one, "access" sets who sees an owned one.
+  const [dialog, setDialog] = useState<"save" | "access" | "delete" | null>(
     null
   );
+  // A report saved whose sharing then failed: a retry only shares, so it never makes a second copy.
+  const [created, setCreated] = useState<SavedReportDto | null>(null);
   const [name, setName] = useState(saved?.name ?? "");
-  const [roleIds, setRoleIds] = useState(saved?.roleIds ?? []);
+  const [roleIds, setRoleIds] = useState<string[]>(saved?.roleIds ?? []);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [rangeDraft, setRangeDraft] = useState<DateRangeValue | null>(null);
@@ -236,9 +240,18 @@ function ReportEditor({
   };
   const [persisted, setPersisted] = useState(saved);
   const ownsReport = persisted?.canEdit ?? canEdit;
-  const dirty =
-    JSON.stringify(definition) !==
-    JSON.stringify(persisted?.definition ?? initial);
+  // The ready-made (or the saved report) the controls are marked against, and Reset returns to (D-142).
+  const base = persisted?.definition ?? opening;
+  const differs = (...keys: (keyof ReportDefinition)[]) =>
+    keys.some((key) => JSON.stringify(definition[key]) !== JSON.stringify(base[key]));
+  const dirty = JSON.stringify(definition) !== JSON.stringify(base);
+  const changedMark = "bg-primary-tint text-primary-ink ring-1 ring-primary/50 dark:bg-primary-tint";
+  function reset() {
+    setRangeDraft(null);
+    setSelectedSeries(null);
+    setDefinition(base);
+    setFiltersOpen(base.filters.length > 0);
+  }
   const canSaveChanges = !!persisted && ownsReport && dirty;
   const run = useApiQuery(
     ["reports", "run", definition],
@@ -248,7 +261,7 @@ function ReportEditor({
   const roles = useApiQuery(
     ["reports", "roles"],
     useCallback((signal) => api.roles(signal), [api]),
-    { enabled: build && dialog === "share" }
+    { enabled: build && (dialog === "save" || dialog === "access") }
   );
   function update(patch: Partial<ReportDefinition>) {
     setDefinition((d) => {
@@ -389,10 +402,41 @@ function ReportEditor({
       ].sort((a, b) => a.name.localeCompare(b.name))
     );
   }
+  function openSave(initialName: string) {
+    setActionError(null);
+    setCreated(null);
+    setName(initialName);
+    setRoleIds([]);
+    setDialog("save");
+  }
+  const roleNames = (ids: string[]) => {
+    const names = ids.map((id) => roles.data?.find((role) => role.id === id)?.name).filter(Boolean);
+    return names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(t("and"));
+  };
+  async function saveWithAccess() {
+    const chosen = roleIds.filter((id) => roles.data?.some((role) => role.id === id));
+    const naming = dialog === "save";
+    await act(async () => {
+      const report = naming
+        ? (created ?? (await api.save(name.trim(), definition)))
+        : dirty
+          ? await api.save(persisted!.name, definition, persisted!.id)
+          : persisted!;
+      // Keep a successful save if sharing fails, so a retry only shares and never makes a second copy.
+      if (naming) setCreated(report);
+      remember(report);
+      if (chosen.length || report.roleIds.length) {
+        await api.share(report.id, chosen);
+        remember({ ...report, roleIds: chosen });
+      }
+      setCreated(null);
+      if (naming) router.push(`/insights/reports/${report.id}`);
+      toast.success(t(chosen.length ? "savedShared" : "saved"));
+    }, chosen.length ? "shareFailed" : "saveFailed");
+  }
   async function saveCurrent() {
     if (!persisted) {
-      setName(title === t("new") ? "" : title);
-      setDialog("save");
+      openSave(title === t("new") ? "" : title);
       return;
     }
     await act(async () => {
@@ -492,60 +536,20 @@ function ReportEditor({
               </p>
             </div>
             <div className="flex items-center gap-1">
-              {build && (!persisted || ownsReport) && (
+              {ownsReport && (
                 <Button
                   variant="ghost"
-                  disabled={busy || dateError}
-                  onClick={() => {
-                    setActionError(null);
-                    setName(persisted?.name ?? title);
-                    setRoleIds(persisted?.roleIds ?? []);
-                    setDialog("share");
-                  }}
+                  size="icon"
+                  aria-label={t("delete")}
+                  onClick={() => setDialog("delete")}
                 >
-                  <Share2 />
-                  {t("share")}
+                  <Trash2 />
                 </Button>
-              )}
-              {build && (
-                <ButtonGroup aria-label={t("saveOptions")}>
-                  <Button
-                    disabled={busy || dateError}
-                    onClick={() => {
-                      if (persisted && !canSaveChanges) {
-                        setName(persisted.name);
-                        setDialog("save");
-                      } else {
-                        void saveCurrent();
-                      }
-                    }}
-                  >
-                    <Save />
-                    {t(canSaveChanges ? "saveChanges" : "saveAs")}
-                  </Button>
-                  {persisted && canSaveChanges && (
-                    <>
-                      <ButtonGroupSeparator className="bg-primary-foreground/25" />
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button size="icon" aria-label={t("saveOptions")} disabled={busy || dateError}>
-                            <ChevronDown />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => { setName(persisted.name); setDialog("save"); }}>
-                            {t("saveAs")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </>
-                  )}
-                </ButtonGroup>
               )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     disabled={busy || dateError || !run.data || run.isFetching}
                   >
                     <Download />
@@ -561,15 +565,48 @@ function ReportEditor({
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              {ownsReport && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("delete")}
-                  onClick={() => setDialog("delete")}
-                >
-                  <Trash2 />
-                </Button>
+              {build && (
+                <ButtonGroup aria-label={t("saveOptions")} className="ms-1">
+                  <Button
+                    disabled={busy || dateError}
+                    onClick={() => {
+                      if (persisted && !canSaveChanges) openSave(persisted.name);
+                      else void saveCurrent();
+                    }}
+                  >
+                    <Save />
+                    {t(canSaveChanges ? "saveChanges" : "saveAs")}
+                  </Button>
+                  {persisted && ownsReport && (
+                    <>
+                      <ButtonGroupSeparator className="bg-primary-foreground/25" />
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button size="icon" aria-label={t("saveOptions")} disabled={busy || dateError}>
+                            <ChevronDown />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {canSaveChanges && (
+                            <DropdownMenuItem onSelect={() => openSave(persisted.name)}>
+                              {t("saveAs")}
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setActionError(null);
+                              setRoleIds(persisted.roleIds);
+                              setDialog("access");
+                            }}
+                          >
+                            <UsersRound />
+                            {t("whoSees")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </>
+                  )}
+                </ButtonGroup>
               )}
             </div>
           </header>
@@ -577,7 +614,7 @@ function ReportEditor({
           <div className="flex flex-wrap items-center gap-2">
             {definition.measure === "open-roles" ? <span className="type-label text-muted-foreground">{t("currentOpenRoles")}</span> : <>
             <Segmented
-              className="bg-secondary"
+              className={cn("bg-secondary", differs("mode") && changedMark)}
               label={t("dates")}
               value={definition.mode}
               onChange={(mode) => {
@@ -599,7 +636,7 @@ function ReportEditor({
                 max="2200-12-31"
                 placeholder={t("between")}
                 aria-label={t("between")}
-                className="bg-secondary dark:bg-secondary"
+                className={cn("bg-secondary dark:bg-secondary", differs("from", "to") && changedMark)}
                 onOpenChange={(open) => {
                   if (!open) setRangeDraft(null);
                 }}
@@ -619,7 +656,7 @@ function ReportEditor({
                 aria-label={t("to")}
                 value={definition.to}
                 onChange={(to) => update({ to, from: to })}
-                className="w-auto bg-secondary dark:bg-secondary"
+                className={cn("w-auto bg-secondary dark:bg-secondary", differs("from", "to") && changedMark)}
               />
             )}
             </>}
@@ -628,7 +665,7 @@ function ReportEditor({
               onValueChange={(groupBy) => update({ groupBy })}
             >
               <SelectTrigger
-                className="w-auto gap-2 bg-secondary"
+                className={cn("w-auto gap-2 bg-secondary", differs("groupBy") && changedMark)}
                 aria-label={t("groupBy")}
               >
                 <span className="text-muted-foreground">{t("groupBy")}</span>
@@ -650,7 +687,7 @@ function ReportEditor({
                 }
               >
                 <SelectTrigger
-                  className="w-auto gap-2 bg-secondary"
+                  className={cn("w-auto gap-2 bg-secondary", differs("interval") && changedMark)}
                   aria-label={t("every")}
                 >
                   <span className="text-muted-foreground">{t("every")}</span>
@@ -665,10 +702,16 @@ function ReportEditor({
                 </SelectContent>
               </Select>
             )}
-            <Button variant="secondary" aria-expanded={filtersOpen} aria-controls="report-filters" onClick={() => setFiltersOpen((open) => !open)}>
+            <Button variant="secondary" className={cn(differs("filters") && changedMark)} aria-expanded={filtersOpen} aria-controls="report-filters" onClick={() => setFiltersOpen((open) => !open)}>
               <SlidersHorizontal />
               {t("filters")}{definition.filters.length > 0 && ` · ${definition.filters.length}`}
             </Button>
+            {dirty && (
+              <Button variant="ghost" className="ms-auto" onClick={reset} title={t(persisted ? "resetSaved" : "resetReadyMade", { name: title })}>
+                <RotateCcw />
+                {t("reset")}
+              </Button>
+            )}
           </div>
           {dateError && <p role="alert" className="mt-2 type-body text-destructive">{t("dateLimit")}</p>}
 
@@ -768,7 +811,7 @@ function ReportEditor({
               </div>
             <Popover onOpenChange={(open) => { if (!open) setFieldSearch(""); }}>
               <PopoverTrigger asChild>
-                <Button variant="secondary" aria-label={t("columns")}>
+                <Button variant="secondary" className={cn(differs("fields") && changedMark)} aria-label={t("columns")}>
                   <SlidersHorizontal />
                   {t("columns")}
                 </Button>
@@ -821,15 +864,11 @@ function ReportEditor({
         <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>
-              {t(
-                dialog === "share"
-                  ? "share"
-                  : dialog === "delete"
-                    ? "delete"
-                    : persisted
-                      ? "saveAs"
-                      : "save"
-              )}
+              {dialog === "access"
+                ? t("whoSees")
+                : dialog === "delete"
+                  ? t("delete")
+                  : t("saveToYours")}
             </DialogTitle>
           </DialogHeader>
           {actionError && (
@@ -837,121 +876,56 @@ function ReportEditor({
               {actionError}
             </p>
           )}
-          {dialog === "save" && (
+          {(dialog === "save" || dialog === "access") && (
             <>
-              <Label htmlFor="report-name">{t("name")}</Label>
-              <Input
-                disabled={busy}
-                id="report-name"
-                value={name}
-                maxLength={120}
-                onChange={(e) => setName(e.target.value)}
-              />
-              <DialogFooter>
-                <Button writes
-                  disabled={busy || !name.trim()}
-                  onClick={() =>
-                    void act(async () => {
-                      const result = await api.save(name.trim(), definition);
-                      remember(result);
-                      router.push(`/insights/reports/${result.id}`);
-                      toast.success(t("saved"));
-                    })
-                  }
-                >
-                  {t("save")}
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-          {dialog === "share" && (
-            <>
-              {persisted && <p className="type-label">{persisted.name}</p>}
-              {!persisted && (
-                <>
-                  <Label htmlFor="shared-report-name">{t("name")}</Label>
+              {dialog === "save" ? (
+                <div className="grid gap-2">
+                  <Label htmlFor="report-name">{t("name")}</Label>
                   <Input
-                    disabled={busy}
-                    id="shared-report-name"
+                    disabled={busy || !!created}
+                    id="report-name"
                     value={name}
                     maxLength={120}
                     onChange={(e) => setName(e.target.value)}
                   />
-                </>
-              )}
-              <p className="type-body text-muted-foreground">
-                {t("viewerReach")}
-              </p>
-              {persisted && dirty && (
-                <p className="type-body text-muted-foreground">
-                  {t("saveBeforeShare")}
-                </p>
-              )}
-              {roles.isLoading ? (
-                <Skeleton className="h-24" />
-              ) : roles.error ? (
-                <p role="alert">{t("loadFailed")}</p>
-              ) : (
-                <div className="grid max-h-80 gap-3 overflow-auto">
-                  {roles.data?.map((role) => (
-                    <label
-                      key={role.id}
-                      className="flex items-center gap-3 type-body"
-                    >
-                      <Checkbox
-                        disabled={busy}
-                        checked={roleIds.includes(role.id)}
-                        onCheckedChange={(checked) =>
-                          setRoleIds((ids) =>
-                            checked
-                              ? [...ids, role.id]
-                              : ids.filter((id) => id !== role.id)
-                          )
-                        }
-                      />
-                      {role.name}
-                    </label>
-                  ))}
                 </div>
+              ) : (
+                <p className="type-label">{persisted?.name}</p>
               )}
+              <div className="grid gap-2">
+                <p className="type-label">{t("whoSees")}</p>
+                {roles.isLoading ? (
+                  <Skeleton className="h-9" />
+                ) : roles.error ? (
+                  <p role="alert" className="type-body text-muted-foreground">{t("loadFailed")}</p>
+                ) : (
+                  <FilterChips
+                    type="multiple"
+                    label={t("whoSees")}
+                    disabled={busy}
+                    value={roleIds}
+                    onChange={setRoleIds}
+                    options={(roles.data ?? []).map((role) => ({ value: role.id, label: role.name }))}
+                  />
+                )}
+                <p className="type-meta text-muted-foreground">
+                  {roleIds.length ? t("viewerReach") : t("onlyYouHint")}
+                </p>
+                {dialog === "access" && dirty && (
+                  <p className="type-meta text-muted-foreground">{t("saveBeforeShare")}</p>
+                )}
+              </div>
               <DialogFooter>
+                <Button variant="ghost" disabled={busy} onClick={() => setDialog(null)}>
+                  {t("cancel")}
+                </Button>
                 <Button writes
-                  disabled={
-                    busy ||
-                    roles.isLoading ||
-                    !!roles.error ||
-                    (!persisted && !name.trim()) ||
-                    (roleIds.length === 0 &&
-                      (persisted?.roleIds.length ?? 0) === 0)
-                  }
-                  onClick={() =>
-                    void act(async () => {
-                      const report = persisted
-                        ? dirty
-                          ? await api.save(
-                              persisted.name,
-                              definition,
-                              persisted.id
-                            )
-                          : persisted
-                        : await api.save(name.trim(), definition);
-                      // Keep a successful save if sharing fails, so retrying never creates a duplicate.
-                      remember(report);
-                      const chosen = roleIds.filter((id) =>
-                        roles.data?.some((role) => role.id === id)
-                      );
-                      await api.share(report.id, chosen);
-                      remember({ ...report, roleIds: chosen });
-                      if (!persisted) router.push(`/insights/reports/${report.id}`);
-                      toast.success(t("shared"));
-                    }, "shareFailed")
-                  }
+                  disabled={busy || roles.isLoading || (dialog === "save" && !name.trim())}
+                  onClick={() => void saveWithAccess()}
                 >
-                  {t(
-                    roleIds.length === 0 && (persisted?.roleIds.length ?? 0) > 0
-                      ? "stopSharing"
-                      : "share"
-                  )}
+                  {roleIds.length
+                    ? t("saveFor", { roles: roleNames(roleIds) })
+                    : t("saveOnlyYou")}
                 </Button>
               </DialogFooter>
             </>

@@ -14,6 +14,9 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| — | Queue empty: B-147 (builds 1, 2a, 2b) waits on the user's review; the next big feature is picked from the board's Big features. | | |
+| 33 | Ask Fusion, plug-in 1: modules serve their skills. Contract in SharedKernel (skill list per asker, run as the asker, the shared block vocabulary); Core HR and Performance serve today's 13 tools; the Assistant discovers skills from the company's modules, routes and renders, with no module code left. Same answers: the Assistant's tests move to the modules, the journey re-runs | B-502 | high effort. [Plan](plans/B-147-fusion-assistant.md) › Plug-in rework P1 |
+| 34 | Ask Fusion, plug-in 2: a company has it. `Assistant` tenant module, the platform toggle, the Assistant service requires it, the shell hides the bubble and Ctrl K entry without it; a data script turns it on for the demo companies | B-503 | auth: security review. P3 |
+| 35 | Ask Fusion, plug-in 3: search in every module. Embedder, vector store and sync to a shared project; Performance onto it; Core HR indexes About and the words on changes and requests under its own read rules; the Assistant fans one question out and merges | B-504 | high effort; reach journey for Core HR's text. P2 |
+| 36 | Ask Fusion, plug-in 4: company administration plugs in (Identity skills for administrators), no Assistant change | B-505 | P4 |
 
 In review: B-147 builds 1, 2a and 2b (the window, its drafts and its text search, see its Look at), B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

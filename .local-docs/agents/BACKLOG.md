@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-502.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-506.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -29,10 +29,15 @@ Open work only. Agents keep it current from the conversation; closed items leave
 - [ ] **B-147** Fusion assistant ("Ask Fusion"): one assistant across the app that answers from the company's own data within what the asker may see, and drafts changes the person confirms · Shell, Core HR, Performance · 2026-10-28
       Scope settled 2026-11-15 ([plan](plans/B-147-fusion-assistant.md)): every pick kept, the MCP connector pulled in, retrieval hybrid (user: "a rag system … thats what i want"). Screens round 1 the same day: shapes picked (a floating window, plus a lean way in from search); the look sent back as "AI slop". Round 2 (redrawn on the real app): look taken; a round corner bubble with a hello, question-bubble mark, Ask Fusion first in Ctrl K. Build 1 (it answers) done 2026-11-15; build 2's drafts done 2026-11-16 (row 31); semantic search split off (user 2026-11-16: "commit drafts, search next") and done the same day (row 32). The MCP connector parked until after it.
       Picked over the tour 2026-11-15: the tour should show the assistant; tours break when screens change.
+      Plug-in rework, user 2026-11-16: "like a plug and play system, decoupled … easier to later make it sit under a pay wall or sub … it shouldnt just be performance" ([plan](plans/B-147-fusion-assistant.md), P1–P4):
       User 2026-11-09 (B-331 walk): the assistant should act, not only answer, with the person confirming. 2026-10-31: Describe it (B-179) can run on it.
       Look at (build 1): Carthage · Mid-year as `mariam.gharbi@midyear-14.example.test` or `amira.khelifi@midyear-14.example.test` (local password), http://localhost:3000: the corner bubble and its hello, Ctrl J, a suggestion asked (the lookups ticking, then rows), Ctrl K with a question typed, Aicha's page (the chip, "Who did Aicha report to…" as a timeline), and Settings › Details › Ask Fusion turned off (the finder). Deviations from explorer 2: suggestions end in faces only for anniversaries, the window isn't draggable.
       Look at (build 2b, search): as Aicha ask "What did we say about workload in my 1:1s?", as Mariam "What did people say about the release?": quotes under the answer (what each is, who wrote it for whom, when), each opening where it lives. Needs the model once: fusion-dev `embedding-model.ps1`.
       Look at (build 2, drafts): as Mariam ask "Move Aicha Bouazizi to Amira Khelifi's team from <a date>": the draft (each person checked, both teams' counts), the one Confirm, then Undo; and "Praise Aicha for …" (edit the words, pick a value, Post, Undo). After a Confirm, the change in Changes or on Aicha's Coming up says "through Ask Fusion". Confirming makes real demo changes; Undo takes them back.
+  - [ ] **B-502** Modules plug into Ask Fusion: each serves the skills it offers the asker and runs them as the asker; the Assistant keeps no module code. Core HR and Performance move their current tools over, same answers · Assistant, Core HR, Performance · 2026-11-16
+  - [ ] **B-503** Ask Fusion is something a company has: an Assistant module the platform administrator turns on per company; the bubble and Ctrl K entry only with it. The seam B-499 needs · Identity, Assistant, Shell · 2026-11-16
+  - [ ] **B-504** Ask Fusion searches every module's text: the search moves to a shared library, each module keeps its own index and read rules; Core HR adds people's About and the words on changes and requests · Core HR, Performance, Assistant · 2026-11-16
+  - [ ] **B-505** Company administration plugs in: administrators ask who holds a role, who hasn't signed in yet, which invitations wait; added without touching the Assistant · Identity · 2026-11-16
 - [ ] **B-441** The company's country sets its public holidays: Settings › Details, beside the work week, with the next three holidays; the year setup follows it (default Tunisia) · Core HR, Performance · 2026-11-12
       Look at: `/core/settings/details`, the Public holidays block: where it sits, and whether three upcoming holidays is the right amount.
 - [ ] **B-296** A sign-on domain is proved only by a DNS TXT record carrying the company's own token; Settings › Sign-in shows the record to copy and a Check DNS button · Identity, Core HR · 2026-11-05
@@ -68,13 +73,13 @@ Kept so they aren't lost; don't offer them unprompted.
 ### Big features
 
 - [ ] **B-442** Help at the sidebar's foot (D-93's second half; the setup half shipped with B-474): search help, what's new with a count, asking the people team with who answers. Nothing feeds it yet: no help articles, no release notes, no "who answers" setting; decide the sources before building · shell · 2026-11-12
-- [ ] **B-499** Subscription plans: which features a company's plan includes (the assistant first: today everyone gets it, each within their reach). User 2026-11-15, on B-147's "who gets it": "could be part of subscription model, which could be parked for later discussion" · Platform · 2026-11-15
+- [ ] **B-499** Subscription plans: which features a company's plan includes (the assistant first; B-503 makes it a module a company has, so a plan only switches modules). User 2026-11-15, on B-147's "who gets it": "could be part of subscription model, which could be parked for later discussion" · Platform · 2026-11-15
 - [ ] **B-332** Fusion's front door: agree on Fusion's own identity (logo, wordmark, colours, type, voice) and carry it everywhere Fusion speaks as itself (email template, sign-in and invitation pages, the platform area), then the public landing page before sign-in · Shell, Identity, `@repo/ds` · 2026-11-09
       Merged with B-111 (the landing page) 2026-11-15: two faces of one front door. Today visitors who aren't signed in go straight to `/auth/signin`; the company's own web address belongs here, with hosting (B-164 scope).
 
 ### Before hosting
 
-- [ ] **B-501** Ask Fusion's text search at scale: each search re-reads the tenant's texts to catch up and builds the asker's readable ids in memory, then scans vectors exactly; fine for demo companies (~600 texts), not for thousands. Before hosting: index on write instead of per search, and an approximate index that keeps the reach filter (pgvector iterative scans) · Performance · 2026-11-16
+- [ ] **B-501** Ask Fusion's text search at scale (applies to B-504's shared library): each search re-reads the tenant's texts to catch up and builds the asker's readable ids in memory, then scans vectors exactly; fine for demo companies (~600 texts), not for thousands. Before hosting: index on write instead of per search, and an approximate index that keeps the reach filter (pgvector iterative scans) · Performance · 2026-11-16
 - [ ] **B-500** Ask Fusion's AI budget: on Groq's free tier a few questions a minute hit its rate limit (each question is 2–3 model turns with nine tools in the prompt); before hosting choose a paid tier, a lighter prompt, or both · Assistant · 2026-11-15
       Found in build 1's journey: a second question within a minute got "busy". The window says so and offers Try again.
 - [ ] **B-053** Complete the production evidence storage gate · Performance · 2026-10-08

@@ -1,5 +1,10 @@
 # LOG — the one history
 
+- **B-509** ○ Less context per request, 2026-11-16, closed on evidence. The user pasted Claude Code's usage report ("fix thees before we continue"): 90% from not starting fresh on a new task, 37% from review sessions active over many hours, 20% from AGENTS.md at ~3k tokens a request.
+  - `AGENTS.md` rewritten at half its size (13.3k → 7.0k chars), every rule kept; new under Sessions: a new task or a review round in a session that already committed starts with a one-line `/clear` nudge, and `Last finished` keeps only the last two.
+  - The memory index loaded more than AGENTS.md (15.0k chars): replaced work, feature notes and twelve notes AGENTS.md now carries moved to `memory/HISTORY.md`, one hop away (10.0k chars left). STATE's `Last finished` went from 3.7k to 1.9k.
+  - Left: the sessions themselves are the user's `/clear`; nothing a file can force.
+
 - **B-147** ✓ Ask Fusion accepted, 2026-11-16, after the user's review of builds 1–2b and the plug-in rework ("ok looks good yeah"). Fixed during the review, in the same commit:
   - **B-507** ✓ The bubble, its hello and the window sat against the 48px header, not the screen: the sticky header's `backdrop-blur` is a containing block for `fixed` children. Now portaled to `document.body` (user: "right off the bat, the bubble's location is bugged").
   - **B-508** ✓ "That's a lot of questions in a short time" also showed when the AI provider was out, blaming the asker. Now a separate `aiBusy` ("The AI is busy right now"), with the provider's wait in minutes when it gave one; Fusion's own 30-per-10-minutes limit keeps the old words.

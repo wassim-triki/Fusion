@@ -130,7 +130,8 @@
     "inEffect": "سارٍ",
     "more": "المزيد",
     "planned": "خطّط له {name}",
-    "see": "عرض {name} في {date}"
+    "see": "عرض {name} في {date}",
+    "throughAssistant": "عبر Ask Fusion"
   },
   "badge": {
     "moves": "ينتقل {date}",
@@ -294,7 +295,8 @@
     "declineTell": "ارفض وأخبر {name} بالسبب",
     "leaves": "يغادر الشركة",
     "none": "لا شيء",
-    "noManager": "بلا مدير"
+    "noManager": "بلا مدير",
+    "throughAssistant": "عبر Ask Fusion"
   },
   "approvals": {
     "who": "من يوافق",

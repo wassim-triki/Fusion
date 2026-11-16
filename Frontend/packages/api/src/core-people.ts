@@ -520,6 +520,8 @@ export interface WorkforceChangeDto {
   /** Leave: the last day off (null = not known yet) and the first working day after it. */
   lastDay?: string | null;
   back?: string | null;
+  /** Drafted by Ask Fusion and confirmed by whoever made it. */
+  throughAssistant?: boolean;
 }
 
 export interface TeamOutcomeRequest {

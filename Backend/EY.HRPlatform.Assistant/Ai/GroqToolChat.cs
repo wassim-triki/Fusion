@@ -43,9 +43,16 @@ public sealed class GroqToolChat(HttpClient http, AssistantAiOptions options, IL
         {
             // The provider's own error code ("tool_use_failed", "rate_limit_exceeded"), never its message, which can echo the prompt.
             string? code = null;
-            try { code = (await response.Content.ReadFromJsonAsync<JsonNode>(cancellationToken))?["error"]?["code"]?.ToString(); }
+            string? generation = null;
+            try
+            {
+                var error = (await response.Content.ReadFromJsonAsync<JsonNode>(cancellationToken))?["error"];
+                code = error?["code"]?.ToString();
+                generation = error?["failed_generation"]?.ToString();
+            }
             catch (JsonException) { }
             logger.LogWarning("Groq refused a turn: {Status} {Code}", (int)response.StatusCode, code);
+            if (code == "tool_use_failed" && Recovered(generation) is { } recovered) return recovered;
             throw FailureFor(response);
         }
 
@@ -59,6 +66,31 @@ public sealed class GroqToolChat(HttpClient http, AssistantAiOptions options, IL
             .Where(call => call.Function?.Name is { Length: > 0 })
             .Select(call => new ToolCall(call.Id ?? Guid.NewGuid().ToString("N"), call.Function!.Name!, call.Function.Arguments ?? "{}"))
             .ToList(), message?.Content);
+    }
+
+    /// <summary>
+    /// A turn the provider refused because the model wrote out the reply's arguments as text, or as a call to a tool that
+    /// doesn't exist, instead of calling reply: read
+    /// as that reply (checked like any other), or as plain words; anything else stays a failure.
+    /// </summary>
+    internal static ChatTurn? Recovered(string? generation)
+    {
+        if (string.IsNullOrWhiteSpace(generation)) return null;
+        var text = generation.Trim();
+        if (text.StartsWith('{'))
+        {
+            try
+            {
+                var reply = JsonNode.Parse(text) as JsonObject;
+                // Also written as a call to a tool of its own naming: {"name": "response", "arguments": {...}}.
+                if (reply?["arguments"] is JsonObject arguments) reply = arguments;
+                if (reply?["text"] is JsonValue words && words.TryGetValue<string>(out var said) && said.Trim().Length > 0)
+                    return new ChatTurn([new ToolCall("recovered-reply", "reply", reply.ToJsonString())]);
+            }
+            catch (JsonException) { }
+            return null;
+        }
+        return new ChatTurn([], text);
     }
 
     private static AiProviderException FailureFor(HttpResponseMessage response)

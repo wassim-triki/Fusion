@@ -78,13 +78,20 @@ public sealed class FakeGateway : HttpMessageHandler
         Answer("/api/corehr/settings/assistant", """{"answers":true}""");
     }
 
+    public ConcurrentQueue<(string PathAndQuery, string Body)> Posts { get; } = new();
+
     public void Answer(string pathAndQuery, string data, HttpStatusCode status = HttpStatusCode.OK)
         => routes[pathAndQuery] = (status, status == HttpStatusCode.OK ? $$"""{"data":{{data}},"errors":[]}""" : "{}");
+
+    /// <summary>A module saying no in its own words.</summary>
+    public void Refuse(string pathAndQuery, HttpStatusCode status, string message)
+        => routes[pathAndQuery] = (status, new JsonObject { ["data"] = null, ["errors"] = new JsonArray(message) }.ToJsonString());
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var path = request.RequestUri!.PathAndQuery;
         Calls.Enqueue((path, request.Headers.Authorization?.ToString(), request.Headers.Select(header => header.Key).ToArray()));
+        if (request.Method == HttpMethod.Post) Posts.Enqueue((path, request.Content!.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult()));
         var (status, body) = routes.TryGetValue(path, out var route) ? route : (HttpStatusCode.NotFound, "{}");
         return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
     }
@@ -93,7 +100,7 @@ public sealed class FakeGateway : HttpMessageHandler
 /// <summary>The AI provider: plays back tool calls turn by turn, and keeps what it was sent.</summary>
 public sealed class FakeModel : HttpMessageHandler
 {
-    private readonly ConcurrentQueue<JsonArray> turns = new();
+    private readonly ConcurrentQueue<JsonNode> turns = new();
     public ConcurrentQueue<JsonNode> Requests { get; } = new();
 
     public void Calls(params (string Name, object Arguments)[] calls)
@@ -104,10 +111,17 @@ public sealed class FakeModel : HttpMessageHandler
             ["function"] = new JsonObject { ["name"] = call.Name, ["arguments"] = System.Text.Json.JsonSerializer.Serialize(call.Arguments) },
         }).ToArray()));
 
+    /// <summary>The provider refusing a turn because the model wrote this out as text instead of calling a tool.</summary>
+    public void WroteOut(string generation)
+        => turns.Enqueue(new JsonObject { ["error"] = new JsonObject { ["code"] = "tool_use_failed", ["failed_generation"] = generation } });
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Requests.Enqueue(JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!);
-        var calls = turns.TryDequeue(out var next) ? next : new JsonArray();
+        var next = turns.TryDequeue(out var turn) ? turn : new JsonArray();
+        if (next is JsonObject refused)
+            return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(refused.ToJsonString(), Encoding.UTF8, "application/json") };
+        var calls = (JsonArray)next;
         var body = new JsonObject { ["choices"] = new JsonArray(new JsonObject { ["message"] = new JsonObject { ["role"] = "assistant", ["tool_calls"] = calls } }) };
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
     }

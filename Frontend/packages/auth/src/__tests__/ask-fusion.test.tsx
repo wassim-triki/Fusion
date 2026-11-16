@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   events: [] as AssistantEvent[],
   asked: [] as { question: string; page: string }[],
   core: undefined as CoreSearchDto | undefined,
+  posts: [] as { path: string; body: unknown }[],
 }));
 
 vi.mock("../auth-context", () => ({ useAuth: () => ({ user: state.user, isLoading: false }) }));
@@ -29,6 +30,15 @@ vi.mock("@repo/api/react", async (original) => ({
 }));
 vi.mock("@repo/api", async (original) => ({
   ...(await original<object>()),
+  createPlatformApiClient: () => ({
+    get: async () => null,
+    put: async () => null,
+    delete: async () => null,
+    post: async (path: string, body: unknown) => {
+      state.posts.push({ path, body });
+      return path.endsWith("/propose") ? { change: { id: `c-${state.posts.length}` }, request: null } : null;
+    },
+  }),
   askAssistant: async (request: { question: string; page: string }, onEvent: (event: AssistantEvent) => void) => {
     state.asked.push(request);
     for (const event of state.events) onEvent(event);
@@ -61,6 +71,7 @@ beforeEach(() => {
   state.events = [];
   state.asked = [];
   state.core = undefined;
+  state.posts = [];
 });
 
 describe("Ask Fusion's rules", () => {
@@ -134,5 +145,38 @@ describe("Ask Fusion", () => {
     fireEvent.keyDown(box, { key: "Enter" });
     expect(opened).toEqual(["who reports to omar"]);
     stop();
+  });
+
+  it("confirms a drafted change once, sending only the checked people to Core HR, and undoes it", async () => {
+    const person = (key: string, name: string) => ({ employeeKey: key, employeeId: `e-${key}`, name, photoUrl: null, jobTitle: "Engineer", unit: null, relation: null, moment: null, date: null, years: null, status: null, progress: null });
+    const request = { job: { effectiveDate: "2099-12-01", managerEmployeeId: "e-tarek" }, throughAssistant: true };
+    state.events = [
+      {
+        type: "answer", text: "Ready to confirm. Sofiene isn't on your team.", pages: [], followups: [], asOf: "2026-11-16", lookedAt: [],
+        blocks: [{
+          kind: "change", date: "2099-12-01", to: person("tarek", "Tarek Ayari"), from: person("mariam", "Mariam Gharbi"),
+          items: [
+            { person: person("meriem", "Meriem Haddad"), state: "ready", message: null, canUndo: true, request },
+            { person: person("sofiene", "Sofiene Jaziri"), state: "refused", message: "Sofiene Jaziri isn't on your team.", canUndo: false, request: null },
+          ],
+          reach: [{ name: "Tarek Ayari", faces: [], joining: [{ name: "Meriem Haddad", photoUrl: null }], before: 4, after: 5 }],
+        }],
+      },
+    ];
+    wrap(<AskFusion />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask Fusion, Ctrl J" }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Your question" }), { target: { value: "Move Meriem and Sofiene to Tarek" } });
+    fireEvent.submit(screen.getByRole("textbox", { name: "Your question" }).closest("form")!);
+
+    // Nothing is sent before the click; the refused person stays out of it, in Core HR's words.
+    expect(await screen.findByText("Sofiene Jaziri isn't on your team.")).toBeInTheDocument();
+    expect(state.posts).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: /^Move 1 person on/ }));
+
+    expect(await screen.findByText(/1 change, made through Ask Fusion/)).toBeInTheDocument();
+    expect(state.posts).toEqual([{ path: "/corehr/changes/people/meriem/propose", body: request }]);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("Undone. Nothing changed.")).toBeInTheDocument();
+    expect(state.posts.at(-1)?.path).toBe("/corehr/employees/people/changes/c-1/cancel");
   });
 });

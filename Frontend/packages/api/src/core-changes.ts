@@ -47,6 +47,8 @@ export interface ChangeRequestDto {
   canWithdraw: boolean;
   /** Why a waiting request can no longer be approved as asked. */
   stale: string | null;
+  /** Drafted by Ask Fusion and confirmed by the requester. */
+  throughAssistant?: boolean;
 }
 
 export interface ProposeChangeRequest {
@@ -55,6 +57,8 @@ export interface ProposeChangeRequest {
   leave?: LeaveChangeRequest | null;
   /** The sentence it was described in. */
   description?: string | null;
+  /** Drafted by Ask Fusion and confirmed by the person: the change says so. */
+  throughAssistant?: boolean;
 }
 
 /** The change applied (no approval needed) or the request now waiting. */

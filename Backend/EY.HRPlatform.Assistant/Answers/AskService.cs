@@ -211,8 +211,9 @@ public sealed class AskService(
         if (text.Length == 0) return null;
         if (text.Length > 600) text = text[..600].TrimEnd() + "…";
 
-        var blocks = new List<AnswerBlock>();
-        var shown = new HashSet<string>(StringComparer.Ordinal);
+        // A draft is always shown: it is what the asker confirms, whether or not the model named it.
+        var blocks = results.Values.Where(result => result.State == "done" && result.Draft is not null).Select(result => result.Draft!).Take(MaxBlocks).ToList();
+        var shown = results.Values.Where(result => result.Draft is not null).Select(result => result.Id).ToHashSet(StringComparer.Ordinal);
         foreach (var item in (args["show"] as JsonArray ?? []).OfType<JsonObject>())
         {
             var lookup = (item["lookup"] as JsonValue)?.TryGetValue<string>(out var value) == true ? value : null;
@@ -220,7 +221,7 @@ public sealed class AskService(
             var keys = (item["people"] as JsonArray ?? []).Select(key => (key as JsonValue)?.TryGetValue<string>(out var k) == true ? k : null).OfType<string>().ToList();
             var on = (item["on"] as JsonValue)?.TryGetValue<string>(out var date) == true ? date : null;
             if (result.Block(keys, on) is { } block) blocks.Add(block);
-            if (blocks.Count == MaxBlocks) break;
+            if (blocks.Count >= MaxBlocks) break;
         }
 
         var pages = Strings(args["pages"]).Where(Pages.ContainsKey).Distinct().Take(3).ToList();
@@ -251,6 +252,7 @@ public sealed class AskService(
             What to show: the lookups that answer it, by lookup_id; for people, the employee_keys to show in order, or none to show them all; for a job history, the date asked about.
             Pages: for "where do I…" or "how do I…" questions, the ids of the pages below that do it.
             Refinements: up to three short ones the asker might tap next, two to four words each, in {languageName}, only ones your lookups can answer.
+            Changes and praise: when the asker asks you to move people to a new manager or to praise someone, find the people first, then call draft_manager_change or draft_praise. A draft only prepares it: the asker reviews it and confirms with a button. Never say it is done; say it is ready to confirm, and mention anyone who can't be changed and why. For any other kind of change (a new job, team or place, a last day, leave), say it is done from Make a change on the person's page and point to the people page.
             If the question isn't about the company's people, teams, goals, 1:1s or how to use Fusion, say in one sentence what you can help with, and show nothing.
 
             Fusion's pages:
@@ -298,6 +300,7 @@ public sealed class AskService(
     {
         "find_people" => (args["query"] as JsonValue)?.ToString(),
         "company_moments" => (args["days"] as JsonValue)?.ToString(),
+        "draft_manager_change" or "draft_praise" => (args["employee_keys"] as JsonArray)?.Count.ToString(CultureInfo.InvariantCulture),
         _ => null,
     };
 

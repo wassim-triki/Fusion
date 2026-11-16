@@ -103,6 +103,9 @@ public sealed class WorkforceChangeRequest : BaseEntity, ITenantEntity
     public string? DeclineReason { get; private set; }
     public Guid? AppliedChangeId { get; private set; }
 
+    /// <summary>Drafted by Ask Fusion and confirmed by the requester (B-147); the change it applies carries the mark.</summary>
+    public bool ThroughAssistant { get; private set; }
+
     /// <summary>Row version (PostgreSQL xmin): two approvers acting at once can't both decide.</summary>
     public uint Version { get; private set; }
 
@@ -152,6 +155,8 @@ public sealed class WorkforceChangeRequest : BaseEntity, ITenantEntity
             CreatedBy = requestedByName,
         };
     }
+
+    public void MarkThroughAssistant() => ThroughAssistant = true;
 
     public void Approve(string userId, Guid? employeeId, string name, Guid? appliedChangeId)
     {

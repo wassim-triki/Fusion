@@ -178,6 +178,7 @@ export function ComingUpCard({
             <p className="mt-0.5 type-meta text-muted-foreground">
               {change.details.teamOutcome === "Along" && change.details.teamCount ? `${t("teamAlong", { count: change.details.teamCount })} · ` : ""}
               {change.createdBy ? t("by", { name: change.createdBy, date: format.date(change.createdAt) }) : null}
+              {change.throughAssistant ? ` · ${t("throughAssistant")}` : null}
             </p>
           </div>
         </div>
@@ -239,7 +240,12 @@ export function ComingUpCard({
         </dl>
       ) : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-meta">
-        {change.createdBy ? <span className="text-muted-foreground">{t("planned", { name: change.createdBy })}</span> : null}
+        {change.createdBy ? (
+          <span className="text-muted-foreground">
+            {t("planned", { name: change.createdBy })}
+            {change.throughAssistant ? ` · ${t("throughAssistant")}` : null}
+          </span>
+        ) : null}
         {seeHref ? (
           <Link href={seeHref} className="ms-auto inline-flex items-center gap-1 font-semibold text-primary-ink underline-offset-4 hover:underline">
             {t("see", { name: first, date: format.date(day) })}

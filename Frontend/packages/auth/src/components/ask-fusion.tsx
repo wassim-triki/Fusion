@@ -3,12 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  ApiError,
   askAssistant,
   assistantKeys,
   createAssistantApi,
+  createConversationsApi,
+  createCoreChangesApi,
+  createCorePeopleApi,
   createPlatformApiClient,
   visibleFusionModules,
   type AssistantBlock,
+  type AssistantChangeDraft,
+  type AssistantPraiseDraft,
   type AssistantEvent,
   type AssistantLookupKind,
   type AssistantLookupState,
@@ -19,12 +25,14 @@ import { useApiQuery, useAroundTheCompany, useFusionSearch } from "@repo/api/que
 import { usePhoto } from "@repo/api/photo";
 import { useFusionViewer } from "@repo/api/react";
 import { Button, PersonAvatar, cn } from "@repo/ds";
+import { FilterChips } from "@repo/ds/choice";
 import {
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
   AskFusionMark,
   BarChart3,
+  Check,
   ChevronRight,
   CircleCheck,
   CornerDownLeft,
@@ -35,9 +43,11 @@ import {
   OneOnOnes,
   Plus,
   RotateCcw,
+  Send,
   Star,
   Target,
   Team,
+  Undo2,
   X,
   type IconComponent,
 } from "@repo/ds/icons";
@@ -528,6 +538,7 @@ function lookedAtWords(items: Answer["lookedAt"], t: Words): string {
 
 /** Lookups whose line names what they read once it's known ("Aicha's job history"); a plain line until then. */
 const NAMED_LOOKUPS = new Set<AssistantLookupKind>(["person", "history", "count", "moments", "goals"]);
+const DRAFT_LOOKUPS = new Set<AssistantLookupKind>(["draftChange", "draftPraise"]);
 
 function Lookups({ lines }: { lines: LookupLine[] }) {
   const t = useWords("auth.assistant");
@@ -552,7 +563,9 @@ function Lookups({ lines }: { lines: LookupLine[] }) {
         line.id,
         !line.subject && NAMED_LOOKUPS.has(line.kind) ? t(`lookups.${line.kind}Any`) : t(`lookups.${line.kind}`, { subject: line.subject ?? "" }),
         line.state,
-        line.state === "running" ? undefined : line.state === "done" ? (line.count != null ? t("lookups.found", { count: line.count }) : undefined) : t(`lookups.${line.state}`),
+        line.state === "running" ? undefined
+          : line.state === "done" ? (DRAFT_LOOKUPS.has(line.kind) ? t("lookups.checked") : line.count != null ? t("lookups.found", { count: line.count }) : undefined)
+            : t(`lookups.${line.state}`),
       ))}
       {allDone ? row("compose", t("lookups.composing"), "running") : null}
       {faces.length ? (
@@ -594,7 +607,283 @@ function BlockView({
       return <Goals block={block} onGo={onGo} />;
     case "meetings":
       return <Meetings block={block} onGo={onGo} longDay={longDay} />;
+    case "change":
+      return <ChangeDraft block={block} onGo={onGo} shortDay={shortDay} today={today} />;
+    case "praise":
+      return <PraiseDraft block={block} onGo={onGo} />;
   }
+}
+
+type ChangeOutcome = { state: "made" | "sent" | "failed"; changeId?: string; requestId?: string; message?: string };
+
+function apiMessage(error: unknown): string | undefined {
+  return error instanceof ApiError && error.status < 500 ? error.errors[0] : undefined;
+}
+
+/**
+ * A change of manager drafted by Ask Fusion (C3), ported from explorer 2: each person checked by Core HR's rules, both
+ * teams before and after, then one Confirm that sends each checked request to Core HR's own propose, and Undo after.
+ */
+function ChangeDraft({ block, onGo, shortDay, today }: { block: AssistantChangeDraft; onGo: () => void; shortDay: (d: string) => string; today: string }) {
+  const t = useWords("auth.assistant");
+  const locale = useLocale();
+  const api = useMemo(() => {
+    const client = createPlatformApiClient();
+    return { changes: createCoreChangesApi(client), people: createCorePeopleApi(client) };
+  }, []);
+  const [phase, setPhase] = useState<"checked" | "saving" | "done" | "undoing" | "undone">("checked");
+  const [outcomes, setOutcomes] = useState<Record<string, ChangeOutcome>>({});
+  const [undoFailed, setUndoFailed] = useState<string | null>(null);
+  const doable = block.items.filter((item) => item.state !== "refused" && item.request);
+  const allApproval = doable.length > 0 && doable.every((item) => item.state === "approval");
+  const weekday = dateFormatter({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }, locale).format(new Date(`${block.date}T00:00:00Z`));
+  const made = Object.values(outcomes).filter((outcome) => outcome.state !== "failed");
+  const undoable = block.items.filter((item) => item.canUndo && outcomes[item.person.employeeKey] && outcomes[item.person.employeeKey]!.state !== "failed");
+
+  const confirm = async () => {
+    setPhase("saving");
+    const next: Record<string, ChangeOutcome> = {};
+    // One after another: each move changes the teams the next one is checked against.
+    for (const item of doable) {
+      try {
+        const result = await api.changes.propose(item.person.employeeKey, item.request!);
+        next[item.person.employeeKey] = result.change ? { state: "made", changeId: result.change.id } : { state: "sent", requestId: result.request?.id };
+      } catch (error) {
+        next[item.person.employeeKey] = { state: "failed", message: apiMessage(error) };
+      }
+    }
+    setOutcomes(next);
+    setPhase("done");
+  };
+
+  const undo = async () => {
+    setPhase("undoing");
+    setUndoFailed(null);
+    for (const item of undoable) {
+      const outcome = outcomes[item.person.employeeKey]!;
+      try {
+        if (outcome.changeId) await api.people.cancelChange(outcome.changeId);
+        else if (outcome.requestId) await api.changes.withdraw(outcome.requestId);
+      } catch (error) {
+        setUndoFailed(apiMessage(error) ?? t("change.undoFailed"));
+        setPhase("done");
+        return;
+      }
+    }
+    setPhase("undone");
+  };
+
+  const rowState = (item: AssistantChangeDraft["items"][number]) => {
+    const outcome = outcomes[item.person.employeeKey];
+    if (phase === "undone" && outcome && outcome.state !== "failed") return <span className="text-[0.8125rem] text-muted-foreground">{t("change.undone")}</span>;
+    if (outcome?.state === "failed") return <span className="max-w-[11rem] text-end text-[0.78125rem] leading-snug text-destructive">{outcome.message ?? t("change.failed")}</span>;
+    if (outcome?.state === "made") return <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-success"><CircleCheck aria-hidden className="size-4" />{block.date > today ? t("change.scheduled") : t("change.made")}</span>;
+    if (outcome?.state === "sent") return <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground"><Send aria-hidden className="size-4" />{t("change.sent")}</span>;
+    if (phase === "saving" && item.state !== "refused") return <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground"><Loader2 aria-hidden className="size-4 animate-spin" />{t("change.saving")}</span>;
+    if (item.state === "refused") return <span className="max-w-[11rem] text-end text-[0.78125rem] leading-snug text-muted-foreground">{item.message ?? t("change.refused")}</span>;
+    if (item.state === "approval") return <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground"><Info aria-hidden className="size-4" />{t("change.approval")}</span>;
+    return <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-success"><Check aria-hidden className="size-4" />{t("change.ready")}</span>;
+  };
+
+  const sentOnly = made.length > 0 && made.every((outcome) => outcome.state === "sent");
+  return (
+    <div className="grid gap-4">
+      {phase === "done" || phase === "undoing" ? (
+        made.length ? (
+          <div className="flex items-center gap-2.5 animate-in fade-in-0 duration-200">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-success-subtle text-success"><Check aria-hidden className="size-4" /></span>
+            <div>
+              <div className="text-base font-medium leading-snug">
+                {sentOnly ? t("change.doneSent") : block.date > today ? t("change.doneScheduled", { day: weekday }) : t("change.doneMade", { day: weekday })}
+              </div>
+              <div className="text-[0.8125rem] text-muted-foreground">{t("change.doneMeta", { count: made.length })}</div>
+            </div>
+          </div>
+        ) : null
+      ) : null}
+      {phase === "undone" ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><RotateCcw aria-hidden className="size-4" />{t("change.undoneTitle")}</p>
+      ) : null}
+
+      <div className="overflow-hidden rounded-menu border border-border">
+        <div className="flex items-center gap-2.5 px-3.5 pb-2.5 pt-3">
+          <b className="text-sm font-semibold">{t("change.title")}</b>
+          <span className="ms-auto text-[0.8125rem] text-muted-foreground">{t("change.from", { day: weekday })}</span>
+        </div>
+        <div className="flex items-center gap-2 px-3.5 pb-3 text-[0.8125rem]">
+          {block.from ? (
+            <>
+              <Face name={block.from.name} photoUrl={block.from.photoUrl} size="xs" />
+              <span className="truncate">{block.from.name}</span>
+              <ArrowRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </>
+          ) : null}
+          <Face name={block.to.name} photoUrl={block.to.photoUrl} size="xs" />
+          <span className="truncate">{block.to.name}</span>
+        </div>
+        <div className="border-t border-border px-3.5 py-1">
+          {block.items.map((item) => (
+            <div key={item.person.employeeKey} className="-mx-1.5 flex min-h-12 items-center gap-3 px-1.5 py-1.5">
+              <Face name={item.person.name} photoUrl={item.person.photoUrl} size="sm" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm leading-snug">{item.person.name}</div>
+                <div className="truncate text-[0.78125rem] leading-snug text-muted-foreground">{[item.person.jobTitle, item.person.unit].filter(Boolean).join(", ")}</div>
+              </div>
+              <span className="shrink-0">{rowState(item)}</span>
+            </div>
+          ))}
+        </div>
+        {block.reach.length ? (
+          <div className="grid gap-2 border-t border-border px-3.5 pb-3 pt-2.5">
+            {block.reach.map((team, index) => (
+              <div key={team.name} className="flex items-center gap-2.5 text-[0.8125rem]">
+                <span className="w-28 shrink-0 truncate text-muted-foreground">{t("change.team", { name: firstNameOf(team.name) })}</span>
+                <span className="flex min-w-0 -space-x-1.5 rtl:space-x-reverse">
+                  {team.faces.map((face, i) => <Face key={`${face.name}-${i}`} name={face.name} photoUrl={face.photoUrl} size="xs" className="ring-2 ring-popover" />)}
+                  {index === 0 ? team.joining.map((face, i) => (
+                    <span
+                      key={`new-${face.name}-${i}`}
+                      className={cn("rounded-full ring-2 ring-popover", phase === "done" && "animate-in fade-in-0 zoom-in-75 duration-300 [animation-fill-mode:both]")}
+                      style={{ animationDelay: `${120 + i * 110}ms` }}
+                    >
+                      <Face name={face.name} photoUrl={face.photoUrl} size="xs" className="outline outline-[1.5px] outline-offset-1 outline-primary/60" />
+                    </span>
+                  )) : null}
+                </span>
+                <span className="ms-auto shrink-0 font-semibold">
+                  <span className="font-normal text-muted-foreground">{team.before} → </span>{team.after}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      {undoFailed ? <p className="text-sm text-destructive">{undoFailed}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        {phase === "checked" || phase === "saving" ? (
+          <>
+            {doable.length ? (
+              <Button size="sm" disabled={phase === "saving"} onClick={() => void confirm()}>
+                {phase === "saving" ? <Loader2 aria-hidden className="animate-spin" /> : null}
+                {allApproval ? t("change.confirmApproval", { count: doable.length }) : t("change.confirm", { count: doable.length, day: shortDay(block.date) })}
+              </Button>
+            ) : null}
+            <Button size="sm" variant="ghost" onClick={() => go(`/core/people/${encodeURIComponent(block.items[0]!.person.employeeKey)}`, onGo)}>{t("change.edit")}</Button>
+          </>
+        ) : phase === "done" || phase === "undoing" ? (
+          <>
+            <Button size="sm" variant="outline" onClick={() => go("/core/changes", onGo)}><ArrowUpRight aria-hidden />{t("change.seeChanges")}</Button>
+            {undoable.length ? (
+              <Button size="sm" variant="ghost" disabled={phase === "undoing"} onClick={() => void undo()}>
+                {phase === "undoing" ? <Loader2 aria-hidden className="animate-spin" /> : <Undo2 aria-hidden />}{t("change.undo")}
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Praise Ask Fusion wrote for the asker to read, edit and post (D2); nothing is posted until they do. */
+function PraiseDraft({ block, onGo }: { block: AssistantPraiseDraft; onGo: () => void }) {
+  const t = useWords("auth.assistant");
+  const api = useMemo(() => createConversationsApi(createPlatformApiClient()), []);
+  const [message, setMessage] = useState(block.message);
+  const [valueId, setValueId] = useState(block.valueId);
+  const [phase, setPhase] = useState<"draft" | "posting" | "posted" | "undoing" | "undone">("draft");
+  const [error, setError] = useState<string | null>(null);
+  const [id] = useState(() => crypto.randomUUID());
+  const names = block.people.map((person) => firstNameOf(person.name)).join(", ");
+
+  const post = async () => {
+    setPhase("posting");
+    setError(null);
+    try {
+      await api.givePraise({ id, recipientEmployeeIds: block.people.map((person) => person.employeeId!).filter(Boolean), valueId, message: message.trim() });
+      setPhase("posted");
+    } catch (failure) {
+      setError(apiMessage(failure) ?? t("praise.failed"));
+      setPhase("draft");
+    }
+  };
+  const undo = async () => {
+    setPhase("undoing");
+    try {
+      await api.deletePraise(id);
+      setPhase("undone");
+    } catch (failure) {
+      setError(apiMessage(failure) ?? t("change.undoFailed"));
+      setPhase("posted");
+    }
+  };
+
+  const editing = phase === "draft" || phase === "posting";
+  return (
+    <div className="grid gap-4">
+      {phase === "posted" || phase === "undoing" ? (
+        <div className="flex items-center gap-2.5 animate-in fade-in-0 duration-200">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-success-subtle text-success"><Check aria-hidden className="size-4" /></span>
+          <div className="text-base font-medium leading-snug">{t("praise.posted", { names })}</div>
+        </div>
+      ) : null}
+      {phase === "undone" ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><RotateCcw aria-hidden className="size-4" />{t("praise.undone")}</p> : null}
+      <div className="overflow-hidden rounded-menu border border-border">
+        <div className="flex items-center gap-2.5 px-3.5 pb-2.5 pt-3">
+          <Star aria-hidden className="size-4 text-primary-ink" />
+          <b className="text-sm font-semibold">{t("praise.title")}</b>
+          <span className="flex min-w-0 -space-x-1.5 ms-auto rtl:space-x-reverse">
+            {block.people.map((person) => <Face key={person.employeeKey} name={person.name} photoUrl={person.photoUrl} size="xs" className="ring-2 ring-popover" />)}
+          </span>
+          <span className="truncate text-[0.8125rem] text-muted-foreground">{names}</span>
+        </div>
+        <div className="border-t border-border px-3.5 py-3">
+          {editing ? (
+            <textarea
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              maxLength={500}
+              rows={3}
+              aria-label={t("praise.message")}
+              className="w-full resize-none rounded-control-sm border border-input bg-field px-3 py-2 text-sm leading-relaxed outline-none focus:border-primary/40"
+            />
+          ) : (
+            <p className={cn("text-sm leading-relaxed", phase === "undone" && "text-muted-foreground line-through")}>{message}</p>
+          )}
+          <div className="mt-2.5">
+            {editing ? (
+              <FilterChips
+                type="single"
+                label={t("praise.value")}
+                options={block.values.map((value) => ({ value: value.id, label: value.name }))}
+                value={valueId}
+                onChange={setValueId}
+                disabled={phase === "posting"}
+              />
+            ) : (
+              <span className="text-[0.8125rem] text-muted-foreground">{block.values.find((value) => value.id === valueId)?.name}</span>
+            )}
+          </div>
+        </div>
+      </div>
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        {editing ? (
+          <Button size="sm" disabled={phase === "posting" || !message.trim()} onClick={() => void post()}>
+            {phase === "posting" ? <Loader2 aria-hidden className="animate-spin" /> : <Star aria-hidden />}{t("praise.post", { names })}
+          </Button>
+        ) : phase === "posted" || phase === "undoing" ? (
+          <>
+            <Button size="sm" variant="outline" onClick={() => go("/performance/feedback", onGo)}><ArrowUpRight aria-hidden />{t("praise.seeWall")}</Button>
+            <Button size="sm" variant="ghost" disabled={phase === "undoing"} onClick={() => void undo()}>
+              {phase === "undoing" ? <Loader2 aria-hidden className="animate-spin" /> : <Undo2 aria-hidden />}{t("change.undo")}
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 function go(href: string, onGo: () => void) {

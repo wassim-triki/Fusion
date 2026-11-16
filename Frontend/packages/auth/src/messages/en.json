@@ -430,7 +430,10 @@
         "found": "{count} found",
         "empty": "None",
         "refused": "Not yours to see",
-        "failed": "Didn't load"
+        "failed": "Didn't load",
+        "draftChange": "Checking {subject} changes",
+        "draftPraise": "Drafting praise",
+        "checked": "Checked"
       },
       "seen": {
         "people": "People",
@@ -442,7 +445,9 @@
         "goals": "Goals",
         "teamGoals": "Your team's goals",
         "oneOnOnes": "Your 1:1s",
-        "unknown": "Fusion"
+        "unknown": "Fusion",
+        "draftChange": "Fusion's change rules",
+        "draftPraise": "The company's values"
       },
       "when": {
         "thisWeek": "This week",
@@ -499,6 +504,41 @@
         "unavailable": "Answers aren't available right now.",
         "turnOn": "Turn on in Settings",
         "hint": "Type a name or a page."
+      },
+      "change": {
+        "title": "Change of manager",
+        "from": "From {day}",
+        "ready": "Ready",
+        "approval": "Needs approval",
+        "refused": "Can't be changed",
+        "saving": "Saving",
+        "scheduled": "Scheduled",
+        "made": "Changed",
+        "sent": "Sent for approval",
+        "failed": "Didn't save",
+        "undone": "Undone",
+        "team": "{name}'s team",
+        "confirm": "{count, plural, one {Move # person on {day}} other {Move # people on {day}}}",
+        "confirmApproval": "{count, plural, one {Ask approval to move # person} other {Ask approval to move # people}}",
+        "doneScheduled": "Scheduled for {day}",
+        "doneMade": "Changed from {day}",
+        "doneSent": "Sent for approval",
+        "doneMeta": "{count, plural, one {# change} other {# changes}}, made through Ask Fusion",
+        "seeChanges": "See in Changes",
+        "undo": "Undo",
+        "undoneTitle": "Undone. Nothing changed.",
+        "undoFailed": "Couldn't undo it. Try again from Changes.",
+        "edit": "Edit in Make a change"
+      },
+      "praise": {
+        "title": "Praise",
+        "message": "Your praise",
+        "value": "Company value",
+        "post": "Post praise for {names}",
+        "posted": "Praise for {names} is on the wall",
+        "seeWall": "See the wall",
+        "undone": "Taken down. Nobody sees it now.",
+        "failed": "Couldn't post it. Try again."
       }
     }
   }

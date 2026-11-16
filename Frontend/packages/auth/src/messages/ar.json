@@ -430,7 +430,10 @@
         "found": "{count} نتيجة",
         "empty": "لا شيء",
         "refused": "خارج صلاحياتك",
-        "failed": "لم يُحمَّل"
+        "failed": "لم يُحمَّل",
+        "draftChange": "التحقق من {subject} تغييرات",
+        "draftPraise": "صياغة الإشادة",
+        "checked": "تم التحقق"
       },
       "seen": {
         "people": "الأشخاص",
@@ -442,7 +445,9 @@
         "goals": "الأهداف",
         "teamGoals": "أهداف فريقك",
         "oneOnOnes": "اجتماعاتك الفردية",
-        "unknown": "Fusion"
+        "unknown": "Fusion",
+        "draftChange": "قواعد التغيير في Fusion",
+        "draftPraise": "قيم الشركة"
       },
       "when": {
         "thisWeek": "هذا الأسبوع",
@@ -499,6 +504,41 @@
         "unavailable": "الإجابات غير متاحة الآن.",
         "turnOn": "التفعيل في الإعدادات",
         "hint": "اكتب اسمًا أو صفحة."
+      },
+      "change": {
+        "title": "تغيير المدير",
+        "from": "اعتبارًا من {day}",
+        "ready": "جاهز",
+        "approval": "يحتاج موافقة",
+        "refused": "لا يمكن تغييره",
+        "saving": "جارٍ الحفظ",
+        "scheduled": "مجدول",
+        "made": "تم التغيير",
+        "sent": "أُرسل للموافقة",
+        "failed": "لم يُحفظ",
+        "undone": "تم التراجع",
+        "team": "فريق {name}",
+        "confirm": "{count, plural, one {نقل شخص واحد في {day}} other {نقل # أشخاص في {day}}}",
+        "confirmApproval": "{count, plural, one {طلب الموافقة لنقل شخص واحد} other {طلب الموافقة لنقل # أشخاص}}",
+        "doneScheduled": "مجدول في {day}",
+        "doneMade": "تم التغيير اعتبارًا من {day}",
+        "doneSent": "أُرسل للموافقة",
+        "doneMeta": "{count, plural, one {تغيير واحد} other {# تغييرات}} عبر Ask Fusion",
+        "seeChanges": "عرض في التغييرات",
+        "undo": "تراجع",
+        "undoneTitle": "تم التراجع. لم يتغير شيء.",
+        "undoFailed": "تعذر التراجع. حاول من صفحة التغييرات.",
+        "edit": "تعديل في إجراء تغيير"
+      },
+      "praise": {
+        "title": "إشادة",
+        "message": "إشادتك",
+        "value": "قيمة الشركة",
+        "post": "نشر الإشادة لـ {names}",
+        "posted": "الإشادة لـ {names} منشورة",
+        "seeWall": "عرض الجدار",
+        "undone": "تمت الإزالة. لم يعد أحد يراها.",
+        "failed": "تعذر النشر. حاول مرة أخرى."
       }
     }
   }

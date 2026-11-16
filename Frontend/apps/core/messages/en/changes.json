@@ -130,7 +130,8 @@
     "inEffect": "In effect",
     "more": "More",
     "planned": "{name} planned it",
-    "see": "See {name} on {date}"
+    "see": "See {name} on {date}",
+    "throughAssistant": "through Ask Fusion"
   },
   "badge": {
     "moves": "Moves {date}",
@@ -294,7 +295,8 @@
     "declineTell": "Decline and tell {name} why",
     "leaves": "Leaves the company",
     "none": "None",
-    "noManager": "No manager"
+    "noManager": "No manager",
+    "throughAssistant": "through Ask Fusion"
   },
   "approvals": {
     "who": "Who approves",

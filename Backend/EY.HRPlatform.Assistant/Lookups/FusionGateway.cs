@@ -12,10 +12,13 @@ public enum LookupStatus
     NotFound,
     /// <summary>The module refused the asker: outside their reach.</summary>
     Refused,
+    /// <summary>The module's own rules said no (a draft that can't be made as asked), in its words.</summary>
+    Declined,
     Unavailable,
 }
 
-public sealed record GatewayResponse(LookupStatus Status, JsonNode? Data);
+/// <param name="Message">The module's own words when it refused or declined.</param>
+public sealed record GatewayResponse(LookupStatus Status, JsonNode? Data, string? Message = null);
 
 /// <summary>
 /// Every lookup goes back through the Gateway with the asker's own sign-in (B-147, C1): the module that owns the data
@@ -55,7 +58,10 @@ public sealed class FusionGateway(HttpClient http, IHttpContextAccessor accessor
             using (response)
             {
                 if (response.StatusCode is HttpStatusCode.NotFound) return new(LookupStatus.NotFound, null);
-                if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized) return new(LookupStatus.Refused, null);
+                if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
+                    return new(LookupStatus.Refused, null, await ErrorAsync(response, cancellationToken));
+                if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity)
+                    return new(LookupStatus.Declined, null, await ErrorAsync(response, cancellationToken));
                 if (!response.IsSuccessStatusCode) return new(LookupStatus.Unavailable, null);
                 try
                 {
@@ -67,6 +73,21 @@ public sealed class FusionGateway(HttpClient http, IHttpContextAccessor accessor
                     return new(LookupStatus.Unavailable, null);
                 }
             }
+        }
+    }
+
+    /// <summary>The first of the module's <c>errors</c>, when it sent words.</summary>
+    private static async Task<string?> ErrorAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var envelope = await response.Content.ReadFromJsonAsync<JsonNode>(cancellationToken);
+            var first = (envelope?["errors"] as JsonArray)?.FirstOrDefault() as JsonValue;
+            return first is not null && first.TryGetValue<string>(out var text) && text.Length is > 0 and <= 400 ? text : null;
+        }
+        catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException)
+        {
+            return null;
         }
     }
 }

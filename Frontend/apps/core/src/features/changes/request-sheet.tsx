@@ -127,7 +127,10 @@ export function RequestDetail({ request, onClose }: { request: ChangeRequestDto;
 
         <div className="flex items-center gap-2.5 py-3.5">
           <PersonFace employeeId={request.requestedBy.employeeId} name={request.requestedBy.displayName} className="size-7 text-[11px]" />
-          <p className="type-meta text-muted-foreground">{tr("askedBy", { name: request.requestedBy.displayName, date: format.date(request.requestedAt) })}</p>
+          <p className="type-meta text-muted-foreground">
+            {tr("askedBy", { name: request.requestedBy.displayName, date: format.date(request.requestedAt) })}
+            {request.throughAssistant ? ` · ${tr("throughAssistant")}` : null}
+          </p>
         </div>
         {words.decided ? (
           <div className="grid gap-1.5 rounded-inset bg-inlay px-3.5 py-3">

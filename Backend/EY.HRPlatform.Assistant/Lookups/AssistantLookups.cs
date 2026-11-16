@@ -25,6 +25,8 @@ public sealed class LookupResult
     public TimelineBlock? Timeline { get; init; }
     public GoalsBlock? Goals { get; init; }
     public MeetingsBlock? Meetings { get; init; }
+    /// <summary>A drafted change or praise: always shown, whether or not the model names it.</summary>
+    public AnswerBlock? Draft { get; init; }
 
     public IReadOnlyList<FaceDto> Faces => People.Take(12).Select(person => new FaceDto(person.Name, person.PhotoUrl)).ToList();
 
@@ -32,6 +34,7 @@ public sealed class LookupResult
     public AnswerBlock? Block(IReadOnlyList<string>? keys, string? on)
     {
         if (State != "done") return null;
+        if (Draft is not null) return Draft;
         if (Figure is not null) return Figure;
         if (Meetings is not null) return Meetings;
         if (Goals is not null) return Goals;
@@ -53,7 +56,7 @@ public sealed class LookupResult
 /// Ask Fusion's read lookups (B-147 build 1): each one is an existing Core HR or Performance read, called through the
 /// Gateway as the asker, so reach, field rules and company isolation stay with the module that owns them.
 /// </summary>
-public sealed class AssistantLookups(FusionGateway gateway, TimeProvider clock)
+public sealed partial class AssistantLookups(FusionGateway gateway, TimeProvider clock)
 {
     public const int MaxRows = 12;
     public const int MaxModelRows = 40;
@@ -89,6 +92,7 @@ public sealed class AssistantLookups(FusionGateway gateway, TimeProvider clock)
             Props(("employee_key", Str("Optional: a report's employee_key. Omit for the asker's own goals.")))),
         Tool("team_goals", "The asker's reports in the current performance cycle: each person's plan status, overall progress, and how many goals are on track, at risk or off track.", Props()),
         Tool("one_on_ones", "The asker's 1:1s: with whom, and when the next meeting is.", Props()),
+        .. DraftTools(),
     ];
 
     public static readonly IReadOnlySet<string> Names = Tools().Select(tool => tool!["function"]!["name"]!.GetValue<string>()).ToHashSet();
@@ -108,6 +112,8 @@ public sealed class AssistantLookups(FusionGateway gateway, TimeProvider clock)
                 "goals" => await GoalsAsync(id, Arg(args, "employee_key"), cancellationToken),
                 "team_goals" => await TeamGoalsAsync(id, cancellationToken),
                 "one_on_ones" => await OneOnOnesAsync(id, cancellationToken),
+                "draft_manager_change" => await DraftManagerChangeAsync(id, args, cancellationToken),
+                "draft_praise" => await DraftPraiseAsync(id, args, cancellationToken),
                 _ => Ended(id, "unknown", "failed"),
             };
         }
@@ -129,6 +135,8 @@ public sealed class AssistantLookups(FusionGateway gateway, TimeProvider clock)
         "goals" => "goals",
         "team_goals" => "teamGoals",
         "one_on_ones" => "oneOnOnes",
+        "draft_manager_change" => "draftChange",
+        "draft_praise" => "draftPraise",
         _ => "unknown",
     };
 
@@ -183,7 +191,7 @@ public sealed class AssistantLookups(FusionGateway gateway, TimeProvider clock)
     /// The key the model named. Given a name instead, the person is found the way the top bar's search finds them, as the
     /// asker; anything that is neither becomes no lookup at all.
     /// </summary>
-    private async Task<string?> ResolveKeyAsync(string? value, CancellationToken ct)
+    internal async Task<string?> ResolveKeyAsync(string? value, CancellationToken ct)
     {
         value = value?.Trim();
         if (string.IsNullOrEmpty(value) || value.Length > 100) return null;

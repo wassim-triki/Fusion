@@ -31,6 +31,7 @@
 - [Beyond primitives](bespoke-ui-beyond-primitives.md) — crafted UI for specific moments; front pages: wow first, offer variants.
 - [Anti-vibecode governance](design-governance-antivibecode.md) — DESIGN.md §33 tells→rules, §34 test.
 - [DS preset provenance](ds-preset-provenance.md) — shadcn preset b6GMQMg3l; 5 deliberate overrides.
+- [Groq gpt-oss tool calls](groq-gpt-oss-tool-calls.md) — replies written as text or a fake tool; read `failed_generation`.
 - [No useEffectEvent under Next 15.5](next-bundled-react-no-useeffectevent.md) — type-check passes, page crashes; use a ref.
 - [replaceState(null) for Next](next-replacestate-null-state.md) — a state carrying `__NA` skips the useSearchParams sync (B-419).
 - [DS Spinner animation](ds-spinner-animation.md) — custom keyframes tree-shaken in TW4 prod; use `animate-spin`.

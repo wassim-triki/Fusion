@@ -137,4 +137,21 @@ public sealed class AskFusionTests : IDisposable
         Assert.Equal(["people"], answer["pages"]!.AsArray().Select(page => page!.GetValue<string>()));
         Assert.Contains("not on a person's page", factory.Model.Requests.First()["messages"]![0]!["content"]!.GetValue<string>());
     }
+
+    [Fact]
+    public async Task A_reply_the_model_wrote_out_as_text_is_still_read_as_a_reply_and_shows_only_lookup_rows()
+    {
+        factory.Gateway.Answer("/api/corehr/search?q=omar",
+            """{"people":[{"employeeKey":"omar","employeeId":"e2","displayName":"Omar Mansour","photoUrl":null,"jobTitle":"VP, Engineering","unitName":"Engineering","place":null,"relation":"Report"}],"peopleTotal":1,"units":[],"places":[],"jobs":[],"reports":[],"orgChart":true}""");
+        factory.Model.Calls(("find_people", new { query = "omar" }));
+        factory.Model.WroteOut("""{"name": "response", "arguments": {"text":"Omar Mansour leads Engineering.","show":[{"lookup":"L1","people":["omar","made-up"]}]}}""");
+
+        var events = await AskAsync(AssistantApiFactory.Token(Company), Question("Who is Omar?"));
+
+        var answer = events.Last();
+        Assert.Equal(("answer", "Omar Mansour leads Engineering."), (answer["type"]!.GetValue<string>(), answer["text"]!.GetValue<string>()));
+        Assert.Equal("omar", Assert.Single(answer["blocks"]![0]!["people"]!.AsArray())!["employeeKey"]!.GetValue<string>());
+        // Read straight away: no second call to the provider.
+        Assert.Equal(2, factory.Model.Requests.Count);
+    }
 }

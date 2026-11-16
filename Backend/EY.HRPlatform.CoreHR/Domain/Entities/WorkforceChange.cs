@@ -55,6 +55,9 @@ public sealed class WorkforceChange : BaseEntity, ITenantEntity
     public DateTime? CancelledAt { get; private set; }
     public string? CancelledBy { get; private set; }
 
+    /// <summary>Drafted by Ask Fusion and confirmed by the person (B-147, C3): the record says so wherever it is read.</summary>
+    public bool ThroughAssistant { get; private set; }
+
     public IReadOnlyList<WorkforceChangeEffect> Effects => _effects;
 
     public static WorkforceChange Create(
@@ -110,6 +113,8 @@ public sealed class WorkforceChange : BaseEntity, ITenantEntity
         UpdatedAt = DateTime.UtcNow;
         UpdatedBy = actor;
     }
+
+    public void MarkThroughAssistant() => ThroughAssistant = true;
 
     public void Cancel(string? actor)
     {

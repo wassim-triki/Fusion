@@ -130,7 +130,8 @@
     "inEffect": "En vigueur",
     "more": "Plus",
     "planned": "Prévu par {name}",
-    "see": "Voir {name} le {date}"
+    "see": "Voir {name} le {date}",
+    "throughAssistant": "avec Ask Fusion"
   },
   "badge": {
     "moves": "Change le {date}",
@@ -294,7 +295,8 @@
     "declineTell": "Refuser et dire pourquoi à {name}",
     "leaves": "Quitte l'entreprise",
     "none": "Aucun",
-    "noManager": "Pas de manager"
+    "noManager": "Pas de manager",
+    "throughAssistant": "avec Ask Fusion"
   },
   "approvals": {
     "who": "Qui approuve",

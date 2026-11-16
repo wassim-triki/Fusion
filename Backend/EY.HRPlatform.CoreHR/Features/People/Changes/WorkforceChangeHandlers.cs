@@ -247,13 +247,14 @@ public sealed class WorkforceChangeReader(CoreHRDbContext dbContext)
                 return new WorkforceChangeDto(
                     change.Id, change.Kind, change.EffectiveDate, status, standing && change.EffectiveDate >= today, standing,
                     person, ChangeSupport.ActorName(change.CreatedBy), change.CreatedAt, change.Note, details,
-                    change.LastDay, LeaveReader.Back(change.LastDay, week));
+                    change.LastDay, LeaveReader.Back(change.LastDay, week), change.ThroughAssistant);
             }
             var lastDayInEffect = change.Kind == WorkforceChangeKind.EndEmployment ? change.EffectiveDate.AddDays(-1) : change.EffectiveDate;
             var canCancel = !change.IsCancelled && lastDayInEffect >= today && latest.Contains(change.Id);
             return new WorkforceChangeDto(
                 change.Id, change.Kind, change.EffectiveDate, status, canCancel, canCancel && !details.IsHire,
-                person, ChangeSupport.ActorName(change.CreatedBy), change.CreatedAt, change.Note, details);
+                person, ChangeSupport.ActorName(change.CreatedBy), change.CreatedAt, change.Note, details,
+                ThroughAssistant: change.ThroughAssistant);
         }).ToList();
     }
 

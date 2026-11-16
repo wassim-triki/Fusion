@@ -150,7 +150,8 @@ public sealed record WorkforceChangeDto(
     string? Note,
     WorkforceChangeDetails Details,
     DateOnly? LastDay = null,
-    DateOnly? Back = null);
+    DateOnly? Back = null,
+    bool ThroughAssistant = false);
 
 /// <summary>A report of someone ending employment and what happens to them.</summary>
 /// <param name="Outcome">"Reassign" (needs a manager from the day after), "LeavesFirst" or "MovesFirst".</param>

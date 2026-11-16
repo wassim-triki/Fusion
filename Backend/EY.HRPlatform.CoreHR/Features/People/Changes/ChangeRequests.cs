@@ -32,11 +32,19 @@ public sealed record ChangeActor(string UserId, Guid? EmployeeId, string Name, b
 // --- Contracts --------------------------------------------------------------------------------------
 
 /// <summary>A job change, an end of employment or leave, as described and drafted; exactly one part is set.</summary>
+/// <param name="ThroughAssistant">Drafted by Ask Fusion and confirmed by the person (B-147): the change records it.</param>
 public sealed record ProposeChangeRequest(
     JobChangeRequest? Job = null,
     EndEmploymentChangeRequest? End = null,
     string? Description = null,
-    LeaveChangeRequest? Leave = null);
+    LeaveChangeRequest? Leave = null,
+    bool ThroughAssistant = false);
+
+/// <summary>
+/// What proposing would do, checked by the same rules and rolled back (B-147): the change's own account, and the parts
+/// that would wait for approval (none: it applies at once). <paramref name="CanUndo"/>: the asker may take it back after.
+/// </summary>
+public sealed record ChangeCheckDto(WorkforceChangeDetails Change, IReadOnlyList<string> Approval, bool CanUndo);
 
 public sealed record DeclineChangeRequestBody(string? Reason);
 
@@ -68,7 +76,8 @@ public sealed record ChangeRequestDto(
     bool CanDecide,
     bool CanWithdraw,
     /// <summary>Pending, but no longer approvable: the person changed since it was asked, or its date passed.</summary>
-    string? Stale);
+    string? Stale,
+    bool ThroughAssistant = false);
 
 /// <summary>What proposing did: the change applied (no approval needed) or the request now waiting.</summary>
 public sealed record ProposeChangeResultDto(WorkforceChangeDto? Change, ChangeRequestDto? Request);
@@ -180,20 +189,18 @@ public sealed class ChangeRequestService(
         if (refused is not null)
             return Result.Failure<ProposeChangeResultDto>(refused);
 
-        Task<Result<WorkforceChange>> Stage(Employee person, string audit) => body switch
+        async Task<Result<WorkforceChange>> Stage(Employee person, string audit)
         {
-            { Job: { } job } => changes.StageJobChangeAsync(person, job, audit, canManageEmployees: true, cancellationToken),
-            { Leave: { } leave } => changes.StageLeaveAsync(person, leave, audit, cancellationToken, actor.EmployeeId),
-            _ => changes.StageEndEmploymentAsync(person, body.End!, audit, cancellationToken),
-        };
+            var staged = await StageAsync(body, person, audit, actor, cancellationToken);
+            if (staged.IsSuccess && body.ThroughAssistant) staged.Value.MarkThroughAssistant();
+            return staged;
+        }
 
         // HR's own changes apply at once.
         if (actor.ManagesPeople)
             return await ApplyNowAsync(() => Stage(subject, actor.Audit), cancellationToken);
 
-        var kind = body.Job is not null ? WorkforceChangeKind.JobChange
-            : body.Leave is not null ? WorkforceChangeKind.Leave
-            : WorkforceChangeKind.EndEmployment;
+        var kind = KindOf(body);
         var date = body switch
         {
             { Job: { } asked } => DateOnly.FromDateTime(asked.EffectiveDate),
@@ -208,11 +215,7 @@ public sealed class ChangeRequestService(
             return Result.Failure<ProposeChangeResultDto>(dryRun.Error);
         var details = WorkforceChangeService.ReadDetails(dryRun.Value);
 
-        var required = await RequiredTypesAsync(cancellationToken);
-        // A manager never ends someone's employment alone: their last day always waits for approval.
-        var types = kind == WorkforceChangeKind.EndEmployment
-            ? [ChangeApprovalTypes.Leaving]
-            : details.ApprovalTypes(kind).Where(required.Contains).ToList();
+        var types = await ApprovalNeededAsync(kind, details, actor, cancellationToken);
         subject = (await ChangeSupport.FindEmployeeAsync(db, employeeKey, cancellationToken))!;
         if (types.Count == 0)
             return await ApplyNowAsync(() => Stage(subject, actor.Audit), cancellationToken);
@@ -241,10 +244,65 @@ public sealed class ChangeRequestService(
             },
             JsonSerializer.Serialize(details, Json), basis, body.Description, note, reason,
             actor.UserId, actor.EmployeeId, actor.Name);
+        if (body.ThroughAssistant) request.MarkThroughAssistant();
         db.WorkforceChangeRequests.Add(request);
         await TellApproversAsync(request, subject, details, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success(new ProposeChangeResultDto(null, await ProjectAsync(request, actor, cancellationToken)));
+    }
+
+    /// <summary>
+    /// Proposing without doing it (B-147: Ask Fusion's draft, checked person by person before the one Confirm): the same
+    /// staging rolled back, the same refusals, and whether it would apply at once or wait for approval.
+    /// </summary>
+    public async Task<Result<ChangeCheckDto>> CheckAsync(
+        string employeeKey, ProposeChangeRequest body, ChangeActor actor, bool canCancel, CancellationToken cancellationToken)
+    {
+        if (new object?[] { body.Job, body.End, body.Leave }.Count(part => part is not null) != 1)
+            return Fail<ChangeCheckDto>("ChangeRequest.OnePart", "Describe one change: a new job, a last day or leave.");
+        var subject = await ChangeSupport.FindEmployeeAsync(db, employeeKey, cancellationToken);
+        if (subject is null)
+            return ChangeSupport.NotFound<ChangeCheckDto>();
+        var refused = await MayProposeAsync(subject, actor, cancellationToken);
+        if (refused is not null)
+            return Result.Failure<ChangeCheckDto>(refused);
+        var subjectId = subject.Id;
+        var name = subject.DisplayName;
+
+        var dryRun = await DryRunAsync(() => StageAsync(body, subject, actor.Audit, actor, cancellationToken), cancellationToken);
+        if (dryRun.IsFailure)
+            return Result.Failure<ChangeCheckDto>(dryRun.Error);
+        var details = WorkforceChangeService.ReadDetails(dryRun.Value);
+        var types = await ApprovalNeededAsync(KindOf(body), details, actor, cancellationToken);
+        if (types.Count > 0 && await db.WorkforceChangeRequests.AnyAsync(item => item.SubjectEmployeeId == subjectId
+                && item.Status == WorkforceChangeRequestStatus.Pending && item.Kind != WorkforceChangeRequestKind.HomeAddress, cancellationToken))
+            return Result.Failure<ChangeCheckDto>(new Error(ConflictCode,
+                $"A change for {name} is already waiting for approval. Withdraw it first, or wait for the answer."));
+        // A request is always withdrawn by whoever asked; an applied change only by those who may cancel changes.
+        return Result.Success(new ChangeCheckDto(details, types, types.Count > 0 || canCancel));
+    }
+
+    private Task<Result<WorkforceChange>> StageAsync(
+        ProposeChangeRequest body, Employee person, string audit, ChangeActor actor, CancellationToken cancellationToken) => body switch
+    {
+        { Job: { } job } => changes.StageJobChangeAsync(person, job, audit, canManageEmployees: true, cancellationToken),
+        { Leave: { } leave } => changes.StageLeaveAsync(person, leave, audit, cancellationToken, actor.EmployeeId),
+        _ => changes.StageEndEmploymentAsync(person, body.End!, audit, cancellationToken),
+    };
+
+    private static WorkforceChangeKind KindOf(ProposeChangeRequest body)
+        => body.Job is not null ? WorkforceChangeKind.JobChange
+            : body.Leave is not null ? WorkforceChangeKind.Leave
+            : WorkforceChangeKind.EndEmployment;
+
+    /// <summary>The parts that wait for approval: none for HR; a manager's last day for someone always does.</summary>
+    private async Task<IReadOnlyList<string>> ApprovalNeededAsync(
+        WorkforceChangeKind kind, WorkforceChangeDetails details, ChangeActor actor, CancellationToken cancellationToken)
+    {
+        if (actor.ManagesPeople) return [];
+        if (kind == WorkforceChangeKind.EndEmployment) return [ChangeApprovalTypes.Leaving];
+        var required = await RequiredTypesAsync(cancellationToken);
+        return details.ApprovalTypes(kind).Where(required.Contains).ToList();
     }
 
     /// <summary>
@@ -319,6 +377,7 @@ public sealed class ChangeRequestService(
                     db.ChangeTracker.Clear();
                     return Result.Failure<ChangeRequestDto>(staged.Error);
                 }
+                if (request.ThroughAssistant) staged.Value.MarkThroughAssistant();
                 await db.SaveChangesAsync(cancellationToken);
                 appliedChangeId = staged.Value.Id;
             }
@@ -694,7 +753,8 @@ public sealed class ChangeRequestService(
                 request.DecidedAt, request.DeclineReason, request.AppliedChangeId,
                 canDecide,
                 pending && request.RequestedByUserId == actor.UserId,
-                pending ? await StaleAsync(request, cancellationToken) : null));
+                pending ? await StaleAsync(request, cancellationToken) : null,
+                request.ThroughAssistant));
         }
         return result;
     }

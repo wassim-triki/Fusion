@@ -430,7 +430,10 @@
         "found": "{count} trouvé(s)",
         "empty": "Aucun",
         "refused": "Hors de votre accès",
-        "failed": "Non chargé"
+        "failed": "Non chargé",
+        "draftChange": "Vérification de {subject} changements",
+        "draftPraise": "Rédaction de la reconnaissance",
+        "checked": "Vérifié"
       },
       "seen": {
         "people": "Personnes",
@@ -442,7 +445,9 @@
         "goals": "Objectifs",
         "teamGoals": "Objectifs de votre équipe",
         "oneOnOnes": "Vos 1:1",
-        "unknown": "Fusion"
+        "unknown": "Fusion",
+        "draftChange": "Les règles de changement de Fusion",
+        "draftPraise": "Les valeurs de l'entreprise"
       },
       "when": {
         "thisWeek": "Cette semaine",
@@ -499,6 +504,41 @@
         "unavailable": "Les réponses ne sont pas disponibles pour le moment.",
         "turnOn": "Activer dans Paramètres",
         "hint": "Tapez un nom ou une page."
+      },
+      "change": {
+        "title": "Changement de manager",
+        "from": "À partir du {day}",
+        "ready": "Prêt",
+        "approval": "À approuver",
+        "refused": "Impossible",
+        "saving": "Enregistrement",
+        "scheduled": "Planifié",
+        "made": "Modifié",
+        "sent": "Envoyé pour approbation",
+        "failed": "Non enregistré",
+        "undone": "Annulé",
+        "team": "Équipe de {name}",
+        "confirm": "{count, plural, one {Déplacer # personne le {day}} other {Déplacer # personnes le {day}}}",
+        "confirmApproval": "{count, plural, one {Demander l'approbation pour # personne} other {Demander l'approbation pour # personnes}}",
+        "doneScheduled": "Planifié pour le {day}",
+        "doneMade": "Modifié à partir du {day}",
+        "doneSent": "Envoyé pour approbation",
+        "doneMeta": "{count, plural, one {# changement} other {# changements}}, fait avec Ask Fusion",
+        "seeChanges": "Voir dans Changements",
+        "undo": "Annuler",
+        "undoneTitle": "Annulé. Rien n'a changé.",
+        "undoFailed": "Impossible d'annuler. Réessayez depuis Changements.",
+        "edit": "Modifier dans Faire un changement"
+      },
+      "praise": {
+        "title": "Reconnaissance",
+        "message": "Votre reconnaissance",
+        "value": "Valeur de l'entreprise",
+        "post": "Publier pour {names}",
+        "posted": "La reconnaissance pour {names} est publiée",
+        "seeWall": "Voir le mur",
+        "undone": "Retirée. Personne ne la voit plus.",
+        "failed": "Publication impossible. Réessayez."
       }
     }
   }

@@ -1,4 +1,5 @@
 import { postPlatformStream } from "./platform";
+import type { ProposeChangeRequest } from "./core-changes";
 import type { ApiClient } from "./types";
 
 // ── Ask Fusion (B-147): the assistant's start and its streamed answers ──
@@ -23,7 +24,8 @@ export interface AssistantStartDto {
   context: AssistantPageContextDto | null;
 }
 
-export type AssistantLookupKind = "people" | "person" | "history" | "count" | "moments" | "team" | "goals" | "teamGoals" | "oneOnOnes" | "unknown";
+export type AssistantLookupKind =
+  | "people" | "person" | "history" | "count" | "moments" | "team" | "goals" | "teamGoals" | "oneOnOnes" | "draftChange" | "draftPraise" | "unknown";
 export type AssistantLookupState = "running" | "done" | "empty" | "refused" | "failed";
 
 export interface AssistantFaceDto {
@@ -67,7 +69,38 @@ export type AssistantBlock =
       segments: { from: string; to: string | null; manager: string | null }[];
     }
   | { kind: "goals"; person: AssistantPersonRow | null; cycleName: string; progress: number; goals: { title: string | null; progress: number; status: string | null }[] }
-  | { kind: "meetings"; meetings: { seriesId: string; employeeId: string; name: string; jobTitle: string | null; nextMeetingAt: string | null }[] };
+  | { kind: "meetings"; meetings: { seriesId: string; employeeId: string; name: string; jobTitle: string | null; nextMeetingAt: string | null }[] }
+  | AssistantChangeDraft
+  | AssistantPraiseDraft;
+
+/**
+ * A change of manager from a date, each person checked by Core HR's own rules and nothing made. Confirm sends each
+ * item's `request` as it is to Core HR's propose, which checks it again.
+ */
+export interface AssistantChangeDraft {
+  kind: "change";
+  date: string;
+  to: AssistantPersonRow;
+  from: AssistantPersonRow | null;
+  items: {
+    person: AssistantPersonRow;
+    /** `ready`: made on Confirm; `approval`: sent for approval on Confirm; `refused`: Core HR said no, in `message`. */
+    state: "ready" | "approval" | "refused";
+    message: string | null;
+    canUndo: boolean;
+    request: ProposeChangeRequest | null;
+  }[];
+  reach: { name: string; faces: AssistantFaceDto[]; joining: AssistantFaceDto[]; before: number; after: number }[];
+}
+
+/** Praise for the asker to read, edit and post, with the company's values to pick from. */
+export interface AssistantPraiseDraft {
+  kind: "praise";
+  people: AssistantPersonRow[];
+  values: { id: string; name: string }[];
+  valueId: string;
+  message: string;
+}
 
 export type AssistantEvent =
   | { type: "lookup"; id: string; kind: AssistantLookupKind; state: AssistantLookupState; subject: string | null; count: number | null; faces: AssistantFaceDto[] | null }

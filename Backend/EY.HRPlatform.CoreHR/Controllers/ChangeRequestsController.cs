@@ -73,6 +73,17 @@ public sealed class ChangeRequestsController(
         return Respond(await requests.ProposeAsync(employeeKey, request, actor, cancellationToken));
     }
 
+    /// <summary>What proposing would do, without doing it (Ask Fusion's drafts, B-147). Saves nothing.</summary>
+    [HttpPost("people/{employeeKey}/check")]
+    public async Task<IActionResult> Check(string employeeKey, [FromBody] ProposeChangeRequest request, CancellationToken cancellationToken)
+    {
+        var actor = Actor();
+        if (!actor.ManagesPeople && !actor.Proposes)
+            return Forbid();
+        var canCancel = actor.ManagesPeople || accessPolicy.CanManageReporting(User);
+        return Respond(await requests.CheckAsync(employeeKey, request, actor, canCancel, cancellationToken));
+    }
+
     /// <summary>Waiting (default) or answered requests: every one for approvers, your own otherwise.</summary>
     [HttpGet("requests")]
     public async Task<IActionResult> List([FromQuery] string? status, [FromQuery] string? employeeKey, CancellationToken cancellationToken)

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace EY.HRPlatform.Assistant.Answers;
@@ -55,6 +56,8 @@ public sealed record LookedAtDto(string Kind, string? Subject, int? Count);
 [JsonDerivedType(typeof(TimelineBlock), "timeline")]
 [JsonDerivedType(typeof(GoalsBlock), "goals")]
 [JsonDerivedType(typeof(MeetingsBlock), "meetings")]
+[JsonDerivedType(typeof(ChangeDraftBlock), "change")]
+[JsonDerivedType(typeof(PraiseDraftBlock), "praise")]
 public abstract record AnswerBlock;
 
 /// <summary>
@@ -83,3 +86,22 @@ public sealed record GoalsBlock(PersonRow? Person, string CycleName, int Progres
 public sealed record MeetingRow(string SeriesId, string EmployeeId, string Name, string? JobTitle, string? NextMeetingAt);
 
 public sealed record MeetingsBlock(IReadOnlyList<MeetingRow> Meetings) : AnswerBlock;
+
+// ── Drafts (B-147 build 2, C3): nothing is made until the asker's one Confirm ──
+
+/// <summary>
+/// A change of manager for one or more people from a date, each checked by Core HR's own rules and rolled back. On
+/// Confirm the window sends each ready item's <c>Request</c> as it is to Core HR's propose, which checks it again.
+/// </summary>
+public sealed record ChangeDraftBlock(string Date, PersonRow To, PersonRow? From, IReadOnlyList<ChangeDraftItem> Items, IReadOnlyList<TeamReach> Reach) : AnswerBlock;
+
+/// <summary><c>ready</c>: made on Confirm; <c>approval</c>: sent for approval on Confirm; <c>refused</c>: Core HR said no, in <c>Message</c>.</summary>
+public sealed record ChangeDraftItem(PersonRow Person, string State, string? Message, bool CanUndo, JsonObject? Request);
+
+/// <summary>A manager's team before and after the draft: who is on it, who joins, and the counts.</summary>
+public sealed record TeamReach(string Name, IReadOnlyList<FaceDto> Faces, IReadOnlyList<FaceDto> Joining, int Before, int After);
+
+/// <summary>Praise drafted for the asker to read, edit and post (D2); the company's values to pick from.</summary>
+public sealed record PraiseDraftBlock(IReadOnlyList<PersonRow> People, IReadOnlyList<PraiseValue> Values, string ValueId, string Message) : AnswerBlock;
+
+public sealed record PraiseValue(string Id, string Name);

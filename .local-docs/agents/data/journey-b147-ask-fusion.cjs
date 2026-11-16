@@ -1,4 +1,5 @@
-// B-147 build 1, Ask Fusion through the shell: who may ask, company isolation, the company switch, and a live answer.
+// B-147, Ask Fusion through the shell: who may ask, company isolation, the company switch, a live answer (build 1), and
+// drafts checked by Core HR's own rules without writing anything, with a live drafted change (build 2).
 // Carthage · Mid-year as Mariam Gharbi (manager of Aicha) and Aicha Bouazizi (employee); Carthage · Planning for the
 // other company. Turns the Mid-year switch off as Amira and back on; changes nothing else.
 const path = require("path");
@@ -94,6 +95,28 @@ async function keyOf(token, name) {
   const reachAnswer = reach.events.find((e) => e.type === "answer");
   check(history.length > 0 && history.every((e) => e.state === "refused" || e.state === "empty"), "Aicha's history lookup on Mariam reads nothing", history.map((e) => e.state).join(" ") || "no history lookup");
   check(!(reachAnswer?.blocks ?? []).some((b) => b.kind === "timeline"), "no timeline shown to Aicha", reachAnswer?.text);
+
+  // Build 2, drafts: Core HR's propose rules, rolled back. Nothing is confirmed here, so nothing changes.
+  const amiraKey = await keyOf(mariam, "Amira");
+  const amiraId = (await call("GET", `/api/corehr/employees/people/${amiraKey}`, null, mariam)).json?.data?.identity?.employeeId;
+  const day = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const move = { job: { effectiveDate: day, managerEmployeeId: amiraId }, throughAssistant: true };
+  const pendingBefore = (await call("GET", "/api/corehr/changes/requests", null, mariam)).json?.data?.length ?? 0;
+  const checked = await call("POST", `/api/corehr/changes/people/${aichaKey}/check`, move, mariam);
+  check(checked.status === 200 && Array.isArray(checked.json?.data?.approval), "Mariam checks moving Aicha to Amira", `${checked.status} ${JSON.stringify(checked.json?.data?.approval ?? checked.json?.errors)}`);
+  check(((await call("GET", "/api/corehr/changes/requests", null, mariam)).json?.data?.length ?? 0) === pendingBefore, "the check writes no request");
+  check((await call("POST", `/api/corehr/changes/people/${aichaKey}/check`, move, aicha)).status === 403, "an employee can't check changes");
+  check((await call("POST", `/api/corehr/changes/people/${mariamKey}/check`, move, mariam)).status === 403, "Mariam can't check a change to herself");
+  check((await call("POST", `/api/corehr/changes/people/${otherKey}/check`, move, mariam)).status === 404, "another company's person: not found");
+
+  await wait(30_000);
+  const drafted = await ask(mariam, `Move Aicha Bouazizi to Amira Khelifi's team from ${day}`);
+  const draftAnswer = drafted.events.find((e) => e.type === "answer");
+  const draft = (draftAnswer?.blocks ?? []).find((b) => b.kind === "change");
+  check(Boolean(draft), "Mariam gets a drafted change", draftAnswer?.text ?? JSON.stringify(drafted.events.at(-1)));
+  const item = draft?.items?.find((i) => i.person.name.startsWith("Aicha"));
+  check(item && item.state !== "refused" && item.request?.throughAssistant === true && item.request.job.managerEmployeeId === amiraId, "Aicha is checked and ready to confirm", JSON.stringify(item?.state));
+  check(((await call("GET", "/api/corehr/changes/requests", null, mariam)).json?.data?.length ?? 0) === pendingBefore, "drafting writes nothing");
 
   console.log(failed ? `${failed} failed` : "all passed");
   process.exit(failed ? 1 : 0);

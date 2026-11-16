@@ -12,6 +12,7 @@ public static class ModuleEntitlements
     public const string Learning = "Learning";
     public const string Recruitment = "Recruitment";
     public const string Interview = "Interview";
+    public const string Assistant = "Assistant";
 }
 
 /// <summary>

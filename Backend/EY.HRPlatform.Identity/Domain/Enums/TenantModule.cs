@@ -12,4 +12,6 @@ public enum TenantModule
     Learning = 2,
     Recruitment = 3,
     Interview = 4,
+    /// <summary>Ask Fusion (B-503): answers and drafts from the modules the company has; the switch a plan maps to (B-499).</summary>
+    Assistant = 5,
 }

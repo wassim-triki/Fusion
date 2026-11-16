@@ -60,7 +60,7 @@ public sealed class AssistantApiFactory : WebApplicationFactory<Program>
             new(CustomClaimTypes.FullName, "Amira Khelifi"),
         };
         if (tenantId is not null) claims.Add(new(CustomClaimTypes.TenantId, tenantId.Value.ToString()));
-        claims.AddRange((modules ?? [ModuleEntitlements.CoreHR]).Select(module => new Claim(CustomClaimTypes.ModuleEntitlement, module)));
+        claims.AddRange((modules ?? [ModuleEntitlements.CoreHR, ModuleEntitlements.Assistant]).Select(module => new Claim(CustomClaimTypes.ModuleEntitlement, module)));
         if (viewing) claims.Add(new(CustomClaimTypes.ViewSession, Guid.NewGuid().ToString()));
         var token = new JwtSecurityToken(Issuer, Audience, claims, expires: DateTime.UtcNow.AddMinutes(10),
             signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Secret)), SecurityAlgorithms.HmacSha256));
@@ -129,14 +129,19 @@ public sealed class FakeModel : HttpMessageHandler
     public void WroteOut(string generation)
         => turns.Enqueue(new JsonObject { ["error"] = new JsonObject { ["code"] = "tool_use_failed", ["failed_generation"] = generation } });
 
+    /// <summary>A turn with no call at all: the model's words as the message.</summary>
+    public void Says(string content) => turns.Enqueue(JsonValue.Create(content));
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Requests.Enqueue(JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!);
         var next = turns.TryDequeue(out var turn) ? turn : new JsonArray();
         if (next is JsonObject refused)
             return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(refused.ToJsonString(), Encoding.UTF8, "application/json") };
-        var calls = (JsonArray)next;
-        var body = new JsonObject { ["choices"] = new JsonArray(new JsonObject { ["message"] = new JsonObject { ["role"] = "assistant", ["tool_calls"] = calls } }) };
+        var message = next is JsonValue said
+            ? new JsonObject { ["role"] = "assistant", ["content"] = said.GetValue<string>() }
+            : new JsonObject { ["role"] = "assistant", ["tool_calls"] = next };
+        var body = new JsonObject { ["choices"] = new JsonArray(new JsonObject { ["message"] = message }) };
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
     }
 }

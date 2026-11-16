@@ -14,7 +14,7 @@ public sealed class AskFusionTests : IDisposable
 {
     private readonly AssistantApiFactory factory = new();
     private static readonly Guid Company = Guid.NewGuid();
-    private static readonly string[] Both = [ModuleEntitlements.CoreHR, ModuleEntitlements.Performance];
+    private static readonly string[] Both = [ModuleEntitlements.CoreHR, ModuleEntitlements.Performance, ModuleEntitlements.Assistant];
 
     public void Dispose() => factory.Dispose();
 
@@ -24,7 +24,8 @@ public sealed class AskFusionTests : IDisposable
     {
         var response = await factory.Client(token).PostAsJsonAsync("/api/assistant/ask", body ?? Question());
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var lines = (await response.Content.ReadAsStringAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var raw = await response.Content.ReadAsStringAsync();
+        var lines = raw.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         return lines.Select(line => JsonNode.Parse(line)!.AsObject()).ToList();
     }
 
@@ -33,13 +34,14 @@ public sealed class AskFusionTests : IDisposable
     private IEnumerable<string> ToolNames() => factory.Model.Requests.First()["tools"]!.AsArray().Select(tool => tool!["function"]!["name"]!.GetValue<string>());
 
     [Fact]
-    public async Task Only_a_signed_in_person_of_a_company_with_Core_HR_may_ask()
+    public async Task Only_a_signed_in_person_of_a_company_that_has_Ask_Fusion_may_ask()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.Client(null).PostAsJsonAsync("/api/assistant/ask", Question())).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.Client(null).GetAsync("/api/assistant/start")).StatusCode);
-        // A Platform session has no company; a company without Core HR has nothing to answer from.
+        // A Platform session has no company; a company without Ask Fusion doesn't have it, whatever else it has.
         Assert.Equal(HttpStatusCode.Forbidden, (await factory.Client(AssistantApiFactory.Token(null)).PostAsJsonAsync("/api/assistant/ask", Question())).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await factory.Client(AssistantApiFactory.Token(Company, [ModuleEntitlements.Performance])).GetAsync("/api/assistant/start")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await factory.Client(AssistantApiFactory.Token(Company, [ModuleEntitlements.CoreHR, ModuleEntitlements.Performance])).GetAsync("/api/assistant/start")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await factory.Client(AssistantApiFactory.Token(Company, [ModuleEntitlements.CoreHR, ModuleEntitlements.Performance])).PostAsJsonAsync("/api/assistant/ask", Question())).StatusCode);
         // Seeing Fusion as someone stays read-only, here too.
         Assert.Equal(HttpStatusCode.Forbidden, (await factory.Client(AssistantApiFactory.Token(Company, viewing: true)).PostAsJsonAsync("/api/assistant/ask", Question())).StatusCode);
         Assert.Empty(factory.Model.Requests);
@@ -213,5 +215,26 @@ public sealed class AskFusionTests : IDisposable
         Assert.Equal(("answer", "Your direct report is Aicha Bouazizi."), (answer["type"]!.GetValue<string>(), answer["text"]!.GetValue<string>()));
         Assert.Equal("aicha", Assert.Single(answer["blocks"]![0]!["people"]!.AsArray())!["employeeKey"]!.GetValue<string>());
         Assert.Equal(2, factory.Model.Requests.Count);
+    }
+
+    [Fact]
+    public async Task A_reply_written_as_the_message_itself_is_read_as_the_reply()
+    {
+        factory.Gateway.Plug("api/corehr", ["my_team"]);
+        factory.Gateway.Result("api/corehr", "my_team", new SkillResultDto { State = SkillStates.Done, Count = 1, People = [Person("aicha", "Aicha Bouazizi")] });
+        factory.Model.Calls(("my_team", new { query = "" }));
+        // Seen live (B-503): no call at all, the reply's arguments as the message.
+        factory.Model.Says("""
+            {
+              "text": "Your direct report is Aicha Bouazizi.",
+              "show": [{ "lookup": "L1" }],
+              "followups": []
+            }
+            """);
+
+        var answer = (await AskAsync(AssistantApiFactory.Token(Company), Question("Who reports to me?"))).Last();
+
+        Assert.Equal(("answer", "Your direct report is Aicha Bouazizi."), (answer["type"]!.GetValue<string>(), answer["text"]!.GetValue<string>()));
+        Assert.Equal("aicha", Assert.Single(answer["blocks"]![0]!["people"]!.AsArray())!["employeeKey"]!.GetValue<string>());
     }
 }

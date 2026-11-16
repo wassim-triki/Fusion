@@ -6,7 +6,7 @@ import dsEn from "@repo/ds/messages/en.json";
 import authEn from "../messages/en.json";
 import { AskFusion } from "../components/ask-fusion";
 import { TopBarSearch } from "../components/top-bar-search";
-import { groupRows, nextAnniversary, onOpenAskFusion, personKeyOn, readsAsQuestion, whenGroup } from "../components/ask-fusion-model";
+import { canAskFusion, groupRows, nextAnniversary, onOpenAskFusion, personKeyOn, readsAsQuestion, whenGroup } from "../components/ask-fusion-model";
 
 const grant = (permissionKey: string, scope: string) => ({ permissionKey, scope, label: "", group: "", helperText: null, allowedScopes: [] });
 
@@ -24,7 +24,7 @@ vi.mock("../view-as", () => ({ useViewAs: () => null }));
 vi.mock("@repo/api/react", async (original) => ({
   ...(await original<object>()),
   useFusionViewer: () => ({
-    viewer: { userId: "u-1", tenantId: "t-1", fullName: "Amira Khelifi", employeeId: "e-amira", accountLabel: "", moduleEntitlements: ["CoreHR", "Performance"], enterableModules: ["core", "performance"], canOpenOwnProfile: true },
+    viewer: { userId: "u-1", tenantId: "t-1", fullName: "Amira Khelifi", employeeId: "e-amira", accountLabel: "", moduleEntitlements: ["CoreHR", "Performance", "Assistant"], enterableModules: ["core", "performance"], canOpenOwnProfile: true },
     isLoading: false,
   }),
 }));
@@ -94,6 +94,15 @@ describe("Ask Fusion's rules", () => {
     expect(nextAnniversary("2022-01-06", "2026-11-15")).toEqual({ years: 5, date: "2027-01-06" });
     expect(personKeyOn("/core/people/aicha")).toBe("aicha");
     expect(personKeyOn("/core/people/add")).toBeNull();
+  });
+
+  it("is there only in a company that has it, and never while seeing as someone", () => {
+    const viewer = (moduleEntitlements: string[], tenantId: string | null = "t-1") => ({ tenantId, moduleEntitlements });
+    expect(canAskFusion(viewer(["CoreHR", "Assistant"]), false)).toBe(true);
+    expect(canAskFusion(viewer(["CoreHR", "Performance"]), false)).toBe(false);
+    expect(canAskFusion(viewer(["CoreHR", "Assistant"]), true)).toBe(false);
+    expect(canAskFusion(viewer(["Assistant"], null), false)).toBe(false);
+    expect(canAskFusion(null, false)).toBe(false);
   });
 });
 

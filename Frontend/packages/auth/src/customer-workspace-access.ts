@@ -42,6 +42,7 @@ export const CUSTOMER_MODULES = {
   learning: "Learning",
   recruitment: "Recruitment",
   interview: "Interview",
+  assistant: "Assistant",
 } as const;
 
 export type CustomerModule =

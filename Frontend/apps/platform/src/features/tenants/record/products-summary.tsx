@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { BarChart3, Blocks, BookOpen, BrainCircuit, UsersRound, Video, type IconComponent } from "@repo/ds/icons";
+import { AskFusionMark, BarChart3, Blocks, BookOpen, BrainCircuit, UsersRound, Video, type IconComponent } from "@repo/ds/icons";
 import { Button } from "@repo/ds/components/ui/button";
 import { cn } from "@repo/ds/lib/utils";
 import { StatusBadge, type StatusTone } from "@repo/ds/shell";
@@ -51,6 +51,7 @@ const PRODUCTS: ProductDefinition[] = [
   { key: "learning", label: "Learning", icon: BookOpen, module: "Learning" },
   { key: "recruitment", label: "Recruitment", icon: UsersRound, module: "Recruitment" },
   { key: "interview", label: "Interview", icon: Video, module: "Interview" },
+  { key: "assistant", label: "Ask Fusion", icon: AskFusionMark, module: "Assistant" },
 ];
 
 export interface ProductRow {

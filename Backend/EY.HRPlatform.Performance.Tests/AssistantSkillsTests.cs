@@ -24,22 +24,28 @@ public sealed class AssistantSkillsTests
         [new SearchTextSkill(fake.Client()), new DraftPraiseSkill(fake.Client(), new PerformanceReads(fake.Client()))],
         new PerformanceAssistantModule(), NullLogger<AssistantSkillHost>.Instance);
 
+    private static readonly string[] Asking = [ModuleEntitlements.Performance, ModuleEntitlements.Assistant];
+
     [Fact]
     public async Task Only_someone_who_may_enter_Performance_is_offered_its_skills()
     {
         await using var factory = new PerformanceApiFactory();
         var rim = factory.Core.Add("Rim Mahjoub").EmployeeId;
 
-        var manifest = await factory.CreateAuthenticatedClient(employeeId: rim, permissions: Employee)
+        var manifest = await factory.CreateAuthenticatedClient(employeeId: rim, permissions: Employee, modules: Asking)
             .GetFromJsonAsync<JsonObject>("/api/performance/assistant/skills");
         Assert.Equal(["goals", "team_goals", "one_on_ones", "search_text", "draft_praise"],
             manifest!["data"]!["skills"]!.AsArray().Select(skill => skill!["name"]!.GetValue<string>()));
         Assert.Contains(manifest["data"]!["pages"]!.AsArray(), page => page!["id"]!.GetValue<string>() == "oneOnOnes");
 
-        var outsider = factory.CreateAuthenticatedClient(employeeId: rim, permissions: Employee, modules: []);
-        Assert.Equal(HttpStatusCode.Forbidden, (await outsider.GetAsync("/api/performance/assistant/skills")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await outsider.PostAsJsonAsync("/api/performance/assistant/skills/goals", new { arguments = new { } })).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateAuthenticatedClient(employeeId: rim, permissions: Employee)
+        // Without Performance, or in a company without Ask Fusion (B-503): nothing, even called directly.
+        foreach (var modules in new[] { new[] { ModuleEntitlements.Assistant }, new[] { ModuleEntitlements.Performance } })
+        {
+            var outsider = factory.CreateAuthenticatedClient(employeeId: rim, permissions: Employee, modules: modules);
+            Assert.Equal(HttpStatusCode.Forbidden, (await outsider.GetAsync("/api/performance/assistant/skills")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await outsider.PostAsJsonAsync("/api/performance/assistant/skills/goals", new { arguments = new { } })).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateAuthenticatedClient(employeeId: rim, permissions: Employee, modules: Asking)
             .PostAsJsonAsync("/api/performance/assistant/skills/no_such_skill", new { arguments = new { } })).StatusCode);
     }
 

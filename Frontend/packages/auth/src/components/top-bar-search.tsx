@@ -12,7 +12,7 @@ import { FilterChips } from "@repo/ds/choice";
 import { onOpenTopBarSearch } from "@repo/ds/shell";
 import { useAuth } from "../auth-context";
 import { useViewAs } from "../view-as";
-import { openAskFusion, readsAsQuestion } from "./ask-fusion-model";
+import { canAskFusion, openAskFusion, readsAsQuestion } from "./ask-fusion-model";
 import {
   GO_TO,
   ICON_HUE,
@@ -120,8 +120,8 @@ export function TopBarSearch() {
   const modules = visibleFusionModules(viewer);
   const coreEntitled = modules.some((module) => module.key === "core");
   const viewing = useViewAs();
-  // Ask Fusion takes a typed question (B-147): first when it reads as one, last otherwise. Not while seeing as someone.
-  const canAsk = coreEntitled && !viewing && Boolean(viewer?.tenantId);
+  // Ask Fusion takes a typed question (B-147): first when it reads as one, last otherwise; only where the company has it (B-503).
+  const canAsk = canAskFusion(viewer, Boolean(viewing));
   const storageKey = viewer?.tenantId ? recentStorageKey(viewer.tenantId, viewer.userId) : null;
 
   const verbWords = useMemo<Record<Verb, string>>(

@@ -215,6 +215,7 @@ const FILTER_MODULES = [
   { value: "Recruitment", label: "Recruitment" },
   { value: "Interview", label: "Interview" },
   { value: "Learning", label: "Learning" },
+  { value: "Assistant", label: "Ask Fusion" },
 ];
 
 const ACTIVATION_OPTIONS: Exclude<OverviewFilter, "All">[] = [

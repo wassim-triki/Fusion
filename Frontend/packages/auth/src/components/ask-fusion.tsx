@@ -59,6 +59,7 @@ import { canAccessCoreSettings, canViewCoreReports } from "../roles";
 import { useViewAs } from "../view-as";
 import {
   buildSuggestions,
+  canAskFusion,
   firstNameOf,
   groupRows,
   helloStorageKey,
@@ -124,8 +125,7 @@ function browserStorage(): Storage | null {
 export function AskFusion() {
   const { viewer } = useFusionViewer();
   const viewing = useViewAs();
-  const core = visibleFusionModules(viewer).some((module) => module.key === "core");
-  if (!viewer?.tenantId || !core || viewing) return null;
+  if (!viewer?.tenantId || !canAskFusion(viewer, Boolean(viewing))) return null;
   return <AskFusionLauncher tenantId={viewer.tenantId} userId={viewer.userId} />;
 }
 

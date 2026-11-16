@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EY.HRPlatform.SharedKernel.Api;
+using EY.HRPlatform.SharedKernel.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,7 +38,8 @@ public sealed class AssistantSkillHost(IEnumerable<AssistantSkill> skills, IAssi
 
 /// <summary>
 /// The two endpoints a module serves to plug into Ask Fusion, under its own route: <c>GET skills</c> and
-/// <c>POST skills/{name}</c>. The asker comes from the token; <see cref="MayAsk"/> is the module's own entry rule.
+/// <c>POST skills/{name}</c>. The asker comes from the token; only in a company that has Ask Fusion (B-503), so the
+/// product switch holds even when the endpoints are called directly. <see cref="MayAsk"/> is the module's own entry rule.
 /// </summary>
 [ApiController]
 public abstract class AssistantSkillsControllerBase(AssistantSkillHost host) : ControllerBase
@@ -47,7 +49,7 @@ public abstract class AssistantSkillsControllerBase(AssistantSkillHost host) : C
     [HttpGet("skills")]
     public async Task<IActionResult> Skills([FromQuery] string? page, CancellationToken cancellationToken)
     {
-        if (!MayAsk) return Forbid();
+        if (!User.HasModuleEntitlement(ModuleEntitlements.Assistant) || !MayAsk) return Forbid();
         if (page is { Length: > 300 }) page = null;
         return Ok(ApiResponse<AssistantManifestDto>.Success(await host.ManifestAsync(User, page, cancellationToken)));
     }
@@ -55,7 +57,7 @@ public abstract class AssistantSkillsControllerBase(AssistantSkillHost host) : C
     [HttpPost("skills/{name}")]
     public async Task<IActionResult> Run(string name, [FromBody] SkillRunRequest? request, CancellationToken cancellationToken)
     {
-        if (!MayAsk) return Forbid();
+        if (!User.HasModuleEntitlement(ModuleEntitlements.Assistant) || !MayAsk) return Forbid();
         return await host.RunAsync(User, name, request?.Arguments ?? [], cancellationToken) is { } result
             ? Ok(ApiResponse<SkillResultDto>.Success(result))
             : NotFound(ApiResponse.Failure("No such skill."));

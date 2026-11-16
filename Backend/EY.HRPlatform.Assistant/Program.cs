@@ -44,13 +44,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-// Everyone in a company with Core HR, each within their own reach (Q2); never a Platform session, which has no company.
+// Everyone in a company that has Ask Fusion (B-503), each within their own reach (Q2); never a Platform session, which has no company.
 builder.Services.AddModuleEntitlementAuthorization();
 builder.Services.AddAuthorization(options =>
 {
     var assistantPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
-        .AddRequirements(new ModuleEntitlementRequirement(ModuleEntitlements.CoreHR))
+        .AddRequirements(new ModuleEntitlementRequirement(ModuleEntitlements.Assistant))
         .Build();
     options.DefaultPolicy = assistantPolicy;
     options.FallbackPolicy = assistantPolicy;

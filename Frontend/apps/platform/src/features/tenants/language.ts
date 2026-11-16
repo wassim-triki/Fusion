@@ -76,6 +76,7 @@ export const MODULE_CATALOGUE: ModuleEntry[] = [
   { id: "Learning", label: "Learning", mandatory: false },
   { id: "Recruitment", label: "Recruitment", mandatory: false },
   { id: "Interview", label: "Interview", mandatory: false },
+  { id: "Assistant", label: "Ask Fusion", mandatory: false },
 ];
 
 export const MODULE_IDS: TenantModule[] = MODULE_CATALOGUE.map(

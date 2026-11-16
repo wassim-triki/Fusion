@@ -193,6 +193,7 @@ public sealed class TenantProductTests : IAsyncLifetime
     [InlineData("Learning", ModuleSettingsPermissions.LearningManage)]
     [InlineData("Interview", ModuleSettingsPermissions.InterviewManage)]
     [InlineData("Recruitment", null)] // Contributes no permissions: the entitlement alone.
+    [InlineData("Assistant", null)] // Ask Fusion (B-503): the entitlement alone; each answer runs on the asker's own rights.
     public async Task Other_modules_start_off_and_follow_the_switch(string product, string? administratorGrant)
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");

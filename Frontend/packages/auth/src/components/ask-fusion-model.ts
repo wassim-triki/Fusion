@@ -1,11 +1,19 @@
 import type { AssistantPageContextDto, AssistantPersonRow, CompanyMomentDto } from "@repo/api";
 import type { AuthUser } from "../types";
-import { canEnterPerformance } from "../customer-workspace-access";
+import { CUSTOMER_MODULES, canEnterPerformance } from "../customer-workspace-access";
 import { canManageCoreEmployees, canProposeCoreChanges, canViewCoreReports, hasCorePermission } from "../roles";
 
 // ── Ask Fusion's window model (B-147): pure, so the component only draws ──
 
 const OPEN_EVENT = "fusion:ask-fusion:open";
+
+/** Whether this session may ask (B-503): a company that has Ask Fusion, never while seeing Fusion as someone. */
+export function canAskFusion(
+  viewer: { tenantId: string | null; moduleEntitlements: readonly string[] } | null,
+  viewing: boolean,
+): boolean {
+  return Boolean(viewer?.tenantId) && !viewing && (viewer?.moduleEntitlements ?? []).includes(CUSTOMER_MODULES.assistant);
+}
 
 /** Opens Ask Fusion, asking `question` when one is given (the top bar's search hands a typed question over). */
 export function openAskFusion(question?: string): void {

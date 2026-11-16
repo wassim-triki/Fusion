@@ -31,7 +31,7 @@ export type AttentionReason =
   | "InvitationExpired"
   | "InvitationRevoked";
 
-export type TenantModule = "CoreHR" | "Performance" | "Learning" | "Recruitment" | "Interview";
+export type TenantModule = "CoreHR" | "Performance" | "Learning" | "Recruitment" | "Interview" | "Assistant";
 
 export type OverviewFilter =
   | "All"
@@ -209,6 +209,7 @@ const GRANTABLE_MODULES = new Set<string>([
   "Learning",
   "Recruitment",
   "Interview",
+  "Assistant",
 ] satisfies TenantModule[]);
 
 function grantableModules(modules: string[]): string[] {

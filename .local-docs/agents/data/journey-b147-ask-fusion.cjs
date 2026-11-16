@@ -1,6 +1,7 @@
 // B-147, Ask Fusion through the shell: who may ask, company isolation, the company switch, a live answer (build 1), and
 // drafts checked by Core HR's own rules without writing anything, with a live drafted change (build 2), and text
-// search by meaning within each asker's reach (build 2b; needs fusion-dev's embedding-model.ps1), and the modules' own skills (B-502).
+// search by meaning within each asker's reach (build 2b; needs fusion-dev's embedding-model.ps1), the modules' own skills (B-502),
+// and Ask Fusion as a product a company has (B-503; run enable-ask-fusion.cjs first).
 // Carthage · Mid-year as Mariam Gharbi (manager of Aicha) and Aicha Bouazizi (employee); Carthage · Planning for the
 // other company. Turns the Mid-year switch off as Amira and back on; changes nothing else.
 const path = require("path");
@@ -48,6 +49,23 @@ async function keyOf(token, name) {
   // Who may ask
   check((await call("GET", "/api/assistant/start")).status === 401, "no sign-in: 401");
   check((await call("GET", "/api/assistant/start", null, admin)).status === 403, "platform administrator (no company): 403");
+
+  // B-503, a company has it: the platform administrator turns Ask Fusion off for the other company; its people are
+  // refused from their next session, Mid-year's aren't touched, and turning it back on restores it.
+  const listed = await call("GET", `/api/identity/platform-admin/tenants?search=${encodeURIComponent("Planning")}&pageSize=50`, null, admin);
+  const planning = listed.json?.data?.rows?.find((row) => row.name.includes("Planning"));
+  const products = `/api/identity/platform-admin/tenants/${planning?.tenantId}/products/Assistant`;
+  check(planning?.modules?.includes("Assistant"), "the other company has Ask Fusion (enable-ask-fusion.cjs)", planning?.modules?.join(", "));
+  check((await call("DELETE", products, null, amira)).status === 403, "a company administrator can't switch products");
+  check((await call("DELETE", products, null, admin)).status === 200, "the platform administrator turns it off for the other company");
+  const without = await login(`mariam.gharbi@${OTHER}`);
+  check((await call("GET", "/api/assistant/start", null, without)).status === 403, "without it: start 403");
+  check((await call("POST", "/api/assistant/ask", { question: "Who reports to me?", page: "/", history: [] }, without)).status === 403, "without it: ask 403");
+  check((await call("GET", "/api/corehr/assistant/skills", null, without)).status === 403, "without it: Core HR's skills 403, even called directly");
+  check((await call("POST", "/api/performance/assistant/skills/goals", { arguments: {} }, without)).status === 403, "without it: Performance's skills 403");
+  check((await call("GET", "/api/assistant/start", null, mariam)).status === 200, "Mid-year still has it");
+  check((await call("POST", products, null, admin)).status === 200, "turned back on");
+  check((await call("GET", "/api/assistant/start", null, await login(`mariam.gharbi@${OTHER}`))).status === 200, "with it again: start 200");
 
   // Whose page: Mariam on her report's page sees her; a person of another company is no one.
   const aichaKey = await keyOf(mariam, "Aicha");

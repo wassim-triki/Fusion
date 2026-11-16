@@ -62,6 +62,8 @@ public sealed class GroqToolChat(HttpClient http, AssistantAiOptions options, IL
 
         var message = envelope?.Choices?.FirstOrDefault()?.Message;
         var calls = message?.ToolCalls ?? [];
+        // Seen live (B-503): the reply's arguments written as the message itself, with no call; read like a refused turn.
+        if (calls.Count == 0 && Recovered(message?.Content) is { } written) return written;
         return new ChatTurn(calls
             .Where(call => call.Function?.Name is { Length: > 0 })
             .Select(call => new ToolCall(call.Id ?? Guid.NewGuid().ToString("N"), call.Function!.Name!, call.Function.Arguments ?? "{}"))

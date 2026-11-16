@@ -1,5 +1,10 @@
 # LOG — the one history
 
+- **B-090** ✓ Product tour scope accepted as picked, 2026-11-17 ("everything looks good to me"). User's ask, 2026-11-16: research product, business and UI, then the scope page, then screens.
+  - Research: short tours finish (3–4 steps ~72%, 7+ ~16%, Chameleon); learning by doing (Linear, Slack); BambooHR setup modules and new-hire packet, Workday's company-written tips; no HRIS ties guidance to its assistant (GuidedCopilot, CHI 2025). Shepherd.js is AGPL; driver.js and react-joyride stop at each app's edge.
+  - Calls: one guidance system (guide, welcome, tours, Show me) with each module shipping its tours, offered by what a person can do, on the company's real data, progress on the person's account in Identity (today's browser-only Hide moves there), four steps at most, drawn in the DS. Heroes: Do it with me (G1 3), Show me from Ask Fusion (S1 3), a welcome that knows you (W1 3).
+  - Next: the screens explorer (STATE queue row 1).
+
 - **B-509** ○ Less context per request, 2026-11-16, closed on evidence. The user pasted Claude Code's usage report ("fix thees before we continue"): 90% from not starting fresh on a new task, 37% from review sessions active over many hours, 20% from AGENTS.md at ~3k tokens a request.
   - `AGENTS.md` rewritten at half its size (13.3k → 7.0k chars), every rule kept; new under Sessions: a new task or a review round in a session that already committed starts with a one-line `/clear` nudge, and `Last finished` keeps only the last two.
   - The memory index loaded more than AGENTS.md (15.0k chars): replaced work, feature notes and twelve notes AGENTS.md now carries moved to `memory/HISTORY.md`, one hop away (10.0k chars left). STATE's `Last finished` went from 3.7k to 1.9k.

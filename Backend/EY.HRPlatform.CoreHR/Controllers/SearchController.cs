@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using EY.HRPlatform.CoreHR.Features.Reports;
 using EY.HRPlatform.CoreHR.Features.Search;
 using EY.HRPlatform.CoreHR.Features.Security;
@@ -33,6 +34,28 @@ public sealed class SearchController(ISender sender, ICoreAccessPolicyService ac
         return result.IsFailure
             ? BadRequest(ApiResponse.Failure(result.Error.Message))
             : Ok(ApiResponse<CoreSearchDto>.Success(result.Value with { OrgChart = await ShowsOrgChartAsync(cancellationToken) }));
+    }
+
+    /// <summary>
+    /// Ask Fusion's search by meaning over people's About and the words on changes and requests (B-504). Only what the
+    /// caller may read is ranked; <c>available</c> is false when this server has no embedding model.
+    /// </summary>
+    [HttpGet("text")]
+    [ProducesResponseType(typeof(ApiResponse<CoreTextSearchDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> SearchText([FromQuery] string? q, CancellationToken cancellationToken)
+    {
+        if (User.GetTenantId() is null) return Forbid();
+        var everyone = accessPolicy.CanViewTenantEmployees(User);
+        var branchOf = everyone ? null : accessPolicy.CanViewTeam(User) ? User.GetEmployeeId() : null;
+        var requests = new Features.People.Changes.ChangeActor(
+            Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId.ToString() : "",
+            User.GetEmployeeId(), "", false, false, accessPolicy.CanApproveChanges(User));
+        var actor = new CoreTextActor(accessPolicy.GetEmployeeViewScope(User) is not null, everyone || branchOf is not null, branchOf, requests);
+        var result = await sender.Send(new CoreTextSearchQuery(q ?? "", actor), cancellationToken);
+        return result.IsFailure
+            ? BadRequest(ApiResponse.Failure(result.Error.Message))
+            : Ok(ApiResponse<CoreTextSearchDto>.Success(result.Value));
     }
 
     /// <summary>The org chart's own rule for today: a chart grant, narrowed to managers and HR when the company says so.</summary>

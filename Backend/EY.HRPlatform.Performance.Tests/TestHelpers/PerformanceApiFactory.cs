@@ -1,3 +1,4 @@
+using EY.HRPlatform.TextSearch.Fakes;
 using System.Net.Http.Headers;
 using EY.HRPlatform.Performance.Infrastructure.Ai;
 using EY.HRPlatform.Performance.Infrastructure.Core;
@@ -57,10 +58,10 @@ public sealed class PerformanceApiFactory(string environment = "Testing") : WebA
             services.AddSingleton<EY.HRPlatform.Performance.Infrastructure.Identity.INotificationAudienceClient>(Audience);
             services.RemoveAll<IPerformanceAiProvider>();
             services.AddSingleton<IPerformanceAiProvider>(Ai);
-            services.RemoveAll<EY.HRPlatform.Performance.Infrastructure.Search.ITextEmbedder>();
-            services.AddSingleton<EY.HRPlatform.Performance.Infrastructure.Search.ITextEmbedder>(Embedder);
-            services.RemoveAll<EY.HRPlatform.Performance.Infrastructure.Search.ITextVectorStore>();
-            services.AddSingleton<EY.HRPlatform.Performance.Infrastructure.Search.ITextVectorStore>(Vectors);
+            services.RemoveAll<EY.HRPlatform.TextSearch.ITextEmbedder>();
+            services.AddSingleton<EY.HRPlatform.TextSearch.ITextEmbedder>(Embedder);
+            services.RemoveAll<EY.HRPlatform.TextSearch.ITextVectorStore>();
+            services.AddSingleton<EY.HRPlatform.TextSearch.ITextVectorStore>(Vectors);
         });
     }
 

@@ -252,3 +252,14 @@ public sealed class MyTeamSkill(FusionGateway gateway) : AssistantSkill
         };
     }
 }
+
+/// <summary>What people wrote in Core HR (B-504): About, change notes and request words, ranked by Core HR's own read rules.</summary>
+public sealed class CoreHrSearchTextSkill(FusionGateway gateway) : SearchTextSkill(gateway)
+{
+    protected override string Endpoint => "api/corehr/search/text";
+
+    protected override string Href(JsonNode? hit)
+        => S(hit, "kind") is "about" or "change" && IsEmployeeKey(S(hit, "employeeKey"))
+            ? $"/core/people/{Uri.EscapeDataString(S(hit, "employeeKey")!)}"
+            : "/core/changes";
+}

@@ -1,4 +1,4 @@
-using EY.HRPlatform.Performance.Infrastructure.Search;
+using EY.HRPlatform.TextSearch;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql;
@@ -29,7 +29,7 @@ public sealed class TextVectorStoreRelationalTests
             await RelationalTests.CreateDatabaseAsync(baseConnection, databaseName);
             await using var db = RelationalTests.CreateDb(connection, tenant);
             await db.Database.MigrateAsync();
-            var store = new PgTextVectorStore(db);
+            var store = new PgTextVectorStore(db, new TextEmbeddingsTable("performance"));
             var (close, near, far, hidden, elsewhere) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
             await store.UpsertAsync(tenant, new("praise", close, "a"), Unit((0, 1)), default);
             await store.UpsertAsync(tenant, new("feedback", near, "b"), Unit((0, 1), (1, 0.5f)), default);

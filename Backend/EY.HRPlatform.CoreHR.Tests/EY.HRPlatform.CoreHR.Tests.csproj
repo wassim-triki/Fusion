@@ -25,6 +25,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\EY.HRPlatform.Performance.Tests\TestHelpers\FakeTextSearch.cs" Link="TestHelpers\FakeTextSearch.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Remove="Features\OrgUnits\**\*.cs" />
     <Compile Remove="Features\TenantSettings\UpdateTenantSettingsCommandHandlerTests.cs" />
   </ItemGroup>

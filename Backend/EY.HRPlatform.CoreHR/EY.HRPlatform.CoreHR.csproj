@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../EY.HRPlatform.SharedKernel/EY.HRPlatform.SharedKernel.csproj" />
+    <ProjectReference Include="../EY.HRPlatform.TextSearch/EY.HRPlatform.TextSearch.csproj" />
   </ItemGroup>
 
   <ItemGroup>

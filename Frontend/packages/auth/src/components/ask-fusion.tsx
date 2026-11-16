@@ -28,6 +28,7 @@ import { useFusionViewer } from "@repo/api/react";
 import { Button, PersonAvatar, cn } from "@repo/ds";
 import { FilterChips } from "@repo/ds/choice";
 import {
+  ArrowLeftRight,
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
@@ -50,6 +51,7 @@ import {
   Target,
   Team,
   Undo2,
+  UserRound,
   X,
   type IconComponent,
 } from "@repo/ds/icons";
@@ -1142,6 +1144,7 @@ function Meetings({ block, onGo, longDay }: { block: Extract<AssistantBlock, { k
 
 const QUOTE_ICONS: Record<AssistantQuote["kind"], IconComponent> = {
   goal: Target, update: Target, feedback: MessageSquareText, praise: Star, agenda: OneOnOnes, note: OneOnOnes,
+  about: UserRound, change: ArrowLeftRight, request: ArrowLeftRight,
 };
 
 /** What people wrote (B-147 build 2b): each quote says what it is, who wrote it for whom, and opens where it lives. */
@@ -1151,7 +1154,9 @@ function Quotes({ block, onGo, shortDay }: { block: Extract<AssistantBlock, { ki
     <div className="grid gap-0.5">
       {block.quotes.map((q, index) => {
         const Icon = QUOTE_ICONS[q.kind] ?? MessageSquareText;
-        const people = q.who && q.about ? t("quotes.fromTo", { who: q.who, about: q.about }) : (q.who ?? q.about);
+        const people = q.who && q.about
+          ? t(q.kind === "change" || q.kind === "request" ? "quotes.byAbout" : "quotes.fromTo", { who: q.who, about: q.about })
+          : (q.who ?? q.about);
         return (
           <button
             key={`${q.href}-${index}`}

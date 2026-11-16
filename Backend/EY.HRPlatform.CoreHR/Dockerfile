@@ -12,6 +12,7 @@ WORKDIR /src
 # Copy csproj files and restore (layer caching optimization)
 COPY ["EY.HRPlatform.CoreHR/EY.HRPlatform.CoreHR.csproj", "EY.HRPlatform.CoreHR/"]
 COPY ["EY.HRPlatform.SharedKernel/EY.HRPlatform.SharedKernel.csproj", "EY.HRPlatform.SharedKernel/"]
+COPY ["EY.HRPlatform.TextSearch/EY.HRPlatform.TextSearch.csproj", "EY.HRPlatform.TextSearch/"]
 RUN dotnet restore "EY.HRPlatform.CoreHR/EY.HRPlatform.CoreHR.csproj"
 
 # Copy source and publish

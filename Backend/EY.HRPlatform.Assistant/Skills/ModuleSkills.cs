@@ -23,13 +23,16 @@ public sealed class AssistantModules(IReadOnlyList<(string Module, string Prefix
             .ToList());
 }
 
-/// <summary>Everything the asker's modules offer for one question: their skills, pages, guidance and the page's context.</summary>
-public sealed class SkillCatalog(IReadOnlyDictionary<string, (string Prefix, AssistantSkillDto Skill)> skills, IReadOnlyList<AssistantPageDto> pages,
+/// <summary>
+/// Everything the asker's modules offer for one question: their skills (each with the modules that serve it; only
+/// <see cref="SearchTextSkill"/> is served by several), pages, guidance and the page's context.
+/// </summary>
+public sealed class SkillCatalog(IReadOnlyDictionary<string, (IReadOnlyList<string> Prefixes, AssistantSkillDto Skill)> skills, IReadOnlyList<AssistantPageDto> pages,
     IReadOnlyList<string> guidance, PageContextDto? context)
 {
-    public static readonly SkillCatalog Empty = new(new Dictionary<string, (string, AssistantSkillDto)>(), [], [], null);
+    public static readonly SkillCatalog Empty = new(new Dictionary<string, (IReadOnlyList<string>, AssistantSkillDto)>(), [], [], null);
 
-    public IReadOnlyDictionary<string, (string Prefix, AssistantSkillDto Skill)> Skills => skills;
+    public IReadOnlyDictionary<string, (IReadOnlyList<string> Prefixes, AssistantSkillDto Skill)> Skills => skills;
     public IReadOnlyList<AssistantPageDto> Pages => pages;
     public IReadOnlyList<string> Guidance => guidance;
     public PageContextDto? Context => context;
@@ -77,7 +80,7 @@ public sealed partial class ModuleSkills(FusionGateway gateway, AssistantModules
         var query = string.IsNullOrWhiteSpace(page) ? "" : $"?page={Uri.EscapeDataString(page)}";
         var manifests = await Task.WhenAll(plugged.Select(module => ManifestAsync(module.Prefix, query, cancellationToken)));
 
-        var skills = new Dictionary<string, (string, AssistantSkillDto)>(StringComparer.Ordinal);
+        var skills = new Dictionary<string, (IReadOnlyList<string>, AssistantSkillDto)>(StringComparer.Ordinal);
         var pages = new List<AssistantPageDto>();
         var guidance = new List<string>();
         PageContextDto? context = null;
@@ -87,8 +90,10 @@ public sealed partial class ModuleSkills(FusionGateway gateway, AssistantModules
             foreach (var skill in manifest.Skills ?? [])
             {
                 if (skill is null || !SkillName().IsMatch(skill.Name ?? "") || skill.Parameters is null) continue;
-                if (!skills.TryAdd(skill.Name!, (plugged[i].Prefix, skill)))
-                    logger.LogWarning("Ask Fusion skill {Skill} is offered by two modules; the first one is used", skill.Name);
+                if (skills.TryAdd(skill.Name!, ([plugged[i].Prefix], skill))) continue;
+                // Text search is one skill every module with text serves; the question goes to each (B-504).
+                if (skill.Name == SearchTextSkill.SkillName) skills[skill.Name] = ([.. skills[skill.Name].Item1, plugged[i].Prefix], skills[skill.Name].Item2);
+                else logger.LogWarning("Ask Fusion skill {Skill} is offered by two modules; the first one is used", skill.Name);
             }
             pages.AddRange((manifest.Pages ?? []).Where(item => item is not null && !pages.Any(seen => seen.Id == item.Id)));
             if (!string.IsNullOrWhiteSpace(manifest.Guidance)) guidance.Add(manifest.Guidance.Trim());
@@ -109,20 +114,27 @@ public sealed partial class ModuleSkills(FusionGateway gateway, AssistantModules
     public async Task<LookupResult> RunAsync(SkillCatalog catalog, string id, string name, JsonObject args, CancellationToken cancellationToken)
     {
         if (!catalog.Skills.TryGetValue(name, out var entry)) return LookupResult.Ended(id, "unknown", SkillStates.Failed);
-        var kind = entry.Skill.Kind;
-        var response = await gateway.PostAsync($"{entry.Prefix}/assistant/skills/{name}", new SkillRunRequest(args), cancellationToken);
+        if (entry.Prefixes.Count == 1) return new LookupResult(id, entry.Skill.Kind, await RunInAsync(entry.Prefixes[0], name, args, cancellationToken));
+        var answers = await Task.WhenAll(entry.Prefixes.Select(prefix => RunInAsync(prefix, name, args, cancellationToken)));
+        return new LookupResult(id, entry.Skill.Kind, SearchTextSkill.Merge(SkillJson.Arg(args, "query"), answers));
+    }
+
+    /// <summary>One module's answer; anything but a well-formed one is a failure of that module only.</summary>
+    private async Task<SkillResultDto> RunInAsync(string prefix, string name, JsonObject args, CancellationToken cancellationToken)
+    {
+        var response = await gateway.PostAsync($"{prefix}/assistant/skills/{name}", new SkillRunRequest(args), cancellationToken);
         if (response.Status != GatewayStatus.Ok || response.Data is null)
-            return LookupResult.Ended(id, kind, response.Status == GatewayStatus.Refused ? SkillStates.Refused : SkillStates.Failed);
+            return SkillResultDto.Ended(response.Status == GatewayStatus.Refused ? SkillStates.Refused : SkillStates.Failed);
         try
         {
             var result = response.Data.Deserialize<SkillResultDto>(Json);
             return result is { State: SkillStates.Done or SkillStates.Empty or SkillStates.Refused or SkillStates.Failed }
-                ? new LookupResult(id, kind, result)
-                : LookupResult.Ended(id, kind, SkillStates.Failed);
+                ? result
+                : SkillResultDto.Ended(SkillStates.Failed);
         }
         catch (JsonException)
         {
-            return LookupResult.Ended(id, kind, SkillStates.Failed);
+            return SkillResultDto.Ended(SkillStates.Failed);
         }
     }
 }

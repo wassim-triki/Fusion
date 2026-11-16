@@ -21,6 +21,7 @@ public static class CoreHrAssistantRegistration
         services.AddAssistantSkill<CompanyMomentsSkill>();
         services.AddAssistantSkill<MyTeamSkill>();
         services.AddAssistantSkill<DraftManagerChangeSkill>();
+        services.AddAssistantSkill<CoreHrSearchTextSkill>();
         return services;
     }
 }
@@ -47,6 +48,7 @@ public sealed class CoreHrAssistantModule(FusionGateway gateway) : IAssistantMod
     ];
 
     public string? Guidance =>
+        "What people wrote about themselves (their About) and the words on changes and change requests (notes, descriptions, reasons): call search_text with the topic in a few words; it also answers why a change was made. " +
         "Changes to people: when the asker asks you to move people to a new manager, find the people first, then call draft_manager_change. A draft only prepares it: the asker reviews it and confirms with a button. Never say it is done; say it is ready to confirm, and mention anyone who can't be changed and why. For any other kind of change (a new job, team or place, a last day, leave), say it is done from Make a change on the person's page and point to the people page.";
 
     /// <summary>Who the asker's page is about, read as the asker; null when it isn't a person they may open.</summary>

@@ -48,9 +48,9 @@ export interface AssistantPersonRow {
   progress: number | null;
 }
 
-/** What someone wrote, found by meaning (B-147 build 2b); `href` is where it lives in Performance. */
+/** What someone wrote, found by meaning (B-147 build 2b, B-504); `href` is where it lives in its module. */
 export interface AssistantQuote {
-  kind: "goal" | "update" | "feedback" | "praise" | "agenda" | "note";
+  kind: "goal" | "update" | "feedback" | "praise" | "agenda" | "note" | "about" | "change" | "request";
   text: string;
   who: string | null;
   about: string | null;

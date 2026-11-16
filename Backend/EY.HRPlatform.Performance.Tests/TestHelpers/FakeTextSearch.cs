@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
-using EY.HRPlatform.Performance.Infrastructure.Search;
-
-namespace EY.HRPlatform.Performance.Tests.TestHelpers;
+// Shared by the Performance and Core HR tests (linked into the Core HR project): the shared search library's two seams.
+namespace EY.HRPlatform.TextSearch.Fakes;
 
 /// <summary>A stand-in for the model: one dimension per topic word, so "launch" finds every text that mentions it.</summary>
 public sealed class FakeTextEmbedder : ITextEmbedder
@@ -50,4 +49,7 @@ public sealed class FakeTextVectorStore : ITextVectorStore
             .Select(r => new TextVectorHit(r.Key.Source, r.Value.Vector.Zip(query).Sum(p => (double)p.First * p.Second)))
             .Where(hit => hit.Similarity >= minimum)
             .OrderByDescending(hit => hit.Similarity).Take(take).ToList());
+
+    public Task<IReadOnlyList<Guid>> TenantsAsync(CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Guid>>(rows.Keys.Select(key => key.Tenant).Distinct().ToList());
 }

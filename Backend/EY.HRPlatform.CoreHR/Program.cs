@@ -1,3 +1,4 @@
+using EY.HRPlatform.TextSearch;
 using System.Text;
 using System.Text.Json.Serialization;
 using EY.HRPlatform.CoreHR.Extensions;
@@ -65,6 +66,7 @@ builder.Services.AddMultitenancy();
 builder.Services.AddCoreHRApplication(builder.Configuration);
 builder.Services.AddCoreHrAssistant(builder.Configuration);
 builder.Services.AddCoreHRPersistence(builder.Configuration);
+builder.Services.AddTextSearch<EY.HRPlatform.CoreHR.Infrastructure.Persistence.CoreHRDbContext, EY.HRPlatform.CoreHR.Features.Search.CoreTextSources>(builder.Configuration, builder.Environment, "corehr");
 
 builder.Services.AddOpenTelemetry()
     .WithMetrics(metrics =>

@@ -525,7 +525,7 @@ public sealed class ChangeRequestService(
     }
 
     /// <summary>Approvers see every request; anyone else only what they asked.</summary>
-    private static IQueryable<WorkforceChangeRequest> Visible(IQueryable<WorkforceChangeRequest> query, ChangeActor actor)
+    internal static IQueryable<WorkforceChangeRequest> Visible(IQueryable<WorkforceChangeRequest> query, ChangeActor actor)
         => actor.Approves ? query : query.Where(item => item.RequestedByUserId == actor.UserId);
 
     private static bool CanSee(WorkforceChangeRequest request, ChangeActor actor)

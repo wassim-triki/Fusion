@@ -132,43 +132,12 @@ public sealed class OneOnOnesSkill(FusionGateway gateway) : AssistantSkill
     }
 }
 
-/// <summary>
-/// What people wrote, found by meaning (B-147 build 2b). Performance's search ranks only what the asker may read, with
-/// its own rules; the model reads the words as data and the window shows them as quotes with a way in.
-/// </summary>
-public sealed class SearchTextSkill(FusionGateway gateway) : AssistantSkill
+/// <summary>What people wrote in Performance (B-147 build 2b, B-504): ranked by Performance's own read rules.</summary>
+public sealed class PerformanceSearchTextSkill(FusionGateway gateway) : SearchTextSkill(gateway)
 {
-    public override string Name => "search_text";
-    public override string Kind => "texts";
-    public override string? Subject => "query";
-    public override string Description => "Search what people wrote in Performance, by meaning and in any language: goal descriptions, goal updates, feedback, praise, 1:1 topics and the asker's own 1:1 notes. For questions like what was said about something, what someone's feedback says, or what a 1:1 covered. Returns only what the asker may read, with who wrote it, who or what it is about, and the date.";
-    public override JsonObject Parameters => Object([("query", Str("What to look for, in a few words in the question's language (a topic, not a name)."))], "query");
+    protected override string Endpoint => "api/performance/search/text";
 
-    public override async Task<SkillResultDto> RunAsync(JsonObject arguments, CancellationToken ct)
-    {
-        var query = Arg(arguments, "query");
-        if (query is null || query.Length > 200) return SkillResultDto.Ended(SkillStates.Empty, query);
-        var response = await gateway.GetAsync($"api/performance/search/text?q={Uri.EscapeDataString(query)}", ct);
-        if (response.Status != GatewayStatus.Ok) return SkillResultDto.Failed(response.Status, query);
-        var data = response.Data!;
-        if (data["available"]?.GetValue<bool>() != true)
-            return new SkillResultDto { State = SkillStates.Empty, Subject = query, Model = new JsonObject { ["search_off"] = true } };
-        var quotes = Items(data["hits"]).Select(hit => new QuoteRow(S(hit, "kind") ?? "", S(hit, "text") ?? "", S(hit, "who"), S(hit, "about"),
-            Day(S(hit, "at")), Href(hit))).Where(quote => quote.Text.Length > 0).ToList();
-        return new SkillResultDto
-        {
-            State = quotes.Count == 0 ? SkillStates.Empty : SkillStates.Done, Subject = query, Count = quotes.Count,
-            Block = quotes.Count == 0 ? null : new QuotesBlock(quotes),
-            Model = new JsonObject
-            {
-                ["texts"] = new JsonArray(quotes.Select(quote => (JsonNode)new JsonObject
-                    { ["kind"] = quote.Kind, ["text"] = quote.Text, ["by"] = quote.Who, ["about"] = quote.About, ["date"] = quote.Date }).ToArray()),
-            },
-        };
-    }
-
-    /// <summary>Where the quote lives in Performance; ids come from the search's answer and are checked as GUIDs.</summary>
-    private static string Href(JsonNode? hit)
+    protected override string Href(JsonNode? hit)
     {
         static string? Id(JsonNode? node, string name) => Guid.TryParse(S(node, name), out var value) ? value.ToString() : null;
         return S(hit, "kind") switch

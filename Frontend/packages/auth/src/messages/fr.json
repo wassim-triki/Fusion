@@ -545,13 +545,17 @@
       },
       "quotes": {
         "fromTo": "{who} à {about}",
+        "byAbout": "{who} au sujet de {about}",
         "kind": {
           "goal": "Objectif",
           "update": "Point d'avancement",
           "feedback": "Feedback",
           "praise": "Bravo",
           "agenda": "Sujet de 1:1",
-          "note": "Votre note de 1:1"
+          "note": "Votre note de 1:1",
+          "about": "À propos",
+          "change": "Note de changement",
+          "request": "Demande de changement"
         }
       }
     }

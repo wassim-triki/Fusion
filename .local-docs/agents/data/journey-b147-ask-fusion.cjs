@@ -1,7 +1,8 @@
 // B-147, Ask Fusion through the shell: who may ask, company isolation, the company switch, a live answer (build 1), and
 // drafts checked by Core HR's own rules without writing anything, with a live drafted change (build 2), and text
 // search by meaning within each asker's reach (build 2b; needs fusion-dev's embedding-model.ps1), the modules' own skills (B-502),
-// and Ask Fusion as a product a company has (B-503; run enable-ask-fusion.cjs first).
+// Ask Fusion as a product a company has (B-503; run enable-ask-fusion.cjs first), and Core HR's text found within each
+// asker's reach (B-504; proposes and cancels a move of Aicha, and puts her About back).
 // Carthage · Mid-year as Mariam Gharbi (manager of Aicha) and Aicha Bouazizi (employee); Carthage · Planning for the
 // other company. Turns the Mid-year switch off as Amira and back on; changes nothing else.
 const path = require("path");
@@ -179,6 +180,50 @@ async function keyOf(token, name) {
   const texts = said.events.filter((e) => e.type === "lookup" && e.kind === "texts" && e.state !== "running");
   check(texts.length > 0 && texts.every((e) => e.state === "done"), "Aicha's question searches text", texts.map((e) => e.state).join(" ") || "no text lookup");
   check((saidAnswer?.blocks ?? []).some((b) => b.kind === "quotes"), "and shows quotes", saidAnswer?.text ?? JSON.stringify(said.events.at(-1)));
+
+  // B-504, Core HR's text: Aicha writes in her About that she'd like to relocate; Mariam, her manager, proposes moving
+  // her to Amira's team with a note on why. Mariam and Amira (HR) find the note, Aicha finds her About but not the note,
+  // the other company finds neither. Both are put back at the end.
+  const coreSearch = async (token, q) => call("GET", `/api/corehr/search/text?q=${encodeURIComponent(q)}`, null, token);
+  check((await coreSearch(null, "relocation")).status === 401, "Core HR text search without sign-in: 401");
+  const noCompany = (await coreSearch(admin, "relocation")).status;
+  check(noCompany === 400 || noCompany === 403, "Core HR text search for the platform administrator: refused", String(noCompany));
+  const aboutBefore = (await call("GET", `/api/corehr/employees/people/${aichaKey}`, null, aicha)).json?.data?.identity?.about ?? null;
+  const wrote = await call("PUT", `/api/corehr/employees/people/${aichaKey}/about`, { about: "I would love to relocate to the Sousse office next year." }, aicha);
+  check(wrote.status === 200, "Aicha writes her About", String(wrote.status));
+  const later = new Date(Date.now() + 90 * 86400_000).toISOString().slice(0, 10);
+  const proposed = await call("POST", `/api/corehr/changes/people/${aichaKey}/propose`, {
+    job: { effectiveDate: later, managerEmployeeId: amiraId, note: "Relocating to the Sousse office, so she joins Amira's team there." },
+    description: "Move Aicha to Amira's team",
+  }, mariam);
+  const changeId = proposed.json?.data?.change?.id;
+  const requestId = proposed.json?.data?.request?.id;
+  check(proposed.status === 200 && Boolean(changeId || requestId), "Mariam proposes the move with a note", `${proposed.status} ${changeId ? "change" : requestId ? "request" : ""}`);
+  const noteId = changeId ?? requestId;
+  try {
+    const found = {};
+    for (const [name, token] of [["Mariam", mariam], ["Amira", amira], ["Aicha", aicha], ["the other company's Mariam", other]]) {
+      const r = await coreSearch(token, "moving to another city");
+      found[name] = new Set((r.json?.data?.hits ?? []).map((h) => h.id));
+      check(r.status === 200 && r.json.data.available === true, `${name}: Core HR text search answers`, String(r.status));
+    }
+    check(found.Mariam.has(noteId), "Mariam (the manager who asked) finds the note");
+    check(found.Amira.has(noteId), "Amira (HR) finds the note");
+    check(!found.Aicha.has(noteId), "Aicha (an employee) doesn't find the note on her own change");
+    const aichaId = (await call("GET", `/api/corehr/employees/people/${aichaKey}`, null, mariam)).json?.data?.identity?.employeeId;
+    check(found.Aicha.has(aichaId) && found.Mariam.has(aichaId), "everyone who opens profiles finds Aicha's About");
+    check(![...found["the other company's Mariam"]].some((id) => id === noteId || id === aichaId), "the other company finds neither");
+
+    await wait(30_000);
+    const asked = await ask(mariam, "Who mentioned relocating?");
+    const askedAnswer = asked.events.find((e) => e.type === "answer");
+    const quotes = (askedAnswer?.blocks ?? []).filter((b) => b.kind === "quotes").flatMap((b) => b.quotes);
+    check(quotes.some((q) => ["about", "change", "request"].includes(q.kind)), "Mariam's question quotes Core HR's text", askedAnswer?.text ?? JSON.stringify(asked.events.at(-1)));
+  } finally {
+    if (changeId) check((await call("POST", `/api/corehr/employees/people/changes/${changeId}/cancel`, null, amira)).status === 204, "the move is cancelled");
+    if (requestId) check((await call("POST", `/api/corehr/changes/requests/${requestId}/withdraw`, null, mariam)).status === 200, "the request is withdrawn");
+    check((await call("PUT", `/api/corehr/employees/people/${aichaKey}/about`, { about: aboutBefore }, aicha)).status === 200, "Aicha's About is put back");
+  }
 
   console.log(failed ? `${failed} failed` : "all passed");
   process.exit(failed ? 1 : 0);

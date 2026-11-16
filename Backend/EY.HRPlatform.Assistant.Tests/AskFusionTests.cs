@@ -237,4 +237,27 @@ public sealed class AskFusionTests : IDisposable
         Assert.Equal(("answer", "Your direct report is Aicha Bouazizi."), (answer["type"]!.GetValue<string>(), answer["text"]!.GetValue<string>()));
         Assert.Equal("aicha", Assert.Single(answer["blocks"]![0]!["people"]!.AsArray())!["employeeKey"]!.GetValue<string>());
     }
+
+    [Fact]
+    public async Task Text_search_asks_every_module_that_offers_it_and_keeps_the_closest_quotes()
+    {
+        factory.Gateway.Plug("api/corehr", [SearchTextSkill.SkillName]);
+        factory.Gateway.Plug("api/performance", [SearchTextSkill.SkillName]);
+        static SkillResultDto Found(params (string Text, double Similarity)[] quotes) => new()
+        {
+            State = SkillStates.Done, Count = quotes.Length,
+            Block = new QuotesBlock(quotes.Select(quote => new QuoteRow("note", quote.Text, null, null, null, "/x", quote.Similarity)).ToList()),
+        };
+        factory.Gateway.Result("api/corehr", SearchTextSkill.SkillName, Found(("Relocating to Sfax.", 0.85)));
+        factory.Gateway.Result("api/performance", SearchTextSkill.SkillName, Found(("Asked about relocation.", 0.9), ("Moving teams.", 0.8)));
+        factory.Model.Calls((SearchTextSkill.SkillName, new { query = "relocation" }));
+        factory.Model.Calls(("reply", new { text = "Two people mentioned it.", show = new[] { new { lookup = "L1" } } }));
+
+        var answer = (await AskAsync(AssistantApiFactory.Token(Company, Both), Question("Who mentioned relocation?"))).Last();
+
+        Assert.Single(factory.Model.Requests.First()["tools"]!.AsArray(), tool => tool!["function"]!["name"]!.GetValue<string>() == SearchTextSkill.SkillName);
+        Assert.Equal(["Asked about relocation.", "Relocating to Sfax.", "Moving teams."],
+            answer["blocks"]![0]!["quotes"]!.AsArray().Select(quote => quote!["text"]!.GetValue<string>()));
+        Assert.Equal(2, factory.Gateway.Calls.Count(call => call.PathAndQuery.EndsWith("/assistant/skills/" + SearchTextSkill.SkillName)));
+    }
 }

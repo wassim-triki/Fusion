@@ -21,7 +21,7 @@ public sealed class AssistantSkillsTests
     private readonly FakeGateway fake = new();
 
     private AssistantSkillHost Host() => new(
-        [new SearchTextSkill(fake.Client()), new DraftPraiseSkill(fake.Client(), new PerformanceReads(fake.Client()))],
+        [new PerformanceSearchTextSkill(fake.Client()), new DraftPraiseSkill(fake.Client(), new PerformanceReads(fake.Client()))],
         new PerformanceAssistantModule(), NullLogger<AssistantSkillHost>.Instance);
 
     private static readonly string[] Asking = [ModuleEntitlements.Performance, ModuleEntitlements.Assistant];

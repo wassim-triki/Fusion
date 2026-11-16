@@ -51,8 +51,11 @@ public sealed record MeetingRow(string SeriesId, string EmployeeId, string Name,
 
 public sealed record MeetingsBlock(IReadOnlyList<MeetingRow> Meetings) : AnswerBlock;
 
-/// <summary>What someone wrote, found by meaning (B-147 build 2b): goal, update, feedback, praise, agenda or note, and where it lives.</summary>
-public sealed record QuoteRow(string Kind, string Text, string? Who, string? About, string? Date, string Href);
+/// <summary>
+/// What someone wrote, found by meaning (B-147 build 2b, B-504): its kind (Performance: goal, update, feedback, praise,
+/// agenda, note; Core HR: about, change, request), and where it lives. <c>Similarity</c> ranks quotes from several modules.
+/// </summary>
+public sealed record QuoteRow(string Kind, string Text, string? Who, string? About, string? Date, string Href, double? Similarity = null);
 
 public sealed record QuotesBlock(IReadOnlyList<QuoteRow> Quotes) : AnswerBlock;
 

@@ -1,9 +1,10 @@
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using Microsoft.ML.Tokenizers;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace EY.HRPlatform.Performance.Infrastructure.Search;
+namespace EY.HRPlatform.TextSearch;
 
 /// <summary>Turns text into a unit vector for semantic search. Runs on this machine: the text never leaves Fusion (B-147).</summary>
 public interface ITextEmbedder

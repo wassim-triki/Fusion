@@ -17,7 +17,7 @@ public static class PerformanceAssistantRegistration
         services.AddAssistantSkill<GoalsSkill>();
         services.AddAssistantSkill<TeamGoalsSkill>();
         services.AddAssistantSkill<OneOnOnesSkill>();
-        services.AddAssistantSkill<SearchTextSkill>();
+        services.AddAssistantSkill<PerformanceSearchTextSkill>();
         services.AddAssistantSkill<DraftPraiseSkill>();
         return services;
     }

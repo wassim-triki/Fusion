@@ -4,9 +4,8 @@ using EY.HRPlatform.Performance.Features.Goals;
 using EY.HRPlatform.Performance.Features.Security;
 using EY.HRPlatform.Performance.Features.Security.Policies;
 using EY.HRPlatform.Performance.Infrastructure.Persistence;
-using EY.HRPlatform.Performance.Infrastructure.Search;
+using EY.HRPlatform.TextSearch;
 using EY.HRPlatform.SharedKernel.CQRS;
-using EY.HRPlatform.SharedKernel.Multitenancy;
 using EY.HRPlatform.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,37 +27,24 @@ public sealed record TextSearchDto(bool Available, IReadOnlyList<TextHitDto> Hit
 /// any of the company's languages. Only what the asker may read is ranked at all: each kind's own read policy picks
 /// the candidates before the vectors are compared, so nothing else reaches the assistant.
 /// </summary>
-public sealed record TextSearchQuery(string Text, GoalActorContext Actor) : IQuery<Result<TextSearchDto>>
-{
-    public const int MaxTextLength = 200;
-    public const int Take = 6;
-    public const int Candidates = 40;
-    /// <summary>e5 scores sit high; below this a hit is about something else.</summary>
-    public const double Minimum = 0.78;
-}
+public sealed record TextSearchQuery(string Text, GoalActorContext Actor) : IQuery<Result<TextSearchDto>>;
 
 // --- Handler --------------------------------------------------------------------------------------
 
-public sealed class TextSearchHandler(PerformanceDbContext db, PerformanceViewer viewer, TextIndex index, ITextVectorStore store,
-    ITextEmbedder embedder, ITenantContext tenant) : IQueryHandler<TextSearchQuery, Result<TextSearchDto>>
+public sealed class TextSearchHandler(PerformanceDbContext db, PerformanceViewer viewer, TextSearcher searcher)
+    : IQueryHandler<TextSearchQuery, Result<TextSearchDto>>
 {
-    private const int MaxSnippet = 600;
-
     public async Task<Result<TextSearchDto>> Handle(TextSearchQuery request, CancellationToken ct)
     {
-        if (!embedder.IsAvailable) return Result.Success(new TextSearchDto(false, []));
-        var text = request.Text.Trim();
-        if (text.Length > TextSearchQuery.MaxTextLength) text = text[..TextSearchQuery.MaxTextLength];
-        if (text.Length == 0 || !tenant.IsResolved) return Result.Success(new TextSearchDto(true, []));
+        if (!searcher.IsAvailable) return Result.Success(new TextSearchDto(false, []));
+        if (TextSearcher.Clean(request.Text) is not { } text) return Result.Success(new TextSearchDto(true, []));
 
-        await index.SyncAsync(ct);
         var readable = await ReadableAsync(request.Actor, ct);
-        var hits = await store.NearestAsync(tenant.TenantId, embedder.Embed(text, query: true), readable.Keys, TextSearchQuery.Minimum,
-            TextSearchQuery.Candidates, ct);
+        var hits = await searcher.RankAsync(text, readable.Keys, ct);
         var shown = new List<TextHitDto>();
         foreach (var hit in hits)
         {
-            if (shown.Count == TextSearchQuery.Take) break;
+            if (shown.Count == TextSearcher.Take) break;
             if (!readable.TryGetValue(hit.SourceId, out var project) || await project(ct) is not { } dto) continue;
             // A goal copied into many plans or a topic carried from meeting to meeting is one hit.
             if (shown.Any(seen => seen.Kind == dto.Kind && seen.Text == dto.Text)) continue;
@@ -135,7 +121,7 @@ public sealed class TextSearchHandler(PerformanceDbContext db, PerformanceViewer
                 .Select(a => new { a.Id, a.MeetingId, a.Text, a.Note, a.SourceKind }).ToListAsync(ct);
             foreach (var topic in topics)
             {
-                if (TextIndex.AgendaText(topic.Text, topic.Note, topic.SourceKind) is not { } words) continue;
+                if (PerformanceTextSources.AgendaText(topic.Text, topic.Note, topic.SourceKind) is not { } words) continue;
                 var meeting = meetings[topic.MeetingId];
                 readable[topic.Id] = _ => Task.FromResult<TextHitDto?>(new TextHitDto(TextKinds.Agenda, topic.Id, Snippet(words),
                     null, With(series[meeting.SeriesId].Name), meeting.ScheduledAt, 0, null, null, meeting.SeriesId));
@@ -154,9 +140,5 @@ public sealed class TextSearchHandler(PerformanceDbContext db, PerformanceViewer
 
     private static string? With(string name) => string.IsNullOrWhiteSpace(name) ? null : name;
 
-    private static string Snippet(string text)
-    {
-        text = text.Trim();
-        return text.Length <= MaxSnippet ? text : text[..MaxSnippet] + "…";
-    }
+    private static string Snippet(string text) => TextSearcher.Snippet(text);
 }

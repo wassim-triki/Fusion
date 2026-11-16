@@ -435,7 +435,10 @@
         "draftPraise": "Rédaction de la reconnaissance",
         "checked": "Vérifié",
         "texts": "Ce qui a été écrit sur « {subject} »",
-        "textsAny": "Ce qui a été écrit"
+        "textsAny": "Ce qui a été écrit",
+        "roles": "Qui a le rôle {subject}",
+        "rolesAny": "Les rôles et qui les a",
+        "signIn": "Qui se connecte à Fusion"
       },
       "seen": {
         "people": "Personnes",

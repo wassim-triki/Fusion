@@ -25,7 +25,7 @@ export interface AssistantStartDto {
 }
 
 export type AssistantLookupKind =
-  | "people" | "person" | "history" | "count" | "moments" | "team" | "goals" | "teamGoals" | "oneOnOnes" | "texts" | "draftChange" | "draftPraise" | "unknown";
+  | "people" | "person" | "history" | "count" | "moments" | "team" | "goals" | "teamGoals" | "oneOnOnes" | "texts" | "roles" | "signIn" | "draftChange" | "draftPraise" | "unknown";
 export type AssistantLookupState = "running" | "done" | "empty" | "refused" | "failed";
 
 export interface AssistantFaceDto {

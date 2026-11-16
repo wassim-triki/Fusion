@@ -435,7 +435,10 @@
         "draftPraise": "صياغة الإشادة",
         "checked": "تم التحقق",
         "texts": "ما كُتب عن «{subject}»",
-        "textsAny": "ما كُتب"
+        "textsAny": "ما كُتب",
+        "roles": "من لديه دور {subject}",
+        "rolesAny": "الأدوار ومن لديه كل منها",
+        "signIn": "من يسجّل الدخول إلى Fusion"
       },
       "seen": {
         "people": "الأشخاص",

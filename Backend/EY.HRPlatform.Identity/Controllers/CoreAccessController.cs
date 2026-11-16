@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using EY.HRPlatform.Identity.Features.Notifications;
 using EY.HRPlatform.Identity.Features.AccessProfiles;
+using EY.HRPlatform.Identity.Features.Assistant;
 using EY.HRPlatform.Identity.Features.Roles;
 using EY.HRPlatform.Identity.Models.Requests;
 using EY.HRPlatform.Identity.Models.Responses;
@@ -299,13 +300,7 @@ public sealed class CoreAccessController(
     private Guid? ResolveTenantId()
         => tenantContext.TenantIdOrDefault;
 
-    private bool CanReadAccessProfiles()
-        => CanManageAccessProfiles()
-            || User.HasCorePermission(CorePermissions.AccessProfilesView, PermissionScopes.Tenant)
-            || User.HasCorePermission(CorePermissions.AccessView, PermissionScopes.Tenant)
-            || User.HasCorePermission(CorePermissions.AccessManage, PermissionScopes.Tenant)
-            || User.HasCorePermission(CorePermissions.SettingsProvisioningView, PermissionScopes.Tenant)
-            || User.HasCorePermission(CorePermissions.SettingsProvisioningManage, PermissionScopes.Tenant);
+    private bool CanReadAccessProfiles() => AdministrationAskers.MayReadRoles(User);
 
     private bool CanManageAccessProfiles()
         => User.HasCorePermission(CorePermissions.AccessProfilesManageV2, PermissionScopes.Tenant)

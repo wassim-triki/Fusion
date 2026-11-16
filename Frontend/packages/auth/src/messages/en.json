@@ -435,7 +435,10 @@
         "draftPraise": "Drafting praise",
         "checked": "Checked",
         "texts": "What people wrote about “{subject}”",
-        "textsAny": "What people wrote"
+        "textsAny": "What people wrote",
+        "roles": "Who holds {subject}",
+        "rolesAny": "Roles and who holds them",
+        "signIn": "Who signs in to Fusion"
       },
       "seen": {
         "people": "People",

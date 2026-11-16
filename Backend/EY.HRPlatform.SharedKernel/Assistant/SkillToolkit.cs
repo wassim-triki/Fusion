@@ -46,6 +46,9 @@ public static class SkillJson
     public static bool IsEmployeeKey(string? value)
         => value is { Length: > 0 and <= 80 } && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
+    /// <summary>A person's employee key from their employee id, as Core HR makes it, for a module that holds only the id.</summary>
+    public static string EmployeeKeyOf(Guid employeeId) => $"E-{employeeId:N}".ToUpperInvariant();
+
     public static bool IsDate(string? value)
         => value is not null && DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
 

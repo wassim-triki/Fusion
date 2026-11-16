@@ -541,7 +541,7 @@ function lookedAtWords(items: Answer["lookedAt"], t: Words): string {
 }
 
 /** Lookups whose line names what they read once it's known ("Aicha's job history"); a plain line until then. */
-const NAMED_LOOKUPS = new Set<AssistantLookupKind>(["person", "history", "count", "moments", "goals", "texts"]);
+const NAMED_LOOKUPS = new Set<AssistantLookupKind>(["person", "history", "count", "moments", "goals", "texts", "roles"]);
 const DRAFT_LOOKUPS = new Set<AssistantLookupKind>(["draftChange", "draftPraise"]);
 
 function Lookups({ lines }: { lines: LookupLine[] }) {
@@ -560,12 +560,17 @@ function Lookups({ lines }: { lines: LookupLine[] }) {
       {end ? <span className="shrink-0 text-muted-foreground animate-in fade-in-0">{end}</span> : null}
     </div>
   );
+  // A module that plugs in a kind this window has no words for reads as "A lookup", never a raw key.
+  const label = (line: LookupLine) => {
+    const kind = t.has(`lookups.${line.kind}`) ? line.kind : "unknown";
+    return !line.subject && NAMED_LOOKUPS.has(kind) ? t(`lookups.${kind}Any`) : t(`lookups.${kind}`, { subject: line.subject ?? "" });
+  };
   return (
     <div className="grid gap-2" aria-live="polite">
       {lines.length === 0 ? row("think", t("lookups.thinking"), "running") : null}
       {lines.map((line) => row(
         line.id,
-        !line.subject && NAMED_LOOKUPS.has(line.kind) ? t(`lookups.${line.kind}Any`) : t(`lookups.${line.kind}`, { subject: line.subject ?? "" }),
+        label(line),
         line.state,
         line.state === "running" ? undefined
           : line.state === "done" ? (DRAFT_LOOKUPS.has(line.kind) ? t("lookups.checked") : line.count != null ? t("lookups.found", { count: line.count }) : undefined)

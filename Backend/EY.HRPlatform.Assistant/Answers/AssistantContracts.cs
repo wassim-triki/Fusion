@@ -56,6 +56,7 @@ public sealed record LookedAtDto(string Kind, string? Subject, int? Count);
 [JsonDerivedType(typeof(TimelineBlock), "timeline")]
 [JsonDerivedType(typeof(GoalsBlock), "goals")]
 [JsonDerivedType(typeof(MeetingsBlock), "meetings")]
+[JsonDerivedType(typeof(QuotesBlock), "quotes")]
 [JsonDerivedType(typeof(ChangeDraftBlock), "change")]
 [JsonDerivedType(typeof(PraiseDraftBlock), "praise")]
 public abstract record AnswerBlock;
@@ -86,6 +87,11 @@ public sealed record GoalsBlock(PersonRow? Person, string CycleName, int Progres
 public sealed record MeetingRow(string SeriesId, string EmployeeId, string Name, string? JobTitle, string? NextMeetingAt);
 
 public sealed record MeetingsBlock(IReadOnlyList<MeetingRow> Meetings) : AnswerBlock;
+
+/// <summary>What someone wrote, found by meaning (B-147 build 2b): goal, update, feedback, praise, agenda or note, and where it lives.</summary>
+public sealed record QuoteRow(string Kind, string Text, string? Who, string? About, string? Date, string Href);
+
+public sealed record QuotesBlock(IReadOnlyList<QuoteRow> Quotes) : AnswerBlock;
 
 // ── Drafts (B-147 build 2, C3): nothing is made until the asker's one Confirm ──
 

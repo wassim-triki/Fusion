@@ -25,7 +25,7 @@ export interface AssistantStartDto {
 }
 
 export type AssistantLookupKind =
-  | "people" | "person" | "history" | "count" | "moments" | "team" | "goals" | "teamGoals" | "oneOnOnes" | "draftChange" | "draftPraise" | "unknown";
+  | "people" | "person" | "history" | "count" | "moments" | "team" | "goals" | "teamGoals" | "oneOnOnes" | "texts" | "draftChange" | "draftPraise" | "unknown";
 export type AssistantLookupState = "running" | "done" | "empty" | "refused" | "failed";
 
 export interface AssistantFaceDto {
@@ -46,6 +46,16 @@ export interface AssistantPersonRow {
   years: number | null;
   status: string | null;
   progress: number | null;
+}
+
+/** What someone wrote, found by meaning (B-147 build 2b); `href` is where it lives in Performance. */
+export interface AssistantQuote {
+  kind: "goal" | "update" | "feedback" | "praise" | "agenda" | "note";
+  text: string;
+  who: string | null;
+  about: string | null;
+  date: string | null;
+  href: string;
 }
 
 export type AssistantBlock =
@@ -70,6 +80,7 @@ export type AssistantBlock =
     }
   | { kind: "goals"; person: AssistantPersonRow | null; cycleName: string; progress: number; goals: { title: string | null; progress: number; status: string | null }[] }
   | { kind: "meetings"; meetings: { seriesId: string; employeeId: string; name: string; jobTitle: string | null; nextMeetingAt: string | null }[] }
+  | { kind: "quotes"; quotes: AssistantQuote[] }
   | AssistantChangeDraft
   | AssistantPraiseDraft;
 

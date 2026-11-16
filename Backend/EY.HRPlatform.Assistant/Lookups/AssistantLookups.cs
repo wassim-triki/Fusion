@@ -25,6 +25,7 @@ public sealed class LookupResult
     public TimelineBlock? Timeline { get; init; }
     public GoalsBlock? Goals { get; init; }
     public MeetingsBlock? Meetings { get; init; }
+    public QuotesBlock? Quotes { get; init; }
     /// <summary>A drafted change or praise: always shown, whether or not the model names it.</summary>
     public AnswerBlock? Draft { get; init; }
 
@@ -37,6 +38,7 @@ public sealed class LookupResult
         if (Draft is not null) return Draft;
         if (Figure is not null) return Figure;
         if (Meetings is not null) return Meetings;
+        if (Quotes is not null) return Quotes;
         if (Goals is not null) return Goals;
         if (Timeline is not null)
         {
@@ -92,6 +94,7 @@ public sealed partial class AssistantLookups(FusionGateway gateway, TimeProvider
             Props(("employee_key", Str("Optional: a report's employee_key. Omit for the asker's own goals.")))),
         Tool("team_goals", "The asker's reports in the current performance cycle: each person's plan status, overall progress, and how many goals are on track, at risk or off track.", Props()),
         Tool("one_on_ones", "The asker's 1:1s: with whom, and when the next meeting is.", Props()),
+        TextTool(),
         .. DraftTools(),
     ];
 
@@ -112,6 +115,7 @@ public sealed partial class AssistantLookups(FusionGateway gateway, TimeProvider
                 "goals" => await GoalsAsync(id, Arg(args, "employee_key"), cancellationToken),
                 "team_goals" => await TeamGoalsAsync(id, cancellationToken),
                 "one_on_ones" => await OneOnOnesAsync(id, cancellationToken),
+                "search_text" => await SearchTextAsync(id, Arg(args, "query"), cancellationToken),
                 "draft_manager_change" => await DraftManagerChangeAsync(id, args, cancellationToken),
                 "draft_praise" => await DraftPraiseAsync(id, args, cancellationToken),
                 _ => Ended(id, "unknown", "failed"),
@@ -135,6 +139,7 @@ public sealed partial class AssistantLookups(FusionGateway gateway, TimeProvider
         "goals" => "goals",
         "team_goals" => "teamGoals",
         "one_on_ones" => "oneOnOnes",
+        "search_text" => "texts",
         "draft_manager_change" => "draftChange",
         "draft_praise" => "draftPraise",
         _ => "unknown",

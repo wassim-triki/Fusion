@@ -15,6 +15,7 @@ import {
   type AssistantBlock,
   type AssistantChangeDraft,
   type AssistantPraiseDraft,
+  type AssistantQuote,
   type AssistantEvent,
   type AssistantLookupKind,
   type AssistantLookupState,
@@ -40,6 +41,7 @@ import {
   History,
   Info,
   Loader2,
+  MessageSquareText,
   OneOnOnes,
   Plus,
   RotateCcw,
@@ -537,7 +539,7 @@ function lookedAtWords(items: Answer["lookedAt"], t: Words): string {
 }
 
 /** Lookups whose line names what they read once it's known ("Aicha's job history"); a plain line until then. */
-const NAMED_LOOKUPS = new Set<AssistantLookupKind>(["person", "history", "count", "moments", "goals"]);
+const NAMED_LOOKUPS = new Set<AssistantLookupKind>(["person", "history", "count", "moments", "goals", "texts"]);
 const DRAFT_LOOKUPS = new Set<AssistantLookupKind>(["draftChange", "draftPraise"]);
 
 function Lookups({ lines }: { lines: LookupLine[] }) {
@@ -607,6 +609,8 @@ function BlockView({
       return <Goals block={block} onGo={onGo} />;
     case "meetings":
       return <Meetings block={block} onGo={onGo} longDay={longDay} />;
+    case "quotes":
+      return <Quotes block={block} onGo={onGo} shortDay={shortDay} />;
     case "change":
       return <ChangeDraft block={block} onGo={onGo} shortDay={shortDay} today={today} />;
     case "praise":
@@ -1132,6 +1136,41 @@ function Meetings({ block, onGo, longDay }: { block: Extract<AssistantBlock, { k
           </span>
         </button>
       ))}
+    </div>
+  );
+}
+
+const QUOTE_ICONS: Record<AssistantQuote["kind"], IconComponent> = {
+  goal: Target, update: Target, feedback: MessageSquareText, praise: Star, agenda: OneOnOnes, note: OneOnOnes,
+};
+
+/** What people wrote (B-147 build 2b): each quote says what it is, who wrote it for whom, and opens where it lives. */
+function Quotes({ block, onGo, shortDay }: { block: Extract<AssistantBlock, { kind: "quotes" }>; onGo: () => void; shortDay: (d: string) => string }) {
+  const t = useWords("auth.assistant");
+  return (
+    <div className="grid gap-0.5">
+      {block.quotes.map((q, index) => {
+        const Icon = QUOTE_ICONS[q.kind] ?? MessageSquareText;
+        const people = q.who && q.about ? t("quotes.fromTo", { who: q.who, about: q.about }) : (q.who ?? q.about);
+        return (
+          <button
+            key={`${q.href}-${index}`}
+            type="button"
+            onClick={() => go(q.href, onGo)}
+            className="-mx-2 flex items-start gap-3 rounded-inset px-2 py-2 text-start transition-colors hover:bg-accent"
+          >
+            <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-inlay text-muted-foreground">
+              <Icon aria-hidden className="size-3.5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[0.78125rem] text-muted-foreground">
+                {[t(`quotes.kind.${q.kind}`), people, q.date ? shortDay(q.date) : null].filter(Boolean).join(" · ")}
+              </span>
+              <span className="line-clamp-3 text-sm">{q.text}</span>
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

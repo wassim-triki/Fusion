@@ -433,7 +433,9 @@
         "failed": "Non chargé",
         "draftChange": "Vérification de {subject} changements",
         "draftPraise": "Rédaction de la reconnaissance",
-        "checked": "Vérifié"
+        "checked": "Vérifié",
+        "texts": "Ce qui a été écrit sur « {subject} »",
+        "textsAny": "Ce qui a été écrit"
       },
       "seen": {
         "people": "Personnes",
@@ -447,7 +449,8 @@
         "oneOnOnes": "Vos 1:1",
         "unknown": "Fusion",
         "draftChange": "Les règles de changement de Fusion",
-        "draftPraise": "Les valeurs de l'entreprise"
+        "draftPraise": "Les valeurs de l'entreprise",
+        "texts": "Ce qui a été écrit"
       },
       "when": {
         "thisWeek": "Cette semaine",
@@ -539,6 +542,17 @@
         "seeWall": "Voir le mur",
         "undone": "Retirée. Personne ne la voit plus.",
         "failed": "Publication impossible. Réessayez."
+      },
+      "quotes": {
+        "fromTo": "{who} à {about}",
+        "kind": {
+          "goal": "Objectif",
+          "update": "Point d'avancement",
+          "feedback": "Feedback",
+          "praise": "Bravo",
+          "agenda": "Sujet de 1:1",
+          "note": "Votre note de 1:1"
+        }
       }
     }
   }

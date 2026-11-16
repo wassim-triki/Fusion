@@ -433,7 +433,9 @@
         "failed": "Didn't load",
         "draftChange": "Checking {subject} changes",
         "draftPraise": "Drafting praise",
-        "checked": "Checked"
+        "checked": "Checked",
+        "texts": "What people wrote about “{subject}”",
+        "textsAny": "What people wrote"
       },
       "seen": {
         "people": "People",
@@ -447,7 +449,8 @@
         "oneOnOnes": "Your 1:1s",
         "unknown": "Fusion",
         "draftChange": "Fusion's change rules",
-        "draftPraise": "The company's values"
+        "draftPraise": "The company's values",
+        "texts": "What people wrote"
       },
       "when": {
         "thisWeek": "This week",
@@ -539,6 +542,17 @@
         "seeWall": "See the wall",
         "undone": "Taken down. Nobody sees it now.",
         "failed": "Couldn't post it. Try again."
+      },
+      "quotes": {
+        "fromTo": "{who} to {about}",
+        "kind": {
+          "goal": "Goal",
+          "update": "Goal update",
+          "feedback": "Feedback",
+          "praise": "Praise",
+          "agenda": "1:1 topic",
+          "note": "Your 1:1 note"
+        }
       }
     }
   }

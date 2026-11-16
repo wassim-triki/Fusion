@@ -24,6 +24,8 @@ public sealed class PerformanceApiFactory(string environment = "Testing") : WebA
     public const string UnsubscribeKey = "test-unsubscribe-key-0123456789abcdef";
     /// <summary>Never the real provider: a GROQ_API_KEY in the environment must not reach tests.</summary>
     public FakePerformanceAiProvider Ai { get; } = new();
+    public FakeTextEmbedder Embedder { get; } = new();
+    public FakeTextVectorStore Vectors { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -55,6 +57,10 @@ public sealed class PerformanceApiFactory(string environment = "Testing") : WebA
             services.AddSingleton<EY.HRPlatform.Performance.Infrastructure.Identity.INotificationAudienceClient>(Audience);
             services.RemoveAll<IPerformanceAiProvider>();
             services.AddSingleton<IPerformanceAiProvider>(Ai);
+            services.RemoveAll<EY.HRPlatform.Performance.Infrastructure.Search.ITextEmbedder>();
+            services.AddSingleton<EY.HRPlatform.Performance.Infrastructure.Search.ITextEmbedder>(Embedder);
+            services.RemoveAll<EY.HRPlatform.Performance.Infrastructure.Search.ITextVectorStore>();
+            services.AddSingleton<EY.HRPlatform.Performance.Infrastructure.Search.ITextVectorStore>(Vectors);
         });
     }
 

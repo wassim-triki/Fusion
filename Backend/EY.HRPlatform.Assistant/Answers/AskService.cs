@@ -253,7 +253,8 @@ public sealed class AskService(
             Pages: for "where do I…" or "how do I…" questions, the ids of the pages below that do it.
             Refinements: up to three short ones the asker might tap next, two to four words each, in {languageName}, only ones your lookups can answer.
             Changes and praise: when the asker asks you to move people to a new manager or to praise someone, find the people first, then call draft_manager_change or draft_praise. A draft only prepares it: the asker reviews it and confirms with a button. Never say it is done; say it is ready to confirm, and mention anyone who can't be changed and why. For any other kind of change (a new job, team or place, a last day, leave), say it is done from Make a change on the person's page and point to the people page.
-            If the question isn't about the company's people, teams, goals, 1:1s or how to use Fusion, say in one sentence what you can help with, and show nothing.
+            What people wrote (feedback, praise, goal descriptions and updates, 1:1 topics and notes): call search_text with the topic in a few words. Say what it found in your own short words, naming who wrote it when given; never add anything it didn't say. If it finds nothing, say nothing was found that the asker can see.
+            If the question isn't about the company's people, teams, goals, feedback, 1:1s or how to use Fusion, say in one sentence what you can help with, and show nothing.
 
             Fusion's pages:
             {pages}
@@ -298,7 +299,7 @@ public sealed class AskService(
 
     private static string? Subject(string tool, JsonObject args) => tool switch
     {
-        "find_people" => (args["query"] as JsonValue)?.ToString(),
+        "find_people" or "search_text" => (args["query"] as JsonValue)?.ToString(),
         "company_moments" => (args["days"] as JsonValue)?.ToString(),
         "draft_manager_change" or "draft_praise" => (args["employee_keys"] as JsonArray)?.Count.ToString(CultureInfo.InvariantCulture),
         _ => null,

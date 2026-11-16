@@ -120,6 +120,28 @@ describe("Ask Fusion", () => {
     expect(state.asked[0]?.question).toBe("Whose work anniversaries are coming up?");
   });
 
+  it("shows what people wrote as quotes saying what each is, who wrote it for whom, and when", async () => {
+    state.events = [
+      { type: "lookup", id: "L1", kind: "texts", state: "done", subject: "launch", count: 2, faces: null },
+      {
+        type: "answer", text: "Leila praised Rim for the launch.", pages: [], followups: [], asOf: "2026-11-15",
+        lookedAt: [{ kind: "texts", subject: "launch", count: 2 }],
+        blocks: [{ kind: "quotes", quotes: [
+          { kind: "praise", text: "Great launch, Rim!", who: "Leila Baccouche", about: "Rim Mahjoub", date: "2026-11-10", href: "/performance/feedback" },
+          { kind: "note", text: "Worried about the launch dates", who: null, about: "Rim Mahjoub", date: null, href: "/performance/one-on-ones/s-1" },
+        ] }],
+      },
+    ];
+    wrap(<AskFusion />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask Fusion, Ctrl J" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Whose work anniversaries are coming up?" }));
+
+    expect(await screen.findByText("Great launch, Rim!")).toBeInTheDocument();
+    expect(screen.getByText(/^Praise · Leila Baccouche to Rim Mahjoub · /)).toBeInTheDocument();
+    expect(screen.getByText("Your 1:1 note · Rim Mahjoub")).toBeInTheDocument();
+    expect(screen.getByText(/Looked at What people wrote/)).toBeInTheDocument();
+  });
+
   it("with answers off says so once and still finds people, with the way to turn them on for who may", async () => {
     state.start = { answers: "off", context: null };
     state.core = { people: [{ employeeKey: "omar", employeeId: "e-2", displayName: "Omar Mansour", photoUrl: null, jobTitle: "VP, Engineering", unitName: null, place: null, relation: "Report" }], peopleTotal: 1, units: [], places: [], jobs: [], reports: [], orgChart: false };

@@ -26,4 +26,17 @@ public sealed class SearchController(IMediator mediator, IPerformanceAccessPolic
             policy.CanManageOrganizationalObjectives(User), policy.CanReviewDirectReports(User), policy.CanPublishStrategy(User));
         return MapResult(await mediator.Send(new PerformanceSearchQuery(q ?? "", actor), cancellationToken));
     }
+
+    /// <summary>
+    /// Ask Fusion's search by meaning over goals, updates, feedback, praise and 1:1 notes (B-147). Only what the caller
+    /// may read is ranked; <c>available</c> is false when this server has no embedding model.
+    /// </summary>
+    [HttpGet("text")]
+    public async Task<ActionResult<ApiResponse<TextSearchDto>>> SearchText([FromQuery] string? q, CancellationToken cancellationToken)
+    {
+        if (!policy.CanEnterPerformance(User)) return CapabilityForbidden();
+        var actor = new GoalActorContext(User.GetEmployeeId() ?? Guid.Empty, policy.CanAdministerCycles(User),
+            policy.CanManageOrganizationalObjectives(User), policy.CanReviewDirectReports(User), policy.CanPublishStrategy(User));
+        return MapResult(await mediator.Send(new TextSearchQuery(q ?? "", actor), cancellationToken));
+    }
 }

@@ -1,5 +1,6 @@
 // B-147, Ask Fusion through the shell: who may ask, company isolation, the company switch, a live answer (build 1), and
-// drafts checked by Core HR's own rules without writing anything, with a live drafted change (build 2).
+// drafts checked by Core HR's own rules without writing anything, with a live drafted change (build 2), and text
+// search by meaning within each asker's reach (build 2b; needs fusion-dev's embedding-model.ps1).
 // Carthage · Mid-year as Mariam Gharbi (manager of Aicha) and Aicha Bouazizi (employee); Carthage · Planning for the
 // other company. Turns the Mid-year switch off as Amira and back on; changes nothing else.
 const path = require("path");
@@ -117,6 +118,33 @@ async function keyOf(token, name) {
   const item = draft?.items?.find((i) => i.person.name.startsWith("Aicha"));
   check(item && item.state !== "refused" && item.request?.throughAssistant === true && item.request.job.managerEmployeeId === amiraId, "Aicha is checked and ready to confirm", JSON.stringify(item?.state));
   check(((await call("GET", "/api/corehr/changes/requests", null, mariam)).json?.data?.length ?? 0) === pendingBefore, "drafting writes nothing");
+
+  // Build 2b, text search: only what Performance lets each asker read; 1:1 topics only from their own 1:1s; never
+  // another company's text.
+  const search = async (token, q) => call("GET", `/api/performance/search/text?q=${encodeURIComponent(q)}`, null, token);
+  check((await search(null, "workload")).status === 401, "text search without sign-in: 401");
+  const seriesOf = async (token) => {
+    const r = (await call("GET", "/api/performance/one-on-ones", null, token)).json?.data;
+    return new Set([r?.withManager?.seriesId, ...(r?.reports ?? []).map((x) => x.seriesId)].filter(Boolean));
+  };
+  const idsOf = new Map();
+  for (const [name, token] of [["Mariam", mariam], ["Aicha", aicha], ["Amira", amira], ["the other company's Mariam", other]]) {
+    const found = await search(token, "workload and stress");
+    const hits = found.json?.data?.hits ?? [];
+    idsOf.set(name, new Set(hits.map((h) => h.id)));
+    const own = await seriesOf(token);
+    const outside = hits.filter((h) => (h.kind === "agenda" || h.kind === "note") && !own.has(h.seriesId));
+    check(found.status === 200 && found.json.data.available === true && outside.length === 0, `${name}: 1:1 hits only from their own 1:1s`, `${hits.length} hits, ${outside.length} outside`);
+  }
+  check(idsOf.get("Mariam").size > 0, "Mariam finds what was said about workload");
+  check([...idsOf.get("the other company's Mariam")].every((id) => !idsOf.get("Mariam").has(id) && !idsOf.get("Aicha").has(id)), "the other company finds none of Mid-year's text");
+
+  await wait(30_000);
+  const said = await ask(aicha, "What did we say about workload in my 1:1s?");
+  const saidAnswer = said.events.find((e) => e.type === "answer");
+  const texts = said.events.filter((e) => e.type === "lookup" && e.kind === "texts" && e.state !== "running");
+  check(texts.length > 0 && texts.every((e) => e.state === "done"), "Aicha's question searches text", texts.map((e) => e.state).join(" ") || "no text lookup");
+  check((saidAnswer?.blocks ?? []).some((b) => b.kind === "quotes"), "and shows quotes", saidAnswer?.text ?? JSON.stringify(said.events.at(-1)));
 
   console.log(failed ? `${failed} failed` : "all passed");
   process.exit(failed ? 1 : 0);

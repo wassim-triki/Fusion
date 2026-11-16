@@ -112,6 +112,12 @@ public static class ServiceCollectionExtensions
             client.Timeout = Timeout.InfiniteTimeSpan;
         }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         services.AddHostedService<ObjectiveCoachWarmUp>();
+        // Ask Fusion's text search (B-147): a local model, so the text never leaves Fusion; off when it isn't installed.
+        services.Configure<EY.HRPlatform.Performance.Infrastructure.Search.TextEmbedderOptions>(configuration.GetSection("Embeddings"));
+        services.AddSingleton<EY.HRPlatform.Performance.Infrastructure.Search.ITextEmbedder, EY.HRPlatform.Performance.Infrastructure.Search.E5TextEmbedder>();
+        services.AddScoped<EY.HRPlatform.Performance.Infrastructure.Search.ITextVectorStore, EY.HRPlatform.Performance.Infrastructure.Search.PgTextVectorStore>();
+        services.AddScoped<EY.HRPlatform.Performance.Features.Search.TextIndex>();
+        if (!environment.IsEnvironment("Testing")) services.AddHostedService<EY.HRPlatform.Performance.Features.Search.TextIndexer>();
         // Per person, per tenant: one author cannot spend the provider budget Core HR imports share.
         services.AddRateLimiter(limiter =>
         {

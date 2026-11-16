@@ -433,7 +433,9 @@
         "failed": "لم يُحمَّل",
         "draftChange": "التحقق من {subject} تغييرات",
         "draftPraise": "صياغة الإشادة",
-        "checked": "تم التحقق"
+        "checked": "تم التحقق",
+        "texts": "ما كُتب عن «{subject}»",
+        "textsAny": "ما كُتب"
       },
       "seen": {
         "people": "الأشخاص",
@@ -447,7 +449,8 @@
         "oneOnOnes": "اجتماعاتك الفردية",
         "unknown": "Fusion",
         "draftChange": "قواعد التغيير في Fusion",
-        "draftPraise": "قيم الشركة"
+        "draftPraise": "قيم الشركة",
+        "texts": "ما كُتب"
       },
       "when": {
         "thisWeek": "هذا الأسبوع",
@@ -539,6 +542,17 @@
         "seeWall": "عرض الجدار",
         "undone": "تمت الإزالة. لم يعد أحد يراها.",
         "failed": "تعذر النشر. حاول مرة أخرى."
+      },
+      "quotes": {
+        "fromTo": "{who} إلى {about}",
+        "kind": {
+          "goal": "هدف",
+          "update": "تحديث هدف",
+          "feedback": "ملاحظات",
+          "praise": "إشادة",
+          "agenda": "موضوع 1:1",
+          "note": "ملاحظتك في 1:1"
+        }
       }
     }
   }

@@ -35,12 +35,15 @@ public sealed class AssistantApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Urls", "http://localhost");
         builder.UseSetting("ServiceUrls:GatewayBaseUrl", "http://gateway.test");
         // Never the real provider: a GROQ_API_KEY in the environment must not reach tests.
-        builder.UseSetting("Assistant:Ai:ApiKey", "test-key");
-        builder.UseSetting("Assistant:Ai:Endpoint", "http://127.0.0.1:9/v1");
+        foreach (var index in new[] { 0, 1 })
+        {
+            builder.UseSetting($"Assistant:Ai:Providers:{index}:ApiKey", "test-key");
+            builder.UseSetting($"Assistant:Ai:Providers:{index}:Endpoint", "http://127.0.0.1:9/v1");
+        }
         builder.ConfigureServices(services =>
         {
             services.AddHttpClient<FusionGateway>().ConfigurePrimaryHttpMessageHandler(() => Gateway);
-            services.AddHttpClient<GroqToolChat>().ConfigurePrimaryHttpMessageHandler(() => Model);
+            services.AddHttpClient<AiToolChat>().ConfigurePrimaryHttpMessageHandler(() => Model);
         });
     }
 
@@ -129,6 +132,20 @@ public sealed class FakeModel : HttpMessageHandler
     public void WroteOut(string generation)
         => turns.Enqueue(new JsonObject { ["error"] = new JsonObject { ["code"] = "tool_use_failed", ["failed_generation"] = generation } });
 
+    /// <summary>A call carrying what the provider wants back with it next turn (Gemini 3's thought signature).</summary>
+    public void SignedCall(string name, string signature)
+        => turns.Enqueue(new JsonArray(new JsonObject
+        {
+            ["id"] = $"call-{turns.Count}-0",
+            ["type"] = "function",
+            ["function"] = new JsonObject { ["name"] = name, ["arguments"] = "{}" },
+            ["extra_content"] = new JsonObject { ["google"] = new JsonObject { ["thought_signature"] = signature } },
+        }));
+
+    /// <summary>The provider saying the model's allowance is used up, free again in <paramref name="seconds"/>.</summary>
+    public void OutOfAllowance(int seconds)
+        => turns.Enqueue(new JsonObject { ["error"] = new JsonObject { ["code"] = "rate_limit_exceeded" }, ["retryAfter"] = seconds });
+
     /// <summary>A turn with no call at all: the model's words as the message.</summary>
     public void Says(string content) => turns.Enqueue(JsonValue.Create(content));
 
@@ -136,6 +153,12 @@ public sealed class FakeModel : HttpMessageHandler
     {
         Requests.Enqueue(JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!);
         var next = turns.TryDequeue(out var turn) ? turn : new JsonArray();
+        if (next is JsonObject { } limited && limited["retryAfter"] is JsonValue wait)
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Content = new StringContent(limited.ToJsonString(), Encoding.UTF8, "application/json") };
+            response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(wait.GetValue<int>()));
+            return response;
+        }
         if (next is JsonObject refused)
             return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(refused.ToJsonString(), Encoding.UTF8, "application/json") };
         var message = next is JsonValue said

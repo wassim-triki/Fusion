@@ -55,6 +55,7 @@ Commands (stack up, Performance in Development):
 - `node .local-docs/agents/data/journey-demo-preset.cjs <preset>`: read-only checks that the preset reached its state, plus the demo clock's refusals.
 - `node .local-docs/agents/data/rehearse-demo-two-acts.mjs [1|2]`: B-395, walks the demo's two acts through the API on today's clock (act 1 on `planning`, act 2 on `lateyear`, with the meanwhile and real AI drafts) and prints what the Year says after each move; the first refusal stops it. It spends both tenants: `reset planning` and `reset lateyear` afterwards.
 - `node .local-docs/agents/data/meanwhile-lateyear.mjs [share]`: B-395 act 2's meanwhile: once the round is open on `lateyear`, about 80% of the company (never Aicha) self-assess and their reviewers write the review, with the story's ratings, so calibration has real flags (Omar's generous 5s, a 5 against off-track goals).
+- `node .local-docs/agents/data/ask-fusion-review-text.cjs [slug]`: gives Aicha, Mariam, Amira and Omar an About (default `midyear-14`), so Ask Fusion's search has Core HR text to quote; the presets seed almost none. Keeps any About already written.
 
 ### The demo in two acts (B-395)
 

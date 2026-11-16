@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import {
   ApiError,
@@ -89,7 +90,9 @@ interface Turn {
   question: string;
   lookups: LookupLine[];
   answer: Answer | null;
-  error: "off" | "unavailable" | "busy" | "failed" | null;
+  error: "off" | "unavailable" | "busy" | "aiBusy" | "failed" | null;
+  /** When the AI's allowance is used up: minutes until it frees up, as the provider said. */
+  retryInMinutes?: number | null;
 }
 
 const SUGGESTION_ICONS: Record<"history" | "goal" | "chart" | "team" | "oneOnOne" | "go", IconComponent> = {
@@ -131,12 +134,15 @@ export function AskFusion() {
   return <AskFusionLauncher tenantId={viewer.tenantId} userId={viewer.userId} />;
 }
 
+const noSubscription = () => () => {};
+
 function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: string }) {
   const t = useWords("auth.assistant");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [helloHidden, setHelloHidden] = useState(true);
+  const onClient = useSyncExternalStore(noSubscription, () => true, () => false);
   const today = localToday();
   const around = useAroundTheCompany();
   const status = useAssistantStart("", tenantId, userId, true);
@@ -184,7 +190,10 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
   };
   const showHello = !open && !helloHidden && hello.length > 0 && status.data?.answers === "on";
 
-  return (
+  // The top bar's blurred header is a containing block for `fixed` children, so the bubble, its hello and the window
+  // are drawn on the body to sit in the screen's corner (B-507). Nothing to draw on the server.
+  if (!onClient) return null;
+  return createPortal(
     <>
       {showHello ? (
         <div
@@ -234,7 +243,8 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
           <AskFusionMark key="mark" aria-hidden className="size-[1.625rem] animate-in zoom-in-75 duration-200 ease-emphasized" />
         )}
       </button>
-    </>
+    </>,
+    document.body,
   );
 }
 
@@ -310,7 +320,7 @@ function AskFusionWindow({
       } else if (event.type === "answer") {
         update((turn) => ({ ...turn, answer: event }));
       } else {
-        update((turn) => ({ ...turn, error: event.code }));
+        update((turn) => ({ ...turn, error: event.code, retryInMinutes: event.retryInMinutes ?? null }));
       }
     }, controller.signal)
       .catch(() => update((turn) => ({ ...turn, error: "unavailable" })))
@@ -493,7 +503,7 @@ function TurnView({
         <div className="grid gap-3">
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
             <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-            {t(`errors.${turn.error}`)}
+            {turn.error === "aiBusy" && turn.retryInMinutes && turn.retryInMinutes > 1 ? t("errors.aiBusyFor", { minutes: turn.retryInMinutes }) : t(`errors.${turn.error}`)}
           </p>
           {last && turn.error !== "off" ? (
             <div><Button variant="outline" size="sm" onClick={() => onAsk(turn.question)}><RotateCcw aria-hidden />{t("tryAgain")}</Button></div>

@@ -40,6 +40,7 @@ public sealed record AnswerEvent(string Text, IReadOnlyList<AnswerBlock> Blocks,
     IReadOnlyList<LookedAtDto> LookedAt, string AsOf) : AskEvent;
 
 /// <summary><c>off</c>, <c>unavailable</c>, <c>busy</c> or <c>failed</c>; the window says it in the person's words.</summary>
-public sealed record ErrorEvent(string Code) : AskEvent;
+/// <param name="RetryInMinutes">When the AI's allowance is used up and the provider said when it frees up again.</param>
+public sealed record ErrorEvent(string Code, int? RetryInMinutes = null) : AskEvent;
 
 public sealed record LookedAtDto(string Kind, string? Subject, int? Count);

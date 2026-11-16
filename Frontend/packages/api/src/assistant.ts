@@ -124,7 +124,7 @@ export type AssistantEvent =
       lookedAt: { kind: AssistantLookupKind; subject: string | null; count: number | null }[];
       asOf: string;
     }
-  | { type: "error"; code: "off" | "unavailable" | "busy" | "failed" };
+  | { type: "error"; code: "off" | "unavailable" | "busy" | "aiBusy" | "failed"; retryInMinutes?: number | null };
 
 export interface AssistantTurn {
   question: string;

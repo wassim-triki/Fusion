@@ -18,7 +18,7 @@ const check = (ok, what, detail = "") => {
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// The AI provider's free tier allows a few questions a minute: a "busy" answer waits a minute and asks once more.
+// The AI provider's free tier allows a few questions a minute: an "aiBusy" answer waits a minute and asks once more.
 async function ask(token, question, page = "/", again = true) {
   const r = await fetch(`${BASE}/api/assistant/ask`, {
     method: "POST",
@@ -27,7 +27,7 @@ async function ask(token, question, page = "/", again = true) {
   });
   const text = await r.text();
   const events = r.ok ? text.split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
-  if (again && events.length === 1 && events[0].code === "busy") {
+  if (again && events.length === 1 && events[0].code === "aiBusy") {
     await wait(60_000);
     return ask(token, question, page, false);
   }

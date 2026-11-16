@@ -87,8 +87,47 @@ public sealed class AskFusionTests : IDisposable
             // The company and the person come only from the token: nothing the assistant could set on its own.
             Assert.DoesNotContain(call.Headers, header => header.Equals("X-Tenant-Id", StringComparison.OrdinalIgnoreCase));
         });
-        // The answer is written in the asker's language.
-        Assert.Contains("Write in French", factory.Model.Requests.First()["messages"]![0]!["content"]!.GetValue<string>());
+        // The answer is written in the asker's language. Who asks, when and in which language go with the question, so
+        // the instructions before it stay the same for everyone and the provider can cache them.
+        var messages = factory.Model.Requests.First()["messages"]!.AsArray();
+        Assert.Contains("Write in French", messages.Last()!["content"]!.GetValue<string>());
+        Assert.DoesNotContain("Amira", messages[0]!["content"]!.GetValue<string>());
+        Assert.DoesNotContain(DateTime.UtcNow.ToString("yyyy-MM-dd"), messages[0]!["content"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task What_the_provider_attached_to_a_call_goes_back_with_it_on_the_next_turn()
+    {
+        factory.Gateway.Plug("api/corehr", ["my_team"]);
+        factory.Gateway.Result("api/corehr", "my_team", new SkillResultDto { State = SkillStates.Done, Count = 1, People = [Person("aicha", "Aicha Bouazizi")] });
+        factory.Model.SignedCall("my_team", "sig-1");
+        factory.Model.Calls(("reply", new { text = "Your direct report is Aicha Bouazizi.", show = new[] { new { lookup = "L1" } }, followups = Array.Empty<string>() }));
+
+        Assert.Equal("answer", (await AskAsync(AssistantApiFactory.Token(Company), Question("Who reports to me?"))).Last()["type"]!.GetValue<string>());
+        var echoed = factory.Model.Requests.ElementAt(1)["messages"]!.AsArray().Single(message => message!["role"]!.GetValue<string>() == "assistant");
+        Assert.Equal("sig-1", echoed!["tool_calls"]![0]!["extra_content"]!["google"]!["thought_signature"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_provider_out_of_allowance_hands_the_turn_to_the_next_and_says_when_all_are_out()
+    {
+        factory.Gateway.Plug("api/corehr", ["my_team"]);
+        factory.Gateway.Result("api/corehr", "my_team", new SkillResultDto { State = SkillStates.Done, Count = 1, People = [Person("aicha", "Aicha Bouazizi")] });
+        factory.Model.OutOfAllowance(60);
+        // The fallback's per-minute allowance frees up within a second: sat out, then asked again.
+        factory.Model.OutOfAllowance(1);
+        factory.Model.Calls(("my_team", new { query = "" }));
+        factory.Model.Calls(("reply", new { text = "Your direct report is Aicha Bouazizi.", show = new[] { new { lookup = "L1" } }, followups = Array.Empty<string>() }));
+
+        var answer = (await AskAsync(AssistantApiFactory.Token(Company), Question("Who reports to me?"))).Last();
+
+        Assert.Equal("answer", answer["type"]!.GetValue<string>());
+        Assert.Equal(["gemini-3.5-flash-lite", "openai/gpt-oss-120b", "openai/gpt-oss-120b"], factory.Model.Requests.Take(3).Select(request => request!["model"]!.GetValue<string>()));
+
+        factory.Model.OutOfAllowance(1200);
+        factory.Model.OutOfAllowance(1200);
+        var busy = (await AskAsync(AssistantApiFactory.Token(Company), Question("Who reports to me?"))).Last();
+        Assert.Equal(("error", "aiBusy", 20), (busy["type"]!.GetValue<string>(), busy["code"]!.GetValue<string>(), busy["retryInMinutes"]!.GetValue<int>()));
     }
 
     [Fact]
@@ -171,7 +210,7 @@ public sealed class AskFusionTests : IDisposable
         var block = Assert.Single(answer["blocks"]!.AsArray())!;
         Assert.Equal("omar", Assert.Single(block["people"]!.AsArray())!["employeeKey"]!.GetValue<string>());
         Assert.Equal(["people"], answer["pages"]!.AsArray().Select(item => item!.GetValue<string>()));
-        Assert.Contains("on Omar Mansour's page (employee_key omar)", factory.Model.Requests.First()["messages"]![0]!["content"]!.GetValue<string>());
+        Assert.Contains("on Omar Mansour's page (employee_key omar)", factory.Model.Requests.First()["messages"]!.AsArray().Last()!["content"]!.GetValue<string>());
     }
 
     [Fact]

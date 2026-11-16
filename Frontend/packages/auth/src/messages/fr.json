@@ -407,6 +407,8 @@
         "off": "Les réponses sont désactivées dans votre entreprise.",
         "unavailable": "Les réponses ne sont pas disponibles pour le moment. Réessayez dans une minute.",
         "busy": "Beaucoup de questions en peu de temps. Réessayez dans quelques minutes.",
+        "aiBusy": "L'IA est occupée pour le moment. Réessayez dans un instant.",
+        "aiBusyFor": "L'IA a épuisé son quota gratuit pour le moment. Réessayez dans {minutes} minutes.",
         "failed": "Fusion n’a pas pu répondre. Essayez de le demander autrement."
       },
       "lookups": {

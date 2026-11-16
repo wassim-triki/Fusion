@@ -69,9 +69,8 @@ var ai = AssistantAiOptions.From(builder.Configuration);
 builder.Services.AddSingleton(ai);
 builder.Services.AddSingleton(new AiAvailability(ai.Configured));
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddHttpClient<GroqToolChat>(client =>
+builder.Services.AddHttpClient<AiToolChat>(client =>
 {
-    if (GroqEndpoint.IsAllowed(ai.Endpoint)) client.BaseAddress = GroqEndpoint.BaseAddress(ai.Endpoint);
     client.Timeout = TimeSpan.FromSeconds(Math.Clamp(ai.TimeoutSeconds, 5, 60));
 });
 builder.Services.AddHttpClient<FusionGateway>(client =>

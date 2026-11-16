@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using EY.HRPlatform.CoreHR.Extensions;
+using EY.HRPlatform.CoreHR.Features.Assistant;
 using EY.HRPlatform.CoreHR.Infrastructure.Persistence;
 using EY.HRPlatform.CoreHR.Middleware;
 using EY.HRPlatform.SharedKernel.Auth;
@@ -62,6 +63,7 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.AddMultitenancy();
 builder.Services.AddCoreHRApplication(builder.Configuration);
+builder.Services.AddCoreHrAssistant(builder.Configuration);
 builder.Services.AddCoreHRPersistence(builder.Configuration);
 
 builder.Services.AddOpenTelemetry()

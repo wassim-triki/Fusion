@@ -88,7 +88,14 @@ public sealed class GroqToolChat(HttpClient http, AssistantAiOptions options, IL
                     return new ChatTurn([new ToolCall("recovered-reply", "reply", reply.ToJsonString())]);
             }
             catch (JsonException) { }
-            return null;
+            // Or as that made-up call with bare words for arguments: {"name": "response", "arguments": Your reports are …
+            var bare = System.Text.RegularExpressions.Regex.Match(text, "^\\{\\s*\"name\"\\s*:\\s*\"[^\"]*\"\\s*,\\s*\"arguments\"\\s*:\\s*(?<words>[^{\\[\"].*)$",
+                System.Text.RegularExpressions.RegexOptions.Singleline);
+            // Only its first paragraph: what follows is the rest of the reply written out ("L1", "Refinements: …"), never words.
+            var bareWords = bare.Success ? bare.Groups["words"].Value.Trim().TrimEnd('}').Trim() : "";
+            var firstParagraph = System.Text.RegularExpressions.Regex.Split(bareWords, @"\r?\n\s*\r?\n")[0];
+            bareWords = System.Text.RegularExpressions.Regex.Replace(firstParagraph, @"(\s+L\d+)+\s*$", "").Trim();
+            return bareWords.Length > 0 ? new ChatTurn([], bareWords) : null;
         }
         return new ChatTurn([], text);
     }

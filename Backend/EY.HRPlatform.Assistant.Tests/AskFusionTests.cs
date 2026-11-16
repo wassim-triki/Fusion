@@ -1,15 +1,20 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using EY.HRPlatform.SharedKernel.Assistant;
 using EY.HRPlatform.SharedKernel.Auth;
 
 namespace EY.HRPlatform.Assistant.Tests;
 
-/// <summary>B-147 build 1: who may ask, that every lookup runs as the asker, and that answers show only what lookups returned.</summary>
+/// <summary>
+/// Who may ask, that every call runs as the asker, that skills come only from the modules the company has and that
+/// offer them (B-502), and that answers show only what those skills returned.
+/// </summary>
 public sealed class AskFusionTests : IDisposable
 {
     private readonly AssistantApiFactory factory = new();
     private static readonly Guid Company = Guid.NewGuid();
+    private static readonly string[] Both = [ModuleEntitlements.CoreHR, ModuleEntitlements.Performance];
 
     public void Dispose() => factory.Dispose();
 
@@ -22,6 +27,10 @@ public sealed class AskFusionTests : IDisposable
         var lines = (await response.Content.ReadAsStringAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
         return lines.Select(line => JsonNode.Parse(line)!.AsObject()).ToList();
     }
+
+    private static PersonRow Person(string key, string name) => new(key, "id-" + key, name, null, "Engineer", "Platform");
+
+    private IEnumerable<string> ToolNames() => factory.Model.Requests.First()["tools"]!.AsArray().Select(tool => tool!["function"]!["name"]!.GetValue<string>());
 
     [Fact]
     public async Task Only_a_signed_in_person_of_a_company_with_Core_HR_may_ask()
@@ -37,22 +46,39 @@ public sealed class AskFusionTests : IDisposable
     }
 
     [Fact]
-    public async Task Every_lookup_goes_through_the_Gateway_with_the_askers_own_sign_in_and_nothing_else()
+    public async Task Skills_come_from_the_companys_modules_and_run_in_the_module_as_the_asker()
     {
         var token = AssistantApiFactory.Token(Company);
-        factory.Gateway.Answer("/api/corehr/me/around?days=30",
-            """[{"kind":"Anniversary","date":"2026-11-15","employeeId":"e1","employeeKey":"aymen","displayName":"Aymen Ben Salem","jobTitle":"Recruitment Partner","photoUrl":null,"years":3}]""");
-        factory.Model.Calls(("company_moments", new { days = 30 }));
-        factory.Model.Calls(("reply", new { text = "Aymen has 3 years today.", show = new[] { new { lookup = "L1" } }, pages = Array.Empty<string>(), followups = new[] { "Only my team" } }));
+        factory.Gateway.Plug("api/corehr", ["company_moments"], ["people"], guidance: "Core HR's own guidance.");
+        factory.Gateway.Plug("api/performance", ["goals"]);
+        factory.Gateway.Result("api/corehr", "company_moments", new SkillResultDto
+        {
+            State = SkillStates.Done, Subject = "30", Count = 1, People = [Person("aymen", "Aymen Ben Salem") with { Moment = "anniversary", Years = 3 }],
+            Model = new JsonObject { ["moments"] = "Aymen, 3 years" },
+        });
+        factory.Model.Calls(("company_moments", new { query = "anniversaries" }));
+        factory.Model.Calls(("reply", new { text = "Aymen has 3 years today.", show = new[] { new { lookup = "L1" } }, pages = new[] { "people" }, followups = new[] { "Only my team" } }));
 
         var events = await AskAsync(token);
 
+        // A company without Performance isn't asked for Performance's skills.
+        Assert.Equal(["company_moments", "reply"], ToolNames());
+        Assert.DoesNotContain(factory.Gateway.Calls, call => call.PathAndQuery.StartsWith("/api/performance", StringComparison.Ordinal));
+        Assert.Contains("Core HR's own guidance.", factory.Model.Requests.First()["messages"]![0]!["content"]!.GetValue<string>());
+        // The window names the lookup by the module's own kind, with the argument the skill named as its subject.
         Assert.Equal(["lookup", "lookup", "answer"], events.Select(item => item["type"]!.GetValue<string>()));
+        Assert.Equal(("company_momentsKind", "running", "anniversaries"), (events[0]["kind"]!.GetValue<string>(), events[0]["state"]!.GetValue<string>(), events[0]["subject"]!.GetValue<string>()));
         Assert.Equal("done", events[1]["state"]!.GetValue<string>());
         var answer = events[2];
         Assert.Equal("Aymen has 3 years today.", answer["text"]!.GetValue<string>());
         var row = answer["blocks"]![0]!["people"]![0]!;
         Assert.Equal(("aymen", 3, "anniversary"), (row["employeeKey"]!.GetValue<string>(), row["years"]!.GetValue<int>(), row["moment"]!.GetValue<string>()));
+        Assert.Equal(["people"], answer["pages"]!.AsArray().Select(page => page!.GetValue<string>()));
+        // The skill ran in its own module with the model's arguments; the model read only what it returned.
+        var post = Assert.Single(factory.Gateway.Posts);
+        Assert.Equal("/api/corehr/assistant/skills/company_moments", post.PathAndQuery);
+        Assert.Equal("anniversaries", JsonNode.Parse(post.Body)!["arguments"]!["query"]!.GetValue<string>());
+        Assert.Contains("Aymen, 3 years", factory.Model.Requests.Last().ToJsonString(), StringComparison.Ordinal);
         Assert.All(factory.Gateway.Calls, call =>
         {
             Assert.Equal($"Bearer {token}", call.Authorization);
@@ -61,6 +87,24 @@ public sealed class AskFusionTests : IDisposable
         });
         // The answer is written in the asker's language.
         Assert.Contains("Write in French", factory.Model.Requests.First()["messages"]![0]!["content"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_module_that_refuses_the_asker_offers_nothing_and_a_skill_it_did_not_offer_never_runs()
+    {
+        factory.Gateway.Plug("api/corehr", ["find_people", "Bad/Name"]);
+        // Performance refuses someone who may not enter it: none of its skills reach the model.
+        factory.Gateway.Answer("/api/performance/assistant/skills", "{}", HttpStatusCode.Forbidden);
+        factory.Model.Calls(("goals", new { query = "mine" }));
+        factory.Model.Calls(("reply", new { text = "You can't see goals." }));
+
+        var events = await AskAsync(AssistantApiFactory.Token(Company, Both), Question("How are my goals?"));
+
+        Assert.Equal(["find_people", "reply"], ToolNames());
+        Assert.Equal("answer", Assert.Single(events)["type"]!.GetValue<string>());
+        Assert.Empty(factory.Gateway.Posts);
+        var toolMessage = factory.Model.Requests.Last()["messages"]!.AsArray().Last(message => message!["role"]!.GetValue<string>() == "tool")!;
+        Assert.Contains("no such lookup", toolMessage["content"]!.GetValue<string>(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -86,13 +130,15 @@ public sealed class AskFusionTests : IDisposable
     [Fact]
     public async Task A_refused_lookup_gives_the_model_nothing_and_the_answer_shows_nothing_from_it()
     {
-        factory.Gateway.Answer("/api/corehr/employees/people/someone-else/timeline", "{}", HttpStatusCode.Forbidden);
-        factory.Model.Calls(("job_history", new { employee_key = "someone-else" }));
-        factory.Model.Calls(("reply", new { text = "You can't see that.", show = new[] { new { lookup = "L1" } }, pages = Array.Empty<string>(), followups = Array.Empty<string>() }));
+        factory.Gateway.Plug("api/corehr", ["job_history"]);
+        factory.Gateway.Result("api/corehr", "job_history", SkillResultDto.Ended(SkillStates.Refused) with { People = [Person("x", "Someone Else")], Model = new JsonObject { ["secret"] = "x" } });
+        factory.Model.Calls(("job_history", new { query = "someone-else" }));
+        factory.Model.Calls(("reply", new { text = "You can't see that.", show = new[] { new { lookup = "L1" } } }));
 
         var events = await AskAsync(AssistantApiFactory.Token(Company));
 
         Assert.Equal("refused", events[1]["state"]!.GetValue<string>());
+        Assert.Null(events[1]["faces"]);
         Assert.Empty(events[2]["blocks"]!.AsArray());
         var toolMessage = factory.Model.Requests.Last()["messages"]!.AsArray().Last(message => message!["role"]!.GetValue<string>() == "tool")!;
         var content = JsonNode.Parse(toolMessage["content"]!.GetValue<string>())!;
@@ -101,57 +147,71 @@ public sealed class AskFusionTests : IDisposable
     }
 
     [Fact]
-    public async Task A_key_that_is_not_an_employee_key_never_becomes_part_of_a_lookup_address()
+    public async Task The_page_is_named_by_its_module_and_the_model_cannot_add_rows_or_pages_of_its_own()
     {
-        factory.Model.Calls(("person", new { employee_key = ".." }), ("job_history", new { employee_key = "x/../../identity" }));
-        factory.Model.Calls(("reply", new { text = "Nothing.", show = Array.Empty<object>(), pages = Array.Empty<string>(), followups = Array.Empty<string>() }));
+        const string page = "/core/people/omar";
+        var context = new PageContextDto("person", "omar", "Omar Mansour", null, null, "2020-01-01", true);
+        factory.Gateway.Plug("api/corehr", ["find_people"], ["people"], context, page: page);
+        var start = await factory.Client(AssistantApiFactory.Token(Company)).GetFromJsonAsync<JsonObject>($"/api/assistant/start?page={Uri.EscapeDataString(page)}");
+        Assert.Equal("Omar Mansour", start!["data"]!["context"]!["name"]!.GetValue<string>());
 
-        var events = await AskAsync(AssistantApiFactory.Token(Company), Question("Who is this?", "/core/people/.."));
-
-        Assert.Equal(["empty", "empty"], events.Where(item => item["state"]?.GetValue<string>() is "empty" or "done").Select(item => item["state"]!.GetValue<string>()));
-        Assert.DoesNotContain(factory.Gateway.Calls, call => call.PathAndQuery.Contains("/employees", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task Another_companys_person_is_not_found_and_the_model_cannot_add_rows_of_its_own()
-    {
-        // Core HR's tenant filter answers 404 for a key from another company; the page then names nobody.
-        var start = await factory.Client(AssistantApiFactory.Token(Company)).GetFromJsonAsync<JsonObject>("/api/assistant/start?page=/core/people/other-company-person");
-        Assert.Null(start!["data"]!["context"]);
-
-        factory.Gateway.Answer("/api/corehr/search?q=omar",
-            """{"people":[{"employeeKey":"omar","employeeId":"e2","displayName":"Omar Mansour","photoUrl":null,"jobTitle":"VP, Engineering","unitName":"Engineering","place":null,"relation":"Report"}],"peopleTotal":1,"units":[],"places":[],"jobs":[],"reports":[],"orgChart":true}""");
+        factory.Gateway.Result("api/corehr", "find_people", new SkillResultDto { State = SkillStates.Done, Count = 1, People = [Person("omar", "Omar Mansour")], Total = 1 });
         factory.Model.Calls(("find_people", new { query = "omar" }));
         factory.Model.Calls(("reply", new
         {
             text = "Here they are.",
             show = new object[] { new { lookup = "L1", people = new[] { "omar", "other-company-person" } }, new { lookup = "L9" } },
             pages = new[] { "people", "not-a-page" },
-            followups = Array.Empty<string>(),
         }));
 
-        var answer = (await AskAsync(AssistantApiFactory.Token(Company), Question("Who reports to Omar?", "/core/people/other-company-person"))).Last();
+        var answer = (await AskAsync(AssistantApiFactory.Token(Company), Question("Who is Omar?", page))).Last();
 
         var block = Assert.Single(answer["blocks"]!.AsArray())!;
         Assert.Equal("omar", Assert.Single(block["people"]!.AsArray())!["employeeKey"]!.GetValue<string>());
-        Assert.Equal(["people"], answer["pages"]!.AsArray().Select(page => page!.GetValue<string>()));
-        Assert.Contains("not on a person's page", factory.Model.Requests.First()["messages"]![0]!["content"]!.GetValue<string>());
+        Assert.Equal(["people"], answer["pages"]!.AsArray().Select(item => item!.GetValue<string>()));
+        Assert.Contains("on Omar Mansour's page (employee_key omar)", factory.Model.Requests.First()["messages"]![0]!["content"]!.GetValue<string>());
     }
 
     [Fact]
-    public async Task A_reply_the_model_wrote_out_as_text_is_still_read_as_a_reply_and_shows_only_lookup_rows()
+    public async Task A_draft_is_always_shown_and_a_reply_written_out_as_text_still_shows_only_skill_rows()
     {
-        factory.Gateway.Answer("/api/corehr/search?q=omar",
-            """{"people":[{"employeeKey":"omar","employeeId":"e2","displayName":"Omar Mansour","photoUrl":null,"jobTitle":"VP, Engineering","unitName":"Engineering","place":null,"relation":"Report"}],"peopleTotal":1,"units":[],"places":[],"jobs":[],"reports":[],"orgChart":true}""");
-        factory.Model.Calls(("find_people", new { query = "omar" }));
+        factory.Gateway.Plug("api/corehr", ["find_people"]);
+        factory.Gateway.Plug("api/performance", ["draft_praise"]);
+        factory.Gateway.Result("api/corehr", "find_people", new SkillResultDto { State = SkillStates.Done, Count = 1, People = [Person("omar", "Omar Mansour")] });
+        factory.Gateway.Result("api/performance", "draft_praise", new SkillResultDto
+        {
+            State = SkillStates.Done, Count = 1, People = [Person("omar", "Omar Mansour")],
+            Draft = new PraiseDraftBlock([Person("omar", "Omar Mansour")], [new PraiseValue("v-care", "Care")], "v-care", "Thank you."),
+        });
+        factory.Model.Calls(("find_people", new { query = "omar" }), ("draft_praise", new { query = "omar" }));
         factory.Model.WroteOut("""{"name": "response", "arguments": {"text":"Omar Mansour leads Engineering.","show":[{"lookup":"L1","people":["omar","made-up"]}]}}""");
 
-        var events = await AskAsync(AssistantApiFactory.Token(Company), Question("Who is Omar?"));
+        var events = await AskAsync(AssistantApiFactory.Token(Company, Both), Question("Praise Omar"));
 
         var answer = events.Last();
         Assert.Equal(("answer", "Omar Mansour leads Engineering."), (answer["type"]!.GetValue<string>(), answer["text"]!.GetValue<string>()));
-        Assert.Equal("omar", Assert.Single(answer["blocks"]![0]!["people"]!.AsArray())!["employeeKey"]!.GetValue<string>());
+        var blocks = answer["blocks"]!.AsArray();
+        Assert.Equal(["praise", "people"], blocks.Select(item => item!["kind"]!.GetValue<string>()));
+        Assert.Equal("omar", Assert.Single(blocks[1]!["people"]!.AsArray())!["employeeKey"]!.GetValue<string>());
+        Assert.Equal(["/api/corehr/assistant/skills/find_people", "/api/performance/assistant/skills/draft_praise"], factory.Gateway.Posts.Select(post => post.PathAndQuery).Order());
         // Read straight away: no second call to the provider.
+        Assert.Equal(2, factory.Model.Requests.Count);
+    }
+
+    [Fact]
+    public async Task A_reply_written_as_a_made_up_call_with_bare_words_is_read_as_those_words()
+    {
+        factory.Gateway.Plug("api/corehr", ["my_team"]);
+        factory.Gateway.Result("api/corehr", "my_team", new SkillResultDto { State = SkillStates.Done, Count = 1, People = [Person("aicha", "Aicha Bouazizi")] });
+        factory.Model.Calls(("my_team", new { query = "" }));
+        // Seen live (B-502): gpt-oss wrote its words where the arguments belong, which isn't JSON at all.
+        // What followed its words was the rest of the reply written out, never shown.
+        factory.Model.WroteOut("{\"name\": \"response\", \"arguments\": Your direct report is Aicha Bouazizi. L1\n\nRefinements: Show details");
+
+        var answer = (await AskAsync(AssistantApiFactory.Token(Company), Question("Who reports to me?"))).Last();
+
+        Assert.Equal(("answer", "Your direct report is Aicha Bouazizi."), (answer["type"]!.GetValue<string>(), answer["text"]!.GetValue<string>()));
+        Assert.Equal("aicha", Assert.Single(answer["blocks"]![0]!["people"]!.AsArray())!["employeeKey"]!.GetValue<string>());
         Assert.Equal(2, factory.Model.Requests.Count);
     }
 }

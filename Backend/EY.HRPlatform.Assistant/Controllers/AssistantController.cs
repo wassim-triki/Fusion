@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using EY.HRPlatform.Assistant.Answers;
-using EY.HRPlatform.Assistant.Lookups;
+using EY.HRPlatform.Assistant.Skills;
 using EY.HRPlatform.SharedKernel.Api;
 using EY.HRPlatform.SharedKernel.Notifications;
 using Microsoft.AspNetCore.Authorization;
@@ -16,19 +16,19 @@ namespace EY.HRPlatform.Assistant.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/assistant")]
-public sealed class AssistantController(AskService ask, AssistantLookups lookups) : ControllerBase
+public sealed class AssistantController(AskService ask, ModuleSkills skills) : ControllerBase
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly byte[] NewLine = Encoding.UTF8.GetBytes("\n");
 
-    /// <summary>Whether answers are on for the asker, and whose page they are on. Reads nothing else.</summary>
+    /// <summary>Whether answers are on for the asker, and whose page they are on (named by the module that owns it).</summary>
     [HttpGet("start")]
     public async Task<IActionResult> Start([FromQuery] string? page, CancellationToken cancellationToken)
     {
         if (page is { Length: > 300 }) return BadRequest(ApiResponse.Failure("That page address is too long."));
         var answers = await ask.AnswersAsync(cancellationToken);
-        var context = await lookups.PageContextAsync(page, cancellationToken);
-        return Ok(ApiResponse<StartDto>.Success(new StartDto(answers, context)));
+        var catalog = await skills.LoadAsync(User, page, cancellationToken);
+        return Ok(ApiResponse<StartDto>.Success(new StartDto(answers, catalog.Context)));
     }
 
     /// <summary>

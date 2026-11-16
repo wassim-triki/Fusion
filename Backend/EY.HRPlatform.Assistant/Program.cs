@@ -3,8 +3,9 @@ using System.Threading.RateLimiting;
 using EY.HRPlatform.Assistant.Ai;
 using EY.HRPlatform.Assistant.Answers;
 using EY.HRPlatform.Assistant.Controllers;
-using EY.HRPlatform.Assistant.Lookups;
+using EY.HRPlatform.Assistant.Skills;
 using EY.HRPlatform.SharedKernel.Ai;
+using EY.HRPlatform.SharedKernel.Assistant;
 using EY.HRPlatform.SharedKernel.Auth;
 using EY.HRPlatform.SharedKernel.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -17,8 +18,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration));
 
-// Ask Fusion (B-147): no database and no service identity. It reads only through the Gateway with the asker's own
-// sign-in, so every module keeps deciding what the asker may see.
+// Ask Fusion (B-147): no database and no service identity. Modules plug in with their own skills (B-502), which it
+// reaches only through the Gateway with the asker's own sign-in, so every module keeps deciding what the asker may see.
 var jwtSecret = builder.Configuration["Jwt:Secret"];
 if (string.IsNullOrEmpty(jwtSecret)) throw new InvalidOperationException("Jwt:Secret is not configured.");
 var gatewayUrl = builder.Configuration["ServiceUrls:GatewayBaseUrl"];
@@ -78,7 +79,8 @@ builder.Services.AddHttpClient<FusionGateway>(client =>
     client.BaseAddress = new Uri(gatewayUri.ToString().TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromSeconds(10);
 });
-builder.Services.AddScoped<AssistantLookups>();
+builder.Services.AddSingleton(AssistantModules.From(builder.Configuration));
+builder.Services.AddScoped<ModuleSkills>();
 builder.Services.AddScoped<AskService>();
 builder.Services.AddHealthChecks();
 

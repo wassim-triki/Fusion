@@ -1,6 +1,6 @@
 // B-147, Ask Fusion through the shell: who may ask, company isolation, the company switch, a live answer (build 1), and
 // drafts checked by Core HR's own rules without writing anything, with a live drafted change (build 2), and text
-// search by meaning within each asker's reach (build 2b; needs fusion-dev's embedding-model.ps1).
+// search by meaning within each asker's reach (build 2b; needs fusion-dev's embedding-model.ps1), and the modules' own skills (B-502).
 // Carthage · Mid-year as Mariam Gharbi (manager of Aicha) and Aicha Bouazizi (employee); Carthage · Planning for the
 // other company. Turns the Mid-year switch off as Amira and back on; changes nothing else.
 const path = require("path");
@@ -96,6 +96,22 @@ async function keyOf(token, name) {
   const reachAnswer = reach.events.find((e) => e.type === "answer");
   check(history.length > 0 && history.every((e) => e.state === "refused" || e.state === "empty"), "Aicha's history lookup on Mariam reads nothing", history.map((e) => e.state).join(" ") || "no history lookup");
   check(!(reachAnswer?.blocks ?? []).some((b) => b.kind === "timeline"), "no timeline shown to Aicha", reachAnswer?.text);
+
+  // B-502, the plug: each module serves its own skills to the signed-in asker, and a skill reaches no further than the
+  // asker's own calls (another company's person is nobody; an employee can't read their manager's history).
+  check((await call("GET", "/api/corehr/assistant/skills")).status === 401, "skills without sign-in: 401");
+  const adminSkills = (await call("GET", "/api/corehr/assistant/skills", null, admin)).status;
+  check(adminSkills === 400 || adminSkills === 403, "skills for the platform administrator (no company): refused", adminSkills);
+  const coreSkills = (await call("GET", "/api/corehr/assistant/skills", null, mariam)).json?.data?.skills?.map((s) => s.name) ?? [];
+  const perfSkills = (await call("GET", "/api/performance/assistant/skills", null, aicha)).json?.data?.skills?.map((s) => s.name) ?? [];
+  check(coreSkills.includes("find_people") && coreSkills.includes("draft_manager_change") && perfSkills.includes("search_text"), "Core HR and Performance each list their skills", `${coreSkills.length} + ${perfSkills.length}`);
+  const run = async (token, prefix, name, args) => call("POST", `/api/${prefix}/assistant/skills/${name}`, { arguments: args }, token);
+  const otherPerson = await run(mariam, "corehr", "person", { employee_key: otherKey });
+  check(otherPerson.status === 200 && otherPerson.json?.data?.state === "empty", "a skill run on another company's person: nobody", otherPerson.json?.data?.state);
+  const managerHistory = await run(aicha, "corehr", "job_history", { employee_key: mariamKey });
+  check(["refused", "empty"].includes(managerHistory.json?.data?.state) && !managerHistory.json?.data?.model, "Aicha's skill can't read her manager's history", managerHistory.json?.data?.state);
+  const ownTeam = await run(mariam, "corehr", "my_team", {});
+  check(ownTeam.json?.data?.people?.some((p) => p.name.startsWith("Aicha")), "Mariam's team skill lists Aicha");
 
   // Build 2, drafts: Core HR's propose rules, rolled back. Nothing is confirmed here, so nothing changes.
   const amiraKey = await keyOf(mariam, "Amira");

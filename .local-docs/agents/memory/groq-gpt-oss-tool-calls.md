@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-With many tools in the prompt (Ask Fusion, B-147: eleven), gpt-oss on Groq regularly ends a turn by writing the reply's JSON as plain text or as `{"name": "response", "arguments": {...}}`, and Groq refuses it with 400 `tool_use_failed`. A retry with `tool_choice: auto` failed the same way. The refused body's `error.failed_generation` holds the intended reply: `GroqToolChat.Recovered` reads it (validated like any reply) or uses plain words.
+With many tools in the prompt (Ask Fusion, B-147: eleven), gpt-oss on Groq regularly ends a turn by writing the reply's JSON as plain text or as `{"name": "response", "arguments": {...}}`, and Groq refuses it with 400 `tool_use_failed`. A retry with `tool_choice: auto` failed the same way. The refused body's `error.failed_generation` holds the intended reply: `GroqToolChat.Recovered` reads it (validated like any reply) or uses plain words. A third shape seen 2026-11-16 (B-502): `{"name": "response", "arguments": <bare words>` (not JSON at all); read as plain words.
 
 **Why:** found live 2026-11-16; build 1's schema/retry fix stopped working once two draft tools were added.
 

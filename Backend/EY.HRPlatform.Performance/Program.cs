@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using EY.HRPlatform.Performance.Extensions;
+using EY.HRPlatform.Performance.Features.Assistant;
 using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.Performance.Middleware;
 using EY.HRPlatform.SharedKernel.Auth;
@@ -59,6 +60,7 @@ builder.Services.AddAuthorization(options =>
 
 builder.Services.AddPerformanceMultitenancy();
 builder.Services.AddPerformanceApplication(builder.Configuration, builder.Environment);
+builder.Services.AddPerformanceAssistant(builder.Configuration);
 builder.Services.AddPerformancePersistence(builder.Configuration);
 
 // Customer traffic reaches this service only through the Gateway, which is where withdrawn

@@ -4,9 +4,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using EY.HRPlatform.Assistant.Ai;
-using EY.HRPlatform.Assistant.Lookups;
+using EY.HRPlatform.SharedKernel.Assistant;
 using EY.HRPlatform.SharedKernel.Auth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -79,6 +80,19 @@ public sealed class FakeGateway : HttpMessageHandler
     }
 
     public ConcurrentQueue<(string PathAndQuery, string Body)> Posts { get; } = new();
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>A module plugged in at <paramref name="prefix"/>, offering these skills (each takes a <c>query</c>), pages and page context.</summary>
+    public void Plug(string prefix, string[] skills, string[]? pages = null, PageContextDto? context = null, string? guidance = null, string? page = null)
+        => Answer($"/{prefix}/assistant/skills" + (page is null ? "" : $"?page={Uri.EscapeDataString(page)}"), JsonSerializer.Serialize(new AssistantManifestDto(
+            skills.Select(name => new AssistantSkillDto(name, name + "Kind", $"The {name} skill.",
+                SkillSchema.Object([("query", SkillSchema.Str("What to look for."))]), "query")).ToList(),
+            (pages ?? []).Select(id => new AssistantPageDto(id, $"The {id} page.")).ToList(), guidance, context), Json));
+
+    /// <summary>What a module's skill answers when the Assistant runs it.</summary>
+    public void Result(string prefix, string skill, SkillResultDto result)
+        => Answer($"/{prefix}/assistant/skills/{skill}", JsonSerializer.Serialize(result, Json));
 
     public void Answer(string pathAndQuery, string data, HttpStatusCode status = HttpStatusCode.OK)
         => routes[pathAndQuery] = (status, status == HttpStatusCode.OK ? $$"""{"data":{{data}},"errors":[]}""" : "{}");

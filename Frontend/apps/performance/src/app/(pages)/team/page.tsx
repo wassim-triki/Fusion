@@ -10,6 +10,7 @@ import { TeamPeople, TeamTree } from "@/features/performance/components/team/tea
 import { useObjectiveRecord } from "@/features/performance/components/objective-record/use-objective-record";
 import { TeamWorkspaceSkeleton } from "@/shell/workspace-skeletons";
 import { useCurrentCycle } from "@/features/performance/api/use-performance";
+import { PERFORMANCE_SPOTS } from "@/features/performance/components/screen-tours";
 import { useWorkspaceContext } from "@/features/performance/api/use-workspace";
 
 /**
@@ -39,8 +40,12 @@ export default function TeamPerformancePage() {
   else {
     body = (
       <>
-        <TeamTree year={year.data} onOpen={(objectiveId) => record.open({ cycleId: cycle.id, objectiveId })} />
-        <TeamPeople year={year.data} photos={photos} cycleId={cycle.id} />
+        <div data-tour={PERFORMANCE_SPOTS.teamTree} className="grid">
+          <TeamTree year={year.data} onOpen={(objectiveId) => record.open({ cycleId: cycle.id, objectiveId })} />
+        </div>
+        <div data-tour={PERFORMANCE_SPOTS.teamPeople} className="grid">
+          <TeamPeople year={year.data} photos={photos} cycleId={cycle.id} />
+        </div>
       </>
     );
   }

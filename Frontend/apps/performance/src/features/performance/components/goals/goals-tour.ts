@@ -21,6 +21,7 @@ export function useGoalsTour(): Tour {
   return useMemo(
     () => ({
       id: "performance.goals",
+      offer: t("name"),
       finished: t("finished"),
       path: /^\/performance\/goals\/?$/,
       steps: [

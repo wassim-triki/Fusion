@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { useSay } from "@repo/ds/lib/say";
 import { NextCard, em, type NextColumn } from "../year/year-next";
+import { PERFORMANCE_SPOTS } from "../screen-tours";
 import type { Say } from "@/i18n/say";
 
 /**
@@ -60,18 +61,28 @@ function Workspace({ data }: { data: ReviewsWorkspaceDto }) {
 
       <div className="space-y-10">
         {data.sessions.map((session) => <SessionLead key={session.roundId} session={session} cycleId={data.cycleId} />)}
-        {lead === "round" && running ? <RunningRoundCard round={running} cycleId={data.cycleId} cycleEnd={data.cycleEnd} /> : null}
-        {lead === "firstRound" ? <FirstRoundCard data={data} /> : null}
-        {lead === "ready" ? <ReadyForYou row={ready[0]!} cycleId={data.cycleId} /> : null}
-        {ownIsLead && data.own ? <OwnReviewCard own={data.own} cycleName={data.cycleName} cycleId={data.cycleId} /> : null}
+        <div data-tour={PERFORMANCE_SPOTS.reviewsLead} className="empty:hidden">
+          {lead === "round" && running ? <RunningRoundCard round={running} cycleId={data.cycleId} cycleEnd={data.cycleEnd} /> : null}
+          {lead === "firstRound" ? <FirstRoundCard data={data} /> : null}
+          {lead === "ready" ? <ReadyForYou row={ready[0]!} cycleId={data.cycleId} /> : null}
+          {ownIsLead && data.own ? <OwnReviewCard own={data.own} cycleName={data.cycleName} cycleId={data.cycleId} /> : null}
+        </div>
         {!data.own && data.notIncluded ? <NotIncluded data={data} /> : null}
         {!data.own && !data.notIncluded && !writes && !data.canAdminister && data.askedOfYou.length === 0 ? (
           <p className="type-body-secondary text-muted-foreground">{t("noReviewYetIn")} {data.cycleName ?? t("thisCycle")}.</p>
         ) : null}
         {ownIsLead && data.own && data.own.state !== "Finalized" && data.year ? <YearFacts data={data} /> : null}
 
-        {writes ? <TeamTable rows={data.toWrite} cycleId={data.cycleId} title={data.canAdminister ? t("reviewsYouWrite") : t("yourTeam")} /> : null}
-        {data.canAdminister && data.rounds.length > 0 ? <RoundList rounds={data.rounds} cycleId={data.cycleId} cycleName={data.cycleName} /> : null}
+        {writes ? (
+          <div data-tour={PERFORMANCE_SPOTS.reviewsTeam}>
+            <TeamTable rows={data.toWrite} cycleId={data.cycleId} title={data.canAdminister ? t("reviewsYouWrite") : t("yourTeam")} />
+          </div>
+        ) : null}
+        {data.canAdminister && data.rounds.length > 0 ? (
+          <div data-tour={PERFORMANCE_SPOTS.reviewsRounds}>
+            <RoundList rounds={data.rounds} cycleId={data.cycleId} cycleName={data.cycleName} />
+          </div>
+        ) : null}
 
         <BottomRow data={data} ownIsLead={ownIsLead} />
       </div>

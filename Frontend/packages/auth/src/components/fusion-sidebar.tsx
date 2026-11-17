@@ -8,7 +8,7 @@ import { FusionSidebar as FusionSidebarFrame, pagePaths, type FusionSidebarModul
 import { useCorePages, usePerformancePages } from "../module-navigation";
 import { useAuth } from "../auth-context";
 import { canSeeInsights } from "../roles";
-import { SetupFoot } from "./setup-foot";
+import { SidebarFoot } from "./tour-offer-foot";
 
 /**
  * The one Fusion sidebar (D-45), the same from the shell, Core HR and Performance: every module the person can enter
@@ -62,7 +62,7 @@ export function FusionSidebar({
       sectionCounts={navigation.sectionCounts}
       recent={navigation.recent}
       showSettings={Object.values(pages).some((module) => module?.settings)}
-      foot={(collapsed) => <SetupFoot collapsed={collapsed} />}
+      foot={(collapsed) => <SidebarFoot collapsed={collapsed} setup={!inSettings} />}
     />
   );
 }

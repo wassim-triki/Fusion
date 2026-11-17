@@ -9,6 +9,7 @@ import { dateFormatter } from "@repo/ds/lib/dates";
 import { ArrowRight, MapPin, Network } from "@repo/ds/icons";
 import { ChecklistSection } from "@/features/checklists/checklist-section";
 import { NextDaysStrip, type StripEvent } from "@/features/overview/components/next-days-strip";
+import { CORE_SPOTS } from "@/features/guide/screen-tours";
 import { TeamFrame, type TeamBandData } from "./team-frame";
 
 const WINDOW_DAYS = 30;
@@ -81,7 +82,7 @@ function ComingUp({ band }: { band: TeamBandData }) {
   const events = [...core, ...meetings];
 
   return (
-    <Section title={t("title")} meta={t("window")}>
+    <Section title={t("title")} meta={t("window")} tour={CORE_SPOTS.teamComingUp}>
       {events.length > 0 ? (
         <NextDaysStrip today={today} events={events} />
       ) : (
@@ -130,6 +131,7 @@ function AboutTeam({ team, photos }: { team: MyTeamDto; photos: ReadonlyMap<stri
   return (
     <Section
       title={t("label")}
+      tour={CORE_SPOTS.teamAbout}
       action={
         <Link href="/team/org-chart" className="inline-flex items-center gap-1.5 type-label text-primary-ink underline-offset-4 hover:underline">
           <Network className="size-4" aria-hidden />
@@ -223,6 +225,7 @@ function TeamYear({ band }: { band: TeamBandData }) {
   return (
     <Section
       title={t("title")}
+      tour={CORE_SPOTS.teamYear}
       action={
         <a href="/performance/team" className="inline-flex items-center gap-1.5 type-label text-primary-ink underline-offset-4 hover:underline">
           {t("performanceTab")}

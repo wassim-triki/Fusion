@@ -10,7 +10,7 @@ import { useFusionWork, useTenantSummary } from "@repo/api/query";
 import { Button } from "@repo/ds/components/ui/button";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { Bell, Check, Clock, FastForward, Target } from "@repo/ds/icons";
-import { AsyncButton, InPlacePreview, PageContainer, EmptyPage, PageSkeleton, PreviewRow } from "@repo/ds/shell";
+import { AsyncButton, InPlacePreview, PageContainer, PageSkeleton, PreviewRow } from "@repo/ds/shell";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { useWorkspaceContext, useYear, useYearCommands } from "../../api/use-workspace";
@@ -18,6 +18,7 @@ import { ContentUnavailable } from "../content-unavailable";
 import { movedSteps, YearTimeline, yearPosition } from "./year-timeline";
 import { appHref, day, dayMonth, daysBetween, firstName } from "./year-words";
 import { YearYou } from "./year-you";
+import { NoYear } from "./no-year";
 import { YearPicker } from "./year-picker";
 import { FlowSection, StepFlow, type FlowColumn, type FlowTone } from "./step-flow";
 import { em, NextCard, type NextColumn } from "./year-next";
@@ -43,22 +44,7 @@ export function YearPage() {
 
   if (context.isLoading || (cycleId && year.isLoading)) return <PageSkeleton rows={4} label={t("loading")} />;
   if (context.error) return <ContentUnavailable error={context.error} onRetry={context.refetch} />;
-  if (!selected || selected.state === "Draft") {
-    return (
-      <PageContainer>
-        <EmptyPage
-          headingLevel={1}
-          title={selected ? t("beingSetUp", { name: selected.name }) : t("noYear")}
-          description={administers ? undefined : t("noYearYet")}
-          action={administers ? (
-            <Button asChild>
-              <Link href="/year/setup">{selected ? t("continueSetup") : t("setUpTheYear")}</Link>
-            </Button>
-          ) : undefined}
-        />
-      </PageContainer>
-    );
-  }
+  if (!selected || selected.state === "Draft") return <NoYear draftName={selected?.name ?? null} administers={administers} />;
   if (year.error) return <ContentUnavailable error={year.error} onRetry={year.refetch} />;
   if (!year.data || (!chosen && landsOnInsights(year.data, administers))) return <PageSkeleton rows={4} label={t("loading")} />;
   return <TheYear year={year.data} refetch={year.refetch} />;

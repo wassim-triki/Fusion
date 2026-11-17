@@ -23,6 +23,11 @@ export interface Tour {
   finished: string;
   /** Where it came from, said above the count ("Setup guide: your logo and colour"); none for a screen's own tour. */
   from?: string;
+  /**
+   * A screen's own tour: the screen's name, for Show me around at the sidebar's foot ("People in 4 steps"), offered on
+   * the person's first visit and never started by itself. None for a tour started from somewhere (the setup guide).
+   */
+  offer?: string;
   /** The pages it runs on, by the browser's full path (zone prefix included). */
   path: RegExp;
   /** At most four; a step whose spot isn't on the page for this person is left out. */
@@ -77,3 +82,42 @@ export function onTourStepDone(
 }
 
 export const anchorSelector = (anchor: string) => `[data-tour="${anchor}"]`;
+
+/** A screen's tour waiting at the sidebar's foot: its screen, how many of its steps are on the page. */
+export interface TourOffer {
+  tour: string;
+  name: string;
+  steps: number;
+  /** Not now: the tour isn't offered again (found again in Help, B-521). */
+  dismiss: () => void;
+}
+
+export interface TourBoard {
+  offer: TourOffer | null;
+  /** The tour running on this page, if any. */
+  running: string | null;
+}
+
+let board: TourBoard = { offer: null, running: null };
+const boardListeners = new Set<() => void>();
+
+/** Said by `<Tours />`: what the sidebar's foot offers and what runs. */
+export function setTourBoard(change: Partial<TourBoard>): void {
+  if (
+    Object.entries(change).every(
+      ([key, value]) => board[key as keyof TourBoard] === value
+    )
+  )
+    return;
+  board = { ...board, ...change };
+  boardListeners.forEach((listener) => listener());
+}
+
+export function subscribeTourBoard(listener: () => void): () => void {
+  boardListeners.add(listener);
+  return () => boardListeners.delete(listener);
+}
+
+export const tourBoard = (): TourBoard => board;
+const NO_BOARD: TourBoard = { offer: null, running: null };
+export const serverTourBoard = (): TourBoard => NO_BOARD;

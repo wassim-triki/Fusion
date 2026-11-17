@@ -564,6 +564,11 @@
           "request": "Demande de changement"
         }
       }
+    },
+    "tours": {
+      "offer": "{name} en {count, plural, one {# étape} other {# étapes}}",
+      "showMeAround": "Faites-moi visiter",
+      "notNow": "Pas maintenant"
     }
   }
 }

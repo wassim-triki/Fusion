@@ -18,6 +18,7 @@ export function useYearSetupTour(): Tour {
     () => ({
       id: SETUP_STEP_TOUR.performance,
       from: t("from"),
+      offer: t("name"),
       finished: t("finished"),
       path: /^\/performance\/year\/setup\/?$/,
       steps: [

@@ -121,5 +121,57 @@
     "new": "Nouvelle campagne",
     "peerRequests": "Avis demandés",
     "requests": "Demandes"
+  },
+  "Tours": {
+    "oneOnOnes": {
+      "name": "1:1",
+      "finished": "Visite des 1:1 terminée",
+      "nextTitle": "Votre prochain 1:1",
+      "nextBody": "Quand, avec qui, et l’ordre du jour. Complétez-le quand vous voulez avant.",
+      "teamTitle": "Le rythme de votre équipe",
+      "teamBody": "Les 1:1 de chacun et leur fréquence. Lancez-en un avec ceux que vous ne voyez pas encore.",
+      "actionsTitle": "Ce que vous devez",
+      "actionsBody": "Les actions prises en 1:1 restent ici jusqu’à ce que vous les cochiez.",
+      "calendarTitle": "Dans votre agenda",
+      "calendarBody": "Vos 1:1 dans l’agenda que vous utilisez déjà."
+    },
+    "feedback": {
+      "name": "Feedback",
+      "finished": "Visite du feedback terminée",
+      "praiseTitle": "Reconnaissances",
+      "praiseBody": "Des remerciements que toute l’entreprise voit. Adressez-en à qui vous voulez.",
+      "askedTitle": "Pour vous",
+      "askedBody": "Les demandes de feedback attendent ici votre réponse.",
+      "yoursTitle": "Les vôtres",
+      "yoursBody": "Le feedback reçu et donné, et les demandes envoyées.",
+      "giveTitle": "Donner un feedback",
+      "giveBody": "À n’importe quel collègue, sur n’importe quoi."
+    },
+    "reviews": {
+      "name": "Évaluations",
+      "finished": "Visite des évaluations terminée",
+      "leadTitle": "La suite",
+      "leadBody": "Votre évaluation, la prochaine à rédiger ou la campagne que vous menez : la plus proche est en haut.",
+      "teamTitle": "Évaluations à rédiger",
+      "teamBody": "Chacune et où elle en est. Ouvrez-en une pour la rédiger.",
+      "roundsTitle": "Campagnes",
+      "roundsBody": "Chaque campagne d’évaluation de l’année, et son avancement."
+    },
+    "team": {
+      "name": "L’année de votre équipe",
+      "finished": "Visite de l’équipe terminée",
+      "treeTitle": "Les objectifs, de haut en bas",
+      "treeBody": "Vos objectifs, avec ceux de votre équipe sous ceux qu’ils servent. Ouvrez-en un pour voir où il en est.",
+      "peopleTitle": "L’année de chacun",
+      "peopleBody": "Où en est chacun, et ce qu’on attend de vous, à faire dans la ligne."
+    },
+    "year": {
+      "finished": "Visite de l’année terminée",
+      "stopsTitle": "Une année en trois étapes",
+      "stopsBody": "Chacun écrit ses objectifs au début, voit son manager à mi-parcours et fait le bilan à la fin.",
+      "setUpTitle": "Votre première année",
+      "setUpBody": "Choisissez ses dates, qui y participe et quand ont lieu objectifs, points d’étape et évaluations. Fusion s’occupe du reste.",
+      "setUpWait": "Utilisez Préparer l’année"
+    }
   }
 }

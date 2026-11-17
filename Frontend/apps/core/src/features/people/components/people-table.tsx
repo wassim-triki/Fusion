@@ -47,6 +47,7 @@ import { LeaveBadge, WithLeaveMark } from "./leave";
 import { useChangeRights, useUpcomingChanges } from "../changes/use-changes";
 import { Monogram, useWorkforceDate } from "./workforce-ui";
 import { IN_FUSION, LayoutSwitch, askedFor } from "./people-layout";
+import { CORE_SPOTS } from "@/features/guide/screen-tours";
 import { PeoplePendingContent } from "./people-page-skeleton";
 
 const PAGE_SIZES = [10, 25, 50];
@@ -482,6 +483,7 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
         isRefreshing={people.isFetching && Boolean(data)}
         skeletonRows={query.pageSize}
         searchPlaceholder={t("search")}
+        tour={{ filters: CORE_SPOTS.peopleFilters, firstRow: CORE_SPOTS.peoplePerson }}
         actions={
           <div className="flex items-center gap-2">
             <LayoutSwitch value="table" />

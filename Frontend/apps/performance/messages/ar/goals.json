@@ -234,6 +234,7 @@
     "saved": "تم الحفظ",
     "savedNote": "يراه مديرك في صفحته الرئيسية",
     "milestones": "{done} من {count} مراحل",
-    "valueOf": "{value} من {target}"
+    "valueOf": "{value} من {target}",
+    "name": "الأهداف"
   }
 }

@@ -121,5 +121,57 @@
     "new": "New round",
     "peerRequests": "Input asked of you",
     "requests": "Requests"
+  },
+  "Tours": {
+    "oneOnOnes": {
+      "name": "1:1s",
+      "finished": "1:1s tour finished",
+      "nextTitle": "Your next 1:1",
+      "nextBody": "When it is, who with, and the agenda so far. Add to it any time before.",
+      "teamTitle": "Your team's rhythm",
+      "teamBody": "Each person's 1:1s and how often you meet. Start one with anyone you don't meet yet.",
+      "actionsTitle": "What you owe",
+      "actionsBody": "Actions you took on in a 1:1 stay here until you tick them off.",
+      "calendarTitle": "In your calendar",
+      "calendarBody": "Your 1:1s in the calendar you already use."
+    },
+    "feedback": {
+      "name": "Feedback",
+      "finished": "Feedback tour finished",
+      "praiseTitle": "Praise",
+      "praiseBody": "Thanks the whole company can see. Give some to anyone.",
+      "askedTitle": "Asked of you",
+      "askedBody": "Requests for your feedback wait here until you answer.",
+      "yoursTitle": "Yours",
+      "yoursBody": "Feedback you received and gave, and the requests you sent.",
+      "giveTitle": "Give feedback",
+      "giveBody": "To anyone you work with, about anything."
+    },
+    "reviews": {
+      "name": "Reviews",
+      "finished": "Reviews tour finished",
+      "leadTitle": "What's next",
+      "leadBody": "Your own review, the next one you write, or the round you run: whichever comes first sits on top.",
+      "teamTitle": "Reviews you write",
+      "teamBody": "Each one and where it's at. Open one to write it.",
+      "roundsTitle": "Rounds",
+      "roundsBody": "Every review round of the year, and how far each one is."
+    },
+    "team": {
+      "name": "Your team's year",
+      "finished": "Team tour finished",
+      "treeTitle": "Goals, top to bottom",
+      "treeBody": "Your goals, with your team's under the ones they serve. Open any to see where it stands.",
+      "peopleTitle": "Each person's year",
+      "peopleBody": "Where everyone is, and the one thing due from you, answered in the row."
+    },
+    "year": {
+      "finished": "Year tour finished",
+      "stopsTitle": "A year in three stops",
+      "stopsBody": "Everyone writes goals at the start, meets their manager halfway, and looks back at the end.",
+      "setUpTitle": "Your first year",
+      "setUpBody": "Pick its dates, who's in, and when goals, check-ins and reviews happen. Fusion fills in the rest.",
+      "setUpWait": "Use Set up the year"
+    }
   }
 }

@@ -16,6 +16,7 @@ import { ChevronDown, Plus, Upload, UserRoundPlus } from "@repo/ds/icons";
 import { canAccessEmployeeRoster } from "@/lib/employee-roster-access";
 import { useInvitationPlan } from "../api/use-people-directory";
 import { PeopleDirectory } from "./people-directory";
+import { CORE_SPOTS } from "@/features/guide/screen-tours";
 import { PeopleTable } from "./people-table";
 
 /** People (D-13, D-28): a table for HR, portrait cards for everyone else; HR can switch to the cards. */
@@ -32,7 +33,7 @@ export default function PeoplePage() {
 
   // Inviting leads while most people aren't in Fusion yet (D-134); after that it sits beside Add.
   const actions = (total: number | null) => (
-    <div className="flex items-center gap-2">
+    <div data-tour={CORE_SPOTS.peopleAdd} className="flex items-center gap-2">
       {canAdd ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

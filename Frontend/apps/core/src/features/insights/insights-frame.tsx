@@ -37,11 +37,11 @@ export function InsightsFrame({ tab, controls, children }: { tab: InsightsTab; c
             <LinkTabs
               label={t("title")}
               current={tab}
-              tabs={tabs.map((key) => ({ key, href: `/insights/${key}`, label: t(`tabs.${key}`), icon: ICONS[key] }))}
+              tabs={tabs.map((key) => ({ key, href: `/insights/${key}`, label: t(`tabs.${key}`), icon: ICONS[key], tour: `insights.${key}` }))}
             />
           )}
         </div>
-        {controls ? <div className="ms-auto flex flex-wrap items-center gap-2">{controls}</div> : null}
+        {controls ? <div data-tour="insights.controls" className="ms-auto flex flex-wrap items-center gap-2">{controls}</div> : null}
       </header>
       {!pending && !tabs.includes(tab) ? (
         <Section title={t("noAccess.title")}>

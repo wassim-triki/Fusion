@@ -14,6 +14,7 @@ import { useInvitationMutations, usePeopleDirectory } from "../api/use-people-di
 import { Monogram } from "./workforce-ui";
 import { IN_FUSION, LayoutSwitch, askedFor, inFusionOf } from "./people-layout";
 import { PeoplePendingContent } from "./people-page-skeleton";
+import { CORE_SPOTS } from "@/features/guide/screen-tours";
 import { LeaveBadge, LeaveMark } from "./leave";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -252,7 +253,9 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
       {header(people?.length ?? null)}
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <DataTableSearch model={model} placeholder={t("search")} className="max-w-xs" />
-        <DataTableFilters model={model} />
+        <div data-tour={CORE_SPOTS.peopleFilters} className="flex flex-wrap items-center gap-2">
+          <DataTableFilters model={model} />
+        </div>
         <span className="flex-1" />
         {canSwitch ? <LayoutSwitch value="cards" /> : null}
       </div>
@@ -285,21 +288,26 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
                 </CardGrid>
               </section>
             ) : null}
-            {groups.map(([letter, members]) => (
+            {groups.map(([letter, members], groupIndex) => (
               <section key={letter} id={`people-${letter}`} aria-label={letter} className="scroll-mt-6">
                 <div className="mb-3 flex items-baseline gap-3.5">
                   <span className="font-editorial text-[1.625rem] font-medium leading-none">{letter}</span>
                   <span className="type-meta text-muted-foreground">{t("count", { count: members.length })}</span>
                 </div>
                 <CardGrid>
-                  {members.map((person) => (
-                    <PersonCard
-                      key={person.employeeKey}
-                      person={person}
-                      tag={invitedTag(person) ?? (person.startingSoon ? t("tags.starting") : undefined)}
-                      onInvite={inviteOf(person)}
-                    />
-                  ))}
+                  {members.map((person, index) => {
+                    const card = (
+                      <PersonCard
+                        key={person.employeeKey}
+                        person={person}
+                        tag={invitedTag(person) ?? (person.startingSoon ? t("tags.starting") : undefined)}
+                        onInvite={inviteOf(person)}
+                      />
+                    );
+                    return groupIndex === 0 && index === 0 ? (
+                      <div key={person.employeeKey} data-tour={CORE_SPOTS.peoplePerson} className="grid">{card}</div>
+                    ) : card;
+                  })}
                 </CardGrid>
               </section>
             ))}

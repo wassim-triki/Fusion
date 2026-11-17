@@ -1,4 +1,4 @@
-export { Tours } from "./tours";
+export { Tours, useTourBoard } from "./tours";
 export {
   startTour,
   tourStepDone,
@@ -7,4 +7,5 @@ export {
   type Tour,
   type TourStep,
   type TourStepDetail,
+  type TourOffer,
 } from "./tour-model";

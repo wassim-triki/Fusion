@@ -564,6 +564,11 @@
           "request": "Change request"
         }
       }
+    },
+    "tours": {
+      "offer": "{name} in {count, plural, one {# step} other {# steps}}",
+      "showMeAround": "Show me around",
+      "notNow": "Not now"
     }
   }
 }

@@ -177,7 +177,7 @@ export function SettingsPage({ title, lastChange, setUpAt, note, viewOnly, aside
   return (
     <div className={cn("mx-auto w-full px-6 pt-10 pb-16", studio ? "max-w-[1240px]" : wide ? "max-w-[960px]" : "max-w-[760px]")}>
       <header className="mb-8 flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-2">
+        <div data-tour={loading ? undefined : "settings.page"} className="flex min-w-0 flex-col gap-2">
           <h1 className="type-page-title">{title}</h1>
           {note ? (
             <p className="type-meta text-muted-foreground">{note}</p>

@@ -129,6 +129,74 @@
       "aboutWait": "Write and save",
       "aboutNote": "Your team sees it now",
       "aboutFinished": "About saved"
+    },
+    "screens": {
+      "people": {
+        "name": "People",
+        "finished": "People tour finished",
+        "filtersTitle": "Narrow the list",
+        "filtersBody": "Add a unit, place, job or manager. Each filter applies at once and reads as a sentence.",
+        "layoutTitle": "Cards or table",
+        "layoutBody": "Cards show faces. The table sorts, and exports what you see.",
+        "personTitle": "Open someone",
+        "personBody": "Their page has their work, their team and what changed.",
+        "addTitle": "Add people",
+        "addBody": "One person, or many from a spreadsheet. Then invite them to sign in."
+      },
+      "person": {
+        "name": "Their page",
+        "finished": "Tour of their page finished",
+        "factsTitle": "At a glance",
+        "factsBody": "Who they report to, where they work and how to reach them.",
+        "tabsTitle": "Their record",
+        "tabsBody": "Each tab opens one part of it. You see the ones your role allows.",
+        "actionsTitle": "Make a change",
+        "actionsBody": "Change their job or manager from a date. Every change stays in their history."
+      },
+      "organization": {
+        "name": "Organization",
+        "finished": "Organization tour finished",
+        "chartTitle": "Your organization",
+        "chartBody": "Your units and people, each under the one they report to. Click anyone to see more.",
+        "lensTitle": "People or units",
+        "lensBody": "See who reports to whom, or how the units fit together.",
+        "viewsTitle": "Chart, list or plan",
+        "viewsBody": "The chart and the list show the company today. The plan shows the changes coming up.",
+        "addTitle": "Add someone",
+        "addBody": "Add a person or a unit. They take their place on the chart."
+      },
+      "team": {
+        "name": "My team",
+        "finished": "Team tour finished",
+        "comingUpTitle": "Coming up",
+        "comingUpBody": "Joiners, birthdays, anniversaries, leave and 1:1s in your team over the next 30 days.",
+        "yearTitle": "The team's year",
+        "yearBody": "How their goals stand. The Performance tab has each person's.",
+        "aboutTitle": "About your team",
+        "aboutBody": "Who's in it and the roles still open. Show on chart places them in the company."
+      },
+      "insights": {
+        "name": "Insights",
+        "finished": "Insights tour finished",
+        "peopleTitle": "People",
+        "peopleBody": "Your workforce in numbers: how big it is and how it changes.",
+        "performanceTitle": "Performance",
+        "performanceBody": "How the year is going: goals, check-ins and reviews.",
+        "reportsTitle": "Reports",
+        "reportsBody": "Lists you build, save and export.",
+        "controlsTitle": "Choose what you see",
+        "controlsBody": "Narrow every chart to a unit or a manager, and a period."
+      },
+      "settings": {
+        "name": "Settings",
+        "finished": "Settings tour finished",
+        "sectionsTitle": "Every section",
+        "sectionsBody": "Grouped by area. You see the ones your role lets you open.",
+        "pageTitle": "Who changed it",
+        "pageBody": "Each section says who changed it last, and when.",
+        "backTitle": "Back to work",
+        "backBody": "Takes you back to the page you came from."
+      }
     }
   }
 }

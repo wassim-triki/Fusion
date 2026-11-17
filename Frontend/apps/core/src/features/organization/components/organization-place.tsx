@@ -243,12 +243,14 @@ export default function OrganizationPlace() {
           <Segmented label={t("views.label")} value={view} onChange={(next) => go({ view: next })} options={views} />
         </span>
         {view === "chart" && canPeople && canStructure ? (
-          <Segmented
-            label={t("views.lens")}
-            value={lens}
-            onChange={(next) => go({ lens: next })}
-            options={[{ value: "people" as const, label: t("views.people") }, { value: "units" as const, label: t("views.units") }]}
-          />
+          <span data-tour="organization.lens" className="inline-flex">
+            <Segmented
+              label={t("views.lens")}
+              value={lens}
+              onChange={(next) => go({ lens: next })}
+              options={[{ value: "people" as const, label: t("views.people") }, { value: "units" as const, label: t("views.units") }]}
+            />
+          </span>
         ) : null}
         <div className="ms-auto flex items-center gap-2">
           {canAddPeople || (canManageUnits && established) ? (

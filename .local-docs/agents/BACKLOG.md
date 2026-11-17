@@ -28,6 +28,8 @@ _None._
 
 ## In review
 
+- [ ] **B-518** (B-090, the product tour) Tours on every screen: Show me around at the sidebar's foot on a first visit; Performance with no year as Three stops with Show me how · Core HR, Performance · 2026-11-17
+      Look at, as `amira.khelifi@midyear-14.example.test` (local password): `http://localhost:3000/core/people` (the foot's "People in 4 steps", Show me around, × Not now), then a person, Organization, My team, Insights, Settings, and in Performance 1:1s, Feedback, Reviews, the Team tab; each tour's wording. As `amira.khelifi@fresh-5.example.test`: `http://localhost:3000/performance` (No year yet as Three stops, Show me how leading into the year's setup). Arabic mirrored. Also judge: the offer takes the setup's place at the foot while it stands; tours were written without drawings beyond People's first step.
 - [ ] **B-514** (B-090, the product tour) The administrator's track: each setup step's button opens its screen with its tour, ticked back on Home ("Done just now"); once all five are done, Home opens on the company open, Today's arrivals · Shell, Core HR, Performance · 2026-11-17
       Look at, as `amira.khelifi@fresh-5.example.test` (local password), `http://localhost:3000/`: the guide's open step's button, then on its screen the tour (Brand as drawn: logo, colour, Save each waiting on the real thing; Organization, Invite, Roles, the year three stops each, the card saying "Setup guide: …"). With every step done: the logo stamping in, "Carthage · Fresh is open", faces on today's line at their sign-in times, Remind the N, Next: the year, the × closing it for good; the sidebar's foot says All done meanwhile. Arabic mirrored. Screens: `plans/B-514-screens/` (`data/screens-b514-setup-guide.cjs`). Also judge: on tall spots (the year's dates) the card sits over the spot's lower part; the soft dim is darker than the drawing (B-512's).
 - [ ] **B-512** (B-090, the product tour) The tour's foundation: progress kept per person by Identity, the soft-dim spot and step card, the runner; Leila's Goals tour as proof · Identity, DS, Performance · 2026-11-17
@@ -50,7 +52,6 @@ Each is a project of its own: a decision page first, then sessions.
       2026-11-16: research done, scope page published, [scope](https://claude.ai/artifact/MCkKPtGxfhNWDdvuz6Ty8R) (`plans/B-090-scope.html`), [notes](plans/B-090-product-tour.md). 2026-11-17 scope accepted as picked ("everything looks good to me"); screens explorer published the same day.
       2026-11-17 round 1 picked (`plans/B-090-explorer.answers.json`); three moments sent back and redrawn.
       Round 2 picked except the guide's finish; rounds 3 rejected ("ai slop"), round 4 picked (Today's arrivals). Every moment picked 2026-11-17. Build plan 2026-11-17: five sessions, STATE's queue rows 1–5 ([plan](plans/B-090-product-tour.md) › Build plan).
-  - [ ] **B-518** Tours on every screen: Core HR and Performance, offered by Show me around at the sidebar's foot on a first visit; empty pages' Show me how (Performance with no year as Three stops)
   - [ ] **B-521** Finding a tour again: Show me from Ask Fusion lights the spot and runs the how-to; Learn Fusion in the Help menu, tours off per person, Start my tours over. Add "Find it again in Help" to the finished notice (left out by B-512 until Help exists)
 
 

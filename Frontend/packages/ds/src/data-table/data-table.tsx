@@ -97,6 +97,8 @@ export interface DataTableProps<TData extends RowData> {
     row: TData
   ) => { key: string; label: ReactNode } | null | undefined;
   className?: string;
+  /** Product tour spots (B-518): the filters, the first row. */
+  tour?: { filters?: string; firstRow?: string };
 }
 
 /**
@@ -123,6 +125,7 @@ export function DataTable<TData extends RowData>({
   minWidth,
   rowGroup,
   className,
+  tour,
 }: DataTableProps<TData>) {
   const t = useTranslations("ds.table");
   const { table } = model;
@@ -175,7 +178,13 @@ export function DataTable<TData extends RowData>({
                   className="sm:w-64"
                 />
               ) : null}
-              <DataTableFilters model={model} />
+              {tour?.filters ? (
+                <div data-tour={tour.filters} className="flex flex-wrap items-center gap-2">
+                  <DataTableFilters model={model} />
+                </div>
+              ) : (
+                <DataTableFilters model={model} />
+              )}
               {actions ? (
                 <div className="ms-auto flex items-center gap-2">{actions}</div>
               ) : null}
@@ -342,6 +351,7 @@ export function DataTable<TData extends RowData>({
                         </tr>
                       ) : null}
                       <tr
+                        data-tour={index === 0 ? tour?.firstRow : undefined}
                         data-clickable={isClickable || undefined}
                         className={cn(
                           "group/row border-b border-border transition-colors last:border-0 hover:bg-muted/40",

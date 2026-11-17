@@ -234,6 +234,7 @@
     "saved": "Saved",
     "savedNote": "Your manager sees it on their Home",
     "milestones": "{done} of {count} milestones",
-    "valueOf": "{value} of {target}"
+    "valueOf": "{value} of {target}",
+    "name": "Goals"
   }
 }

@@ -21,6 +21,7 @@ import { RhythmScale, RhythmStrip, SourceWell, TimeBlock } from "./one-on-one-pa
 import { StartOneOnOnesDialog, StartWithManager } from "./start-one-on-ones";
 import { em, NextCard, type NextColumn } from "../year/year-next";
 import { useTranslations } from "next-intl";
+import { PERFORMANCE_SPOTS } from "../screen-tours";
 import { useFormat } from "@repo/ds/lib/use-format";
 
 const WEEK_MS = 7 * 86_400_000;
@@ -66,16 +67,20 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
       {data.startWithManager && !hasTeam && !data.withManager ? (
         <StartWithManager me={user?.fullName ?? ""} meId={user?.employeeId ?? null} manager={data.startWithManager.with} defaultCadence={data.defaultCadence} />
       ) : next ? (
-        <NextUp row={next} isManager={next !== data.withManager} />
+        <div data-tour={PERFORMANCE_SPOTS.oneOnOnesNext}>
+          <NextUp row={next} isManager={next !== data.withManager} />
+        </div>
       ) : null}
 
       {hasTeam ? (
-        <RhythmTable title={t("yourTeam")} count={data.reports.length + data.startWithReports.length}>
-          {data.reports.map((row) => <RhythmRow key={row.seriesId} row={row} />)}
-          {data.startWithReports.map((option) => (
-            <StartRow key={option.with.employeeId} person={option.with} onStart={() => setStarting(option.with)} />
-          ))}
-        </RhythmTable>
+        <div data-tour={PERFORMANCE_SPOTS.oneOnOnesTeam}>
+          <RhythmTable title={t("yourTeam")} count={data.reports.length + data.startWithReports.length}>
+            {data.reports.map((row) => <RhythmRow key={row.seriesId} row={row} />)}
+            {data.startWithReports.map((option) => (
+              <StartRow key={option.with.employeeId} person={option.with} onStart={() => setStarting(option.with)} />
+            ))}
+          </RhythmTable>
+        </div>
       ) : data.withManager && !heroIsManagerSeries ? (
         <RhythmTable title={t("withYourManager")}>
           <RhythmRow row={data.withManager} />
@@ -113,9 +118,11 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
           )}
         </SidebarSection>
       ) : null}
-      <SidebarSection label={t("actionsYouOwe", { value: data.myActions.length > 0 ? ` · ${data.myActions.length}` : "" })}>
-        <OwedActions actions={data.myActions} />
-      </SidebarSection>
+      <div data-tour={PERFORMANCE_SPOTS.oneOnOnesActions}>
+        <SidebarSection label={t("actionsYouOwe", { value: data.myActions.length > 0 ? ` · ${data.myActions.length}` : "" })}>
+          <OwedActions actions={data.myActions} />
+        </SidebarSection>
+      </div>
       {hasTeam && thisWeek.length > 0 ? (
         <SidebarSection label={t("thisWeek")}>
           <ThisWeek rows={thisWeek} managerSeriesId={data.withManager?.seriesId ?? null} />
@@ -130,7 +137,7 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
         className="mb-4"
         title={t("n11s")}
         actions={active.length > 0 ? (
-          <CalendarLink trigger={<Button variant="outline"><CalendarCheck className="size-4" data-icon="inline-start" />{t("inYourCalendar")}</Button>} />
+          <CalendarLink trigger={<Button variant="outline" data-tour={PERFORMANCE_SPOTS.oneOnOnesCalendar}><CalendarCheck className="size-4" data-icon="inline-start" />{t("inYourCalendar")}</Button>} />
         ) : undefined}
       />
       <div className="mt-6">

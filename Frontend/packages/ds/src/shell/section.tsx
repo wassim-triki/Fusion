@@ -16,6 +16,8 @@ export interface SectionProps {
   size?: "section" | "card";
   id?: string;
   "aria-label"?: string;
+  /** Where a tour's step points (`data-tour`, B-518). */
+  tour?: string;
   className?: string;
   children?: ReactNode;
 }
@@ -25,12 +27,13 @@ export interface SectionProps {
  * body by default; `flush` for lists whose rows run edge to edge. DS lists set inside a padded body (`SettingsRows`)
  * bleed to the edges on their own.
  */
-export function Section({ title, meta, action, flush, as: Heading = "h2", size = "section", id, className, children, ...rest }: SectionProps) {
+export function Section({ title, meta, action, flush, as: Heading = "h2", size = "section", id, tour, className, children, ...rest }: SectionProps) {
   const headingId = id ? `${id}-heading` : undefined;
   return (
     <section
       id={id}
       data-slot="section"
+      data-tour={tour}
       aria-labelledby={title ? headingId : undefined}
       aria-label={title ? undefined : rest["aria-label"]}
       className={cn("overflow-hidden rounded-surface bg-card", className)}

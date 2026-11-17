@@ -364,6 +364,23 @@
     "launchBody": "Chaque participant reçoit son plan à rédiger.",
     "launchWait": "Utilisez Lancer",
     "launched": "Lancée",
-    "launchedNote": "Chaque participant a son plan à rédiger"
+    "launchedNote": "Chaque participant a son plan à rédiger",
+    "name": "Préparation de l’année"
+  },
+  "NoYear": {
+    "dates": "{name} · {start} – {end}",
+    "showMeHow": "Montrez-moi",
+    "goals": {
+      "title": "Objectifs",
+      "body": "Chacun écrit son plan"
+    },
+    "checkIns": {
+      "title": "Points d’étape",
+      "body": "À mi-parcours, avec son manager"
+    },
+    "reviews": {
+      "title": "Évaluations",
+      "body": "Le bilan de l’année"
+    }
   }
 }

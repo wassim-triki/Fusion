@@ -564,6 +564,11 @@
           "request": "طلب تغيير"
         }
       }
+    },
+    "tours": {
+      "offer": "{name} في {count, plural, one {خطوة واحدة} two {خطوتين} few {# خطوات} many {# خطوة} other {# خطوة}}",
+      "showMeAround": "خذني في جولة",
+      "notNow": "ليس الآن"
     }
   }
 }

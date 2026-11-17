@@ -449,7 +449,7 @@ export function FusionSidebar({
             </>
           )}
         </nav>
-        {foot && !inSettings ? <div className="shrink-0 px-3 pt-1 pb-3">{foot(collapsed)}</div> : null}
+        {foot ? <div className="shrink-0 px-3 pt-1 pb-3 empty:hidden">{foot(collapsed)}</div> : null}
       </aside>
     </TooltipProvider>
   );
@@ -702,6 +702,7 @@ function SettingsNavigation({
         backLabel,
         <a
           href={settings.back.href}
+          data-tour="settings.back"
           aria-label={collapsed ? backLabel : undefined}
           className={cn(rowClass(false, collapsed), "font-semibold text-foreground")}
         >
@@ -712,16 +713,18 @@ function SettingsNavigation({
 
       <div className="mx-1 my-2.5 h-px bg-border" />
 
-      {settings.groups.map((group, index) => (
-        <SettingsGroup
-          key={group.key}
-          group={group}
-          first={index === 0}
-          currentPath={current}
-          basePath={basePath}
-          collapsed={collapsed}
-        />
-      ))}
+      <div data-tour="settings.sections">
+        {settings.groups.map((group, index) => (
+          <SettingsGroup
+            key={group.key}
+            group={group}
+            first={index === 0}
+            currentPath={current}
+            basePath={basePath}
+            collapsed={collapsed}
+          />
+        ))}
+      </div>
     </div>
   );
 }

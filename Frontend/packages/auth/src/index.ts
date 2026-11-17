@@ -25,7 +25,7 @@ export { useLanguage } from "./language";
 export { YourMenu } from "./components/your-menu";
 export { TopBarSearch } from "./components/top-bar-search";
 export { AskFusion } from "./components/ask-fusion";
-export { MAX_TOUR_STEPS, startTour, TOUR_PARAM, tourStepDone, Tours, type Tour, type TourStep, type TourStepDetail } from "./tours";
+export { MAX_TOUR_STEPS, startTour, TOUR_PARAM, tourStepDone, Tours, useTourBoard, type Tour, type TourOffer, type TourStep, type TourStepDetail } from "./tours";
 export { openAskFusion } from "./components/ask-fusion-model";
 export { ViewingAsBar } from "./components/viewing-as-bar";
 export {

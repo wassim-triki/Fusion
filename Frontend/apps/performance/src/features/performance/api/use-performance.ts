@@ -600,9 +600,9 @@ export function useSaveStrategy(cycleId: string) {
 }
 
 /** Setting up a year (D-91): the draft, or the year proposed from last year a year on. */
-export function useYearSetup() {
+export function useYearSetup({ enabled = true }: { enabled?: boolean } = {}) {
   const { performance } = useApis();
-  return useApiQuery(performanceQueryKeys.yearSetup(), (signal) => performance.yearSetup(signal));
+  return useApiQuery(performanceQueryKeys.yearSetup(), (signal) => performance.yearSetup(signal), { enabled });
 }
 
 /** Keeps the year as a draft (nobody is told): creates it the first time, saves it after. */

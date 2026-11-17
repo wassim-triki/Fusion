@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Segmented } from "@repo/ds/choice";
 import type { PeopleInFusion, PeopleSignInState } from "@repo/api";
+import { CORE_SPOTS } from "@/features/guide/screen-tours";
 import { LayoutGrid, List } from "@repo/ds/icons";
 
 export type PeopleLayout = "table" | "cards";
@@ -34,6 +35,7 @@ export function LayoutSwitch({ value }: { value: PeopleLayout }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   return (
+    <span data-tour={CORE_SPOTS.peopleLayout} className="inline-flex">
     <Segmented
       size="sm"
       label={t("label")}
@@ -50,5 +52,6 @@ export function LayoutSwitch({ value }: { value: PeopleLayout }) {
         { value: "table", label: t("table"), icon: <List aria-hidden /> },
       ]}
     />
+    </span>
   );
 }

@@ -26,6 +26,7 @@ import { FeedbackDrawer, PraiseDrawer, RequestDrawer } from "./drawers";
 import { PraiseWall } from "./praise-wall";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@repo/ds/lib/use-format";
+import { PERFORMANCE_SPOTS } from "../screen-tours";
 import { useLanding } from "@/lib/use-landing";
 
 type Tab = "praise" | "asked" | "yours";
@@ -82,9 +83,9 @@ export function FeedbackWorkspace() {
   };
   const ask = (objective?: FixedObjective) => setComposing({ kind: "request", objective });
   const tabs: LinkTab[] = [
-    { key: "praise", label: tr("tabs.praise"), href: tabHref("praise"), icon: Clapping },
-    { key: "asked", label: tr("tabs.asked"), href: tabHref("asked"), icon: Inbox, count: waiting?.length || undefined },
-    { key: "yours", label: tr("tabs.yours"), href: tabHref("yours"), icon: MessageSquare },
+    { key: "praise", label: tr("tabs.praise"), href: tabHref("praise"), icon: Clapping, tour: PERFORMANCE_SPOTS.feedbackPraise },
+    { key: "asked", label: tr("tabs.asked"), href: tabHref("asked"), icon: Inbox, count: waiting?.length || undefined, tour: PERFORMANCE_SPOTS.feedbackAsked },
+    { key: "yours", label: tr("tabs.yours"), href: tabHref("yours"), icon: MessageSquare, tour: PERFORMANCE_SPOTS.feedbackYours },
   ];
 
   return (
@@ -98,7 +99,7 @@ export function FeedbackWorkspace() {
           {tab !== "praise" ? (
             <div className="ms-auto flex items-center gap-2">
               <Button variant="outline" onClick={() => ask()}>{tr("askForFeedback")}</Button>
-              <Button onClick={() => setComposing({ kind: "feedback" })}>
+              <Button data-tour={PERFORMANCE_SPOTS.feedbackGive} onClick={() => setComposing({ kind: "feedback" })}>
                 <Send className="size-4" data-icon="inline-start" /> {tr("giveFeedback")}
               </Button>
             </div>

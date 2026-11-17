@@ -364,6 +364,23 @@
     "launchBody": "Everyone in gets their plan to write.",
     "launchWait": "Use Launch",
     "launched": "Launched",
-    "launchedNote": "Everyone in has their plan to write"
+    "launchedNote": "Everyone in has their plan to write",
+    "name": "Year setup"
+  },
+  "NoYear": {
+    "dates": "{name} · {start} – {end}",
+    "showMeHow": "Show me how",
+    "goals": {
+      "title": "Goals",
+      "body": "Everyone writes a plan"
+    },
+    "checkIns": {
+      "title": "Check-ins",
+      "body": "Halfway, with their manager"
+    },
+    "reviews": {
+      "title": "Reviews",
+      "body": "How the year went"
+    }
   }
 }

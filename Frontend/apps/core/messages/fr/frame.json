@@ -129,6 +129,74 @@
       "aboutWait": "Écrire et enregistrer",
       "aboutNote": "Votre équipe le voit maintenant",
       "aboutFinished": "Présentation enregistrée"
+    },
+    "screens": {
+      "people": {
+        "name": "Personnes",
+        "finished": "Visite des personnes terminée",
+        "filtersTitle": "Affiner la liste",
+        "filtersBody": "Ajoutez une unité, un lieu, un poste ou un manager. Chaque filtre s’applique aussitôt et se lit comme une phrase.",
+        "layoutTitle": "Cartes ou tableau",
+        "layoutBody": "Les cartes montrent les visages. Le tableau trie et exporte ce que vous voyez.",
+        "personTitle": "Ouvrir une fiche",
+        "personBody": "Sa page montre son poste, son équipe et ce qui a changé.",
+        "addTitle": "Ajouter des personnes",
+        "addBody": "Une personne, ou plusieurs depuis un tableur. Invitez-les ensuite à se connecter."
+      },
+      "person": {
+        "name": "Sa page",
+        "finished": "Visite de sa page terminée",
+        "factsTitle": "En un coup d’œil",
+        "factsBody": "Son manager, son lieu de travail et comment le joindre.",
+        "tabsTitle": "Son dossier",
+        "tabsBody": "Chaque onglet en ouvre une partie. Vous voyez ceux que votre rôle permet.",
+        "actionsTitle": "Faire un changement",
+        "actionsBody": "Changez son poste ou son manager à partir d’une date. Chaque changement reste dans son historique."
+      },
+      "organization": {
+        "name": "Organisation",
+        "finished": "Visite de l’organisation terminée",
+        "chartTitle": "Votre organisation",
+        "chartBody": "Vos unités et vos personnes, chacune sous son responsable. Cliquez sur quelqu’un pour en voir plus.",
+        "lensTitle": "Personnes ou unités",
+        "lensBody": "Voyez qui rend compte à qui, ou comment les unités s’articulent.",
+        "viewsTitle": "Organigramme, liste ou plan",
+        "viewsBody": "L’organigramme et la liste montrent l’entreprise aujourd’hui. Le plan montre les changements à venir.",
+        "addTitle": "Ajouter quelqu’un",
+        "addBody": "Ajoutez une personne ou une unité. Elle prend sa place dans l’organigramme."
+      },
+      "team": {
+        "name": "Mon équipe",
+        "finished": "Visite de l’équipe terminée",
+        "comingUpTitle": "À venir",
+        "comingUpBody": "Arrivées, anniversaires, ancienneté, congés et 1:1 de votre équipe sur les 30 prochains jours.",
+        "yearTitle": "L’année de l’équipe",
+        "yearBody": "Où en sont leurs objectifs. L’onglet Performance montre ceux de chacun.",
+        "aboutTitle": "Votre équipe",
+        "aboutBody": "Qui en fait partie et les postes encore ouverts. Voir dans l’organigramme les situe dans l’entreprise."
+      },
+      "insights": {
+        "name": "Analyses",
+        "finished": "Visite des analyses terminée",
+        "peopleTitle": "Personnes",
+        "peopleBody": "Vos effectifs en chiffres : leur taille et leur évolution.",
+        "performanceTitle": "Performance",
+        "performanceBody": "Où en est l’année : objectifs, points d’étape et évaluations.",
+        "reportsTitle": "Rapports",
+        "reportsBody": "Des listes que vous créez, enregistrez et exportez.",
+        "controlsTitle": "Choisir ce que vous voyez",
+        "controlsBody": "Limitez chaque graphique à une unité ou un manager, et à une période."
+      },
+      "settings": {
+        "name": "Paramètres",
+        "finished": "Visite des paramètres terminée",
+        "sectionsTitle": "Toutes les sections",
+        "sectionsBody": "Regroupées par domaine. Vous voyez celles que votre rôle vous ouvre.",
+        "pageTitle": "Qui l’a changé",
+        "pageBody": "Chaque section indique qui l’a modifiée en dernier, et quand.",
+        "backTitle": "Retour au travail",
+        "backBody": "Vous ramène à la page d’où vous venez."
+      }
     }
   }
 }

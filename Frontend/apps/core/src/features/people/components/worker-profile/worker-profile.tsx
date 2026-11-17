@@ -11,6 +11,7 @@ import { usePhoto, useTenantSummary } from "@repo/api/query";
 import { Clock, Mail, MapPin, Phone, TreePalm, type IconComponent } from "@repo/ds/icons";
 import { Monogram, useWorkforceDate } from "../workforce-ui";
 import { LeaveMark } from "../leave";
+import { CORE_SPOTS } from "@/features/guide/screen-tours";
 import { FIRST_WEEK_SPOTS } from "@/features/guide/first-week-tours";
 import { tenure, type WorkerProfileReport, type WorkerProfileView } from "./worker-profile-view";
 
@@ -110,14 +111,18 @@ export function WorkerProfile({
                   <p className="mt-1 type-body text-muted-foreground">{t("assignment.unavailable")}</p>
                 ) : null}
               </div>
-              {headerActions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{headerActions}</div> : null}
+              {headerActions ? <div data-tour={CORE_SPOTS.personActions} className="flex shrink-0 flex-wrap items-center gap-2">{headerActions}</div> : null}
             </div>
-            <Facts view={view} teammates={teammates} workEmailAction={workEmailAction} />
+            <div data-tour={CORE_SPOTS.personFacts}>
+              <Facts view={view} teammates={teammates} workEmailAction={workEmailAction} />
+            </div>
           </div>
         </div>
 
         {tabs?.length ? (
-          <LinkTabs label={t("tabs.label")} tabs={tabs} current={currentTab ?? tabs[0]!.key} className="mt-6 pb-5" />
+          <div data-tour={CORE_SPOTS.personTabs} className="mt-6 pb-5">
+            <LinkTabs label={t("tabs.label")} tabs={tabs} current={currentTab ?? tabs[0]!.key} />
+          </div>
         ) : (
           <div className="h-6" />
         )}

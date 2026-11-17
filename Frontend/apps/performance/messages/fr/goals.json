@@ -234,6 +234,7 @@
     "saved": "Enregistré",
     "savedNote": "Votre manager le voit sur son accueil",
     "milestones": "{done} jalons sur {count}",
-    "valueOf": "{value} sur {target}"
+    "valueOf": "{value} sur {target}",
+    "name": "Objectifs"
   }
 }

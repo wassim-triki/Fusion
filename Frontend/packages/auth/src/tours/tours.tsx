@@ -27,12 +27,18 @@ import {
   MAX_TOUR_STEPS,
   onStartTour,
   onTourStepDone,
+  serverTourBoard,
+  setTourBoard,
+  subscribeTourBoard,
   TOUR_PARAM,
+  tourBoard,
   type Tour,
 } from "./tour-model";
 
 /** How long a tour waits for its first spot to render before giving up. */
 const FIRST_SPOT_WAIT_MS = 15_000;
+/** How long an offer waits for a missing first spot (not this person's) once another spot is drawn. */
+const OFFER_SETTLE_MS = 1500;
 const POLL_MS = 120;
 const SPOT_PAD = 4;
 const FINISHED_FOR_MS = 6000;
@@ -229,6 +235,57 @@ export function Tours({ tours }: { tours: Tour[] }) {
     [save]
   );
 
+  // Show me around (B-518): a screen's own tour, at the sidebar's foot on the person's first visit, never started by
+  // itself. Counted once the page is drawn, so the offer says how many steps this person will see.
+  const { toursOff, tours: marks } = guidance;
+  useEffect(() => {
+    const tour =
+      enabled && !pending && !run && !toursOff
+        ? tours.find(
+            (item) => item.offer && !marks[item.id] && runsHere(item)
+          )
+        : undefined;
+    if (!tour) {
+      setTourBoard({ offer: null });
+      return;
+    }
+    const steps = tour.steps.slice(0, MAX_TOUR_STEPS);
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      const waited = Date.now() - started;
+      const count = steps.filter((step) => find(step.anchor)).length;
+      if (
+        !find(steps[0]!.anchor) &&
+        !(count > 0 && waited > OFFER_SETTLE_MS) &&
+        waited < FIRST_SPOT_WAIT_MS
+      )
+        return;
+      window.clearInterval(timer);
+      if (count > 0)
+        setTourBoard({
+          offer: {
+            tour: tour.id,
+            name: tour.offer!,
+            steps: count,
+            dismiss: () => {
+              setTourBoard({ offer: null });
+              close(tour);
+            },
+          },
+        });
+    }, POLL_MS);
+    return () => {
+      window.clearInterval(timer);
+      setTourBoard({ offer: null });
+    };
+  }, [enabled, pending, run, toursOff, marks, tours, pathname, close]);
+
+  const runningId = run?.tour.id ?? null;
+  useEffect(() => {
+    setTourBoard({ running: runningId });
+  }, [runningId]);
+  useEffect(() => () => setTourBoard({ running: null }), []);
+
   const go = (to: number) => {
     if (!run) return;
     if (to >= run.present.length) return finish(run.tour);
@@ -397,4 +454,9 @@ function useSpot(anchor: string, key: string): Box | null {
   }, [anchor, key]);
 
   return box;
+}
+
+/** What the sidebar's foot offers on this page and which tour runs (B-518). */
+export function useTourBoard() {
+  return useSyncExternalStore(subscribeTourBoard, tourBoard, serverTourBoard);
 }

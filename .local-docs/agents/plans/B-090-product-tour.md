@@ -31,6 +31,9 @@ User: "everything looks good to me". Every pick as preselected ([artifact](https
 ## Next
 The screens explorer: drawn on real screenshots of the running app (dark, 1440×900) with real demo data, only the tour's parts drawn on top in the DS's tokens (memory `ui-decisions-shown-per-situation`, fourth round). Situations to draw: the spotlight and step card (a pointing step, a do-it step waiting, a skipped spot), the guide's hand-over and its finish view, the welcome's three stops for Leila Baccouche (employee) and for a manager, the first-week list, Show me around on first visit, Show me from Ask Fusion lighting a spot, Learn Fusion in Help, the company's welcome message in Settings. Variants only where taste decides; labels, not paragraphs.
 
+## Screens explorer (2026-11-17)
+[Artifact](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), `B-090-explorer.html`, db doc `explorer/main`; snapshot to `B-090-explorer.answers.json` when the user picks. Backdrops in `B-090-screens/` (local). Nine moments, seven picks; what was decided without asking is in LOG.
+
 ## Sources
 - Chameleon benchmark reports 2024, 2025: https://www.chameleon.io/benchmark-report-24 · https://chameleon.io/benchmark-report
 - Appcues onboarding patterns: https://www.appcues.com/blog/user-onboarding-ui-ux-patterns

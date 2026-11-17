@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-17, B-090 product tour scope accepted as picked (✓, "everything looks good to me"): research, seven calls, rungs and two answers in `plans/B-090-product-tour.md`. Before it: 2026-11-16, B-509, less context per request (○). Earlier: LOG.
+**Last finished:** 2026-11-17, B-090 product tour screens explorer published ([artifact](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), `plans/B-090-explorer.html`), waiting on the user's picks (In review). Before it: 2026-11-17, B-090 scope accepted as picked (✓). Earlier: LOG.
 
 ## Active work
 
@@ -14,6 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 1 | **B-090 screens explorer**, medium effort. Read `plans/B-090-product-tour.md` (Settled scope, Next) and `DESIGN.md`; bring up the stack with `stack.ps1`, take real screenshots of Carthage · Mid-year (dark, 1440×900; Amira Khelifi the administrator, Leila Baccouche an employee, Mariam Gharbi a manager) and a fresh company for day one; draw only the tour's parts on top in the DS's tokens; publish `plans/B-090-explorer.html` with a db for picks; snapshot answers to `plans/B-090-explorer.answers.json` when the user picks. | B-090 | Precedent: `plans/B-147-explorer-2.html` (screenshots inlined as WebP). |
+| 1 | **B-090 picks, then the build plan**, medium effort, once the user has picked. Read the explorer's db doc (`ArtifactData get explorer/main`, artifact https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA) and snapshot it to `plans/B-090-explorer.answers.json`; record the picks and notes in `plans/B-090-product-tour.md`; a complaint becomes a redraw of that moment in the explorer first. Then split the build into slices (engine and progress record in Identity, step card and spot in `@repo/ds`, the guide hand-over, the welcome and first week, screen tours, Show me, Learn Fusion, the message) as queue rows. | B-090 | Source `.work/b090/explorer.src.html`, `node .work/b090/build.cjs` rebuilds, `check.cjs m:s:v` renders a moment. |
 
 In review: B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

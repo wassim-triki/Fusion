@@ -24,13 +24,16 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In progress
 
+_None._
+
+## In review
+
 - [ ] **B-090** Product tour: an interactive walkthrough that takes a new tenant from the platform admin's invite through its first real use of Fusion · Shell, Core, Performance · 2026-10-20
       User: another wow factor that, done right, also carries a realistic demo from the tenant's point of view, "taking over after the initial platform admin invite". Open: where it starts and ends, who it's for (tenant admin, HR, manager, employee), guided steps vs. checklist vs. contextual hints, and whether it runs on real or demo data.
       User 2026-10-29: onboard the person in real time, a tutorial that shows them around and guides them to set up their things; would carry the demo too. 2026-10-30: "i would want a product tour, its a good prio feature"; it needs cleanly engineered features first (now built), its storyline is B-166's journey.
       User 2026-10-30, checkpoint 2: one guidance system with B-164's setup guide (F1): the setup guide on Home is the tour's administrator track; each step opens the real screen where the tour takes over. B-167 built the guide for the tour to extend.
-      2026-11-16: research done, scope page published, [scope](https://claude.ai/artifact/MCkKPtGxfhNWDdvuz6Ty8R) (`plans/B-090-scope.html`), [notes](plans/B-090-product-tour.md). 2026-11-17 scope accepted as picked ("everything looks good to me"); next the screens explorer (STATE's queue).
-
-## In review
+      2026-11-16: research done, scope page published, [scope](https://claude.ai/artifact/MCkKPtGxfhNWDdvuz6Ty8R) (`plans/B-090-scope.html`), [notes](plans/B-090-product-tour.md). 2026-11-17 scope accepted as picked ("everything looks good to me"); screens explorer published the same day.
+      Look at: the [screens explorer](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA) (`plans/B-090-explorer.html`): a pick in each of the seven moments with a choice, a note on any moment; picks save on the page.
 
 - [ ] **B-441** The company's country sets its public holidays: Settings › Details, beside the work week, with the next three holidays; the year setup follows it (default Tunisia) · Core HR, Performance · 2026-11-12
       Look at: `/core/settings/details`, the Public holidays block: where it sits, and whether three upcoming holidays is the right amount.

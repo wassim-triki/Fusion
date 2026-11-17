@@ -1,5 +1,12 @@
 # LOG — the one history
 
+- **B-090** Product tour explorer, rounds 1 and 2 picked, round 3 drawn, 2026-11-17 (same [artifact](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), db doc `explorer/round2`).
+  - Round 1 kept as picked: soft dim, Show me around at the sidebar's foot, the welcome in Home, first week in its card, Ask Fusion steps aside, Learn Fusion in the Help menu, the welcome message. Answers in `plans/B-090-explorer.answers.json`, notes in the plan.
+  - Sent back and redrawn, two variants each: Done it (on the page / in the card), Empty page (the year ahead / three stops), Guide's finish (faces lead / side by side, both merging who's in with the recap, as the user leaned).
+  - Decided without asking: round 2 shows only the three redraws (memory `explorers-show-only-new-screens`); round 1's picks are fixed in the page so the rest still draws them.
+  - Round 2 picked: Done it in the card, the empty page's three stops. The guide's finish was "still sloppy": round 3 draws it twice more (one band / who's in by name), cleaner spacing, close as an ×.
+  - New: B-510, Home rethought from the ground up (user's note on the first week and the welcome); the tour's welcome and first week are built as drawn and Home's overhaul takes them over.
+
 - **B-090** Product tour screens explorer published, 2026-11-17, waiting on the user's picks ([artifact](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), `plans/B-090-explorer.html`, db doc `explorer/main`).
   - Drawn on 12 real screens (dark, 1440×900) of Carthage · Mid-year (Amira Khelifi the administrator, Leila Baccouche an employee, Mariam Gharbi a manager) and Carthage · Fresh (setup guide at 3 of 5), only the tour's parts on top. Leila's welcome uses her real team: Hela Ben Amor, her manager; Sabrine Daly, Rania Gharbi, Moncef Gharsalli, Wassim Khalfa. Show me sits on a real Ask Fusion answer ("How do I change someone's manager?").
   - Nine moments: spotlight and card (pointing, do it, done, finished), Show me around on a first visit, an empty page's Show me how, the setup guide handing over to Brand and its finish, the welcome (three stops, and a manager's team), the first week, Show me from Ask Fusion, Learn Fusion in Help, the welcome message written in Settings › Brand. Picks only where taste decides (seven).

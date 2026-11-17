@@ -34,6 +34,15 @@ The screens explorer: drawn on real screenshots of the running app (dark, 1440×
 ## Screens explorer (2026-11-17)
 [Artifact](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), `B-090-explorer.html`, db doc `explorer/main`; snapshot to `B-090-explorer.answers.json` when the user picks. Backdrops in `B-090-screens/` (local). Nine moments, seven picks; what was decided without asking is in LOG.
 
+## Picks, round 1 (2026-11-17)
+Snapshot `B-090-explorer.answers.json` (db doc `explorer/main`, v197). Kept: soft dim around the spot; Show me around at the sidebar's foot ("beside the title is way too ugly"); the welcome in Home; first week in the first-week card; Ask Fusion's window steps aside; Learn Fusion in the Help menu; the welcome message as drawn (user: it shows Fusion is extensible, "the configurability is as small as it will ever be").
+Sent back, redrawn in round 2 (db doc `explorer/round2`, only these three on the page):
+- Done it. User: "i dont particularly like the way we display that done message ui card". Drawn: *On the page* (the spot moves to the goal's row, its new value lit, the card says "Saved: 7 of 12 findings") and *In the card* (a tick, Saved, the goal and its signal; spot stays on the button).
+- Empty page. User: "maybe we'll have to draw a better empty page?" Drawn: *The year ahead* (FY2027's dates, a ghosted Dec–Nov strip with Goals, Check-ins, Reviews) and *Three stops* (three cards with their months); both keep Set up the year and Show me how.
+- Guide's finish. User: "a clean integration of both with friendly ui? leaning more towards who's in". Drawn: *Faces lead* (who's in large with first names and a dashed 93 invited, the five steps as one ticked line, the year below) and *Side by side* (who's in left, the steps and the year right).
+Round 2 picked (`B-090-explorer.round2.answers.json`): Done it *In the card*, Empty page *Three stops*. The guide's finish (*Side by side*) was "still sloppy": round 3 (db doc `explorer/round3`, only that moment) draws *One band* (who's in as one band with a 7-of-100 bar, then Done and Next tiles, close as an ×) and *Who's in, by name* (the first five who signed in with their times, the other two named, Remind the 93; the steps and the year on the left).
+Moved out: Home itself. User on the first week: "the home page in general ... is bad, we will need to rethink it from the ground up, but keep it as deferred overhaul"; on the welcome: "why haven't we used [it] more generally in home pages? ... a clean curated version of it for each logged-in user". Now B-510; the tour's welcome and first week are built as drawn and Home's overhaul takes them over.
+
 ## Sources
 - Chameleon benchmark reports 2024, 2025: https://www.chameleon.io/benchmark-report-24 · https://chameleon.io/benchmark-report
 - Appcues onboarding patterns: https://www.appcues.com/blog/user-onboarding-ui-ux-patterns

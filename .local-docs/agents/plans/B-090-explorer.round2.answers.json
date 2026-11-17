@@ -1,0 +1,9 @@
+{
+  "artifact": "https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA",
+  "doc": "explorer/round2",
+  "version": 13,
+  "at": "2026-11-17T11:12:49.582Z",
+  "picks": { "done": "card", "empty": "three", "guide": "split" },
+  "notes": {},
+  "verdict": "User: \"the guide finsih is still sloppy, saved the rest\". Done it and Empty page accepted; the guide's finish redrawn as round 3 (explorer/round3)."
+}

@@ -1,0 +1,17 @@
+{
+  "artifact": "https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA",
+  "doc": "explorer/main",
+  "version": 197,
+  "at": "2026-11-17T10:58:16.747Z",
+  "picks": { "spot": "dim", "around": "foot", "guide": "faces", "welcome": "band", "week": "card", "ask": "aside", "learn": "menu" },
+  "notes": {
+    "around": "beide the title is way too ugly the way it is",
+    "empty": "hmmm, maybe we'l ahve to draw a better empty page?\n",
+    "guide": "finish, maybea  clean integration of both with freindly ui? leaning more towards whos in right now.",
+    "message": "i liek it, it also showcases  (and hopefully in code too) that this is extensable, the conifugurability is as small as it will ever be, kinda demo you k,now",
+    "spot": "i dont particulurly like the way we display that done message ui card variation content.",
+    "week": "hmm i hoenstly dont kknow, the home page in general, that users land on whatever tehy are in the tena,t is bad we wil lened to reihitng it from the ground up, but keep i t as defrered overhaul, noting or later the differnet aspects of the app taht need to be refrenced and showed here...",
+    "welcome": "wait, i like this welcome thing, wh yavne twe used more geenrally in home pages? or some cool clean and currated version of it for each login user"
+  },
+  "extra": ""
+}

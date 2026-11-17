@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-510.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-511.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -33,7 +33,9 @@ _None._
       User 2026-10-29: onboard the person in real time, a tutorial that shows them around and guides them to set up their things; would carry the demo too. 2026-10-30: "i would want a product tour, its a good prio feature"; it needs cleanly engineered features first (now built), its storyline is B-166's journey.
       User 2026-10-30, checkpoint 2: one guidance system with B-164's setup guide (F1): the setup guide on Home is the tour's administrator track; each step opens the real screen where the tour takes over. B-167 built the guide for the tour to extend.
       2026-11-16: research done, scope page published, [scope](https://claude.ai/artifact/MCkKPtGxfhNWDdvuz6Ty8R) (`plans/B-090-scope.html`), [notes](plans/B-090-product-tour.md). 2026-11-17 scope accepted as picked ("everything looks good to me"); screens explorer published the same day.
-      Look at: the [screens explorer](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA) (`plans/B-090-explorer.html`): a pick in each of the seven moments with a choice, a note on any moment; picks save on the page.
+      2026-11-17 round 1 picked (`plans/B-090-explorer.answers.json`); three moments sent back and redrawn.
+      Round 2 picked except the guide's finish ("still sloppy"), redrawn as round 3.
+      Look at: the [screens explorer](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), round 3: the guide's finish, One band or Who's in by name; picks save on the page.
 
 - [ ] **B-441** The company's country sets its public holidays: Settings › Details, beside the work week, with the next three holidays; the year setup follows it (default Tunisia) · Core HR, Performance · 2026-11-12
       Look at: `/core/settings/details`, the Public holidays block: where it sits, and whether three upcoming holidays is the right amount.
@@ -64,6 +66,8 @@ Kept so they aren't lost; don't offer them unprompted.
 ## Needs discussion
 
 ### Big features
+
+- [ ] **B-510** Home, rethought from the ground up: what each person lands on in their company. User 2026-11-17 (B-090 explorer): "the home page in general ... is bad, we will need to rethink it from the ground up, but keep it as deferred overhaul"; and "i like this welcome thing, why haven't we used [it] more generally in home pages? ... some cool clean and curated version of it for each login user". To gather first: every part of the app Home should reference and show (the setup guide, the welcome and first week, approvals, 1:1s, goals, celebrations, Ask Fusion) · Shell, Core HR, Performance · 2026-11-17
 
 - [ ] **B-442** Help at the sidebar's foot (D-93's second half; the setup half shipped with B-474): search help, what's new with a count, asking the people team with who answers. Nothing feeds it yet: no help articles, no release notes, no "who answers" setting; decide the sources before building · shell · 2026-11-12
 - [ ] **B-499** Subscription plans: which features a company's plan includes (the assistant first; B-503 makes it a module a company has, so a plan only switches modules). User 2026-11-15, on B-147's "who gets it": "could be part of subscription model, which could be parked for later discussion" · Platform · 2026-11-15

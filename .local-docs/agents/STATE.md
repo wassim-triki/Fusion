@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-17, B-090 product tour screens explorer published ([artifact](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), `plans/B-090-explorer.html`), waiting on the user's picks (In review). Before it: 2026-11-17, B-090 scope accepted as picked (✓). Earlier: LOG.
+**Last finished:** 2026-11-17, B-090 explorer rounds 1 and 2 picked (`plans/B-090-explorer*.answers.json`); the guide's finish ("still sloppy") redrawn as round 3 on the same [artifact](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), waiting on the user's pick (In review). Earlier: LOG.
 
 ## Active work
 
@@ -14,6 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 1 | **B-090 picks, then the build plan**, medium effort, once the user has picked. Read the explorer's db doc (`ArtifactData get explorer/main`, artifact https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA) and snapshot it to `plans/B-090-explorer.answers.json`; record the picks and notes in `plans/B-090-product-tour.md`; a complaint becomes a redraw of that moment in the explorer first. Then split the build into slices (engine and progress record in Identity, step card and spot in `@repo/ds`, the guide hand-over, the welcome and first week, screen tours, Show me, Learn Fusion, the message) as queue rows. | B-090 | Source `.work/b090/explorer.src.html`, `node .work/b090/build.cjs` rebuilds, `check.cjs m:s:v` renders a moment. |
+| 1 | **B-090 round 3 pick, then the build plan**, medium effort, once the user has picked. Read `ArtifactData get explorer/round3` (artifact https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), snapshot it to `plans/B-090-explorer.round3.answers.json`, record in `plans/B-090-product-tour.md` (rounds 1 and 2 are there); a new complaint is one more redraw. Then split the build into slices (engine and progress record in Identity, step card and spot in `@repo/ds`, the guide hand-over and finish, the welcome and first week, screen tours, empty pages' Show me how, Show me, Learn Fusion, the message) as queue rows. Home's own overhaul is B-510, not in this build. | B-090 | Source `.work/b090/explorer.src.html` (earlier rounds kept as `explorer.r1/r2.src.html`), `node .work/b090/build.cjs` rebuilds, `check.cjs m:s:v` renders a moment. |
 
 In review: B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

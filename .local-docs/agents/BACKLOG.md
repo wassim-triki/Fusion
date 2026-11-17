@@ -45,18 +45,12 @@ Each is a project of its own: a decision page first, then sessions.
       User 2026-10-30, checkpoint 2: one guidance system with B-164's setup guide (F1): the setup guide on Home is the tour's administrator track; each step opens the real screen where the tour takes over. B-167 built the guide for the tour to extend.
       2026-11-16: research done, scope page published, [scope](https://claude.ai/artifact/MCkKPtGxfhNWDdvuz6Ty8R) (`plans/B-090-scope.html`), [notes](plans/B-090-product-tour.md). 2026-11-17 scope accepted as picked ("everything looks good to me"); screens explorer published the same day.
       2026-11-17 round 1 picked (`plans/B-090-explorer.answers.json`); three moments sent back and redrawn.
-      Round 2 picked except the guide's finish; rounds 3 rejected ("ai slop"), round 4 picked (Today's arrivals). Every moment picked 2026-11-17. Build plan 2026-11-17: eleven slices, one session each, STATE's queue rows 1–11 ([plan](plans/B-090-product-tour.md) › Build plan).
-  - [ ] **B-512** Each person's tour progress kept by Identity on their membership; the guide's browser-only Hide moves there
-  - [ ] **B-513** The tour engine: soft-dim spot and step card in `@repo/ds`, the runner in `@repo/auth`; Leila's Goals tour as proof
-  - [ ] **B-514** The setup guide hands over: Home opens on it after accepting; each step's screen runs its tour, then ticks
-  - [ ] **B-515** The guide's finish as Today's arrivals, built close to the drawing and polished
-  - [ ] **B-516** The company's welcome message, written by HR in Settings
-  - [ ] **B-517** A joiner's welcome (three stops; a manager's team) and the first week, each item opening its spot and ticking itself
-  - [ ] **B-518** Screen tours for Core HR, offered by Show me around at the sidebar's foot on a first visit
-  - [ ] **B-519** Screen tours for Performance, same offer
-  - [ ] **B-520** Empty pages' Show me how (Performance with no year as Three stops; Core HR's empty states)
-  - [ ] **B-521** Show me from Ask Fusion: the answer lights the spot and runs the how-to
-  - [ ] **B-522** Learn Fusion in the Help menu, tours off per person, Start my tours over
+      Round 2 picked except the guide's finish; rounds 3 rejected ("ai slop"), round 4 picked (Today's arrivals). Every moment picked 2026-11-17. Build plan 2026-11-17: five sessions, STATE's queue rows 1–5 ([plan](plans/B-090-product-tour.md) › Build plan).
+  - [ ] **B-512** The foundation: each person's tour progress kept by Identity on their membership (the guide's browser-only Hide moves there), the soft-dim spot and step card in `@repo/ds`, the runner in `@repo/auth`; Leila's Goals tour as proof
+  - [ ] **B-514** The administrator's track: Home opens on the setup guide after accepting, each step's screen runs its tour and ticks, the finish as Today's arrivals (built close to the drawing and polished)
+  - [ ] **B-516** The joiner's track: the welcome message HR writes in Settings, the welcome on Home (three stops; a manager's team), the first week with items that open their spot and tick themselves
+  - [ ] **B-518** Tours on every screen: Core HR and Performance, offered by Show me around at the sidebar's foot on a first visit; empty pages' Show me how (Performance with no year as Three stops)
+  - [ ] **B-521** Finding a tour again: Show me from Ask Fusion lights the spot and runs the how-to; Learn Fusion in the Help menu, tours off per person, Start my tours over
 
 
 ### Parked
@@ -79,7 +73,7 @@ Kept so they aren't lost; don't offer them unprompted.
 
 - [ ] **B-510** Home, rethought from the ground up: what each person lands on in their company. User 2026-11-17 (B-090 explorer): "the home page in general ... is bad, we will need to rethink it from the ground up, but keep it as deferred overhaul"; and "i like this welcome thing, why haven't we used [it] more generally in home pages? ... some cool clean and curated version of it for each login user". To gather first: every part of the app Home should reference and show (the setup guide, the welcome and first week, approvals, 1:1s, goals, celebrations, Ask Fusion) · Shell, Core HR, Performance · 2026-11-17
 
-- [ ] **B-442** Help at the sidebar's foot (D-93's second half; the setup half shipped with B-474): search help, what's new with a count, asking the people team with who answers. Nothing feeds it yet: no help articles, no release notes, no "who answers" setting; decide the sources before building. Its first source is Learn Fusion (B-522), which builds the menu · shell · 2026-11-12
+- [ ] **B-442** Help at the sidebar's foot (D-93's second half; the setup half shipped with B-474): search help, what's new with a count, asking the people team with who answers. Nothing feeds it yet: no help articles, no release notes, no "who answers" setting; decide the sources before building. Its first source is Learn Fusion (B-521), which builds the menu · shell · 2026-11-12
 - [ ] **B-499** Subscription plans: which features a company's plan includes (the assistant first; B-503 makes it a module a company has, so a plan only switches modules). User 2026-11-15, on B-147's "who gets it": "could be part of subscription model, which could be parked for later discussion" · Platform · 2026-11-15
 - [ ] **B-332** Fusion's front door: agree on Fusion's own identity (logo, wordmark, colours, type, voice) and carry it everywhere Fusion speaks as itself (email template, sign-in and invitation pages, the platform area), then the public landing page before sign-in · Shell, Identity, `@repo/ds` · 2026-11-09
       Merged with B-111 (the landing page) 2026-11-15: two faces of one front door. Today visitors who aren't signed in go straight to `/auth/signin`; the company's own web address belongs here, with hosting (B-164 scope).

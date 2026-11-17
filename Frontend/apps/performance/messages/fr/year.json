@@ -352,5 +352,18 @@
       "acknowledged": "{dated, select, yes {Pris en compte le {day}} other {Pris en compte}}",
       "closed": "Clos sans résultat"
     }
+  },
+  "SetupTour": {
+    "from": "Guide de mise en place : votre première année",
+    "finished": "Votre première année est en place",
+    "whenTitle": "Quand les choses se passent",
+    "whenBody": "Les objectifs, le point d’étape et les évaluations, chacun à sa date. Déplacez-les à votre guise.",
+    "whoTitle": "Qui participe",
+    "whoBody": "Tout le monde, ou les personnes que vous choisissez. Les nouveaux arrivants peuvent suivre.",
+    "launchTitle": "Lancez l’année",
+    "launchBody": "Chaque participant reçoit son plan à rédiger.",
+    "launchWait": "Utilisez Lancer",
+    "launched": "Lancée",
+    "launchedNote": "Chaque participant a son plan à rédiger"
   }
 }

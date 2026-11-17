@@ -14,6 +14,7 @@ import { cellOf, toCells } from "./role-model";
 import { ADMINISTRATORS_PATH } from "./paths";
 import { conditionWords, useRuleValues } from "./role-words";
 import { PageFailure } from "@repo/auth";
+import { SETUP_SPOTS } from "@/features/guide/setup-tours";
 import { PersonFace } from "../../people/components/workforce-ui";
 import { RolesCardsSkeleton } from "../section-skeletons";
 
@@ -66,7 +67,7 @@ function AdministratorsCard({ role, say }: { role: RoleSummaryDto; say: Say }) {
   const locale = useLocale();
   const firstNames = role.faces.map((face) => (role.faces.length > 1 ? face.name.split(/\s+/)[0] ?? face.name : face.name));
   return (
-    <Link href={ADMINISTRATORS_PATH} className={cn(CARD, "flex flex-wrap items-center gap-x-[18px] gap-y-2 px-[22px] py-4 md:col-span-2")}>
+    <Link href={ADMINISTRATORS_PATH} data-tour={SETUP_SPOTS.rolesAdmins} className={cn(CARD, "flex flex-wrap items-center gap-x-[18px] gap-y-2 px-[22px] py-4 md:col-span-2")}>
       <span className="type-section-title text-foreground">{say("roles.administrators.name")}</span>
       <span className="flex min-w-0 items-center gap-2">
         <Faces role={role} />
@@ -86,14 +87,14 @@ function AdministratorsCard({ role, say }: { role: RoleSummaryDto; say: Say }) {
   );
 }
 
-function RoleCard({ role, areas, names, say }: { role: RoleSummaryDto; areas: RoleAreaDto[]; names: Map<string, string>; say: Say }) {
+function RoleCard({ role, areas, names, say, tour }: { role: RoleSummaryDto; areas: RoleAreaDto[]; names: Map<string, string>; say: Say; tour?: string }) {
   const cells = toCells(role.cells);
   const lines = areas
     .filter((area) => !area.administratorsOnly)
     .map((area) => ({ area, cell: cellOf(cells, area.id) }))
     .filter(({ cell }) => cell.level !== "none");
   return (
-    <Link href={`/settings/roles/${role.id}`} className={cn(CARD, "grid content-start gap-3 px-[22px] py-[18px]")}>
+    <Link href={`/settings/roles/${role.id}`} data-tour={tour} className={cn(CARD, "grid content-start gap-3 px-[22px] py-[18px]")}>
       <span className="flex min-w-0 items-center gap-3">
         <span className="truncate type-section-title text-foreground" title={role.name}>{role.name}</span>
         <span className="ms-auto flex min-w-0 justify-end">
@@ -183,8 +184,8 @@ export function RolesSettings({ section }: { section: FusionSettingsSection }) {
         {administrators ? <AdministratorsCard role={administrators} say={say} /> : null}
         {roles.data.roles
           .filter((role) => !role.isAdministrators)
-          .map((role) => (
-            <RoleCard key={role.id} role={role} areas={roles.data!.areas} names={names} say={say} />
+          .map((role, index) => (
+            <RoleCard key={role.id} role={role} areas={roles.data!.areas} names={names} say={say} tour={index === 0 ? SETUP_SPOTS.rolesRole : undefined} />
           ))}
       </div>
     );
@@ -201,7 +202,7 @@ export function RolesSettings({ section }: { section: FusionSettingsSection }) {
       viewOnly={!editable}
       aside={
         editable ? (
-          <Button variant="outline" onClick={() => setCreating(true)}>
+          <Button variant="outline" data-tour={SETUP_SPOTS.rolesNew} onClick={() => setCreating(true)}>
             <Plus aria-hidden className="size-4" />
             {say("roles.newRole")}
           </Button>

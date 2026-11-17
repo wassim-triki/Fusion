@@ -7,7 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button, Checkbox, DatePicker, Input, Skeleton, cn } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
 import { AsyncButton, PageContainer, PageHeader } from "@repo/ds/shell";
-import { canManageWorkforceAccess, useAuth } from "@repo/auth";
+import { canManageWorkforceAccess, tourStepDone, useAuth } from "@repo/auth";
+import { SETUP_SPOTS } from "@/features/guide/setup-tours";
 import { useTenantSummary } from "@repo/api/query";
 import type { InvitationAudience, PeopleDirectoryPersonDto } from "@repo/api";
 import { toast } from "sonner";
@@ -34,8 +35,8 @@ function nextMonday() {
   return localDay(day);
 }
 
-function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cn("grid content-start gap-4 rounded-surface bg-card p-6", className)}>{children}</section>;
+function Card({ className, tour, children }: { className?: string; tour?: string; children: ReactNode }) {
+  return <section data-tour={tour} className={cn("grid content-start gap-4 rounded-surface bg-card p-6", className)}>{children}</section>;
 }
 
 /** A few faces, overlapping: who an option reaches. */
@@ -189,6 +190,8 @@ export default function InvitePeople() {
         employeeIds: who === "Chosen" ? picked.map((person) => person.employeeId!) : null,
         sendAt: sendAt ? sendAt.toISOString() : null,
       });
+      // Sent or planned, the setup tour's last step is done (B-514).
+      tourStepDone(SETUP_SPOTS.inviteSend);
       if (result.scheduled) {
         toast.success(t("planned", { count: result.scheduled.people, when: atWords(new Date(result.scheduled.sendAt)) }));
         router.push("/people");
@@ -228,7 +231,7 @@ export default function InvitePeople() {
         actions={
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost"><Link href="/people">{t("cancel")}</Link></Button>
-            <AsyncButton size="lg" pending={send.isLoading} disabled={loading || Boolean(failed) || count === 0 || laterInvalid || !counts} onClick={() => void submit()}>
+            <AsyncButton data-tour={SETUP_SPOTS.inviteSend} size="lg" pending={send.isLoading} disabled={loading || Boolean(failed) || count === 0 || laterInvalid || !counts} onClick={() => void submit()}>
               <UserRoundPlus className="size-4" aria-hidden /> {label}
             </AsyncButton>
           </div>
@@ -248,7 +251,7 @@ export default function InvitePeople() {
       ) : (
         <div className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_520px]">
           <div className="grid content-start gap-5">
-            <Card>
+            <Card tour={SETUP_SPOTS.inviteWho}>
               <h2 className="type-section-title">{t("who")}</h2>
               {/* eslint-disable-next-line no-restricted-syntax -- each answer shows who it reaches by face and count (D-134), which OptionCards can't draw. */}
               <div role="radiogroup" aria-label={t("who")} className="grid gap-2.5 sm:grid-cols-3">
@@ -347,7 +350,7 @@ export default function InvitePeople() {
               </div>
             </Card>
 
-            <Card>
+            <Card tour={SETUP_SPOTS.inviteWhen}>
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="type-section-title">{t("when")}</h2>
                 <span className="flex-1" />

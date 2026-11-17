@@ -12,6 +12,7 @@ import { HomeFirstWeek } from "./home-cards";
 import { SetupGuideCard } from "./setup-guide";
 import { HomeCompany } from "./home-company";
 import { HomeNeeds } from "./home-needs";
+import { HomeOpen } from "./home-open";
 import { HomeAround } from "./home-around";
 import { HomeTeam } from "./home-team";
 import { HomeWeek } from "./home-week";
@@ -73,7 +74,8 @@ function QuickActions({ manager, employeeId }: { manager: boolean; employeeId: s
  * rows, D-111, or a calm card on a quiet day, D-116) with This week (D-113), Your year (D-112) and Around the company
  * (D-114) beside it; a joiner's first week (D-117) leads the work column.
  * Someone without a team has Your year wide under Needs you. An administrator's Home opens on the company's setup
- * guide (D-09, D-117) until it's done or hidden; the sidebar's foot carries the same setup on every other page.
+ * guide (D-09, D-117) until it's done or hidden, then on the company open (B-514) until that's closed; the sidebar's foot
+ * carries the same setup on every other page.
  */
 export function FusionHomeContent() {
   const t = useTranslations("home");
@@ -90,6 +92,14 @@ export function FusionHomeContent() {
   const firstWeek = Boolean(user?.employeeId && (manager.isLoading || manager.error || manager.data?.isFirstWeek));
   // An administrator's Home may open on the guide: while it's read, the frame is the guide's (B-337).
   if (setup.guide.pending) return <HomeSkeleton setup={canViewTenantAdministration(user)} />;
+  // Every step done: the company open replaces the greeting until it's closed (B-514).
+  if (setup.finished)
+    return (
+      <PageContainer className="max-w-[1150px] space-y-[22px]">
+        <HomeOpen onClose={setup.hide} />
+        {work.items.length ? <HomeNeeds work={work} upcoming={upcoming} /> : null}
+      </PageContainer>
+    );
   return (
     <PageContainer className="max-w-[1150px] space-y-[22px]">
       <div className="flex flex-wrap items-end gap-5 pt-2.5">
@@ -105,7 +115,7 @@ export function FusionHomeContent() {
       </div>
       {setup.show ? (
         <div className="grid gap-[22px]">
-          <SetupGuideCard guide={setup.guide} onHide={setup.hide} />
+          <SetupGuideCard guide={setup.guide} toursFinished={setup.toursFinished} onHide={setup.hide} />
           {/* Under the setup guide, an empty Needs you says nothing: day one has no work yet. */}
           {work.items.length ? <HomeNeeds work={work} upcoming={upcoming} /> : null}
         </div>

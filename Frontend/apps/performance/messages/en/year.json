@@ -352,5 +352,18 @@
       "acknowledged": "{dated, select, yes {Acknowledged {day}} other {Acknowledged}}",
       "closed": "Closed without a result"
     }
+  },
+  "SetupTour": {
+    "from": "Setup guide: your first year",
+    "finished": "Your first year is set up",
+    "whenTitle": "When things happen",
+    "whenBody": "Goals, the check-in and reviews, each on its date. Move any of them.",
+    "whoTitle": "Who's in",
+    "whoBody": "Everyone, or the people you choose. Joiners can come in later.",
+    "launchTitle": "Launch the year",
+    "launchBody": "Everyone in gets their plan to write.",
+    "launchWait": "Use Launch",
+    "launched": "Launched",
+    "launchedNote": "Everyone in has their plan to write"
   }
 }

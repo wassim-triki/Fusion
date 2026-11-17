@@ -62,5 +62,59 @@
     "organization": "Organization",
     "setup": "Setup",
     "setupDescription": "Activate the draft workspace to get started."
+  },
+  "tours": {
+    "brand": {
+      "from": "Setup guide: your logo and colour",
+      "finished": "Your logo and colour are in",
+      "logoTitle": "Your logo",
+      "logoBody": "Click the tile and choose an image. Everyone sees it in the sidebar.",
+      "logoWait": "Click the tile",
+      "logoDone": "Your logo is in",
+      "logoNote": "Everyone sees it once you save",
+      "colorTitle": "Your colour",
+      "colorBody": "Click a button in the preview and pick a colour. Buttons, links and highlights follow it.",
+      "colorWait": "Click Say welcome",
+      "colorDone": "Your colour is in",
+      "colorNote": "Everyone sees it once you save",
+      "saveTitle": "Save it for everyone",
+      "saveBody": "Everyone sees the new look on their next page.",
+      "saveWait": "Use Save changes",
+      "saved": "Saved",
+      "savedNote": "Everyone sees it on their next page"
+    },
+    "organization": {
+      "from": "Setup guide: your organization and people",
+      "finished": "Organization tour finished",
+      "chartTitle": "Your organization",
+      "chartBody": "Your units and people, each under the one they report to. Click anyone to see more.",
+      "viewsTitle": "Chart or plan",
+      "viewsBody": "The chart shows the company today. The plan shows the changes coming up.",
+      "addTitle": "Add someone",
+      "addBody": "Add a person, or a unit. They take their place on the chart."
+    },
+    "invite": {
+      "from": "Setup guide: invite your people",
+      "finished": "Invitations sent",
+      "whoTitle": "Who gets one",
+      "whoBody": "Everyone who hasn't signed in yet, or only the people you choose.",
+      "whenTitle": "When it goes out",
+      "whenBody": "Now, or at a time you pick. A reminder follows if they don't sign in.",
+      "sendTitle": "Send them",
+      "sendBody": "Each person gets the email on the right, in their language.",
+      "sendWait": "Use Send",
+      "sent": "Sent",
+      "sentNote": "They sign in from the email"
+    },
+    "roles": {
+      "from": "Setup guide: who does what",
+      "finished": "Roles tour finished",
+      "adminsTitle": "Administrators",
+      "adminsBody": "Who runs Fusion for the company. You're one of them.",
+      "roleTitle": "Each role",
+      "roleBody": "What a role opens and who has it. Open one to change either.",
+      "newTitle": "Make a role",
+      "newBody": "A role for a job Fusion doesn't have yet."
+    }
   }
 }

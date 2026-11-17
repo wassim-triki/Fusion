@@ -58,6 +58,11 @@ public interface IWorkforceContractService
     Task<WorkforceBulkInviteResponseDto> BulkInviteAsync(WorkforceBulkInviteRequest request, ClaimsPrincipal user, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Everyone whose invitation is out and not yet accepted, for one reminder each (B-514).
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetPendingInviteEmployeeIdsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Returns the org-unit detail, scope-filtered. Null when not found or not visible.
     /// </summary>
     Task<WorkforceOrgUnitDetailDto?> GetOrgUnitDetailAsync(Guid orgUnitId, CancellationToken cancellationToken);
@@ -591,6 +596,23 @@ public sealed class WorkforceContractService(
             refreshedCount,
             alreadyActiveEmployees.Count,
             skippedEmployees.Count);
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetPendingInviteEmployeeIdsAsync(CancellationToken cancellationToken)
+    {
+        var (employees, _) = await LoadMatchingAccessSubjectEmployeesAsync(
+            search: null,
+            access: AccessStateInvitePending,
+            profileId: null,
+            employeeStatus: null,
+            deliveryState: null,
+            employeeKey: null,
+            baseline: null,
+            cohort: null,
+            orgUnitId: null,
+            includeDescendants: true,
+            cancellationToken);
+        return employees.Select(employee => employee.Id).ToList();
     }
 
     public async Task<WorkforceOrgUnitDetailDto?> GetOrgUnitDetailAsync(

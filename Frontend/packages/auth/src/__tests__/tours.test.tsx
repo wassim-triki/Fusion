@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
     active: null,
   } as Guidance,
   viewing: null as object | null,
+  pathname: "/goals",
 }));
 vi.mock("@repo/api/query", async (original) => ({
   ...(await original<object>()),
@@ -35,7 +36,7 @@ vi.mock("../auth-context", () => ({
   useAuth: () => ({ user: { tenantId: "t-1", userId: "u-1" } }),
 }));
 vi.mock("../view-as", () => ({ useViewAs: () => mocks.viewing }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/goals" }));
+vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 
 const GOALS: Tour = {
   id: "performance.goals",
@@ -90,6 +91,7 @@ beforeEach(() => {
     active: null,
   };
   mocks.viewing = null;
+  mocks.pathname = "/goals";
   window.history.replaceState(
     null,
     "",
@@ -256,4 +258,46 @@ it("counts its steps once the step it starts on is drawn, as a tab can draw befo
   );
 
   expect((await card()).textContent).toContain("1 of 4");
+});
+
+it("says where it came from, and ends with the notice when the last step's real thing leads away", async () => {
+  const YEAR: Tour = {
+    id: "performance.year-setup",
+    from: "Setup guide: your first year",
+    finished: "Your first year is set up",
+    path: /^\/performance\/year\/setup\/?$/,
+    steps: [
+      { anchor: "year.who", title: "Who's in", body: "Everyone, or the people you choose." },
+      {
+        anchor: "year.launch",
+        title: "Launch the year",
+        body: "Everyone in gets their plan to write.",
+        wait: "Use Launch",
+        did: { title: "Launched" },
+      },
+    ],
+  };
+  const ui = () => (
+    <>
+      <section data-tour="year.who">Everyone</section>
+      <button data-tour="year.launch">Launch for 100</button>
+      <Tours tours={[YEAR]} />
+    </>
+  );
+  window.history.replaceState(null, "", "/performance/year/setup?tour=performance.year-setup");
+  mocks.pathname = "/year/setup";
+  const view = render(ui());
+
+  expect((await card()).textContent).toContain("Setup guide: your first year");
+  fireEvent.click(screen.getByRole("button", { name: "Next: Launch the year" }));
+  act(() => tourStepDone("year.launch"));
+  // Kept as finished at once: the launch leads to another page right after.
+  expect(mocks.guidance.tours["performance.year-setup"]?.state).toBe("finished");
+  expect(mocks.guidance.active).toBeNull();
+
+  window.history.replaceState(null, "", "/performance");
+  mocks.pathname = "/";
+  view.rerender(ui());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByRole("status").textContent).toContain("Your first year is set up");
 });

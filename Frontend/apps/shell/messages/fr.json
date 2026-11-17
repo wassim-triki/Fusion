@@ -217,12 +217,33 @@
         "ResultsOut": "Résultats"
       }
     },
+    "open": {
+      "title": "{company} est ouvert",
+      "in": "{count, plural, one {# personne est là.} other {# personnes sont là.}}",
+      "rest": "{count, plural, one {L’autre a son invitation.} other {Les # autres ont leur invitation.}}",
+      "all": "{count, plural, one {La seule personne est là.} other {Les # personnes sont là.}}",
+      "today": "Aujourd’hui",
+      "label": "Connexions d’aujourd’hui",
+      "now": "maintenant, {time}",
+      "arrival": "{name} · {time}",
+      "toCome": "{count} encore à venir",
+      "remind": "{count, plural, one {Relancer la dernière} other {Relancer les #}}",
+      "reminding": "Relance en cours",
+      "reminded": "{count, plural, one {Relance envoyée} other {# relances envoyées}}",
+      "remindFailed": "Les relances ne sont pas parties. Réessayez.",
+      "next": "Ensuite",
+      "opens": "{name} commence le {date}",
+      "opened": "{name} est en cours",
+      "close": "Fermer",
+      "failed": "Les connexions d’aujourd’hui ne se sont pas chargées."
+    },
     "setup": {
       "loading": "Chargement du guide",
       "title": "Configurer {company}",
       "progress": "{done} sur {total}",
       "hide": "Masquer le guide",
       "done": "Fait",
+      "justNow": "Fait à l’instant",
       "edit": "Modifier",
       "open": "Ouvrir",
       "steps": {

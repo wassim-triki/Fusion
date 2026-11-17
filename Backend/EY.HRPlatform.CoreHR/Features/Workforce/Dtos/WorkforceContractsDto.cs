@@ -245,6 +245,9 @@ public sealed record WorkforceBulkInviteRequest(
     IReadOnlyList<Guid>? SpecificEmployeeIds,
     Guid AccessProfileId);
 
+/// <summary>How many pending invitations were sent again, and how many could not be.</summary>
+public sealed record WorkforceRemindPendingResponseDto(int Reminded, int Failed);
+
 public sealed record WorkforceBulkInviteResultItemDto(
     Guid EmployeeId,
     string DisplayName,

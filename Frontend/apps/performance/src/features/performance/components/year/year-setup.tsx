@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import type { YearPlanDto, YearSetupDto } from "@repo/api";
 import { useCompanyWorkWeek } from "@repo/api/query";
-import { PageRefusal } from "@repo/auth";
+import { PageRefusal, tourStepDone } from "@repo/auth";
 import { cn } from "@repo/ds";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { Check, Rocket, Settings } from "@repo/ds/icons";
@@ -20,6 +20,7 @@ import { ContentUnavailable } from "../content-unavailable";
 import { addDays, YearDates, type DaysOff, type Holiday, type MomentKey } from "./year-dates";
 import { isIn, WhosIn, type WhoIsIn } from "./year-whos-in";
 import { day, daysBetween } from "./year-words";
+import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
 
 /**
  * Setting up a year (D-91; its dates redrawn in D-103, who's in in D-104): one page whose object is the year. Its name
@@ -106,6 +107,8 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
       const saved = await persist();
       const launched = await launch.mutateAsync({ cycleId: saved.id, version: saved.version });
       toast.success(t("launchedToast", { name: year.name.trim(), count: launched.people }));
+      // The setup guide's last step is done (B-514); the tour ends as the page leaves.
+      tourStepDone(YEAR_SETUP_SPOTS.launch);
       router.push("/");
     } catch (error) {
       reportPerformanceFailure(error, t("launchFailed"));
@@ -129,7 +132,7 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
             <AsyncButton variant="ghost" pending={busy === "draft"} disabled={busy !== null} onClick={() => void keepDraft()}>
               {t("keepDraft")}
             </AsyncButton>
-            <AsyncButton writes pending={busy === "launch"} disabled={busy !== null || blocked || count === 0} onClick={() => void launchYear()}
+            <AsyncButton writes data-tour={YEAR_SETUP_SPOTS.launch} pending={busy === "launch"} disabled={busy !== null || blocked || count === 0} onClick={() => void launchYear()}
               title={t("launchTitle", { count, name: year.name })}>
               <Rocket aria-hidden className="size-4" />
               {t("launchFor", { count })}
@@ -140,11 +143,11 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
           <p className="-mt-2 text-end type-control text-muted-foreground">{t("lastYearRunning", { name: setup.lastYearName ?? "" })}</p>
         ) : null}
 
-        <Section title={t("when")} aside={setup.lastYearName ? t("fromLastYear", { name: setup.lastYearName }) : null}>
+        <Section title={t("when")} tour={YEAR_SETUP_SPOTS.when} aside={setup.lastYearName ? t("fromLastYear", { name: setup.lastYearName }) : null}>
           <YearDates year={year} lastYear={setup.lastYear} lastYearName={setup.lastYearName} days={days} onMove={move} onPick={pick} />
         </Section>
 
-        <Section title={t("whosIn")}>
+        <Section title={t("whosIn")} tour={YEAR_SETUP_SPOTS.who}>
           <WhosIn setup={setup} startDate={year.startDate} who={who} onWho={setWho}
             joinersJoin={year.joinersJoin} onJoiners={(joinersJoin) => set({ joinersJoin })} />
         </Section>
@@ -169,9 +172,9 @@ const MOMENT_WORD = {
 } as const satisfies Record<MomentKey, string>;
 
 /** A section of the page: its serif heading large over what it holds (B-467). */
-function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+function Section({ title, aside, tour, children }: { title: string; aside?: ReactNode; tour?: string; children: ReactNode }) {
   return (
-    <section className="grid gap-5 rounded-surface bg-card px-7 pb-6 pt-[26px]">
+    <section data-tour={tour} className="grid gap-5 rounded-surface bg-card px-7 pb-6 pt-[26px]">
       <div className="flex items-baseline gap-3.5">
         <h2 className="type-page-title text-foreground">{title}</h2>
         {aside ? <span className="ms-auto type-meta text-muted-foreground">{aside}</span> : null}

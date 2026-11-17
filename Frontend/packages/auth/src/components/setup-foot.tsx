@@ -6,18 +6,18 @@ import { Check, ListChecks } from "@repo/ds/icons";
 import { Button } from "@repo/ds/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ds/components/ui/popover";
 import { cn } from "@repo/ds/lib/utils";
-import { SETUP_STEP_HREF, useCompanySetup } from "../company-setup";
+import { SETUP_STEP_HREF, setupStepTourHref, useCompanySetup } from "../company-setup";
 
 /**
  * The sidebar's foot (D-93, D-117): while an administrator's company isn't set up, how far it is and the next step, on
  * every page, opening the checklist with the next step's action. A way back to the setup from wherever a step led.
- * Nothing once every step is done or the guide is hidden.
+ * Once every step is done it says so until the guide is closed on Home; nothing once it's hidden.
  */
 export function SetupFoot({ collapsed }: { collapsed: boolean }) {
   const t = useTranslations("auth.setup");
   const company = useTenantSummary().data?.name ?? "";
-  const { show, guide, hide } = useCompanySetup();
-  if (!show || guide.pending || !guide.open) return null;
+  const { show, finished, guide, hide } = useCompanySetup();
+  if (!(show || finished) || guide.pending) return null;
   const total = guide.steps.length;
   const next = guide.open;
   const title = t("title", { company });
@@ -49,7 +49,7 @@ export function SetupFoot({ collapsed }: { collapsed: boolean }) {
             <span className="block h-1.5 overflow-hidden rounded-full bg-inlay" aria-hidden>
               <span className="block h-full rounded-full bg-primary" style={{ width: `${(guide.doneCount / total) * 100}%` }} />
             </span>
-            <span className="truncate type-meta font-semibold text-primary-ink">{t("next", { step: t(`steps.${next}`) })}</span>
+            <span className="truncate type-meta font-semibold text-primary-ink">{next ? t("next", { step: t(`steps.${next}`) }) : t("allDone")}</span>
           </button>
         )}
       </PopoverTrigger>
@@ -93,7 +93,7 @@ function Step({ stepKey, done, next }: { stepKey: SetupStepKey; done: boolean; n
       {next ? (
         <div className="ps-[38px] pe-2.5 pb-2.5">
           <Button asChild size="sm">
-            <a href={SETUP_STEP_HREF[stepKey]}>{t(`actions.${stepKey}`)}</a>
+            <a href={setupStepTourHref(stepKey)}>{t(`actions.${stepKey}`)}</a>
           </Button>
         </div>
       ) : null}

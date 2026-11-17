@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { AskFusion, FusionSidebar, YourMenu, TopBarSearch, ViewingAsBar } from "@repo/auth";
+import { AskFusion, FusionSidebar, Tours, YourMenu, TopBarSearch, ViewingAsBar } from "@repo/auth";
+import { useSetupTours } from "@/features/guide/setup-tours";
 import { AppShell, SettingsBreadcrumb, TopBar } from "@repo/ds/shell";
 import { useCoreSettingsLabel } from "@/features/settings/core-settings";
 import { AppBreadcrumb } from "@/shell/app-breadcrumb";
@@ -16,6 +17,7 @@ export function CorePagesShell({ children }: { children: ReactNode }) {
   // usePathname omits the basePath; the optional prefix keeps this true either way.
   const coreSettingsLabel = useCoreSettingsLabel();
   const pathname = usePathname() ?? "";
+  const setupTours = useSetupTours();
   const settingsSection = /^(?:\/core)?\/settings(?:\/([^/?#]+))?$/.exec(pathname);
   const breadcrumb = settingsSection ? (
     <SettingsBreadcrumb trail={["Core HR", ...(settingsSection[1] ? [coreSettingsLabel(settingsSection[1])] : [])]} />
@@ -30,6 +32,7 @@ export function CorePagesShell({ children }: { children: ReactNode }) {
         <TopBar left={breadcrumb}>
           <TopBarSearch />
           <AskFusion />
+          <Tours tours={setupTours} />
           <FusionNotificationBell />
           <YourMenu />
         </TopBar>

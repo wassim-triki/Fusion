@@ -108,6 +108,7 @@ function ScaledScreen({ draft, label, editors, children }: { draft: BrandDraftVi
               <button
                 type="button"
                 aria-label={editor.label}
+                data-tour={`brand.${spot.part}`}
                 className="group/part absolute rounded-control outline-dashed outline-[1.5px] outline-offset-4 outline-primary transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 data-[state=open]:bg-primary/10 data-[state=open]:outline-solid"
                 style={{ left: spot.left, top: spot.top, width: spot.width, height: spot.height }}
               >

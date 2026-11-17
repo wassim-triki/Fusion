@@ -276,7 +276,15 @@ export const coreWorkforceAccessPaths = {
   history: (employeeId: string) =>
     `/corehr/workforce/access-subjects/${employeeId}/history`,
   bulkInvite: () => "/corehr/workforce/access-subjects/bulk-invite",
+  /** Every invitation still waiting, sent again (B-514). */
+  remind: () => "/corehr/workforce/access-subjects/remind",
 } as const;
+
+/** How many waiting invitations went out again, and how many couldn't. */
+export interface WorkforceRemindPendingResponseDto {
+  reminded: number;
+  failed: number;
+}
 
 export const coreWorkforceAccessQueryKeys = {
   all: () => ["coreWorkforceAccess"] as const,

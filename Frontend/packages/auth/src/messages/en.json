@@ -356,6 +356,7 @@
       "next": "Next: {step}",
       "hide": "Hide the setup",
       "done": "Done",
+      "allDone": "All done",
       "steps": {
         "company": "Your logo and colour",
         "organization": "Your organization and people",

@@ -55,6 +55,8 @@ Commands (stack up, Performance in Development):
 - `node .local-docs/agents/data/journey-demo-preset.cjs <preset>`: read-only checks that the preset reached its state, plus the demo clock's refusals.
 - `node .local-docs/agents/data/rehearse-demo-two-acts.mjs [1|2]`: B-395, walks the demo's two acts through the API on today's clock (act 1 on `planning`, act 2 on `lateyear`, with the meanwhile and real AI drafts) and prints what the Year says after each move; the first refusal stops it. It spends both tenants: `reset planning` and `reset lateyear` afterwards.
 - `node .local-docs/agents/data/meanwhile-lateyear.mjs [share]`: B-395 act 2's meanwhile: once the round is open on `lateyear`, about 80% of the company (never Aicha) self-assess and their reviewers write the review, with the story's ratings, so calibration has real flags (Omar's generous 5s, a 5 against off-track goals).
+- `node .local-docs/agents/data/screens-b514-setup-guide.cjs [domain] [--open]`: B-514, the setup guide's tours and the company open on `fresh`, as Amira; signs six people in for today's line; `--open` takes only the finish. Writes nothing but sign-in times and Amira's guidance (cleared).
+- `node .local-docs/agents/data/journey-b514-remind.cjs [domain]`: B-514, Remind the N's refusals and its reminder; invites one not-invited person first when nobody waits (on Carthage, 2026-11-17: Noura Baccar, still pending).
 - `node .local-docs/agents/data/ask-fusion-review-text.cjs [slug]`: gives Aicha, Mariam, Amira and Omar an About (default `midyear-14`), so Ask Fusion's search has Core HR text to quote; the presets seed almost none. Keeps any About already written.
 
 ### The demo in two acts (B-395)

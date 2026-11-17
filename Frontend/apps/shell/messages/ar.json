@@ -217,12 +217,33 @@
         "ResultsOut": "النتائج"
       }
     },
+    "open": {
+      "title": "{company} مفتوحة",
+      "in": "{count, plural, one {دخل شخص واحد.} other {دخل # أشخاص.}}",
+      "rest": "{count, plural, one {الشخص الآخر لديه دعوته.} other {الـ# الآخرون لديهم دعواتهم.}}",
+      "all": "{count, plural, one {دخل الشخص الوحيد.} other {دخل الأشخاص الـ# جميعًا.}}",
+      "today": "اليوم",
+      "label": "من سجّل الدخول اليوم",
+      "now": "الآن، {time}",
+      "arrival": "{name} · {time}",
+      "toCome": "{count} لم يصلوا بعد",
+      "remind": "{count, plural, one {تذكير الشخص المتبقي} other {تذكير الـ#}}",
+      "reminding": "جارٍ التذكير",
+      "reminded": "{count, plural, one {أُرسل التذكير} other {أُرسلت # تذكيرات}}",
+      "remindFailed": "لم تُرسل التذكيرات. حاول مرة أخرى.",
+      "next": "التالي",
+      "opens": "تبدأ {name} في {date}",
+      "opened": "{name} جارية",
+      "close": "إغلاق",
+      "failed": "لم يتم تحميل تسجيلات الدخول اليوم."
+    },
     "setup": {
       "loading": "جارٍ تحميل دليل الإعداد",
       "title": "إعداد {company}",
       "progress": "{done} من {total}",
       "hide": "إخفاء الدليل",
       "done": "تم",
+      "justNow": "تم الآن",
       "edit": "تعديل",
       "open": "فتح",
       "steps": {

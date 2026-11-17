@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { AskFusion, FusionSidebar, Tours, YourMenu, TopBarSearch, ViewingAsBar } from "@repo/auth";
 import { useGoalsTour } from "@/features/performance/components/goals/goals-tour";
+import { useYearSetupTour } from "@/features/performance/components/year/year-setup-tour";
 import { AppShell, BreadcrumbOverridesProvider, SettingsBreadcrumb, TopBar } from "@repo/ds/shell";
 import { usePerformanceSettingsLabel } from "@/features/settings/performance-settings";
 import { FusionNotificationBell } from "@/shell/fusion-notification-bell";
@@ -27,6 +28,7 @@ export function PerformancePagesShell({ children }: { children: ReactNode }) {
   );
   // 1:1s, Feedback and Settings belong to people, not years: no band there.
   const goalsTour = useGoalsTour();
+  const yearSetupTour = useYearSetupTour();
   const cycleFree = /^(?:\/performance)?\/(one-on-ones|feedback|settings|year\/setup)(\/|$)/.test(pathname);
   return (
     <RecordCycleScopeProvider>
@@ -35,7 +37,7 @@ export function PerformancePagesShell({ children }: { children: ReactNode }) {
           <TopBar left={left}>
             <TopBarSearch />
             <AskFusion />
-            <Tours tours={[goalsTour]} />
+            <Tours tours={[goalsTour, yearSetupTour]} />
             <FusionNotificationBell />
           <YourMenu />
           </TopBar>

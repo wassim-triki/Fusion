@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Check, ChevronRight, Download, FileSpreadsheet, Upload } from "@repo/ds/icons";
 import { formatWorkWeek, ApiError, checkImportFiles, CORE_IMPORT_MAX_FILES, createCoreImportApi, createPlatformApiClient, coreImportQueryKeys } from "@repo/api";
 import { useCompanyWorkWeek, useApiQuery, useMyCard, usePhoto, useTenantSummary, type SetupGuide, type SetupStepKey } from "@repo/api/query";
-import { SETUP_STEP_HREF, canImportCoreEmployees, canManageCoreOrganization, useAuth, PageFailure } from "@repo/auth";
+import { SETUP_STEP_HREF, setupStepTourHref, canImportCoreEmployees, canManageCoreOrganization, useAuth, PageFailure } from "@repo/auth";
 import { Button, PersonAvatar, Skeleton, Spinner, cn } from "@repo/ds";
 import { ProgressSegments } from "@repo/ds/shell";
 
@@ -15,7 +15,16 @@ import { ProgressSegments } from "@repo/ds/shell";
  * "Set up <company>": the company as the guide's head (its mark, defaults and people), then the steps as a vertical list,
  * the open one holding what it needs. No stepper, no side column (B-346).
  */
-export function SetupGuideCard({ guide, onHide }: { guide: SetupGuide; onHide: () => void }) {
+export function SetupGuideCard({
+  guide,
+  toursFinished = {},
+  onHide,
+}: {
+  guide: SetupGuide;
+  /** When each step's tour was finished: a step done in the last hour says so. */
+  toursFinished?: Partial<Record<SetupStepKey, string>>;
+  onHide: () => void;
+}) {
   const t = useTranslations("home.setup");
   const company = useTenantSummary().data?.name ?? "";
   if (guide.pending) return <SetupGuideSkeleton />;
@@ -28,7 +37,7 @@ export function SetupGuideCard({ guide, onHide }: { guide: SetupGuide; onHide: (
       </div>
       <ol className="grid">
         {guide.steps.map((step, index) => (
-          <Step key={step.key} index={index} stepKey={step.key} done={step.done} open={guide.open === step.key} />
+          <Step key={step.key} index={index} stepKey={step.key} done={step.done} open={guide.open === step.key} justNow={step.done && recent(toursFinished[step.key])} />
         ))}
       </ol>
       <div className="flex justify-end border-t border-border pt-3">
@@ -58,7 +67,10 @@ export function SetupGuideSkeleton() {
   );
 }
 
-function Step({ index, stepKey, done, open }: { index: number; stepKey: SetupStepKey; done: boolean; open: boolean }) {
+const JUST_NOW_MS = 60 * 60 * 1000;
+const recent = (at: string | undefined) => Boolean(at && Date.now() - Date.parse(at) < JUST_NOW_MS);
+
+function Step({ index, stepKey, done, open, justNow }: { index: number; stepKey: SetupStepKey; done: boolean; open: boolean; justNow: boolean }) {
   const t = useTranslations("home.setup");
   return (
     <li className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-4 border-t border-border py-4 first:border-t-0 first:pt-1">
@@ -78,12 +90,15 @@ function Step({ index, stepKey, done, open }: { index: number; stepKey: SetupSte
         {open && stepKey === "organization" ? <OrganizationStep /> : null}
       </div>
       {done ? (
-        <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-          <a href={SETUP_STEP_HREF[stepKey]}>{t(stepKey === "company" ? "edit" : "open")}</a>
-        </Button>
+        <span className="flex items-center gap-3">
+          {justNow ? <span className="type-meta font-medium text-success">{t("justNow")}</span> : null}
+          <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+            <a href={SETUP_STEP_HREF[stepKey]}>{t(stepKey === "company" ? "edit" : "open")}</a>
+          </Button>
+        </span>
       ) : open && stepKey !== "organization" ? (
         <Button asChild size="sm">
-          <a href={SETUP_STEP_HREF[stepKey]}>{t(`steps.${stepKey}.action`)}</a>
+          <a href={setupStepTourHref(stepKey)}>{t(`steps.${stepKey}.action`)}</a>
         </Button>
       ) : (
         <span />

@@ -58,6 +58,8 @@ Session 1 built 2026-11-17 (B-512, In review). For the next sessions: a tour is 
 - **B-514 Guide hands over.** Q1: Home opens on the guide right after the administrator accepts. Each of the five steps opens its screen where its tour takes over (Brand as drawn: logo, colour, save; organization and people, invite, who does what, set up the year in the same grammar); back on Home the step is ticked.
 - **Guide's finish: Today's arrivals.** Replaces Home's greeting while it shows: the logo stamps in once, "Carthage · Fresh is open", "7 people are in", faces on today's line at their sign-in times (Identity's sign-ins: `LastLoginAt`, invite `AcceptedAt`), the rest of the day hatched, "93 still to come", Remind the 93, Next: the year's opening date. A reluctant yes: build it as drawn and polish it, don't reopen it.
 
+Session 2 built 2026-11-17 (B-514, In review). A tour can name where it came from (`Tour.from`); a last waiting step that leads away ends the tour with its notice; the guide's buttons start tours through `setupStepTourHref`.
+
 **Session 3, the joiner's track.**
 - **B-516 The company's welcome message.** Settings, as drawn (preview, writing): one message HR writes, kept by Core HR. Small on purpose; the place for more later.
 - **Welcome and first week.** A joiner's Home opens on the welcome after accepting: three stops (hello with the company's colours and message, your team with faces, your first week) and a manager's variant with their team; the first week in the first-week card, each item opening its spot and ticking itself (Add your photo as drawn).

@@ -62,5 +62,59 @@
     "organization": "Organisation",
     "setup": "Configuration",
     "setupDescription": "Activez l’espace de travail en brouillon pour commencer."
+  },
+  "tours": {
+    "brand": {
+      "from": "Guide de mise en place : votre logo et votre couleur",
+      "finished": "Votre logo et votre couleur sont en place",
+      "logoTitle": "Votre logo",
+      "logoBody": "Cliquez sur la vignette et choisissez une image. Tout le monde la voit dans la barre latérale.",
+      "logoWait": "Cliquez sur la vignette",
+      "logoDone": "Votre logo est en place",
+      "logoNote": "Tout le monde le voit après l’enregistrement",
+      "colorTitle": "Votre couleur",
+      "colorBody": "Cliquez sur un bouton de l’aperçu et choisissez une couleur. Boutons, liens et surlignages la suivent.",
+      "colorWait": "Cliquez sur Souhaiter la bienvenue",
+      "colorDone": "Votre couleur est en place",
+      "colorNote": "Tout le monde la voit après l’enregistrement",
+      "saveTitle": "Enregistrez pour tout le monde",
+      "saveBody": "Tout le monde voit la nouvelle apparence à sa prochaine page.",
+      "saveWait": "Utilisez Enregistrer les modifications",
+      "saved": "Enregistré",
+      "savedNote": "Tout le monde le voit à sa prochaine page"
+    },
+    "organization": {
+      "from": "Guide de mise en place : votre organisation et vos collaborateurs",
+      "finished": "Visite de l’organisation terminée",
+      "chartTitle": "Votre organisation",
+      "chartBody": "Vos unités et vos collaborateurs, chacun sous la personne à qui il rend compte. Cliquez sur quelqu’un pour en savoir plus.",
+      "viewsTitle": "Organigramme ou plan",
+      "viewsBody": "L’organigramme montre l’entreprise aujourd’hui. Le plan montre les changements à venir.",
+      "addTitle": "Ajoutez quelqu’un",
+      "addBody": "Ajoutez une personne ou une unité. Elle prend sa place dans l’organigramme."
+    },
+    "invite": {
+      "from": "Guide de mise en place : invitez vos collaborateurs",
+      "finished": "Invitations envoyées",
+      "whoTitle": "Qui la reçoit",
+      "whoBody": "Toutes les personnes qui ne se sont pas encore connectées, ou seulement celles que vous choisissez.",
+      "whenTitle": "Quand elle part",
+      "whenBody": "Maintenant, ou au moment choisi. Une relance suit si elles ne se connectent pas.",
+      "sendTitle": "Envoyez-les",
+      "sendBody": "Chaque personne reçoit l’e-mail de droite, dans sa langue.",
+      "sendWait": "Utilisez Envoyer",
+      "sent": "Envoyé",
+      "sentNote": "Elles se connectent depuis l’e-mail"
+    },
+    "roles": {
+      "from": "Guide de mise en place : qui fait quoi",
+      "finished": "Visite des rôles terminée",
+      "adminsTitle": "Administrateurs",
+      "adminsBody": "Les personnes qui gèrent Fusion pour l’entreprise. Vous en faites partie.",
+      "roleTitle": "Chaque rôle",
+      "roleBody": "Ce qu’un rôle ouvre et qui l’a. Ouvrez-en un pour changer l’un ou l’autre.",
+      "newTitle": "Créez un rôle",
+      "newBody": "Un rôle pour un métier que Fusion n’a pas encore."
+    }
   }
 }

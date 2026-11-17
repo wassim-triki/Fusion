@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useGuidance } from "@repo/api/query";
+import { ListChecks } from "@repo/ds/icons";
 import {
   placeCard,
   TourCard,
@@ -135,8 +136,13 @@ export function Tours({ tours }: { tours: Tour[] }) {
     }
     const current = runRef.current;
     if (current) {
-      // Left the tour's page: it waits there for the person's return.
-      if (!runsHere(current.tour)) setRun(null);
+      if (!runsHere(current.tour)) {
+        setRun(null);
+        // The real thing done on the last step can lead away (Send, Launch): the tour ends there. Otherwise it
+        // waits on its page for the person's return.
+        if (current.did && current.at === current.present.length - 1)
+          setFinished(current.tour.finished);
+      }
       return;
     }
     const active = guidanceRef.current.active;
@@ -156,23 +162,37 @@ export function Tours({ tours }: { tours: Tour[] }) {
 
   useEffect(
     () =>
-      onTourStepDone((anchor, detail) =>
-        setRun((current) => {
-          const step = current
-            ? current.tour.steps[current.present[current.at]!]
-            : undefined;
-          if (!current || !step?.wait || step.anchor !== anchor) return current;
-          return {
-            ...current,
-            did: {
-              title: step.did?.title ?? step.title,
-              note: step.did?.note,
-              ...detail,
+      onTourStepDone((anchor, detail) => {
+        const current = runRef.current;
+        const step = current
+          ? current.tour.steps[current.present[current.at]!]
+          : undefined;
+        if (!current || !step?.wait || step.anchor !== anchor) return;
+        const next = {
+          ...current,
+          did: {
+            title: step.did?.title ?? step.title,
+            note: step.did?.note,
+            ...detail,
+          },
+        };
+        runRef.current = next;
+        setRun(next);
+        // The last step done is the tour done, kept now: the page may leave right after (Send, Launch).
+        if (current.at === current.present.length - 1)
+          save((saved) => ({
+            ...saved,
+            tours: {
+              ...saved.tours,
+              [current.tour.id]: {
+                state: "finished",
+                at: new Date().toISOString(),
+              },
             },
-          };
-        })
-      ),
-    []
+            active: null,
+          }));
+      }),
+    [save]
   );
 
   const finish = useCallback(
@@ -305,6 +325,14 @@ function Step({
         mode={step.wait ? (run.did ? "did" : "wait") : "point"}
         waitLabel={step.wait}
         did={run.did}
+        from={
+          run.tour.from ? (
+            <>
+              <ListChecks aria-hidden />
+              {run.tour.from}
+            </>
+          ) : undefined
+        }
         nextTitle={next?.title}
         style={{ top: place.top, left: place.left }}
         onNext={() => onGo(run.at + 1)}

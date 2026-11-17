@@ -23,7 +23,8 @@ import { EmailPreview, HomePreview, SignInPreview, type BrandDraftView, type Par
 import { LOGO_TYPES, LogoDialog, type LogoSource } from "../brand/logo-dialog";
 import { storedLogoColors } from "../brand/prepare-logo";
 import { useSaveFailure } from "../say";
-import { PageFailure } from "@repo/auth";
+import { PageFailure, tourStepDone } from "@repo/auth";
+import { SETUP_SPOTS } from "@/features/guide/setup-tours";
 import { BrandStudioSkeleton } from "../section-skeletons";
 
 export const LANGUAGES: { value: CompanyLanguage; label: string }[] = [
@@ -118,6 +119,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
       queryClient.setQueryData(fusionNavigationQueryKeys.tenant(result.tenantId), result);
       await queryClient.invalidateQueries({ queryKey: fusionNavigationQueryKeys.tenant(result.tenantId) });
       applyCompanyColor(result.brandColor ?? null);
+      tourStepDone(SETUP_SPOTS.brandSave);
     },
     { leaveMessage: t("leave"), onReload: () => void summary.refetch() },
   );
@@ -148,6 +150,11 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
   }
 
   const set = (change: Partial<BrandDraft>) => staged.update((current) => ({ ...current, ...change }));
+  // A colour picked is the setup tour's colour step done (B-514).
+  const pick = (color: string | null) => {
+    set({ color });
+    tourStepDone(SETUP_SPOTS.brandColor);
+  };
 
   const view: BrandDraftView | null = draft
     ? { name: draft.name, color: draft.color, language: draft.language, logoSrc: draft.logo, welcomeLine: draft.welcomeLine.trim() || null }
@@ -163,7 +170,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
           <p className="type-meta text-primary-ink">{t("fromLogo")}</p>
           <div className="flex flex-wrap gap-2">
             {logoColors.map((color) => (
-              <Swatch key={color} color={color} label={color} selected={draft.color === color} disabled={!editable} onSelect={() => set({ color })} />
+              <Swatch key={color} color={color} label={color} selected={draft.color === color} disabled={!editable} onSelect={() => pick(color)} />
             ))}
           </div>
         </div>
@@ -171,9 +178,9 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
       <div className="grid gap-2">
         <p className="type-meta text-muted-foreground">{t("fusion")}</p>
         <div className="flex flex-wrap items-center gap-2">
-          <Swatch color="#f4c414" label={t("fusionAmber")} selected={draft.color === null} disabled={!editable} onSelect={() => set({ color: null })} />
+          <Swatch color="#f4c414" label={t("fusionAmber")} selected={draft.color === null} disabled={!editable} onSelect={() => pick(null)} />
           {FUSION_COLORS.map((color) => (
-            <Swatch key={color} color={color} label={color} selected={draft.color === color} disabled={!editable} onSelect={() => set({ color })} />
+            <Swatch key={color} color={color} label={color} selected={draft.color === color} disabled={!editable} onSelect={() => pick(color)} />
           ))}
           <label
             title={t("anyColor")}
@@ -187,7 +194,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
               type="color"
               aria-label={t("anyColor")}
               value={draft.color ?? "#7c4dcc"}
-              onChange={(event) => isBrandColor(event.target.value) && set({ color: event.target.value.toLowerCase() })}
+              onChange={(event) => isBrandColor(event.target.value) && pick(event.target.value.toLowerCase())}
               className="absolute inset-0 cursor-pointer opacity-0"
             />
           </label>
@@ -272,6 +279,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
             </Button>
             <Button writes
               type="button"
+              data-tour={SETUP_SPOTS.brandSave}
               disabled={!staged.dirty || staged.saving || !nameValid}
               onClick={() => void staged.submit()}
             >
@@ -345,6 +353,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
             onUse={(logo) => {
               setLogoColors(logo.colors);
               set({ logo: logo.dataUrl });
+              tourStepDone(SETUP_SPOTS.brandLogo);
             }}
           />
         </>

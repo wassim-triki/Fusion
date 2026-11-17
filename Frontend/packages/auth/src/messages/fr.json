@@ -356,6 +356,7 @@
       "next": "Ensuite : {step}",
       "hide": "Masquer la mise en place",
       "done": "Fait",
+      "allDone": "Tout est fait",
       "steps": {
         "company": "Votre logo et votre couleur",
         "organization": "Votre organisation et vos collaborateurs",

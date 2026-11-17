@@ -116,6 +116,37 @@ public class WorkforceControllerAuthorizationTests
     }
 
     [Fact]
+    public async Task RemindPending_WithViewOnlyAccess_ReturnsForbid_BeforeSendingAnything()
+    {
+        var service = new StubWorkforceContractService { Pending = [Guid.NewGuid()] };
+        var identity = new StubWorkforceAccessIdentityClient();
+        var controller = CreateController(service, canViewAccess: true, canManageAccess: false, identity);
+
+        var result = await controller.RemindPending(CancellationToken.None);
+
+        Assert.IsType<ForbidResult>(result);
+        Assert.False(service.PendingRead);
+        Assert.Empty(identity.Resent);
+    }
+
+    [Fact]
+    public async Task RemindPending_WithManageAccess_ResendsEachPendingInvitation_AndCountsFailures()
+    {
+        var reminded = Guid.NewGuid();
+        var failing = Guid.NewGuid();
+        var service = new StubWorkforceContractService { Pending = [reminded, failing] };
+        var identity = new StubWorkforceAccessIdentityClient { Failing = [failing] };
+        var controller = CreateController(service, canViewAccess: true, canManageAccess: true, identity);
+
+        var result = await controller.RemindPending(CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var body = Assert.IsType<ApiResponse<WorkforceRemindPendingResponseDto>>(ok.Value);
+        Assert.Equal(new WorkforceRemindPendingResponseDto(Reminded: 1, Failed: 1), body.Data);
+        Assert.Equal([reminded, failing], identity.Resent);
+    }
+
+    [Fact]
     public async Task AccessHistory_WithoutSignInAccess_ReturnsForbid_BeforeReadingAnyone()
     {
         // The stubbed employee lookup and Identity client throw, so Forbid proves nothing was read.
@@ -129,12 +160,13 @@ public class WorkforceControllerAuthorizationTests
     private static WorkforceController CreateController(
         StubWorkforceContractService service,
         bool canViewAccess,
-        bool canManageAccess)
+        bool canManageAccess,
+        StubWorkforceAccessIdentityClient? identity = null)
     {
         var controller = new WorkforceController(
             service,
             new StubCoreAccessPolicyService(canViewAccess, canManageAccess),
-            new StubWorkforceAccessIdentityClient(),
+            identity ?? new StubWorkforceAccessIdentityClient(),
             new StubWorkforceBulkProvisioner(),
             new WorkforceInvitationSender(new StubWorkforceAccessIdentityClient(), new StubWorkforceBulkProvisioner()))
         {
@@ -202,6 +234,14 @@ public class WorkforceControllerAuthorizationTests
     {
         public bool BulkInviteCalled { get; private set; }
         public bool AccessSubjectSelectionPreviewCalled { get; private set; }
+        public IReadOnlyList<Guid> Pending { get; init; } = [];
+        public bool PendingRead { get; private set; }
+
+        public Task<IReadOnlyList<Guid>> GetPendingInviteEmployeeIdsAsync(CancellationToken cancellationToken)
+        {
+            PendingRead = true;
+            return Task.FromResult(Pending);
+        }
 
         public Task<WorkforceBulkInviteResponseDto> BulkInviteAsync(
             WorkforceBulkInviteRequest request,
@@ -248,6 +288,9 @@ public class WorkforceControllerAuthorizationTests
 
     private sealed class StubWorkforceAccessIdentityClient : IWorkforceAccessIdentityClient
     {
+        public IReadOnlyCollection<Guid> Failing { get; init; } = [];
+        public List<Guid> Resent { get; } = [];
+
         public Task<IReadOnlyList<EY.HRPlatform.CoreHR.Features.Reports.ReportRoleDto>> ReportRolesAsync(Guid userId, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<EY.HRPlatform.CoreHR.Features.Reports.ReportRoleDto>>([]);
         public Task<IReadOnlyDictionary<Guid, WorkforceAccessCandidateResult>> ResolveCandidatesAsync(
@@ -261,7 +304,10 @@ public class WorkforceControllerAuthorizationTests
         public Task<WorkforceAccessMutationOutcomeResult> CorrectAsync(Guid sourceEmployeeId, Guid targetEmployeeId, string baseline, string reason, int expectedRevision, CancellationToken cancellationToken)
             => throw new NotImplementedException();
         public Task<bool> ResendInviteAsync(Guid employeeId, CancellationToken cancellationToken)
-            => throw new NotImplementedException();
+        {
+            Resent.Add(employeeId);
+            return Task.FromResult(!Failing.Contains(employeeId));
+        }
         public Task<bool> WithdrawInviteAsync(Guid employeeId, CancellationToken cancellationToken)
             => throw new NotImplementedException();
         public Task<IReadOnlyList<WorkforceAccountHistoryEvent>> GetHistoryAsync(Guid employeeId, CancellationToken cancellationToken)

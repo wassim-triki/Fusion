@@ -217,12 +217,33 @@
         "ResultsOut": "Results out"
       }
     },
+    "open": {
+      "title": "{company} is open",
+      "in": "{count, plural, one {# person is in.} other {# people are in.}}",
+      "rest": "{count, plural, one {The other one has their invitation.} other {The other # have their invitation.}}",
+      "all": "{count, plural, one {The one person is in.} other {All # people are in.}}",
+      "today": "Today",
+      "label": "Who signed in today",
+      "now": "now, {time}",
+      "arrival": "{name} · {time}",
+      "toCome": "{count} still to come",
+      "remind": "{count, plural, one {Remind the one} other {Remind the #}}",
+      "reminding": "Reminding",
+      "reminded": "{count, plural, one {Reminder sent} other {# reminders sent}}",
+      "remindFailed": "The reminders didn't go out. Try again.",
+      "next": "Next",
+      "opens": "{name} opens {date}",
+      "opened": "{name} is under way",
+      "close": "Close",
+      "failed": "Today's sign-ins didn't load."
+    },
     "setup": {
       "loading": "Loading the setup guide",
       "title": "Set up {company}",
       "progress": "{done} of {total} done",
       "hide": "Hide the guide",
       "done": "Done",
+      "justNow": "Done just now",
       "edit": "Edit",
       "open": "Open",
       "steps": {

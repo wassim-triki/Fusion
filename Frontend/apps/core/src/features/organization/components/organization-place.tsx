@@ -239,7 +239,9 @@ export default function OrganizationPlace() {
             <Input type="search" aria-label={t("plan.find")} placeholder={t("plan.find")} value={planQuery} onChange={(event) => setPlanQuery(event.target.value)} className="ps-9" autoComplete="off" />
           </div>
         ) : <div ref={setSearchTarget} className="contents" />}
-        <Segmented label={t("views.label")} value={view} onChange={(next) => go({ view: next })} options={views} />
+        <span data-tour="organization.views" className="inline-flex">
+          <Segmented label={t("views.label")} value={view} onChange={(next) => go({ view: next })} options={views} />
+        </span>
         {view === "chart" && canPeople && canStructure ? (
           <Segmented
             label={t("views.lens")}
@@ -252,7 +254,7 @@ export default function OrganizationPlace() {
           {canAddPeople || (canManageUnits && established) ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button writes><Plus className="size-4" />{t("add.label")}<ChevronDown className="size-3.5" /></Button>
+                <Button writes data-tour="organization.add"><Plus className="size-4" />{t("add.label")}<ChevronDown className="size-3.5" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {canAddPeople ? (
@@ -287,7 +289,7 @@ export default function OrganizationPlace() {
         </div>
       </header>
 
-      <div className="org-stage-frame relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
+      <div data-tour="organization.chart" className="org-stage-frame relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
         {view === "plan" ? (
           <OrganizationPlan
             people={hr ? (peopleChanges.data ?? []) : []}

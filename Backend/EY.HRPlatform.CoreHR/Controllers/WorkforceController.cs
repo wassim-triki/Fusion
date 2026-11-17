@@ -214,6 +214,25 @@ public class WorkforceController(
         }
     }
 
+    /// <summary>
+    /// Sends every invitation still waiting again (the setup guide's "Remind the 93", B-514), one per person through
+    /// the same resend as a single person's.
+    /// </summary>
+    [HttpPost("access-subjects/remind")]
+    [ProducesResponseType(typeof(ApiResponse<WorkforceRemindPendingResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RemindPending(CancellationToken cancellationToken)
+    {
+        if (!accessPolicy.CanManageAccess(User)) return Forbid();
+        var pending = await workforceContractService.GetPendingInviteEmployeeIdsAsync(cancellationToken);
+        var reminded = 0;
+        foreach (var employeeId in pending)
+        {
+            if (await workforceAccessClient.ResendInviteAsync(employeeId, cancellationToken)) reminded++;
+        }
+        return Ok(ApiResponse<WorkforceRemindPendingResponseDto>.Success(
+            new WorkforceRemindPendingResponseDto(reminded, pending.Count - reminded)));
+    }
+
     [HttpGet("access-subjects/{employeeId:guid}/candidate")]
     [ProducesResponseType(typeof(ApiResponse<WorkforceAccessCandidateDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]

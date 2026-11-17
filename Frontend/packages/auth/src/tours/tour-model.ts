@@ -21,6 +21,8 @@ export interface Tour {
   id: string;
   /** What the end says: "Goals tour finished". */
   finished: string;
+  /** Where it came from, said above the count ("Setup guide: your logo and colour"); none for a screen's own tour. */
+  from?: string;
   /** The pages it runs on, by the browser's full path (zone prefix included). */
   path: RegExp;
   /** At most four; a step whose spot isn't on the page for this person is left out. */

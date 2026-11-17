@@ -13,12 +13,32 @@ export const SETUP_STEP_HREF: Record<SetupStepKey, string> = {
   performance: "/performance/year/setup",
 };
 
+/** The tour each step's screen runs when the guide opens it (B-514). */
+export const SETUP_STEP_TOUR: Record<SetupStepKey, string> = {
+  company: "core.brand",
+  organization: "core.organization",
+  invite: "core.invite",
+  roles: "core.roles",
+  performance: "performance.year-setup",
+};
+
+/** The step's screen with its tour starting on arrival: how the guide hands over. */
+export const setupStepTourHref = (step: SetupStepKey) => `${SETUP_STEP_HREF[step]}?tour=${SETUP_STEP_TOUR[step]}`;
+
 /**
  * The company's setup (D-09, D-117) for an administrator, until every step is done or they hide it: Home's guide and the
  * sidebar's foot read the same steps and the same hide. The hide is the person's own, kept with their guidance (B-512), so
  * it holds on every device.
  */
-export function useCompanySetup(): { show: boolean; guide: SetupGuide; hide: () => void } {
+export function useCompanySetup(): {
+  show: boolean;
+  /** Every step done and the guide not yet closed: Home shows the company open (Today's arrivals, B-514). */
+  finished: boolean;
+  guide: SetupGuide;
+  /** When each step's tour was finished, by step. */
+  toursFinished: Partial<Record<SetupStepKey, string>>;
+  hide: () => void;
+} {
   const { user } = useAuth();
   const admin = Boolean(user?.tenantId) && canViewTenantAdministration(user);
   const { guidance, pending, update } = useGuidance({ enabled: admin });
@@ -31,5 +51,17 @@ export function useCompanySetup(): { show: boolean; guide: SetupGuide; hide: () 
   // Until the hide is read, the guide is still on its way (Home keeps its frame).
   const guide = pending ? { ...steps, pending: true } : steps;
   const hide = () => update((current) => ({ ...current, guideHidden: true }));
-  return { show: admin && !hidden && (guide.pending || guide.open !== null), guide, hide };
+  const toursFinished = Object.fromEntries(
+    (Object.keys(SETUP_STEP_TOUR) as SetupStepKey[]).flatMap((step) => {
+      const mark = guidance.tours[SETUP_STEP_TOUR[step]];
+      return mark?.state === "finished" ? [[step, mark.at]] : [];
+    }),
+  );
+  return {
+    show: admin && !hidden && (guide.pending || guide.open !== null),
+    finished: admin && !hidden && !guide.pending && guide.open === null,
+    guide,
+    toursFinished,
+    hide,
+  };
 }

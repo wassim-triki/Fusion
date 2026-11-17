@@ -1,5 +1,10 @@
 # LOG — the one history
 
+- **B-090** ○ Build plan, 2026-11-17 (queue row 1). Eleven slices, one session each, children B-512–B-522 and STATE rows 1–11; specs in `plans/B-090-product-tour.md` › Build plan.
+  - Order: progress record (Identity) → engine, spot and card → the guide's hand-over → its finish → the welcome message → the welcome and first week → Core HR tours → Performance tours → empty pages → Ask Fusion's Show me → Learn Fusion. The record comes first so the runner resumes across zones from it.
+  - Split from the row's list: the engine and the record are two sessions (backend with `security-review`, then frontend); the guide's finish is its own (built as drawn and polished, a reluctant pick); screen tours split by module. The message comes before the welcome so the welcome reads it.
+  - Today's arrivals reads Identity's `LastLoginAt` and invite `AcceptedAt`; Learn Fusion builds the Help menu B-442 waits on.
+
 - **B-511** ✓ The guide's finish, round 4, 2026-11-17: Today's arrivals picked ("i said fuck it and went with todays arrival"; build it close to the drawing). Round 3 ("One band", "Who's in, by name") rejected: "you are regurgitating the same ai slop ui, go research and build us an actual ui". Research: show the made thing alive (Airbnb "Listed", Slack's live workspace), one crafted gesture not confetti (Mailchimp), state completion and bridge to next. Drawn: no recap, no outer card, the greeting replaced; Everyone, by unit (seats lit by face) and Today's arrivals (faces on the day's line). Memory `slop-means-research-real-ui`.
 
 - **B-090** Product tour explorer, rounds 1 and 2 picked, round 3 drawn, 2026-11-17 (same [artifact](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), db doc `explorer/round2`).

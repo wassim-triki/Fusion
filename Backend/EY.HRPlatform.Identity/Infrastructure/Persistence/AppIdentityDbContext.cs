@@ -29,6 +29,7 @@ public class AppIdentityDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<InviteAccessProfile> InviteAccessProfiles => Set<InviteAccessProfile>();
     public DbSet<AccessAuditEvent> AccessAuditEvents => Set<AccessAuditEvent>();
     public DbSet<TenantMembership> TenantMemberships => Set<TenantMembership>();
+    public DbSet<MembershipGuidance> MembershipGuidance => Set<MembershipGuidance>();
     public DbSet<TenantAdministratorAssignment> TenantAdministratorAssignments => Set<TenantAdministratorAssignment>();
     public DbSet<TenantModuleEntitlement> TenantModuleEntitlements => Set<TenantModuleEntitlement>();
     public DbSet<TenantProvisioningReceipt> TenantProvisioningReceipts => Set<TenantProvisioningReceipt>();
@@ -160,6 +161,7 @@ public class AppIdentityDbContext : IdentityDbContext<ApplicationUser, IdentityR
         builder.ApplyConfiguration(new UserAccessProfileOrgUnitScopeConfiguration());
         builder.ApplyConfiguration(new InviteAccessProfileConfiguration());
         builder.ApplyConfiguration(new TenantMembershipConfiguration());
+        builder.ApplyConfiguration(new MembershipGuidanceConfiguration());
         builder.ApplyConfiguration(new TenantAdministratorAssignmentConfiguration());
         builder.ApplyConfiguration(new TenantModuleEntitlementConfiguration());
         builder.ApplyConfiguration(new TenantProvisioningReceiptConfiguration());
@@ -209,6 +211,9 @@ public class AppIdentityDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
         builder.Entity<TenantMembership>()
             .HasQueryFilter(membership => CurrentTenantId == Guid.Empty || membership.TenantId == CurrentTenantId);
+
+        builder.Entity<MembershipGuidance>()
+            .HasQueryFilter(guidance => CurrentTenantId == Guid.Empty || guidance.TenantId == CurrentTenantId);
 
         builder.Entity<TenantAdministratorAssignment>()
             .HasQueryFilter(assignment => CurrentTenantId == Guid.Empty || assignment.TenantId == CurrentTenantId);

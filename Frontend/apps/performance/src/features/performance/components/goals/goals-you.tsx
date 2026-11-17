@@ -26,6 +26,7 @@ import { openRequestsFor } from "../update-requests/update-requests";
 import { dayMonth, firstName, fullDay } from "../year/year-words";
 import { CarriedFrom } from "./carried-from";
 import { PlanStarters, usePlanStarters } from "./plan-starters";
+import { GOALS_SPOTS } from "./goals-tour";
 
 export const todayIso = () => {
   const now = new Date();
@@ -97,7 +98,7 @@ export function GoalsYou({ cycle, header }: { cycle: CycleSummaryDto; header: (a
 
   const actions = running ? (
     next ? (
-      <Button onClick={() => record.open(refFor(next.id), { mode: "record" })}>
+      <Button data-tour={GOALS_SPOTS.update} onClick={() => record.open(refFor(next.id), { mode: "record" })}>
         <TrendingUp aria-hidden className="size-4" />
         {t("updateProgress")}
       </Button>
@@ -140,7 +141,7 @@ export function GoalsYou({ cycle, header }: { cycle: CycleSummaryDto; header: (a
   return (
     <>
       {header(actions)}
-      <section className="grid gap-1.5 rounded-surface bg-card px-6 py-[22px]">
+      <section data-tour={GOALS_SPOTS.plan} className="grid gap-1.5 rounded-surface bg-card px-6 py-[22px]">
         <PlanTop plan={plan} cycle={cycle} even={even} reviewer={reviewer} reviewerId={reviewerId} today={today} />
         {returned ? (
           <div className="mt-2 flex items-start gap-3 rounded-inset bg-inlay px-3.5 py-2.5">
@@ -195,7 +196,7 @@ export function GoalsYou({ cycle, header }: { cycle: CycleSummaryDto; header: (a
             {goals.map((goal, index) => {
               const asked = returned?.changeRequests.find((request) => request.objectiveId === goal.id);
               return (
-                <div key={goal.id} className={cn(index > 0 && "border-t border-border")}>
+                <div key={goal.id} data-tour={index === 0 ? GOALS_SPOTS.lanes : undefined} className={cn(index > 0 && "border-t border-border")}>
                   <Lane
                     goal={goal}
                     cycleId={cycle.id}

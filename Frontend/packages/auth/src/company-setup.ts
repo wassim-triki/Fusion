@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useSetupGuide, type SetupGuide, type SetupStepKey } from "@repo/api/query";
+import { useGuidance, useSetupGuide, type SetupGuide, type SetupStepKey } from "@repo/api/query";
 import { useAuth } from "./auth-context";
 import { canViewTenantAdministration } from "./roles";
 
@@ -14,45 +13,23 @@ export const SETUP_STEP_HREF: Record<SetupStepKey, string> = {
   performance: "/performance/year/setup",
 };
 
-const hiddenKey = (tenantId: string, userId: string) => `fusion.guide.hidden.${tenantId}.${userId}`;
-const HIDDEN_EVENT = "fusion:setup-hidden";
-
 /**
  * The company's setup (D-09, D-117) for an administrator, until every step is done or they hide it: Home's guide and the
- * sidebar's foot read the same steps and the same hide. The hide is the viewer's own, kept in this browser, and a hide
- * on one tells the other at once.
+ * sidebar's foot read the same steps and the same hide. The hide is the person's own, kept with their guidance (B-512), so
+ * it holds on every device.
  */
 export function useCompanySetup(): { show: boolean; guide: SetupGuide; hide: () => void } {
   const { user } = useAuth();
   const admin = Boolean(user?.tenantId) && canViewTenantAdministration(user);
-  const key = user?.tenantId && user.userId ? hiddenKey(user.tenantId, user.userId) : null;
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    if (!key) return;
-    const read = () => {
-      try {
-        setHidden(window.localStorage.getItem(key) === "1");
-      } catch {
-        setHidden(false);
-      }
-    };
-    read();
-    window.addEventListener(HIDDEN_EVENT, read);
-    return () => window.removeEventListener(HIDDEN_EVENT, read);
-  }, [key]);
-  const guide = useSetupGuide({
-    enabled: admin && !hidden,
+  const { guidance, pending, update } = useGuidance({ enabled: admin });
+  const hidden = !pending && guidance.guideHidden;
+  const steps = useSetupGuide({
+    enabled: admin && !pending && !hidden,
     selfEmployeeId: user?.employeeId,
     performance: Boolean(user?.moduleEntitlements?.includes("Performance")),
   });
-  const hide = () => {
-    setHidden(true);
-    try {
-      if (key) window.localStorage.setItem(key, "1");
-    } catch {
-      // Storage off: hidden for this visit.
-    }
-    window.dispatchEvent(new Event(HIDDEN_EVENT));
-  };
+  // Until the hide is read, the guide is still on its way (Home keeps its frame).
+  const guide = pending ? { ...steps, pending: true } : steps;
+  const hide = () => update((current) => ({ ...current, guideHidden: true }));
   return { show: admin && !hidden && (guide.pending || guide.open !== null), guide, hide };
 }

@@ -219,5 +219,21 @@
     "from": "Suggested from your job and the goals above you",
     "add": "Add",
     "addTitle": "Opens the goal for you to finish; nothing is saved until you add it"
+  },
+  "Tour": {
+    "finished": "Goals tour finished",
+    "planTitle": "Your plan for the year",
+    "planBody": "How far your plan is, against how much of the year has gone.",
+    "lanesTitle": "Each goal over the year",
+    "lanesBody": "The line is where the goal stands. The dashes are where it should be by now.",
+    "teamTitle": "Your team's plans",
+    "teamBody": "Your team's goals, with each person's goals under the one they serve.",
+    "updateTitle": "Update progress",
+    "updateBody": "Record where one goal stands. Your manager sees it on their Home.",
+    "updateWait": "Use Update progress",
+    "saved": "Saved",
+    "savedNote": "Your manager sees it on their Home",
+    "milestones": "{done} of {count} milestones",
+    "valueOf": "{value} of {target}"
   }
 }

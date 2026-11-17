@@ -1,0 +1,372 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
+import { useGuidance } from "@repo/api/query";
+import {
+  placeCard,
+  TourCard,
+  TourFinished,
+  TourSpot,
+  type Box,
+  type TourDid,
+} from "@repo/ds/tour";
+import { useAuth } from "../auth-context";
+import { useViewAs } from "../view-as";
+import {
+  anchorSelector,
+  MAX_TOUR_STEPS,
+  onStartTour,
+  onTourStepDone,
+  TOUR_PARAM,
+  type Tour,
+} from "./tour-model";
+
+/** How long a tour waits for its first spot to render before giving up. */
+const FIRST_SPOT_WAIT_MS = 15_000;
+const POLL_MS = 120;
+const SPOT_PAD = 4;
+const FINISHED_FOR_MS = 6000;
+
+interface Run {
+  tour: Tour;
+  /** The declared steps whose spot is on the page, by index. */
+  present: number[];
+  /** Position in `present`. */
+  at: number;
+  did?: TourDid;
+}
+
+const noSubscription = () => () => {};
+const find = (anchor: string) =>
+  document.querySelector<HTMLElement>(anchorSelector(anchor));
+
+/**
+ * The tour runner (B-512): runs the tours a module hands it on their pages, one step at a time, the spot on the real
+ * element and the card beside it. A step whose spot isn't on the page is left out; a waiting step moves on when the
+ * screen says the real thing is done. Esc or × closes. Progress is the person's own (B-512's record), so a tour picks
+ * up after a full page load, in this app or another, and isn't offered again once finished or closed.
+ */
+export function Tours({ tours }: { tours: Tour[] }) {
+  const { user } = useAuth();
+  const viewing = useViewAs();
+  const enabled = Boolean(user?.tenantId) && !viewing;
+  const { guidance, pending, update } = useGuidance({ enabled });
+  const pathname = usePathname();
+  const onClient = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false
+  );
+  const [run, setRun] = useState<Run | null>(null);
+  const [finished, setFinished] = useState<string | null>(null);
+  const guidanceRef = useRef(guidance);
+  const toursRef = useRef(tours);
+  const runRef = useRef(run);
+  const starting = useRef<() => void>(() => {});
+  useEffect(() => {
+    guidanceRef.current = guidance;
+    toursRef.current = tours;
+    runRef.current = run;
+  });
+  const save = update;
+
+  const begin = useCallback(
+    (tour: Tour, fromStep: number) => {
+      starting.current();
+      const steps = tour.steps.slice(0, MAX_TOUR_STEPS);
+      const started = Date.now();
+      const timer = window.setInterval(() => {
+        // The step it starts on decides when the page is drawn: other spots (a tab) can render before the data does.
+        const ready = steps[fromStep]
+          ? find(steps[fromStep].anchor)
+          : steps.some((step) => find(step.anchor));
+        if (!ready && Date.now() - started < FIRST_SPOT_WAIT_MS) return;
+        window.clearInterval(timer);
+        const present = steps
+          .map((_, index) => index)
+          .filter((index) => find(steps[index]!.anchor));
+        const at = present.findIndex((index) => index >= fromStep);
+        if (at < 0) {
+          save((current) => ({ ...current, active: null }));
+          return;
+        }
+        setRun({ tour, present, at });
+        save((current) => ({
+          ...current,
+          tours: {
+            ...current.tours,
+            [tour.id]:
+              current.tours[tour.id]?.state === "finished"
+                ? current.tours[tour.id]!
+                : { state: "seen", at: new Date().toISOString() },
+          },
+          active: { tour: tour.id, step: present[at]! },
+        }));
+      }, POLL_MS);
+      starting.current = () => window.clearInterval(timer);
+    },
+    [save]
+  );
+
+  useEffect(() => () => starting.current(), []);
+
+  const runsHere = (tour: Tour) => tour.path.test(window.location.pathname);
+
+  // On arrival: a tour asked for in the address, else the one in progress.
+  useEffect(() => {
+    if (!enabled || pending) return;
+    const url = new URL(window.location.href);
+    const asked = url.searchParams.get(TOUR_PARAM);
+    if (asked) {
+      url.searchParams.delete(TOUR_PARAM);
+      window.history.replaceState(window.history.state, "", url);
+      const tour = toursRef.current.find((item) => item.id === asked);
+      if (tour && runsHere(tour)) begin(tour, 0);
+      return;
+    }
+    const current = runRef.current;
+    if (current) {
+      // Left the tour's page: it waits there for the person's return.
+      if (!runsHere(current.tour)) setRun(null);
+      return;
+    }
+    const active = guidanceRef.current.active;
+    const tour = active
+      ? toursRef.current.find((item) => item.id === active.tour)
+      : undefined;
+    if (tour && active && runsHere(tour)) begin(tour, active.step);
+  }, [enabled, pending, pathname, begin]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    return onStartTour((id) => {
+      const tour = toursRef.current.find((item) => item.id === id);
+      if (tour && runsHere(tour)) begin(tour, 0);
+    });
+  }, [enabled, begin]);
+
+  useEffect(
+    () =>
+      onTourStepDone((anchor, detail) =>
+        setRun((current) => {
+          const step = current
+            ? current.tour.steps[current.present[current.at]!]
+            : undefined;
+          if (!current || !step?.wait || step.anchor !== anchor) return current;
+          return {
+            ...current,
+            did: {
+              title: step.did?.title ?? step.title,
+              note: step.did?.note,
+              ...detail,
+            },
+          };
+        })
+      ),
+    []
+  );
+
+  const finish = useCallback(
+    (tour: Tour) => {
+      setRun(null);
+      setFinished(tour.finished);
+      save((current) => ({
+        ...current,
+        tours: {
+          ...current.tours,
+          [tour.id]: { state: "finished", at: new Date().toISOString() },
+        },
+        active: null,
+      }));
+    },
+    [save]
+  );
+
+  const close = useCallback(
+    (tour: Tour) => {
+      setRun(null);
+      save((current) => ({
+        ...current,
+        tours: {
+          ...current.tours,
+          [tour.id]:
+            current.tours[tour.id]?.state === "finished"
+              ? current.tours[tour.id]!
+              : { state: "closed", at: new Date().toISOString() },
+        },
+        active: null,
+      }));
+    },
+    [save]
+  );
+
+  const go = (to: number) => {
+    if (!run) return;
+    if (to >= run.present.length) return finish(run.tour);
+    if (to < 0) return;
+    setRun({ ...run, at: to, did: undefined });
+    save((current) => ({
+      ...current,
+      active: { tour: run.tour.id, step: run.present[to]! },
+    }));
+  };
+
+  useEffect(() => {
+    if (!finished) return;
+    const timer = window.setTimeout(() => setFinished(null), FINISHED_FOR_MS);
+    return () => window.clearTimeout(timer);
+  }, [finished]);
+
+  useEffect(() => {
+    if (!run) return;
+    const onKey = (event: KeyboardEvent) => {
+      // A dialog over the page takes its own Esc.
+      if (
+        event.key !== "Escape" ||
+        document.querySelector(
+          '[role="dialog"][data-state="open"], [role="alertdialog"]'
+        )
+      )
+        return;
+      close(run.tour);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [run, close]);
+
+  if (!onClient || (!run && !finished)) return null;
+  return createPortal(
+    <>
+      {run ? (
+        <Step run={run} onGo={go} onClose={() => close(run.tour)} />
+      ) : null}
+      {finished ? (
+        <TourFinished title={finished} onClose={() => setFinished(null)} />
+      ) : null}
+    </>,
+    document.body
+  );
+}
+
+function Step({
+  run,
+  onGo,
+  onClose,
+}: {
+  run: Run;
+  onGo: (to: number) => void;
+  onClose: () => void;
+}) {
+  const step = run.tour.steps[run.present[run.at]!]!;
+  const next = run.tour.steps[run.present[run.at + 1] ?? -1];
+  const box = useSpot(step.anchor, `${run.tour.id}:${run.at}`);
+  const card = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 336, height: 160 });
+
+  useLayoutEffect(() => {
+    const element = card.current;
+    if (!element) return;
+    const { offsetWidth: width, offsetHeight: height } = element;
+    if (width !== size.width || height !== size.height)
+      setSize({ width, height });
+  });
+
+  const done = Boolean(run.did);
+  useEffect(() => {
+    card.current?.focus({ preventScroll: true });
+  }, [run.at, done]);
+
+  if (!box) return null;
+  const rtl = document.documentElement.dir === "rtl";
+  const place = placeCard(
+    box,
+    size,
+    { width: window.innerWidth, height: window.innerHeight },
+    rtl
+  );
+  return (
+    <>
+      <TourSpot box={box} round={step.round} />
+      <TourCard
+        ref={card}
+        step={run.at + 1}
+        total={run.present.length}
+        title={step.title}
+        body={step.body}
+        mode={step.wait ? (run.did ? "did" : "wait") : "point"}
+        waitLabel={step.wait}
+        did={run.did}
+        nextTitle={next?.title}
+        style={{ top: place.top, left: place.left }}
+        onNext={() => onGo(run.at + 1)}
+        onBack={() => onGo(run.at - 1)}
+        onSkip={() => onGo(run.at + 1)}
+        onClose={onClose}
+      />
+    </>
+  );
+}
+
+/** Where the step's spot is on screen, padded, following scroll and layout; null while it isn't on the page. */
+function useSpot(anchor: string, key: string): Box | null {
+  const [box, setBox] = useState<Box | null>(null);
+
+  useEffect(() => {
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const rect = find(anchor)?.getBoundingClientRect();
+        setBox((current) => {
+          if (!rect || (rect.width === 0 && rect.height === 0)) return null;
+          const next = {
+            top: rect.top - SPOT_PAD,
+            left: rect.left - SPOT_PAD,
+            width: rect.width + SPOT_PAD * 2,
+            height: rect.height + SPOT_PAD * 2,
+          };
+          return current &&
+            current.top === next.top &&
+            current.left === next.left &&
+            current.width === next.width &&
+            current.height === next.height
+            ? current
+            : next;
+        });
+      });
+    };
+
+    const element = find(anchor);
+    if (element) {
+      const rect = element.getBoundingClientRect();
+      if (rect.top < 64 || rect.bottom > window.innerHeight - 180)
+        element.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    measure();
+    window.addEventListener("scroll", measure, true);
+    window.addEventListener("resize", measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    if (element) observer.observe(element);
+    // Layout moves that fire no event (data arriving above the spot).
+    const settle = window.setInterval(measure, 400);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", measure, true);
+      window.removeEventListener("resize", measure);
+      observer.disconnect();
+      window.clearInterval(settle);
+    };
+  }, [anchor, key]);
+
+  return box;
+}

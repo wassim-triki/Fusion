@@ -66,6 +66,7 @@ export {
   type UseFusionSettingsOptions,
 } from "./useFusionSettings";
 export { useMyTeam, useTeamBand, useTeamPerformance, type TeamBandMember } from "./useTeam";
+export { useGuidance, type UseGuidanceResult } from "./useGuidance";
 export { useSetupGuide, type SetupGuide, type SetupStep, type SetupStepKey } from "./useSetupGuide";
 
 export * from "./useCompanyHome";

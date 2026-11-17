@@ -21,7 +21,7 @@ const todayIso = () => {
 };
 
 /** A value in the measure's own units: "42.1%", "21 incidents". */
-export function valueIn(measurement: MeasurementDto | null, value: number): string {
+export function valueIn(measurement: Pick<MeasurementDto, "unit"> | null, value: number): string {
   const v = +value.toFixed(1);
   const unit = measurement?.unit?.trim();
   return !unit || unit === "%" || unit.startsWith("%") ? `${v}%` : `${v} ${unit}`;

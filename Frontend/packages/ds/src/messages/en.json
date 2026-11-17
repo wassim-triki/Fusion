@@ -295,6 +295,15 @@
       "filtered": "Nothing matches these filters.",
       "clearFilters": "Clear filters",
       "searched": "Nothing found for “{query}”."
+    },
+    "tour": {
+      "count": "{step} of {total}",
+      "close": "Close the tour",
+      "closeNotice": "Close",
+      "back": "Back",
+      "nextTo": "Next: {step}",
+      "finish": "Finish the tour",
+      "skip": "Skip"
     }
   }
 }

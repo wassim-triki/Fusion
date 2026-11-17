@@ -20,6 +20,7 @@ import { CompanyGoals, goalTree, UnitGoals } from "./goals-company";
 import { GoalsYou } from "./goals-you";
 import { OrgComposerHost, type ComposerState } from "./org-composer-host";
 import type { UnitContext } from "./working-context-lib";
+import { GOALS_SPOTS } from "./goals-tour";
 
 export type GoalsTab = "you" | "unit" | "company";
 
@@ -101,7 +102,7 @@ export function GoalsPlace() {
   };
   const tabs: LinkTab[] = [
     ...(participates ? [{ key: "you", label: t("you"), href: address({ tab: "you" }), icon: User }] : []),
-    ...(unit ? [{ key: "unit", label: unit.name, href: address({ tab: "unit" }), icon: Users }] : []),
+    ...(unit ? [{ key: "unit", label: unit.name, href: address({ tab: "unit" }), icon: Users, tour: context.data?.destinations.team ? GOALS_SPOTS.team : undefined }] : []),
     { key: "company", label: t("company"), href: address({ tab: "company" }), icon: Landmark },
   ];
   const header = (actions?: ReactNode) => (

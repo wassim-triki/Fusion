@@ -10,6 +10,7 @@
     "./choice": "./src/choice/index.ts",
     "./data-table": "./src/data-table/index.ts",
     "./flow": "./src/flow/index.ts",
+    "./tour": "./src/tour/index.ts",
     "./flow.css": "./src/flow/flow.css",
     "./components/ui/*": "./src/components/ui/*.tsx",
     "./components/ui/use-toast": "./src/components/ui/use-toast.ts",

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { tourStepDone } from "@repo/auth";
 import { useLocale, useTranslations } from "next-intl";
 import type {
   EvidenceDto,
@@ -38,6 +39,7 @@ import {
 import { EvidenceUploader } from "../progress/evidence-uploader";
 import { dayMonth } from "../year/year-words";
 import { valueIn } from "./goal-panel";
+import { GOALS_SPOTS } from "../goals/goals-tour";
 import { GoalState } from "./goal-state";
 import type { ObjectiveRecord } from "./objective-record-model";
 
@@ -151,6 +153,15 @@ function Timeline({
     progress.historyNextCursor
   );
   const evidence = useEvidenceOpener(record.ref.cycleId);
+  const state = useTranslations("objective.GoalState");
+  const tour = useTranslations("goals.Tour");
+  // The saved goal's figure, for the Goals tour's card: "7 of 12 findings", "2 of 3 milestones", "40%".
+  const figureOf = (saved: ObjectiveProgressDto) =>
+    saved.method === "WeightedMilestones"
+      ? tour("milestones", { done: saved.milestones.filter((milestone) => milestone.isCompleted).length, count: saved.milestones.length })
+      : saved.method === "NumericTarget" && saved.currentActual != null && saved.target != null
+        ? tour("valueOf", { value: +saved.currentActual.toFixed(1), target: valueIn({ unit: saved.unit }, saved.target) })
+        : `${Math.round(saved.currentPercentage ?? saved.derivedProgress)}%`;
   const [fresh, setFresh] = useState<string | null>(null);
   const history: ProgressUpdateDto[] = [...pager.items].sort((a, b) =>
     b.recordedAt.localeCompare(a.recordedAt)
@@ -176,6 +187,11 @@ function Timeline({
           progress={progress}
           onClose={() => onUpdatingChange(false)}
           onSaved={(saved) => {
+            tourStepDone(GOALS_SPOTS.update, {
+              item: saved.title,
+              signal: saved.currentStatus ? state(saved.currentStatus) : undefined,
+              meta: figureOf(saved),
+            });
             const newest = [...saved.history].sort((a, b) =>
               b.recordedAt.localeCompare(a.recordedAt)
             )[0];

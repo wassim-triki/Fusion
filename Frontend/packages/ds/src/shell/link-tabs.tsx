@@ -14,6 +14,8 @@ export interface LinkTab {
   count?: number;
   /** In another module (another app): a full navigation instead of a client-side one. */
   external?: boolean;
+  /** Where a tour's step points (`data-tour`, B-512). */
+  tour?: string;
 }
 
 export interface LinkTabsProps {
@@ -41,6 +43,7 @@ export function LinkTabs({ label, tabs, current, className }: LinkTabsProps) {
             href={tab.href}
             {...(tab.external ? {} : { scroll: false })}
             aria-current={active ? "page" : undefined}
+            data-tour={tab.tour}
             className={cn(
               "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 type-label whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
               active

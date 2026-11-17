@@ -219,5 +219,21 @@
     "from": "Suggérés d'après votre poste et les objectifs au-dessus de vous",
     "add": "Ajouter",
     "addTitle": "Ouvre l'objectif pour le terminer ; rien n'est enregistré avant l'ajout"
+  },
+  "Tour": {
+    "finished": "Visite des objectifs terminée",
+    "planTitle": "Votre plan de l'année",
+    "planBody": "Où en est votre plan, face à la part de l'année déjà écoulée.",
+    "lanesTitle": "Chaque objectif sur l'année",
+    "lanesBody": "La ligne montre où en est l'objectif. Les pointillés, où il devrait en être aujourd'hui.",
+    "teamTitle": "Les plans de votre équipe",
+    "teamBody": "Les objectifs de votre équipe, avec ceux de chacun sous l'objectif qu'ils servent.",
+    "updateTitle": "Mettre à jour la progression",
+    "updateBody": "Indiquez où en est un objectif. Votre manager le voit sur son accueil.",
+    "updateWait": "Utilisez Mettre à jour la progression",
+    "saved": "Enregistré",
+    "savedNote": "Votre manager le voit sur son accueil",
+    "milestones": "{done} jalons sur {count}",
+    "valueOf": "{value} sur {target}"
   }
 }

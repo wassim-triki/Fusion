@@ -573,6 +573,44 @@ namespace EY.HRPlatform.Identity.Infrastructure.Persistence.Migrations
                     b.ToTable("InviteTokens", "identity");
                 });
 
+            modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.MembershipGuidance", b =>
+                {
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("ActiveStep")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ActiveTour")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("GuideHidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Tours")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("ToursOff")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("MembershipId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("MembershipId", "TenantId")
+                        .IsUnique();
+
+                    b.ToTable("MembershipGuidance", "identity");
+                });
+
             modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.PasswordResetToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1602,6 +1640,16 @@ namespace EY.HRPlatform.Identity.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.MembershipGuidance", b =>
+                {
+                    b.HasOne("EY.HRPlatform.Identity.Domain.Entities.TenantMembership", null)
+                        .WithOne()
+                        .HasForeignKey("EY.HRPlatform.Identity.Domain.Entities.MembershipGuidance", "MembershipId", "TenantId")
+                        .HasPrincipalKey("EY.HRPlatform.Identity.Domain.Entities.TenantMembership", "Id", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.PasswordResetToken", b =>

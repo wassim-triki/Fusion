@@ -295,6 +295,15 @@
       "filtered": "لا شيء يطابق هذه المرشحات.",
       "clearFilters": "مسح المرشحات",
       "searched": "لا نتائج لـ «{query}»."
+    },
+    "tour": {
+      "count": "{step} من {total}",
+      "close": "إغلاق الجولة",
+      "closeNotice": "إغلاق",
+      "back": "رجوع",
+      "nextTo": "التالي: {step}",
+      "finish": "إنهاء الجولة",
+      "skip": "تخطٍّ"
     }
   }
 }

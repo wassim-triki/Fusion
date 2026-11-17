@@ -28,6 +28,8 @@ _None._
 
 ## In review
 
+- [ ] **B-512** (B-090, the product tour) The tour's foundation: progress kept per person by Identity, the soft-dim spot and step card, the runner; Leila's Goals tour as proof · Identity, DS, Performance · 2026-11-17
+      Look at: `http://localhost:3000/performance/goals?tab=you&tour=performance.goals` as `leila.baccouche@midyear-14.example.test` (local password): the spot and card per step, Update progress waiting on a real save then Saved in the card, the finished notice. As `hela.ben.amor@midyear-14.example.test` the fourth step, her team's plans. Arabic mirrored. Screens: `plans/B-512-screens/`.
 - [ ] **B-441** The company's country sets its public holidays: Settings › Details, beside the work week, with the next three holidays; the year setup follows it (default Tunisia) · Core HR, Performance · 2026-11-12
       Look at: `/core/settings/details`, the Public holidays block: where it sits, and whether three upcoming holidays is the right amount.
 - [ ] **B-296** A sign-on domain is proved only by a DNS TXT record carrying the company's own token; Settings › Sign-in shows the record to copy and a Check DNS button · Identity, Core HR · 2026-11-05
@@ -46,11 +48,10 @@ Each is a project of its own: a decision page first, then sessions.
       2026-11-16: research done, scope page published, [scope](https://claude.ai/artifact/MCkKPtGxfhNWDdvuz6Ty8R) (`plans/B-090-scope.html`), [notes](plans/B-090-product-tour.md). 2026-11-17 scope accepted as picked ("everything looks good to me"); screens explorer published the same day.
       2026-11-17 round 1 picked (`plans/B-090-explorer.answers.json`); three moments sent back and redrawn.
       Round 2 picked except the guide's finish; rounds 3 rejected ("ai slop"), round 4 picked (Today's arrivals). Every moment picked 2026-11-17. Build plan 2026-11-17: five sessions, STATE's queue rows 1–5 ([plan](plans/B-090-product-tour.md) › Build plan).
-  - [ ] **B-512** The foundation: each person's tour progress kept by Identity on their membership (the guide's browser-only Hide moves there), the soft-dim spot and step card in `@repo/ds`, the runner in `@repo/auth`; Leila's Goals tour as proof
   - [ ] **B-514** The administrator's track: Home opens on the setup guide after accepting, each step's screen runs its tour and ticks, the finish as Today's arrivals (built close to the drawing and polished)
   - [ ] **B-516** The joiner's track: the welcome message HR writes in Settings, the welcome on Home (three stops; a manager's team), the first week with items that open their spot and tick themselves
   - [ ] **B-518** Tours on every screen: Core HR and Performance, offered by Show me around at the sidebar's foot on a first visit; empty pages' Show me how (Performance with no year as Three stops)
-  - [ ] **B-521** Finding a tour again: Show me from Ask Fusion lights the spot and runs the how-to; Learn Fusion in the Help menu, tours off per person, Start my tours over
+  - [ ] **B-521** Finding a tour again: Show me from Ask Fusion lights the spot and runs the how-to; Learn Fusion in the Help menu, tours off per person, Start my tours over. Add "Find it again in Help" to the finished notice (left out by B-512 until Help exists)
 
 
 ### Parked

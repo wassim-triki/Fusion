@@ -48,6 +48,7 @@ import {
   Call02Icon,
   Camera01Icon,
   Cancel01Icon,
+  Cursor01Icon,
   CancelCircleIcon,
   ChartBarIncreasingIcon,
   ChartColumnBigIcon,
@@ -234,6 +235,8 @@ export const CheckCircle2 = CircleCheck;
 export const CircleCheckIcon = CircleCheck;
 export const X = icon(Cancel01Icon, "X");
 export const XIcon = X;
+/** A tour step that waits for the real click (B-512). */
+export const MousePointer = icon(Cursor01Icon, "MousePointer");
 export const CircleX = icon(CancelCircleIcon, "CircleX");
 export const OctagonXIcon = CircleX;
 export const Info = icon(InformationCircleIcon, "Info");

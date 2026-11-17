@@ -22,6 +22,7 @@
 - [Icon set: Hugeicons](icon-set-hugeicons.md) — via `src/lib/icons.tsx` adapters (lint-guarded).
 - [No side-stripe accents](no-side-stripe-accents.md) — coloured left-border edges read vibecoded (B-083).
 - [Refine the liked version](vibecode-tells-tinted-hero-cards.md) — "could be nicer" = polish, not redraw; steppers and tinted hero cards read vibe-coded.
+- [Slop means research real UI](slop-means-research-real-ui.md) — after "AI slop", study shipped products for that moment, then one real idea.
 - [Beyond primitives](bespoke-ui-beyond-primitives.md) — crafted UI for specific moments; front pages: wow first, offer variants.
 - [Anti-vibecode governance](design-governance-antivibecode.md) — DESIGN.md §33 tells→rules, §34 test.
 - [DS preset provenance](ds-preset-provenance.md) — shadcn preset b6GMQMg3l; 5 deliberate overrides.

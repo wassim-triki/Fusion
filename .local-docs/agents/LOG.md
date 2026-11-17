@@ -1,5 +1,7 @@
 # LOG — the one history
 
+- **B-511** ✓ The guide's finish, round 4, 2026-11-17: Today's arrivals picked ("i said fuck it and went with todays arrival"; build it close to the drawing). Round 3 ("One band", "Who's in, by name") rejected: "you are regurgitating the same ai slop ui, go research and build us an actual ui". Research: show the made thing alive (Airbnb "Listed", Slack's live workspace), one crafted gesture not confetti (Mailchimp), state completion and bridge to next. Drawn: no recap, no outer card, the greeting replaced; Everyone, by unit (seats lit by face) and Today's arrivals (faces on the day's line). Memory `slop-means-research-real-ui`.
+
 - **B-090** Product tour explorer, rounds 1 and 2 picked, round 3 drawn, 2026-11-17 (same [artifact](https://claude.ai/artifact/35cNwujZWD9NiAFjK6QWvA), db doc `explorer/round2`).
   - Round 1 kept as picked: soft dim, Show me around at the sidebar's foot, the welcome in Home, first week in its card, Ask Fusion steps aside, Learn Fusion in the Help menu, the welcome message. Answers in `plans/B-090-explorer.answers.json`, notes in the plan.
   - Sent back and redrawn, two variants each: Done it (on the page / in the card), Empty page (the year ahead / three stops), Guide's finish (faces lead / side by side, both merging who's in with the recap, as the user leaned).

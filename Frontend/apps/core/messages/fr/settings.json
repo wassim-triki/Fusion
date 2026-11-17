@@ -43,7 +43,11 @@
     "cancel": "Annuler",
     "useLogo": "Utiliser ce logo",
     "logoTooBig": "Choisissez une image de 10 Mo maximum.",
-    "clickToChange": "Cliquez sur ce que vous voulez changer"
+    "clickToChange": "Cliquez sur ce que vous voulez changer",
+    "previewWelcome": "Bienvenue",
+    "message": "Message de bienvenue",
+    "messagePlaceholder": "Ce que chaque nouvelle personne lit en premier : à quoi sert Fusion ici, et par où commencer.",
+    "messageCount": "{count} sur {max} · {language}"
   },
   "details": {
     "didNotLoad": "Impossible de charger les informations de l’entreprise",

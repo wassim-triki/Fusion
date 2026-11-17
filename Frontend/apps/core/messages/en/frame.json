@@ -115,6 +115,20 @@
       "roleBody": "What a role opens and who has it. Open one to change either.",
       "newTitle": "Make a role",
       "newBody": "A role for a job Fusion doesn't have yet."
+    },
+    "firstWeek": {
+      "from": "Your first week",
+      "saved": "Saved",
+      "photoTitle": "Add your photo",
+      "photoBody": "Use the camera on your photo and choose one. It shows wherever your name does.",
+      "photoWait": "Choose a photo",
+      "photoNote": "Your team sees it now",
+      "photoFinished": "Photo added",
+      "aboutTitle": "Write a few words about you",
+      "aboutBody": "What you work on and what to ask you about. Your team reads it on your profile.",
+      "aboutWait": "Write and save",
+      "aboutNote": "Your team sees it now",
+      "aboutFinished": "About saved"
     }
   }
 }

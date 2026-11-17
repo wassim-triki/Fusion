@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   summary: undefined as FusionTenantSummaryDto | undefined,
   save: vi.fn(),
   emailPreview: vi.fn(),
+  message: { text: null as string | null, authorName: null as string | null, at: null as string | null },
+  saveMessage: vi.fn(),
 }));
 
 vi.mock("@repo/api/query", async (importOriginal) => {
@@ -18,14 +20,21 @@ vi.mock("@repo/api/query", async (importOriginal) => {
   return {
     ...actual,
     useTenantSummary: () => ({ data: mocks.summary, error: null, refetch: vi.fn() }),
+    useWelcomeMessage: () => ({ data: mocks.message, error: null, refetch: vi.fn() }),
   };
 });
+
+vi.mock("@repo/auth", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useAuth: () => ({ user: { fullName: "Amira Khelifi" } }),
+}));
 
 vi.mock("@repo/api", async (importOriginal) => {
   const actual = await importOriginal<typeof Api>();
   return {
     ...actual,
     createCompanyBrandApi: () => ({ save: mocks.save, emailPreview: mocks.emailPreview, company: vi.fn() }),
+    createCompanyHomeApi: () => ({ saveWelcomeMessage: mocks.saveMessage }),
   };
 });
 
@@ -68,6 +77,8 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", Observer);
   mocks.summary = SUMMARY;
   mocks.save.mockReset();
+  mocks.saveMessage.mockReset();
+  mocks.message = { text: null, authorName: null, at: null };
   mocks.emailPreview.mockReset();
   mocks.emailPreview.mockResolvedValue({ subject: "s", html: "<p>mail</p>", logoContentId: "company-logo" });
 });
@@ -127,6 +138,25 @@ describe("Brand studio", () => {
     await user.click(screen.getByRole("button", { name: "Logo" }));
     expect(await screen.findByRole("button", { name: "Upload" })).toBeInTheDocument();
     expect(screen.getByText("SVG, PNG or JPEG, up to 10 MB")).toBeInTheDocument();
+  });
+
+  it("writes the welcome message on the welcome itself and saves only the message to Core HR", async () => {
+    mocks.message = { text: "Start with your photo.", authorName: "Amira Khelifi", at: "2026-11-17T08:00:00Z" };
+    mocks.saveMessage.mockResolvedValue({ text: "Start with your photo. Ask me anything.", authorName: "Amira Khelifi", at: null });
+    const user = userEvent.setup();
+    renderStudio("manage");
+    await user.click(screen.getByRole("radio", { name: "Welcome" }));
+    const welcome = screen.getByRole("img", { name: "Welcome" });
+    expect(welcome).toHaveTextContent("Welcome to Fusion, Sami");
+    expect(welcome).toHaveTextContent("“Start with your photo.”");
+    expect(welcome).toHaveTextContent("Amira Khelifi");
+    await user.click(screen.getByRole("button", { name: "Welcome message" }));
+    await user.type(await screen.findByRole("textbox", { name: "Welcome message" }), " Ask me anything.");
+    expect(screen.getByText("39 of 600 · English")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(mocks.saveMessage).toHaveBeenCalledWith("Start with your photo. Ask me anything."));
+    expect(mocks.save).not.toHaveBeenCalled();
   });
 
   it("shows a view-only reader the brand without anything to change", () => {

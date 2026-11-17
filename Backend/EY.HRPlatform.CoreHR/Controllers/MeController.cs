@@ -35,16 +35,21 @@ public sealed class MeController(ISender sender, ICoreAccessPolicyService access
             : Ok(ApiResponse<MyCardDto>.Success(result.Value));
     }
 
-    /// <summary>The caller’s current primary manager for Home. Any linked tenant member may read their own.</summary>
-    [HttpGet("manager")]
-    public async Task<IActionResult> GetManager(CancellationToken cancellationToken)
+    /// <summary>
+    /// The welcome on the caller's Home (B-516): the company's message, their own card, their manager and the manager
+    /// above, the people beside them and the people reporting to them. Any linked member reads their own.
+    /// </summary>
+    [HttpGet("welcome")]
+    [ProducesResponseType(typeof(ApiResponse<MyWelcomeDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetWelcome(CancellationToken cancellationToken)
     {
         if (User.GetTenantId() is null || User.GetEmployeeId() is not { } employeeId)
             return NotFound(ApiResponse.Failure("No linked employee record."));
-        var result = await sender.Send(new MyManagerQuery(employeeId, DateTime.UtcNow), cancellationToken);
+        var result = await sender.Send(new MyWelcomeQuery(employeeId, DateTime.UtcNow), cancellationToken);
         return result.IsFailure
             ? NotFound(ApiResponse.Failure(result.Error.Message))
-            : Ok(ApiResponse<MyManagerDto>.Success(result.Value));
+            : Ok(ApiResponse<MyWelcomeDto>.Success(result.Value));
     }
 
     /// <summary>

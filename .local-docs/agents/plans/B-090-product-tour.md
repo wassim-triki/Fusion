@@ -64,6 +64,8 @@ Session 2 built 2026-11-17 (B-514, In review). A tour can name where it came fro
 - **B-516 The company's welcome message.** Settings, as drawn (preview, writing): one message HR writes, kept by Core HR. Small on purpose; the place for more later.
 - **Welcome and first week.** A joiner's Home opens on the welcome after accepting: three stops (hello with the company's colours and message, your team with faces, your first week) and a manager's variant with their team; the first week in the first-week card, each item opening its spot and ticking itself (Add your photo as drawn).
 
+Session 3 built 2026-11-17 (B-516, In review). The welcome's mark is `core.welcome` in the guidance record; the first week's tours are `core.first-week.photo|about` (`first-week-tours.ts`), opened from Home with `/core/profile?tour=<id>`; Home reads everything from Core HR's `me/welcome`.
+
 **Session 4, tours on every screen: once the engine exists a tour is mostly declared steps beside its screen, so both modules and the empty pages go together.**
 - **B-518 Screen tours, Core HR.** People, a person's page, Organization, the org chart, Team, Insights, Settings; offered on the first visit by Show me around at the sidebar's foot, never started by itself.
 - **Screen tours, Performance.** Goals (session 1's tour), 1:1s, Feedback, Reviews, Team, the year's setup; same offer.

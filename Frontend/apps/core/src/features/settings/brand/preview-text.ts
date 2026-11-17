@@ -80,3 +80,49 @@ export const HOME_PREVIEW_TEXT: Record<
     upcoming: [["تبدأ إجازة يوسف", "الاثنين"], ["تُفتح المراجعات الفصلية", "1 ديسمبر"], ["ذكرى انضمام نادية", "9 ديسمبر"]],
   },
 };
+
+/** The welcome as a joiner sees it (B-516), in the draft's default language, with a plainly sample person. */
+export const WELCOME_PREVIEW_TEXT: Record<
+  CompanyLanguage,
+  {
+    onFusion: string;
+    hello: (name: string) => string;
+    forEveryone: (company: string) => string;
+    step: string;
+    notNow: string;
+    next: string;
+    fallback: string;
+    person: [name: string, job: string, unit: string, place: string, since: string];
+  }
+> = {
+  en: {
+    onFusion: "on Fusion",
+    hello: (name) => `Welcome to Fusion, ${name}`,
+    forEveryone: (company) => `For everyone at ${company}`,
+    step: "1 of 3",
+    notNow: "Not now",
+    next: "Meet your team",
+    fallback: "Your goals, 1:1s and feedback live here. Start with your photo and a few words about you, so your team knows who they work with.",
+    person: ["Sami Haddad", "Product Designer", "Design, in Product", "Tunis", "2 years here"],
+  },
+  fr: {
+    onFusion: "sur Fusion",
+    hello: (name) => `Bienvenue sur Fusion, ${name}`,
+    forEveryone: (company) => `Pour tout le monde chez ${company}`,
+    step: "1 sur 3",
+    notNow: "Plus tard",
+    next: "Rencontrer votre équipe",
+    fallback: "Vos objectifs, vos 1:1 et vos retours sont ici. Commencez par votre photo et quelques mots sur vous, pour que votre équipe sache avec qui elle travaille.",
+    person: ["Sami Haddad", "Designer produit", "Design, dans Produit", "Tunis", "2 ans ici"],
+  },
+  ar: {
+    onFusion: "على Fusion",
+    hello: (name) => `مرحبًا بك في Fusion، ${name}`,
+    forEveryone: (company) => `للجميع في ${company}`,
+    step: "1 من 3",
+    notNow: "ليس الآن",
+    next: "تعرّف على فريقك",
+    fallback: "أهدافك ولقاءاتك الفردية وملاحظاتك هنا. ابدأ بصورتك وبضع كلمات عنك، ليعرف فريقك مع من يعمل.",
+    person: ["سامي حداد", "مصمم منتجات", "التصميم، ضمن المنتج", "تونس", "سنتان هنا"],
+  },
+};

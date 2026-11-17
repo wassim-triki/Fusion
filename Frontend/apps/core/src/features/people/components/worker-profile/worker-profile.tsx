@@ -11,6 +11,7 @@ import { usePhoto, useTenantSummary } from "@repo/api/query";
 import { Clock, Mail, MapPin, Phone, TreePalm, type IconComponent } from "@repo/ds/icons";
 import { Monogram, useWorkforceDate } from "../workforce-ui";
 import { LeaveMark } from "../leave";
+import { FIRST_WEEK_SPOTS } from "@/features/guide/first-week-tours";
 import { tenure, type WorkerProfileReport, type WorkerProfileView } from "./worker-profile-view";
 
 export type ProfileTab = "overview" | "job" | "personal" | "performance" | "documents" | "access";
@@ -75,7 +76,7 @@ export function WorkerProfile({
 
       <section aria-labelledby="profile-name" className="relative z-10 rounded-surface bg-section px-6 pt-6 sm:px-8 sm:pt-7">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-          <div className="relative shrink-0">
+          <div data-tour={FIRST_WEEK_SPOTS.photo} className="relative shrink-0 rounded-full">
             <PersonAvatar
               name={view.displayName}
               photo={photo}

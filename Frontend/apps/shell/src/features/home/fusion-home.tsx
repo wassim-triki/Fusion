@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useFusionUpcoming, useFusionWork, useMyManager, useTenantSummary } from "@repo/api/query";
+import { useFusionUpcoming, useFusionWork, useGuidance, useMyWelcome, useTenantSummary } from "@repo/api/query";
 import { canAccessCoreTeam, canViewTenantAdministration, resolveFusionAttentionModules, useAuth, useCompanySetup } from "@repo/auth";
 import { Button } from "@repo/ds";
 import { Clapping, OneOnOnes, Target } from "@repo/ds/icons";
@@ -16,6 +16,8 @@ import { HomeOpen } from "./home-open";
 import { HomeAround } from "./home-around";
 import { HomeTeam } from "./home-team";
 import { HomeWeek } from "./home-week";
+import { HomeWelcome } from "./home-welcome";
+import { PLAN_READ, WELCOME_TOUR, inFirstWeek } from "./welcome-model";
 import { YourYear, useUpdateGoalHref } from "./your-year";
 
 function greeting(now: Date): "morning" | "afternoon" | "evening" {
@@ -72,7 +74,8 @@ function QuickActions({ manager, employeeId }: { manager: boolean; employeeId: s
  * The Fusion home at the shell root (D-31, B-077, B-378), one page for every role: the viewer's day (D-110). A greeting
  * with quick actions; the administrator's company strip (D-115); a manager's team row; then Needs you (answered in its
  * rows, D-111, or a calm card on a quiet day, D-116) with This week (D-113), Your year (D-112) and Around the company
- * (D-114) beside it; a joiner's first week (D-117) leads the work column.
+ * (D-114) beside it; a joiner's first week (D-117) leads the work column. Someone new to Fusion opens on the welcome
+ * (B-516) in the greeting's place until they finish it or say Not now.
  * Someone without a team has Your year wide under Needs you. An administrator's Home opens on the company's setup
  * guide (D-09, D-117) until it's done or hidden, then on the company open (B-514) until that's closed; the sidebar's foot
  * carries the same setup on every other page.
@@ -88,10 +91,20 @@ export function FusionHomeContent() {
   const upcoming = useFusionUpcoming(modules, { enabled: Boolean(user?.tenantId) });
   const team = canAccessCoreTeam(user) && Boolean(user?.employeeId);
   const setup = useCompanySetup();
-  const manager = useMyManager();
-  const firstWeek = Boolean(user?.employeeId && (manager.isLoading || manager.error || manager.data?.isFirstWeek));
+  const employee = Boolean(user?.employeeId);
+  const welcome = useMyWelcome(employee);
+  const { guidance, pending: guidancePending, update } = useGuidance({ enabled: employee });
+  const welcomeMark = guidance.tours[WELCOME_TOUR];
+  const welcomeDone = welcomeMark?.state === "finished" || welcomeMark?.state === "closed" || guidance.toursOff;
+  // The welcome waits for its record and its people; once it's done, Home never waits on them.
+  const welcomeWaits = employee && !setup.show && !setup.finished && (guidancePending || (!welcomeDone && welcome.isLoading));
+  const showWelcome = employee && !setup.show && !setup.finished && !guidancePending && !welcomeDone && Boolean(welcome.data);
+  const firstWeek = employee && !showWelcome
+    && Boolean(welcome.isLoading || welcome.error || inFirstWeek(welcome.data?.me.startedOn ?? null, welcomeMark?.at ?? null, now));
+  const mark = (tour: string, state: "finished" | "closed") =>
+    update((current) => ({ ...current, tours: { ...current.tours, [tour]: { state, at: new Date().toISOString() } } }));
   // An administrator's Home may open on the guide: while it's read, the frame is the guide's (B-337).
-  if (setup.guide.pending) return <HomeSkeleton setup={canViewTenantAdministration(user)} />;
+  if (setup.guide.pending || welcomeWaits) return <HomeSkeleton setup={canViewTenantAdministration(user)} />;
   // Every step done: the company open replaces the greeting until it's closed (B-514).
   if (setup.finished)
     return (
@@ -102,6 +115,9 @@ export function FusionHomeContent() {
     );
   return (
     <PageContainer className="max-w-[1150px] space-y-[22px]">
+      {showWelcome && welcome.data ? (
+        <HomeWelcome welcome={welcome.data} employeeId={user?.employeeId} performance={performance} onEnd={(state) => mark(WELCOME_TOUR, state)} />
+      ) : (
       <div className="flex flex-wrap items-end gap-5 pt-2.5">
         <div className="grid gap-1.5">
           <h1 className="type-display text-[2rem] text-foreground">
@@ -113,6 +129,7 @@ export function FusionHomeContent() {
         </div>
         {performance && !setup.show ? <div className="ms-auto"><QuickActions manager={team} employeeId={user?.employeeId} /></div> : null}
       </div>
+      )}
       {setup.show ? (
         <div className="grid gap-[22px]">
           <SetupGuideCard guide={setup.guide} toursFinished={setup.toursFinished} onHide={setup.hide} />
@@ -125,7 +142,10 @@ export function FusionHomeContent() {
           {team ? <HomeTeam work={work.items} performance={performance} /> : null}
           <div className="grid items-start gap-[22px] lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="grid content-start gap-[22px]">
-              {firstWeek ? <HomeFirstWeek query={manager} upcoming={upcoming} /> : null}
+              {firstWeek ? (
+                <HomeFirstWeek welcome={welcome} upcoming={upcoming} welcomedAt={welcomeMark?.at ?? null}
+                  planRead={guidance.tours[PLAN_READ]?.state === "finished"} onPlanRead={() => mark(PLAN_READ, "finished")} />
+              ) : null}
               <HomeNeeds work={work} upcoming={upcoming} />
               {performance && !team ? <YourYear employeeId={user?.employeeId} enabled wide /> : null}
             </div>

@@ -115,6 +115,20 @@
       "roleBody": "Ce qu’un rôle ouvre et qui l’a. Ouvrez-en un pour changer l’un ou l’autre.",
       "newTitle": "Créez un rôle",
       "newBody": "Un rôle pour un métier que Fusion n’a pas encore."
+    },
+    "firstWeek": {
+      "from": "Votre première semaine",
+      "saved": "Enregistré",
+      "photoTitle": "Ajoutez votre photo",
+      "photoBody": "Utilisez l'appareil photo sur votre photo et choisissez-en une. Elle apparaît partout où votre nom apparaît.",
+      "photoWait": "Choisir une photo",
+      "photoNote": "Votre équipe la voit maintenant",
+      "photoFinished": "Photo ajoutée",
+      "aboutTitle": "Écrivez quelques mots sur vous",
+      "aboutBody": "Ce sur quoi vous travaillez et ce qu'on peut vous demander. Votre équipe le lit sur votre profil.",
+      "aboutWait": "Écrire et enregistrer",
+      "aboutNote": "Votre équipe le voit maintenant",
+      "aboutFinished": "Présentation enregistrée"
     }
   }
 }

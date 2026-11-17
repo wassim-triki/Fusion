@@ -1,8 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { AskFusion, FusionSidebar, Tours, YourMenu, TopBarSearch, ViewingAsBar } from "@repo/auth";
+import { useFirstWeekTours } from "@/features/guide/first-week-tours";
 import { useSetupTours } from "@/features/guide/setup-tours";
 import { AppShell, SettingsBreadcrumb, TopBar } from "@repo/ds/shell";
 import { useCoreSettingsLabel } from "@/features/settings/core-settings";
@@ -18,6 +19,8 @@ export function CorePagesShell({ children }: { children: ReactNode }) {
   const coreSettingsLabel = useCoreSettingsLabel();
   const pathname = usePathname() ?? "";
   const setupTours = useSetupTours();
+  const firstWeekTours = useFirstWeekTours();
+  const tours = useMemo(() => [...setupTours, ...firstWeekTours], [setupTours, firstWeekTours]);
   const settingsSection = /^(?:\/core)?\/settings(?:\/([^/?#]+))?$/.exec(pathname);
   const breadcrumb = settingsSection ? (
     <SettingsBreadcrumb trail={["Core HR", ...(settingsSection[1] ? [coreSettingsLabel(settingsSection[1])] : [])]} />
@@ -32,7 +35,7 @@ export function CorePagesShell({ children }: { children: ReactNode }) {
         <TopBar left={breadcrumb}>
           <TopBarSearch />
           <AskFusion />
-          <Tours tours={setupTours} />
+          <Tours tours={tours} />
           <FusionNotificationBell />
           <YourMenu />
         </TopBar>

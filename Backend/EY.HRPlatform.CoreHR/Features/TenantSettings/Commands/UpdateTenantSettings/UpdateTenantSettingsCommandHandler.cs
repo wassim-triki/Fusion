@@ -26,7 +26,7 @@ public sealed partial class UpdateTenantSettingsCommandHandler(
         if (settings is null)
         {
             var overrides = TenantSettingsOverrideBuilder.Build(null, request.EmployeeFieldConfig, request.Branding, request.SelfService, request.Provisioning,
-                request.OrgChart, request.WorkingDays, request.Country, request.AssistantAnswers);
+                request.OrgChart, request.WorkingDays, request.Country, request.AssistantAnswers, request.Welcome, request.ClearWelcome);
             settings =Domain.Entities.TenantSettings.Create(tenantContext.TenantId, overrides);
             dbContext.TenantSettings.Add(settings);
         }
@@ -40,7 +40,7 @@ public sealed partial class UpdateTenantSettingsCommandHandler(
                 request.Branding,
                 request.SelfService,
                 request.Provisioning,
-                request.OrgChart, request.WorkingDays, request.Country, request.AssistantAnswers));
+                request.OrgChart, request.WorkingDays, request.Country, request.AssistantAnswers, request.Welcome, request.ClearWelcome));
         }
 
         try
@@ -76,6 +76,8 @@ public sealed partial class UpdateTenantSettingsCommandHandler(
                     throw new ArgumentException($"'{fieldName}' is operationally required and cannot be made optional.");
             }
         }
+        if (request.Welcome is { } welcome && (string.IsNullOrWhiteSpace(welcome.Text) || welcome.Text.Length > WelcomeMessageSettings.MaxLength))
+            throw new ArgumentException($"Write the welcome message in {WelcomeMessageSettings.MaxLength} characters or fewer.");
         if (request.Branding?.LogoUrl is not null && !Uri.TryCreate(request.Branding.LogoUrl, UriKind.Absolute, out _))
             throw new ArgumentException("LogoUrl must be a valid absolute URL.");
         if (request.OrgChart?.Audience is { } audience && !OrgChartAudiences.All.Contains(audience))

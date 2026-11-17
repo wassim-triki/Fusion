@@ -43,7 +43,11 @@
     "cancel": "Cancel",
     "useLogo": "Use this logo",
     "logoTooBig": "Choose an image up to 10 MB.",
-    "clickToChange": "Click what you’d change"
+    "clickToChange": "Click what you’d change",
+    "previewWelcome": "Welcome",
+    "message": "Welcome message",
+    "messagePlaceholder": "What every new person reads first: what Fusion is for here, and where to start.",
+    "messageCount": "{count} of {max} · {language}"
   },
   "details": {
     "didNotLoad": "Company details didn't load",

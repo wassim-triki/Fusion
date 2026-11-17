@@ -16,6 +16,8 @@ import { ImageUp } from "@repo/ds/icons";
 import { CropWindow, Framed, renderCrop, type Crop } from "@/components/image-crop";
 import { toast } from "sonner";
 import { useRefusal } from "@/i18n/words";
+import { tourStepDone } from "@repo/auth";
+import { FIRST_WEEK_SPOTS } from "@/features/guide/first-week-tours";
 import { usePhotoMutations } from "../../api/use-people";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -83,6 +85,7 @@ export function PhotoDialog({
     try {
       await upload.mutateAsync(await renderCrop(image, crop, OUTPUT, "image/webp"));
       toast.success(t("saved"));
+      tourStepDone(FIRST_WEEK_SPOTS.photo);
       onOpenChange(false);
     } catch (caught) {
       setError(refusal(caught, t("failed")));

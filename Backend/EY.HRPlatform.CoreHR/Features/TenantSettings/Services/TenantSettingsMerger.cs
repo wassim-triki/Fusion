@@ -43,6 +43,7 @@ public static class TenantSettingsMerger
                 overrides.Provisioning?.RemindAfterDays ?? defaults.Provisioning.RemindAfterDays,
                 overrides.Provisioning?.InviteJoinersOnFirstDay ?? defaults.Provisioning.InviteJoinersOnFirstDay),
             OrgChart = new OrgChartSettings(overrides.OrgChart?.Audience ?? defaults.OrgChart.Audience),
+            Welcome = string.IsNullOrWhiteSpace(overrides.Welcome?.Text) ? null : overrides.Welcome,
         };
     }
 
@@ -76,6 +77,7 @@ public static class TenantSettingsMerger
         public int[]? WorkingDays { get; init; }
         public string? Country { get; init; }
         public bool? AssistantAnswers { get; init; }
+        public WelcomeMessageSettings? Welcome { get; init; }
     }
 
     private sealed record FieldConfigOverrides(bool? Visible, bool? Required, bool? VisibleToEmployee, bool? VisibleToManager);

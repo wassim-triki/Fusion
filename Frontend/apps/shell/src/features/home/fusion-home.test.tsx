@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { MyManagerDto } from "@repo/api";
+import type { Guidance, MyWelcomeDto } from "@repo/api";
 import { render as baseRender, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
@@ -17,7 +17,9 @@ type ModuleState = { key: string; label: string; status: "loading" | "ready" | "
 
 const mocks = vi.hoisted(() => ({
   user: null as AuthUser | null,
-  manager: { manager: null, isFirstWeek: false, teammates: [], teammateCount: 0 } as MyManagerDto,
+  welcome: null as MyWelcomeDto | null,
+  guidance: { guideHidden: false, toursOff: false, tours: {}, active: null } as Guidance,
+  update: vi.fn(),
   work: { items: [] as FusionWorkItem[], modules: [] as ModuleState[] },
   requested: [] as string[],
   praise: { data: undefined as unknown, error: null as Error | null },
@@ -129,7 +131,8 @@ vi.mock("@repo/api/query", () => ({
   usePhoto: () => null,
   useTenantSummary: () => ({ data: { tenantId: "t", name: "Carthage Digital Group", language: "en", timeZone: "Africa/Tunis", logoUrl: null, brandColor: null } }),
   useCompanyWorkWeek: () => ({ data: { workingDays: [1, 2, 3, 4, 5] }, error: null }),
-  useMyManager: () => ({ data: mocks.manager }),
+  useMyWelcome: () => ({ data: mocks.welcome ?? undefined, isLoading: false, error: null, refetch: vi.fn() }),
+  useGuidance: () => ({ guidance: mocks.guidance, pending: false, update: mocks.update }),
   useMyTeam: () => ({ data: undefined }),
   useAroundTheCompany: () => ({ data: mocks.around, isLoading: false, error: null, refetch: vi.fn() }),
   useApiQuery: () => ({ data: undefined, isLoading: false }),
@@ -163,6 +166,14 @@ const employee: AuthUser = {
   effectivePermissions: [grant("core.profile.self.view"), grant("performance.objective.self.manage")],
 };
 
+function welcomeOf(me: Partial<MyWelcomeDto["me"]> = {}, manager: MyWelcomeDto["manager"] = null): MyWelcomeDto {
+  return {
+    message: null,
+    me: { employeeKey: "E-NB", displayName: "Nour Ben Ali", jobTitle: null, unit: null, parentUnit: null, place: null, startedOn: "2020-01-01", photoUrl: null, hasAbout: false, ...me },
+    manager, managerUnit: null, managersManager: null, teammates: [], teammateCount: 0, reports: [], reportCount: 0,
+  };
+}
+
 const ready: ModuleState[] = [
   { key: "core", label: "Core HR", status: "ready" },
   { key: "performance", label: "Performance", status: "ready" },
@@ -171,7 +182,9 @@ const ready: ModuleState[] = [
 describe("FusionHome", () => {
   beforeEach(() => {
     mocks.user = employee;
-    mocks.manager = { manager: null, isFirstWeek: false, teammates: [], teammateCount: 0 };
+    mocks.welcome = welcomeOf();
+    mocks.guidance = { guideHidden: false, toursOff: false, tours: { "core.welcome": { state: "finished", at: "2020-01-01T00:00:00Z" } }, active: null };
+    mocks.update.mockClear();
     mocks.praise = { data: { items: [], next: null }, error: null };
     mocks.praiseEnabled = [];
     mocks.around = [];
@@ -441,15 +454,30 @@ describe("FusionHome", () => {
 
   it("gives an ordinary Core HR joiner their first week with their manager, and the company's week without answers, without Performance", () => {
     mocks.user = { ...employee, moduleEntitlements: ["CoreHR"] };
-    mocks.manager = { manager: { employeeKey: "E-MG", displayName: "Mariam Gharbi", jobTitle: "VP, Product", photoUrl: null, unit: "Product", place: null }, isFirstWeek: true, teammates: [], teammateCount: 0 };
+    mocks.welcome = welcomeOf({ startedOn: new Date().toISOString().slice(0, 10) }, { employeeKey: "E-MG", displayName: "Mariam Gharbi", jobTitle: "VP, Product", photoUrl: null });
     mocks.work = { modules: [ready[0]!], items: [] };
     mocks.around = [{ kind: "Joins", date: "2099-01-05", employeeId: "rs", employeeKey: "E-RS", displayName: "Rania Sahli", jobTitle: null, photoUrl: null, years: null, daysOff: null }];
     render(<FusionHome />);
     expect(screen.getByRole("heading", { name: "Your first week" })).toBeTruthy();
-    expect(screen.getByText("Mariam Gharbi")).toBeTruthy();
+    expect(screen.getByText("Mariam Gharbi, your manager")).toBeTruthy();
     expect(screen.queryByText("Your plan for the year")).toBeNull();
     expect(screen.getByText("Rania Sahli joins")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /with praise/ })).toBeNull();
+  });
+
+  it("opens on the welcome in the greeting's place until it's finished or put off, and Not now keeps it off", () => {
+    mocks.guidance = { ...mocks.guidance, tours: {} };
+    mocks.work = { modules: ready, items: [] };
+    const view = render(<FusionHome />);
+    expect(screen.getByRole("heading", { name: "Welcome to Fusion, Nour" })).toBeTruthy();
+    expect(screen.queryByText(/^Good (morning|afternoon|evening)/)).toBeNull();
+    screen.getByRole("button", { name: "Not now" }).click();
+    const change = mocks.update.mock.calls[0]![0] as (current: Guidance) => Guidance;
+    expect(change(mocks.guidance).tours["core.welcome"]?.state).toBe("closed");
+    view.unmount();
+    mocks.guidance = { ...mocks.guidance, toursOff: true };
+    render(<FusionHome />);
+    expect(screen.queryByRole("heading", { name: "Welcome to Fusion, Nour" })).toBeNull();
   });
 
   it("has no praise and asks for none without Performance", () => {
@@ -462,7 +490,6 @@ describe("FusionHome", () => {
 
   it("lists the person's modules with their pages and waiting work in the sidebar, Home first", () => {
     mocks.user = { ...employee, moduleEntitlements: ["CoreHR", "Performance", "Learning"] };
-    mocks.manager = { manager: null, isFirstWeek: false, teammates: [], teammateCount: 0 };
     mocks.work = { modules: ready, items: [] };
     render(<FusionHome />);
     const nav = screen.getByRole("complementary", { name: "Fusion navigation" });

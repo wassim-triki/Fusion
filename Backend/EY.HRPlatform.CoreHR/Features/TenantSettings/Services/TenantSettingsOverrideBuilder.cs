@@ -21,7 +21,9 @@ public static class TenantSettingsOverrideBuilder
         OrgChartSettingsInput? orgChart = null,
         int[]? workingDays = null,
         string? country = null,
-        bool? assistantAnswers = null)
+        bool? assistantAnswers = null,
+        WelcomeMessageSettings? welcome = null,
+        bool clearWelcome = false)
     {
         var root = string.IsNullOrWhiteSpace(existingOverridesJson)
             ? new JsonObject()
@@ -90,6 +92,10 @@ public static class TenantSettingsOverrideBuilder
             root["country"] = country.ToUpperInvariant();
         if (assistantAnswers is not null)
             root["assistantAnswers"] = assistantAnswers.Value;
+        if (welcome is not null)
+            root["welcome"] = JsonSerializer.SerializeToNode(welcome, JsonOptions);
+        else if (clearWelcome)
+            root.Remove("welcome");
 
         return root.Count == 0 ? null : root.ToJsonString(JsonOptions);
     }

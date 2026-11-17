@@ -52,6 +52,9 @@ public sealed record TenantSettingsDto
     /// </summary>
     public OrgChartSettings OrgChart { get; init; } = new();
 
+    /// <summary>The welcome message HR writes for every joiner (B-516); null until someone writes one.</summary>
+    public WelcomeMessageSettings? Welcome { get; init; }
+
     /// <summary>
     /// Default field configuration for employee records.
     /// All fields default to visible for all roles.
@@ -72,6 +75,15 @@ public sealed record TenantSettingsDto
     /// Creates a new instance with all default values.
     /// </summary>
     public static TenantSettingsDto Defaults => new();
+}
+
+/// <summary>
+/// The company's welcome message (B-516) and who last saved it: the author's record when they have one here, and
+/// their name as it was, for an author without one.
+/// </summary>
+public sealed record WelcomeMessageSettings(string Text, Guid? AuthorEmployeeId, string AuthorName, DateTimeOffset At)
+{
+    public const int MaxLength = 600;
 }
 
 public sealed record SelfServiceSettings(

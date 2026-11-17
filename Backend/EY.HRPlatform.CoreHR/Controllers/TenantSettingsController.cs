@@ -6,6 +6,7 @@ using EY.HRPlatform.CoreHR.Features.TenantSettings.Services;
 using EY.HRPlatform.CoreHR.Features.Security;
 using EY.HRPlatform.CoreHR.Features.EmployeeFields;
 using EY.HRPlatform.SharedKernel.Api;
+using EY.HRPlatform.SharedKernel.Auth;
 using EY.HRPlatform.SharedKernel.Multitenancy;
 using EY.HRPlatform.SharedKernel.Notifications;
 using MediatR;
@@ -91,6 +92,51 @@ public class TenantSettingsController(
         if (!tenantContext.IsResolved || tenantContext.TenantId == Guid.Empty) return Forbid();
         var settings = await GetSettingsAsync(cancellationToken);
         return Ok(ApiResponse<CompanyAssistantDto>.Success(new(settings.AssistantAnswers)));
+    }
+
+    /// <summary>The company's welcome message for Settings › Brand › Welcome (B-516); null until one is written.</summary>
+    [HttpGet("welcome")]
+    [ProducesResponseType(typeof(ApiResponse<WelcomeMessageSettingsDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetWelcome(CancellationToken cancellationToken)
+    {
+        if (!tenantContext.IsResolved || tenantContext.TenantId == Guid.Empty || !accessPolicy.CanViewOrganizationSettings(User))
+            return Forbid();
+        var settings = await GetSettingsAsync(cancellationToken);
+        return Ok(ApiResponse<WelcomeMessageSettingsDto>.Success(MapWelcome(settings)));
+    }
+
+    /// <summary>
+    /// Saves the welcome message (B-516) as written by the caller, who becomes its author; empty text removes it.
+    /// The same manage permission as the rest of Brand.
+    /// </summary>
+    [HttpPut("welcome")]
+    [ProducesResponseType(typeof(ApiResponse<WelcomeMessageSettingsDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> PutWelcome([FromBody] SaveWelcomeMessageRequest request, CancellationToken cancellationToken)
+    {
+        if (!tenantContext.IsResolved || tenantContext.TenantId == Guid.Empty || !accessPolicy.CanManageOrganizationSettings(User))
+            return Forbid();
+        var text = request.Text?.Trim() ?? string.Empty;
+        if (text.Length > WelcomeMessageSettings.MaxLength)
+            return BadRequest(ApiResponse.Failure($"Write the welcome message in {WelcomeMessageSettings.MaxLength} characters or fewer."));
+
+        var before = await GetSettingsAsync(cancellationToken);
+        var welcome = text.Length == 0 ? null
+            : new WelcomeMessageSettings(text, User.GetEmployeeId(), User.GetFullName(), DateTimeOffset.UtcNow);
+        var updated = (await sender.Send(new UpdateTenantSettingsCommand(before.Version, null, null,
+            Welcome: welcome, ClearWelcome: welcome is null), cancellationToken)).Value;
+
+        await auditService.RecordAsync(
+            SettingsSectionIds.Organization,
+            "settings.welcome.updated",
+            "TenantSettings",
+            null,
+            welcome is null ? "Welcome message removed." : "Welcome message updated.",
+            MapWelcome(before),
+            MapWelcome(updated),
+            User,
+            cancellationToken);
+        return Ok(ApiResponse<WelcomeMessageSettingsDto>.Success(MapWelcome(updated)));
     }
 
     [HttpGet("organization")]
@@ -418,6 +464,9 @@ public class TenantSettingsController(
             settings.Country,
             settings.AssistantAnswers);
 
+    private static WelcomeMessageSettingsDto MapWelcome(TenantSettingsDto settings)
+        => new(settings.Welcome?.Text, settings.Welcome?.AuthorName, settings.Welcome?.At);
+
     private static PeopleDataSettingsDto MapPeopleData(TenantSettingsDto settings)
         => new(
             settings.Version,
@@ -461,6 +510,12 @@ public class TenantSettingsController(
         return uint.TryParse(trimmed, out version);
     }
 }
+
+/// <summary>The welcome message as written; empty removes it.</summary>
+public sealed record SaveWelcomeMessageRequest(string? Text);
+
+/// <summary>The welcome message in Settings: its text, who last saved it and when (null fields until one is written).</summary>
+public sealed record WelcomeMessageSettingsDto(string? Text, string? AuthorName, DateTimeOffset? At);
 
 public sealed record UpdateOrganizationSettingsRequest(BrandingSettingsInput? Branding, int[]? WorkingDays = null, string? Country = null,
     bool? AssistantAnswers = null);

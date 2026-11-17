@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { EmployeeProfileFieldDto, PersonPerformanceSummaryDto } from "@repo/api";
 import { Button, Skeleton, Spinner, Textarea, cn } from "@repo/ds";
-import { useAuth } from "@repo/auth";
+import { tourStepDone, useAuth } from "@repo/auth";
 import { canAccessEmployeeRoster } from "@/lib/employee-roster-access";
 import { EmptyPart, Section, Said } from "@repo/ds/shell";
 import { ArrowRight, BarChart3, BriefcaseBusiness, Inbox, MapPin, Users } from "@repo/ds/icons";
@@ -15,6 +15,7 @@ import { usePeople, usePeopleFields, useUpdatePeopleAbout } from "../../api/use-
 import { Monogram } from "../workforce-ui";
 import { ProfileFields } from "./profile-fields";
 import { JobFacts, ProfileTimeline, type JobFact } from "./job-tab";
+import { FIRST_WEEK_SPOTS } from "@/features/guide/first-week-tours";
 import type { WorkerProfileReport, WorkerProfileView } from "./worker-profile-view";
 
 const HISTORY_ROWS = 4;
@@ -322,12 +323,14 @@ function AboutSection({
     try {
       await update.mutateAsync(draft.trim() || null);
       toast.success(t("aboutSaved"));
+      if (draft.trim()) tourStepDone(FIRST_WEEK_SPOTS.about);
       setEditing(false);
     } catch (caught) {
       toast.error(refusal(caught, t("aboutFailed")));
     }
   };
   return (
+    <div data-tour={FIRST_WEEK_SPOTS.about}>
     <Section
       id="profile-about"
       title={t("about")}
@@ -379,6 +382,7 @@ function AboutSection({
         </div>
       ) : null}
     </Section>
+    </div>
   );
 }
 

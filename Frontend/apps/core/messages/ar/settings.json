@@ -43,7 +43,11 @@
     "cancel": "إلغاء",
     "useLogo": "استخدم هذا الشعار",
     "logoTooBig": "اختر صورة حتى 10 ميغابايت.",
-    "clickToChange": "انقر على ما تريد تغييره"
+    "clickToChange": "انقر على ما تريد تغييره",
+    "previewWelcome": "الترحيب",
+    "message": "رسالة الترحيب",
+    "messagePlaceholder": "أول ما يقرؤه كل شخص جديد: ما فائدة Fusion هنا، ومن أين يبدأ.",
+    "messageCount": "{count} من {max} · {language}"
   },
   "details": {
     "didNotLoad": "تعذّر تحميل تفاصيل الشركة",

@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-523.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-524.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -28,6 +28,8 @@ _None._
 
 ## In review
 
+- [ ] **B-516** (B-090, the product tour) The joiner's track: Home opens on the welcome (hello with HR's message, your team, your first week; a manager sees their reports), the first-week card whose items tick themselves and open their spot, and the welcome message written in Settings › Brand › Welcome · Shell, Core HR · 2026-11-17
+      Look at, as `leila.baccouche@midyear-14.example.test` (local password), `http://localhost:3000/`: the welcome band in the greeting's place, its three stops and Not now; then the first-week card (Join, Add your photo, Write, Book a 1:1, Read your plan), Add a photo opening My profile with the photo lit and ticking once saved. As a manager (Mariam Gharbi): the team stop with her reports. As `amira.khelifi@midyear-14.example.test`: Settings › Brand › Welcome, click the message, write, Save. Arabic mirrored. Judge: the welcome now shows once to every person with a record (anyone who hasn't finished or put it off), not only new hires; the message editor is the studio's popover rather than typing on the preview as drawn (the preview is inert; same grammar as the other Brand parts).
 - [ ] **B-514** (B-090, the product tour) The administrator's track: each setup step's button opens its screen with its tour, ticked back on Home ("Done just now"); once all five are done, Home opens on the company open, Today's arrivals · Shell, Core HR, Performance · 2026-11-17
       Look at, as `amira.khelifi@fresh-5.example.test` (local password), `http://localhost:3000/`: the guide's open step's button, then on its screen the tour (Brand as drawn: logo, colour, Save each waiting on the real thing; Organization, Invite, Roles, the year three stops each, the card saying "Setup guide: …"). With every step done: the logo stamping in, "Carthage · Fresh is open", faces on today's line at their sign-in times, Remind the N, Next: the year, the × closing it for good; the sidebar's foot says All done meanwhile. Arabic mirrored. Screens: `plans/B-514-screens/` (`data/screens-b514-setup-guide.cjs`). Also judge: on tall spots (the year's dates) the card sits over the spot's lower part; the soft dim is darker than the drawing (B-512's).
 - [ ] **B-512** (B-090, the product tour) The tour's foundation: progress kept per person by Identity, the soft-dim spot and step card, the runner; Leila's Goals tour as proof · Identity, DS, Performance · 2026-11-17
@@ -50,10 +52,13 @@ Each is a project of its own: a decision page first, then sessions.
       2026-11-16: research done, scope page published, [scope](https://claude.ai/artifact/MCkKPtGxfhNWDdvuz6Ty8R) (`plans/B-090-scope.html`), [notes](plans/B-090-product-tour.md). 2026-11-17 scope accepted as picked ("everything looks good to me"); screens explorer published the same day.
       2026-11-17 round 1 picked (`plans/B-090-explorer.answers.json`); three moments sent back and redrawn.
       Round 2 picked except the guide's finish; rounds 3 rejected ("ai slop"), round 4 picked (Today's arrivals). Every moment picked 2026-11-17. Build plan 2026-11-17: five sessions, STATE's queue rows 1–5 ([plan](plans/B-090-product-tour.md) › Build plan).
-  - [ ] **B-516** The joiner's track: the welcome message HR writes in Settings, the welcome on Home (three stops; a manager's team), the first week with items that open their spot and tick themselves
   - [ ] **B-518** Tours on every screen: Core HR and Performance, offered by Show me around at the sidebar's foot on a first visit; empty pages' Show me how (Performance with no year as Three stops)
   - [ ] **B-521** Finding a tour again: Show me from Ask Fusion lights the spot and runs the how-to; Learn Fusion in the Help menu, tours off per person, Start my tours over. Add "Find it again in Help" to the finished notice (left out by B-512 until Help exists)
 
+
+### Cleanup and tooling
+
+- [ ] **B-523** `people-profile-workspace.test.tsx` fails at HEAD (16 of its tests): its `../api/use-people` mock has no `usePeople`, which Overview's `TheirPeople` reads, and its `@repo/auth` mock has no provider for `useAuth` in one path. Seen while closing B-516 · Core HR · 2026-11-17
 
 ### Parked
 

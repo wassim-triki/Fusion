@@ -3,27 +3,28 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Crosshair, Mail, Lock, Home, Palette, Pencil, Upload } from "@repo/ds/icons";
+import { Check, Crosshair, Mail, Lock, Home, Palette, Pencil, ScrollText, Upload } from "@repo/ds/icons";
 import {
   createCompanyBrandApi,
+  createCompanyHomeApi,
   createPlatformApiClient,
   fusionNavigationQueryKeys,
   type CompanyLanguage,
   type FusionSettingsSection,
   type FusionTenantSummaryDto,
 } from "@repo/api";
-import { useTenantSummary } from "@repo/api/query";
+import { useTenantSummary, useWelcomeMessage } from "@repo/api/query";
 import { useStagedSettings } from "@repo/api/react";
-import { Button, Input } from "@repo/ds";
+import { Button, Input, Textarea } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
 import { FUSION_COLORS, applyCompanyColor, isBrandColor, readableText } from "@repo/ds/brand";
 import { cn } from "@repo/ds/lib/utils";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
-import { EmailPreview, HomePreview, SignInPreview, type BrandDraftView, type PartEditors } from "../brand/brand-previews";
+import { EmailPreview, HomePreview, SignInPreview, WelcomePreview, type BrandDraftView, type PartEditors } from "../brand/brand-previews";
 import { LOGO_TYPES, LogoDialog, type LogoSource } from "../brand/logo-dialog";
 import { storedLogoColors } from "../brand/prepare-logo";
 import { useSaveFailure } from "../say";
-import { PageFailure, tourStepDone } from "@repo/auth";
+import { PageFailure, tourStepDone, useAuth } from "@repo/auth";
 import { SETUP_SPOTS } from "@/features/guide/setup-tours";
 import { BrandStudioSkeleton } from "../section-skeletons";
 
@@ -40,11 +41,16 @@ interface BrandDraft {
   language: CompanyLanguage;
   logo: string | null;
   welcomeLine: string;
+  /** The welcome message every joiner opens on (B-516); Core HR keeps it. */
+  message: string;
 }
 
-type PreviewKind = "home" | "signin" | "email";
+type PreviewKind = "home" | "welcome" | "signin" | "email";
 
-function toDraft(summary: FusionTenantSummaryDto): BrandDraft {
+/** As long as the welcome message may be (Core HR's limit). */
+const MESSAGE_MAX = 600;
+
+function toDraft(summary: FusionTenantSummaryDto, message: string): BrandDraft {
   const language = summary.language === "fr" || summary.language === "ar" ? summary.language : "en";
   return {
     name: summary.name,
@@ -52,6 +58,7 @@ function toDraft(summary: FusionTenantSummaryDto): BrandDraft {
     language,
     logo: summary.logoUrl ?? null,
     welcomeLine: summary.welcomeLine ?? "",
+    message,
   };
 }
 
@@ -91,8 +98,9 @@ function Swatch({
 /**
  * Settings › Brand (B-176, D-02; redrawn by D-143): the preview is the page. Home, sign-in or the invitation email
  * fills the page with sample content in the company's brand; you click the logo, the name, the welcome line or the
- * colour where it shows and change it there. Nothing changes for anyone until the save; the save is one request to
- * Identity, which checks the same permission the section shows.
+ * colour where it shows and change it there. Welcome shows the welcome every joiner opens on, with the message HR
+ * writes (B-516). Nothing changes for anyone until the save: the brand goes to Identity and the message to Core HR,
+ * each checking the same permission the section shows.
  */
 export function BrandSettings({ section }: { section: FusionSettingsSection }) {
   const t = useTranslations("settings.brand");
@@ -100,25 +108,41 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
   const title = useSettingsSectionName()(section);
   const editable = section.access === "manage";
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const summary = useTenantSummary();
-  const saved = useMemo(() => (summary.data ? toDraft(summary.data) : undefined), [summary.data]);
+  const welcome = useWelcomeMessage();
+  // Without its message the rest of Brand still works; the message just can't be written until it loads.
+  const messageRead = welcome.data !== undefined;
+  const saved = useMemo(
+    () => (summary.data && (messageRead || welcome.error) ? toDraft(summary.data, welcome.data?.text ?? "") : undefined),
+    [summary.data, messageRead, welcome.data, welcome.error],
+  );
   const api = useMemo(() => createCompanyBrandApi(createPlatformApiClient()), []);
+  const homeApi = useMemo(() => createCompanyHomeApi(createPlatformApiClient()), []);
 
   const staged = useStagedSettings<BrandDraft>(
     saved,
     async (draft) => {
       const logoChanged = draft.logo !== saved?.logo;
-      const result = await api.save({
-        name: draft.name.trim(),
-        color: draft.color,
-        language: draft.language,
-        logo: !logoChanged ? "keep" : draft.logo ? "replace" : "remove",
-        logoPng: logoChanged ? draft.logo : null,
-        welcomeLine: draft.welcomeLine.trim() || null,
-      });
-      queryClient.setQueryData(fusionNavigationQueryKeys.tenant(result.tenantId), result);
-      await queryClient.invalidateQueries({ queryKey: fusionNavigationQueryKeys.tenant(result.tenantId) });
-      applyCompanyColor(result.brandColor ?? null);
+      const brandChanged = logoChanged || draft.name !== saved?.name || draft.color !== saved?.color
+        || draft.language !== saved?.language || draft.welcomeLine !== saved?.welcomeLine;
+      if (brandChanged) {
+        const result = await api.save({
+          name: draft.name.trim(),
+          color: draft.color,
+          language: draft.language,
+          logo: !logoChanged ? "keep" : draft.logo ? "replace" : "remove",
+          logoPng: logoChanged ? draft.logo : null,
+          welcomeLine: draft.welcomeLine.trim() || null,
+        });
+        queryClient.setQueryData(fusionNavigationQueryKeys.tenant(result.tenantId), result);
+        await queryClient.invalidateQueries({ queryKey: fusionNavigationQueryKeys.tenant(result.tenantId) });
+        applyCompanyColor(result.brandColor ?? null);
+      }
+      if (draft.message.trim() !== (saved?.message ?? "")) {
+        await homeApi.saveWelcomeMessage(draft.message.trim());
+        await welcome.refetch();
+      }
       tourStepDone(SETUP_SPOTS.brandSave);
     },
     { leaveMessage: t("leave"), onReload: () => void summary.refetch() },
@@ -156,9 +180,20 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
     tourStepDone(SETUP_SPOTS.brandColor);
   };
 
+  // The message is from whoever saved it; once changed, from whoever will save it.
+  const messageAuthor = draft && draft.message.trim() === saved?.message && welcome.data?.authorName ? welcome.data.authorName : user?.fullName ?? "";
   const view: BrandDraftView | null = draft
-    ? { name: draft.name, color: draft.color, language: draft.language, logoSrc: draft.logo, welcomeLine: draft.welcomeLine.trim() || null }
+    ? {
+        name: draft.name,
+        color: draft.color,
+        language: draft.language,
+        logoSrc: draft.logo,
+        welcomeLine: draft.welcomeLine.trim() || null,
+        message: draft.message,
+        messageAuthor,
+      }
     : null;
+  const languageName = LANGUAGES.find((language) => language.value === draft?.language)?.label ?? "";
   const nameValid = (draft?.name.trim().length ?? 0) >= 2;
   const anyColor = draft?.color && !FUSION_COLORS.includes(draft.color as never) && !logoColors.includes(draft.color)
     ? draft.color
@@ -254,6 +289,30 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
           name: { label: t("name"), content: <>{nameField}{welcomeField}</> },
           welcome: { label: t("welcomeLine"), content: welcomeField },
           color: { label: t("color"), content: swatches },
+          ...(messageRead
+            ? {
+                message: {
+                  label: t("message"),
+                  content: (
+                    <div className="grid w-[26rem] max-w-full gap-2">
+                      <label htmlFor="brand-message" className="type-label">{t("message")}</label>
+                      <Textarea
+                        id="brand-message"
+                        value={draft.message}
+                        maxLength={MESSAGE_MAX}
+                        rows={6}
+                        autoFocus
+                        placeholder={t("messagePlaceholder")}
+                        onChange={(event) => set({ message: event.target.value })}
+                      />
+                      <p className="type-meta tabular-nums text-muted-foreground">
+                        {t("messageCount", { count: draft.message.length, max: MESSAGE_MAX, language: languageName })}
+                      </p>
+                    </div>
+                  ),
+                },
+              }
+            : {}),
         }
       : undefined;
 
@@ -303,6 +362,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
                 { value: "home", label: t("previewHome"), icon: <Home /> },
                 { value: "signin", label: t("previewSignIn"), icon: <Lock /> },
                 { value: "email", label: t("previewEmail"), icon: <Mail /> },
+                { value: "welcome", label: t("previewWelcome"), icon: <ScrollText /> },
               ]}
             />
             <div className="ms-auto flex items-center gap-3">
@@ -328,6 +388,8 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
             ) : null}
             {preview === "home" ? (
               <HomePreview draft={view} label={t("previewHome")} editors={editors} />
+            ) : preview === "welcome" ? (
+              <WelcomePreview draft={view} label={t("previewWelcome")} editors={editors} />
             ) : preview === "signin" ? (
               <SignInPreview draft={view} label={t("previewSignIn")} editors={editors} />
             ) : (

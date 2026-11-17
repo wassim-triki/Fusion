@@ -14,11 +14,21 @@ export function useCompanyWorkWeek() {
   });
 }
 
-export function useMyManager() {
+/** The welcome on a joiner's Home (B-516). */
+export function useMyWelcome(enabled = true) {
   const { viewer } = useFusionViewer();
   const api = useMemo(() => createCompanyHomeApi(createPlatformApiClient()), []);
-  return useApiQuery(companyHomeKeys.manager(viewer?.tenantId ?? "none", viewer?.userId ?? "none"), (signal) => api.manager(signal), {
-    enabled: Boolean(viewer?.tenantId && viewer.employeeId), retry: false,
+  return useApiQuery(companyHomeKeys.welcome(viewer?.tenantId ?? "none", viewer?.userId ?? "none"), (signal) => api.welcome(signal), {
+    enabled: enabled && Boolean(viewer?.tenantId && viewer.employeeId), retry: false,
+  });
+}
+
+/** The company's welcome message for Settings › Brand (B-516). */
+export function useWelcomeMessage(enabled = true) {
+  const { viewer } = useFusionViewer();
+  const api = useMemo(() => createCompanyHomeApi(createPlatformApiClient()), []);
+  return useApiQuery(companyHomeKeys.welcomeMessage(viewer?.tenantId ?? "none"), (signal) => api.welcomeMessage(signal), {
+    enabled: enabled && Boolean(viewer?.tenantId), retry: false,
   });
 }
 

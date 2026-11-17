@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale } from "next-intl";
-import { BookOpen, Home, Settings, TrendingUp, Users } from "@repo/ds/icons";
+import { ArrowRight, BookOpen, Camera, Clock, Home, MapPin, Settings, TrendingUp, Users } from "@repo/ds/icons";
 import { createCompanyBrandApi, createPlatformApiClient, type CompanyLanguage } from "@repo/api";
 import { useApiQuery } from "@repo/api/query";
 import { SignInFrame } from "@repo/auth";
@@ -14,7 +14,7 @@ import authFr from "@repo/auth/messages/fr.json";
 import { Button, PersonAvatar, Popover, PopoverContent, PopoverTrigger, Skeleton } from "@repo/ds";
 import { brandCss, previewScope } from "@repo/ds/brand";
 import { cn } from "@repo/ds/lib/utils";
-import { HOME_PREVIEW_TEXT } from "./preview-text";
+import { HOME_PREVIEW_TEXT, WELCOME_PREVIEW_TEXT } from "./preview-text";
 
 /** The brand as the studio has it now, saved or not. */
 export interface BrandDraftView {
@@ -24,10 +24,13 @@ export interface BrandDraftView {
   /** What to show as the logo: the draft's data URL or the saved address; null without one. */
   logoSrc: string | null;
   welcomeLine: string | null;
+  /** The welcome message every joiner opens on (B-516), and who it's from. */
+  message?: string;
+  messageAuthor?: string;
 }
 
 /** What Brand's preview lets an administrator click to change (D-143); the screens mark each with data-brand-part. */
-export type BrandPart = "logo" | "name" | "welcome" | "color";
+export type BrandPart = "logo" | "name" | "welcome" | "color" | "message";
 export type PartEditors = Partial<Record<BrandPart, { label: string; content: ReactNode }>>;
 
 interface Spot {
@@ -81,7 +84,7 @@ function ScaledScreen({ draft, label, editors, children }: { draft: BrandDraftVi
           return { part: element.dataset.brandPart as BrandPart, left: rect.left - box.left, top: rect.top - box.top, width: rect.width, height: rect.height };
         })
     );
-  }, [scale, parts, draft.name, draft.welcomeLine, draft.logoSrc, draft.language]);
+  }, [scale, parts, draft.name, draft.welcomeLine, draft.logoSrc, draft.language, draft.message]);
 
   return (
     <div ref={outer} className="relative w-full overflow-hidden rounded-inset border border-border bg-background" style={{ height: HEIGHT * scale }}>
@@ -143,10 +146,9 @@ function Mark({ draft, className }: { draft: BrandDraftView; className?: string 
   );
 }
 
-/** Home as a person in the company sees it, filled with plainly sample people and work (B-341). */
-export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditors }) {
+/** The sidebar every preview of Home shares: the company's mark and name, and its modules. */
+function PreviewSidebar({ draft }: { draft: BrandDraftView }) {
   const text = HOME_PREVIEW_TEXT[draft.language];
-  const date = new Intl.DateTimeFormat(draft.language, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const nav = [
     { icon: Home, label: text.home, active: true },
     { icon: Users, label: text.core },
@@ -154,32 +156,114 @@ export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; 
     { icon: BookOpen, label: text.learning },
   ];
   return (
+    <aside className="flex w-[264px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar px-3 pt-4 text-sidebar-foreground">
+      <div className="flex items-center gap-2.5 px-1 pb-4">
+        <span data-brand-part="logo" className="inline-flex shrink-0">
+          <Mark draft={draft} className="size-9 rounded-detail text-base" />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span data-brand-part="name" className="truncate text-sm font-semibold">{draft.name || "–"}</span>
+          <span className="text-xs text-muted-foreground">Fusion</span>
+        </span>
+      </div>
+      {nav.map(({ icon: Icon, label: item, active }) => (
+        <span
+          key={item}
+          className={cn("flex h-9 items-center gap-2.5 rounded-control px-2.5 text-sm", active ? "bg-inlay font-semibold text-foreground" : "text-muted-foreground")}
+        >
+          <Icon className={cn("size-4", active && "text-primary-ink")} />
+          {item}
+        </span>
+      ))}
+      <span className="mt-auto mb-4 flex h-9 items-center gap-2.5 px-2.5 text-sm text-muted-foreground">
+        <Settings className="size-4" />
+        {text.settings}
+      </span>
+    </aside>
+  );
+}
+
+/**
+ * The welcome as a joiner opens on it (B-516): the company's mark, their name, HR's message and who it's from, beside
+ * a plainly sample person. The message is the part you click to write.
+ */
+export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditors }) {
+  const text = WELCOME_PREVIEW_TEXT[draft.language];
+  const [name, job, unit, place, since] = text.person;
+  const message = draft.message?.trim() ?? "";
+  return (
     <ScaledScreen draft={draft} label={label} editors={editors}>
       <div className="flex h-full">
-        <aside className="flex w-[264px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar px-3 pt-4 text-sidebar-foreground">
-          <div className="flex items-center gap-2.5 px-1 pb-4">
-            <span data-brand-part="logo" className="inline-flex shrink-0">
-              <Mark draft={draft} className="size-9 rounded-detail text-base" />
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span data-brand-part="name" className="truncate text-sm font-semibold">{draft.name || "–"}</span>
-              <span className="text-xs text-muted-foreground">Fusion</span>
-            </span>
-          </div>
-          {nav.map(({ icon: Icon, label: item, active }) => (
-            <span
-              key={item}
-              className={cn("flex h-9 items-center gap-2.5 rounded-control px-2.5 text-sm", active ? "bg-inlay font-semibold text-foreground" : "text-muted-foreground")}
-            >
-              <Icon className={cn("size-4", active && "text-primary-ink")} />
-              {item}
-            </span>
-          ))}
-          <span className="mt-auto mb-4 flex h-9 items-center gap-2.5 px-2.5 text-sm text-muted-foreground">
-            <Settings className="size-4" />
-            {text.settings}
-          </span>
-        </aside>
+        <PreviewSidebar draft={draft} />
+        <main className="flex-1 px-9 pt-8">
+          <section className="grid min-h-[470px] grid-cols-[minmax(0,1fr)_346px] gap-8 rounded-surface bg-card p-[30px] ps-[36px]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <div className="flex items-center gap-3">
+                <Mark draft={draft} className="size-10 rounded-detail text-base" />
+                <div>
+                  <p className="type-label">{draft.name || "–"}</p>
+                  <p className="type-meta text-muted-foreground">{text.onFusion}</p>
+                </div>
+              </div>
+              <h1 className="font-editorial text-[2.375rem] leading-tight font-medium">{text.hello(name.split(" ")[0]!)}</h1>
+              <div className="grid gap-3.5">
+                <p data-brand-part="message" className="max-w-[560px] font-editorial text-[1.1875rem] leading-relaxed whitespace-pre-line">
+                  {message ? `“${message}”` : text.fallback}
+                </p>
+                {message ? (
+                  <div className="flex items-center gap-3">
+                    <PersonAvatar name={draft.messageAuthor || "–"} photo={null} size="sm" />
+                    <div>
+                      <p className="type-label">{draft.messageAuthor}</p>
+                      <p className="type-meta text-muted-foreground">{text.forEveryone(draft.name)}</p>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+              <div className="mt-auto flex items-center gap-3">
+                <span className="inline-flex gap-1">
+                  <i className="h-1.5 w-7 rounded-full bg-primary" />
+                  <i className="h-1.5 w-7 rounded-full border border-border bg-inlay" />
+                  <i className="h-1.5 w-7 rounded-full border border-border bg-inlay" />
+                </span>
+                <span className="type-meta text-muted-foreground">{text.step}</span>
+                <span className="ms-auto px-3 type-label text-muted-foreground">{text.notNow}</span>
+                <span className="inline-flex">
+                  <Button>{text.next}<ArrowRight data-icon="inline-end" className="rtl:rotate-180" /></Button>
+                </span>
+              </div>
+            </div>
+            <div className="grid place-items-center rounded-inset bg-inlay p-6">
+              <div className="grid justify-items-center gap-3 text-center">
+                <span className="relative">
+                  <PersonAvatar name={name} photo={null} size="2xl" />
+                  <span className="absolute -end-0.5 -bottom-0.5 grid size-7 place-items-center rounded-full border border-border bg-popover">
+                    <Camera className="size-3.5" />
+                  </span>
+                </span>
+                <p className="font-editorial text-[1.625rem] leading-tight">{name}</p>
+                <p className="type-body">{job} · {unit}</p>
+                <div className="flex gap-4 type-meta text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5"><MapPin className="size-3.5" />{place}</span>
+                  <span className="inline-flex items-center gap-1.5"><Clock className="size-3.5" />{since}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </ScaledScreen>
+  );
+}
+
+/** Home as a person in the company sees it, filled with plainly sample people and work (B-341). */
+export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditors }) {
+  const text = HOME_PREVIEW_TEXT[draft.language];
+  const date = new Intl.DateTimeFormat(draft.language, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  return (
+    <ScaledScreen draft={draft} label={label} editors={editors}>
+      <div className="flex h-full">
+        <PreviewSidebar draft={draft} />
         <main className="flex-1 px-14 pt-14">
           <div className="mx-auto flex max-w-[980px] flex-col gap-7">
             <div className="flex items-end gap-4">

@@ -1,27 +1,47 @@
 import type { ApiClient } from "./types";
 import type { CompanyWorkWeekDto } from "./tenant-settings";
 
-/** As any colleague sees them in the directory; never contact details. */
-export interface MyManagerCardDto {
-  employeeKey: string;
-  displayName: string;
-  jobTitle: string | null;
-  photoUrl: string | null;
-  unit: string | null;
-  place: string | null;
-}
-export interface MyTeammateDto {
+/** Someone on the welcome (B-516), as any colleague sees them in the directory. */
+export interface WelcomePersonDto {
   employeeKey: string;
   displayName: string;
   jobTitle: string | null;
   photoUrl: string | null;
 }
-export interface MyManagerDto {
-  manager: MyManagerCardDto | null;
-  isFirstWeek: boolean;
-  /** Filled only during the first week: up to eight, plus how many in all. */
-  teammates: MyTeammateDto[];
+/** The one message HR writes for every joiner, and who wrote it. */
+export interface WelcomeMessageDto {
+  text: string;
+  author: { name: string; employeeKey: string | null; photoUrl: string | null };
+  at: string;
+}
+/** The welcome on a joiner's Home (B-516): the message, the person, their line and their reports (up to eight, plus the count). */
+export interface MyWelcomeDto {
+  message: WelcomeMessageDto | null;
+  me: {
+    employeeKey: string;
+    displayName: string;
+    jobTitle: string | null;
+    unit: string | null;
+    parentUnit: string | null;
+    place: string | null;
+    /** yyyy-MM-dd */
+    startedOn: string | null;
+    photoUrl: string | null;
+    hasAbout: boolean;
+  };
+  manager: WelcomePersonDto | null;
+  managerUnit: string | null;
+  managersManager: WelcomePersonDto | null;
+  teammates: WelcomePersonDto[];
   teammateCount: number;
+  reports: WelcomePersonDto[];
+  reportCount: number;
+}
+/** The welcome message as Settings › Brand edits it; nulls until one is written. */
+export interface WelcomeMessageSettingsDto {
+  text: string | null;
+  authorName: string | null;
+  at: string | null;
 }
 
 /** One of the company's moments this week (D-114); `daysOff` in calendar days, never the leave's type. */
@@ -39,16 +59,19 @@ export interface CompanyMomentDto {
 
 export const companyHomeKeys = {
   workWeek: (tenantId: string) => ["company-work-week", tenantId] as const,
-  manager: (tenantId: string, userId: string) => ["my-manager", tenantId, userId] as const,
   administrators: (tenantId: string) => ["company-administrators", tenantId] as const,
   around: (tenantId: string, userId: string) => ["company-around", tenantId, userId] as const,
+  welcome: (tenantId: string, userId: string) => ["my-welcome", tenantId, userId] as const,
+  welcomeMessage: (tenantId: string) => ["company-welcome-message", tenantId] as const,
 };
 
 export function createCompanyHomeApi(client: ApiClient) {
   return {
     workWeek: (signal?: AbortSignal) => client.get<CompanyWorkWeekDto>("/corehr/settings/work-week", { signal }),
-    manager: (signal?: AbortSignal) => client.get<MyManagerDto>("/corehr/me/manager", { signal }),
     around: (signal?: AbortSignal) => client.get<CompanyMomentDto[]>("/corehr/me/around", { signal }),
+    welcome: (signal?: AbortSignal) => client.get<MyWelcomeDto>("/corehr/me/welcome", { signal }),
+    welcomeMessage: (signal?: AbortSignal) => client.get<WelcomeMessageSettingsDto>("/corehr/settings/welcome", { signal }),
+    saveWelcomeMessage: (text: string) => client.put<WelcomeMessageSettingsDto>("/corehr/settings/welcome", { text }),
     administrators: (signal?: AbortSignal) =>
       client.get<CompanyAdministratorsDto>("/identity/tenant-context/administrators", { signal }),
   };

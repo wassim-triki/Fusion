@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-536.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-537.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -30,6 +30,8 @@ _None._
 
 - [ ] **B-533** Fusion's brand: three directions drawn, waiting for your picks (child of B-332, the front door) · `@repo/ds` · 2026-11-18
       Look at: the [explorer](https://claude.ai/artifact/BbaE6sBNX5QRDHAtqWQQoJ): pick a direction (D2 Two halves preselected), take parts from another in Mix and match, leave notes; the picks save on the page. Then the brand's files (SVGs, tokens, a brand page).
+      User 2026-11-18: "i raelly fucking love 1 and 2 tbh, i wanna see more of them". D3 is out.
+  - [ ] **B-536** D1 Looked after and D2 Two halves, drawn further: both kept as drawn, shown in more places and each piece pushed one step, plus a D1×D2 blend.
 
 ## Ready
 

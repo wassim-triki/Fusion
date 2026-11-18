@@ -69,6 +69,11 @@ Each is a project of its own: a decision page first, then sessions.
 
 ### Polish
 
+- [ ] **B-529** Home's screen findings from B-510, fixed in one session. User 2026-11-18: "put em on the baord and prepare to fix them in 1 go". Screens `plans/B-510-screens/` (Carthage · Mid-year, dark 1440×900) · Shell, Core HR · 2026-11-18
+  - [ ] **B-530** Mouna gets the employee's Home (A), not HR's (B): nobody holds HR on Mid-year. Likely data, not code: give her the HR role through the product API with a script in `data/` (README), then check her Home is B.
+  - [ ] **B-531** The manager's opened person card (B-525): its work row is cramped and repeats Talk it over. One Talk it over, room for the row.
+  - [ ] **B-532** The anniversary toast covers This week's right end on Home: move it off the row or out of the way.
+
 
 ### Cleanup and tooling
 

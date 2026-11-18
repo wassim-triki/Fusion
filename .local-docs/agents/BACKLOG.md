@@ -28,7 +28,8 @@ _None._
 
 ## In review
 
-_None._
+- [ ] **B-533** Fusion's brand: the scope page (under B-332, Fusion's front door) · Brand · 2026-11-18
+      Look at: the [scope page](https://claude.ai/artifact/HEHYkumo52exacoQ5nYzMy). My picks are preselected; change rungs, pull things back, answer the four questions (EY, today's yellow, the Oracle Fusion name clash, which three directions), then say so in chat. Next: three brand directions drawn from the picks.
 
 ## Ready
 

@@ -1,5 +1,10 @@
 # LOG — the one history
 
+- **B-533** Fusion's brand, scope page published, 2026-11-18 (queue row 1); In review for the picks. [Scope page](https://claude.ai/artifact/HEHYkumo52exacoQ5nYzMy), source `plans/B-332-scope.html`, db doc `scope/main` (empty until the user picks).
+  - Researched from outside, as asked: BambooHR, Gusto, HiBob, Lattice, Rippling, Deel, Linear, Personio (brand posts, guidelines, logo stories). Patterns: wordmark first and the mark for tight spots (Linear, Lattice); warmth from one typeface (BambooHR's Fields, Gusto's own faces); one ownable device carrying an idea (HiBob's bubble, Personio's Flow); customers' logos can lead in the product (Lattice, Personio theming).
+  - Picks: wordmark 3 (with an Arabic wordmark) and symbol 3 (two parts that join, moving once on load and sign-in) as the two showcases; colour, type, story, voice, device, lockups, app icons, Fusion beside a company and a brand page at 2; illustration at 1. Calls: story before looks, the company leads and Fusion signs small, free fonts with Arabic partners, kept as files and tokens for B-534.
+  - Questions: Fusion and EY ("Made at EY Tunisia", no EY logo), today's yellow (open, the directions decide), the clash with Oracle Fusion Cloud HCM ("HR" beside the name where it's introduced), the three directions (warm, precise, bold).
+
 - ✓ **B-090** (with **B-521**, **B-518**, **B-514**, **B-512**), **B-441** and **B-296** closed from review, 2026-11-18. User: "close in review items, we will just discuss the mishaps if any when time for manual walkthrough". Anything found then becomes a new item.
 
 - ✓ **B-510** and **B-529** Home per person and its screen findings, 2026-11-18; accepted by the user ("good") after the findings' fixes (Mouna as HR, the manager's card, the hello off Home).

@@ -2,7 +2,7 @@
 
 ## Project & environment
 - [Project overview](project-overview.md) — EY Tunisia HRIS; user owns Core HR + Performance; colleagues own the other modules.
-- [OpenSpec CLI](openspec-cli.md) — 1.14.2 via pnpm global; `openspec/` gitignored; main specs strict-valid.
+- [OpenSpec CLI](openspec-cli.md) — not in use since 2026-11-18; skills archived in `archive/openspec-skills/`.
 - [EF migration while running](ef-migration-while-running.md) — `UseArtifactsOutput`/`ArtifactsPath` + restore, then `dotnet ef migrations add` (B-202).
 - [Next dev/build output split](next-dev-build-output-split.md) — dev → `.next-dev`, build → `.next`.
 - [Build vs build:checked](next-build-checks-split.md) — our apps' `build` only compiles; `build:checked` before a commit, `build` after.
@@ -91,3 +91,4 @@
 ## Working notes
 - [Memory archive](HISTORY.md) — replaced work, feature notes (Reports, org chart, people changes, Performance slices…) and rules AGENTS.md now carries.
 - `.local-docs/agents/` is tracked publicly (`archive/`, screens, `data/*.local.json`, `.work/` stay local); this folder is a junction to `memory/`. Passwords live only in `FUSION_LOCAL_PASSWORD` and `FUSION_PG_PASSWORD`.
+- [Brand from outside](brand-from-outside.md) — B-332: research brands outside, not today's screens; brand before landing page.

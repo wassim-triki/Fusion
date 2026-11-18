@@ -11,3 +11,5 @@ metadata:
 - Since 2026-10-19 (B-079) `openspec validate --specs --strict` passes 85/85, so it gates archives: keep new requirement bodies under 500 characters (split per behavior, each with a scenario), write a real Purpose for new capabilities, and keep a SHALL/MUST in every requirement body.
 
 Related: [[slice-close-settles-everything]].
+
+- 2026-11-18 the user stopped using OpenSpec: its six `.claude/skills/openspec-*` skills moved to `.local-docs/agents/archive/openspec-skills/` (local). Move them back to use it again.

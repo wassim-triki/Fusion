@@ -1,0 +1,592 @@
+<title>Fusion Brand Scope</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* One reading column; a sticky tally carries the state and the copy action; every piece of the brand is a row with its ladder. The accent is a neutral markup blue, so the page doesn't pick Fusion's colour ahead of the directions. */
+:root {
+  --bg: #f3f4f6; --surface: #ffffff; --inlay: #eef0f3; --fg: #16181d; --muted: #5a5f6b; --line: #dfe2e7;
+  --accent: #2f5bd3; --accent-ink: #ffffff; --accent-soft: #e6ecfb; --accent-text: #2a4fb8;
+  --parity: #4b5563; --parity-soft: #eceef1; --improve: #157347; --improve-soft: #e3f4ea; --new: #8a2fa8; --new-soft: #f6e8fb;
+  --changed: #a35f00; --changed-soft: #fdf0dc; --focus: #2f6fdb;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --r-surface: 20px; --r-control: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1d22; --surface: #23262c; --inlay: #2b2e35; --fg: #eceef2; --muted: #a3a8b3; --line: #353943;
+    --accent: #7c9cff; --accent-ink: #0d1430; --accent-soft: #1f2a4a; --accent-text: #9db5ff;
+    --parity: #c2c7d0; --parity-soft: #2c3038; --improve: #4cc98a; --improve-soft: #16301f; --new: #e59cff; --new-soft: #2e1a35;
+    --changed: #f2b44f; --changed-soft: #35270f; --focus: #7aa7ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b1d22; --surface: #23262c; --inlay: #2b2e35; --fg: #eceef2; --muted: #a3a8b3; --line: #353943;
+  --accent: #7c9cff; --accent-ink: #0d1430; --accent-soft: #1f2a4a; --accent-text: #9db5ff;
+  --parity: #c2c7d0; --parity-soft: #2c3038; --improve: #4cc98a; --improve-soft: #16301f; --new: #e59cff; --new-soft: #2e1a35;
+  --changed: #f2b44f; --changed-soft: #35270f; --focus: #7aa7ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+main { max-width: 1000px; margin: 0 auto; padding-block: 40px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 52px; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: 42px; letter-spacing: -0.01em; }
+h2 { font-size: 26px; }
+h3 { font-size: 18px; }
+p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; }
+.muted { color: var(--muted); }
+.lede { font-size: 17px; color: var(--muted); max-width: 640px; }
+header { display: grid; gap: 14px; }
+.road { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.road span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
+.road .here { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.tally { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tally-in { max-width: 1000px; margin: 0 auto; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.copybox { display: grid; gap: 8px; }
+.copybox textarea { min-height: 180px; font-family: var(--font-mono); font-size: 12px; }
+.stat { font-size: 13px; color: var(--muted); }
+.stat b { color: var(--fg); font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-control); padding: 7px 14px; cursor: pointer; font-weight: 500; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.saved { font-size: 12px; color: var(--muted); min-width: 70px; text-align: right; }
+.banner { background: var(--inlay); border: 1px solid var(--line); border-radius: var(--r-control); padding: 10px 14px; font-size: 13px; color: var(--muted); }
+section { display: grid; gap: 16px; }
+.sub { color: var(--muted); }
+/* how others did it */
+.brands { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.brand { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.brand .bn { font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.brand .bw { font-size: 14px; }
+.brand .bl { font-size: 13px; color: var(--accent-text); font-weight: 600; }
+/* heroes */
+.heroes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 20px; display: grid; gap: 12px; align-content: start; }
+.hero .num { font-family: var(--font-mono); font-size: 12px; color: var(--accent-text); }
+.hero dl { margin: 0; display: grid; gap: 8px; }
+.hero dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.hero dd { margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; border-radius: 999px; padding: 2px 10px; border: 1px solid var(--line); text-decoration: none; white-space: nowrap; }
+.chip.parity { color: var(--parity); background: var(--parity-soft); border-color: transparent; }
+.chip.improvement { color: var(--improve); background: var(--improve-soft); border-color: transparent; }
+.chip.new { color: var(--new); background: var(--new-soft); border-color: transparent; }
+.chip.hero { color: var(--accent-text); background: var(--accent-soft); border-color: transparent; }
+.chip.changed { color: var(--changed); background: var(--changed-soft); border-color: transparent; }
+/* calls */
+.how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.call { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.call.is-changed { border-color: var(--changed); }
+.call b { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.call .why { font-size: 14px; }
+.call .no { font-size: 13px; color: var(--muted); }
+/* items */
+.area { display: grid; gap: 12px; }
+.area-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-top: 28px; }
+.area-head h3 { font-size: 21px; }
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 18px 20px; display: grid; gap: 12px; scroll-margin-top: 70px; }
+.item.is-changed { border-color: var(--changed); }
+.item-head { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: baseline; }
+.item-head h3 { margin-right: 4px; }
+.id { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.dots { letter-spacing: 2px; color: var(--fg); }
+.ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.rung { position: relative; text-align: left; border: 1px solid var(--line); background: var(--inlay); border-radius: var(--r-control); padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rung:disabled { opacity: 0.35; cursor: default; }
+.rung .rn { font-family: var(--font-mono); font-size: 12px; color: var(--muted); padding-right: 16px; }
+.rung .rt { font-size: 13px; line-height: 1.4; flex: 1; }
+.rung .rc { font-size: 12px; color: var(--muted); }
+.rung[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.rung[aria-pressed="true"] .rn { color: var(--accent-text); font-weight: 600; }
+.rung .star { position: absolute; top: 6px; right: 8px; font-size: 12px; color: var(--accent-text); }
+.note-row { display: grid; gap: 6px; }
+.note-toggle { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; cursor: pointer; justify-self: start; text-decoration: underline; text-underline-offset: 3px; }
+textarea { width: 100%; min-height: 64px; resize: vertical; background: var(--inlay); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-control); padding: 10px 12px; font: inherit; font-size: 14px; }
+/* not doing */
+.out { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.out-item { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-control); padding: 10px 14px; }
+.out-item.pulled { border-color: var(--changed); }
+.out-item .why { font-size: 13px; color: var(--muted); }
+.switch { border: 1px solid var(--line); background: var(--inlay); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.switch[aria-pressed="true"] { background: var(--changed-soft); color: var(--changed); border-color: var(--changed); }
+/* questions */
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); padding: 18px 20px; display: grid; gap: 12px; }
+.q.is-changed { border-color: var(--changed); }
+.q .ctx { font-size: 14px; color: var(--muted); }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.opt { position: relative; text-align: left; border: 1px solid var(--line); background: var(--inlay); border-radius: var(--r-control); padding: 10px 12px; cursor: pointer; display: grid; gap: 6px; align-content: start; }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.opt .rec { font-size: 12px; color: var(--accent-text); }
+.opt .ol { font-size: 13px; color: var(--muted); }
+.sources { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: var(--r-control); font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.toast.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+@media (max-width: 900px) { .brands { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  h1 { font-size: 32px; }
+  .heroes, .how { grid-template-columns: 1fr; }
+  .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .out-item { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 480px) { .brands { grid-template-columns: 1fr; } }
+</style>
+<div class="tally" role="region" aria-label="Your choices">
+  <div class="tally-in">
+    <span class="stat">Changed from my picks <b id="t-changed">0</b></span>
+    <span class="stat">Pulled back <b id="t-pulled">0</b></span>
+    <span class="stat">Notes <b id="t-notes">0</b></span>
+    <span class="spacer"></span>
+    <span class="saved" id="saved" aria-live="polite"></span>
+    <button class="btn" id="reset" type="button">Back to my picks</button>
+    <button class="btn primary" id="copy" type="button">Copy my choices</button>
+  </div>
+</div>
+<main>
+  <header>
+    <span class="eyebrow">Fusion · Brand · Scope</span>
+    <h1>What Fusion's brand is made of</h1>
+    <p class="lede">My picks are preselected. Change a rung, object to a call, pull something back, answer four questions, leave notes.</p>
+    <div class="road" aria-label="Where this sits">
+      <span class="here">1 Scope</span><span>2 Three directions, drawn</span><span>3 The brand's files</span><span>Then: where it shows</span><span>Last: the landing page</span>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="copybox" id="copybox" hidden>
+      <span class="muted">Copying was blocked here. Select this text and copy it.</span>
+      <textarea id="copytext" readonly aria-label="Your choices as text"></textarea>
+    </div>
+  </header>
+
+  <section aria-labelledby="brands-h">
+    <h2 id="brands-h">How they made theirs</h2>
+    <p class="sub">What makes each one recognisable, and the lesson for Fusion.</p>
+    <div class="brands" id="brands"></div>
+  </section>
+
+  <section aria-labelledby="heroes-h">
+    <h2 id="heroes-h">Where it goes past them</h2>
+    <p class="sub">Two showcase pieces. The rest sits clean at what they do.</p>
+    <div class="heroes" id="heroes"></div>
+  </section>
+
+  <section aria-labelledby="how-h">
+    <h2 id="how-h">My calls</h2>
+    <p class="sub">Leave a note on any you object to.</p>
+    <div class="how" id="how"></div>
+  </section>
+
+  <section aria-labelledby="cat-h">
+    <h2 id="cat-h">Every piece, and how far</h2>
+    <div class="meta"><span>0 none · 1 minimal · 2 what they do · 3 showcase; each rung includes the ones before</span><span>★ my pick</span><span>Value: my case for it</span><span><span class="chip parity">Parity</span> as they do it</span><span><span class="chip improvement">Improvement</span> better than them</span><span><span class="chip new">New</span> none of them do it</span></div>
+    <div id="areas"></div>
+  </section>
+
+  <section aria-labelledby="out-h">
+    <h2 id="out-h">Not doing</h2>
+    <p class="sub">Pull back anything you want in.</p>
+    <div class="out" id="out"></div>
+  </section>
+
+  <section aria-labelledby="q-h">
+    <h2 id="q-h">Four questions</h2>
+    <div id="questions" style="display:grid;gap:12px"></div>
+  </section>
+
+  <section aria-labelledby="more-h">
+    <h2 id="more-h">Anything missing?</h2>
+    <textarea id="extra" aria-labelledby="more-h" placeholder="A brand you like, a feeling it should have, something to avoid"></textarea>
+  </section>
+
+  <section aria-labelledby="src-h">
+    <h3 id="src-h">Studied</h3>
+    <div class="sources" id="sources"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const BRANDS = [
+  ["BambooHR", "A green shoot beside the name; Fields, a warm serif, on headlines in marketing and in the product.", "Warmth from one typeface"],
+  ["Gusto", "Guava coral, Penny the mascot, its own two typefaces, hand-drawn icons.", "Spotted without the logo"],
+  ["HiBob", "A hand-drawn Hi bubble that also works alone. Functional, flexible, fun.", "A mark that holds a word"],
+  ["Lattice", "The Nest symbol beside a logotype; public guidelines; customers can swap in their own logo.", "The customer's logo can lead"],
+  ["Rippling", "A custom wordmark, plum and gold, a plain voice with a wink. Made in-house in four months.", "Story and look made together"],
+  ["Deel", "Six months in-house: timeless, neutral across countries, playful but ready for big companies.", "Works in every country"],
+  ["Linear", "Wordmark first, the mark only for tight spots; monochrome with one quiet blue.", "Restraint reads as quality"],
+  ["Personio", "Kept its logo and added The Flow, one device for connected work. Customers theme the product.", "One device carries the idea"],
+];
+
+const HEROES = [
+  { id: "H1", title: "A mark that fuses",
+    line: "Two parts that join into one shape. It moves once, when Fusion loads or signs you in; everywhere else it sits still.",
+    sees: "Sign-in: the two parts slide together as the page settles; the favicon is the joined shape.",
+    beyond: "Their marks stand still. Personio's Flow and Slack's mark carry an idea; neither moves in the product.",
+    items: ["L2"] },
+  { id: "H2", title: "Fusion in three languages",
+    line: "The wordmark drawn in Latin and Arabic, type paired for both scripts, the voice written in English, French and Arabic.",
+    sees: "The Arabic sign-in shows فيوجن drawn to match, set right to left in the brand's Arabic face.",
+    beyond: "BambooHR, Gusto and Lattice brand in Latin only. Fusion's people read all three.",
+    items: ["L1", "T1", "V1"] },
+];
+
+const HOW = [
+  ["C1", "Story before looks",
+    "Who Fusion is for, what it promises, three words for its personality. The directions are drawn from that.",
+    "Rejected: picking colours and a logo first (Rippling made both together)."],
+  ["C2", "Wordmark first",
+    "A new name has to be read to be learned. The symbol serves the favicon, the app icon and tight spots.",
+    "Rejected: a symbol on its own."],
+  ["C3", "The company leads, Fusion signs",
+    "Inside a company, its logo and colour come first (the brand studio). Fusion signs small: the sign-in and email footers, the platform area.",
+    "Rejected: Fusion's colours over the company's; Fusion hidden entirely."],
+  ["C4", "Warmth from type and voice",
+    "A warm display face and a plain, kind voice carry the feel. Colours stay few, each with a job, light and dark from the start.",
+    "Rejected: a rainbow palette (Slack cut eleven colours to four)."],
+  ["C5", "Free fonts, open licences",
+    "Every typeface from Google Fonts or an open licence, each with an Arabic partner.",
+    "Rejected: paid or commissioned typefaces."],
+  ["C6", "Kept as files, used later",
+    "The logo as SVG in the repo; colours and type as tokens the design system takes up in the next item. Today's screens are no reference.",
+    "Rejected: a brand that lives only in a PDF."],
+];
+
+const AREAS = [
+  { id: "name", title: "The name", items: [
+    { id: "L1", title: "Wordmark", tag: "improvement", hero: "H2", biz: 3, pick: 3,
+      what: "“Fusion” as a drawn word.", today: "Placeholder",
+      rungs: ["Typed in a stock font",
+        ["Set in a chosen typeface, spacing tuned", "S"],
+        ["One or two letters drawn, so it's ours", "M"],
+        ["Plus an Arabic wordmark drawn to match", "M"]] },
+    { id: "L2", title: "Symbol", tag: "improvement", hero: "H1", biz: 3, pick: 3,
+      what: "The mark beside or without the name.", today: "Placeholder",
+      rungs: ["None, the wordmark only",
+        ["An F monogram", "S"],
+        ["A symbol with an idea (two parts, one shape), clear at 16 px", "M"],
+        ["Plus it moves: the parts join on load and sign-in", "M"]] },
+    { id: "L3", title: "Lockups", tag: "parity", biz: 2, pick: 2,
+      what: "How mark and word sit together.", today: "None",
+      rungs: ["One version",
+        ["Side by side, and the mark alone", "S"],
+        ["Plus stacked, one colour, light and dark, clear space and smallest size", "S"],
+        ["Plus a lockup beside a company's logo", "S"]] },
+  ]},
+  { id: "look", title: "Colour and type", items: [
+    { id: "K1", title: "Colour", tag: "parity", biz: 3, pick: 2,
+      what: "Fusion's own palette.", today: "A yellow accent on zinc greys",
+      rungs: ["Keep today's as it is",
+        ["One brand colour on neutrals", "S"],
+        ["Roles: brand, ink, paper, two helpers; light and dark", "S"],
+        ["Plus tints for charts and drawings, checked for contrast", "M"]] },
+    { id: "T1", title: "Type", tag: "improvement", hero: "H2", biz: 3, pick: 2,
+      what: "Fusion's typefaces.", today: "Product type chosen for screens",
+      rungs: ["System fonts",
+        ["One typeface for everything", "S"],
+        ["A display face and a text face, each with an Arabic partner", "S"],
+        ["Plus a type scale and headline rules in all three languages", "S"]] },
+  ]},
+  { id: "voice", title: "How it sounds", items: [
+    { id: "V2", title: "Story and tagline", tag: "parity", biz: 3, pick: 2,
+      what: "What Fusion is, in a few lines.", today: "“Fusion HR”",
+      rungs: ["None",
+        ["A tagline", "S"],
+        ["Plus who it's for, what it promises, three personality words", "S"],
+        null] },
+    { id: "V1", title: "Voice", tag: "improvement", hero: "H2", biz: 3, pick: 2,
+      what: "How Fusion writes.", today: "Product rule: plain, specific, short",
+      rungs: ["None",
+        ["Three principles", "S"],
+        ["Plus do and don't pairs and a word list, in EN, FR, AR", "S"],
+        ["Plus Fusion's own lines: welcome, invitation, error, empty, email", "M"]] },
+  ]},
+  { id: "around", title: "Around the logo", items: [
+    { id: "G1", title: "Graphic device", tag: "parity", biz: 2, pick: 2,
+      what: "A shape or pattern that's only Fusion's.", today: "None",
+      rungs: ["None",
+        ["A pattern cut from the symbol", "S"],
+        ["One device with an idea, for sign-in, emails and the landing page", "M"],
+        ["Plus it takes a company's colour inside that company", "M"]] },
+    { id: "I1", title: "Illustration", tag: "parity", biz: 1, pick: 1,
+      what: "Drawings beyond icons.", today: "Hugeicons",
+      rungs: ["None",
+        ["Icons and real product screens", "S"],
+        ["A few spot drawings for empty pages and emails", "L"],
+        ["A full set with people (Gusto, Notion)", "L"]] },
+    { id: "A1", title: "Icons for the app", tag: "parity", biz: 2, pick: 2,
+      what: "Where the symbol shows outside the page.", today: "Framework default",
+      rungs: ["Browser default",
+        ["Favicon and app icon", "S"],
+        ["Plus home-screen icons, link preview card, email header", "S"],
+        null] },
+  ]},
+  { id: "with", title: "Beside a company's brand", items: [
+    { id: "P1", title: "Fusion and the company", tag: "improvement", biz: 3, pick: 2,
+      what: "When a company's logo leads.", today: "The brand studio sets the company's logo and colour",
+      rungs: ["Fusion hidden (white label)",
+        ["“Powered by Fusion” in footers", "S"],
+        ["Rules per place: where the company leads, where Fusion signs, how small", "S"],
+        ["Plus the studio checks a company's colour against Fusion's palette", "M"]] },
+  ]},
+  { id: "keep", title: "Keeping it", items: [
+    { id: "B1", title: "Brand book", tag: "parity", biz: 2, pick: 2,
+      what: "Where the rules live.", today: "None",
+      rungs: ["Nothing written",
+        ["A section in DESIGN.md", "S"],
+        ["A brand page: logo files, colours, type, voice, do and don't (Linear, Lattice)", "S"],
+        ["Plus colours and type read live from the code", "M"]] },
+  ]},
+];
+
+const OUT = [
+  ["N1", "Renaming Fusion", "Q3 handles the clash with a word beside it"],
+  ["N2", "A mascot", "Gusto's Penny; one takes years of care"],
+  ["N3", "Paid typefaces or an agency", "C5"],
+  ["N4", "Photo shoots or stock people", "Real product screens carry the landing page"],
+  ["N5", "A logo per module", "One brand; Core HR and Performance named in words"],
+  ["N6", "Slides, social posts, merchandise", "Later, if asked"],
+  ["N7", "Restyling the app now", "The next item: where the brand shows"],
+  ["N8", "Trademark search and filing", "Outside this project"],
+];
+
+const QUESTIONS = [
+  { id: "Q1", text: "Fusion and EY", rec: "b", ctx: "Fusion is made at EY Tunisia. EY's own logo comes with EY's own rules.", options: [
+    ["a", "Fusion alone", "EY not shown"],
+    ["b", "Fusion, with “Made at EY Tunisia”", "A line on the landing page and sign-in footer; no EY logo"],
+    ["c", "Inside EY's look", "EY's yellow and type, under EY's rules"]] },
+  { id: "Q2", text: "Today's yellow", rec: "a", ctx: "The product's accent today is yellow, also EY's colour.", options: [
+    ["a", "Open: the directions decide", "One direction may keep it"],
+    ["b", "Keep yellow as the brand colour", "Every direction starts from it"],
+    ["c", "Move away from it", "It reads as EY's"]] },
+  { id: "Q3", text: "Oracle sells an HR suite called Fusion", rec: "b", ctx: "Oracle Fusion Cloud HCM. Searches and juries may mix them up.", options: [
+    ["a", "Just Fusion", "The mark tells them apart"],
+    ["b", "Fusion, with “HR” where it's introduced", "Landing page, page titles, email footer"],
+    ["c", "Fusion HR everywhere", "Also in the logo"]] },
+  { id: "Q4", text: "The three directions to draw", rec: "b", ctx: "The next session draws three directions from the picked scope.", options: [
+    ["a", "Three takes on warm", "Like BambooHR and Gusto"],
+    ["b", "One each: warm, precise, bold", "Gusto · Linear · HiBob"],
+    ["c", "Warm and precise, blended", "Three takes on the mix"]] },
+];
+
+const SOURCES = [
+  ["BambooHR, a human design", "https://www.bamboohr.com/resources/ebooks/behind-the-scenes-ui-2024"],
+  ["BambooHR media assets", "https://bamboohr.com/about/media-assets"],
+  ["Gusto's 2026 refresh", "https://gusto.com/company-news/gusto-brand-refresh-2026"],
+  ["Gusto branding guide", "https://gusto.com/partner-resources/branding-style-guide"],
+  ["HiBob's new logo", "https://www.hibob.com/blog/hibob-announcing-new-logo/"],
+  ["Lattice brand guidelines", "https://lattice.com/brand"],
+  ["Lattice custom logos", "https://lattice.com/de/blog/november-2024-product-updates-lattice-calendar-context-panels-for-promotions-custom-logos-and-more"],
+  ["Rippling's in-house rebrand", "https://rippling.com/blog/how-we-pulled-off-an-in-house-rebrand-in-four-months"],
+  ["Deel's new look", "https://www.deel.com/blog/weve-got-a-new-look/"],
+  ["Linear brand guidelines", "https://linear.app/docs/brand-guidelines"],
+  ["Personio by SomeOne", "https://someoneinlondon.com/projects/personio"],
+  ["The new Personio", "https://www.personio.com/about-personio/press/new-personio/"],
+];
+
+// ---- state ----
+const KEY = "fusion-b332-scope-v1";
+const picks = {}; for (const a of AREAS) for (const i of a.items) picks[i.id] = i.pick;
+const recs = {}; for (const q of QUESTIONS) recs[q.id] = q.rec;
+const blank = () => ({ rungs: {}, notes: {}, pulled: {}, answers: {}, extra: "" });
+let state = blank();
+let db = null;
+try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) state = { ...blank(), ...saved }; } catch {}
+
+const rungOf = id => (id in state.rungs ? state.rungs[id] : picks[id]);
+const answerOf = id => (id in state.answers ? state.answers[id] : recs[id]);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
+  return n;
+}
+const dots = n => "●".repeat(n) + "○".repeat(3 - n);
+const TAG = { parity: "Parity", improvement: "Improvement", new: "New" };
+const COST = { S: "Small", M: "Medium", L: "Large" };
+const ITEMS = Object.fromEntries(AREAS.flatMap(a => a.items).map(i => [i.id, i]));
+
+let saveTimer = null, writing = false, dirty = false;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  updateTally();
+  const s = document.getElementById("saved");
+  if (!db) { s.textContent = "Saved in this browser"; return; }
+  dirty = true; s.textContent = "Saving…";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 600);
+}
+// One write at a time to the choices document; edits made during a write go out right after it.
+async function flush() {
+  if (writing || !dirty) return;
+  writing = true; dirty = false;
+  const s = document.getElementById("saved");
+  try { await db.doc("scope/main").set({ ...state, at: new Date().toISOString() }); s.textContent = dirty ? "Saving…" : "Saved"; }
+  catch (e) { s.textContent = "Not saved"; if (e && (e.code === "invalid_argument" || e.code === "permission_denied" || e.code === "not_granted")) banner("You can view this page but not change it."); }
+  writing = false;
+  if (dirty) flush();
+}
+function banner(text) { const b = document.getElementById("banner"); b.textContent = text; b.hidden = false; }
+function toast(text) { const t = document.getElementById("toast"); t.textContent = text; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1600); }
+
+// ---- render ----
+function noteRow(id, title, label = "Add a note") {
+  const note = el("div", { class: "note-row" });
+  const area = el("textarea", { id: "note-" + id, "aria-label": `Note on ${title}`, placeholder: "Your note" });
+  area.value = state.notes[id] || "";
+  area.addEventListener("input", () => { if (area.value.trim()) state.notes[id] = area.value; else delete state.notes[id]; persist(); });
+  if (state.notes[id]) note.append(area);
+  else note.append(el("button", { class: "note-toggle", type: "button", onclick: () => { note.replaceChildren(area); area.focus(); } }, label));
+  return note;
+}
+function renderStatic() {
+  document.getElementById("brands").replaceChildren(...BRANDS.map(([n, what, lesson]) =>
+    el("div", { class: "brand" }, el("span", { class: "bn" }, n), el("span", { class: "bw" }, what), el("span", { class: "bl" }, lesson))));
+  document.getElementById("sources").replaceChildren(...SOURCES.map(([t, u]) => el("a", { href: u, target: "_blank", rel: "noopener" }, t)));
+}
+function renderHow() {
+  document.getElementById("how").replaceChildren(...HOW.map(([id, t, why, no]) =>
+    el("article", { class: "call" + (state.notes[id] ? " is-changed" : ""), id },
+      el("div", { class: "item-head" }, el("span", { class: "id" }, id), el("b", {}, t)),
+      el("p", { class: "why" }, why), el("p", { class: "no" }, no),
+      noteRow(id, t, "Object or add a note"))));
+}
+function renderHeroes() {
+  document.getElementById("heroes").replaceChildren(...HEROES.map(h => el("article", { class: "hero" },
+    el("span", { class: "num" }, h.id), el("h3", {}, h.title), el("p", {}, h.line),
+    el("dl", {}, el("dt", {}, "Where you see it"), el("dd", {}, h.sees), el("dt", {}, "Beyond them"), el("dd", {}, h.beyond)),
+    el("div", { class: "chips" }, h.items.map(id => el("a", { class: "chip hero", href: "#" + id }, `${id} ${ITEMS[id].title} · rung ${rungOf(id)}`))))));
+}
+function renderItem(i) {
+  const chosen = rungOf(i.id);
+  const changed = chosen !== i.pick;
+  const ladder = el("div", { class: "ladder", role: "group", "aria-label": `${i.title}: how far` },
+    i.rungs.map((r, n) => {
+      const text = r == null ? "Not offered" : (Array.isArray(r) ? r[0] : r);
+      const short = ["None", "Minimal", "Like them", "Showcase"][n];
+      return el("button", { class: "rung", type: "button", disabled: r == null, "aria-pressed": String(chosen === n),
+        onclick: () => { if (n === i.pick) delete state.rungs[i.id]; else state.rungs[i.id] = n; persist(); render(); } },
+        el("span", { class: "rn" }, `${n} ${short}`), el("span", { class: "rt" }, text),
+        Array.isArray(r) ? el("span", { class: "rc" }, COST[r[1]]) : null,
+        n === i.pick ? el("span", { class: "star", "aria-label": "my pick" }, "★") : null);
+    }));
+  return el("article", { class: "item" + (changed ? " is-changed" : ""), id: i.id },
+    el("div", { class: "item-head" },
+      el("span", { class: "id" }, i.id), el("h3", {}, i.title),
+      el("span", { class: "chip " + i.tag }, TAG[i.tag]),
+      i.hero ? el("span", { class: "chip hero" }, HEROES.find(h => h.id === i.hero).title) : null,
+      changed ? el("span", { class: "chip changed" }, `Changed from ${i.pick}`) : null),
+    el("div", { class: "meta" },
+      el("span", { style: "color:var(--fg)" }, i.what),
+      el("span", {}, "Today: " + i.today),
+      el("span", {}, "Value ", el("span", { class: "dots", "aria-label": `${i.biz} of 3` }, dots(i.biz)))),
+    ladder, noteRow(i.id, i.title));
+}
+function renderAreas() {
+  document.getElementById("areas").replaceChildren(...AREAS.map(a => el("div", { class: "area" },
+    el("div", { class: "area-head" }, el("h3", {}, a.title)),
+    a.items.map(renderItem))));
+}
+function renderOut() {
+  document.getElementById("out").replaceChildren(...OUT.map(([id, title, why]) => {
+    const on = Boolean(state.pulled[id]);
+    return el("div", { class: "out-item" + (on ? " pulled" : "") },
+      el("div", {}, el("div", {}, el("span", { class: "id" }, id + " "), el("b", {}, title)), el("div", { class: "why" }, why)),
+      el("button", { class: "switch", type: "button", "aria-pressed": String(on),
+        onclick: () => { if (on) delete state.pulled[id]; else state.pulled[id] = true; persist(); render(); } }, on ? "Pulled back" : "Pull back"));
+  }));
+}
+function renderQuestions() {
+  document.getElementById("questions").replaceChildren(...QUESTIONS.map(q => {
+    const chosen = answerOf(q.id);
+    const changed = chosen !== q.rec;
+    return el("article", { class: "q" + (changed ? " is-changed" : ""), id: q.id },
+      el("div", { class: "item-head" }, el("span", { class: "id" }, q.id), el("h3", {}, q.text),
+        changed ? el("span", { class: "chip changed" }, "Changed from my pick") : null),
+      q.ctx ? el("p", { class: "ctx" }, q.ctx) : null,
+      el("div", { class: "opts", role: "group", "aria-label": q.text }, q.options.map(([oid, label, line]) =>
+        el("button", { class: "opt", type: "button", "aria-pressed": String(chosen === oid),
+          onclick: () => { if (oid === q.rec) delete state.answers[q.id]; else state.answers[q.id] = oid; persist(); render(); } },
+          el("span", {}, label), line ? el("span", { class: "ol" }, line) : null,
+          oid === q.rec ? el("span", { class: "rec" }, "★ my pick") : null))),
+      noteRow(q.id, q.text));
+  }));
+}
+function updateTally() {
+  document.getElementById("t-changed").textContent = Object.keys(state.rungs).length + Object.keys(state.answers).length;
+  document.getElementById("t-pulled").textContent = Object.keys(state.pulled).length;
+  document.getElementById("t-notes").textContent = Object.keys(state.notes).length;
+}
+function render() {
+  const y = window.scrollY;
+  renderHeroes(); renderHow(); renderAreas(); renderOut(); renderQuestions(); updateTally();
+  const extra = document.getElementById("extra"); if (document.activeElement !== extra) extra.value = state.extra || "";
+  window.scrollTo(0, y);
+}
+
+// ---- copy ----
+function summary() {
+  const lines = ["B-332 Fusion's brand, scope: my choices", ""];
+  const changed = Object.entries(state.rungs);
+  lines.push(changed.length ? "Changed rungs:" : "Rungs: all as you picked.");
+  for (const [id, n] of changed) lines.push(`- ${id} ${ITEMS[id].title}: ${ITEMS[id].pick} → ${n}`);
+  const pulled = Object.keys(state.pulled);
+  if (pulled.length) { lines.push("", "Pulled back from Not doing:"); for (const id of pulled) lines.push(`- ${id} ${OUT.find(o => o[0] === id)[1]}`); }
+  lines.push("", "Questions:");
+  for (const q of QUESTIONS) { const a = answerOf(q.id); const opt = q.options.find(o => o[0] === a); lines.push(`- ${q.id} ${q.text}: ${opt ? opt[1] : a}${a === q.rec ? " (as recommended)" : " (changed)"}`); }
+  const titles = Object.fromEntries([...QUESTIONS.map(q => [q.id, q.text]), ...HOW.map(c => [c[0], c[1]]), ...Object.values(ITEMS).map(i => [i.id, i.title])]);
+  const notes = Object.entries(state.notes);
+  if (notes.length) { lines.push("", "Notes:"); for (const [id, t] of notes) lines.push(`- ${id} ${titles[id] || ""}: ${t.trim()}`); }
+  if ((state.extra || "").trim()) lines.push("", "Anything missing:", state.extra.trim());
+  return lines.join("\n");
+}
+document.getElementById("copy").addEventListener("click", async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it in the chat."); }
+  catch {
+    const box = document.getElementById("copybox"), area = document.getElementById("copytext");
+    area.value = text; box.hidden = false; area.focus(); area.select();
+  }
+});
+let resetArmed = null;
+document.getElementById("reset").addEventListener("click", e => {
+  const b = e.currentTarget;
+  if (!resetArmed) {
+    b.textContent = "Click again to clear";
+    resetArmed = setTimeout(() => { resetArmed = null; b.textContent = "Back to my picks"; }, 3000);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = null; b.textContent = "Back to my picks";
+  state = blank(); persist(); render();
+});
+document.getElementById("extra").addEventListener("input", e => { state.extra = e.target.value; persist(); });
+
+renderStatic(); render();
+
+// Published on claude.ai, choices are saved where Claude can read them; opened as a file, they stay in this browser.
+(async () => {
+  try { db = window.claude?.use ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) { document.getElementById("saved").textContent = ""; return; }
+  db.doc("scope/main").onSnapshot(snap => {
+    // Local edits not yet saved win over what the store last had.
+    if (!snap.exists || dirty || writing || snap.metadata?.hasPendingWrites) return;
+    if (document.activeElement?.tagName === "TEXTAREA") return;
+    // Snapshots are frozen: copy before keeping them as editable state.
+    const data = JSON.parse(JSON.stringify(snap.data() || {}));
+    state = { ...blank(), rungs: data.rungs || {}, notes: data.notes || {}, pulled: data.pulled || {}, answers: data.answers || {}, extra: data.extra || "" };
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    render();
+  }, () => { document.getElementById("saved").textContent = ""; });
+})();
+</script>

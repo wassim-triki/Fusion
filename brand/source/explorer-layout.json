@@ -1,0 +1,50 @@
+{
+ "L": {
+  "inner": "<text x=\"0\" y=\"0\" style=\"font-family:'Fraunces';font-weight:640;font-size:100px;letter-spacing:-1.6px;font-variation-settings:'SOFT' 60, 'opsz' 144;font-stretch:100%\" fill=\"currentColor\">Fusi<tspan fill=\"transparent\">o</tspan>n</text><path d=\"M190.390625 -47.49A20.090000000000003 20.090000000000003 0 0 0 190.390625 -7.309999999999995\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9.8\"/><path d=\"M190.390625 -37.690000000000005A20.090000000000003 20.090000000000003 0 0 1 190.390625 2.490000000000002\" fill=\"none\" style=\"stroke:var(--wm-acc)\" stroke-width=\"9.8\"/>",
+  "left": -2,
+  "right": 267.8125,
+  "top": -75,
+  "bottom": 9.39,
+  "ref": 70
+ },
+ "pos": [
+  [
+   0,
+   51.40625
+  ],
+  [
+   51.390625,
+   102.453125
+  ],
+  [
+   102.4375,
+   140.953125
+  ],
+  [
+   140.9375,
+   164.90625
+  ],
+  [
+   164.890625,
+   213.5625
+  ],
+  [
+   213.546875,
+   265.8125
+  ]
+ ],
+ "o": {
+  "l": 1,
+  "r": 50,
+  "a": 46,
+  "d": 1
+ },
+ "cap": 70,
+ "all": {
+  "l": 3,
+  "r": 276.9898681640625,
+  "a": 72,
+  "d": 1
+ },
+ "fontsOk": true
+}

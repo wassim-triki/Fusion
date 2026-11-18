@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fusion Brand</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..700,0..100&family=Instrument+Sans:wght@400;500;600;700&family=Amiri:wght@400;700&family=Noto+Sans+Arabic:wght@400;600;700&display=swap">
+<style>
+/* Fusion's brand book, D2 Two halves (B-533). Every value is D2 as the round 2 explorer drew it
+   (plans/B-332-brand-explorer.round2.html, KITS.d2). Layout: one reading column; a graphite band opens it
+   with the seam, the way sign-in and emails will. */
+:root {
+  /* PALS.d2.light */
+  --p: #FFFFFF; --s: #FFFFFF; --sec: #F3F3F6; --ink: #2E2E38; --mut: #666675; --line: #E2E2EA;
+  --acc: #FFE600; --onacc: #2E2E38; --h1: #11806E; --h2: #6552D6; --btn: #FFE600; --btnink: #2E2E38;
+  --link: #11806E; --ring: #FFF7A6; --soft: #E2E2EA; --deep: #2E2E38; --deep2: #3C3C48;
+  /* Fixed brand grounds the logo is shown on, the same in both modes */
+  --g-white: #FFFFFF; --g-graphite: #2E2E38; --g-yellow: #FFE600; --g-night: #111117;
+  --show-light: block; --show-dark: none;
+  /* TYPES.d2 */
+  --fd: Fraunces, Amiri, Georgia, serif;
+  --ft: "Instrument Sans", "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fm: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --r: 10px; --rs: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --p: #1A1A21; --s: #23232C; --sec: #2B2B35; --ink: #F2F2F6; --mut: #AAAAB9; --line: #393946;
+    --acc: #FFE600; --onacc: #23232B; --h1: #43C6B0; --h2: #A898FF; --btn: #FFE600; --btnink: #23232B;
+    --link: #43C6B0; --ring: #4D4A12; --soft: #393946; --deep: #111117; --deep2: #25252F;
+    --show-light: none; --show-dark: block;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --p: #1A1A21; --s: #23232C; --sec: #2B2B35; --ink: #F2F2F6; --mut: #AAAAB9; --line: #393946;
+  --acc: #FFE600; --onacc: #23232B; --h1: #43C6B0; --h2: #A898FF; --btn: #FFE600; --btnink: #23232B;
+  --link: #43C6B0; --ring: #4D4A12; --soft: #393946; --deep: #111117; --deep2: #25252F;
+  --show-light: none; --show-dark: block;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--p); color: var(--ink); font: 400 16px/1.55 var(--ft); -webkit-font-smoothing: antialiased; }
+img { max-width: 100%; display: block; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.disp { font-family: var(--fd); font-weight: 620; font-variation-settings: "SOFT" 60, "opsz" 144; letter-spacing: -0.015em; }
+h2, h3 { text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(28px, 4vw, 38px); line-height: 1.1; }
+h3 { font: 600 15px/1.3 var(--ft); }
+p { margin: 0; max-width: 62ch; }
+code, .file { font: 500 12.5px/1.4 var(--fm); color: var(--mut); overflow-wrap: anywhere; }
+.lbl { font: 700 11px/1.2 var(--ft); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mut); }
+a { color: var(--link); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--h1); outline-offset: 2px; }
+.only-light { display: var(--show-light); }
+.only-dark { display: var(--show-dark); }
+
+/* The band */
+.band { background: var(--deep); color: #FFFFFF; position: relative; overflow: hidden; }
+.band .seam { position: absolute; inset: 0 0 0 auto; height: 100%; width: min(56%, 520px); }
+.band .wrap { position: relative; padding-block: 28px 64px; display: grid; gap: 56px; }
+.band-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.band .lk { height: 34px; width: auto; }
+.band .tag { font-size: clamp(44px, 8vw, 84px); line-height: 1; max-width: 9ch; }
+.band .sub { color: rgba(255, 255, 255, 0.78); max-width: 46ch; }
+.mode { display: inline-flex; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: var(--r); padding: 3px; gap: 2px; }
+.mode button { font: 600 13px/1 var(--ft); color: #FFFFFF; background: none; border: 0; border-radius: 7px; padding: 8px 12px; cursor: pointer; }
+.mode button[aria-pressed="true"] { background: var(--acc); color: var(--onacc); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 600 14px/1.4 var(--ft); }
+nav.toc a { color: #FFFFFF; text-decoration: none; opacity: 0.85; }
+nav.toc a:hover { opacity: 1; text-decoration: underline; }
+
+/* Sections */
+main section { padding-block: 64px 8px; display: grid; gap: 22px; scroll-margin-top: 16px; }
+.head { display: grid; gap: 10px; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.tile { border-radius: var(--rs); border: 1px solid var(--line); overflow: hidden; display: grid; grid-template-rows: 1fr auto; min-width: 0; }
+.tile .art { display: grid; place-items: center; padding: 36px 24px; min-height: 170px; }
+.tile .art img { height: var(--h, 44px); width: auto; }
+.tile .cap { padding: 12px 16px 14px; display: grid; gap: 2px; background: var(--s); border-top: 1px solid var(--line); }
+.tile .cap b { font-weight: 600; font-size: 14px; }
+.on-white { background: var(--g-white); }
+.on-graphite { background: var(--g-graphite); }
+.on-yellow { background: var(--g-yellow); }
+.on-night { background: var(--g-night); }
+.idea { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; background: var(--sec); border-radius: var(--rs); padding: 28px; }
+.idea img { height: 120px; width: auto; }
+@media (max-width: 560px) { .idea { grid-template-columns: 1fr; } }
+
+/* Space and size */
+.space { background: var(--sec); border-radius: var(--rs); padding: 28px; display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: center; }
+.clear { justify-self: start; position: relative; padding: 56px; background: repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--h2) 16%, transparent) 6px 7px); outline: 1.5px dashed var(--h2); outline-offset: -1px; border-radius: 4px; max-width: 100%; }
+.clear img { height: 80px; width: auto; outline: 1px solid color-mix(in srgb, var(--h2) 50%, transparent); background: var(--p); }
+.clear .q { position: absolute; top: 22px; left: 50%; translate: -50% 0; font: 600 11px/1 var(--ft); color: var(--h2); }
+.sizes { display: grid; gap: 16px; }
+.sizes .row { display: flex; align-items: end; gap: 22px; flex-wrap: wrap; }
+.sizes figure { margin: 0; display: grid; gap: 8px; justify-items: start; }
+.sizes figcaption { font-size: 13px; color: var(--mut); }
+.sizes figcaption b { color: var(--ink); font-weight: 600; }
+
+/* Icons */
+.icons { display: flex; flex-wrap: wrap; gap: 28px; align-items: end; background: var(--sec); border-radius: var(--rs); padding: 28px; }
+.icons figure { margin: 0; display: grid; gap: 10px; justify-items: start; }
+.icons .set { display: flex; gap: 12px; align-items: end; }
+.icons figcaption { display: grid; gap: 2px; font-size: 13px; color: var(--mut); }
+.icons figcaption b { color: var(--ink); font-weight: 600; font-size: 14px; }
+
+/* Colour */
+.roles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.role { border: 1px solid var(--line); border-radius: var(--rs); overflow: hidden; display: grid; min-width: 0; }
+.role .sw { display: grid; grid-template-columns: 1fr 1fr; height: 92px; }
+.role .sw i { display: block; }
+.role .meta { padding: 12px 14px 14px; display: grid; gap: 4px; background: var(--s); }
+.role .meta b { font-weight: 600; }
+.role .meta span { font-size: 13px; color: var(--mut); }
+.role .hex { display: flex; justify-content: space-between; gap: 8px; }
+.pairs { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.pair { border-radius: var(--r); padding: 14px 16px; display: grid; gap: 4px; font-size: 14px; }
+.pair b { font-weight: 600; }
+.pair small { font-size: 12px; opacity: 0.8; }
+.pair.no { background: var(--sec); color: var(--mut); text-decoration: line-through; text-decoration-color: var(--mut); }
+.pair.no small { text-decoration: none; display: inline-block; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--rs); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: start; padding: 9px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font: 700 11px/1.2 var(--ft); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mut); background: var(--sec); }
+tr:last-child td { border-bottom: 0; }
+td .chip { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-inline-end: 8px; border: 1px solid rgba(128, 128, 140, 0.35); }
+td code { color: var(--ink); }
+td.why { white-space: normal; color: var(--mut); min-width: 220px; }
+
+/* Type */
+.type { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.spec { border: 1px solid var(--line); border-radius: var(--rs); padding: 24px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.spec .big { font-size: clamp(36px, 5vw, 52px); line-height: 1.02; }
+.spec .ar-d { font-family: Amiri, serif; font-weight: 700; font-size: 34px; line-height: 1.4; }
+.spec .ar-t { font-family: "Noto Sans Arabic", sans-serif; font-size: 16px; line-height: 1.7; }
+.spec dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 13.5px; }
+.spec dt { color: var(--mut); }
+.spec dd { margin: 0; }
+.corners { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.btn { font: 700 14px/1 var(--ft); background: var(--btn); color: var(--btnink); border-radius: var(--r); padding: 12px 18px; border: 0; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.card { border: 1px solid var(--line); background: var(--s); border-radius: var(--rs); padding: 14px 18px; font-size: 14px; }
+
+/* Seam */
+.seams { display: grid; gap: 14px; grid-template-columns: 1.1fr 1.6fr 1fr; }
+@media (max-width: 760px) { .seams { grid-template-columns: 1fr; } }
+.seams figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.seams .pan { background: var(--deep); border-radius: var(--rs); overflow: hidden; height: 220px; position: relative; }
+.seams svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.seams .pan img.lk { position: absolute; left: 20px; bottom: 18px; height: 20px; width: auto; }
+.seams figcaption { font-size: 13px; color: var(--mut); }
+
+/* With a company */
+.with { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.mock { border: 1px solid var(--line); border-radius: var(--rs); background: var(--sec); padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.side { background: var(--s); border-radius: 12px; padding: 16px; display: grid; gap: 12px; max-width: 250px; }
+.co { display: flex; gap: 10px; align-items: center; font: 600 14px/1.2 var(--ft); }
+.side nav { display: grid; gap: 2px; font-size: 14px; color: var(--mut); }
+.side nav span { padding: 6px 8px; border-radius: 8px; }
+.side nav span.on { background: var(--sec); color: var(--ink); font-weight: 600; }
+.sign { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mut); padding-top: 10px; border-top: 1px solid var(--line); }
+.sign img { height: 18px; width: auto; }
+.mail { background: var(--s); border-radius: 12px; overflow: hidden; }
+.mail .top { background: var(--deep); height: 64px; position: relative; overflow: hidden; }
+.mail .top svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mail .top img { position: absolute; left: 18px; top: 50%; translate: 0 -50%; height: 20px; width: auto; }
+.mail .body { padding: 16px 18px; display: grid; gap: 6px; font-size: 14px; }
+.mail .body .disp { font-size: 20px; }
+.mail .foot { display: flex; align-items: center; gap: 8px; padding: 12px 18px; font-size: 12px; color: var(--mut); border-top: 1px solid var(--line); }
+.mail .foot img { height: 16px; width: auto; }
+.rules { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; font-size: 14.5px; }
+.rules li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; }
+.rules li b { font-weight: 600; }
+
+/* Voice */
+.tagline { font-size: clamp(36px, 6vw, 60px); line-height: 1.02; }
+.voice { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.say { background: var(--sec); border-radius: var(--rs); padding: 20px; display: grid; gap: 10px; align-content: start; }
+.say q { font-size: 17px; line-height: 1.45; quotes: none; }
+.dd { display: grid; gap: 10px; }
+.dd .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 640px) { .dd .row { grid-template-columns: 1fr; } }
+.dd .do, .dd .dont { border-radius: var(--r); padding: 12px 16px; font-size: 14.5px; display: grid; gap: 4px; }
+.dd .do { background: color-mix(in srgb, var(--h1) 12%, var(--p)); }
+.dd .dont { background: var(--sec); color: var(--mut); }
+.dd .do .lbl { color: var(--h1); }
+.lines td:first-child { color: var(--mut); }
+td[dir="rtl"] { font-family: "Noto Sans Arabic", sans-serif; text-align: right; }
+
+/* Don't */
+.donts { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.donts figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.donts .art { border-radius: var(--rs); border: 1px solid var(--line); height: 130px; display: grid; place-items: center; overflow: hidden; position: relative; }
+.donts .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 1px), #D4483B calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); opacity: 0.85; }
+.donts img { height: 30px; width: auto; }
+.donts figcaption { font-size: 13.5px; }
+
+footer { margin-top: 72px; border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 24px 40px; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; font-size: 13px; color: var(--mut); }
+footer img { height: 18px; width: auto; }
+</style>
+</head>
+<body>
+
+<header class="band">
+  <svg class="seam" viewBox="0 0 400 400" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M200 10A170 170 0 0 0 200 350Z" fill="var(--deep2)"/><path d="M200 50A170 170 0 0 1 200 390Z" fill="var(--acc)"/></svg>
+  <div class="wrap">
+    <div class="band-top">
+      <img class="lk" src="logo/fusion-lockup-reversed.svg" alt="Fusion">
+      <div class="mode" role="group" aria-label="Mode">
+        <button type="button" id="m-light" data-m="light" aria-pressed="false">Light</button>
+        <button type="button" id="m-dark" data-m="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+    <div style="display:grid;gap:20px">
+      <span class="lbl" style="color:rgba(255,255,255,0.7)">Fusion's brand · Two halves</span>
+      <h1 class="tag disp" style="margin:0">Both sides of work.</h1>
+      <p class="sub">For HR teams and the people they look after. One record both sides trust.</p>
+    </div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#logo">Logo</a><a href="#space">Space and size</a><a href="#icons">App icons</a><a href="#colour">Colour</a><a href="#type">Type and corners</a><a href="#seam">The seam</a><a href="#company">Beside a company</a><a href="#voice">Voice</a><a href="#dont">Don't</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="logo" aria-labelledby="logo-h">
+    <div class="head"><span class="lbl">Logo</span><h2 id="logo-h" class="disp">One word, one drawn letter</h2>
+      <p>The wordmark is Fraunces at weight 640, softness 60, its largest optical size, tracked tight. Its o is the symbol in small: two half rings, the yellow one a step lower. The symbol stands in where the word won't fit.</p></div>
+    <div class="idea">
+      <img class="only-light" src="logo/fusion-symbol.svg" alt="The Fusion symbol: a graphite half circle and a yellow half circle, offset"><img class="only-dark" src="logo/fusion-symbol-reversed.svg" alt="The Fusion symbol: a white half circle and a yellow half circle, offset">
+      <p>Two halves join: the company and its people, one record. The word says it again in its o.</p>
+    </div>
+    <div class="grid two">
+      <figure class="tile" style="margin:0"><div class="art on-white" style="--h:52px"><img src="logo/fusion-lockup.svg" alt="Fusion lockup on white"></div>
+        <figcaption class="cap"><b>Lockup, the default</b><span class="file">logo/fusion-lockup.svg</span></figcaption></figure>
+      <figure class="tile" style="margin:0"><div class="art on-graphite" style="--h:52px"><img src="logo/fusion-lockup-reversed.svg" alt="Fusion lockup on graphite"></div>
+        <figcaption class="cap"><b>Lockup on graphite</b><span class="file">logo/fusion-lockup-reversed.svg</span></figcaption></figure>
+    </div>
+    <div class="grid">
+      <figure class="tile" style="margin:0"><div class="art on-white" style="--h:120px"><img src="logo/fusion-lockup-stacked.svg" alt="Fusion stacked lockup"></div>
+        <figcaption class="cap"><b>Stacked</b><span class="file">logo/fusion-lockup-stacked.svg · -reversed</span></figcaption></figure>
+      <figure class="tile" style="margin:0"><div class="art on-white" style="--h:44px"><img src="logo/fusion-wordmark.svg" alt="Fusion wordmark"></div>
+        <figcaption class="cap"><b>Wordmark alone</b><span class="file">logo/fusion-wordmark.svg · -reversed</span></figcaption></figure>
+      <figure class="tile" style="margin:0"><div class="art on-graphite" style="--h:72px"><img src="logo/fusion-symbol-reversed.svg" alt="Fusion symbol on graphite"></div>
+        <figcaption class="cap"><b>Symbol alone</b><span class="file">logo/fusion-symbol.svg · -reversed</span></figcaption></figure>
+    </div>
+    <div class="grid two">
+      <figure class="tile" style="margin:0"><div class="art on-yellow" style="--h:44px"><img src="logo/fusion-lockup-mono-graphite.svg" alt="Fusion lockup in graphite on yellow"></div>
+        <figcaption class="cap"><b>One colour, graphite</b><span class="file">logo/*-mono-graphite.svg</span><span style="font-size:13px;color:var(--mut)">On yellow, on photos, in print with one ink.</span></figcaption></figure>
+      <figure class="tile" style="margin:0"><div class="art on-night" style="--h:44px"><img src="logo/fusion-lockup-mono-white.svg" alt="Fusion lockup in white on near black"></div>
+        <figcaption class="cap"><b>One colour, white</b><span class="file">logo/*-mono-white.svg</span><span style="font-size:13px;color:var(--mut)">On dark photos and colours other than graphite.</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section id="space" aria-labelledby="space-h">
+    <div class="head"><span class="lbl">Space and size</span><h2 id="space-h" class="disp">Room to breathe, never too small</h2></div>
+    <div class="space">
+      <div class="clear"><span class="q">the symbol's width</span><img class="only-light" src="logo/fusion-lockup.svg" alt="Fusion lockup with its clear space marked"><img class="only-dark" src="logo/fusion-lockup-reversed.svg" alt="Fusion lockup with its clear space marked"></div>
+      <div class="sizes">
+        <p><b>Clear space:</b> the symbol's width all round. Nothing else sits inside it, a company's logo included.</p>
+        <div class="row">
+          <figure><img class="only-light" src="logo/fusion-lockup.svg" alt="" style="height:18px;width:auto"><img class="only-dark" src="logo/fusion-lockup-reversed.svg" alt="" style="height:18px;width:auto"><figcaption><b>18 px</b> smallest lockup</figcaption></figure>
+          <figure><img class="only-light" src="logo/fusion-symbol.svg" alt="" style="height:16px;width:auto"><img class="only-dark" src="logo/fusion-symbol-reversed.svg" alt="" style="height:16px;width:auto"><figcaption><b>16 px</b> smallest symbol</figcaption></figure>
+        </div>
+        <p style="font-size:14px;color:var(--mut)">Heights on screen. Below them, use the symbol alone.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="icons" aria-labelledby="icons-h">
+    <div class="head"><span class="lbl">App icons</span><h2 id="icons-h" class="disp">The symbol on a tile</h2>
+      <p>A 64 unit tile with corners of 15, the symbol's height 56% of it, centred.</p></div>
+    <div class="icons">
+      <figure><div class="set"><img src="icons/app-icon-graphite.svg" alt="App icon, graphite" style="width:72px"><img src="icons/app-icon-graphite.svg" alt="" style="width:32px"><img src="icons/app-icon-graphite.svg" alt="" style="width:16px"></div>
+        <figcaption><b>Graphite, the default</b><span class="file">icons/app-icon-graphite.svg</span>Favicon, light home screens</figcaption></figure>
+      <figure><div class="set"><img src="icons/app-icon-black.svg" alt="App icon, black" style="width:72px"><img src="icons/app-icon-black.svg" alt="" style="width:32px"></div>
+        <figcaption><b>Black</b><span class="file">icons/app-icon-black.svg</span>Dark home screens</figcaption></figure>
+      <figure><div class="set"><img src="icons/app-icon-yellow.svg" alt="App icon, yellow" style="width:72px"><img src="icons/app-icon-yellow.svg" alt="" style="width:32px"></div>
+        <figcaption><b>Yellow</b><span class="file">icons/app-icon-yellow.svg</span>Launch moments, the landing page</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="colour" aria-labelledby="colour-h">
+    <div class="head"><span class="lbl">Colour</span><h2 id="colour-h" class="disp">Yellow and graphite</h2>
+      <p>EY's yellow, black and white as the baseline, warmed into graphite. Six roles, each with a job, in light and dark. Each swatch shows light on the left, dark on the right.</p></div>
+    <div class="roles">
+      <div class="role"><div class="sw"><i style="background:#FFE600"></i><i style="background:#FFE600"></i></div><div class="meta"><b>Yellow</b><span>The brand's half. Main buttons, the seam.</span><div class="hex"><code>#FFE600</code><code>#FFE600</code></div></div></div>
+      <div class="role"><div class="sw"><i style="background:#2E2E38"></i><i style="background:#F2F2F6"></i></div><div class="meta"><b>Graphite</b><span>Ink: text, the logo, dark panels.</span><div class="hex"><code>#2E2E38</code><code>#F2F2F6</code></div></div></div>
+      <div class="role"><div class="sw"><i style="background:#FFFFFF;box-shadow:inset 0 0 0 1px #E2E2EA"></i><i style="background:#1A1A21"></i></div><div class="meta"><b>White</b><span>Paper: the page.</span><div class="hex"><code>#FFFFFF</code><code>#1A1A21</code></div></div></div>
+      <div class="role"><div class="sw"><i style="background:#F3F3F6"></i><i style="background:#2B2B35"></i></div><div class="meta"><b>Mist</b><span>Sections and quiet fills.</span><div class="hex"><code>#F3F3F6</code><code>#2B2B35</code></div></div></div>
+      <div class="role"><div class="sw"><i style="background:#11806E"></i><i style="background:#43C6B0"></i></div><div class="meta"><b>Teal</b><span>Helper: links, on track.</span><div class="hex"><code>#11806E</code><code>#43C6B0</code></div></div></div>
+      <div class="role"><div class="sw"><i style="background:#6552D6"></i><i style="background:#A898FF"></i></div><div class="meta"><b>Iris</b><span>Helper: people, highlights.</span><div class="hex"><code>#6552D6</code><code>#A898FF</code></div></div></div>
+    </div>
+    <div class="pairs">
+      <div class="pair" style="background:#FFE600;color:#2E2E38"><b>Graphite on yellow</b><small>10.6 : 1, every button and label on yellow</small></div>
+      <div class="pair" style="background:#2E2E38;color:#FFE600"><b>Yellow on graphite</b><small>10.6 : 1, accents on dark panels</small></div>
+      <div class="pair" style="background:var(--p);color:var(--link);border:1px solid var(--line)"><b>Teal for links</b><small>4.8 : 1 on white, 8.2 : 1 on dark paper</small></div>
+      <div class="pair no"><b>Yellow text on white</b><small>1.3 : 1, never for words</small></div>
+      <div class="pair no"><b>White on yellow</b><small>1.3 : 1, never for words</small></div>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Every colour token">
+      <table>
+        <thead><tr><th>Token</th><th>Light</th><th>Dark</th><th>Job</th></tr></thead>
+        <tbody>
+          <tr><td><code>paper</code></td><td><span class="chip" style="background:#FFFFFF"></span>#FFFFFF</td><td><span class="chip" style="background:#1A1A21"></span>#1A1A21</td><td class="why">The page</td></tr>
+          <tr><td><code>surface</code></td><td><span class="chip" style="background:#FFFFFF"></span>#FFFFFF</td><td><span class="chip" style="background:#23232C"></span>#23232C</td><td class="why">Cards, fields</td></tr>
+          <tr><td><code>section</code></td><td><span class="chip" style="background:#F3F3F6"></span>#F3F3F6</td><td><span class="chip" style="background:#2B2B35"></span>#2B2B35</td><td class="why">Mist: sections, quiet fills</td></tr>
+          <tr><td><code>ink</code></td><td><span class="chip" style="background:#2E2E38"></span>#2E2E38</td><td><span class="chip" style="background:#F2F2F6"></span>#F2F2F6</td><td class="why">Text and the logo</td></tr>
+          <tr><td><code>muted</code></td><td><span class="chip" style="background:#666675"></span>#666675</td><td><span class="chip" style="background:#AAAAB9"></span>#AAAAB9</td><td class="why">Secondary text (5.6 : 1 and 7.5 : 1)</td></tr>
+          <tr><td><code>line</code></td><td><span class="chip" style="background:#E2E2EA"></span>#E2E2EA</td><td><span class="chip" style="background:#393946"></span>#393946</td><td class="why">Borders, dividers</td></tr>
+          <tr><td><code>accent</code></td><td><span class="chip" style="background:#FFE600"></span>#FFE600</td><td><span class="chip" style="background:#FFE600"></span>#FFE600</td><td class="why">Yellow</td></tr>
+          <tr><td><code>on-accent</code></td><td><span class="chip" style="background:#2E2E38"></span>#2E2E38</td><td><span class="chip" style="background:#23232B"></span>#23232B</td><td class="why">Text on yellow</td></tr>
+          <tr><td><code>button</code> / <code>button-ink</code></td><td><span class="chip" style="background:#FFE600"></span>#FFE600 / #2E2E38</td><td><span class="chip" style="background:#FFE600"></span>#FFE600 / #23232B</td><td class="why">The main action</td></tr>
+          <tr><td><code>link</code></td><td><span class="chip" style="background:#11806E"></span>#11806E</td><td><span class="chip" style="background:#43C6B0"></span>#43C6B0</td><td class="why">Teal</td></tr>
+          <tr><td><code>helper-1</code></td><td><span class="chip" style="background:#11806E"></span>#11806E</td><td><span class="chip" style="background:#43C6B0"></span>#43C6B0</td><td class="why">Teal: on track, done</td></tr>
+          <tr><td><code>helper-2</code></td><td><span class="chip" style="background:#6552D6"></span>#6552D6</td><td><span class="chip" style="background:#A898FF"></span>#A898FF</td><td class="why">Iris: people, highlights</td></tr>
+          <tr><td><code>ring</code></td><td><span class="chip" style="background:#FFF7A6"></span>#FFF7A6</td><td><span class="chip" style="background:#4D4A12"></span>#4D4A12</td><td class="why">Soft yellow behind selection</td></tr>
+          <tr><td><code>soft</code></td><td><span class="chip" style="background:#E2E2EA"></span>#E2E2EA</td><td><span class="chip" style="background:#393946"></span>#393946</td><td class="why">Quiet shapes in drawings</td></tr>
+          <tr><td><code>deep</code></td><td><span class="chip" style="background:#2E2E38"></span>#2E2E38</td><td><span class="chip" style="background:#111117"></span>#111117</td><td class="why">The graphite panel</td></tr>
+          <tr><td><code>deep-2</code></td><td><span class="chip" style="background:#3C3C48"></span>#3C3C48</td><td><span class="chip" style="background:#25252F"></span>#25252F</td><td class="why">The seam's graphite half on the panel</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="type" aria-labelledby="type-h">
+    <div class="head"><span class="lbl">Type and corners</span><h2 id="type-h" class="disp">Fraunces for voice, Instrument Sans for work</h2>
+      <p>Free fonts from Google Fonts, each with an Arabic partner. Fraunces is for headlines and moments; everything people read and fill in is Instrument Sans.</p></div>
+    <div class="type">
+      <div class="spec">
+        <span class="lbl">Display</span>
+        <span class="big disp">Welcome back, Leila</span>
+        <span class="ar-d" dir="rtl" lang="ar">مرحباً بعودتك، ليلى</span>
+        <dl><dt>Latin</dt><dd>Fraunces, weight 620, softness 60, tracking −0.015em</dd><dt>Arabic</dt><dd>Amiri, weight 700</dd><dt>Use</dt><dd>Page titles, greetings, empty pages, emails, the landing page</dd></dl>
+      </div>
+      <div class="spec">
+        <span class="lbl">Text</span>
+        <span style="font-size:22px;font-weight:600;line-height:1.3">Your plan is ready. Mariam added two notes.</span>
+        <span style="font-size:16px">Mariam Gharbi approved your Q4 plan. Next: your first check-in on Thursday at 10:00.</span>
+        <span class="ar-t" dir="rtl" lang="ar">خطتك جاهزة. أضافت مريم ملاحظتين.</span>
+        <dl><dt>Latin</dt><dd>Instrument Sans, 400 to 700</dd><dt>Arabic</dt><dd>Noto Sans Arabic, 400 to 700</dd><dt>Use</dt><dd>Everything else: text, labels, tables, buttons</dd></dl>
+      </div>
+    </div>
+    <div class="spec">
+      <span class="lbl">Corners</span>
+      <div class="corners">
+        <button type="button" class="btn" id="c-btn">Submit plan</button>
+        <button type="button" class="btn ghost" id="c-ghost">Save draft</button>
+        <span class="card">A card, 16 px corners</span>
+        <span style="font-size:14px;color:var(--mut)">Controls 10 px, surfaces 16 px. Soft, not round.</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="seam" aria-labelledby="seam-h">
+    <div class="head"><span class="lbl">Graphic device</span><h2 id="seam-h" class="disp">The seam</h2>
+      <p>The symbol drawn large on the graphite panel: sign-in, the top of emails, the landing page. Crop it freely, keep both halves in view and never turn it.</p></div>
+    <div class="seams">
+      <figure><div class="pan"><svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M200 10A170 170 0 0 0 200 350Z" fill="var(--deep2)"/><path d="M200 50A170 170 0 0 1 200 390Z" fill="var(--acc)"/></svg></div><figcaption>A box: empty pages</figcaption></figure>
+      <figure><div class="pan"><svg viewBox="0 0 400 400" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><path d="M200 10A170 170 0 0 0 200 350Z" fill="var(--deep2)"/><path d="M200 50A170 170 0 0 1 200 390Z" fill="var(--acc)"/></svg><img class="lk" src="logo/fusion-lockup-reversed.svg" alt=""></div><figcaption>A band: email tops, link previews</figcaption></figure>
+      <figure><div class="pan"><svg viewBox="-170 -20 580 600" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"><path d="M200 10A170 170 0 0 0 200 350Z" fill="var(--deep2)"/><path d="M200 50A170 170 0 0 1 200 390Z" fill="var(--acc)"/></svg></div><figcaption>A side: sign-in, 404</figcaption></figure>
+    </div>
+    <p class="file">device/seam-light.svg · device/seam-dark.svg (the panel's graphite in light and dark mode)</p>
+  </section>
+
+  <section id="company" aria-labelledby="company-h">
+    <div class="head"><span class="lbl">Beside a company</span><h2 id="company-h" class="disp">The company leads, Fusion signs</h2>
+      <p>Inside a company, its own logo and colour come first. Fusion signs small, in the places it speaks as itself.</p></div>
+    <div class="with">
+      <div class="mock">
+        <span class="lbl">The app's sidebar</span>
+        <div class="side">
+          <div class="co"><svg width="32" height="32" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="9" fill="#0F6E8C"/><path d="M26 13.5a8 8 0 1 0 0 11" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/></svg><span>Carthage<br>Digital Group</span></div>
+          <nav aria-label="Example"><span class="on">Home</span><span>People</span><span>Goals</span><span>Reviews</span></nav>
+          <div class="sign">with <img class="only-light" src="logo/fusion-lockup.svg" alt="Fusion"><img class="only-dark" src="logo/fusion-lockup-reversed.svg" alt="Fusion"></div>
+        </div>
+      </div>
+      <div class="mock">
+        <span class="lbl">An email</span>
+        <div class="mail">
+          <div class="top"><svg viewBox="0 0 400 400" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><path d="M200 10A170 170 0 0 0 200 350Z" fill="var(--deep2)"/><path d="M200 50A170 170 0 0 1 200 390Z" fill="var(--acc)"/></svg><img src="logo/fusion-lockup-reversed.svg" alt="Fusion"></div>
+          <div class="body"><span class="disp">Mariam approved your plan</span><span style="color:var(--mut)">Your Q4 plan is agreed. Next: your first check-in with Mariam on Thursday.</span></div>
+          <div class="foot"><img class="only-light" src="logo/fusion-symbol.svg" alt=""><img class="only-dark" src="logo/fusion-symbol-reversed.svg" alt=""><span>Fusion HR · sent for Carthage Digital Group</span></div>
+        </div>
+      </div>
+    </div>
+    <ul class="rules">
+      <li><b>Name</b><span>“Fusion” on its own. “Fusion HR” only where a reader needs to know what it is: email footers, app stores, the browser tab before sign-in.</span></li>
+      <li><b>Letters</b><span>Fusion stays in Latin letters in French and Arabic. There is no Arabic wordmark.</span></li>
+      <li><b>Company first</b><span>The company's logo leads every page inside it. Fusion signs at the sidebar's foot and the email's foot, never larger than the company's logo.</span></li>
+      <li><b>Fusion's own</b><span>Sign-in before a company is known, invitations, the platform area and the landing page carry Fusion in full: the lockup, the seam, the yellow.</span></li>
+    </ul>
+  </section>
+
+  <section id="voice" aria-labelledby="voice-h">
+    <div class="head"><span class="lbl">Voice</span><span class="tagline disp" id="voice-h" role="heading" aria-level="2">Both sides of work.</span>
+      <p>For HR teams and the people they look after. One record both sides trust.</p></div>
+    <ul class="rules">
+      <li><b>Promise</b><span>One record both sides trust.</span></li>
+      <li><b>Three words</b><span>Fair · Calm · Open</span></li>
+    </ul>
+    <div class="voice">
+      <div class="say"><span class="lbl">Fair to both sides</span><div class="dd"><div class="do"><span class="lbl">Say</span>Mariam asked to move your 1:1 to Thursday. Accept, or suggest a time.</div><div class="dont"><span class="lbl">Not</span>Your manager has rescheduled your meeting.</div></div></div>
+      <div class="say"><span class="lbl">Say what happens next</span><div class="dd"><div class="do"><span class="lbl">Say</span>Submit your plan. Mariam reviews it next.</div><div class="dont"><span class="lbl">Not</span>Submit</div></div></div>
+      <div class="say"><span class="lbl">Calm, never alarming</span><div class="dd"><div class="do"><span class="lbl">Say</span>2 reviews are due Friday.</div><div class="dont"><span class="lbl">Not</span>URGENT: you have overdue reviews!</div></div></div>
+    </div>
+    <div class="scroll lines" tabindex="0" role="region" aria-label="Fusion's own lines">
+      <table>
+        <thead><tr><th>Where</th><th>Fusion says</th></tr></thead>
+        <tbody>
+          <tr><td>Sign-in</td><td>Sign in to Fusion · Use the email your company invited.</td></tr>
+          <tr><td>Email</td><td>Mariam approved your plan · Open your plan</td></tr>
+          <tr><td>Empty page</td><td>No goals yet · Write your first goal</td></tr>
+          <tr><td>404</td><td>This page isn't here · The link may be old. Go to Home, or search for a person.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Word list">
+      <table>
+        <thead><tr><th>English</th><th>Français</th><th style="text-align:right">العربية</th></tr></thead>
+        <tbody>
+          <tr><td>Together</td><td>Ensemble</td><td dir="rtl" lang="ar">معاً</td></tr>
+          <tr><td>Next step</td><td>Prochaine étape</td><td dir="rtl" lang="ar">الخطوة التالية</td></tr>
+          <tr><td>Shared with</td><td>Partagé avec</td><td dir="rtl" lang="ar">مُشارَك مع</td></tr>
+          <tr><td>Agreed</td><td>Validé</td><td dir="rtl" lang="ar">تمّ الاتفاق</td></tr>
+          <tr><td>Fusion</td><td>Fusion</td><td dir="rtl" lang="ar">Fusion</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="dont" aria-labelledby="dont-h">
+    <div class="head"><span class="lbl">Don't</span><h2 id="dont-h" class="disp">Keep the halves as they are</h2></div>
+    <div class="donts">
+      <figure><div class="art on-white"><img src="logo/fusion-lockup.svg" alt="" style="transform:rotate(-14deg)"></div><figcaption>Turn or tilt it</figcaption></figure>
+      <figure><div class="art on-white"><img src="logo/fusion-lockup.svg" alt="" style="transform:scaleX(1.45)"></div><figcaption>Stretch or squash it</figcaption></figure>
+      <figure><div class="art on-yellow"><img src="logo/fusion-lockup.svg" alt=""></div><figcaption>Full colour on yellow: the yellow half vanishes. Use graphite.</figcaption></figure>
+      <figure><div class="art on-white"><img src="logo/fusion-lockup.svg" alt="" style="filter:hue-rotate(150deg) saturate(1.6)"></div><figcaption>Recolour the halves</figcaption></figure>
+      <figure><div class="art on-white" style="font:620 34px/1 Fraunces,serif;font-variation-settings:'SOFT' 60,'opsz' 144;color:#2E2E38">Fusion</div><figcaption>Type the word: the o is drawn, use the file</figcaption></figure>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img class="only-light" src="logo/fusion-lockup.svg" alt="Fusion"><img class="only-dark" src="logo/fusion-lockup-reversed.svg" alt="Fusion">
+    <span>The files live in <code>brand/</code> in the repo. Picked 18 November 2026: D2 Two halves.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btns = document.querySelectorAll(".mode button");
+  function current() {
+    var t = root.getAttribute("data-theme");
+    if (t) return t;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function paint() { var c = current(); btns.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.m === c)); }); }
+  btns.forEach(function (b) { b.addEventListener("click", function () { root.setAttribute("data-theme", b.dataset.m); paint(); }); });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint);
+  paint();
+})();
+</script>
+</body>
+</html>

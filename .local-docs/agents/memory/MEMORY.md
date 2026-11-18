@@ -12,6 +12,8 @@
 - [Artifacts: one account](artifacts-one-account.md) — on "not found" ask for `/login`; snapshot answers to `plans/*.answers.json`.
 - [Cloud sessions, fallback](cloud-sessions-partial.md) — local is normal (B-158); fork `wassim-triki/Fusion` is `origin`, org repo read-only `upstream`.
 
+- [pnpm add walks up](pnpm-add-walks-up.md) — a scratch folder needs its own package.json first, or ~/package.json gets the package.
+
 ## Design system & doctrine
 - [Radius role system](radius-role-system.md) — radii are roles (surface 28 / control 18 / …), lint-guarded.
 - [Surface tone ladder](surface-tone-ladder.md) — canvas → `bg-section` → `bg-card` → `bg-inlay`; no translucent fills at rest.

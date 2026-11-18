@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-18, B-536 Fusion's brand round 2 ✓: the user picked D2 Two halves as drawn ("we will go with d2"; `plans/B-332-brand-explorer.round2.answers.json`). Before: the [round 2 explorer](https://claude.ai/artifact/XywQZFmJnfhNemQgd8nn5i) (`plans/B-332-brand-explorer.round2.html`). Earlier: LOG.
+**Last finished:** 2026-11-18, B-533 Fusion's brand as files (D2 Two halves), In review: `brand/` (logo set, app icons, the seam, the brand page, the generator); [brand page](https://claude.ai/artifact/L7JuytuuiR36NTwF5qzLFq). Before: B-536 brand round 2 ✓, the user picked D2 ("we will go with d2").
 
 ## Active work
 
@@ -14,6 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 1 | Fusion's brand: D2 Two halves as files | B-332 (B-533) | Picked 2026-11-18: "we will go with d2", every piece as round 1 drew it (`plans/B-332-brand-explorer.round2.answers.json`); the source of truth is `KITS.d2` in `plans/B-332-brand-explorer.round2.html` (symbol `SYMS.d2`, wordmark `WMS.d2` Fraunces 640 SOFT 60 opsz 144 with the split o, palette `PALS.d2` light and dark, device `DEVS.d2` the seam, type `TYPES.d2` Fraunces + Instrument Sans with Amiri and Noto Sans Arabic, radius 10/16, words `WORDS.d2`). Port literally (memory `port-accepted-drawings-closely`): the logo, symbol, lockups and app icons as SVG in the repo (wordmark outlined from the font) and a brand page (scope B1 rung 2); then B-534. The `@repo/ds` colour and type tokens are not in this row: they're B-537, a slice of their own later (user 2026-11-18: "its just alot of work on its own, and its unpredictable"). Medium effort. |
+| 1 | The brand where Fusion speaks as itself | B-332 (B-534) | Uses `brand/` (B-533; rules on `brand/index.html`). Pieces: the favicon and app icons from `brand/icons/` (replace the shell's `src/app/icon.svg` and `favicon.ico` route, today an old FY mark), the sign-in and invitation pages, the email template, the platform area. Round 2's explorer drew sign-in on a phone, the plan-approved email, the link preview, a 404 and an empty screen (`pPhoneSignin`, `pNotif`, `pLink`, `p404`, `pEmpty` in `plans/B-332-brand-explorer.round2.html`); port those literally. The platform area and desktop sign-in weren't drawn: draw them first as an explorer (memory `ui-decisions-shown-per-situation`), then build. D2's tokens stay out (B-537): use the brand's colours locally where Fusion speaks as itself, the company's colour inside a company (C3). Medium effort. |
 
-In review: none. Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-533 (the brand page and files). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

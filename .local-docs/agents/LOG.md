@@ -1,5 +1,7 @@
 # LOG — the one history
 
+- ✓ **B-090** (with **B-521**, **B-518**, **B-514**, **B-512**), **B-441** and **B-296** closed from review, 2026-11-18. User: "close in review items, we will just discuss the mishaps if any when time for manual walkthrough". Anything found then becomes a new item.
+
 - ✓ **B-510** and **B-529** Home per person and its screen findings, 2026-11-18; accepted by the user ("good") after the findings' fixes (Mouna as HR, the manager's card, the hello off Home).
 
 - **B-529** Home's screen findings fixed in one session, 2026-11-18 (queue row 1); In review with B-510.

@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-18, B-510 and B-529 accepted: Home per person with its screen findings fixed. Before: B-528 closed, the first week only for joiners. Earlier: LOG.
+**Last finished:** 2026-11-18, every In review item closed (B-090 with its tours, B-441, B-296); mishaps wait for the manual walkthrough. Before: B-510 and B-529 accepted, Home per person. Earlier: LOG.
 
 ## Active work
 
@@ -15,4 +15,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 | # | Session | Board items | Notes |
 |---|---|---|---|
 
-In review: B-090 with B-521 (Help, Learn Fusion, Show me from Ask Fusion), B-518 (tours on every screen, Show me around, the empty Year), B-514 (the setup guide's tours and the company open, as Amira on Carthage · Fresh; screens `plans/B-514-screens/`), B-512 (the Goals tour as Leila and Hela), B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: none (closed 2026-11-18; mishaps come up in the manual walkthrough). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

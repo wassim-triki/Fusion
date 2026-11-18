@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-524.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-536.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -38,7 +38,10 @@ Each is a project of its own: a decision page first, then sessions.
 
 - [ ] **B-332** Fusion's front door: agree on Fusion's own identity (logo, wordmark, colours, type, voice) and carry it everywhere Fusion speaks as itself (email template, sign-in and invitation pages, the platform area), then the public landing page before sign-in · Shell, Identity, `@repo/ds` · 2026-11-09
       Merged with B-111 (the landing page) 2026-11-15: two faces of one front door. Today visitors who aren't signed in go straight to `/auth/signin`; the company's own web address belongs here, with hosting (B-164 scope).
-      Picked by the user 2026-11-18: "we can start B 332 but it needs discussion, it needs a scoping". Scope page first (long list, a 0–3 depth ladder per piece, no screens), then a screen explorer of the chosen scope.
+      Picked by the user 2026-11-18: "we can start B 332 but it needs discussion, it needs a scoping". Order (user 2026-11-18): the brand first, researched from outside, not from today's screens ("functional at heart"); then where it shows; the landing page last, leaning on the brand's assets.
+  - [ ] **B-533** Fusion's brand: logo, wordmark, colours, type, voice. Scope page, then drawn directions, then the brand's assets.
+  - [ ] **B-534** The brand where Fusion speaks as itself: sign-in and invitation pages, the email template, the platform area.
+  - [ ] **B-535** The public landing page before sign-in (B-111), built on the brand's assets.
 
 
 ### Polish

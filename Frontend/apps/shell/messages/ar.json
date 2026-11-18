@@ -354,7 +354,8 @@
       "writePlan": "اكتب خطتك",
       "managerIs": "{name}، مديرك",
       "yourTeam": "فريقك",
-      "doneLabel": "تم"
+      "doneLabel": "تم",
+      "count": "{done} من {total}"
     },
     "peerInput": {
       "asked": "طلبه {name} في {day}",
@@ -380,7 +381,8 @@
     "quick": {
       "praise": "قدّم إشادة",
       "book": "احجز اجتماعًا ثنائيًا",
-      "goal": "حدّث هدفًا"
+      "goal": "حدّث هدفًا",
+      "addPerson": "إضافة شخص"
     },
     "row": {
       "lookAtIt": "اطّلع عليه",
@@ -405,7 +407,8 @@
       "today": "اليوم",
       "loading": "جارٍ تحميل أسبوعك",
       "nothing": "لا شيء هذا الأسبوع",
-      "failed": "تعذّر تحميل مواعيد {module}"
+      "failed": "تعذّر تحميل مواعيد {module}",
+      "book": "حجز 1:1"
     },
     "company": {
       "label": "سنة الشركة",
@@ -443,6 +446,13 @@
         "Execution": "التنفيذ",
         "Review": "التقييم",
         "ResultsOut": "النتائج"
+      },
+      "today": "اليوم · اليوم {day}",
+      "done": {
+        "Planning": "الخطط معتمدة",
+        "Execution": "الأهداف جارية",
+        "Review": "التقييمات مكتوبة",
+        "ResultsOut": "النتائج منشورة"
       }
     },
     "around": {
@@ -514,6 +524,28 @@
         "approvedBy": "اعتمدها {name}",
         "homeAllYear": "هنا في صفحتك الرئيسية طوال العام"
       }
+    },
+    "dayOfJoiner": "{day} · يومك رقم {n}",
+    "org": {
+      "you": "أنت",
+      "yourManager": "مديرك",
+      "new": "جديد",
+      "sayHi": "قل مرحبا",
+      "anniversary": "{context} {day}"
+    },
+    "line": {
+      "title": "الأيام الثلاثون القادمة",
+      "meta": "الأشخاص في {company}",
+      "people": "الأشخاص",
+      "loading": "جارٍ تحميل الأيام الثلاثين القادمة",
+      "failed": "تعذر تحميل الأيام الثلاثين القادمة",
+      "today": "اليوم",
+      "years": "{count, plural, one {سنة واحدة} other {# سنوات}}",
+      "back": "عائد من إجازة",
+      "joins": "ينضم",
+      "waits": "{day} · بانتظارك",
+      "more": "+{count}",
+      "nothing": "لا ذكرى ولا عودة ولا انضمام في الأيام الثلاثين القادمة"
     }
   },
   "app": {

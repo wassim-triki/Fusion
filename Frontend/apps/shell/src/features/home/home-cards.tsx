@@ -1,16 +1,14 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check } from "@repo/ds/icons";
+import { Camera, Check, ChevronRight, OneOnOnes, PencilLine, Target, type IconComponent } from "@repo/ds/icons";
 import { coreChecklistQueryKeys, createCoreChecklistsApi, createPlatformApiClient, type ChecklistTaskDto, type MyWelcomeDto } from "@repo/api";
-import { useApiQuery, usePhoto, useTenantSummary, type UseApiQueryResult, type useFusionUpcoming } from "@repo/api/query";
-import { PageFailure, canAccessCorePeople, resolveFusionAttentionModules, useAuth } from "@repo/auth";
-import { Button, PersonAvatar, Skeleton, cn } from "@repo/ds";
+import { useApiQuery, useTenantSummary, type UseApiQueryResult, type useFusionUpcoming } from "@repo/api/query";
+import { PageFailure, resolveFusionAttentionModules, useAuth } from "@repo/auth";
+import { Button, Skeleton, cn } from "@repo/ds";
 import { dateFormatter } from "@repo/ds/lib/dates";
-import { ProgressSegments } from "@repo/ds/shell";
-import { HomeCard } from "./home-card";
 import { firstName, firstWeekHref } from "./welcome-model";
 import { useMyYear } from "./your-year";
 
@@ -25,12 +23,15 @@ interface WeekItem {
   action?: { href: string; label: string; onOpen?: () => void };
 }
 
+/** Each first-week step's mark while it's open. */
+const ITEM_ICONS: Record<string, IconComponent> = { photo: Camera, about: PencilLine, "one-on-one": OneOnOnes, plan: Target };
+
 /**
- * A joiner's first week on Home (D-117, redrawn by B-516): their manager and their team's faces, then the things to
- * set up in order, each ticking itself once Fusion sees it done (a photo, a few words, a first 1:1, the plan) and
- * each opening its spot. Their own joining tasks from HR follow. Shown during the first week only.
+ * A joiner's first week, the lead in Home's band (D-117, D-148): the things to set up in order, each ticking itself once
+ * Fusion sees it done (a photo, a few words, a first 1:1, the plan) and each opening its spot; the first open one says
+ * its action. Their manager and team are the band's corner; their joining tasks from HR follow under the band.
  */
-export function HomeFirstWeek({
+export function FirstWeekLead({
   welcome,
   upcoming,
   welcomedAt,
@@ -51,8 +52,6 @@ export function HomeFirstWeek({
   const performance = resolveFusionAttentionModules(user).includes("performance");
   const data = welcome.data;
   const manager = data?.manager ?? null;
-  const people = canAccessCorePeople(user);
-  const personHref = (key: string) => (people ? `/core/people/${encodeURIComponent(key)}` : null);
   const meeting = useFirstOneOnOne(upcoming);
   const cycle = useMyYear(user?.employeeId, performance).data?.currentCycle;
   const day = (value: Date, options: Intl.DateTimeFormatOptions) => dateFormatter(options, locale).format(value);
@@ -114,80 +113,64 @@ export function HomeFirstWeek({
     }
   }
   const done = items.filter((item) => item.done).length;
+  const next = items.find((item) => !item.done && item.action);
 
   return (
-    <HomeCard
-      id="home-first-week"
-      size="lg"
-      title={t("title")}
-      link={items.length ? <ProgressSegments done={done} total={items.length} label={t("progress", { done, total: items.length })} className="[&_i]:w-[22px]" /> : undefined}
-    >
+    <div className="grid gap-1">
+      <div className="flex items-center gap-3">
+        <span className="type-meta text-muted-foreground">{t("title")}</span>
+        {items.length ? <span className="ms-auto type-meta text-muted-foreground tabular-nums">{t("count", { done, total: items.length })}</span> : null}
+      </div>
       {welcome.isLoading ? (
-        <div aria-label={t("loading")} className="flex items-center gap-4">
-          <Skeleton className="size-11 shrink-0 rounded-full" />
-          <div className="grid flex-1 gap-2"><Skeleton className="h-5 w-36" /><Skeleton className="h-4 w-24" /></div>
-        </div>
+        <div aria-label={t("loading")} className="grid gap-3 pt-2"><Skeleton className="h-12 w-full rounded-inset" /><Skeleton className="h-12 w-full rounded-inset" /></div>
       ) : welcome.error ? (
         <PageFailure error={welcome.error} size="row" title={t("failed")} onRetry={() => welcome.refetch()} />
       ) : (
-        <>
-          {manager ? (
-            <Linked href={personHref(manager.employeeKey)} className="flex items-center gap-3 rounded-inset bg-inlay px-3.5 py-2.5">
-              <Photo name={manager.displayName} photoUrl={manager.photoUrl} size="sm" />
-              <span className="min-w-0 flex-1">
-                <span className="block type-label">{t("managerIs", { name: manager.displayName })}</span>
-                {data?.managerUnit ? <span className="block type-meta text-muted-foreground">{data.managerUnit}</span> : null}
-              </span>
-              {data?.teammates.length ? (
-                <>
-                  <span className="flex -space-x-1.5 rtl:space-x-reverse">
-                    {data.teammates.slice(0, 5).map((person) => (
-                      <span key={person.employeeKey} className="rounded-full ring-2 ring-inlay" title={person.displayName}>
-                        <Photo name={person.displayName} photoUrl={person.photoUrl} size="xs" />
-                      </span>
-                    ))}
-                  </span>
-                  <span className="type-meta text-muted-foreground">{t("yourTeam")}</span>
-                </>
-              ) : null}
-            </Linked>
-          ) : null}
-          <ol className="grid">
-            {items.map((item, index) => (
-              <li key={item.key} className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-3.5 border-t border-border py-3">
+        <ol className="grid">
+          {items.map((item) => {
+            const Icon = ITEM_ICONS[item.key] ?? Target;
+            const primary = item === next;
+            const row = (
+              <>
                 {item.done ? (
-                  <span className="grid size-6 place-items-center rounded-full bg-primary text-primary-foreground">
+                  <span className="grid size-[22px] place-items-center justify-self-center rounded-full bg-success text-background">
                     <Check className="size-3.5" strokeWidth={2.4} aria-label={t("doneLabel")} />
                   </span>
                 ) : (
-                  <span className="grid size-6 place-items-center rounded-full border-[1.5px] border-border type-meta tabular-nums text-muted-foreground">{index + 1}</span>
+                  <span aria-hidden className="grid size-9 place-items-center rounded-[11px] bg-inlay text-muted-foreground">
+                    <Icon className="size-[18px]" />
+                  </span>
                 )}
                 <span className="min-w-0">
-                  <span className={cn("block text-[0.9375rem] font-semibold", item.done && "font-normal text-muted-foreground")}>{item.title}</span>
+                  <span className={cn("block text-[14.5px] font-medium text-foreground", item.done && "text-muted-foreground line-through decoration-muted-foreground/50")}>{item.title}</span>
                   <span className="block type-meta text-muted-foreground">{item.context}</span>
                 </span>
-                {item.action ? (
-                  <Button asChild size="sm" variant="outline">
-                    <a href={item.action.href} onClick={item.action.onOpen}>{item.action.label}</a>
-                  </Button>
+              </>
+            );
+            return (
+              <li key={item.key} className="border-t border-border first:border-t-0">
+                {item.action && !primary ? (
+                  <a href={item.action.href} onClick={item.action.onOpen} aria-label={`${item.title} · ${item.action.label}`}
+                    className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 py-3 outline-none hover:text-primary-ink focus-visible:ring-2 focus-visible:ring-ring">
+                    {row}
+                    <ChevronRight aria-hidden className="size-4 text-muted-foreground rtl:rotate-180" />
+                  </a>
                 ) : (
-                  <span />
+                  <div className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 py-3">
+                    {row}
+                    {primary && item.action ? (
+                      <Button asChild size="sm">
+                        <a href={item.action.href} onClick={item.action.onOpen}>{item.action.label}</a>
+                      </Button>
+                    ) : <span />}
+                  </div>
                 )}
               </li>
-            ))}
-          </ol>
-        </>
+            );
+          })}
+        </ol>
       )}
-      <JoiningTasks />
-    </HomeCard>
-  );
-}
-
-function Linked({ href, className, children }: { href: string | null; className?: string; children: ReactNode }) {
-  return href ? (
-    <a href={href} className={cn("min-w-0 text-foreground hover:text-primary-ink", className)}>{children}</a>
-  ) : (
-    <span className={cn("min-w-0 text-foreground", className)}>{children}</span>
+    </div>
   );
 }
 
@@ -204,10 +187,12 @@ function useFirstOneOnOne(upcoming: ReturnType<typeof useFusionUpcoming>) {
   return { item, loading: loading && !item, when };
 }
 
-/** The joiner's own joining tasks (D-12), ticked here, until a week after they started. */
-function JoiningTasks() {
+/**
+ * The joiner's own joining tasks from HR (D-12), under the band (D-148): one strip, each task a chip that ticks when
+ * pressed, until a week after they started.
+ */
+export function JoiningTasks() {
   const t = useTranslations("home.firstWeek");
-  const format = useFormatter();
   const api = useMemo(() => createCoreChecklistsApi(createPlatformApiClient()), []);
   const queryClient = useQueryClient();
   const mine = useApiQuery(coreChecklistQueryKeys.mine(), (signal) => api.mine(signal));
@@ -233,43 +218,31 @@ function JoiningTasks() {
   };
 
   return (
-    <div className="grid gap-1 border-t border-border pt-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="type-meta text-muted-foreground">{t("tasks")}</p>
-        <ProgressSegments done={done} total={tasks.length} label={t("progress", { done, total: tasks.length })} />
+    <section aria-labelledby="home-tasks-title" className="flex flex-wrap items-center gap-6 rounded-surface bg-card px-7 py-[22px]">
+      <div className="grid min-w-0 gap-0.5">
+        <h2 id="home-tasks-title" className="text-[14.5px] font-medium text-foreground">{t("tasks")}</h2>
+        <p className="type-meta text-muted-foreground">{t("count", { done, total: tasks.length })}</p>
       </div>
-      <ol className="grid">
+      <ul className="ms-auto flex flex-wrap justify-end gap-2">
         {tasks.map((task) => (
-          <li key={task.id} className="grid grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-4 border-t border-border py-3 first:border-t-0">
-            <span
+          <li key={task.id}>
+            <button
+              type="button"
+              disabled={!task.canComplete || busy === task.id}
+              aria-pressed={Boolean(task.doneAt)}
+              title={task.doneAt ? t("undo") : t("markDone")}
+              onClick={() => void tick(task)}
               className={cn(
-                "grid size-6 place-items-center rounded-full border-[1.5px]",
-                task.doneAt ? "border-primary bg-primary text-primary-foreground" : "border-border",
+                "inline-flex h-[30px] items-center gap-1.5 rounded-[10px] bg-muted px-3 text-xs font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default",
+                task.doneAt && "text-muted-foreground"
               )}
             >
-              {task.doneAt ? <Check className="size-3.5" strokeWidth={2.4} aria-hidden /> : null}
-            </span>
-            <div className="min-w-0">
-              <p className={cn("type-label", task.doneAt && "text-muted-foreground line-through decoration-border")}>{task.title}</p>
-              <p className="type-meta text-muted-foreground">
-                {task.doneAt ? t("doneOn", { day: format.dateTime(new Date(task.doneAt), { weekday: "long" }) }) : t("by", { day: format.dateTime(new Date(`${task.dueDate}T00:00:00`), { day: "numeric", month: "short" }) })}
-              </p>
-            </div>
-            {task.canComplete ? (
-              <Button writes type="button" size="sm" variant={task.doneAt ? "ghost" : "outline"} disabled={busy === task.id} onClick={() => void tick(task)}>
-                {task.doneAt ? t("undo") : t("markDone")}
-              </Button>
-            ) : (
-              <span />
-            )}
+              {task.doneAt ? <Check aria-hidden className="size-3.5 text-success" /> : null}
+              {task.title}
+            </button>
           </li>
         ))}
-      </ol>
-    </div>
+      </ul>
+    </section>
   );
-}
-
-function Photo({ name, photoUrl, size }: { name: string; photoUrl: string | null; size: "xs" | "sm" | "lg" | "xl" }) {
-  const photo = usePhoto(photoUrl);
-  return <PersonAvatar name={name} photo={photo} size={size} />;
 }

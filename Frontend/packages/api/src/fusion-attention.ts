@@ -104,6 +104,8 @@ export interface FusionUpcoming {
   href: string;
   /** Work-item kinds this moment summarizes on its date; the home doesn't list those items again. */
   covers?: string[] | null;
+  /** The person the moment is about (whose anniversary, who the 1:1 is with). */
+  subject?: { displayName: string; employeeId?: string | null; photoUrl?: string | null } | null;
 }
 
 /**

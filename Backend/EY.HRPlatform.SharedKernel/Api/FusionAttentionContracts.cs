@@ -90,7 +90,8 @@ public sealed record FusionWorkDecisionDto(string ApprovePath, string? DeclinePa
 /// <summary>
 /// Something dated that isn't work (a 1:1, a deadline, a cycle's end), served at `GET /api/{module}/upcoming`.
 /// <paramref name="At"/> is the UTC instant when the moment has a time. <paramref name="Covers"/> names the work-item
-/// kinds this moment summarizes for its date, so the home doesn't list those items a second time.
+/// kinds this moment summarizes for its date, so the home doesn't list those items a second time. <paramref name="Subject"/>
+/// is the person the moment is about (whose anniversary, who the 1:1 is with), so Home can show their face.
 /// </summary>
 public sealed record FusionUpcomingDto(
     string Id,
@@ -101,7 +102,8 @@ public sealed record FusionUpcomingDto(
     DateOnly Date,
     DateTime? At,
     string Href,
-    IReadOnlyList<string>? Covers = null);
+    IReadOnlyList<string>? Covers = null,
+    FusionWorkSubjectDto? Subject = null);
 
 /// <summary>
 /// Something that happened for the person, served at `GET /api/{module}/notifications` (`@repo/api` FusionNotification).

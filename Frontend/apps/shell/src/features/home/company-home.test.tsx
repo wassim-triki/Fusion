@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, screen, fireEvent } from "@testing-library/react";
 import type { MyWelcomeDto } from "@repo/api";
 import { renderWithIntl } from "@/test/intl";
-import { HomeFirstWeek } from "./home-cards";
+import { FirstWeekLead } from "./home-cards";
 import { CompanyCard } from "./setup-guide";
 
 const welcome = (): MyWelcomeDto => ({
@@ -46,20 +46,17 @@ afterEach(cleanup);
 const upcoming = (items: Array<{ kind: string; title: string; date: string; at?: string; href: string }> = []) =>
   ({ items: items.map((item, i) => ({ id: `m${i}`, module: "performance", ...item })), modules: [{ key: "performance", label: "Performance", status: "ready" }] }) as never;
 const card = (moments = upcoming(), planRead = false) => (
-  <HomeFirstWeek welcome={mocks.welcome} upcoming={moments} welcomedAt={null} planRead={planRead} onPlanRead={mocks.planRead} />
+  <FirstWeekLead welcome={mocks.welcome} upcoming={moments} welcomedAt={null} planRead={planRead} onPlanRead={mocks.planRead} />
 );
 
-it("leads with the manager and the team's faces, then numbered items that open their spot", () => {
-  const view = renderWithIntl(card());
-  expect(screen.getByText("Mariam Gharbi, your manager").closest("a")?.getAttribute("href")).toBe("/core/people/E-MG");
+it("lists the first week's steps in order: the first open one says its action, the others open their spot", () => {
+  renderWithIntl(card());
   expect(screen.getByText("Join Carthage on Fusion")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Add a photo" }).getAttribute("href")).toBe("/core/profile?tour=core.first-week.photo");
-  expect(screen.getByRole("link", { name: "Write" }).getAttribute("href")).toBe("/core/profile?tour=core.first-week.about");
+  expect(screen.getByRole("link", { name: /· Write$/ }).getAttribute("href")).toBe("/core/profile?tour=core.first-week.about");
   expect(screen.getByText("Your first 1:1 with Mariam")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Book a 1:1" }).getAttribute("href")).toBe("/performance/one-on-ones");
-  expect(screen.getByLabelText("1 of 4 done")).toBeTruthy();
-  mocks.people = false; view.rerender(card());
-  expect(screen.getByText("Mariam Gharbi, your manager").closest("a")).toBeNull();
+  expect(screen.getByRole("link", { name: /· Book a 1:1$/ }).getAttribute("href")).toBe("/performance/one-on-ones");
+  expect(screen.getByText("1 of 4")).toBeTruthy();
 });
 it("ticks what Fusion sees done: a photo, the About, a booked 1:1, the approved plan once opened", () => {
   mocks.welcome.data = { ...welcome(), me: { ...welcome().me, photoUrl: "/p.webp", hasAbout: true } };
@@ -71,17 +68,17 @@ it("ticks what Fusion sees done: a photo, the About, a booked 1:1, the approved 
   expect(screen.getByText(/^Booked for Tuesday 17 November/)).toBeTruthy();
   expect(screen.getByText("Read your FY2027 plan")).toBeTruthy();
   expect(screen.getByText("Approved by Mariam, 8 Jun")).toBeTruthy();
-  expect(screen.getByLabelText("4 of 5 done")).toBeTruthy();
+  expect(screen.getByText("4 of 5")).toBeTruthy();
   fireEvent.click(screen.getAllByRole("link", { name: "Open" }).at(-1)!);
   expect(mocks.planRead).toHaveBeenCalledOnce();
   view.rerender(card(booked, true));
-  expect(screen.getByLabelText("5 of 5 done")).toBeTruthy();
+  expect(screen.getByText("5 of 5")).toBeTruthy();
 });
 it("says where an unwritten plan stands and leaves it out for someone outside the year", () => {
   mocks.year = { isParticipant: true, cycleName: "FY2027", planStatus: "NotStarted", planHref: "/performance/goals?tab=you", reviewerName: "Mariam Gharbi" };
   const view = renderWithIntl(card());
   expect(screen.getByText("Your goals for FY2027, to write")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Write your plan" }).getAttribute("href")).toBe("/performance/goals?tab=you");
+  expect(screen.getByRole("link", { name: /· Write your plan$/ }).getAttribute("href")).toBe("/performance/goals?tab=you");
   mocks.year = { ...mocks.year, isParticipant: false }; view.rerender(card());
   expect(screen.queryByText("Your plan for the year")).toBeNull();
 });
@@ -93,7 +90,7 @@ it("shows the first week loading and a retry after failure", () => {
 });
 it.each(["en", "fr", "ar"] as const)("sums the company up in one line with its people in %s", (locale) => {
   renderWithIntl(<><CompanyCard guide={guide} />{card()}</>, { locale });
-  expect(screen.getByText(/Mariam Gharbi/)).toBeTruthy();
+  expect(screen.getByText(/Mariam/)).toBeTruthy();
   expect(screen.getByText(/Tunis · /)).toBeTruthy();
   expect(screen.getByText(locale === "en" ? "100 people" : locale === "fr" ? "100 collaborateurs" : "100 شخص")).toBeTruthy();
 });

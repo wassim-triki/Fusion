@@ -354,7 +354,8 @@
       "writePlan": "Écrire votre plan",
       "managerIs": "{name}, votre manager",
       "yourTeam": "votre équipe",
-      "doneLabel": "Fait"
+      "doneLabel": "Fait",
+      "count": "{done} sur {total}"
     },
     "peerInput": {
       "asked": "Demandé par {name} le {day}",
@@ -380,7 +381,8 @@
     "quick": {
       "praise": "Féliciter",
       "book": "Planifier un 1:1",
-      "goal": "Mettre à jour un objectif"
+      "goal": "Mettre à jour un objectif",
+      "addPerson": "Ajouter une personne"
     },
     "row": {
       "lookAtIt": "Voir",
@@ -405,7 +407,8 @@
       "today": "Aujourd'hui",
       "loading": "Chargement de votre semaine",
       "nothing": "Rien cette semaine",
-      "failed": "Les dates de {module} n'ont pas pu être chargées"
+      "failed": "Les dates de {module} n'ont pas pu être chargées",
+      "book": "Planifier un 1:1"
     },
     "company": {
       "label": "L'année de l'entreprise",
@@ -443,6 +446,13 @@
         "Execution": "Exécution",
         "Review": "Évaluation",
         "ResultsOut": "Résultats"
+      },
+      "today": "Aujourd'hui · jour {day}",
+      "done": {
+        "Planning": "Plans approuvés",
+        "Execution": "Objectifs en cours",
+        "Review": "Évaluations écrites",
+        "ResultsOut": "Résultats publiés"
       }
     },
     "around": {
@@ -514,6 +524,28 @@
         "approvedBy": "Approuvé par {name}",
         "homeAllYear": "Ici sur votre accueil toute l'année"
       }
+    },
+    "dayOfJoiner": "{day} · votre {n, selectordinal, one {#er} other {#e}} jour",
+    "org": {
+      "you": "Vous",
+      "yourManager": "Votre manager",
+      "new": "Nouveau",
+      "sayHi": "Dire bonjour",
+      "anniversary": "{context} {day}"
+    },
+    "line": {
+      "title": "Les 30 prochains jours",
+      "meta": "Les collaborateurs de {company}",
+      "people": "Collaborateurs",
+      "loading": "Chargement des 30 prochains jours",
+      "failed": "Les 30 prochains jours n'ont pas pu être chargés",
+      "today": "Aujourd'hui",
+      "years": "{count, plural, one {# an} other {# ans}}",
+      "back": "De retour de congé",
+      "joins": "Arrive",
+      "waits": "{day} · vous attend",
+      "more": "+{count}",
+      "nothing": "Aucun anniversaire, retour ou arrivée dans les 30 prochains jours"
     }
   },
   "app": {

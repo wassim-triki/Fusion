@@ -14,6 +14,8 @@ export interface HomeMoment {
   href: string;
   /** Work-item kinds this moment summarizes on its date. */
   covers?: string[] | null;
+  /** The person the moment is about. */
+  subject?: { displayName: string; employeeId?: string | null; photoUrl?: string | null } | null;
 }
 
 /** A work item as the home leads with it: with the kind (for agenda dedupe) and the steps of its path. */

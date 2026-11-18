@@ -1,6 +1,7 @@
 using System.Globalization;
 using EY.HRPlatform.CoreHR.Domain.Entities;
 using EY.HRPlatform.CoreHR.Domain.Enums;
+using EY.HRPlatform.CoreHR.Features.People;
 using EY.HRPlatform.CoreHR.Infrastructure.Notifications;
 using EY.HRPlatform.CoreHR.Infrastructure.Persistence;
 using EY.HRPlatform.SharedKernel.Api;
@@ -45,19 +46,20 @@ public static class Celebrations
             var href = self ? "/core/profile" : $"/core/people/{person.StableEmployeeKey}";
             var values = new Dictionary<string, string>(StringComparer.Ordinal) { ["name"] = person.DisplayName };
             string Text(string key) => CoreNotificationRenderer.Catalog.Text(language, key, values) ?? key;
+            var subject = new FusionWorkSubjectDto(person.DisplayName, person.Id, EmployeePhotos.UrlFor(person.StableEmployeeKey, person.PhotoKey));
 
             var start = DateOnly.FromDateTime(row.Since);
             if (Next(start, today) is { } anniversary && anniversary <= horizon && anniversary.Year - start.Year >= 1)
             {
                 values["count"] = (anniversary.Year - start.Year).ToString(CultureInfo.InvariantCulture);
                 items.Add(new FusionUpcomingDto($"{Module}:anniversary:{person.Id:N}:{anniversary.Year}", Module, "anniversary",
-                    Text(self ? "Anniversary.you" : "Anniversary"), Text("Anniversary.context"), anniversary, null, href));
+                    Text(self ? "Anniversary.you" : "Anniversary"), Text("Anniversary.context"), anniversary, null, href, Subject: subject));
             }
             if (person.SharesBirthday && person.DateOfBirth is { } born && Next(born, today) is { } birthday && birthday <= horizon)
             {
                 values.Remove("count");
                 items.Add(new FusionUpcomingDto($"{Module}:birthday:{person.Id:N}:{birthday.Year}", Module, "birthday",
-                    Text(self ? "Birthday.you" : "Birthday"), null, birthday, null, href));
+                    Text(self ? "Birthday.you" : "Birthday"), null, birthday, null, href, Subject: subject));
             }
         }
         return items;

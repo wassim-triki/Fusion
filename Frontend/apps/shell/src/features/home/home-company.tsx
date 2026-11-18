@@ -41,7 +41,7 @@ const dayOf = (iso: string) =>
   ) / 86_400_000;
 
 /** The year an administrator runs, when Performance says they do: the Year's own read, company-wide. */
-function useCompanyYear(enabled: boolean) {
+export function useCompanyYear(enabled: boolean) {
   const api = useMemo(
     () => createPerformanceApi(createPlatformApiClient()),
     []
@@ -65,29 +65,21 @@ function useCompanyYear(enabled: boolean) {
   return { api, year: administers ? year.data : undefined };
 }
 
-/**
- * The company on the administrator's Home (D-115): the year's day, the one number to act on with its action (the
- * number opens its people), and what's next for everyone, with the way to the Year and Insights. Never a second
- * dashboard: three figures, all live. Only for people who run the year, while it runs.
- */
-export function HomeCompany({ enabled }: { enabled: boolean }) {
+/** The running company year an administrator leads with, or null when there's none to lead with. */
+export function useLeadYear(enabled: boolean) {
   const { api, year } = useCompanyYear(enabled);
-  if (
-    !year ||
-    year.state !== "Active" ||
-    !year.phase ||
-    year.scope !== "Company"
-  )
-    return null;
-  return (
-    <Strip
-      year={year}
-      nudge={(standings) => api.nudge(year.cycleId, { standings })}
-    />
-  );
+  const running = year && year.state === "Active" && year.phase && year.scope === "Company" ? year : null;
+  return { api, year: running };
 }
 
-function Strip({
+const pct = (value: number) => `${Math.min(100, Math.max(0, value * 100))}%`;
+
+/**
+ * The administrator's lead in Home's band (D-148, from D-115): the year as one line from its first day to its last, today
+ * marked with its day, the step behind and the one ahead named under it; then the one number to act on with its people's
+ * faces and Nudge them (the number opens its people). Everyone done: the step's calm line instead.
+ */
+export function HomeYearLead({
   year,
   nudge,
 }: {
@@ -100,20 +92,16 @@ function Strip({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const phase = year.phase!;
-  const day = dayOf(year.today) - dayOf(year.startDate) + 1;
-  const total = dayOf(year.endDate) - dayOf(year.startDate) + 1;
-  const step = year.steps.find((s) => s.phase === phase);
-  const groups = (step?.groups ?? []).filter((group) =>
-    ACT[phase].includes(group.standing)
-  );
+  const first = dayOf(year.startDate);
+  const total = dayOf(year.endDate) - first + 1;
+  const day = dayOf(year.today) - first + 1;
+  const at = (iso: string) => (dayOf(iso) - first) / total;
+  const groups = (year.steps.find((s) => s.phase === phase)?.groups ?? []).filter((group) => ACT[phase].includes(group.standing));
   const count = groups.reduce((sum, group) => sum + group.count, 0);
   const people: YearPersonDto[] = groups.flatMap((group) => group.people);
+  const behind = year.steps.filter((s) => s.state === "Done").at(-1);
   const ahead = year.steps.find((s) => s.state === "Ahead");
-  const date = (iso: string) =>
-    dateFormatter(
-      { weekday: "short", day: "numeric", month: "short" },
-      locale
-    ).format(new Date(`${iso}T12:00:00`));
+  const short = (iso: string) => dateFormatter({ day: "numeric", month: "short" }, locale).format(new Date(`${iso}T12:00:00`));
 
   const send = async () => {
     setBusy(true);
@@ -128,117 +116,99 @@ function Strip({
   };
 
   return (
-    <section
-      aria-label={t("label")}
-      className="flex flex-wrap items-center gap-x-[22px] gap-y-3 rounded-surface bg-card px-[22px] py-4"
-    >
-      <div className="grid gap-0.5">
-        <span className="type-eyebrow uppercase text-muted-foreground">
-          {t("eyebrow", { year: year.name })}
-        </span>
-        <span className="font-semibold text-foreground">
-          {t("day", { phase: t(`phase.${phase}`), day, total })}
-        </span>
+    <div className="grid gap-[18px]">
+      <div className="flex items-center gap-2.5">
+        <span className="text-[15px] font-medium text-foreground">{`${year.name} · ${t(`phase.${phase}`)}`}</span>
+        <span className="ms-auto"><HomeLink href="/performance">{t("year")}</HomeLink></span>
       </div>
-      <span aria-hidden className="w-px self-stretch bg-border" />
+      <div className="relative h-[54px]" role="img" aria-label={t("day", { phase: t(`phase.${phase}`), day, total })}>
+        <span className="absolute inset-x-0 top-[22px] h-2 overflow-hidden rounded-full bg-muted">
+          <span className="absolute inset-y-0 start-0 bg-[color-mix(in_oklab,var(--foreground)_55%,var(--muted))]" style={{ width: pct(day / total) }} />
+        </span>
+        <span className="absolute top-3 h-7 w-0.5 -translate-x-1/2 rounded-full bg-primary rtl:translate-x-1/2" style={{ insetInlineStart: pct(day / total) }} />
+        <span className="absolute -top-1 start-0 text-[11.5px] text-muted-foreground">{short(year.startDate)}</span>
+        <span className="absolute -top-1 -translate-x-1/2 text-[11.5px] font-semibold whitespace-nowrap text-primary-ink rtl:translate-x-1/2" style={{ insetInlineStart: pct(day / total) }}>
+          {t("today", { day })}
+        </span>
+        <span className="absolute -top-1 end-0 text-[11.5px] text-muted-foreground">{short(year.endDate)}</span>
+        {behind ? (
+          <span className="absolute top-9 max-w-[45%] truncate text-[11.5px] text-muted-foreground" style={{ insetInlineStart: pct(Math.max(0.04, at(behind.start))) }}>
+            {t(`done.${behind.phase}`)}
+          </span>
+        ) : null}
+        {ahead ? (
+          <span className="absolute top-9 -translate-x-1/2 text-[11.5px] whitespace-nowrap text-muted-foreground rtl:translate-x-1/2" style={{ insetInlineStart: pct(Math.min(0.88, at(ahead.start))) }}>
+            {t(`opens.${ahead.phase}`, { day: short(ahead.start) })}
+          </span>
+        ) : null}
+      </div>
       {count > 0 ? (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4 rounded-inset bg-inlay px-[18px] py-4">
           <Popover>
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="rounded-control-sm font-editorial text-[28px] leading-none font-medium text-foreground tabular-nums hover:text-primary-ink"
+                className="rounded-control-sm font-editorial text-[40px] leading-none font-medium text-foreground tabular-nums hover:text-primary-ink"
                 aria-label={`${count} ${t(`act.${phase}`, { count })}`}
               >
                 {count}
               </button>
             </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="grid max-h-80 w-72 gap-2 overflow-y-auto"
-            >
-              <p className="type-meta text-muted-foreground">
-                {t(`act.${phase}`, { count })}
-              </p>
-              <ul className="grid gap-1.5">
-                {people.map((person) => (
-                  <li
-                    key={person.employeeId}
-                    className="flex min-w-0 items-center gap-2"
-                  >
-                    <CompanyFace name={person.name} employeeId={person.employeeId} />
-                    <span className="min-w-0 truncate type-body text-foreground">
-                      {person.name}
-                    </span>
-                    {person.unitName ? (
-                      <span className="ms-auto shrink-0 type-meta text-muted-foreground">
-                        {person.unitName}
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-              {people.length < count ? (
-                <p className="type-meta text-muted-foreground">
-                  {t("more", { count: count - people.length })}
-                </p>
-              ) : null}
-            </PopoverContent>
+            <PeopleList people={people} count={count} label={t(`act.${phase}`, { count })} more={(n) => t("more", { count: n })} />
           </Popover>
-          <span className="max-w-[190px] text-[13px] leading-snug text-foreground">
-            {t(`act.${phase}`, { count })}
-          </span>
+          <div className="grid min-w-0 flex-1 gap-1.5">
+            <span className="text-[14.5px] font-medium text-foreground">{t(`act.${phase}`, { count })}</span>
+            <span className="flex -space-x-1.5 rtl:space-x-reverse">
+              {people.slice(0, 6).map((person) => (
+                <span key={person.employeeId} className="rounded-full ring-2 ring-inlay">
+                  <CompanyFace name={person.name} employeeId={person.employeeId} size="sm" />
+                </span>
+              ))}
+            </span>
+          </div>
           {nudged !== null ? (
-            <span
-              role="status"
-              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-success"
-            >
+            <span role="status" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-success">
               <Check aria-hidden className="size-4" />
               {t("nudged", { count: nudged })}
             </span>
           ) : (
-            <Button
-              writes
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() => void send()}
-              title={t("nudgeTitle")}
-            >
+            <Button writes size="sm" disabled={busy} onClick={() => void send()} title={t("nudgeTitle")}>
               <Bell data-icon="inline-start" aria-hidden />
               {t("nudge")}
             </Button>
           )}
-          {failed ? (
-            <span role="alert" className="type-meta text-destructive">
-              {t("failed")}
-            </span>
-          ) : null}
+          {failed ? <span role="alert" className="basis-full type-meta text-destructive">{t("failed")}</span> : null}
         </div>
       ) : (
-        <span className="text-[13px] text-muted-foreground">
+        <p className="flex items-center gap-2 rounded-inset bg-inlay px-[18px] py-4 text-[14.5px] font-medium text-foreground">
+          <Check aria-hidden className="size-4 text-success" />
           {t(`clear.${phase}`)}
-        </span>
+        </p>
       )}
-      <span aria-hidden className="w-px self-stretch bg-border" />
-      <div className="grid gap-0.5">
-        <span className="text-[13px] text-muted-foreground">{t("next")}</span>
-        <span className="font-semibold text-foreground">
-          {ahead
-            ? t(`opens.${ahead.phase}`, { day: date(ahead.start) })
-            : t("ends", { day: date(year.endDate) })}
-        </span>
-      </div>
-      <span className="ms-auto flex items-center gap-4">
-        <HomeLink href="/core/insights/performance">{t("insights")}</HomeLink>
-        <HomeLink href="/performance">{t("year")}</HomeLink>
-      </span>
-    </section>
+    </div>
   );
 }
 
-/** A face in the strip's list, with their photo when they have one (B-483). */
-function CompanyFace({ name, employeeId }: { name: string; employeeId: string }) {
+function PeopleList({ people, count, label, more }: { people: YearPersonDto[]; count: number; label: string; more: (count: number) => string }) {
+  return (
+    <PopoverContent align="start" className="grid max-h-80 w-72 gap-2 overflow-y-auto">
+      <p className="type-meta text-muted-foreground">{label}</p>
+      <ul className="grid gap-1.5">
+        {people.map((person) => (
+          <li key={person.employeeId} className="flex min-w-0 items-center gap-2">
+            <CompanyFace name={person.name} employeeId={person.employeeId} />
+            <span className="min-w-0 truncate type-body text-foreground">{person.name}</span>
+            {person.unitName ? <span className="ms-auto shrink-0 type-meta text-muted-foreground">{person.unitName}</span> : null}
+          </li>
+        ))}
+      </ul>
+      {people.length < count ? <p className="type-meta text-muted-foreground">{more(count - people.length)}</p> : null}
+    </PopoverContent>
+  );
+}
+
+/** A face in the lead, with their photo when they have one (B-483). */
+function CompanyFace({ name, employeeId, size = "xs" }: { name: string; employeeId: string; size?: "xs" | "sm" }) {
   const photo = usePersonPhoto(employeeId);
-  return <PersonAvatar name={name} photo={photo} size="xs" />;
+  return <PersonAvatar name={name} photo={photo} size={size} />;
 }

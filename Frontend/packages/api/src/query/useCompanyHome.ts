@@ -33,10 +33,10 @@ export function useWelcomeMessage(enabled = true) {
 }
 
 /** Around the company (D-114): the company's joiners, anniversaries and returns this week. */
-export function useAroundTheCompany(enabled = true) {
+export function useAroundTheCompany(enabled = true, days?: number) {
   const { viewer } = useFusionViewer();
   const api = useMemo(() => createCompanyHomeApi(createPlatformApiClient()), []);
-  return useApiQuery(companyHomeKeys.around(viewer?.tenantId ?? "none", viewer?.userId ?? "none"), (signal) => api.around(signal), {
+  return useApiQuery(companyHomeKeys.around(viewer?.tenantId ?? "none", viewer?.userId ?? "none", days), (signal) => api.around(signal, days), {
     enabled: enabled && Boolean(viewer?.tenantId && viewer.employeeId), retry: false, staleTime: 5 * 60_000,
   });
 }

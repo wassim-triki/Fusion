@@ -229,10 +229,10 @@ describe("FusionHome", () => {
     expect(screen.getByRole("heading", { name: "Cette semaine" })).toBeTruthy();
     expect(screen.getByText(/jours restants/)).toBeTruthy();
     expect(screen.getByText("12 people don't have Fusion access yet")).toBeTruthy();
-    expect(screen.getByText(/^[A-Z][a-zé]+ \d{1,2} [a-zéû]+ · Carthage Digital Group$/)).toBeTruthy();
+    expect(screen.getByText(/^[A-Z][a-zé]+ \d{1,2} [a-zéû]+$/)).toBeTruthy();
   });
 
-  it("on a quiet day says nothing needs the person and names what's next with its action (D-116)", () => {
+  it("on a quiet day says nothing needs the person in the band and pins what's next on the week (D-148)", () => {
     const soon = new Date(Date.now() + 2 * 86_400_000);
     soon.setHours(10, 0, 0, 0);
     const date = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, "0")}-${String(soon.getDate()).padStart(2, "0")}`;
@@ -240,9 +240,11 @@ describe("FusionHome", () => {
     mocks.upcoming.items = [{ id: "m", module: "performance", kind: "one-on-one", title: "1:1 with Mariam Gharbi", date, at: soon.toISOString(), href: "/performance/one-on-ones/s1" }];
     render(<FusionHome />);
     expect(screen.queryByRole("heading", { name: "Needs you" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Nothing needs you today" })).toBeTruthy();
-    expect(screen.getByText(/^Next: 1:1 with Mariam Gharbi, .+ at 10:00\.$/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Add to the agenda" }).getAttribute("href")).toBe("/performance/one-on-ones/s1");
+    expect(screen.getByText("Nothing needs you today")).toBeTruthy();
+    const week = screen.getByRole("region", { name: "This week" });
+    expect(week.querySelector("a")?.getAttribute("href")).toBe("/performance/one-on-ones/s1");
+    expect(week.textContent).toContain("1:1 with Mariam Gharbi");
+    expect(week.textContent).toContain("10:00");
   });
 
   it("says when nothing is on this week", () => {
@@ -275,10 +277,12 @@ describe("FusionHome", () => {
     expect(week).toEqual(["Plans due"]);
   });
 
-  it("names the day and the company under the greeting", () => {
+  it("names the company and the day over the greeting", () => {
     mocks.work = { modules: ready, items: [] };
     render(<FusionHome />);
-    expect(screen.getByText(/· Carthage Digital Group$/)).toBeTruthy();
+    const band = screen.getByRole("region", { name: /, Nour$/ });
+    expect(band.textContent).toContain("Carthage Digital Group");
+    expect(band.textContent).toMatch(/[A-Z][a-z]+ \d{1,2} [A-Z][a-z]+/);
   });
 
   it("opens an administrator's Home on the setup guide, its open step holding the import's drop", () => {
@@ -349,7 +353,7 @@ describe("FusionHome", () => {
     } as unknown as PersonPerformanceSummaryDto;
     render(<FusionHome />);
     expect(await screen.findByText("No plan yet")).toBeTruthy();
-    expect(screen.getByText("FY2027 Cycle · Review")).toBeTruthy();
+    expect(screen.getByText("Your year · FY2027 Cycle")).toBeTruthy();
     expect(screen.getByText("Sami Ben Youssef approves it")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Write your plan" }).getAttribute("href")).toBe("/performance/goals");
   });
@@ -458,8 +462,9 @@ describe("FusionHome", () => {
     mocks.work = { modules: [ready[0]!], items: [] };
     mocks.around = [{ kind: "Joins", date: "2099-01-05", employeeId: "rs", employeeKey: "E-RS", displayName: "Rania Sahli", jobTitle: null, photoUrl: null, years: null, daysOff: null }];
     render(<FusionHome />);
-    expect(screen.getByRole("heading", { name: "Your first week" })).toBeTruthy();
-    expect(screen.getByText("Mariam Gharbi, your manager")).toBeTruthy();
+    expect(screen.getByText("Your first week")).toBeTruthy();
+    expect(screen.getByText("Mariam Gharbi")).toBeTruthy();
+    expect(screen.getByText("Your manager")).toBeTruthy();
     expect(screen.queryByText("Your plan for the year")).toBeNull();
     expect(screen.getByText("Rania Sahli joins")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /with praise/ })).toBeNull();

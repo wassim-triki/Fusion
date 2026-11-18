@@ -60,7 +60,7 @@ export interface CompanyMomentDto {
 export const companyHomeKeys = {
   workWeek: (tenantId: string) => ["company-work-week", tenantId] as const,
   administrators: (tenantId: string) => ["company-administrators", tenantId] as const,
-  around: (tenantId: string, userId: string) => ["company-around", tenantId, userId] as const,
+  around: (tenantId: string, userId: string, days?: number) => ["company-around", tenantId, userId, days ?? null] as const,
   welcome: (tenantId: string, userId: string) => ["my-welcome", tenantId, userId] as const,
   welcomeMessage: (tenantId: string) => ["company-welcome-message", tenantId] as const,
 };
@@ -68,7 +68,8 @@ export const companyHomeKeys = {
 export function createCompanyHomeApi(client: ApiClient) {
   return {
     workWeek: (signal?: AbortSignal) => client.get<CompanyWorkWeekDto>("/corehr/settings/work-week", { signal }),
-    around: (signal?: AbortSignal) => client.get<CompanyMomentDto[]>("/corehr/me/around", { signal }),
+    /** The company's moments a week ahead, or `days` ahead (up to 60) for a longer reach. */
+    around: (signal?: AbortSignal, days?: number) => client.get<CompanyMomentDto[]>(days ? `/corehr/me/around?days=${days}` : "/corehr/me/around", { signal }),
     welcome: (signal?: AbortSignal) => client.get<MyWelcomeDto>("/corehr/me/welcome", { signal }),
     welcomeMessage: (signal?: AbortSignal) => client.get<WelcomeMessageSettingsDto>("/corehr/settings/welcome", { signal }),
     saveWelcomeMessage: (text: string) => client.put<WelcomeMessageSettingsDto>("/corehr/settings/welcome", { text }),

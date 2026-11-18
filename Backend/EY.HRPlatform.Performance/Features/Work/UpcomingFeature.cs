@@ -69,6 +69,7 @@ public sealed class GetUpcomingHandler(PerformanceDbContext db)
                               {
                                   meeting.Id, meeting.ScheduledAt, SeriesId = series.Id,
                                   Other = series.ManagerEmployeeId == me ? series.ReportName : series.ManagerName,
+                                  OtherId = series.ManagerEmployeeId == me ? series.ReportEmployeeId : series.ManagerEmployeeId,
                                   Agenda = db.OneOnOneAgendaItems.Count(item => item.MeetingId == meeting.Id && item.DiscussedAt == null),
                               })
             .ToListAsync(token);
@@ -76,7 +77,7 @@ public sealed class GetUpcomingHandler(PerformanceDbContext db)
             Id("one-on-one", m.Id), Module, "one-on-one", $"1:1 with {m.Other}",
             m.Agenda == 0 ? null : $"{m.Agenda} on the agenda",
             DateOnly.FromDateTime(m.ScheduledAt), DateTime.SpecifyKind(m.ScheduledAt, DateTimeKind.Utc),
-            PerformanceNotificationTemplates.OneOnOnePath(m.SeriesId))));
+            PerformanceNotificationTemplates.OneOnOnePath(m.SeriesId), Subject: new FusionWorkSubjectDto(m.Other, m.OtherId))));
     }
 
     /// <summary>

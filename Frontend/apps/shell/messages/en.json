@@ -354,7 +354,8 @@
       "writePlan": "Write your plan",
       "managerIs": "{name}, your manager",
       "yourTeam": "your team",
-      "doneLabel": "Done"
+      "doneLabel": "Done",
+      "count": "{done} of {total}"
     },
     "peerInput": {
       "asked": "{name} asked {day}",
@@ -380,7 +381,8 @@
     "quick": {
       "praise": "Give praise",
       "book": "Book a 1:1",
-      "goal": "Update a goal"
+      "goal": "Update a goal",
+      "addPerson": "Add a person"
     },
     "row": {
       "lookAtIt": "Look at it",
@@ -405,7 +407,8 @@
       "today": "Today",
       "loading": "Loading your week",
       "nothing": "Nothing on this week",
-      "failed": "{module}'s dates couldn't be loaded"
+      "failed": "{module}'s dates couldn't be loaded",
+      "book": "Book a 1:1"
     },
     "company": {
       "label": "The company's year",
@@ -442,6 +445,13 @@
         "Planning": "Planning",
         "Execution": "Execution",
         "Review": "Review",
+        "ResultsOut": "Results out"
+      },
+      "today": "Today · day {day}",
+      "done": {
+        "Planning": "Plans approved",
+        "Execution": "Goals run",
+        "Review": "Reviews written",
         "ResultsOut": "Results out"
       }
     },
@@ -514,6 +524,28 @@
         "approvedBy": "Approved by {name}",
         "homeAllYear": "Here on your Home all year"
       }
+    },
+    "dayOfJoiner": "{day} · your {n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} day",
+    "org": {
+      "you": "You",
+      "yourManager": "Your manager",
+      "new": "New",
+      "sayHi": "Say hi",
+      "anniversary": "{context} {day}"
+    },
+    "line": {
+      "title": "The next 30 days",
+      "meta": "People at {company}",
+      "people": "People",
+      "loading": "Loading the next 30 days",
+      "failed": "The next 30 days didn't load",
+      "today": "Today",
+      "years": "{count, plural, one {# year} other {# years}}",
+      "back": "Back from leave",
+      "joins": "Joins",
+      "waits": "{day} · waits for you",
+      "more": "+{count}",
+      "nothing": "Nobody's anniversary, return or start in the next 30 days"
     }
   },
   "app": {

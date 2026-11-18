@@ -122,7 +122,8 @@ public sealed class CoreNotificationFeed(CoreHRDbContext db, TenantContext tenan
                 items.Add(new FusionUpcomingDto($"{Module}:{moment.Kind}:{change.Id:N}", Module, moment.Kind.ToString(),
                     CoreNotificationRenderer.Catalog.Text(language, words.TitleKey, words.Values) ?? words.TitleKey,
                     words.ContextKey is null ? null : CoreNotificationRenderer.Catalog.Text(language, words.ContextKey, words.Values),
-                    moment.Date, null, words.Href));
+                    moment.Date, null, words.Href,
+                    Subject: new FusionWorkSubjectDto(employee.DisplayName, employee.Id, EmployeePhotos.UrlFor(employee.StableEmployeeKey, employee.PhotoKey))));
             }
         }
         return items.OrderBy(item => item.Date).ThenBy(item => item.Title, StringComparer.Ordinal).ToList();

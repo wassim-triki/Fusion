@@ -1,25 +1,22 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { FusionWorkItem } from "@repo/api";
 import { useTeamBand } from "@repo/api/query";
-import { Button, Skeleton, cn } from "@repo/ds";
-import { OneOnOnes } from "@repo/ds/icons";
+import { Button, Popover, PopoverContent, PopoverTrigger, Skeleton, cn } from "@repo/ds";
+import { OneOnOnes, X } from "@repo/ds/icons";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { orderWork } from "@repo/ds/shell";
-import { OneWords, oneThing, type One } from "./home-band";
+import { OneWords, oneThing } from "./home-band";
 import { HomeRow } from "./home-row";
 import { Face } from "./home-week";
 
 const NODE = 162;
 const GAP = 14;
 
-/** How much a person's one thing asks of the manager: off track first, then at risk, then work waiting. */
-const urgency = (one: One) => (one?.kind === "state" ? (one.tone === "bad" ? 3 : one.tone === "warn" ? 2 : 0) : one?.kind === "work" ? 1 : 0);
-
-/** One face on the chart: photo, name, job, and the one thing under a hairline; a count where they need you. */
-function Node({ name, job, photo, photoUrl, you, dim, selected, count, one, onSelect, youLabel, needsLabel }: {
+/** One face on the chart: photo, name, job, and the one thing under a hairline; a count where they need you. Pressable faces take the popover trigger's props. */
+function Node({ name, job, photo, photoUrl, you, dim, selected, count, one, pressable, youLabel, needsLabel, className: extra, ...button }: Omit<ComponentProps<"button">, "children"> & {
   name: string;
   job: string | null;
   photo?: string | null;
@@ -29,7 +26,7 @@ function Node({ name, job, photo, photoUrl, you, dim, selected, count, one, onSe
   selected?: boolean;
   count?: number;
   one?: ReactNode;
-  onSelect?: () => void;
+  pressable?: boolean;
   youLabel?: string;
   needsLabel?: string;
 }) {
@@ -55,10 +52,11 @@ function Node({ name, job, photo, photoUrl, you, dim, selected, count, one, onSe
     "relative grid w-[162px] shrink-0 justify-items-center overflow-hidden rounded-inset bg-inlay px-2.5 pt-3.5 text-center",
     you && "shadow-[0_0_0_1.5px_var(--primary)]",
     selected && "shadow-[0_0_0_1.5px_var(--foreground)]",
-    dim && "opacity-60"
+    dim && "opacity-60",
+    extra
   );
-  return onSelect ? (
-    <button type="button" aria-pressed={selected} onClick={onSelect} className={cn(className, "outline-none hover:shadow-[inset_0_0_0_1px_var(--input)] focus-visible:ring-2 focus-visible:ring-ring")}>
+  return pressable ? (
+    <button type="button" {...button} className={cn(className, "outline-none hover:shadow-[inset_0_0_0_1px_var(--input)] focus-visible:ring-2 focus-visible:ring-ring")}>
       {body}
     </button>
   ) : (
@@ -68,8 +66,8 @@ function Node({ name, job, photo, photoUrl, you, dim, selected, count, one, onSe
 
 /**
  * A manager's Home (D-150): their corner of the org chart on its dot grid, their manager above, them, then each person
- * with their one thing (D-110) and a count where they need the manager; the most urgent one is open in place under the
- * row with what it's about, their own words and the answers (Ask for an update), and Talk it over. Any face opens theirs.
+ * with their one thing (D-110) and a count where they need the manager. A face opens a popover over the page (B-525) with
+ * what it's about, their own words and the answers (Ask for an update), and Talk it over; nothing is open on arrival.
  */
 export function HomePeople({ work, performance, greeting, sub, actions }: {
   work: FusionWorkItem[];
@@ -83,7 +81,7 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
   const tTeam = useTranslations("home.team");
   const locale = useLocale();
   const band = useTeamBand({ performance });
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const day = (iso: string) => dateFormatter({ weekday: "short" }, locale).format(new Date(`${iso}T12:00:00`));
   const team = band.team.data;
   const goals = new Map((band.perf.year.data?.people ?? []).map((person) => [person.employeeId, person.goals.map((goal) => goal.status ?? "")]));
@@ -91,13 +89,7 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
     const theirs = work.filter((item) => item.subject?.employeeId === person.employeeId);
     return { person, theirs, one: oneThing(goals.get(person.employeeId) ?? [], theirs, person.joinsOn) };
   });
-  const urgent = [...people].sort((a, b) => urgency(b.one) - urgency(a.one)).find((entry) => urgency(entry.one) > 0);
-  const openId = chosen ?? urgent?.person.employeeId ?? null;
-  const index = people.findIndex((entry) => entry.person.employeeId === openId);
-  const open = index >= 0 ? people[index]! : null;
   const rowWidth = people.length * NODE + Math.max(0, people.length - 1) * GAP;
-  const center = index * (NODE + GAP) + NODE / 2;
-  const item = open ? orderWork(open.theirs, new Date())[0] : undefined;
 
   return (
     <section
@@ -132,43 +124,50 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
                 <div className="relative" style={{ width: rowWidth }}>
                   <span aria-hidden className="absolute top-0 h-[1.5px] bg-muted" style={{ insetInlineStart: NODE / 2, insetInlineEnd: NODE / 2 }} />
                   <ul className="flex gap-3.5 pt-6">
-                    {people.map(({ person, theirs, one }) => (
-                      <li key={person.employeeKey} className="relative">
-                        <span aria-hidden className="absolute -top-6 start-1/2 h-6 w-[1.5px] bg-muted" />
-                        <Node name={person.name} job={person.jobTitle} photo={person.photo} count={theirs.length}
-                          needsLabel={tTeam("needs", { count: theirs.length })}
-                          selected={person.employeeId === openId}
-                          one={one ? <OneWords one={one} day={day} className="text-[12.5px]" /> : <span className="font-medium text-muted-foreground">{tOrg("sayHi")}</span>}
-                          onSelect={() => setChosen(person.employeeId === openId ? "" : person.employeeId)} />
-                      </li>
-                    ))}
+                    {people.map(({ person, theirs, one }) => {
+                      const item = orderWork(theirs, new Date())[0];
+                      return (
+                        <li key={person.employeeKey} className="relative">
+                          <span aria-hidden className="absolute -top-6 start-1/2 h-6 w-[1.5px] bg-muted" />
+                          <Popover open={person.employeeId === openId} onOpenChange={(next) => setOpenId(next ? person.employeeId : null)}>
+                            <PopoverTrigger asChild>
+                              <Node pressable name={person.name} job={person.jobTitle} photo={person.photo} count={theirs.length}
+                                needsLabel={tTeam("needs", { count: theirs.length })}
+                                selected={person.employeeId === openId}
+                                one={one ? <OneWords one={one} day={day} className="text-[12.5px]" /> : <span className="font-medium text-muted-foreground">{tOrg("sayHi")}</span>} />
+                            </PopoverTrigger>
+                            <PopoverContent side="bottom" sideOffset={10} collisionPadding={16}
+                              aria-label={person.name}
+                              className="relative w-[min(480px,calc(100vw-32px))] gap-0 overflow-hidden rounded-inset p-0">
+                              <div className="pe-10">
+                                {item ? (
+                                  <HomeRow item={item} />
+                                ) : (
+                                  <p className="px-6 pt-4 text-[14.5px] font-medium text-foreground">
+                                    {one ? <OneWords one={one} day={day} /> : person.name}
+                                  </p>
+                                )}
+                              </div>
+                              <Button variant="ghost" size="icon-sm" aria-label={t("close")} onClick={() => setOpenId(null)}
+                                className="absolute end-2.5 top-2.5 text-muted-foreground">
+                                <X aria-hidden />
+                              </Button>
+                              <div className="flex items-center justify-end gap-2 px-6 pt-1 pb-4">
+                                <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+                                  <a href={`/core/people/${encodeURIComponent(person.employeeKey)}`}>{t("open", { name: person.name.split(" ")[0]! })}</a>
+                                </Button>
+                                {performance ? (
+                                  <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+                                    <a href="/performance/one-on-ones"><OneOnOnes data-icon="inline-start" aria-hidden />{t("talk")}</a>
+                                  </Button>
+                                ) : null}
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        </li>
+                      );
+                    })}
                   </ul>
-                  {open ? (
-                    <div
-                      className="relative mt-3.5 w-[min(480px,100%)] rounded-inset bg-popover shadow-[var(--shadow-overlay),0_0_0_1px_var(--border)]"
-                      style={{ marginInlineStart: Math.min(Math.max(center - 240, 0), Math.max(0, rowWidth - 480)) }}
-                    >
-                      <span aria-hidden className="absolute -top-1.5 size-3 rotate-45 bg-popover shadow-[-1px_-1px_0_0_var(--border)]"
-                        style={{ insetInlineStart: center - Math.min(Math.max(center - 240, 0), Math.max(0, rowWidth - 480)) - 6 }} />
-                      {item ? (
-                        <HomeRow item={item} />
-                      ) : (
-                        <p className="px-6 pt-4 text-[14.5px] font-medium text-foreground">
-                          {open.one ? <OneWords one={open.one} day={day} /> : open.person.name}
-                        </p>
-                      )}
-                      <div className="flex items-center justify-end gap-2 px-6 pb-4">
-                        <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-                          <a href={`/core/people/${encodeURIComponent(open.person.employeeKey)}`}>{t("open", { name: open.person.name.split(" ")[0]! })}</a>
-                        </Button>
-                        {performance ? (
-                          <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-                            <a href="/performance/one-on-ones"><OneOnOnes data-icon="inline-start" aria-hidden />{t("talk")}</a>
-                          </Button>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
                 </div>
               </>
             ) : null}

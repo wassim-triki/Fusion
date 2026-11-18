@@ -1,5 +1,10 @@
 # LOG — the one history
 
+- **B-525** The manager's opened person floats over Home, 2026-11-18; In review (with B-510).
+  - User: "it shouldn't physically expand the section, maybe should be out of the page flow, with an x button". The panel under the row became the DS Popover anchored to the face: Close button, Escape, outside click; it flips and stays 16 px from the viewport edges.
+  - Agent's call: nothing opens on arrival (the most-urgent auto-open is gone); the counts mark who needs the manager.
+  - Checks: shell vitest home-people + fusion-home 25/25 passed; type-check and lint by the commit hook. Not run: screens (on request).
+
 - ✓ **B-526** Builds that fit in memory, 2026-11-18; accepted by the user ("Proceed"). The shell's cold build was killed twice (last night it crashed with 0xC0000142 inside "Linting and checking validity of types"; this morning Claude Code stopped it for low memory, with 5.3 GB free). User: "your change is fine, but what if we wanna build when we don't have a commit?" and "know exactly what to run in every situation".
   - Shell, core, performance, platform: `next build` skips lint and type-check and generates pages with two workers; each app's `build:checked` runs `type-check`, `lint`, then `next build`. The colleague apps are unchanged. CI already runs `turbo lint type-check test` before `pnpm build`.
   - Which to run is in AGENTS.md (Verification) and the fusion-dev skill: `build:checked` on uncommitted work, plain `build` after the hook passed; a plain build is never evidence of types.

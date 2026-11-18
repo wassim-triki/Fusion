@@ -550,7 +550,8 @@
     "people": {
       "loading": "Loading your people",
       "open": "{name}'s page",
-      "talk": "Talk it over"
+      "talk": "Talk it over",
+      "close": "Close"
     }
   },
   "app": {

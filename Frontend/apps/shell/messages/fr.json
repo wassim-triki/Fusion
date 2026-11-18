@@ -550,7 +550,8 @@
     "people": {
       "loading": "Chargement de votre équipe",
       "open": "Page de {name}",
-      "talk": "En parler"
+      "talk": "En parler",
+      "close": "Fermer"
     }
   },
   "app": {

@@ -4,7 +4,7 @@
 
 ## Active work
 
-B-510 Home build (queue row 1), started 2026-11-18. A Today committed (band, one-line week, year lead, org corner). Next: B for HR (`home-line.tsx` drafted: the 30 days from `/corehr/me/around?days=30` plus change requests waiting, amber), then C for a manager (`home-people.tsx` drafted). `homeLayout()` in `fusion-home.tsx` picks the layout.
+B-510 Home build (queue row 1), started 2026-11-18. A Today and B for HR committed. Next: C for a manager (`home-people.tsx` drafted, parked in the session scratchpad while B committed: the org stage, the most urgent person open in place with their Needs you row); route `canAccessCoreTeam` non-administrators to it in `homeLayout()`.
 
 ## Next
 

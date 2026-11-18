@@ -3,10 +3,10 @@
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { AuthUser } from "@repo/auth";
-import { useFusionUpcoming, useFusionWork, useGuidance, useMyWelcome } from "@repo/api/query";
-import { canAccessCoreTeam, canViewTenantAdministration, resolveFusionAttentionModules, useAuth, useCompanySetup } from "@repo/auth";
+import { useFusionUpcoming, useFusionWork, useGuidance, useMyWelcome, useTenantSummary } from "@repo/api/query";
+import { canAccessCoreTeam, canManageCoreEmployees, canViewTenantAdministration, resolveFusionAttentionModules, useAuth, useCompanySetup } from "@repo/auth";
 import { Button } from "@repo/ds";
-import { Clapping, OneOnOnes, Target } from "@repo/ds/icons";
+import { Clapping, OneOnOnes, Target, UserPlus } from "@repo/ds/icons";
 import { PageContainer } from "@repo/ds/shell";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { HomeSkeleton } from "./home-skeleton";
@@ -17,6 +17,7 @@ import { HomeNeeds } from "./home-needs";
 import { HomeOpen } from "./home-open";
 import { HomeAround } from "./home-around";
 import { HomeBand, PeersCorner, ReportsCorner } from "./home-band";
+import { HomeLine } from "./home-line";
 import { HomeWeek } from "./home-week";
 import { HomeWelcome } from "./home-welcome";
 import { PLAN_READ, WELCOME_TOUR, inFirstWeek } from "./welcome-model";
@@ -43,20 +44,28 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 export type HomeLayout = "today" | "line" | "people";
 
 export function homeLayout(user: AuthUser | null): HomeLayout {
+  // An administrator who also leads people stays on Today (D-147).
   if (canViewTenantAdministration(user)) return "today";
+  if (canManageCoreEmployees(user)) return "line";
   return "today";
 }
 
-/** The greeting's actions (D-110, D-148): Give praise, and one action for the person. */
-function QuickActions({ manager, employeeId }: { manager: boolean; employeeId: string | null | undefined }) {
+/** The greeting's actions (D-110, D-148, D-149): Give praise, and one action for the person. */
+function QuickActions({ manager, hr = false, employeeId, praise = true }: { manager: boolean; hr?: boolean; employeeId: string | null | undefined; praise?: boolean }) {
   const t = useTranslations("home.quick");
-  const goal = useUpdateGoalHref(employeeId, !manager);
+  const goal = useUpdateGoalHref(employeeId, !manager && !hr && praise);
   return (
     <>
-      <Button asChild variant="outline">
-        <a href="/performance/feedback?tab=praise&compose=praise"><Clapping data-icon="inline-start" aria-hidden />{t("praise")}</a>
-      </Button>
-      {manager ? (
+      {praise ? (
+        <Button asChild variant="outline">
+          <a href="/performance/feedback?tab=praise&compose=praise"><Clapping data-icon="inline-start" aria-hidden />{t("praise")}</a>
+        </Button>
+      ) : null}
+      {hr ? (
+        <Button asChild variant="outline">
+          <a href="/core/people/add"><UserPlus data-icon="inline-start" aria-hidden />{t("addPerson")}</a>
+        </Button>
+      ) : !praise ? null : manager ? (
         <Button asChild variant="outline">
           <a href="/performance/one-on-ones"><OneOnOnes data-icon="inline-start" aria-hidden />{t("book")}</a>
         </Button>
@@ -91,6 +100,7 @@ export function FusionHomeContent() {
   const setup = useCompanySetup();
   const employee = Boolean(user?.employeeId);
   const welcome = useMyWelcome(employee);
+  const tenantName = useTenantSummary().data?.name;
   const lead = useLeadYear(performance && administrator);
   const { guidance, pending: guidancePending, update } = useGuidance({ enabled: employee });
   const welcomeMark = guidance.tours[WELCOME_TOUR];
@@ -131,6 +141,20 @@ export function FusionHomeContent() {
       </PageContainer>
     );
 
+  if (homeLayout(user) === "line")
+    return (
+      <PageContainer className="max-w-[1150px] space-y-[22px]">
+        <div className="flex flex-wrap items-end gap-5 pt-1.5">
+          <Greeting title={title} sub={tenantName ? `${today} · ${tenantName}` : today} />
+          <div className="ms-auto flex flex-wrap gap-2"><QuickActions manager={false} hr praise={performance} employeeId={user?.employeeId} /></div>
+        </div>
+        <HomeLine work={work.items} />
+        <HomeNeeds work={work} upcoming={upcoming} />
+        {employee ? <HomeAround /> : null}
+        {performance ? <YourYear employeeId={user?.employeeId} enabled /> : null}
+      </PageContainer>
+    );
+
   const quiet = !work.modules.some((module) => module.status !== "ready") && work.items.length === 0;
   const dayN = startedOn ? Math.floor((now.getTime() - new Date(`${startedOn}T00:00:00`).getTime()) / DAY_MS) + 1 : null;
   const sub = joiner && dayN && dayN > 0 ? t("dayOfJoiner", { day: today, n: dayN }) : today;
@@ -167,7 +191,7 @@ export function FusionHomeContent() {
 /** The greeting over the setup guide: the day and the company under it. */
 function Greeting({ title, sub }: { title: string; sub: ReactNode }) {
   return (
-    <div className="grid gap-1.5 pt-2.5">
+    <div className="grid gap-1.5 pt-1">
       <h1 className="type-display text-[2rem] text-foreground">{title}</h1>
       <p className="type-body-secondary text-muted-foreground">{sub}</p>
     </div>

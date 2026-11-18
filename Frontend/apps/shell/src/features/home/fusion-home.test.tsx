@@ -470,6 +470,15 @@ describe("FusionHome", () => {
     expect(screen.queryByRole("link", { name: /with praise/ })).toBeNull();
   });
 
+  it("gives HR the next 30 days on one line, then Needs you, with Add a person beside Give praise (D-149)", () => {
+    mocks.user = { ...employee, effectivePermissions: [...employee.effectivePermissions, grant("core.employee.manage", "Tenant")] };
+    mocks.work = { modules: ready, items: [] };
+    render(<FusionHome />);
+    expect(screen.getByRole("heading", { name: "The next 30 days" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add a person" }).getAttribute("href")).toBe("/core/people/add");
+    expect(screen.queryByRole("region", { name: "This week" })).toBeNull();
+  });
+
   it("opens on the welcome in the greeting's place until it's finished or put off, and Not now keeps it off", () => {
     mocks.guidance = { ...mocks.guidance, tours: {} };
     mocks.work = { modules: ready, items: [] };

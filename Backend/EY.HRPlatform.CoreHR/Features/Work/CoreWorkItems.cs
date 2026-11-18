@@ -54,7 +54,7 @@ public static class CoreWorkItems
             text(title, values), text(context, values),
             request.Kind == WorkforceChangeRequestKind.HomeAddress ? null : request.EffectiveDate,
             $"{ChangeRequestService.RequestsPath}?request={request.Id}",
-            Subject: new FusionWorkSubjectDto(request.Person.DisplayName),
+            Subject: new FusionWorkSubjectDto(request.Person.DisplayName, request.Person.EmployeeId),
             Section: ChangeRequestService.RequestsPath,
             ActionLabel: text("Request.action", values),
             WaitingSince: DateTime.SpecifyKind(request.RequestedAt, DateTimeKind.Utc),

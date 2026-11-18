@@ -1,0 +1,813 @@
+<title>Fusion Brand Directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Baloo+Bhaijaan+2:wght@500;700&family=Figtree:wght@400;500;600;700&family=Almarai:wght@400;700&family=Fraunces:opsz,wght,SOFT@9..144,400..700,0..100&family=Amiri:wght@400;700&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Archivo:wdth,wght@62..125,400..800&family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* The page's own chrome stays neutral (system type, markup blue) so it doesn't lean toward any direction; every drawing carries its direction's own tokens, set per light or dark mode from the data in the script. */
+:root {
+  --bg: #f3f4f6; --surface: #ffffff; --inlay: #eef0f3; --fg: #16181d; --muted: #5a5f6b; --line: #dfe2e7;
+  --accent: #2f5bd3; --accent-ink: #ffffff; --accent-soft: #e6ecfb; --accent-text: #2a4fb8;
+  --changed: #a35f00; --changed-soft: #fdf0dc; --focus: #2f6fdb;
+  --font-ui: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --r-surface: 20px; --r-control: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1d22; --surface: #23262c; --inlay: #2b2e35; --fg: #eceef2; --muted: #a3a8b3; --line: #353943;
+    --accent: #7c9cff; --accent-ink: #0d1430; --accent-soft: #1f2a4a; --accent-text: #9db5ff;
+    --changed: #f2b44f; --changed-soft: #35270f; --focus: #7aa7ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b1d22; --surface: #23262c; --inlay: #2b2e35; --fg: #eceef2; --muted: #a3a8b3; --line: #353943;
+  --accent: #7c9cff; --accent-ink: #0d1430; --accent-soft: #1f2a4a; --accent-text: #9db5ff;
+  --changed: #f2b44f; --changed-soft: #35270f; --focus: #7aa7ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+main { max-width: 1160px; margin: 0 auto; padding-block: 36px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 48px; }
+h1, h2, h3 { line-height: 1.15; margin: 0; text-wrap: balance; font-weight: 650; }
+h1 { font-size: 38px; letter-spacing: -0.015em; }
+h2 { font-size: 24px; letter-spacing: -0.01em; }
+h3 { font-size: 15px; }
+p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; }
+.muted { color: var(--muted); }
+.lede { font-size: 16px; color: var(--muted); max-width: 640px; }
+header { display: grid; gap: 12px; }
+.road { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.road span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
+.road .done { color: var(--fg); }
+.road .here { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.tally { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tally-in { max-width: 1160px; margin: 0 auto; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.stat { font-size: 13px; color: var(--muted); }
+.stat b { color: var(--fg); font-family: var(--font-mono); font-weight: 500; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-control); padding: 7px 14px; cursor: pointer; font-weight: 500; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.saved { font-size: 12px; color: var(--muted); min-width: 70px; text-align: right; }
+.banner { background: var(--inlay); border: 1px solid var(--line); border-radius: var(--r-control); padding: 10px 14px; font-size: 13px; color: var(--muted); }
+.copybox { display: grid; gap: 8px; }
+.copybox textarea { min-height: 180px; font-family: var(--font-mono); font-size: 12px; }
+section { display: grid; gap: 16px; min-width: 0; }
+.sub { color: var(--muted); }
+.id { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.chip { font-size: 12px; border-radius: 999px; padding: 2px 10px; white-space: nowrap; background: var(--inlay); color: var(--muted); }
+.chip.pick { background: var(--accent-soft); color: var(--accent-text); }
+.chip.changed { background: var(--changed-soft); color: var(--changed); }
+textarea { width: 100%; min-height: 64px; resize: vertical; background: var(--inlay); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-control); padding: 10px 12px; font: inherit; font-size: 14px; }
+.note-row { display: grid; gap: 6px; }
+.note-toggle { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; cursor: pointer; justify-self: start; text-decoration: underline; text-underline-offset: 3px; }
+.loading { padding: 40px; text-align: center; color: var(--muted); }
+
+/* overview */
+.boards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.board.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.board-art { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.board-art .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.board-art .lk { position: absolute; left: 22px; top: 22px; height: 30px; width: auto; }
+.board-art .tg { position: absolute; left: 22px; bottom: 18px; font-size: 26px; line-height: 1.05; max-width: 9ch; }
+.board-body { padding: 16px 18px 18px; display: grid; gap: 10px; align-content: start; }
+.board-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.board-head h3 { font-size: 18px; }
+.words { display: flex; gap: 6px; flex-wrap: wrap; }
+.board-foot { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.pickbtn { border: 1px solid var(--line); background: var(--inlay); border-radius: var(--r-control); padding: 7px 14px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.pickbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* tabs */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.tab { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 14px; display: inline-flex; gap: 8px; align-items: center; }
+.tab[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 600; }
+.tab svg { height: 16px; width: auto; }
+.detail { display: grid; gap: 36px; }
+.part { display: grid; gap: 12px; }
+.part-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.part-head h3 { font-size: 19px; }
+.part-head .lbl { font-size: 13px; color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tile { border-radius: 16px; border: 1px solid var(--line); padding: 20px; display: grid; gap: 10px; align-content: start; position: relative; overflow: hidden; min-width: 0; }
+.tile .cap { font-size: 12px; opacity: 0.72; font-family: var(--font-ui); }
+.stage { display: grid; place-items: center; min-height: 190px; }
+.stage svg { max-width: 100%; }
+.sizes { display: flex; gap: 22px; align-items: flex-end; flex-wrap: wrap; }
+.sizes figure { margin: 0; display: grid; gap: 6px; justify-items: center; }
+.sizes figcaption { font-family: var(--font-mono); font-size: 11px; opacity: 0.7; }
+.browser { display: grid; gap: 0; border-radius: 10px; overflow: hidden; border: 1px solid rgba(127,127,127,0.25); max-width: 340px; }
+.browser .bar { display: flex; gap: 6px; align-items: flex-end; padding: 8px 8px 0; }
+.browser .btab { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 8px 8px 0 0; font-size: 12px; font-family: var(--font-ui); }
+.browser .addr { padding: 8px 12px; font-size: 12px; font-family: var(--font-ui); }
+.clear { position: relative; display: inline-block; padding: 18px; outline: 1px dashed rgba(127,127,127,0.6); }
+.clear .x { position: absolute; font-family: var(--font-mono); font-size: 10px; opacity: 0.7; }
+.swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.sw { border-radius: 12px; overflow: hidden; border: 1px solid rgba(127,127,127,0.25); display: grid; grid-template-rows: 76px auto; min-width: 0; }
+.sw .chipc { display: flex; align-items: flex-end; padding: 8px 10px; font-size: 13px; font-weight: 600; }
+.sw .info { padding: 8px 10px; display: grid; gap: 2px; font-size: 12px; font-family: var(--font-ui); }
+.sw .info b { font-size: 13px; }
+.sw .info .hex { font-family: var(--font-mono); font-size: 11px; opacity: 0.75; }
+.sw .info .use { opacity: 0.75; }
+.spec { display: grid; gap: 6px; min-width: 0; }
+.spec .fam { font-family: var(--font-mono); font-size: 11px; opacity: 0.7; }
+.story { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+.facts { display: grid; gap: 10px; margin: 0; }
+.facts dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.65; font-family: var(--font-ui); }
+.facts dd { margin: 0; font-size: 16px; }
+.voice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dd { display: grid; gap: 8px; }
+.dd .do, .dd .dont { border-radius: 10px; padding: 10px 12px; font-size: 14px; display: grid; gap: 2px; }
+.dd .k { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; font-family: var(--font-ui); }
+.wl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.wl th { text-align: start; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.65; font-weight: 600; padding: 6px 10px; font-family: var(--font-ui); }
+.wl td { padding: 8px 10px; border-top: 1px solid rgba(127,127,127,0.2); }
+.wl td.ar { direction: rtl; text-align: right; }
+.scroll-x { overflow-x: auto; }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--surface); }
+.modes button { border: 0; background: none; padding: 4px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+.modes button[aria-pressed="true"] { background: var(--fg); color: var(--bg); font-weight: 600; }
+.uses { display: grid; gap: 16px; }
+.use-lbl { font-size: 13px; color: var(--muted); }
+
+/* brand drawings: every colour comes from the direction's mode vars */
+.bx { background: var(--p); color: var(--ink); font-family: var(--ft); }
+.bx .disp { font-family: var(--fd); font-weight: var(--wd); font-variation-settings: var(--vd); font-stretch: var(--sd); letter-spacing: var(--trd); line-height: 1.04; }
+.frame { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); container-type: inline-size; }
+
+/* sign-in */
+.si { display: grid; grid-template-columns: 5fr 6fr; min-height: 520px; }
+.si-panel { position: relative; overflow: hidden; padding: 28px; display: flex; flex-direction: column; justify-content: space-between; min-height: 240px; }
+.si-panel .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.si-panel > * { position: relative; }
+.si-panel .lk { height: 28px; width: auto; align-self: flex-start; }
+.si-panel .tg { font-size: 40px; max-width: 9ch; }
+.si-form { background: var(--s); padding: 48px 56px; display: grid; align-content: center; gap: 18px; }
+.si-form h4 { margin: 0; font-size: 30px; }
+.si-form .hint { color: var(--mut); font-size: 14px; }
+.fld { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.fld .in { border: 1px solid var(--line); background: var(--p); border-radius: var(--r); padding: 11px 13px; font-weight: 400; font-size: 15px; color: var(--ink); }
+.fld .in.focus { border-color: var(--ink); box-shadow: 0 0 0 3px var(--ring); }
+.bbtn { border-radius: var(--r); padding: 12px 18px; font-weight: 700; font-size: 15px; text-align: center; background: var(--btn); color: var(--btnink); font-family: var(--ft); }
+.bbtn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.blink { color: var(--link); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.si-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--mut); font-size: 12px; margin-top: 8px; }
+@container (max-width: 700px) {
+  .si { grid-template-columns: 1fr; }
+  .si-panel .tg { font-size: 30px; }
+  .si-form { padding: 28px 22px; }
+}
+
+/* email */
+.em { background: var(--sec); padding: 32px 16px; display: grid; justify-items: center; gap: 14px; }
+.em-card { background: var(--s); border-radius: var(--rs); overflow: hidden; width: 100%; max-width: 560px; border: 1px solid var(--line); }
+.em-band { position: relative; height: 96px; overflow: hidden; }
+.em-band .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.em-band .lk { position: absolute; left: 28px; top: 50%; transform: translateY(-50%); height: 26px; width: auto; }
+.em-body { padding: 28px; display: grid; gap: 14px; font-size: 15px; line-height: 1.55; }
+.em-body h4 { margin: 0; font-size: 28px; }
+.em-meta { display: grid; gap: 4px; background: var(--sec); border-radius: var(--rs); padding: 12px 14px; font-size: 14px; }
+.em-body .bbtn { justify-self: start; }
+.em-small { color: var(--mut); font-size: 13px; }
+.em-foot { color: var(--mut); font-size: 12px; text-align: center; max-width: 560px; display: grid; gap: 4px; justify-items: center; }
+.em-head { width: 100%; max-width: 560px; font-size: 12px; color: var(--mut); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+/* landing hero */
+.lh { position: relative; overflow: hidden; }
+.lh-nav { display: flex; align-items: center; gap: 22px; padding: 18px 32px; position: relative; z-index: 1; }
+.lh-nav .lk { height: 26px; width: auto; }
+.lh-nav .links { display: flex; gap: 20px; font-size: 14px; color: var(--mut); flex: 1; }
+.lh-nav .bbtn { padding: 8px 14px; font-size: 14px; }
+.lh-nav .signin { font-size: 14px; font-weight: 600; }
+.lh-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 40px 32px 48px; align-items: center; position: relative; }
+.lh-copy { display: grid; gap: 18px; align-content: center; position: relative; z-index: 1; }
+.lh-copy .eb { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mut); }
+.lh-copy h4 { margin: 0; font-size: 60px; }
+.lh-copy .sub { font-size: 18px; color: var(--mut); max-width: 34ch; }
+.lh-ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.lh-vis { position: relative; min-height: 380px; }
+.lh-vis .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pc { position: absolute; background: var(--s); color: var(--ink); border-radius: var(--rs); border: 1px solid var(--line); padding: 14px 16px; display: grid; gap: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.12); font-size: 13px; width: 250px; }
+.pc .row { display: flex; gap: 10px; align-items: center; }
+.pc .av { width: 38px; height: 38px; border-radius: var(--rav); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+.pc .nm { font-weight: 700; font-size: 14px; }
+.pc .rl { color: var(--mut); font-size: 12px; }
+.pc .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; justify-self: start; }
+.pc .goal { display: grid; gap: 4px; }
+.pc .gt { display: flex; justify-content: space-between; gap: 8px; }
+.pc .bar { height: 6px; border-radius: 99px; background: var(--sec); overflow: hidden; }
+.pc .bar i { display: block; height: 100%; background: var(--acc); }
+.pc .pct { font-variant-numeric: tabular-nums; color: var(--mut); }
+@container (max-width: 760px) {
+  .lh-hero { grid-template-columns: 1fr; padding: 24px 20px 32px; }
+  .lh-copy h4 { font-size: 40px; }
+  .lh-nav { padding: 16px 20px; }
+  .lh-nav .links { display: none; }
+  .lh-vis { min-height: 320px; }
+}
+
+/* mix */
+.mix { width: 100%; border-collapse: separate; border-spacing: 8px; min-width: 760px; }
+.mix th { text-align: left; font-size: 13px; font-weight: 600; padding: 4px 6px; vertical-align: middle; }
+.mix th.dh { text-align: left; }
+.cell { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-control); padding: 10px; cursor: pointer; display: grid; place-items: center; min-height: 84px; position: relative; text-align: center; }
+.cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.cell .chk { position: absolute; top: 6px; right: 8px; font-size: 12px; color: var(--accent-text); font-weight: 700; }
+.cell svg { max-width: 100%; }
+.mini-sw { display: flex; gap: 4px; }
+.mini-sw i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(127,127,127,0.25); display: block; }
+.sources { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: var(--r-control); font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.toast.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+@media (max-width: 960px) {
+  .boards { grid-template-columns: 1fr; }
+  .board { grid-template-columns: 1fr 1fr; grid-template-rows: none; }
+  .board-art { aspect-ratio: auto; min-height: 220px; }
+  .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .voice { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  h1 { font-size: 30px; }
+  .board { grid-template-columns: 1fr; }
+  .board-art { aspect-ratio: 4 / 3; }
+  .grid2, .grid3, .story { grid-template-columns: 1fr; }
+  .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+#measure { position: absolute; left: -10000px; top: 0; width: 3000px; height: 400px; visibility: hidden; }
+</style>
+<div class="tally" role="region" aria-label="Your choices">
+  <div class="tally-in">
+    <span class="stat">Direction <b id="t-dir">D2</b></span>
+    <span class="stat">Parts from another <b id="t-mixed">0</b></span>
+    <span class="stat">Notes <b id="t-notes">0</b></span>
+    <span class="spacer"></span>
+    <span class="saved" id="saved" aria-live="polite"></span>
+    <button class="btn" id="reset" type="button">Back to my pick</button>
+    <button class="btn primary" id="copy" type="button">Copy my choices</button>
+  </div>
+</div>
+<main>
+  <header>
+    <span class="eyebrow">Fusion · Brand · Three directions</span>
+    <h1>Three ways Fusion could look</h1>
+    <p class="lede">All warm and precise, on black, yellow and white. Pick one, take parts from another, leave notes.</p>
+    <div class="road" aria-label="Where this sits">
+      <span class="done">1 Scope ✓</span><span class="here">2 Three directions</span><span>3 The brand's files</span><span>Then: where it shows</span><span>Last: the landing page</span>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="copybox" id="copybox" hidden>
+      <span class="muted">Copying was blocked here. Select this text and copy it.</span>
+      <textarea id="copytext" readonly aria-label="Your choices as text"></textarea>
+    </div>
+  </header>
+
+  <section aria-labelledby="boards-h">
+    <h2 id="boards-h">The three</h2>
+    <div class="boards" id="boards"><div class="loading">Loading the typefaces…</div></div>
+  </section>
+
+  <section aria-labelledby="detail-h">
+    <h2 id="detail-h">Each one, every piece</h2>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="detail" id="detail" role="tabpanel"></div>
+  </section>
+
+  <section aria-labelledby="mix-h">
+    <h2 id="mix-h">Mix and match</h2>
+    <p class="sub">Each row follows your direction unless you pick another cell.</p>
+    <div class="scroll-x"><table class="mix" id="mix"></table></div>
+  </section>
+
+  <section aria-labelledby="more-h">
+    <h2 id="more-h">Anything else?</h2>
+    <textarea id="extra" aria-labelledby="more-h" placeholder="A colour that feels off, a word you'd never say, a brand it reminds you of"></textarea>
+  </section>
+
+  <section aria-labelledby="src-h">
+    <h3 id="src-h">Drawn from</h3>
+    <div class="sources" id="sources"></div>
+  </section>
+</main>
+<svg id="measure" aria-hidden="true"></svg>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// ---------- the three directions ----------
+const DIRS = {
+  d1: {
+    id: "d1", n: "D1", name: "Looked after", lean: "Warm first, precise underneath",
+    symbolIdea: "The f shelters a dot: someone looked after.",
+    drawn: ["The i's dot, a person"],
+    tagline: "Everyone, looked after.",
+    forWho: "Growing companies that want HR to feel human",
+    promise: "Every person knows where they stand",
+    words: ["Warm", "Clear", "Generous"],
+    voice: [
+      ["Talk to one person", "Leila, your review is ready to read.", "The user's performance review has been generated."],
+      ["Good news first", "Your plan is approved. Mariam changed two goals.", "Changes were made to your plan by your manager."],
+      ["Small words", "You're all set.", "Your onboarding process has been successfully completed."]],
+    wordList: [["Welcome", "Bienvenue", "أهلاً بك"], ["Your team", "Votre équipe", "فريقك"], ["Check-in", "Point d'étape", "متابعة"], ["All set", "C'est prêt", "كلّ شيء جاهز"]],
+    device: ["The arch", "A window that frames one person"],
+    type: {
+      display: ["Bricolage Grotesque", 700, "'opsz' 96", "100%", "-0.025em"], arDisplay: ["Baloo Bhaijaan 2", 700],
+      text: ["Figtree", 400], arText: ["Almarai", 400] },
+    stacks: { d: "'Bricolage Grotesque', 'Baloo Bhaijaan 2', system-ui, sans-serif", t: "Figtree, Almarai, system-ui, sans-serif" },
+    radius: { r: "999px", rs: "22px", rav: "50%" },
+    copy: { signin: "Welcome back", signinHint: "Sign in to see your team and your week.", email: "Leila, come on in", emailBtn: "Join Carthage Digital Group",
+      sub: "Core HR and performance for companies that care, in English, French and Arabic.", cta: "Book a demo", cta2: "See it work" },
+    palette: {
+      light: { p: "#FFFBF2", s: "#FFFFFF", sec: "#F6EDDA", ink: "#1F1B14", mut: "#6E6556", line: "#E8DDC6", acc: "#FFC83A", onacc: "#1F1B14", h1: "#D45F38", h2: "#3A8457", btn: "#1F1B14", btnink: "#FFFBF2", link: "#1F1B14", ring: "#FFE7A3" },
+      dark: { p: "#17140E", s: "#221E16", sec: "#2B261C", ink: "#F7F1E3", mut: "#B7AD99", line: "#3B3427", acc: "#FFC83A", onacc: "#1F1B14", h1: "#F08B64", h2: "#6CC08E", btn: "#FFC83A", btnink: "#1F1B14", link: "#FFC83A", ring: "#5C4A16" } },
+    roles: [["acc", "Sun", "Brand: marks, fills, highlights"], ["ink", "Ink", "Text and the symbol"], ["p", "Paper", "Page"], ["sec", "Linen", "Sections"], ["h1", "Clay", "People, warmth"], ["h2", "Leaf", "Done, on track"]],
+    drawsOn: ["Gusto's own typefaces", "BambooHR's warm headlines", "HiBob's mark that holds an idea"],
+  },
+  d2: {
+    id: "d2", n: "D2", name: "Two halves", lean: "Warm and precise, even",
+    symbolIdea: "Two halves join: the company and its people, one record.",
+    drawn: ["The o, in two halves"],
+    tagline: "Both sides of work.",
+    forWho: "HR teams and the people they look after",
+    promise: "One record both sides trust",
+    words: ["Fair", "Calm", "Open"],
+    voice: [
+      ["Fair to both sides", "Mariam asked to move your 1:1 to Thursday. Accept, or suggest a time.", "Your manager has rescheduled your meeting."],
+      ["Say what happens next", "Submit your plan. Mariam reviews it next.", "Submit"],
+      ["Calm, never alarming", "2 reviews are due Friday.", "URGENT: you have overdue reviews!"]],
+    wordList: [["Together", "Ensemble", "معاً"], ["Next step", "Prochaine étape", "الخطوة التالية"], ["Shared with", "Partagé avec", "مُشارَك مع"], ["Agreed", "Validé", "تمّ الاتفاق"]],
+    device: ["The seam", "Two fields that meet off-centre"],
+    type: {
+      display: ["Fraunces", 620, "'SOFT' 60", "100%", "-0.015em"], arDisplay: ["Amiri", 700],
+      text: ["Instrument Sans", 400], arText: ["Noto Sans Arabic", 400] },
+    stacks: { d: "Fraunces, Amiri, Georgia, serif", t: "'Instrument Sans', 'Noto Sans Arabic', system-ui, sans-serif" },
+    radius: { r: "10px", rs: "16px", rav: "50%" },
+    copy: { signin: "Sign in to Fusion", signinHint: "Use the email your company invited.", email: "Leila, you're invited", emailBtn: "Accept the invitation",
+      sub: "One place where HR and every employee see the same record: people, goals and reviews, in English, French and Arabic.", cta: "Book a demo", cta2: "See both sides" },
+    palette: {
+      light: { p: "#FFFFFF", s: "#FFFFFF", sec: "#F3F3F6", ink: "#2E2E38", mut: "#666675", line: "#E2E2EA", acc: "#FFE600", onacc: "#2E2E38", h1: "#11806E", h2: "#6552D6", btn: "#FFE600", btnink: "#2E2E38", link: "#11806E", ring: "#FFF7A6" },
+      dark: { p: "#1A1A21", s: "#23232C", sec: "#2B2B35", ink: "#F2F2F6", mut: "#AAAAB9", line: "#393946", acc: "#FFE600", onacc: "#23232B", h1: "#43C6B0", h2: "#A898FF", btn: "#FFE600", btnink: "#23232B", link: "#43C6B0", ring: "#4D4A12" } },
+    roles: [["acc", "Yellow", "Brand: the joining half, main action"], ["ink", "Graphite", "Text and the other half"], ["p", "White", "Page"], ["sec", "Mist", "Sections"], ["h1", "Teal", "Links, done"], ["h2", "Iris", "Charts, highlights"]],
+    drawsOn: ["Personio's one device", "EY's yellow and grey-black", "BambooHR's serif warmth"],
+  },
+  d3: {
+    id: "d3", n: "D3", name: "Pieces that fit", lean: "Precise first, warm in the words",
+    symbolIdea: "An F in two pieces: the lid sits on the body.",
+    drawn: ["The F, in two pieces", "The i's dot, a square"],
+    tagline: "HR in one piece.",
+    forWho: "Companies that want HR exact, without the busywork",
+    promise: "Every piece in its place, nothing typed twice",
+    words: ["Exact", "Quick", "Friendly"],
+    voice: [
+      ["Exact numbers", "3 of 12 reviews left, due Oct 31.", "A few reviews are still pending."],
+      ["Lead with the action", "Approve Leila's plan", "Click here to go to the approval page"],
+      ["Friendly, not chatty", "Saved.", "Awesome! Your changes were saved successfully!"]],
+    wordList: [["Due", "Échéance", "الموعد"], ["Approve", "Approuver", "موافقة"], ["Saved", "Enregistré", "تمّ الحفظ"], ["3 of 12", "3 sur 12", "3 من 12"]],
+    device: ["The grid", "Pieces on a grid, one sliding in"],
+    type: {
+      display: ["Archivo", 760, "normal", "112.5%", "-0.02em"], arDisplay: ["Reem Kufi", 700],
+      text: ["IBM Plex Sans", 400], arText: ["IBM Plex Sans Arabic", 400] },
+    stacks: { d: "Archivo, 'Reem Kufi', system-ui, sans-serif", t: "'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif" },
+    radius: { r: "4px", rs: "6px", rav: "4px" },
+    copy: { signin: "Sign in", signinHint: "Carthage Digital Group · 100 people", email: "You're invited to Carthage Digital Group", emailBtn: "Accept invitation",
+      sub: "People, goals, reviews and time off fitted together, so nothing is typed twice. English, French and Arabic.", cta: "Book a demo", cta2: "Sign in" },
+    palette: {
+      light: { p: "#F5F5F2", s: "#FFFFFF", sec: "#EAEAE5", ink: "#111214", mut: "#5F6268", line: "#DADAD4", acc: "#FFD000", onacc: "#111214", h1: "#2F55F4", h2: "#E5484D", btn: "#111214", btnink: "#FFFFFF", link: "#2F55F4", ring: "#C9D4FF" },
+      dark: { p: "#0E0F11", s: "#17181B", sec: "#202125", ink: "#F4F4F1", mut: "#A0A3AA", line: "#2D2F34", acc: "#FFD000", onacc: "#111214", h1: "#8099FF", h2: "#FF7A7E", btn: "#FFD000", btnink: "#111214", link: "#8099FF", ring: "#2A3570" } },
+    roles: [["acc", "Yellow", "Brand: the lid, the dot, one fill"], ["ink", "Black", "Text, the body, actions"], ["p", "Paper", "Page"], ["sec", "Stone", "Sections"], ["h1", "Cobalt", "Links, focus"], ["h2", "Signal", "Errors only"]],
+    drawsOn: ["Linear's restraint", "Swiss grid posters", "Deel's neutral, every-country look"],
+  },
+};
+const ORDER = ["d1", "d2", "d3"];
+const REC = "d2";
+const PARTS = [["wordmark", "Wordmark"], ["symbol", "Symbol"], ["colour", "Colour"], ["type", "Type"], ["story", "Story and tagline"], ["voice", "Voice"], ["device", "Graphic device"]];
+
+// ---------- symbols (tight viewBoxes; ink part, accent part) ----------
+const SYM = {
+  d1: { vb: [2.4, 2.9, 17.2, 19.2], draw: (ink, acc) =>
+    `<path d="M8.5 20.6V9.4a4.5 4.5 0 0 1 9 0v1.6" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M4.4 15.2h6.3" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>` +
+    `<circle cx="13" cy="10.4" r="2.25" fill="${acc}"/>` },
+  d2: { vb: [4, 2, 16, 20], draw: (ink, acc) =>
+    `<path d="M12 2A8 8 0 0 0 12 18Z" fill="${ink}"/><path d="M12 6A8 8 0 0 1 12 22Z" fill="${acc}"/>` },
+  d3: { vb: [4, 3, 16, 18], draw: (ink, acc) =>
+    `<rect x="4" y="3" width="16" height="4.8" fill="${acc}"/>` +
+    `<path d="M4 9.6h4.8v2.6h7.4v4.4H8.8V21H4Z" fill="${ink}"/>` },
+};
+const markSvg = (d, h, ink, acc, extra = "") => {
+  const [x, y, w, hh] = SYM[d].vb;
+  return `<svg viewBox="${x} ${y} ${w} ${hh}" height="${h}" width="${(h * w / hh).toFixed(1)}" ${extra} aria-hidden="true">${SYM[d].draw(ink, acc)}</svg>`;
+};
+const tileSvg = (d, size, mode = "light") => {
+  const pal = DIRS[d].palette[mode];
+  const bg = mode === "light" ? DIRS[d].palette.light.ink : "#000000";
+  const paper = mode === "light" ? DIRS[d].palette.light.p : DIRS[d].palette.dark.ink;
+  const [x, y, w, h] = SYM[d].vb; const inner = 0.56 * 64; const sc = inner / Math.max(w, h);
+  const iw = w * sc, ih = h * sc;
+  return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect width="64" height="64" rx="${DIRS[d].id === "d3" ? 12 : 15}" fill="${bg}"/>` +
+    `<svg x="${(64 - iw) / 2}" y="${(64 - ih) / 2}" width="${iw}" height="${ih}" viewBox="${x} ${y} ${w} ${h}">${SYM[d].draw(paper, pal.acc)}</svg></svg>`;
+};
+
+// ---------- wordmarks: laid out from the real fonts, with drawn letters ----------
+const WM = {
+  d1: { family: "Bricolage Grotesque", weight: 720, vs: "'opsz' 96", stretch: "100%", track: -3.2, text: "fusıon" },
+  d2: { family: "Fraunces", weight: 640, vs: "'SOFT' 60, 'opsz' 144", stretch: "100%", track: -1.6, text: "Fusion" },
+  d3: { family: "Archivo", weight: 760, vs: "normal", stretch: "112.5%", track: -1.5, text: "Fusıon" },
+};
+const LAYOUT = {};
+const ctx = document.createElement("canvas").getContext("2d");
+const ink = (s, font) => { ctx.font = font; const m = ctx.measureText(s); return { l: -m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent, w: m.width }; };
+const textStyle = c => `font-family:'${c.family}';font-weight:${c.weight};font-size:100px;letter-spacing:${c.track}px;font-variation-settings:${c.vs};font-stretch:${c.stretch}`;
+function layout(d) {
+  const c = WM[d]; const font = `${Math.min(c.weight, 800)} 100px "${c.family}"`;
+  const meas = document.getElementById("measure");
+  meas.innerHTML = `<text x="0" y="200" style="${textStyle(c)}">${c.text}</text>`;
+  const t = meas.firstChild;
+  const pos = i => [t.getStartPositionOfChar(i).x, t.getEndPositionOfChar(i).x];
+  const xh = ink("x", font).a, cap = ink("H", font).a, stem = ink("l", font);
+  const stemW = stem.r - stem.l;
+  const end = pos(c.text.length - 1)[1];
+  let inner = "", top = -ink(c.text, font).a, bottom = 3, right = end, ref = cap;
+  if (d === "d1") {
+    const [a, b] = pos(3); const cx = (a + b) / 2; const r = stemW * 0.8; const cy = -(xh + stemW * 0.62 + r);
+    inner = `<text x="0" y="0" style="${textStyle(c)}" fill="currentColor">${c.text}</text><circle cx="${cx}" cy="${cy}" r="${r}" style="fill:var(--wm-acc)"/>`;
+    top = Math.min(top, cy - r); ref = -top;
+  } else if (d === "d2") {
+    const o = ink("o", font); const [a] = pos(4);
+    const ow = o.r - o.l; const R = ow / 2 * 1.02; const cx = a + o.l + ow / 2; const cy = -(o.a - o.d) / 2;
+    const s = ow * 0.2; const tw = ow * 0.2; const r = R - tw / 2;
+    inner = `<text x="0" y="0" style="${textStyle(c)}" fill="currentColor">Fusi<tspan fill="transparent">o</tspan>n</text>` +
+      `<path d="M${cx} ${cy - s / 2 - r}A${r} ${r} 0 0 0 ${cx} ${cy - s / 2 + r}" fill="none" stroke="currentColor" stroke-width="${tw}"/>` +
+      `<path d="M${cx} ${cy + s / 2 - r}A${r} ${r} 0 0 1 ${cx} ${cy + s / 2 + r}" fill="none" style="stroke:var(--wm-acc)" stroke-width="${tw}"/>`;
+    bottom = Math.max(bottom, cy + s / 2 + R + 2);
+  } else {
+    const F = ink("F", font); const [fa, fb] = pos(0);
+    const x0 = fa + F.l; const rsb = (fb - fa) - F.r; const lidW = cap * 0.74; const lidH = stemW * 0.92; const g = stemW * 0.28;
+    const dx = (x0 + lidW + rsb * 0.7) - pos(1)[0];
+    const midH = stemW * 0.9; const midTop = -(cap * 0.47 + midH / 2); const midR = x0 + cap * 0.66;
+    const [ia, ib] = pos(3); const icx = (ia + ib) / 2 + dx; const sq = stemW;
+    inner = `<text x="0" y="0" style="${textStyle(c)}" fill="currentColor"><tspan fill="transparent">F</tspan><tspan dx="${dx}">usıon</tspan></text>` +
+      `<rect x="${x0}" y="${-cap}" width="${lidW}" height="${lidH}" style="fill:var(--wm-acc)"/>` +
+      `<path d="M${x0} ${-cap + lidH + g}H${x0 + stemW}V${midTop}H${midR}V${midTop + midH}H${x0 + stemW}V0H${x0}Z" fill="currentColor"/>` +
+      `<rect x="${icx - sq / 2}" y="${-(xh + stemW * 0.5 + sq)}" width="${sq}" height="${sq}" style="fill:var(--wm-acc)"/>`;
+    right = end + dx; top = Math.min(-cap, -(xh + stemW * 0.5 + sq));
+  }
+  LAYOUT[d] = { inner, left: -2, right: right + 2, top: top - 3, bottom, ref, cap, xh };
+}
+function wmSvg(d, h, inkC, accC, extra = "") {
+  const L = LAYOUT[d]; const w = L.right - L.left, hh = L.bottom - L.top;
+  return `<svg viewBox="${L.left} ${L.top} ${w} ${hh}" height="${h}" width="${(h * w / hh).toFixed(1)}" style="color:${inkC};--wm-acc:${accC};overflow:visible" ${extra} role="img" aria-label="Fusion">${L.inner}</svg>`;
+}
+// Horizontal lockup: symbol sized to the wordmark's tallest letters, one gap of 0.42 of that height.
+function lockupSvg(d, h, inkC, accC, stacked = false, extra = "") {
+  // D3's wordmark already carries the symbol (its F), so the wordmark is its lockup.
+  if (d === "d3") return wmSvg(d, stacked ? h * 0.4 : h * 0.82, inkC, accC, extra);
+  const L = LAYOUT[d]; const [sx, sy, sw, sh] = SYM[d].vb; const ref = L.ref;
+  const wmW = L.right - L.left;
+  let parts, vb;
+  if (!stacked) {
+    const Hs = ref * 1.18; const Ws = Hs * sw / sh; const gap = ref * 0.42;
+    const sTop = -ref - (Hs - ref) / 2;
+    const ox = Ws + gap - L.left;
+    const top = Math.min(sTop, L.top), bottom = Math.max(sTop + Hs, L.bottom);
+    parts = `<svg x="0" y="${sTop}" width="${Ws}" height="${Hs}" viewBox="${sx} ${sy} ${sw} ${sh}" overflow="visible">${SYM[d].draw("currentColor", accC)}</svg><g transform="translate(${ox} 0)">${L.inner}</g>`;
+    vb = [-4, top - 4, Ws + gap + wmW + 8, bottom - top + 8];
+  } else {
+    const Hs = ref * 2.3; const Ws = Hs * sw / sh; const gap = ref * 0.55;
+    const W = Math.max(Ws, wmW); const sTop = L.top - gap - Hs;
+    parts = `<svg x="${(W - Ws) / 2 + L.left}" y="${sTop}" width="${Ws}" height="${Hs}" viewBox="${sx} ${sy} ${sw} ${sh}" overflow="visible">${SYM[d].draw("currentColor", accC)}</svg><g transform="translate(${(W - wmW) / 2} 0)">${L.inner}</g>`;
+    vb = [L.left - 4, sTop - 4, W + 8, L.bottom - sTop + 8];
+  }
+  const w = vb[2] * h / vb[3];
+  return `<svg viewBox="${vb.join(" ")}" height="${h}" width="${w.toFixed(1)}" style="color:${inkC};--wm-acc:${accC}" ${extra} role="img" aria-label="Fusion">${parts}</svg>`;
+}
+
+// ---------- graphic devices ----------
+function deviceSvg(d, a, b, c, aspect = "xMidYMid slice", vb = "0 0 400 400") {
+  // a: main piece colour, b: brand piece (yellow), c: soft colour for supporting shapes
+  if (d === "d1") return `<svg class="dev" viewBox="${vb}" preserveAspectRatio="${aspect}" aria-hidden="true">` +
+    `<path d="M70 430V214a130 130 0 0 1 260 0V430Z" fill="${b}"/>` +
+    `<circle cx="200" cy="222" r="48" fill="${a}"/>` +
+    `<path d="M352 430V318a46 46 0 0 1 92 0V430Z" fill="${c}"/><circle cx="398" cy="324" r="16" fill="${b}"/>` +
+    `<path d="M-60 430V352a40 40 0 0 1 80 0V430Z" fill="${c}"/></svg>`;
+  if (d === "d2") return `<svg class="dev" viewBox="${vb}" preserveAspectRatio="${aspect}" aria-hidden="true">` +
+    `<path d="M200 10A170 170 0 0 0 200 350Z" fill="${a}"/><path d="M200 50A170 170 0 0 1 200 390Z" fill="${b}"/></svg>`;
+  let s = `<svg class="dev" viewBox="${vb}" preserveAspectRatio="${aspect}" aria-hidden="true">`;
+  const cell = 76, gap = 12, o = 14;
+  for (let r = 0; r < 6; r++) for (let k = 0; k < 6; k++) {
+    if ((r === 0 && k === 4) || (r === 2 && (k === 3 || k === 4))) continue;
+    s += `<rect x="${o + k * (cell + gap) - 40}" y="${o + r * (cell + gap) - 30}" width="${cell}" height="${cell}" fill="none" stroke="${c}" stroke-width="2"/>`;
+  }
+  s += `<rect x="${o + 4 * (cell + gap) - 40}" y="${o - 30 - 34}" width="${cell}" height="${cell}" fill="${b}"/>`;
+  s += `<rect x="${o + 3 * (cell + gap) - 40}" y="${o + 2 * (cell + gap) - 30}" width="${cell * 2 + gap}" height="${cell}" fill="${a}"/>`;
+  return s + `</svg>`;
+}
+
+// ---------- helpers ----------
+const varsOf = (d, mode) => {
+  const p = DIRS[d].palette[mode], D = DIRS[d], T = D.type.display;
+  return Object.entries(p).map(([k, v]) => `--${k}:${v}`).join(";") +
+    `;--fd:${D.stacks.d};--ft:${D.stacks.t};--wd:${T[1]};--vd:${T[2]};--sd:${T[3]};--trd:${T[4]};--r:${D.radius.r};--rs:${D.radius.rs};--rav:${D.radius.rav}`;
+};
+const lum = hex => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+// Panels per direction: where the sign-in's brand side and the email band sit.
+const PANEL = {
+  d1: m => { const p = DIRS.d1.palette[m]; return { bg: p.sec, fg: p.ink, dev: [D1_DEV_INK, p.acc, m === "light" ? "#EADBB9" : "#3A3224"], lk: [p.ink, p.acc] }; },
+  d2: m => { const p = DIRS.d2.palette[m]; return { bg: m === "light" ? "#2E2E38" : "#111117", fg: "#FFFFFF", dev: [m === "light" ? "#3C3C48" : "#25252F", p.acc, ""], lk: ["#FFFFFF", p.acc] }; },
+  d3: m => { const p = DIRS.d3.palette[m]; return { bg: p.acc, fg: "#111214", dev: ["#111214", "#FFFFFF", "rgba(17,18,20,0.28)"], lk: ["#111214", "#FFFFFF"] }; },
+};
+const D1_DEV_INK = "#1F1B14";
+
+// ---------- drawings ----------
+function signIn(d, m) {
+  const D = DIRS[d], p = D.palette[m], P = PANEL[d](m);
+  const dev = d === "d1" ? deviceSvg(d, D1_DEV_INK, p.acc, P.dev[2], "xMidYMax slice") : d === "d2" ? deviceSvg(d, P.dev[0], P.dev[1], "", "xMaxYMin meet", "-170 -20 580 600") : deviceSvg(d, P.dev[0], P.dev[1], P.dev[2], "xMaxYMin slice");
+  return `<div class="frame bx" style="${varsOf(d, m)}"><div class="si">
+    <div class="si-panel" style="background:${P.bg};color:${P.fg}">${dev}${lockupSvg(d, 30, P.lk[0], P.lk[1], false, 'class="lk"')}
+      <div class="tg disp">${esc(D.tagline)}</div></div>
+    <div class="si-form">
+      <h4 class="disp">${esc(D.copy.signin)}</h4>
+      <p class="hint">${esc(D.copy.signinHint)}</p>
+      <label class="fld">Work email<span class="in">leila.trabelsi@example.test</span></label>
+      <label class="fld">Password<span class="in focus">••••••••••••</span></label>
+      <span class="bbtn">Sign in</span>
+      <span class="blink">Forgot your password?</span>
+      <div class="si-foot"><span>Fusion HR</span><span>English · Français · العربية</span></div>
+    </div></div></div>`;
+}
+function email(d, m) {
+  const D = DIRS[d], p = D.palette[m], P = PANEL[d](m);
+  const dev = d === "d1" ? deviceSvg(d, D1_DEV_INK, p.acc, P.dev[2], "xMaxYMax slice") : d === "d2" ? deviceSvg(d, P.dev[0], P.dev[1], "", "xMaxYMid slice") : deviceSvg(d, P.dev[0], P.dev[1], P.dev[2], "xMaxYMid slice");
+  return `<div class="frame bx" style="${varsOf(d, m)}"><div class="em">
+    <div class="em-head"><span><b style="color:var(--ink)">Fusion</b> · Amira Khelifi invited you to Carthage Digital Group</span><span>9:41</span></div>
+    <div class="em-card">
+      <div class="em-band" style="background:${P.bg}">${dev}${lockupSvg(d, 26, P.lk[0], P.lk[1], false, 'class="lk"')}</div>
+      <div class="em-body">
+        <h4 class="disp">${esc(D.copy.email)}</h4>
+        <p>Amira Khelifi, the administrator, added you to Carthage Digital Group on Fusion. Your manager, Mariam Gharbi, and your team are already there.</p>
+        <div class="em-meta"><span><b>Your role</b> · Product designer</span><span><b>Your team</b> · Design, 6 people</span><span><b>Starts</b> · Monday, November 23</span></div>
+        <span class="bbtn">${esc(D.copy.emailBtn)}</span>
+        <p class="em-small">The link works for 7 days. Not expecting this? Ignore it and nothing happens.</p>
+      </div>
+    </div>
+    <div class="em-foot">${markSvg(d, 18, "var(--ink)", p.acc)}<span>Fusion HR · sent for Carthage Digital Group</span></div>
+  </div></div>`;
+}
+function landing(d, m) {
+  const D = DIRS[d], p = D.palette[m];
+  let dev;
+  if (d === "d1") dev = deviceSvg(d, D1_DEV_INK, p.acc, m === "light" ? "#F1E4C6" : "#2B251B", "xMidYMax meet");
+  else if (d === "d2") dev = deviceSvg(d, m === "light" ? "#2E2E38" : "#34343F", p.acc, "", "xMidYMid meet");
+  else dev = deviceSvg(d, p.ink, p.acc, m === "light" ? "#CFCFC8" : "#34363C", "xMidYMid slice", "-20 -90 440 470");
+  const avBg = d === "d1" ? p.h1 : d === "d2" ? p.h2 : p.ink, avFg = d === "d3" ? p.p : "#FFFFFF";
+  const pill = d === "d3" ? `background:${p.acc};color:${p.onacc}` : `background:${p.h2}22;color:${p.h2}`;
+  return `<div class="frame bx" style="${varsOf(d, m)}"><div class="lh">
+    <div class="lh-nav">${lockupSvg(d, 26, p.ink, p.acc, false, 'class="lk"')}<span class="links"><span>Product</span><span>For HR teams</span><span>For managers</span><span>About</span></span>
+      <span class="signin">Sign in</span><span class="bbtn">${esc(D.copy.cta)}</span></div>
+    <div class="lh-hero">
+      <div class="lh-copy"><span class="eb">Fusion HR</span><h4 class="disp">${esc(D.tagline)}</h4><p class="sub">${esc(D.copy.sub)}</p>
+        <div class="lh-ctas"><span class="bbtn">${esc(D.copy.cta)}</span><span class="bbtn ghost">${esc(D.copy.cta2)}</span></div></div>
+      <div class="lh-vis">${dev}
+        <div class="pc" style="left:4%;top:12%"><div class="row"><span class="av" style="background:${avBg};color:${avFg}">LT</span><span><div class="nm">Leila Trabelsi</div><div class="rl">Product designer · Tunis</div></span></div>
+          <span class="pill" style="${pill}">Plan approved</span></div>
+        <div class="pc" style="right:4%;bottom:10%"><div class="nm">Q4 goals</div>
+          <div class="goal"><div class="gt"><span>Launch the new onboarding</span><span class="pct">70%</span></div><div class="bar"><i style="width:70%"></i></div></div>
+          <div class="goal"><div class="gt"><span>Hire two designers</span><span class="pct">50%</span></div><div class="bar"><i style="width:50%"></i></div></div></div>
+      </div>
+    </div></div></div>`;
+}
+
+// ---------- page state ----------
+const KEY = "fusion-b332-directions-v1";
+const blank = () => ({ direction: null, parts: {}, notes: {}, extra: "" });
+let state = blank(); let db = null;
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) state = { ...blank(), ...s }; } catch {}
+let tab = REC; try { tab = localStorage.getItem(KEY + "-tab") || REC; } catch {}
+const modes = {}; ORDER.forEach(d => modes[d] = "light");
+const dirOf = () => state.direction || REC;
+const partOf = k => state.parts[k] || dirOf();
+
+let saveTimer = null, writing = false, dirty = false;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  updateTally();
+  const s = document.getElementById("saved");
+  if (!db) { s.textContent = "Saved in this browser"; return; }
+  dirty = true; s.textContent = "Saving…"; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+}
+async function flush() {
+  if (writing || !dirty) return;
+  writing = true; dirty = false; const s = document.getElementById("saved");
+  try { await db.doc("directions/main").set({ ...state, at: new Date().toISOString() }); s.textContent = dirty ? "Saving…" : "Saved"; }
+  catch (e) { s.textContent = "Not saved"; if (e && ["invalid_argument", "permission_denied", "not_granted"].includes(e.code)) banner("You can view this page but not change it."); }
+  writing = false; if (dirty) flush();
+}
+function banner(t) { const b = document.getElementById("banner"); b.textContent = t; b.hidden = false; }
+function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1600); }
+function noteRow(id, title, label = "Add a note") {
+  const wrap = document.createElement("div"); wrap.className = "note-row";
+  const area = document.createElement("textarea"); area.id = "note-" + id; area.setAttribute("aria-label", "Note on " + title); area.placeholder = "Your note";
+  area.value = state.notes[id] || "";
+  area.addEventListener("input", () => { if (area.value.trim()) state.notes[id] = area.value; else delete state.notes[id]; persist(); });
+  if (state.notes[id]) wrap.append(area);
+  else { const b = document.createElement("button"); b.type = "button"; b.className = "note-toggle"; b.textContent = label; b.onclick = () => { wrap.replaceChildren(area); area.focus(); }; wrap.append(b); }
+  return wrap;
+}
+
+// ---------- render ----------
+function renderBoards() {
+  const host = document.getElementById("boards"); host.replaceChildren();
+  for (const d of ORDER) {
+    const D = DIRS[d], p = D.palette.light, on = dirOf() === d, P = PANEL[d]("light");
+    const art = d === "d1" ? deviceSvg(d, D1_DEV_INK, p.acc, "#EADBB9", "xMaxYMax slice") : d === "d2" ? deviceSvg(d, "#3C3C48", p.acc, "", "xMaxYMin meet", "-170 -20 580 600") : deviceSvg(d, "#111214", "#FFFFFF", "rgba(17,18,20,0.28)", "xMaxYMin slice");
+    const card = document.createElement("article"); card.className = "board" + (on ? " on" : ""); card.id = "board-" + d;
+    card.innerHTML = `<div class="board-art bx" style="${varsOf(d, "light")};background:${P.bg};color:${P.fg}">${art}${lockupSvg(d, 30, P.lk[0], P.lk[1], false, 'class="lk"')}<div class="tg disp">${esc(D.tagline)}</div></div>
+      <div class="board-body"><div class="board-head"><span class="id">${D.n}</span><h3>${esc(D.name)}</h3>${d === REC ? '<span class="chip pick">★ my pick</span>' : ""}</div>
+      <span class="muted" style="font-size:14px">${esc(D.lean)}</span>
+      <div class="words">${D.words.map(w => `<span class="chip">${w}</span>`).join("")}</div>
+      <div class="board-foot"><button type="button" class="pickbtn" aria-pressed="${on}" data-pick="${d}">${on ? "Picked" : "Pick " + D.n}</button><button type="button" class="note-toggle" data-see="${d}">See every piece</button></div></div>`;
+    card.querySelector(".board-body").append(noteRow(d, D.name));
+    host.append(card);
+  }
+  host.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { const d = b.dataset.pick; state.direction = d === REC ? null : d; persist(); renderBoards(); renderMix(); });
+  host.querySelectorAll("[data-see]").forEach(b => b.onclick = () => { setTab(b.dataset.see); document.getElementById("detail-h").scrollIntoView({ behavior: "smooth" }); });
+}
+function setTab(d) { tab = d; try { localStorage.setItem(KEY + "-tab", d); } catch {} renderTabs(); renderDetail(); }
+function renderTabs() {
+  const host = document.getElementById("tabs");
+  host.innerHTML = ORDER.map(d => `<button class="tab" role="tab" type="button" aria-selected="${tab === d}" data-tab="${d}">${markSvg(d, 16, "currentColor", DIRS[d].palette.light.acc)}${DIRS[d].n} ${esc(DIRS[d].name)}</button>`).join("");
+  host.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+}
+function part(title, lbl, body) { return `<div class="part"><div class="part-head"><h3>${title}</h3>${lbl ? `<span class="lbl">${lbl}</span>` : ""}</div>${body}</div>`; }
+function renderDetail() {
+  const d = tab, D = DIRS[d], L = D.palette.light, K = D.palette.dark;
+  const lightBox = (inner, extra = "") => `<div class="tile" style="background:${L.p};color:${L.ink};${extra}">${inner}</div>`;
+  const darkBox = (inner, extra = "") => `<div class="tile" style="background:${K.p};color:${K.ink};border-color:${K.line};${extra}">${inner}</div>`;
+  const company = (inkC, accC, ln) => `<span style="display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <span style="display:inline-flex;align-items:center;gap:10px"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="9" fill="#0F6E8C"/><path d="M26 13.5a8 8 0 1 0 0 11" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/></svg><b style="font:700 19px/1.1 system-ui,sans-serif;letter-spacing:-0.01em">Carthage<br>Digital Group</b></span>
+      <span style="width:1px;align-self:stretch;background:${ln}"></span>
+      <span style="display:inline-flex;align-items:center;gap:8px;font:500 12px system-ui,sans-serif;opacity:0.8">with ${lockupSvg(d, 18, inkC, accC)}</span></span>`;
+
+  const wordmark = part("Wordmark", "Drawn: " + D.drawn.join(" · "), `<div class="grid2">
+      ${lightBox(`<span class="cap">On paper</span><div class="stage">${wmSvg(d, 96, L.ink, L.acc)}</div>`)}
+      ${darkBox(`<span class="cap">On dark</span><div class="stage">${wmSvg(d, 96, K.ink, K.acc)}</div>`)}</div>`);
+
+  const sizes = [128, 64, 32, 16].map(s => `<figure>${markSvg(d, s, L.ink, L.acc)}<figcaption>${s}</figcaption></figure>`).join("");
+  const symbol = part("Symbol", esc(D.symbolIdea), `<div class="grid3">
+      ${lightBox(`<span class="cap">Sizes, px</span><div class="sizes">${sizes}</div>`)}
+      ${lightBox(`<span class="cap">App icon</span><div class="sizes"><figure>${tileSvg(d, 96)}<figcaption>96</figcaption></figure><figure>${tileSvg(d, 48)}<figcaption>48</figcaption></figure><figure>${tileSvg(d, 96, "dark")}<figcaption>dark</figcaption></figure></div>`)}
+      ${lightBox(`<span class="cap">Favicon at 16 px</span><div class="browser" style="background:#E8E9EC"><div class="bar"><span class="btab" style="background:#fff;color:#222">${markSvg(d, 16, L.ink, L.acc)}Fusion · Home</span><span class="btab" style="color:#555">${markSvg(d, 16, L.ink, L.acc)}Goals</span></div><div class="addr" style="background:#fff;color:#555">fusion · Carthage Digital Group</div></div>
+        <div class="browser" style="background:#1E1F23"><div class="bar"><span class="btab" style="background:#2B2C31;color:#eee">${markSvg(d, 16, K.ink, K.acc)}Fusion · Home</span></div><div class="addr" style="background:#2B2C31;color:#aaa">fusion · Carthage Digital Group</div></div>`)}</div>`);
+
+  const ref = 44;
+  const lockups = part("Lockups", "", `<div class="grid3">
+      ${lightBox(`<span class="cap">Side by side</span><div class="stage">${lockupSvg(d, ref, L.ink, L.acc)}</div>`)}
+      ${darkBox(`<span class="cap">Side by side, dark</span><div class="stage">${lockupSvg(d, ref, K.ink, K.acc)}</div>`)}
+      ${d === "d3" ? lightBox(`<span class="cap">The F is the symbol: the wordmark is the lockup</span><div class="stage">${markSvg(d, 96, L.ink, L.acc)}</div>`) : lightBox(`<span class="cap">Stacked</span><div class="stage">${lockupSvg(d, 110, L.ink, L.acc, true)}</div>`)}
+      ${lightBox(`<span class="cap">One colour</span><div class="stage">${lockupSvg(d, ref, L.ink, L.ink)}</div>`)}
+      ${lightBox(`<span class="cap">One colour, on yellow</span><div class="stage">${lockupSvg(d, ref, L.onacc, L.onacc)}</div>`, `background:${L.acc};color:${L.onacc};border-color:transparent`)}
+      ${darkBox(`<span class="cap">Reversed</span><div class="stage">${lockupSvg(d, ref, "#FFFFFF", "#FFFFFF")}</div>`, "background:#000")}
+      ${lightBox(`<span class="cap">Clear space: the symbol's width all round</span><div class="stage"><span class="clear">${lockupSvg(d, 34, L.ink, L.acc)}</span></div>`)}
+      ${lightBox(`<span class="cap">Smallest: 16 px symbol, 18 px lockup</span><div class="stage" style="gap:12px">${markSvg(d, 16, L.ink, L.acc)}${lockupSvg(d, 18, L.ink, L.acc)}</div>`)}
+      ${lightBox(`<span class="cap">Beside a company: it leads, Fusion signs</span><div class="stage">${company(L.ink, L.acc, L.line)}</div>`)}</div>`);
+
+  const sw = mode => { const P = D.palette[mode]; return `<div class="swatches">${D.roles.map(([k, name, use]) => {
+      const fg = k === "acc" ? P.onacc : (lum(P[k]) > 0.4 ? "#111" : "#fff");
+      const cr = k === "ink" ? `${contrast(P.ink, P.p).toFixed(1)}:1 on ${D.roles[2][1].toLowerCase()}` : k === "acc" ? `${contrast(P.onacc, P.acc).toFixed(1)}:1 with ink` : (k === "h1" || k === "h2") ? `${contrast(P[k], P.p).toFixed(1)}:1 on page` : "";
+      return `<div class="sw" style="background:${mode === "light" ? "#fff" : P.s};color:${P.ink};border-color:${P.line}"><div class="chipc" style="background:${P[k]};color:${fg}">Aa</div><div class="info"><b>${name}</b><span class="hex">${P[k]}</span><span class="use">${use}</span>${cr ? `<span class="hex">${cr}</span>` : ""}</div></div>`; }).join("")}</div>`; };
+  const colour = part("Colour", "Yellow is a fill, never text on paper", `<div class="tile" style="background:${L.p};color:${L.ink}"><span class="cap">Light</span>${sw("light")}</div><div class="tile" style="background:${K.p};color:${K.ink};border-color:${K.line}"><span class="cap">Dark</span>${sw("dark")}</div>`);
+
+  const T = D.type; const dispCss = `font-family:${D.stacks.d};font-weight:${T.display[1]};font-variation-settings:${T.display[2]};font-stretch:${T.display[3]};letter-spacing:${T.display[4]}`;
+  const type = part("Type", "Free, open licences", `<div class="grid2">
+      ${lightBox(`<div class="spec"><span class="fam">Display · ${T.display[0]}</span><div style="${dispCss};font-size:46px;line-height:1.05">Welcome back, Leila</div><div style="${dispCss};font-size:22px;line-height:1.2;color:${L.mut}">Q4 goals · 3 of 12 reviews left</div></div>`)}
+      ${lightBox(`<div class="spec" dir="rtl"><span class="fam" dir="ltr">Arabic display · ${T.arDisplay[0]}</span><div style="font-family:'${T.arDisplay[0]}',serif;font-weight:${T.arDisplay[1]};font-size:44px;line-height:1.3">مرحباً بعودتك، ليلى</div><div style="font-family:'${T.arDisplay[0]}',serif;font-weight:${T.arDisplay[1]};font-size:22px;line-height:1.4;color:${L.mut}">أهداف الربع الرابع</div></div>`)}
+      ${lightBox(`<div class="spec"><span class="fam">Text · ${T.text[0]}</span><p style="font-family:${D.stacks.t};font-size:17px;line-height:1.55;max-width:46ch">Your plan is ready. Mariam reviewed it and added two notes. <b>Read them before Friday</b>, then submit for approval.</p><p style="font-family:${D.stacks.t};font-size:14px;color:${L.mut}">Votre plan est prêt. Mariam l'a relu et a ajouté deux notes.</p></div>`)}
+      ${lightBox(`<div class="spec" dir="rtl"><span class="fam" dir="ltr">Arabic text · ${T.arText[0]}</span><p style="font-family:'${T.arText[0]}',sans-serif;font-size:17px;line-height:1.8">خطّتك جاهزة. راجعتها مريم وأضافت ملاحظتين. <b>اقرأهما قبل يوم الجمعة</b> ثم أرسلها للموافقة.</p></div>`)}</div>`);
+
+  const story = part("Story and tagline", "", `<div class="story">
+      ${lightBox(`<span class="cap">Tagline</span><div style="${dispCss};font-size:52px;line-height:1.02;padding-block:20px">${esc(D.tagline)}</div>`)}
+      ${lightBox(`<dl class="facts"><dt>For</dt><dd>${esc(D.forWho)}</dd><dt>Promise</dt><dd>${esc(D.promise)}</dd><dt>Personality</dt><dd>${D.words.join(" · ")}</dd></dl>`)}</div>`);
+
+  const voice = part("Voice", "", `<div class="voice">${D.voice.map(([pr, yes, no]) => lightBox(`<b style="font-family:${D.stacks.t};font-size:16px">${esc(pr)}</b><div class="dd" style="font-family:${D.stacks.t}"><div class="do" style="background:${L.h2}14"><span class="k" style="color:${L.h2}">Say</span>${esc(yes)}</div><div class="dont" style="background:${L.sec};color:${L.mut}"><span class="k">Not</span><s style="text-decoration-thickness:1px">${esc(no)}</s></div></div>`)).join("")}</div>
+      ${lightBox(`<span class="cap">Word list</span><div class="scroll-x"><table class="wl" style="font-family:${D.stacks.t}"><thead><tr><th>English</th><th>Français</th><th style="text-align:right">العربية</th></tr></thead><tbody>${D.wordList.map(([e, f, a]) => `<tr><td>${esc(e)}</td><td>${esc(f)}</td><td class="ar" style="font-family:'${T.arText[0]}',sans-serif">${a}</td></tr>`).join("")}</tbody></table></div>`)}`);
+
+  const P = PANEL[d]("light");
+  const devArt = d === "d1" ? deviceSvg(d, D1_DEV_INK, L.acc, "#EADBB9", "xMidYMax slice") : d === "d2" ? deviceSvg(d, "#3C3C48", L.acc, "", "xMidYMid slice") : deviceSvg(d, "#111214", "#FFFFFF", "rgba(17,18,20,0.28)", "xMidYMid slice");
+  const devArtDark = d === "d1" ? deviceSvg(d, D1_DEV_INK, K.acc, "#3A3224", "xMidYMax slice") : d === "d2" ? deviceSvg(d, "#25252F", K.acc, "", "xMidYMid slice") : deviceSvg(d, K.ink, K.acc, "#34363C", "xMidYMid slice");
+  const device = part("Graphic device", `${esc(D.device[0])}: ${esc(D.device[1])}`, `<div class="grid2">
+      <div class="tile" style="background:${P.bg};height:240px;padding:0;border-color:transparent">${devArt}</div>
+      <div class="tile" style="background:${d === "d2" ? "#111117" : K.p};height:240px;padding:0;border-color:${K.line}">${devArtDark}</div></div>`);
+
+  const m = modes[d];
+  const uses = `<div class="part"><div class="part-head"><h3>In use</h3><span class="modes" role="group" aria-label="Light or dark">
+      <button type="button" data-mode="light" aria-pressed="${m === "light"}">Light</button><button type="button" data-mode="dark" aria-pressed="${m === "dark"}">Dark</button></span></div>
+      <div class="uses"><span class="use-lbl">Sign-in</span>${signIn(d, m)}<span class="use-lbl">Invitation email</span>${email(d, m)}<span class="use-lbl">Landing page, first screen</span>${landing(d, m)}</div></div>`;
+
+  const host = document.getElementById("detail");
+  host.innerHTML = wordmark + symbol + lockups + colour + type + story + voice + device + uses;
+  host.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { modes[d] = b.dataset.mode; const y = scrollY; renderDetail(); scrollTo(0, y); });
+}
+function cellArt(k, d) {
+  const D = DIRS[d], L = D.palette.light;
+  if (k === "wordmark") return wmSvg(d, 34, L.ink, L.acc);
+  if (k === "symbol") return `<span style="display:inline-flex;gap:10px;align-items:flex-end">${markSvg(d, 34, L.ink, L.acc)}${markSvg(d, 16, L.ink, L.acc)}</span>`;
+  if (k === "colour") return `<span class="mini-sw">${D.roles.map(([r]) => `<i style="background:${L[r]}"></i>`).join("")}</span>`;
+  if (k === "type") return `<span style="font-family:${D.stacks.d};font-weight:${D.type.display[1]};font-variation-settings:${D.type.display[2]};font-stretch:${D.type.display[3]};font-size:26px;line-height:1">Aa <span style="font-family:'${D.type.arDisplay[0]}',serif">أب</span></span><span style="font-family:${D.stacks.t};font-size:12px;color:var(--muted)">${D.type.display[0]} · ${D.type.text[0]}</span>`;
+  if (k === "story") return `<span style="font-family:${D.stacks.d};font-weight:${D.type.display[1]};font-variation-settings:${D.type.display[2]};font-stretch:${D.type.display[3]};font-size:19px;line-height:1.1">${esc(D.tagline)}</span>`;
+  if (k === "voice") return `<span style="font-size:13px">${D.voice.map(v => esc(v[0])).join("<br>")}</span>`;
+  const P = PANEL[d]("light");
+  const art = d === "d1" ? deviceSvg(d, D1_DEV_INK, L.acc, "#EADBB9", "xMidYMax slice") : d === "d2" ? deviceSvg(d, "#3C3C48", L.acc, "", "xMidYMid slice") : deviceSvg(d, "#111214", "#FFFFFF", "rgba(17,18,20,0.28)", "xMidYMid slice");
+  return `<span style="display:block;position:relative;width:100%;height:64px;border-radius:8px;overflow:hidden;background:${P.bg}">${art.replace('class="dev"', 'class="dev" style="position:absolute;inset:0;width:100%;height:100%"')}</span>`;
+}
+function renderMix() {
+  const t = document.getElementById("mix");
+  t.innerHTML = `<thead><tr><th></th>${ORDER.map(d => `<th class="dh"><span class="id">${DIRS[d].n}</span> ${esc(DIRS[d].name)}${dirOf() === d ? ' <span class="chip pick">your direction</span>' : ""}</th>`).join("")}</tr></thead><tbody>${PARTS.map(([k, label]) =>
+    `<tr><th scope="row">${label}${state.parts[k] ? ' <span class="chip changed">mixed</span>' : ""}</th>${ORDER.map(d => `<td><button type="button" class="cell" data-part="${k}" data-dir="${d}" aria-pressed="${partOf(k) === d}" aria-label="${label} from ${DIRS[d].n}">${cellArt(k, d)}${partOf(k) === d ? '<span class="chk">✓</span>' : ""}</button></td>`).join("")}</tr>`).join("")}</tbody>`;
+  t.querySelectorAll("[data-part]").forEach(b => b.onclick = () => { const k = b.dataset.part, d = b.dataset.dir; if (d === dirOf()) delete state.parts[k]; else state.parts[k] = d; persist(); renderMix(); });
+}
+function updateTally() {
+  document.getElementById("t-dir").textContent = DIRS[dirOf()].n;
+  document.getElementById("t-mixed").textContent = Object.keys(state.parts).length;
+  document.getElementById("t-notes").textContent = Object.keys(state.notes).length;
+}
+function renderAll() {
+  const y = scrollY;
+  renderBoards(); renderTabs(); renderDetail(); renderMix(); updateTally();
+  const ex = document.getElementById("extra"); if (document.activeElement !== ex) ex.value = state.extra || "";
+  scrollTo(0, y);
+}
+const SOURCES = [
+  ["Gusto's 2026 refresh", "https://gusto.com/company-news/gusto-brand-refresh-2026"],
+  ["BambooHR media assets", "https://bamboohr.com/about/media-assets"],
+  ["HiBob's new logo", "https://www.hibob.com/blog/hibob-announcing-new-logo/"],
+  ["Personio by SomeOne", "https://someoneinlondon.com/projects/personio"],
+  ["Linear brand guidelines", "https://linear.app/docs/brand-guidelines"],
+  ["Deel's new look", "https://www.deel.com/blog/weve-got-a-new-look/"],
+  ["Bricolage Grotesque", "https://fonts.google.com/specimen/Bricolage+Grotesque"],
+  ["Fraunces", "https://fonts.google.com/specimen/Fraunces"],
+  ["Archivo", "https://fonts.google.com/specimen/Archivo"],
+  ["Baloo Bhaijaan 2", "https://fonts.google.com/specimen/Baloo+Bhaijaan+2"],
+  ["Amiri", "https://fonts.google.com/specimen/Amiri"],
+  ["Reem Kufi", "https://fonts.google.com/specimen/Reem+Kufi"],
+  ["IBM Plex Sans Arabic", "https://fonts.google.com/specimen/IBM+Plex+Sans+Arabic"],
+];
+document.getElementById("sources").innerHTML = SOURCES.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join("");
+
+// ---------- copy ----------
+function summary() {
+  const lines = ["B-533 Fusion's brand, three directions: my choices", ""];
+  const d = dirOf();
+  lines.push(`Direction: ${DIRS[d].n} ${DIRS[d].name}${state.direction ? " (changed from D2)" : " (as recommended)"}`);
+  const mixed = Object.entries(state.parts);
+  if (mixed.length) { lines.push("", "Parts from another direction:"); for (const [k, dd] of mixed) lines.push(`- ${PARTS.find(p => p[0] === k)[1]}: ${DIRS[dd].n} ${DIRS[dd].name}`); }
+  const notes = Object.entries(state.notes);
+  if (notes.length) { lines.push("", "Notes:"); for (const [id, t] of notes) lines.push(`- ${DIRS[id] ? DIRS[id].n + " " + DIRS[id].name : id}: ${t.trim()}`); }
+  if ((state.extra || "").trim()) lines.push("", "Anything else:", state.extra.trim());
+  return lines.join("\n");
+}
+document.getElementById("copy").addEventListener("click", async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it in the chat."); }
+  catch { const box = document.getElementById("copybox"), a = document.getElementById("copytext"); a.value = text; box.hidden = false; a.focus(); a.select(); }
+});
+let armed = null;
+document.getElementById("reset").addEventListener("click", e => {
+  const b = e.currentTarget;
+  if (!armed) { b.textContent = "Click again to clear"; armed = setTimeout(() => { armed = null; b.textContent = "Back to my pick"; }, 3000); return; }
+  clearTimeout(armed); armed = null; b.textContent = "Back to my pick"; state = blank(); persist(); renderAll();
+});
+document.getElementById("extra").addEventListener("input", e => { state.extra = e.target.value; persist(); });
+
+// ---------- boot: wait for the typefaces, lay out the wordmarks, draw ----------
+(async () => {
+  const loads = ["700 100px 'Bricolage Grotesque'", "640 100px Fraunces", "760 100px Archivo", "700 20px 'Baloo Bhaijaan 2'", "400 20px Figtree", "400 20px Almarai", "700 20px Amiri", "400 20px 'Instrument Sans'", "400 20px 'Noto Sans Arabic'", "700 20px 'Reem Kufi'", "400 20px 'IBM Plex Sans'", "400 20px 'IBM Plex Sans Arabic'"]
+    .map(f => document.fonts.load(f, "fusıonFHlxo أب").catch(() => null));
+  await Promise.race([Promise.all(loads), new Promise(r => setTimeout(r, 4000))]);
+  ORDER.forEach(layout);
+  renderAll();
+})();
+
+// Published on claude.ai, choices are saved where Claude can read them; opened as a file, they stay in this browser.
+(async () => {
+  try { db = window.claude?.use ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) { document.getElementById("saved").textContent = ""; return; }
+  db.doc("directions/main").onSnapshot(snap => {
+    if (!snap.exists || dirty || writing || snap.metadata?.hasPendingWrites) return;
+    if (document.activeElement?.tagName === "TEXTAREA") return;
+    // Snapshots are frozen: copy before keeping them as editable state.
+    const data = JSON.parse(JSON.stringify(snap.data() || {}));
+    state = { ...blank(), direction: data.direction || null, parts: data.parts || {}, notes: data.notes || {}, extra: data.extra || "" };
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    if (Object.keys(LAYOUT).length) renderAll();
+  }, () => { document.getElementById("saved").textContent = ""; });
+})();
+</script>

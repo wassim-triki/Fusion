@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-18, B-533 Fusion's brand scope settled from the user's picks (`plans/B-332-scope.answers.json`). Before: every In review item closed (B-090 with its tours, B-441, B-296). Earlier: LOG.
+**Last finished:** 2026-11-18, B-533 Fusion's brand: three directions drawn as an [explorer](https://claude.ai/artifact/BbaE6sBNX5QRDHAtqWQQoJ) (`plans/B-332-brand-explorer.html`), In review for the picks. Before: the brand scope settled from the user's picks (`plans/B-332-scope.answers.json`). Earlier: LOG.
 
 ## Active work
 
@@ -14,6 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 1 | Fusion's brand: three directions, drawn | B-332 (B-533) | Scope settled 2026-11-18: `plans/B-332-scope.answers.json` over the [scope page](https://claude.ai/artifact/HEHYkumo52exacoQ5nYzMy) (`plans/B-332-scope.html`). Draw three directions as an explorer, all **warm and precise, blended** (three takes on the mix, Q4), on **EY's black, yellow and white as the colour baseline** (Q1, Q2; no EY logo or line). Each direction: the wordmark "Fusion" with one or two letters drawn (Latin only), a symbol with an idea clear at 16 px (still, no movement), lockups including one beside a company's logo, a palette with roles in light and dark, a display + text type pair each with an Arabic partner, a story and tagline, voice principles with do/don't pairs, one graphic device; shown on a sign-in, an email and a landing hero. "Fusion HR" only where a descriptor is needed (Q3). Labels, not paragraphs (memory `ui-decisions-shown-per-situation`); researched from outside, never from today's screens (memory `brand-from-outside`). Medium effort. |
+| 1 | Fusion's brand: the picked direction as files | B-332 (B-533) | Waits for the user's picks on the [explorer](https://claude.ai/artifact/BbaE6sBNX5QRDHAtqWQQoJ) (`plans/B-332-brand-explorer.html`, db doc `directions/main`). First read the doc (`ArtifactData get directions/main`) and snapshot it to `plans/B-332-brand-explorer.answers.json` (memory `artifacts-one-account`); on notes that ask for changes, redraw only those parts on the same page and stop. Once settled: the logo, symbol, lockups and app icons as SVG in the repo (the explorer's `LAYOUT` and `SYM` drawings, wordmark outlined from the font), colour and type as tokens for `@repo/ds`, and a brand page (scope B1 rung 2), then B-534 next. Medium effort. |
 
-In review: none. Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-533 (the brand explorer, waiting for picks). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

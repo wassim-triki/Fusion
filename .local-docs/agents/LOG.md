@@ -1,6 +1,6 @@
 # LOG — the one history
 
-- ○ **B-526** Builds that fit in memory, 2026-11-18. The shell's cold build was killed twice (last night it crashed with 0xC0000142 inside "Linting and checking validity of types"; this morning Claude Code stopped it for low memory, with 5.3 GB free). User: "your change is fine, but what if we wanna build when we don't have a commit?" and "know exactly what to run in every situation".
+- ✓ **B-526** Builds that fit in memory, 2026-11-18; accepted by the user ("Proceed"). The shell's cold build was killed twice (last night it crashed with 0xC0000142 inside "Linting and checking validity of types"; this morning Claude Code stopped it for low memory, with 5.3 GB free). User: "your change is fine, but what if we wanna build when we don't have a commit?" and "know exactly what to run in every situation".
   - Shell, core, performance, platform: `next build` skips lint and type-check and generates pages with two workers; each app's `build:checked` runs `type-check`, `lint`, then `next build`. The colleague apps are unchanged. CI already runs `turbo lint type-check test` before `pnpm build`.
   - Which to run is in AGENTS.md (Verification) and the fusion-dev skill: `build:checked` on uncommitted work, plain `build` after the hook passed; a plain build is never evidence of types.
   - Checks: `pnpm --filter shell build:checked` passed (169 s); `pnpm --filter shell build` passed (48 s, printed "Skipping validation of types" and "Skipping linting"). Also the B-510 cold build this owed.

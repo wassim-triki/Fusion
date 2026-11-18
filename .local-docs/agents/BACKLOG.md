@@ -29,9 +29,10 @@ _None._
 ## In review
 
 - [ ] **B-533** Fusion's brand: three directions drawn, waiting for your picks (child of B-332, the front door) · `@repo/ds` · 2026-11-18
-      Look at: the [explorer](https://claude.ai/artifact/BbaE6sBNX5QRDHAtqWQQoJ): pick a direction (D2 Two halves preselected), take parts from another in Mix and match, leave notes; the picks save on the page. Then the brand's files (SVGs, tokens, a brand page).
+      Round 1 [explorer](https://claude.ai/artifact/BbaE6sBNX5QRDHAtqWQQoJ) had no picks on the page (`plans/B-332-brand-explorer.answers.json`); the verdict came in chat. Picks now happen on B-536's round 2. Then the brand's files (SVGs, tokens, a brand page).
       User 2026-11-18: "i raelly fucking love 1 and 2 tbh, i wanna see more of them". D3 is out.
-  - [ ] **B-536** D1 Looked after and D2 Two halves, drawn further: both kept as drawn, shown in more places and each piece pushed one step, plus a D1×D2 blend.
+  - [ ] **B-536** D1 Looked after and D2 Two halves, drawn further: both kept as drawn, shown in more places and each piece pushed one step, plus a D1×D2 blend · 2026-11-18
+        Look at: the [round 2 explorer](https://claude.ai/artifact/XywQZFmJnfhNemQgd8nn5i): pick a direction (Blend preselected), then a card per piece (symbol, wordmark, colour, device, type, tagline and voice); the "My picks" tab draws your mix in all eight places, light and dark. Picks save on the page.
 
 ## Ready
 

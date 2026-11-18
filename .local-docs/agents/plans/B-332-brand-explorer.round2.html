@@ -1,0 +1,845 @@
+<title>Fusion Brand Round 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Baloo+Bhaijaan+2:wght@500;700&family=Figtree:wght@400;500;600;700&family=Almarai:wght@400;700&family=Fraunces:opsz,wght,SOFT@9..144,400..700,0..100&family=Amiri:wght@400;700&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Same neutral chrome as round 1 (system type, markup blue) so the page leans toward no direction; every drawing carries its own kit's tokens, set per light or dark mode from the data in the script. */
+:root {
+  --bg: #f3f4f6; --surface: #ffffff; --inlay: #eef0f3; --fg: #16181d; --muted: #5a5f6b; --line: #dfe2e7;
+  --accent: #2f5bd3; --accent-ink: #ffffff; --accent-soft: #e6ecfb; --accent-text: #2a4fb8;
+  --changed: #a35f00; --changed-soft: #fdf0dc; --focus: #2f6fdb;
+  --font-ui: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --r-surface: 20px; --r-control: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1d22; --surface: #23262c; --inlay: #2b2e35; --fg: #eceef2; --muted: #a3a8b3; --line: #353943;
+    --accent: #7c9cff; --accent-ink: #0d1430; --accent-soft: #1f2a4a; --accent-text: #9db5ff;
+    --changed: #f2b44f; --changed-soft: #35270f; --focus: #7aa7ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b1d22; --surface: #23262c; --inlay: #2b2e35; --fg: #eceef2; --muted: #a3a8b3; --line: #353943;
+  --accent: #7c9cff; --accent-ink: #0d1430; --accent-soft: #1f2a4a; --accent-text: #9db5ff;
+  --changed: #f2b44f; --changed-soft: #35270f; --focus: #7aa7ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+main { max-width: 1160px; margin: 0 auto; padding-block: 36px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 52px; }
+h1, h2, h3 { line-height: 1.15; margin: 0; text-wrap: balance; font-weight: 650; }
+h1 { font-size: 38px; letter-spacing: -0.015em; }
+h2 { font-size: 24px; letter-spacing: -0.01em; }
+h3 { font-size: 19px; }
+p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; }
+.muted { color: var(--muted); }
+.lede { font-size: 16px; color: var(--muted); max-width: 640px; }
+header { display: grid; gap: 12px; }
+.road { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.road span, .road a { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); text-decoration: none; }
+.road .done { color: var(--fg); }
+.road .here { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.tally { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tally-in { max-width: 1160px; margin: 0 auto; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.stat { font-size: 13px; color: var(--muted); }
+.stat b { color: var(--fg); font-family: var(--font-mono); font-weight: 500; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-control); padding: 7px 14px; cursor: pointer; font-weight: 500; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.saved { font-size: 12px; color: var(--muted); min-width: 70px; text-align: right; }
+.banner { background: var(--inlay); border: 1px solid var(--line); border-radius: var(--r-control); padding: 10px 14px; font-size: 13px; color: var(--muted); }
+.copybox { display: grid; gap: 8px; }
+.copybox textarea { min-height: 180px; font-family: var(--font-mono); font-size: 12px; }
+section { display: grid; gap: 16px; min-width: 0; }
+.sub { color: var(--muted); }
+.id { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.chip { font-size: 12px; border-radius: 999px; padding: 2px 10px; white-space: nowrap; background: var(--inlay); color: var(--muted); }
+.chip.pick { background: var(--accent-soft); color: var(--accent-text); }
+.chip.changed { background: var(--changed-soft); color: var(--changed); }
+textarea { width: 100%; min-height: 64px; resize: vertical; background: var(--inlay); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-control); padding: 10px 12px; font: inherit; font-size: 14px; }
+.note-row { display: grid; gap: 6px; }
+.note-toggle { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; cursor: pointer; justify-self: start; text-decoration: underline; text-underline-offset: 3px; }
+.loading { padding: 40px; text-align: center; color: var(--muted); }
+
+/* the three */
+.boards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-surface); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.board.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.board-art { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.board-art .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.board-art .lk { position: absolute; left: 22px; top: 22px; height: 30px; width: auto; }
+.board-art .tg { position: absolute; left: 22px; bottom: 18px; font-size: 26px; line-height: 1.05; max-width: 9ch; }
+.board-body { padding: 16px 18px 18px; display: grid; gap: 10px; align-content: start; }
+.board-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.board-head h3 { font-size: 18px; }
+.board-foot { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.pickbtn { border: 1px solid var(--line); background: var(--inlay); border-radius: var(--r-control); padding: 7px 14px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.pickbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* tabs and modes */
+.bar { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 10px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 52px); z-index: 5; background: var(--bg); padding-top: 8px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 14px; display: inline-flex; gap: 8px; align-items: center; }
+.tab[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 600; }
+.tab svg { height: 16px; width: auto; }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--surface); }
+.modes button { border: 0; background: none; padding: 4px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+.modes button[aria-pressed="true"] { background: var(--fg); color: var(--bg); font-weight: 600; }
+.places { display: grid; gap: 22px; }
+.place { display: grid; gap: 8px; min-width: 0; }
+.place-lbl { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pgrid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pgrid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+/* pieces */
+.pieces { display: grid; gap: 40px; }
+.piece { display: grid; gap: 14px; }
+.part-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.part-head .lbl { font-size: 13px; color: var(--muted); }
+.prow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: start; }
+.rlab { font-size: 13px; font-weight: 600; padding-top: 8px; display: grid; gap: 2px; }
+.rlab .id { font-weight: 400; }
+.opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.opts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opt { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 0; cursor: pointer; display: grid; grid-template-rows: 1fr auto; overflow: hidden; text-align: left; min-width: 0; }
+.opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.opt-art { display: grid; min-width: 0; }
+.opt-lbl { display: flex; gap: 6px; align-items: center; padding: 9px 12px; font-size: 13px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.opt-lbl .nm { font-weight: 600; flex: 1; min-width: 0; }
+.opt-lbl .chk { color: var(--accent-text); font-weight: 700; }
+.cv { display: grid; place-items: center; gap: 12px; padding: 18px 14px; min-height: 150px; }
+.cv svg { max-width: 100%; }
+.cv-row { display: flex; gap: 12px; align-items: flex-end; justify-content: center; flex-wrap: wrap; }
+.cv-strip { display: grid; place-items: center; padding: 10px; min-height: 52px; }
+.cv-dev { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
+.cv-dev .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.swl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; gap: 4px; }
+.swl i { display: block; height: 38px; border-radius: 8px; border: 1px solid rgba(127,127,127,0.25); }
+.swl span { font-size: 10px; font-family: var(--font-mono); opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swc { display: grid; gap: 3px; min-width: 0; }
+.mini-ui { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; font-size: 13px; }
+.mini-ui .b { padding: 6px 12px; border-radius: 999px; font-weight: 700; }
+.mini-ui .c { padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 12px; }
+.ty { display: grid; gap: 6px; padding: 18px 16px; align-content: start; min-height: 190px; }
+.ty .fam { font-family: var(--font-mono); font-size: 11px; opacity: 0.7; }
+.vo { display: grid; gap: 8px; padding: 18px 16px; align-content: start; min-height: 190px; }
+.vo .say { font-size: 13px; border-radius: 10px; padding: 7px 10px; }
+
+/* brand drawings: every colour comes from the kit's mode vars */
+.bx { background: var(--p); color: var(--ink); font-family: var(--ft); }
+.bx .disp { font-family: var(--fd); font-weight: var(--wd); font-variation-settings: var(--vd); font-stretch: var(--sd); letter-spacing: var(--trd); line-height: 1.04; }
+.frame { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); container-type: inline-size; }
+.dev { display: block; }
+.bbtn { border-radius: var(--r); padding: 11px 18px; font-weight: 700; font-size: 15px; text-align: center; background: var(--btn); color: var(--btnink); font-family: var(--ft); display: inline-block; }
+.bbtn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.blink { color: var(--link); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.fld { display: grid; gap: 5px; font-size: 12px; font-weight: 600; }
+.fld .in { border: 1px solid var(--line); background: var(--p); border-radius: var(--r); padding: 9px 12px; font-weight: 400; font-size: 14px; color: var(--ink); }
+.fld .in.focus { border-color: var(--ink); box-shadow: 0 0 0 3px var(--ring); }
+
+/* app frame */
+.app { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 500px; }
+.app-side { background: var(--s); border-right: 1px solid var(--line); padding: 18px 12px 16px; display: flex; flex-direction: column; gap: 20px; }
+.co { display: flex; align-items: center; gap: 10px; font: 700 14px/1.15 system-ui, sans-serif; padding-inline: 6px; }
+.app-nav { display: grid; gap: 2px; font-size: 14px; }
+.app-nav span { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r); color: var(--mut); }
+.app-nav .on { background: var(--acc); color: var(--onacc); font-weight: 650; }
+.app-sign { margin-top: auto; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--mut); padding-inline: 6px; }
+.app-main { display: grid; align-content: start; gap: 16px; padding: 16px 22px 24px; min-width: 0; }
+.app-top { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.search { flex: 1; max-width: 360px; background: var(--sec); border-radius: var(--r); padding: 8px 14px; font-size: 13px; color: var(--mut); }
+.av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.app-hero { position: relative; overflow: hidden; border-radius: var(--rs); min-height: 160px; padding: 22px 26px; display: flex; align-items: flex-end; }
+.app-hero .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.app-hero > div { position: relative; display: grid; gap: 4px; }
+.app-hero h4 { margin: 0; font-size: 38px; }
+.app-hero .date { font-size: 13px; opacity: 0.78; }
+.glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.gc { background: var(--s); border: 1px solid var(--line); border-radius: var(--rs); padding: 14px 16px; display: grid; gap: 6px; font-size: 13px; min-width: 0; align-content: start; }
+.gc .k { color: var(--mut); font-size: 12px; }
+.gc .v { font-weight: 700; font-size: 15px; }
+.gc .bar2 { height: 6px; border-radius: 99px; background: var(--sec); overflow: hidden; }
+.gc .bar2 i { display: block; height: 100%; background: var(--acc); }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; justify-self: start; }
+@container (max-width: 760px) {
+  .app { grid-template-columns: 1fr; }
+  .app-side { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; border-right: 0; border-bottom: 1px solid var(--line); }
+  .app-nav { display: none; }
+  .app-sign { margin-top: 0; }
+  .glance { grid-template-columns: 1fr; }
+  .app-hero h4 { font-size: 28px; }
+}
+
+/* empty state, 404 */
+.es { min-height: 340px; display: grid; grid-template-rows: auto 1fr; }
+.es-top { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--s); }
+.es-top h5 { margin: 0; font-size: 22px; }
+.seg { display: inline-flex; background: var(--sec); border-radius: var(--r); padding: 3px; font-size: 12px; }
+.seg span { padding: 4px 10px; border-radius: var(--r); }
+.seg .on { background: var(--s); font-weight: 600; }
+.es-body { display: grid; justify-items: center; align-content: center; gap: 14px; padding: 26px 20px; text-align: center; }
+.es-art { position: relative; width: 190px; height: 124px; border-radius: var(--rs); overflow: hidden; }
+.es-art .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.es-body h4 { margin: 0; font-size: 26px; }
+.nf { display: grid; grid-template-columns: 1fr 1fr; min-height: 340px; }
+.nf-copy { padding: 26px; display: grid; align-content: center; gap: 12px; justify-items: start; }
+.nf-copy .big { font-size: 88px; line-height: 0.9; }
+.nf-copy h4 { margin: 0; font-size: 22px; }
+.nf-copy p { color: var(--mut); font-size: 14px; max-width: 30ch; }
+.nf-art { position: relative; overflow: hidden; min-height: 160px; }
+.nf-art .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+@container (max-width: 460px) { .nf { grid-template-columns: 1fr; } .nf-copy .big { font-size: 64px; } }
+
+/* notification email */
+.ne { background: var(--sec); padding: 24px 16px; display: grid; justify-items: center; gap: 12px; }
+.ne-head { width: 100%; max-width: 520px; font-size: 12px; color: var(--mut); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ne-card { background: var(--s); border: 1px solid var(--line); border-radius: var(--rs); width: 100%; max-width: 520px; overflow: hidden; }
+.ne-band { position: relative; height: 64px; overflow: hidden; display: flex; align-items: center; padding: 0 22px; }
+.ne-band .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ne-band svg.lk { position: relative; }
+.ne-body { padding: 22px 24px 24px; display: grid; gap: 12px; font-size: 14px; line-height: 1.55; }
+.ne-body h4 { margin: 0; font-size: 26px; }
+.ne-who { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--mut); }
+.ne-quote { background: var(--sec); border-radius: var(--rs); padding: 10px 14px; }
+.ne-body .bbtn { justify-self: start; }
+.ne-small { color: var(--mut); font-size: 12px; }
+.ne-foot { color: var(--mut); font-size: 12px; display: grid; justify-items: center; gap: 4px; }
+
+/* phones */
+.phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; justify-items: center; }
+.phone-wrap { display: grid; gap: 8px; justify-items: center; width: 100%; }
+.phone { width: 100%; max-width: 280px; aspect-ratio: 9 / 19; border-radius: 40px; border: 8px solid #111216; overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.16); }
+.ph-status { display: flex; justify-content: space-between; padding: 10px 18px 4px; font-size: 12px; font-weight: 600; font-family: system-ui, sans-serif; position: relative; }
+.ph-panel { position: relative; overflow: hidden; height: 44%; display: flex; flex-direction: column; }
+.ph-panel .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ph-panel .in2 { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 20px 18px; }
+.ph-panel .tg { font-size: 26px; max-width: 9ch; }
+.ph-form { padding: 18px 20px; display: grid; gap: 10px; align-content: start; background: var(--s); flex: 1; }
+.ph-form h4 { margin: 0; font-size: 22px; }
+.ph-form .bbtn { padding: 10px 14px; font-size: 14px; }
+.hs { flex: 1; display: flex; flex-direction: column; padding: 0 14px 12px; font-family: system-ui, sans-serif; }
+.hs-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 10px; margin-top: 18px; }
+.app-i { display: grid; gap: 4px; justify-items: center; font-size: 10px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+.app-i svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.15)); }
+.app-i.hot span { font-weight: 700; }
+.hs-widget { margin-top: 16px; border-radius: 22px; padding: 12px 14px; display: grid; gap: 4px; font-size: 12px; }
+.hs-dock { margin-top: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 10px; border-radius: 26px; background: rgba(255,255,255,0.28); }
+.ch { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 6px 10px 12px; font-family: system-ui, sans-serif; font-size: 13px; }
+.ch-head { display: flex; gap: 8px; align-items: center; padding: 4px 4px 10px; border-bottom: 1px solid rgba(127,127,127,0.25); font-weight: 600; }
+.ch-head .av { width: 28px; height: 28px; font-size: 11px; }
+.bub { max-width: 86%; border-radius: 16px; padding: 8px 10px; line-height: 1.35; }
+.bub.in { align-self: flex-start; border-bottom-left-radius: 4px; }
+.bub.out { align-self: flex-end; border-bottom-right-radius: 4px; }
+.og { border-radius: 10px; overflow: hidden; margin: 6px 0 2px; }
+.og-img { position: relative; aspect-ratio: 1.91 / 1; overflow: hidden; }
+.og-img .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.og-img .lk { position: absolute; left: 12px; top: 12px; }
+.og-img .tg { position: absolute; left: 12px; bottom: 10px; font-size: 17px; max-width: 10ch; }
+.og-txt { padding: 8px 10px; display: grid; gap: 2px; font-size: 12px; }
+.og-txt b { font-size: 13px; }
+
+/* title slide */
+.sl { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+.sl-art { position: absolute; right: 0; top: 0; bottom: 0; width: 44%; overflow: hidden; }
+.sl-art .dev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sl-lk { position: absolute; left: 5.5%; top: 8%; height: 4.2cqw; width: auto; }
+.sl-t { position: absolute; left: 5.5%; bottom: 20%; width: 46%; font-size: 6.4cqw; }
+.sl-s { position: absolute; left: 5.5%; bottom: 9%; font-size: 1.5cqw; color: var(--mut); }
+.sl-n { position: absolute; right: 2.5%; bottom: 4%; font-size: 1.2cqw; font-family: var(--font-mono); }
+
+.toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: var(--r-control); font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.toast.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+@media (max-width: 960px) {
+  .boards { grid-template-columns: 1fr; }
+  .board { grid-template-columns: 1fr 1fr; grid-template-rows: none; }
+  .board-art { aspect-ratio: auto; min-height: 220px; }
+  .phones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  h1 { font-size: 30px; }
+  .board { grid-template-columns: 1fr; }
+  .board-art { aspect-ratio: 4 / 3; }
+  .pgrid2, .pgrid3 { grid-template-columns: 1fr; }
+  .phones { grid-template-columns: 1fr; }
+  .prow { grid-template-columns: 1fr; }
+  .rlab { padding-top: 0; }
+  .opts.three { grid-template-columns: 1fr; }
+  .bar { position: static; }
+}
+#measure { position: absolute; left: -10000px; top: 0; width: 3000px; height: 400px; visibility: hidden; }
+</style>
+<div class="tally" role="region" aria-label="Your choices">
+  <div class="tally-in">
+    <span class="stat">Direction <b id="t-dir">Blend</b></span>
+    <span class="stat">Pieces picked <b id="t-picked">0 of 6</b></span>
+    <span class="stat">Notes <b id="t-notes">0</b></span>
+    <span class="spacer"></span>
+    <span class="saved" id="saved" aria-live="polite"></span>
+    <button class="btn" id="reset" type="button">Clear my picks</button>
+    <button class="btn primary" id="copy" type="button">Copy my choices</button>
+  </div>
+</div>
+<main>
+  <header>
+    <span class="eyebrow">Fusion · Brand · Round 2</span>
+    <h1>D1 and D2, drawn further</h1>
+    <p class="lede">Both as drawn, in more places, each piece one step further, and a blend of the two. Pick per piece.</p>
+    <div class="road" aria-label="Where this sits">
+      <span class="done">1 Scope ✓</span><a class="done" href="https://claude.ai/artifact/BbaE6sBNX5QRDHAtqWQQoJ" target="_blank" rel="noopener">2 Three directions ✓</a><span class="here">3 D1 and D2, further</span><span>4 The brand's files</span><span>Then: where it shows</span><span>Last: the landing page</span>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="copybox" id="copybox" hidden>
+      <span class="muted">Copying was blocked here. Select this text and copy it.</span>
+      <textarea id="copytext" readonly aria-label="Your choices as text"></textarea>
+    </div>
+  </header>
+
+  <section aria-labelledby="boards-h">
+    <h2 id="boards-h">The three</h2>
+    <div class="boards" id="boards"><div class="loading">Loading the typefaces…</div></div>
+  </section>
+
+  <section aria-labelledby="places-h">
+    <h2 id="places-h">In more places</h2>
+    <div class="bar"><div class="tabs" role="tablist" id="ptabs" aria-label="Which kit"></div>
+      <span class="modes" role="group" aria-label="Light or dark"><button type="button" id="m-light" data-mode="light">Light</button><button type="button" id="m-dark" data-mode="dark">Dark</button></span></div>
+    <div class="places" id="places" role="tabpanel"></div>
+  </section>
+
+  <section aria-labelledby="pieces-h">
+    <h2 id="pieces-h">Each piece, one step further</h2>
+    <p class="sub">One pick per piece. Unpicked pieces follow your direction.</p>
+    <div class="pieces" id="pieces"></div>
+  </section>
+
+  <section aria-labelledby="more-h">
+    <h2 id="more-h">Anything else?</h2>
+    <textarea id="extra" aria-labelledby="more-h" placeholder="A piece you'd push further, a colour that feels off, a place we missed"></textarea>
+  </section>
+</main>
+<svg id="measure" aria-hidden="true"></svg>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// ---------- palettes (D1 and D2 exactly as round 1; soft/deep/deep2 are the panel colours round 1 used) ----------
+const PALS = {
+  d1: { name: "Sun and linen", roles: [["acc", "Sun"], ["ink", "Ink"], ["p", "Paper"], ["sec", "Linen"], ["h1", "Clay"], ["h2", "Leaf"]],
+    light: { p: "#FFFBF2", s: "#FFFFFF", sec: "#F6EDDA", ink: "#1F1B14", mut: "#6E6556", line: "#E8DDC6", acc: "#FFC83A", onacc: "#1F1B14", h1: "#D45F38", h2: "#3A8457", btn: "#1F1B14", btnink: "#FFFBF2", link: "#1F1B14", ring: "#FFE7A3", soft: "#EADBB9", deep: "#1F1B14", deep2: "#2E281E" },
+    dark: { p: "#17140E", s: "#221E16", sec: "#2B261C", ink: "#F7F1E3", mut: "#B7AD99", line: "#3B3427", acc: "#FFC83A", onacc: "#1F1B14", h1: "#F08B64", h2: "#6CC08E", btn: "#FFC83A", btnink: "#1F1B14", link: "#FFC83A", ring: "#5C4A16", soft: "#3A3224", deep: "#0F0D09", deep2: "#221E16" } },
+  d1b: { name: "Marigold and plum", roles: [["acc", "Marigold"], ["ink", "Plum ink"], ["p", "Paper"], ["sec", "Linen"], ["h1", "Clay"], ["h2", "Plum"]],
+    light: { p: "#FFF8EE", s: "#FFFFFF", sec: "#F8E9D4", ink: "#2A1C2E", mut: "#6F5F6E", line: "#EBD9C3", acc: "#FFB41F", onacc: "#2A1C2E", h1: "#D25A33", h2: "#7A4FA0", btn: "#2A1C2E", btnink: "#FFF8EE", link: "#2A1C2E", ring: "#FFDFA0", soft: "#EFD7B4", deep: "#2A1C2E", deep2: "#3A2A3F" },
+    dark: { p: "#18121A", s: "#231A25", sec: "#2D222F", ink: "#F8EEF0", mut: "#BBA9B8", line: "#3E3141", acc: "#FFB41F", onacc: "#2A1C2E", h1: "#F48A66", h2: "#B795DB", btn: "#FFB41F", btnink: "#2A1C2E", link: "#FFB41F", ring: "#5E4214", soft: "#3F3142", deep: "#0F0A10", deep2: "#231A25" } },
+  d2: { name: "Yellow and graphite", roles: [["acc", "Yellow"], ["ink", "Graphite"], ["p", "White"], ["sec", "Mist"], ["h1", "Teal"], ["h2", "Iris"]],
+    light: { p: "#FFFFFF", s: "#FFFFFF", sec: "#F3F3F6", ink: "#2E2E38", mut: "#666675", line: "#E2E2EA", acc: "#FFE600", onacc: "#2E2E38", h1: "#11806E", h2: "#6552D6", btn: "#FFE600", btnink: "#2E2E38", link: "#11806E", ring: "#FFF7A6", soft: "#E2E2EA", deep: "#2E2E38", deep2: "#3C3C48" },
+    dark: { p: "#1A1A21", s: "#23232C", sec: "#2B2B35", ink: "#F2F2F6", mut: "#AAAAB9", line: "#393946", acc: "#FFE600", onacc: "#23232B", h1: "#43C6B0", h2: "#A898FF", btn: "#FFE600", btnink: "#23232B", link: "#43C6B0", ring: "#4D4A12", soft: "#393946", deep: "#111117", deep2: "#25252F" } },
+  d2b: { name: "Warm graphite", roles: [["acc", "Yellow"], ["ink", "Warm graphite"], ["p", "Paper"], ["sec", "Sand"], ["h1", "Teal"], ["h2", "Coral"]],
+    light: { p: "#FDFCF9", s: "#FFFFFF", sec: "#F3F1EB", ink: "#33302B", mut: "#6C675E", line: "#E5E1D8", acc: "#FFE600", onacc: "#33302B", h1: "#0F7A68", h2: "#C9502F", btn: "#FFE600", btnink: "#33302B", link: "#0F7A68", ring: "#FFF6A0", soft: "#E5E1D8", deep: "#33302B", deep2: "#433F38" },
+    dark: { p: "#1C1A17", s: "#25221E", sec: "#2E2B26", ink: "#F4F1EA", mut: "#B0AA9E", line: "#3D3932", acc: "#FFE600", onacc: "#33302B", h1: "#45C2AB", h2: "#F08A6E", btn: "#FFE600", btnink: "#33302B", link: "#45C2AB", ring: "#4D4812", soft: "#3D3932", deep: "#12110F", deep2: "#2A2723" } },
+  bla: { name: "EY yellow on linen", roles: [["acc", "Yellow"], ["ink", "Graphite"], ["p", "Paper"], ["sec", "Linen"], ["h1", "Clay"], ["h2", "Leaf"]],
+    light: { p: "#FFFBF2", s: "#FFFFFF", sec: "#F6EDDA", ink: "#2E2E38", mut: "#6A6672", line: "#E8DDC6", acc: "#FFE600", onacc: "#2E2E38", h1: "#D45F38", h2: "#3A8457", btn: "#2E2E38", btnink: "#FFFBF2", link: "#2E2E38", ring: "#FFF5A0", soft: "#EADBB9", deep: "#2E2E38", deep2: "#3C3C48" },
+    dark: { p: "#17150F", s: "#221F17", sec: "#2B271D", ink: "#F5F1E6", mut: "#B4AD9C", line: "#3B3528", acc: "#FFE600", onacc: "#2E2E38", h1: "#F08B64", h2: "#6CC08E", btn: "#FFE600", btnink: "#2E2E38", link: "#FFE600", ring: "#4D4A12", soft: "#3A3224", deep: "#111117", deep2: "#25252F" } },
+  blb: { name: "Sun on white", roles: [["acc", "Sun"], ["ink", "Ink"], ["p", "White"], ["sec", "Linen"], ["h1", "Clay"], ["h2", "Teal"]],
+    light: { p: "#FFFFFF", s: "#FFFFFF", sec: "#F7F3EA", ink: "#1F1B14", mut: "#6E6556", line: "#ECE5D6", acc: "#FFC83A", onacc: "#1F1B14", h1: "#D45F38", h2: "#11806E", btn: "#1F1B14", btnink: "#FFFFFF", link: "#1F1B14", ring: "#FFE7A3", soft: "#ECE1C8", deep: "#1F1B14", deep2: "#2E281E" },
+    dark: { p: "#161513", s: "#201E1A", sec: "#292620", ink: "#F7F3EA", mut: "#B5AE9F", line: "#38342B", acc: "#FFC83A", onacc: "#1F1B14", h1: "#F08B64", h2: "#43C6B0", btn: "#FFC83A", btnink: "#1F1B14", link: "#FFC83A", ring: "#5C4A16", soft: "#38322A", deep: "#0E0D0B", deep2: "#201E1A" } },
+};
+
+// ---------- type (D1 and D2 as round 1) ----------
+const TYPES = {
+  d1: { name: "Bricolage + Figtree, round corners", display: ["Bricolage Grotesque", 700, "'opsz' 96", "100%", "-0.025em"], arDisplay: ["Baloo Bhaijaan 2", 700], text: "Figtree", arText: "Almarai",
+    stacks: { d: "'Bricolage Grotesque', 'Baloo Bhaijaan 2', system-ui, sans-serif", t: "Figtree, Almarai, system-ui, sans-serif" }, radius: { r: "999px", rs: "22px" } },
+  d2: { name: "Fraunces + Instrument Sans, soft corners", display: ["Fraunces", 620, "'SOFT' 60", "100%", "-0.015em"], arDisplay: ["Amiri", 700], text: "Instrument Sans", arText: "Noto Sans Arabic",
+    stacks: { d: "Fraunces, Amiri, Georgia, serif", t: "'Instrument Sans', 'Noto Sans Arabic', system-ui, sans-serif" }, radius: { r: "10px", rs: "16px" } },
+  mx: { name: "Fraunces headlines, Figtree text", display: ["Fraunces", 620, "'SOFT' 100", "100%", "-0.015em"], arDisplay: ["Amiri", 700], text: "Figtree", arText: "Almarai",
+    stacks: { d: "Fraunces, Amiri, Georgia, serif", t: "Figtree, Almarai, system-ui, sans-serif" }, radius: { r: "14px", rs: "20px" } },
+};
+
+// ---------- words ----------
+const WORDS = {
+  d1: { tagline: "Everyone, looked after.", signin: "Welcome back", hint: "Sign in to see your team and your week.",
+    notif: { subj: "Mariam approved your plan", title: "Your plan is approved", body: "Mariam Gharbi approved your Q4 plan and left one note on the onboarding goal.", quote: "Lovely scope. Let's look at the onboarding dates together on Thursday.", btn: "Read Mariam's note" },
+    empty: { title: "Your goals live here", btn: "Write your first goal" }, nf: { title: "We couldn't find that page", body: "It may have moved. Your Home is one click away.", btn: "Back to Home" },
+    voice: [["Talk to one person", "Leila, your review is ready to read."], ["Good news first", "Your plan is approved. Mariam changed two goals."], ["Small words", "You're all set."]] },
+  d2: { tagline: "Both sides of work.", signin: "Sign in to Fusion", hint: "Use the email your company invited.",
+    notif: { subj: "Your plan is approved", title: "Mariam approved your plan", body: "Your Q4 plan is agreed. Next: your first check-in with Mariam on Thursday.", quote: "Good scope. We'll check the onboarding dates on Thursday.", btn: "Open your plan" },
+    empty: { title: "No goals yet", btn: "Write your first goal" }, nf: { title: "This page isn't here", body: "The link may be old. Go to Home, or search for a person.", btn: "Go to Home" },
+    voice: [["Fair to both sides", "Mariam asked to move your 1:1 to Thursday. Accept, or suggest a time."], ["Say what happens next", "Submit your plan. Mariam reviews it next."], ["Calm, never alarming", "2 reviews are due Friday."]] },
+  bl: { tagline: "Both sides, looked after.", signin: "Welcome back", hint: "Use the email your company invited.",
+    notif: { subj: "Mariam approved your plan", title: "Your plan is approved", body: "Mariam Gharbi agreed your Q4 plan. Next: your check-in together on Thursday.", quote: "Lovely scope. Let's check the onboarding dates on Thursday.", btn: "Open your plan" },
+    empty: { title: "Your goals live here", btn: "Write your first goal" }, nf: { title: "This page wandered off", body: "The link may be old. Home is one click away.", btn: "Back to Home" },
+    voice: [["Warm, then what's next", "Your plan is approved. Next: your check-in with Mariam on Thursday."], ["Talk to one person", "Leila, your review is ready to read."], ["Calm, never alarming", "2 reviews are due Friday."]] },
+};
+
+// ---------- symbols (tight viewBoxes; ink part, accent part, paper for cut-outs) ----------
+const F1 = (ink, acc, hook = 1.6, bar = 6.3, dot = [13, 10.4, 2.25]) =>
+  `<path d="M8.5 20.6V9.4a4.5 4.5 0 0 1 9 0v${hook}" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>` +
+  `<path d="M4.4 15.2h${bar}" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>` +
+  (dot ? `<circle cx="${dot[0]}" cy="${dot[1]}" r="${dot[2]}" fill="${acc}"/>` : "");
+const SYMS = {
+  d1: { vb: [2.4, 2.9, 17.2, 19.2], draw: (ink, acc) => F1(ink, acc) },
+  d1a: { vb: [2.4, 2.9, 17.2, 19.2], draw: (ink, acc) => F1(ink, acc, 3.2, 4.1, [13, 12.6, 2.2]) },
+  d1b: { vb: [2.4, 2.9, 17.2, 19.2], draw: (ink, acc) => F1(ink, acc, 2.2, 4.1, [13, 13.2, 1.8]) + `<path d="M10.9 22.1V18.7a2.1 2.1 0 0 1 4.2 0V22.1Z" fill="${acc}"/>` },
+  d1c: { vb: [0, 0, 24, 26], draw: (ink, acc, paper) => `<path d="M0 26V12a12 12 0 0 1 24 0V26Z" fill="${ink}"/><g transform="translate(3.4 5) scale(0.78)">${F1(paper, acc)}</g>` },
+  d2: { vb: [4, 2, 16, 20], draw: (ink, acc) => `<path d="M12 2A8 8 0 0 0 12 18Z" fill="${ink}"/><path d="M12 6A8 8 0 0 1 12 22Z" fill="${acc}"/>` },
+  d2a: { vb: [3, 4, 18, 16], draw: (ink, acc) => `<path d="M11 4A8 8 0 0 0 11 20Z" fill="${ink}"/><path d="M13 4A8 8 0 0 1 13 20Z" fill="${acc}"/>` },
+  d2b: { vb: [4.8, 2.1, 14.4, 19.8], draw: (ink, acc) => `<g transform="rotate(30 12 12)"><path d="M12 2A8 8 0 0 0 12 18Z" fill="${ink}"/><path d="M12 6A8 8 0 0 1 12 22Z" fill="${acc}"/></g>` },
+  d2c: { vb: [3.6, 1.6, 16.8, 20.8], draw: (ink, acc) => `<path d="M12 3.2A6.8 6.8 0 0 0 12 16.8" fill="none" stroke="${ink}" stroke-width="3.2"/><path d="M12 7.2A6.8 6.8 0 0 1 12 20.8" fill="none" stroke="${acc}" stroke-width="3.2"/>` },
+  bla: { vb: [1.6, 1, 20.8, 22], draw: (ink, acc) => `<path d="M10.6 2A8 8 0 0 0 10.6 18Z" fill="${ink}" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.4 6A8 8 0 0 1 13.4 22Z" fill="${acc}" stroke="${acc}" stroke-width="1.8" stroke-linejoin="round"/>` },
+  blb: { vb: [3, 3, 17, 20], draw: (ink, acc) => `<path d="M11 3A8 8 0 0 0 3 11V19H11Z" fill="${ink}"/><path d="M12 7A8 8 0 0 1 20 15V23H12Z" fill="${acc}"/>` },
+  blc: { vb: [1.5, 2, 21, 20], draw: (ink, acc) => `<path d="M9.5 2A8 8 0 0 0 9.5 18Z" fill="${ink}"/><path d="M14.5 6A8 8 0 0 1 14.5 22Z" fill="${ink}"/><circle cx="12" cy="12" r="2.2" fill="${acc}"/>` },
+};
+const markSvg = (id, h, inkC, accC, extra = "", paper = "#FFFFFF") => {
+  const [x, y, w, hh] = SYMS[id].vb;
+  return `<svg viewBox="${x} ${y} ${w} ${hh}" height="${h}" width="${(h * w / hh).toFixed(1)}" ${extra} aria-hidden="true">${SYMS[id].draw(inkC, accC, paper)}</svg>`;
+};
+// App icon: the symbol on an ink tile (round 1), on black, or on the brand yellow.
+function tileSvg(id, size, palId, variant = "ink") {
+  const L = PALS[palId].light, K = PALS[palId].dark;
+  const bg = variant === "ink" ? L.deep : variant === "black" ? "#000000" : L.acc;
+  const inkC = variant === "sun" ? L.onacc : variant === "black" ? K.ink : L.p;
+  const accC = variant === "sun" ? "#FFFFFF" : L.acc;
+  const [x, y, w, h] = SYMS[id].vb; const inner = 0.56 * 64; const sc = inner / Math.max(w, h); const iw = w * sc, ih = h * sc;
+  const sz = typeof size === "number" ? `width="${size}" height="${size}"` : "";
+  return `<svg viewBox="0 0 64 64" ${sz} aria-hidden="true"><rect width="64" height="64" rx="15" fill="${bg}"/>` +
+    `<svg x="${(64 - iw) / 2}" y="${(64 - ih) / 2}" width="${iw}" height="${ih}" viewBox="${x} ${y} ${w} ${h}">${SYMS[id].draw(inkC, accC, bg)}</svg></svg>`;
+}
+
+// ---------- wordmarks: laid out from the real fonts, with drawn letters ----------
+const WMS = {
+  d1: { family: "Bricolage Grotesque", weight: 720, vs: "'opsz' 96", track: -3.2, text: "fusıon", deco: "dot" },
+  d1a: { family: "Bricolage Grotesque", weight: 800, vs: "'opsz' 96", track: -4.6, text: "fusıon", deco: "dot" },
+  d1b: { family: "Bricolage Grotesque", weight: 720, vs: "'opsz' 96", track: -3, text: "Fusıon", deco: "dot" },
+  d1c: { family: "Bricolage Grotesque", weight: 720, vs: "'opsz' 96", track: -3.2, text: "fusıon", deco: "dot", dotScale: 1.4, dotLift: 0.2 },
+  d2: { family: "Fraunces", weight: 640, vs: "'SOFT' 60, 'opsz' 144", track: -1.6, text: "Fusion", deco: "split", refCap: true },
+  d2a: { family: "Fraunces", weight: 640, vs: "'SOFT' 60, 'opsz' 144", track: -1.6, text: "fusion", deco: "split" },
+  d2b: { family: "Fraunces", weight: 560, vs: "'SOFT' 100, 'opsz' 144", track: -1.2, text: "Fusion", deco: "split", refCap: true },
+  d2c: { family: "Fraunces", weight: 640, vs: "'SOFT' 60, 'opsz' 144", track: -1.6, text: "Fusion", deco: "level", refCap: true },
+  bla: { family: "Bricolage Grotesque", weight: 720, vs: "'opsz' 96", track: -3.2, text: "fusion", deco: "split" },
+  blb: { family: "Bricolage Grotesque", weight: 720, vs: "'opsz' 96", track: -3.2, text: "fusion", deco: "halves" },
+  blc: { family: "Bricolage Grotesque", weight: 720, vs: "'opsz' 96", track: -3, text: "Fusion", deco: "split", refCap: true },
+};
+const LAYOUT = {};
+const ctx = document.createElement("canvas").getContext("2d");
+const inkBox = (s, font) => { ctx.font = font; const m = ctx.measureText(s); return { l: -m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent }; };
+const textStyle = c => `font-family:'${c.family}';font-weight:${c.weight};font-size:100px;letter-spacing:${c.track}px;font-variation-settings:${c.vs};font-stretch:100%`;
+function layout(id) {
+  const c = WMS[id]; const font = `${Math.min(c.weight, 800)} 100px "${c.family}"`;
+  const meas = document.getElementById("measure");
+  meas.innerHTML = `<text x="0" y="200" style="${textStyle(c)}">${c.text}</text>`;
+  const t = meas.firstChild;
+  const pos = i => [t.getStartPositionOfChar(i).x, t.getEndPositionOfChar(i).x];
+  const xh = inkBox("x", font).a, cap = inkBox("H", font).a, stem = inkBox("l", font); const stemW = stem.r - stem.l;
+  const end = pos(c.text.length - 1)[1];
+  const T = s => `<text x="0" y="0" style="${textStyle(c)}" fill="currentColor">${s}</text>`;
+  let inner, top = -inkBox(c.text, font).a, bottom = 3;
+  if (c.deco === "dot") {
+    const [a, b] = pos(c.text.indexOf("ı")); const cx = (a + b) / 2; const r = stemW * 0.8 * (c.dotScale || 1);
+    const cy = -(xh + stemW * (0.62 + (c.dotLift || 0)) + r);
+    inner = T(c.text) + `<circle cx="${cx}" cy="${cy}" r="${r}" style="fill:var(--wm-acc)"/>`;
+    top = Math.min(top, cy - r);
+  } else {
+    const oi = c.text.indexOf("o"); const o = inkBox("o", font); const [a] = pos(oi);
+    const ow = o.r - o.l; const R = ow / 2 * 1.02; const cx = a + o.l + ow / 2; const cy = -(o.a - o.d) / 2;
+    const txt = T(c.text.slice(0, oi) + `<tspan fill="transparent">o</tspan>` + c.text.slice(oi + 1));
+    const tw = ow * 0.2; const r = R - tw / 2;
+    if (c.deco === "split") {
+      const s = ow * 0.2;
+      inner = txt + `<path d="M${cx} ${cy - s / 2 - r}A${r} ${r} 0 0 0 ${cx} ${cy - s / 2 + r}" fill="none" stroke="currentColor" stroke-width="${tw}"/>` +
+        `<path d="M${cx} ${cy + s / 2 - r}A${r} ${r} 0 0 1 ${cx} ${cy + s / 2 + r}" fill="none" style="stroke:var(--wm-acc)" stroke-width="${tw}"/>`;
+      bottom = Math.max(bottom, cy + s / 2 + R + 2);
+    } else if (c.deco === "level") {
+      const g = tw * 0.6;
+      inner = txt + `<path d="M${cx - g / 2} ${cy - r}A${r} ${r} 0 0 0 ${cx - g / 2} ${cy + r}" fill="none" stroke="currentColor" stroke-width="${tw}"/>` +
+        `<path d="M${cx + g / 2} ${cy - r}A${r} ${r} 0 0 1 ${cx + g / 2} ${cy + r}" fill="none" style="stroke:var(--wm-acc)" stroke-width="${tw}"/>`;
+    } else {
+      const s = ow * 0.24, Rh = ow / 2;
+      inner = txt + `<path d="M${cx} ${cy - s / 2 - Rh}A${Rh} ${Rh} 0 0 0 ${cx} ${cy - s / 2 + Rh}Z" fill="currentColor"/>` +
+        `<path d="M${cx} ${cy + s / 2 - Rh}A${Rh} ${Rh} 0 0 1 ${cx} ${cy + s / 2 + Rh}Z" style="fill:var(--wm-acc)"/>`;
+      bottom = Math.max(bottom, cy + s / 2 + Rh + 2); top = Math.min(top, cy - s / 2 - Rh);
+    }
+  }
+  LAYOUT[id] = { inner, left: -2, right: end + 2, top: top - 3, bottom, ref: c.refCap ? cap : -top };
+}
+function wmSvg(id, h, inkC, accC, extra = "") {
+  const L = LAYOUT[id]; const w = L.right - L.left, hh = L.bottom - L.top;
+  return `<svg viewBox="${L.left} ${L.top} ${w} ${hh}" height="${h}" width="${(h * w / hh).toFixed(1)}" style="color:${inkC};--wm-acc:${accC};overflow:visible" ${extra} role="img" aria-label="Fusion">${L.inner}</svg>`;
+}
+// Lockup: symbol sized to the wordmark's tallest letters, one gap of 0.42 of that height (round 1's rule).
+function lockupSvg(K, h, inkC, accC, extra = "", paper = "#FFFFFF") {
+  const L = LAYOUT[K.wm]; const S = SYMS[K.sym]; const [sx, sy, sw, sh] = S.vb; const ref = L.ref; const wmW = L.right - L.left;
+  const Hs = ref * 1.18; const Ws = Hs * sw / sh; const gap = ref * 0.42; const sTop = -ref - (Hs - ref) / 2;
+  const top = Math.min(sTop, L.top), bottom = Math.max(sTop + Hs, L.bottom);
+  const parts = `<svg x="0" y="${sTop}" width="${Ws}" height="${Hs}" viewBox="${sx} ${sy} ${sw} ${sh}" overflow="visible">${S.draw("currentColor", accC, paper)}</svg><g transform="translate(${Ws + gap - L.left} 0)">${L.inner}</g>`;
+  const vb = [-4, top - 4, Ws + gap + wmW + 8, bottom - top + 8]; const w = vb[2] * h / vb[3];
+  return `<svg viewBox="${vb.join(" ")}" height="${h}" width="${w.toFixed(1)}" style="color:${inkC};--wm-acc:${accC}" ${extra} role="img" aria-label="Fusion">${parts}</svg>`;
+}
+
+// ---------- graphic devices: c = {a: piece on the panel, k: ink on yellow, b: yellow, c: soft} ----------
+let UID = 0;
+const open = (asp, vb) => `<svg class="dev" viewBox="${vb}" preserveAspectRatio="${asp}" aria-hidden="true">`;
+const VB = "0 0 400 400";
+const ARCH = { box: ["xMidYMax slice"], band: ["xMaxYMax meet"], side: ["xMidYMax slice"] };
+// The blend's halves fill the left too, so in panels with words they sit right, clear of the logo and tagline.
+const HALVES_RIGHT = { box: ["xMidYMax slice"], band: ["xMaxYMax meet", "-80 -40 480 470"], side: ["xMaxYMax meet", "-220 -60 620 490"] };
+const DEVS = {
+  d1: { panel: "warm", ...ARCH, draw: (c, asp, vb = VB) => open(asp, vb) +
+    `<path d="M70 430V214a130 130 0 0 1 260 0V430Z" fill="${c.b}"/><circle cx="200" cy="222" r="48" fill="${c.k}"/>` +
+    `<path d="M352 430V318a46 46 0 0 1 92 0V430Z" fill="${c.c}"/><circle cx="398" cy="324" r="16" fill="${c.b}"/><path d="M-60 430V352a40 40 0 0 1 80 0V430Z" fill="${c.c}"/></svg>` },
+  d1a: { panel: "warm", ...ARCH, draw: (c, asp, vb = VB) => { let s = open(asp, vb);
+    [210, 150, 110, 170, 230].forEach((t, i) => { const x = 8 + i * 76, hot = i === 2;
+      s += `<path d="M${x} 430V${t + 32}a32 32 0 0 1 64 0V430Z" fill="${hot ? c.b : c.c}"/><circle cx="${x + 32}" cy="${t + 44}" r="15" fill="${hot ? c.k : c.b}"/>`; });
+    return s + "</svg>"; } },
+  d1b: { panel: "warm", ...ARCH, draw: (c, asp, vb = VB) => open(asp, vb) +
+    `<path d="M60 430V210a140 140 0 0 1 280 0V430Z" fill="${c.b}"/><path d="M104 430V218a96 96 0 0 1 192 0V430Z" fill="${c.c}"/>` +
+    `<circle cx="200" cy="236" r="40" fill="${c.a}"/><path d="M124 430V364a76 76 0 0 1 152 0V430Z" fill="${c.a}"/></svg>` },
+  d1c: { panel: "warm", box: ["xMidYMid slice"], band: ["xMidYMid slice"], side: ["xMidYMid slice"], draw: (c, asp, vb = VB) => { let s = open(asp, vb);
+    for (let r = 0; r < 7; r++) for (let k = 0; k < 8; k++) { const x = -20 + k * 60 + (r % 2 ? 30 : 0), y = -10 + r * 66; const hot = r === 3 && k === 3;
+      s += `<path d="M${x} ${y + 56}V${y + 22}a22 22 0 0 1 44 0V${y + 56}Z" fill="${hot ? c.b : c.c}"/>`;
+      if (hot || (r * 3 + k) % 5 === 0) s += `<circle cx="${x + 22}" cy="${y + 27}" r="8" fill="${hot ? c.k : c.b}"/>`; }
+    return s + "</svg>"; } },
+  d2: { panel: "dark", box: ["xMidYMid slice"], band: ["xMaxYMid meet"], side: ["xMaxYMin meet", "-170 -20 580 600"], draw: (c, asp, vb = VB) => open(asp, vb) +
+    `<path d="M200 10A170 170 0 0 0 200 350Z" fill="${c.a}"/><path d="M200 50A170 170 0 0 1 200 390Z" fill="${c.b}"/></svg>` },
+  d2a: { panel: "dark", box: ["xMaxYMid slice"], band: ["xMaxYMid slice"], side: ["xMaxYMid slice"], draw: (c, asp, vb = VB) => open(asp, vb) +
+    `<path d="M330 -30A230 230 0 0 0 330 430Z" fill="${c.a}"/><path d="M330 30A230 230 0 0 1 330 490Z" fill="${c.b}"/></svg>` },
+  d2b: { panel: "dark", box: ["xMidYMid meet"], band: ["xMaxYMid meet"], side: ["xMidYMax meet", "-40 0 480 420"], draw: (c, asp, vb = VB) => { const id = "dv" + (++UID);
+    const person = (cx, cy, f) => `<circle cx="${cx}" cy="${cy}" r="46" fill="${f}"/><path d="M${cx - 100} ${cy + 160}A100 100 0 0 1 ${cx + 100} ${cy + 160}V${cy + 300}H${cx - 100}Z" fill="${f}"/>`;
+    return open(asp, vb) + `<defs><clipPath id="${id}l"><path d="M200 40A160 160 0 0 0 200 360Z"/></clipPath><clipPath id="${id}r"><path d="M200 80A160 160 0 0 1 200 400Z"/></clipPath></defs>` +
+      `<g clip-path="url(#${id}l)"><rect x="0" y="0" width="400" height="420" fill="${c.a}"/>${person(200, 160, c.c)}</g>` +
+      `<g clip-path="url(#${id}r)"><rect x="0" y="0" width="400" height="420" fill="${c.b}"/>${person(200, 200, c.k)}</g></svg>`; } },
+  d2c: { panel: "dark", box: ["xMidYMid slice"], band: ["xMidYMid slice"], side: ["xMidYMid slice"], draw: (c, asp, vb = VB) => { let s = open(asp, vb);
+    for (let r = 0; r < 9; r++) for (let k = 0; k < 9; k++) { const x = k * 52 - 6, y = r * 52 - 10, hot = (r === 3 && k === 5) || (r === 6 && k === 2);
+      s += `<path d="M${x + 22} ${y + 4}A16 16 0 0 0 ${x + 22} ${y + 36}Z" fill="${hot ? "#FFFFFF" : c.a}"/><path d="M${x + 24} ${y + 12}A16 16 0 0 1 ${x + 24} ${y + 44}Z" fill="${hot ? c.b : c.c}"/>`; }
+    return s + "</svg>"; } },
+  bla: { panel: "warm", ...HALVES_RIGHT, draw: (c, asp, vb = VB) => open(asp, vb) +
+    `<path d="M196 40A150 150 0 0 0 46 190V430H196Z" fill="${c.a}"/><path d="M214 90A150 150 0 0 1 364 240V430H214Z" fill="${c.b}"/></svg>` },
+  blb: { panel: "warm", ...HALVES_RIGHT, draw: (c, asp, vb = VB) => { let s = open(asp, vb);
+    [220, 150, 250, 190].forEach((t, i) => { const x = 12 + i * 96, hot = i === 1;
+      s += `<path d="M${x + 38} ${t}A38 38 0 0 0 ${x} ${t + 38}V430H${x + 38}Z" fill="${hot ? c.a : c.c}"/>` +
+        `<path d="M${x + 42} ${t + 18}A38 38 0 0 1 ${x + 80} ${t + 56}V430H${x + 42}Z" fill="${hot ? c.b : c.a}" fill-opacity="${hot ? 1 : 0.14}"/>`; });
+    return s + "</svg>"; } },
+  blc: { panel: "warm", box: ["xMidYMid slice"], band: ["xMaxYMid meet"], side: ["xMaxYMin meet", "-170 -20 580 600"], draw: (c, asp, vb = VB) => open(asp, vb) +
+    `<path d="M178 40A160 160 0 0 0 178 360Z" fill="${c.a}"/><path d="M222 80A160 160 0 0 1 222 400Z" fill="${c.a}"/><circle cx="200" cy="220" r="20" fill="${c.b}"/></svg>` },
+};
+
+// ---------- kits ----------
+const KITS = {
+  d1: { id: "d1", n: "D1", name: "Looked after", lean: "Warm first, precise underneath", sym: "d1", wm: "d1", pal: "d1", dev: "d1", type: "d1", words: "d1" },
+  d2: { id: "d2", n: "D2", name: "Two halves", lean: "Warm and precise, even", sym: "d2", wm: "d2", pal: "d2", dev: "d2", type: "d2", words: "d2" },
+  bl: { id: "bl", n: "Blend", name: "D1×D2", lean: "D2's halves, D1's type and warmth", sym: "bla", wm: "bla", pal: "d1", dev: "bla", type: "d1", words: "bl" },
+};
+const ORDER = ["d1", "d2", "bl"];
+const REC = "bl";
+const ROWNAME = { d1: ["D1", "Looked after"], d2: ["D2", "Two halves"], bl: ["Blend", "D1×D2"] };
+const ROWPAL = { d1: "d1", d2: "d2", bl: "d1" };
+const PIECES = [
+  { k: "symbol", f: "sym", label: "Symbol", rows: { d1: ["d1", "d1a", "d1b", "d1c"], d2: ["d2", "d2a", "d2b", "d2c"], bl: ["bla", "blb", "blc"] },
+    names: { d1: "As drawn", d1a: "Held closer", d1b: "A person", d1c: "In its arch", d2: "As drawn", d2a: "Level, a seam between", d2b: "Leaning in", d2c: "Rings, like the wordmark", bla: "Soft halves", blb: "Halves of an arch", blc: "Halves holding a dot" } },
+  { k: "wordmark", f: "wm", label: "Wordmark", rows: { d1: ["d1", "d1a", "d1b", "d1c"], d2: ["d2", "d2a", "d2b", "d2c"], bl: ["bla", "blb", "blc"] },
+    names: { d1: "As drawn", d1a: "Heavier", d1b: "Capital F", d1c: "Bigger sun dot", d2: "As drawn", d2a: "Lowercase", d2b: "Softer", d2c: "Halves level", bla: "Lowercase, split o", blb: "Solid halves", blc: "Capital F, split o" } },
+  { k: "palette", f: "pal", label: "Colour", rows: { d1: ["d1", "d1b"], d2: ["d2", "d2b"], bl: ["bla", "blb"] },
+    names: { d1: "As drawn", d1b: "Marigold and plum", d2: "As drawn", d2b: "Warm graphite", bla: "EY yellow on linen", blb: "Sun on white" } },
+  { k: "device", f: "dev", label: "Graphic device", rows: { d1: ["d1", "d1a", "d1b", "d1c"], d2: ["d2", "d2a", "d2b", "d2c"], bl: ["bla", "blb", "blc"] },
+    names: { d1: "As drawn: the arch", d1a: "A row of arches", d1b: "The arch frames a person", d1c: "Arches as a pattern", d2: "As drawn: the seam", d2a: "Cropped close", d2b: "Halves frame a person", d2c: "Halves as a pattern", bla: "Arch halves", blb: "Halves, standing", blc: "Halves holding a dot" } },
+  { k: "type", f: "type", label: "Type and corners", rows: { all: ["d1", "d2", "mx"] },
+    names: { d1: "D1: Bricolage + Figtree", d2: "D2: Fraunces + Instrument Sans", mx: "Fraunces + Figtree" } },
+  { k: "words", f: "words", label: "Tagline and voice", rows: { all: ["d1", "d2", "bl"] },
+    names: { d1: "D1: Everyone, looked after.", d2: "D2: Both sides of work.", bl: "Blend: Both sides, looked after." } },
+];
+const ROUND1 = { symbol: ["d1", "d2"], wordmark: ["d1", "d2"], palette: ["d1", "d2"], device: ["d1", "d2"], type: ["d1", "d2"], words: ["d1", "d2"] };
+
+// ---------- helpers ----------
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+function varsOf(K, m) {
+  const P = PALS[K.pal][m], T = TYPES[K.type];
+  return Object.entries(P).map(([k, v]) => `--${k}:${v}`).join(";") +
+    `;--fd:${T.stacks.d};--ft:${T.stacks.t};--wd:${T.display[1]};--vd:${T.display[2]};--sd:${T.display[3]};--trd:${T.display[4]};--r:${T.radius.r};--rs:${T.radius.rs}`;
+}
+// The panel a device sits on: warm (linen) for arches and the blend, dark graphite for D2's halves (round 1's panels).
+function panelOf(K, m) {
+  const P = PALS[K.pal][m];
+  if (DEVS[K.dev].panel === "warm") return { bg: P.sec, fg: P.ink, col: { a: P.ink, k: P.onacc, b: P.acc, c: P.soft }, lk: [P.ink, P.acc] };
+  return { bg: P.deep, fg: "#FFFFFF", col: { a: P.deep2, k: P.onacc, b: P.acc, c: "rgba(255,255,255,0.14)" }, lk: ["#FFFFFF", P.acc] };
+}
+const devSvg = (K, m, fit) => { const D = DEVS[K.dev]; return D.draw(panelOf(K, m).col, ...D[fit]); };
+const IC = { home: '<path d="M3.5 10.5 12 4l8.5 6.5V20h-17Z"/>', people: '<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 6.4a3 3 0 0 1 0 5.6M18.5 19a5 5 0 0 0-2.6-4.4"/>',
+  goal: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>', review: '<path d="M5.5 4h13v16h-13Z"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/>',
+  time: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', chart: '<path d="M5 19V11M12 19V5M19 19v-6"/>' };
+const icon = k => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const coMark = s => `<svg width="${s}" height="${s}" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="9" fill="#0F6E8C"/><path d="M26 13.5a8 8 0 1 0 0 11" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/></svg>`;
+const status = (fg) => `<div class="ph-status" style="color:${fg}"><span>9:41</span><span>●●● ▮</span></div>`;
+
+// ---------- places ----------
+function pApp(K, m) {
+  const P = PALS[K.pal][m], pn = panelOf(K, m);
+  return `<div class="frame bx" style="${varsOf(K, m)}"><div class="app">
+    <aside class="app-side"><div class="co">${coMark(32)}<span>Carthage<br>Digital Group</span></div>
+      <nav class="app-nav"><span class="on">${icon("home")}Home</span><span>${icon("people")}People</span><span>${icon("goal")}Goals</span><span>${icon("review")}Reviews</span><span>${icon("time")}Time off</span><span>${icon("chart")}Reports</span></nav>
+      <div class="app-sign">with ${lockupSvg(K, 14, P.mut, P.acc, "", P.s)}</div></aside>
+    <div class="app-main">
+      <div class="app-top"><span class="search">Search people, goals, reviews</span><span class="av" style="background:${P.h1};color:#fff">LT</span></div>
+      <div class="app-hero" style="background:${pn.bg};color:${pn.fg}">${devSvg(K, m, "band")}<div><span class="date">Wednesday, November 18</span><h4 class="disp">Good morning, Leila</h4></div></div>
+      <div class="glance">
+        <div class="gc"><span class="k">Your Q4 plan</span><span class="v">Approved by Mariam</span><span class="pill" style="background:${P.h2}22;color:${P.h2}">On track</span></div>
+        <div class="gc"><span class="k">Next check-in</span><span class="v">Thursday, 10:00</span><span style="color:${P.mut}">with Mariam Gharbi</span></div>
+        <div class="gc"><span class="k">Your team's reviews</span><span class="v">3 of 12 left</span><span class="bar2"><i style="width:75%"></i></span></div>
+      </div></div></div></div>`;
+}
+function pEmpty(K, m) {
+  const W = WORDS[K.words], pn = panelOf(K, m);
+  return `<div class="frame bx" style="${varsOf(K, m)}"><div class="es"><div class="es-top"><h5 class="disp">Goals</h5><span class="seg"><span class="on">Mine</span><span>Team</span></span></div>
+    <div class="es-body"><div class="es-art" style="background:${pn.bg}">${devSvg(K, m, "box")}</div><h4 class="disp">${esc(W.empty.title)}</h4><span class="bbtn">${esc(W.empty.btn)}</span></div></div></div>`;
+}
+function p404(K, m) {
+  const W = WORDS[K.words], pn = panelOf(K, m);
+  return `<div class="frame bx" style="${varsOf(K, m)}"><div class="nf"><div class="nf-copy"><span class="big disp">404</span><h4 class="disp">${esc(W.nf.title)}</h4><p>${esc(W.nf.body)}</p><span class="bbtn">${esc(W.nf.btn)}</span></div>
+    <div class="nf-art" style="background:${pn.bg}">${devSvg(K, m, "side")}</div></div></div>`;
+}
+function pNotif(K, m) {
+  const P = PALS[K.pal][m], W = WORDS[K.words], pn = panelOf(K, m);
+  return `<div class="frame bx" style="${varsOf(K, m)}"><div class="ne">
+    <div class="ne-head"><span><b style="color:var(--ink)">Fusion</b> · ${esc(W.notif.subj)}</span><span>10:12</span></div>
+    <div class="ne-card"><div class="ne-band" style="background:${pn.bg}">${devSvg(K, m, "band")}${lockupSvg(K, 22, pn.lk[0], pn.lk[1], 'class="lk"', pn.bg)}</div>
+      <div class="ne-body"><div class="ne-who"><span class="av" style="background:${P.h2};color:#fff">MG</span><span><b style="color:var(--ink)">Mariam Gharbi</b>, your manager</span></div>
+        <h4 class="disp">${esc(W.notif.title)}</h4><p>${esc(W.notif.body)}</p><div class="ne-quote">“${esc(W.notif.quote)}”</div>
+        <span class="bbtn">${esc(W.notif.btn)}</span><p class="ne-small">You get this because you're on Carthage Digital Group's Fusion. Change what emails you get in Settings.</p></div></div>
+    <div class="ne-foot">${markSvg(K.sym, 18, "var(--ink)", P.acc, "", P.sec)}<span>Fusion HR · sent for Carthage Digital Group</span></div></div></div>`;
+}
+function pPhoneSignin(K, m) {
+  const W = WORDS[K.words], pn = panelOf(K, m);
+  return `<div class="phone bx" style="${varsOf(K, m)}"><div class="ph-panel" style="background:${pn.bg};color:${pn.fg}">${devSvg(K, m, "side")}${status(pn.fg)}
+      <div class="in2">${lockupSvg(K, 24, pn.lk[0], pn.lk[1], "", pn.bg)}<div class="tg disp">${esc(W.tagline)}</div></div></div>
+    <div class="ph-form"><h4 class="disp">${esc(W.signin)}</h4><label class="fld">Work email<span class="in">leila.trabelsi@example.test</span></label>
+      <label class="fld">Password<span class="in focus">••••••••••</span></label><span class="bbtn">Sign in</span><span class="blink" style="font-size:13px">Forgot your password?</span></div></div>`;
+}
+const APPS = {
+  Calendar: ["#FFFFFF", '<text x="32" y="22" text-anchor="middle" font-size="10" font-weight="700" fill="#E5484D" font-family="system-ui,sans-serif">WED</text><text x="32" y="51" text-anchor="middle" font-size="28" fill="#111" font-family="system-ui,sans-serif">18</text>'],
+  Photos: ["#FFFFFF", [0, 60, 120, 180, 240, 300].map((r, i) => `<ellipse cx="32" cy="20" rx="7" ry="12" fill="${["#F5A524", "#E5484D", "#A855F7", "#3B82F6", "#22C55E", "#FACC15"][i]}" fill-opacity="0.85" transform="rotate(${r} 32 32)"/>`).join("")],
+  Maps: ["#DCEFD8", '<path d="M0 44 64 18" stroke="#F5C342" stroke-width="7"/><path d="M24 0v64" stroke="#FFFFFF" stroke-width="6"/><circle cx="42" cy="30" r="6" fill="#3B82F6"/>'],
+  Weather: ["#4A90D9", '<circle cx="26" cy="26" r="10" fill="#FFD54A"/><path d="M20 47h26a8 8 0 0 0-2-15.8A11 11 0 0 0 23 34a7 7 0 0 0-3 13Z" fill="#fff"/>'],
+  Notes: ["#FFF7D1", '<path d="M14 24h36M14 34h36M14 44h24" stroke="#C9B458" stroke-width="3" stroke-linecap="round"/>'],
+  Clock: ["#111111", '<circle cx="32" cy="32" r="22" fill="#fff"/><path d="M32 18v14l9 6" stroke="#111" stroke-width="3" stroke-linecap="round" fill="none"/>'],
+  Settings: ["#8E8E93", '<circle cx="32" cy="32" r="14" fill="none" stroke="#E5E5EA" stroke-width="7" stroke-dasharray="5 4"/><circle cx="32" cy="32" r="6" fill="#E5E5EA"/>'],
+  Music: ["#E5484D", '<path d="M26 44V20l18-4v24" stroke="#fff" stroke-width="4" fill="none" stroke-linejoin="round"/><circle cx="22" cy="44" r="5" fill="#fff"/><circle cx="40" cy="40" r="5" fill="#fff"/>'],
+  Phone: ["#34C759", '<path d="M22 16c-3 2-5 6-3 11 3 9 10 16 19 19 5 2 9 0 11-3l-6-6-5 3c-4-2-8-6-10-10l3-5Z" fill="#fff"/>'],
+  Chat: ["#2BB5A3", '<path d="M14 31c0-9 8-15 18-15s18 6 18 15-8 15-18 15c-2 0-4 0-6-1l-9 4 2-8c-3-3-5-6-5-10Z" fill="#fff"/>'],
+  Mail: ["#3B82F6", '<rect x="13" y="19" width="38" height="26" rx="4" fill="#fff"/><path d="M14 21l18 13 18-13" stroke="#3B82F6" stroke-width="3" fill="none"/>'],
+  Camera: ["#D1D1D6", '<rect x="12" y="20" width="40" height="28" rx="6" fill="#3A3A3C"/><circle cx="32" cy="34" r="9" fill="#D1D1D6"/><circle cx="32" cy="34" r="5" fill="#3A3A3C"/>'],
+};
+const appIcon = (n, label = true) => `<span class="app-i"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="${APPS[n][0]}"/>${APPS[n][1]}</svg>${label ? `<span>${n}</span>` : ""}</span>`;
+function pHome(K, m) {
+  const P = PALS[K.pal][m];
+  const wall = m === "light" ? "linear-gradient(165deg,#C9D3DF 0%,#E7E1D6 100%)" : "linear-gradient(165deg,#1C2330 0%,#2A251E 100%)";
+  const fus = `<span class="app-i hot">${tileSvg(K.sym, "100%", K.pal, m === "light" ? "ink" : "black")}<span>Fusion</span></span>`;
+  return `<div class="phone" style="background:${wall}">${status("#fff")}<div class="hs">
+    <div class="hs-grid">${["Calendar", "Photos", "Maps", "Weather"].map(n => appIcon(n)).join("")}${appIcon("Notes")}${fus}${appIcon("Clock")}${appIcon("Settings")}</div>
+    <div class="hs-widget" style="background:${m === "light" ? "rgba(255,255,255,0.7)" : "rgba(30,30,34,0.7)"};color:${m === "light" ? "#111" : "#eee"};font-family:${TYPES[K.type].stacks.t}">
+      <span style="display:flex;gap:6px;align-items:center;font-weight:700">${markSvg(K.sym, 14, m === "light" ? "#111" : "#eee", P.acc, "", m === "light" ? "#fff" : "#1e1e22")}Fusion</span><span>Check-in with Mariam · Thu 10:00</span></div>
+    <div class="hs-dock">${["Phone", "Chat", "Mail", "Camera"].map(n => appIcon(n, false)).join("")}</div></div></div>`;
+}
+function pLink(K, m) {
+  const W = WORDS[K.words], pn = panelOf(K, m); const L = m === "light";
+  const bg = L ? "#ECE6DD" : "#101318", inB = L ? "#FFFFFF" : "#1F232B", outB = L ? "#D7E8FF" : "#1E3A5F", fg = L ? "#111" : "#EDEDED", mut = L ? "#6B6B6B" : "#A0A0A0";
+  return `<div class="phone" style="background:${bg};color:${fg}">${status(fg)}<div class="ch">
+    <div class="ch-head"><span class="av" style="background:#7A4FA0;color:#fff">AK</span><span>Amira Khelifi<br><span style="font-weight:400;font-size:11px;color:${mut}">Administrator, Carthage Digital Group</span></span></div>
+    <div class="bub in" style="background:${inB}">Welcome aboard, Leila. Here's where you sign in on Monday:
+      <div class="og bx" style="${varsOf(K, m)};border:1px solid ${L ? "#E4E0D8" : "#2B3038"}"><div class="og-img" style="background:${pn.bg};color:${pn.fg}">${devSvg(K, m, "band")}${lockupSvg(K, 16, pn.lk[0], pn.lk[1], 'class="lk"', pn.bg)}<div class="tg disp">${esc(W.tagline)}</div></div>
+        <div class="og-txt" style="background:${inB};color:${fg}"><b>Sign in · Carthage Digital Group on Fusion</b><span style="color:${mut}">${esc(W.hint)}</span><span style="color:${mut}">fusion-hr.example</span></div></div>
+      <span style="color:#2F6FDB;text-decoration:underline">fusion-hr.example/carthage</span></div>
+    <div class="bub out" style="background:${outB}">Thank you! See you Monday.</div></div></div>`;
+}
+function pSlide(K, m) {
+  const P = PALS[K.pal][m], W = WORDS[K.words], pn = panelOf(K, m);
+  return `<div class="frame bx" style="${varsOf(K, m)}"><div class="sl"><div class="sl-art" style="background:${pn.bg}">${devSvg(K, m, "side")}</div>
+    ${lockupSvg(K, 30, P.ink, P.acc, 'class="sl-lk"', P.p)}<div class="sl-t disp">${esc(W.tagline)}</div><div class="sl-s">Fusion HR · Product review · November 2026</div><div class="sl-n" style="color:${pn.fg}">01</div></div></div>`;
+}
+
+// ---------- piece cards ----------
+function cardArt(piece, id, row) {
+  const pal = piece.k === "palette" ? id : ROWPAL[row] || "d1";
+  const L = PALS[pal].light, D = PALS[pal].dark;
+  if (piece.k === "symbol") return `<span class="cv" style="background:${L.p};color:${L.ink}">${markSvg(id, 72, L.ink, L.acc, "", L.p)}<span class="cv-row">${markSvg(id, 24, L.ink, L.acc, "", L.p)}${markSvg(id, 16, L.ink, L.acc, "", L.p)}${tileSvg(id, 44, pal, "ink")}${tileSvg(id, 44, pal, "sun")}</span></span>`;
+  if (piece.k === "wordmark") return `<span class="cv" style="background:${L.p};min-height:120px">${wmSvg(id, 46, L.ink, L.acc)}</span><span class="cv-strip" style="background:${D.p}">${wmSvg(id, 24, D.ink, D.acc)}</span>`;
+  if (piece.k === "palette") {
+    const P = PALS[id];
+    const strip = (M) => `<span class="swl">${P.roles.map(([k, n]) => `<span class="swc"><i style="background:${M[k]}"></i><span>${n}</span></span>`).join("")}</span>`;
+    return `<span class="cv" style="background:${L.p};color:${L.ink};place-items:stretch">${strip(L)}<span class="mini-ui"><span class="b" style="background:${L.btn};color:${L.btnink}">Sign in</span><span style="color:${L.link};text-decoration:underline;font-weight:600">Open plan</span><span class="c" style="background:${L.h2}22;color:${L.h2}">On track</span></span></span>
+      <span class="cv-strip" style="background:${D.p};color:${D.ink}"><span class="mini-ui"><span class="b" style="background:${D.btn};color:${D.btnink}">Sign in</span><span style="color:${D.link};text-decoration:underline;font-weight:600">Open plan</span><span class="c" style="background:${D.h2}22;color:${D.h2}">On track</span></span></span>`;
+  }
+  if (piece.k === "device") { const K = { pal, dev: id }; return `<span class="cv-dev" style="background:${panelOf(K, "light").bg}">${devSvg(K, "light", "box")}</span>`; }
+  if (piece.k === "type") {
+    const T = TYPES[id]; const dc = `font-family:${T.stacks.d};font-weight:${T.display[1]};font-variation-settings:${T.display[2]};letter-spacing:${T.display[4]}`;
+    return `<span class="ty" style="background:#FFFFFF;color:#1F1B14"><span class="fam">${T.display[0]} · ${T.text}</span><span style="${dc};font-size:32px;line-height:1.05">Welcome back, Leila</span>
+      <span dir="rtl" style="font-family:'${T.arDisplay[0]}',serif;font-weight:${T.arDisplay[1]};font-size:24px;line-height:1.4">مرحباً بعودتك، ليلى</span>
+      <span style="font-family:${T.stacks.t};font-size:14px;line-height:1.5">Your plan is ready. Mariam added two notes.</span>
+      <span style="display:flex;gap:8px;margin-top:4px"><span style="font-family:${T.stacks.t};background:#1F1B14;color:#fff;border-radius:${T.radius.r};padding:7px 14px;font-weight:700;font-size:13px">Submit plan</span><span style="border:1px solid #E2DCCF;border-radius:${T.radius.rs};padding:7px 14px;font-size:13px;font-family:${T.stacks.t}">Card</span></span></span>`;
+  }
+  const W = WORDS[id]; const T = TYPES[id === "d2" ? "d2" : "d1"]; const Lp = PALS[id === "d2" ? "d2" : "d1"].light;
+  return `<span class="vo" style="background:${Lp.p};color:${Lp.ink};font-family:${T.stacks.t}"><span style="font-family:${T.stacks.d};font-weight:${T.display[1]};font-variation-settings:${T.display[2]};letter-spacing:${T.display[4]};font-size:30px;line-height:1.05;padding-bottom:6px">${esc(W.tagline)}</span>
+    ${W.voice.map(([pr, say]) => `<span style="font-size:11px;letter-spacing:0.05em;text-transform:uppercase;opacity:0.65;font-weight:700">${esc(pr)}</span><span class="say" style="background:${Lp.sec}">${esc(say)}</span>`).join("")}</span>`;
+}
+
+// ---------- page state ----------
+const KEY = "fusion-b536-round2-v1";
+const blank = () => ({ direction: null, picks: {}, notes: {}, extra: "" });
+let state = blank(); let db = null;
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) state = { ...blank(), ...s }; } catch {}
+let ptab = "bl", pmode = "light";
+try { ptab = localStorage.getItem(KEY + "-tab") || "bl"; pmode = localStorage.getItem(KEY + "-mode") || "light"; } catch {}
+const dirOf = () => state.direction || REC;
+const partOf = p => state.picks[p.k] || KITS[dirOf()][p.f];
+function mineKit() { const k = { id: "mine", n: "My picks", name: "" }; PIECES.forEach(p => k[p.f] = partOf(p)); return k; }
+const kitOf = id => id === "mine" ? mineKit() : KITS[id];
+
+let saveTimer = null, writing = false, dirty = false;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  updateTally();
+  const s = document.getElementById("saved");
+  if (!db) { s.textContent = "Saved in this browser"; return; }
+  dirty = true; s.textContent = "Saving…"; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+}
+async function flush() {
+  if (writing || !dirty) return;
+  writing = true; dirty = false; const s = document.getElementById("saved");
+  try { await db.doc("round2/main").set({ ...state, at: new Date().toISOString() }); s.textContent = dirty ? "Saving…" : "Saved"; }
+  catch (e) { s.textContent = "Not saved"; if (e && ["invalid_argument", "permission_denied", "not_granted"].includes(e.code)) banner("You can view this page but not change it."); }
+  writing = false; if (dirty) flush();
+}
+function banner(t) { const b = document.getElementById("banner"); b.textContent = t; b.hidden = false; }
+function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1600); }
+function noteRow(id, title, label = "Add a note") {
+  const wrap = document.createElement("div"); wrap.className = "note-row";
+  const area = document.createElement("textarea"); area.id = "note-" + id; area.setAttribute("aria-label", "Note on " + title); area.placeholder = "Your note";
+  area.value = state.notes[id] || "";
+  area.addEventListener("input", () => { if (area.value.trim()) state.notes[id] = area.value; else delete state.notes[id]; persist(); });
+  if (state.notes[id]) wrap.append(area);
+  else { const b = document.createElement("button"); b.type = "button"; b.className = "note-toggle"; b.textContent = label; b.onclick = () => { wrap.replaceChildren(area); area.focus(); }; wrap.append(b); }
+  return wrap;
+}
+
+// ---------- render ----------
+function renderBoards() {
+  const host = document.getElementById("boards"); host.replaceChildren();
+  for (const d of ORDER) {
+    const K = KITS[d], pn = panelOf(K, "light"), on = dirOf() === d;
+    const card = document.createElement("article"); card.className = "board" + (on ? " on" : "");
+    card.innerHTML = `<div class="board-art bx" style="${varsOf(K, "light")};background:${pn.bg};color:${pn.fg}">${devSvg(K, "light", "side")}${lockupSvg(K, 30, pn.lk[0], pn.lk[1], 'class="lk"', pn.bg)}<div class="tg disp">${esc(WORDS[K.words].tagline)}</div></div>
+      <div class="board-body"><div class="board-head"><span class="id">${K.n}</span><h3>${esc(K.name)}</h3>${d === REC ? '<span class="chip pick">★ my pick</span>' : d !== "bl" ? '<span class="chip">as drawn</span>' : '<span class="chip">new</span>'}</div>
+      <span class="muted" style="font-size:14px">${esc(K.lean)}</span>
+      <div class="board-foot"><button type="button" class="pickbtn" aria-pressed="${on}" data-pick="${d}">${on ? "Picked" : "Pick " + K.n}</button><button type="button" class="note-toggle" data-see="${d}">See it in more places</button></div></div>`;
+    card.querySelector(".board-body").append(noteRow("dir-" + d, K.n + " " + K.name));
+    host.append(card);
+  }
+  host.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { state.direction = b.dataset.pick === REC ? null : b.dataset.pick; persist(); renderBoards(); renderPieces(); if (ptab === "mine") renderPlaces(); });
+  host.querySelectorAll("[data-see]").forEach(b => b.onclick = () => { setTab(b.dataset.see); document.getElementById("places-h").scrollIntoView({ behavior: "smooth" }); });
+}
+function setTab(t) { ptab = t; try { localStorage.setItem(KEY + "-tab", t); } catch {} renderTabs(); renderPlaces(); }
+function renderTabs() {
+  const host = document.getElementById("ptabs");
+  host.innerHTML = [...ORDER, "mine"].map(id => { const K = kitOf(id), L = PALS[K.pal].light;
+    return `<button class="tab" role="tab" type="button" aria-selected="${ptab === id}" data-tab="${id}">${markSvg(K.sym, 16, "currentColor", L.acc, "", "transparent")}${id === "mine" ? "My picks" : K.n + " " + esc(K.name)}</button>`; }).join("");
+  host.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  document.getElementById("m-light").setAttribute("aria-pressed", pmode === "light");
+  document.getElementById("m-dark").setAttribute("aria-pressed", pmode === "dark");
+}
+function renderPlaces() {
+  const K = kitOf(ptab), m = pmode;
+  const lbl = (t, id) => `<span class="place-lbl"><span>${t}</span></span>`;
+  const host = document.getElementById("places");
+  host.innerHTML = `<div class="place">${lbl("The app: Carthage's logo leads, Fusion signs small")}${pApp(K, m)}</div>
+    <div class="pgrid2"><div class="place">${lbl("Empty screen")}${pEmpty(K, m)}</div><div class="place">${lbl("404")}${p404(K, m)}</div></div>
+    <div class="place">${lbl("Notification email")}${pNotif(K, m)}</div>
+    <div class="phones"><div class="phone-wrap">${lbl("Sign-in on a phone")}${pPhoneSignin(K, m)}</div><div class="phone-wrap">${lbl("App icon on a home screen")}${pHome(K, m)}</div><div class="phone-wrap">${lbl("Link preview in a chat")}${pLink(K, m)}</div></div>
+    <div class="place">${lbl("Title slide")}${pSlide(K, m)}</div>`;
+  const nh = document.createElement("div"); nh.className = "place"; nh.append(noteRow("places-" + ptab, "places for " + (ptab === "mine" ? "My picks" : K.n), "Add a note on these places"));
+  host.append(nh);
+}
+function renderPieces() {
+  const host = document.getElementById("pieces"); host.replaceChildren();
+  for (const p of PIECES) {
+    const cur = partOf(p); const el = document.createElement("div"); el.className = "piece";
+    const rows = p.rows.all ? [["all", p.rows.all]] : ORDER.map(r => [r, p.rows[r]]);
+    const opt = (id, row) => `<button type="button" class="opt" aria-pressed="${cur === id}" data-piece="${p.k}" data-opt="${id}"><span class="opt-art">${cardArt(p, id, row)}</span>
+      <span class="opt-lbl"><span class="nm">${esc(p.names[id])}</span>${ROUND1[p.k].includes(id) && row !== "bl" ? '<span class="chip">round 1</span>' : ""}${cur === id ? '<span class="chk">✓</span>' : ""}</span></button>`;
+    el.innerHTML = `<div class="part-head"><h3>${p.label}</h3><span class="lbl">${state.picks[p.k] ? '<span class="chip changed">picked</span>' : "follows " + KITS[dirOf()].n}</span></div>` +
+      rows.map(([r, ids]) => r === "all" ? `<div class="opts three">${ids.map(id => opt(id, id === "mx" ? "bl" : id)).join("")}</div>`
+        : `<div class="prow"><span class="rlab"><span class="id">${ROWNAME[r][0]}</span>${ROWNAME[r][1]}</span><div class="opts${ids.length === 3 ? " three" : ""}">${ids.map(id => opt(id, r)).join("")}</div></div>`).join("");
+    el.append(noteRow("piece-" + p.k, p.label));
+    host.append(el);
+  }
+  host.querySelectorAll("[data-piece]").forEach(b => b.onclick = () => {
+    const k = b.dataset.piece, id = b.dataset.opt, p = PIECES.find(x => x.k === k);
+    // A second click on a picked card unpicks it; the piece then follows the direction again.
+    if (state.picks[k] === id) delete state.picks[k]; else state.picks[k] = id;
+    persist(); const y = scrollY; renderPieces(); if (ptab === "mine") renderPlaces(); renderTabs(); scrollTo(0, y);
+  });
+}
+function updateTally() {
+  document.getElementById("t-dir").textContent = KITS[dirOf()].n;
+  document.getElementById("t-picked").textContent = `${Object.keys(state.picks).length} of ${PIECES.length}`;
+  document.getElementById("t-notes").textContent = Object.keys(state.notes).length;
+}
+function renderAll() {
+  const y = scrollY;
+  renderBoards(); renderTabs(); renderPlaces(); renderPieces(); updateTally();
+  const ex = document.getElementById("extra"); if (document.activeElement !== ex) ex.value = state.extra || "";
+  scrollTo(0, y);
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { pmode = b.dataset.mode; try { localStorage.setItem(KEY + "-mode", pmode); } catch {} const y = scrollY; renderTabs(); renderPlaces(); scrollTo(0, y); });
+
+// ---------- copy ----------
+function summary() {
+  const d = dirOf(); const lines = ["B-536 Fusion's brand, round 2: my choices", "", `Direction: ${KITS[d].n} ${KITS[d].name}${state.direction ? "" : " (as recommended)"}`, "", "Pieces:"];
+  for (const p of PIECES) { const id = partOf(p); lines.push(`- ${p.label}: ${p.names[id]} (${id})${state.picks[p.k] ? "" : ", follows the direction"}`); }
+  const notes = Object.entries(state.notes);
+  if (notes.length) { lines.push("", "Notes:"); for (const [id, t] of notes) lines.push(`- ${id}: ${t.trim()}`); }
+  if ((state.extra || "").trim()) lines.push("", "Anything else:", state.extra.trim());
+  return lines.join("\n");
+}
+document.getElementById("copy").addEventListener("click", async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it in the chat."); }
+  catch { const box = document.getElementById("copybox"), a = document.getElementById("copytext"); a.value = text; box.hidden = false; a.focus(); a.select(); }
+});
+let armed = null;
+document.getElementById("reset").addEventListener("click", e => {
+  const b = e.currentTarget;
+  if (!armed) { b.textContent = "Click again to clear"; armed = setTimeout(() => { armed = null; b.textContent = "Clear my picks"; }, 3000); return; }
+  clearTimeout(armed); armed = null; b.textContent = "Clear my picks"; state = blank(); persist(); renderAll(); toast("Cleared. Back to the Blend.");
+});
+document.getElementById("extra").addEventListener("input", e => { state.extra = e.target.value; persist(); });
+
+// ---------- boot: wait for the typefaces, lay out the wordmarks, draw ----------
+(async () => {
+  const loads = ["720 100px 'Bricolage Grotesque'", "800 100px 'Bricolage Grotesque'", "640 100px Fraunces", "560 100px Fraunces", "700 20px 'Baloo Bhaijaan 2'", "400 20px Figtree", "700 20px Figtree", "400 20px Almarai", "700 20px Amiri", "400 20px 'Instrument Sans'", "400 20px 'Noto Sans Arabic'"]
+    .map(f => document.fonts.load(f, "fusıonFHlxo أب").catch(() => null));
+  await Promise.race([Promise.all(loads), new Promise(r => setTimeout(r, 4000))]);
+  Object.keys(WMS).forEach(layout);
+  renderAll();
+})();
+
+// Published on claude.ai, choices are saved where Claude can read them; opened as a file, they stay in this browser.
+(async () => {
+  try { db = window.claude?.use ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) { document.getElementById("saved").textContent = ""; return; }
+  db.doc("round2/main").onSnapshot(snap => {
+    if (!snap.exists || dirty || writing || snap.metadata?.hasPendingWrites) return;
+    if (document.activeElement?.tagName === "TEXTAREA") return;
+    // Snapshots are frozen: copy before keeping them as editable state.
+    const data = JSON.parse(JSON.stringify(snap.data() || {}));
+    state = { ...blank(), direction: data.direction || null, picks: data.picks || {}, notes: data.notes || {}, extra: data.extra || "" };
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+    if (Object.keys(LAYOUT).length) renderAll();
+  }, () => { document.getElementById("saved").textContent = ""; });
+})();
+</script>

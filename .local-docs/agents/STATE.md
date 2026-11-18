@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-18, B-510 the Home explorer published (In review, waiting on the user's picks: [explorer](https://claude.ai/artifact/1VsAuNNFoXbYgGQTvd6eH5)). Before: B-523 the person page's workspace test passes again (○). Earlier: LOG.
+**Last finished:** 2026-11-18, B-510 the Home picks recorded (D-147 to D-151, plan `plans/B-510-home.md`) and This week redrawn ([week explorer](https://claude.ai/artifact/DDmkxJzKhQmsV4281rvChs), waiting on the user's pick). Before: B-510 the Home explorer published. Earlier: LOG.
 
 ## Active work
 
@@ -14,6 +14,8 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 1 | B-510 Home, the picks: read the explorer's answers (`ArtifactData get explorer/main` on https://claude.ai/artifact/1VsAuNNFoXbYgGQTvd6eH5; not found: ask for `/login`), save them to `plans/B-510-explorer.answers.json`, record the picks as decisions (D-NN) and a build plan in `plans/B-510-home.md`, redraw only what the notes send back, then add the build rows here. No code. | B-510 | Each person's Home is a pick; the setup guide, the company open and the welcome stay as built and lead Home while they show. Memories: `explorers-show-only-new-screens`, `port-accepted-drawings-closely`. |
+| 1 | B-510 Home build 1, the frame and A: read the week pick (`ArtifactData get week/main` on https://claude.ai/artifact/DDmkxJzKhQmsV4281rvChs; not found: ask for `/login`; no pick yet: ask in one line), save it to `plans/B-510-week.answers.json` and D-151; then build per `plans/B-510-home.md` session 1. | B-510 | Port A and This week from the drawings (D-147, D-148, D-151). Cold shell build. In review with screens as Amira, Leila, Hatem. |
+| 2 | B-510 Home build 2, B for HR, per `plans/B-510-home.md` session 2. | B-510 | D-149. |
+| 3 | B-510 Home build 3, C for a manager, per `plans/B-510-home.md` session 3. | B-510 | D-150. |
 
 In review: B-090 with B-521 (Help, Learn Fusion, Show me from Ask Fusion), B-518 (tours on every screen, Show me around, the empty Year), B-514 (the setup guide's tours and the company open, as Amira on Carthage · Fresh; screens `plans/B-514-screens/`), B-512 (the Goals tour as Leila and Hela), B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

@@ -1,5 +1,11 @@
 # LOG — the one history
 
+- **B-510** Home picks recorded and This week redrawn, 2026-11-18 (queue row 1, no code); stays In review for the week pick.
+  - User's picks (`plans/B-510-explorer.answers.json`): every recommendation kept, A for the administrator, employee and joiner, B for HR, C for the manager. Note on Amira, "same for other roles": This week's empty days take too much space.
+  - Decisions D-147 to D-151; plan `plans/B-510-home.md` (three build sessions). Agent's call: an administrator who also leads people stays on A; layout chosen by capability (D-95).
+  - Redraw: [week explorer](https://claude.ai/artifact/DDmkxJzKhQmsV4281rvChs), `plans/B-510-week.html` (source `.work/b510/week.tail.html`, `week-build.cjs`): A Fit the days (recommended; keeps the accepted strip, empty days shrink to their date), B Only what's on, C One line; on Amira, Mariam, Leila, Hatem and an empty week. HR's B has no seven-day strip, so it is unchanged.
+  - Checks: renders looked at with Playwright, no page errors; the `week` collection reads empty until a pick.
+
 - **B-510** Home explorer published, 2026-11-18 (queue row 1, high effort, no code); In review for the picks.
   - [Explorer](https://claude.ai/artifact/1VsAuNNFoXbYgGQTvd6eH5), `plans/B-510-explorer.html` (source and render scripts in `.work/b510/`). Five people on Carthage · Mid-year, Wednesday 18 November, drawn over the real sidebar and top bar (B-090's backdrops): Amira Khelifi the administrator, Mouna Kooli as HR, Mariam Gharbi a manager, Leila Baccouche an employee, Hatem Toumi a joiner. Three Homes each: A Today, curated (the welcome's band every day: greeting, the day's lead answered in place, your team as the welcome's org stop; HR gets the month's people as a calendar); B The week's line (today 8 to 18 with Now, then six days; the administrator gets the year's line, HR the next 30 days of people, after D-141); C Your people (your corner of the org chart on its dot grid, each face with its one thing and the first one opened in place).
   - Research: BambooHR's 2025 Home (what's happening first, celebrations and who's out as widgets), HiBob (a social Home of people's moments), Workday (awaiting your action on top), Airbnb's Today tab (today's arrivals, then the days ahead). Linked under each variant.

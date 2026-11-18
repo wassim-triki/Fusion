@@ -28,8 +28,6 @@ _None._
 
 ## In review
 
-- [ ] **B-540** Fusion's brand round 3, the explorer for B-534: desktop sign-in on Fusion's side and with a company, the platform area, the 404 and an empty page inside a company · Shell, Platform · 2026-11-18
-      Look at: [explorer](https://claude.ai/artifact/PcnzYTPVNSG7pefuDYVkqX) (source `plans/B-534-brand-explorer.html`, db doc `round3/main`), drawn over today's screens (dark, 1440×900, Carthage Digital Group). Pick per screen, or say "as starred"; then B-534 is built.
 - [ ] **B-538** Fusion's brand where it shows without a pick (B-534's first part): the browser tab icon, the phone home-screen icon, the link preview, and the email layout · Shell, SharedKernel · 2026-11-18
       Look at: a tab on `http://localhost:3000` (graphite tile, the two halves); a shared link's preview (`/opengraph-image.png`: lockup, seam, "Both sides of work."); an email in Mailpit (`http://localhost:8025`): a new company's first-administrator invitation is Fusion's own (graphite band with the lockup, yellow button, Fraunces/Georgia heading, symbol and "Fusion HR" under the card); a company's email keeps its logo and colour on top, with Fusion's symbol and "Sent by … with Fusion" under the card.
 
@@ -43,6 +41,7 @@ Each is a project of its own: a decision page first, then sessions.
       Merged with B-111 (the landing page) 2026-11-15: two faces of one front door. Today visitors who aren't signed in go straight to `/auth/signin`; the company's own web address belongs here, with hosting (B-164 scope).
       Picked by the user 2026-11-18: "we can start B 332 but it needs discussion, it needs a scoping". Order (user 2026-11-18): the brand first, researched from outside, not from today's screens ("functional at heart"); then where it shows; the landing page last, leaning on the brand's assets.
   - [ ] **B-537** D2's colour and type as `@repo/ds` tokens, carried through the app (yellow and graphite, Fraunces + Instrument Sans with Amiri and Noto Sans Arabic). Its own slice, after B-533: user 2026-11-18, "its just alot of work on its own, and its unpredictable". Scope it before building (what changes on screens) · `@repo/ds`
+        User on round 3 (2026-11-18): "we will need to see how the colors system would be integrated, hence the graphite sidebar option reminded me". Scope it with the app chrome in mind: round 3 S3 c (graphite sidebar with the seam) is the reference.
   - [ ] **B-534** The brand where Fusion speaks as itself: sign-in (desktop and phone) and invitation pages, the platform area; and how the 404 and empty screens carry the seam inside a company. Explorer first for what round 2 didn't draw (desktop sign-in, the platform area) and for the 404/empty inside a company (round 2 drew them in D2's colours; C3 says the company's colour there). The favicon, icons, link preview and email went to B-538.
   - [ ] **B-535** The public landing page before sign-in (B-111), built on the brand's assets.
 

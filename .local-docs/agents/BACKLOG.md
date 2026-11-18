@@ -28,8 +28,7 @@ _None._
 
 ## In review
 
-- [ ] **B-533** Fusion's brand: the scope page (under B-332, Fusion's front door) · Brand · 2026-11-18
-      Look at: the [scope page](https://claude.ai/artifact/HEHYkumo52exacoQ5nYzMy). My picks are preselected; change rungs, pull things back, answer the four questions (EY, today's yellow, the Oracle Fusion name clash, which three directions), then say so in chat. Next: three brand directions drawn from the picks.
+_None._
 
 ## Ready
 
@@ -40,7 +39,7 @@ Each is a project of its own: a decision page first, then sessions.
 - [ ] **B-332** Fusion's front door: agree on Fusion's own identity (logo, wordmark, colours, type, voice) and carry it everywhere Fusion speaks as itself (email template, sign-in and invitation pages, the platform area), then the public landing page before sign-in · Shell, Identity, `@repo/ds` · 2026-11-09
       Merged with B-111 (the landing page) 2026-11-15: two faces of one front door. Today visitors who aren't signed in go straight to `/auth/signin`; the company's own web address belongs here, with hosting (B-164 scope).
       Picked by the user 2026-11-18: "we can start B 332 but it needs discussion, it needs a scoping". Order (user 2026-11-18): the brand first, researched from outside, not from today's screens ("functional at heart"); then where it shows; the landing page last, leaning on the brand's assets.
-  - [ ] **B-533** Fusion's brand: logo, wordmark, colours, type, voice. Scope page, then drawn directions, then the brand's assets.
+  - [ ] **B-533** Fusion's brand: logo, wordmark, colours, type, voice. Scope settled 2026-11-18 (`plans/B-332-scope.answers.json`); next the three drawn directions, then the brand's assets.
   - [ ] **B-534** The brand where Fusion speaks as itself: sign-in and invitation pages, the email template, the platform area.
   - [ ] **B-535** The public landing page before sign-in (B-111), built on the brand's assets.
 

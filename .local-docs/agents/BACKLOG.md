@@ -28,7 +28,7 @@ _None._
 
 ## In review
 
-- [ ] **B-533** Fusion's brand as files, D2 Two halves (parent B-332), 2026-11-18. Look at: the [brand page](https://claude.ai/artifact/L7JuytuuiR36NTwF5qzLFq) (also `brand/index.html` in the repo, opened from disk), light and dark (toggle in the band). Mine, not drawn by either explorer: which lockup tone each tile uses, the icons' uses (graphite favicon, black for dark home screens, yellow for launches), the name and Latin-letters rules, the don't panels.
+_None._
 
 ## Ready
 

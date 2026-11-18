@@ -37,7 +37,7 @@ Agent-agnostic, so any agent picks up where another stopped; each file's header 
 Once the work settles, scoped to what changed; report each command with passed/failed/skipped. Prove it with a test or API call, not by reading code.
 - Domain, persistence or API: the service's tests with `fusion-dev`'s `test-backend.ps1 <Service>` (relational included; `-Filter` while building). An API journey only where authorization or tenant isolation changed, with its negatives; it also sets up the slice's demo data.
 - Migration: the relational suite, then re-run the demo data scripts (no Down test).
-- Frontend (from `Frontend/`): `pnpm --filter <app> exec vitest run <paths>`, never unfiltered at the root; format only new files. Routes, layouts or Next config: a cold `build`, in the background.
+- Frontend (from `Frontend/`): `pnpm --filter <app> exec vitest run <paths>`, never unfiltered at the root; format only new files. Routes, layouts or Next config: a cold build in the background, `build:checked` (type-check, lint, then build) on uncommitted work, plain `build` (compile only) once the hook has passed.
 - Only visuals: nothing unless asked (then through the shell, dark, 1440×900). Screens: one per new surface, compared with its agreed drawing before sending.
 - Tests: the task's behavior plus its authorization and cross-tenant negatives; nothing for styling or what types guarantee. Touched tests while building; one full suite per changed service at the end. The commit hook lints and type-checks.
 - Never cut: server-side authorization and isolation tests, `security-review` for auth, type-check, the cold build when routes changed.

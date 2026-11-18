@@ -29,9 +29,12 @@ Sets the relational-test connection (CoreHR, Performance) so those tests run ins
 pnpm --filter <app> type-check
 pnpm --filter <app> lint
 pnpm --filter <app> test
-pnpm --filter <app> build      # only when routes, layouts or Next config change
+pnpm --filter <app> build:checked   # type-check, then lint, then build: routes, layouts or Next config changed, not committed yet
+pnpm --filter <app> build           # compile only: the same change after the commit hook has passed
 ```
 Never run them unfiltered at the root. Use pnpm; there is no npm on this machine.
+
+Our four apps (shell, core, performance, platform) skip lint and type-check inside `next build` and generate pages with two workers (`next.config.ts`), so a build fits in memory; the checks run on their own, one after another: `build:checked`, the commit hook, CI (`turbo lint type-check test`, then `pnpm build`). The colleague apps still check inside `build`. Before a build run `scripts/memory-check.ps1 -NeedGB 4 -Job "the <app> build"`, in the background. A plain `build` passing proves nothing about types: never report it as a type-check.
 
 ## Database (read-only)
 ```

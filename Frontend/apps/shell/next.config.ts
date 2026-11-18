@@ -10,6 +10,10 @@ const output =
   process.env.NEXT_STANDALONE === "true" ? "standalone" : undefined;
 
 const nextConfig: NextConfig = {
+  // `next build` only compiles: lint and type-check run on their own first (the commit hook, CI, and
+  // `pnpm --filter <app> build:checked`), one at a time, so a build on the 13.9 GB dev machine isn't killed for memory.
+  eslint: { ignoreDuringBuilds: true },
+  typescript: { ignoreBuildErrors: true },
   output,
   // `pnpm build` is `turbo build` across every app, and a production build
   // writes the same `.next` a running `next dev` is serving from — which
@@ -20,6 +24,8 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: frontendWorkspaceRoot,
   transpilePackages: ["@repo/ds", "@repo/auth", "@repo/api", "@repo/i18n", "@repo/performance-ui"],
   experimental: {
+    // Two page-generation workers instead of one per core: each holds its own copy of the app.
+    cpus: 2,
     // `next dev` keeps every compiled route in memory (~1.4 GB per app seen on a 14 GB dev machine);
     // past this soft limit Turbopack evicts and recompiles on demand instead of growing.
     turbopackMemoryLimit: 1024 * 1024 * 1024,

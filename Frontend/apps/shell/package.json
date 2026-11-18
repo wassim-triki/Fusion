@@ -6,6 +6,7 @@
     "dev": "node scripts/wait-mfes.cjs && next dev --port 3000 --turbopack",
     "dev:turbo": "node scripts/wait-mfes.cjs && next dev --port 3000 --turbopack",
     "build": "next build",
+    "build:checked": "pnpm run type-check && pnpm run lint && next build",
     "start": "next start --port 3000",
     "lint": "next lint",
     "type-check": "tsc --noEmit",

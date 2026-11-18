@@ -6,6 +6,7 @@
     "dev": "next dev --port 3007 --turbopack",
     "dev:turbo": "next dev --port 3007 --turbopack",
     "build": "next build",
+    "build:checked": "pnpm run type-check && pnpm run lint && next build",
     "start": "next start --port 3007",
     "lint": "next lint",
     "type-check": "tsc --noEmit",

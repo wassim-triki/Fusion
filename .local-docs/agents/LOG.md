@@ -1,5 +1,11 @@
 # LOG — the one history
 
+- ○ **B-526** Builds that fit in memory, 2026-11-18. The shell's cold build was killed twice (last night it crashed with 0xC0000142 inside "Linting and checking validity of types"; this morning Claude Code stopped it for low memory, with 5.3 GB free). User: "your change is fine, but what if we wanna build when we don't have a commit?" and "know exactly what to run in every situation".
+  - Shell, core, performance, platform: `next build` skips lint and type-check and generates pages with two workers; each app's `build:checked` runs `type-check`, `lint`, then `next build`. The colleague apps are unchanged. CI already runs `turbo lint type-check test` before `pnpm build`.
+  - Which to run is in AGENTS.md (Verification) and the fusion-dev skill: `build:checked` on uncommitted work, plain `build` after the hook passed; a plain build is never evidence of types.
+  - Checks: `pnpm --filter shell build:checked` passed (169 s); `pnpm --filter shell build` passed (48 s, printed "Skipping validation of types" and "Skipping linting"). Also the B-510 cold build this owed.
+  - Noticed on review of B-510 (user): the manager's opened person should float over the page with a close button → B-525 Ready.
+
 - **B-510** Home built per person, 2026-11-18 (queue row 1, one overnight session, three commits); In review.
   - A Today (D-148): one band for the administrator, employee and joiner: company and day, greeting, the lead (the administrator's year line with the people to nudge, replacing the company strip; the employee's goals with their lines; the joiner's first week), the actions, the org corner (an administrator's manager, them and their reports with one thing each; an employee's manager and teammates, a teammate's anniversary this week). The joiner's HR tasks became a strip of chips under the band. The manager's team row and the side column are gone.
   - This week (D-151): one line of seven days, each moment pinned with the person's face; an empty week is the title with the week's dots and Book a 1:1. Agent's call: no Calendar link (there is no calendar page). Backend: `FusionUpcomingDto.Subject` (Core HR's anniversaries, birthdays and change moments; Performance's 1:1s with the other person's id), and Core HR's change-request work item now carries the person's id.

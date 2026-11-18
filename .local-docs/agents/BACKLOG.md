@@ -37,7 +37,7 @@ _None._
       2026-11-18 build 2 of 3, B for HR (`core.employee.manage`, not an administrator): the greeting with Give praise and Add a person, the next 30 days on one line (anniversaries, joiners, returns from leave from Core HR's around read at 30 days; a change waiting for HR in amber on its date, leading to its answer in Needs you), then Needs you, Around, Your year. Left out: approved changes ahead (not in a read Home can reach yet).
       2026-11-18 build 3 of 3, C for a manager (team access, not HR, not an administrator): the greeting and the actions over the org chart's dot grid, their manager above, them, each report with their one thing and a count; the most urgent opens in place under the row with their Needs you row (lines, their words, Ask for an update), their page and Talk it over; any face opens theirs. Their own work that isn't about a report stays in Needs you; then This week, Your year, Around.
       Look at (localhost:3000, Carthage · Mid-year, `FUSION_LOCAL_PASSWORD`): Amira Khelifi, the administrator (band with the year line and Nudge them, her reports in the corner); Leila Baccouche, an employee (her goals as the lead, her team beside her); Mariam Gharbi, a manager (C, the dot grid with the urgent person open); Mouna Kooli only shows B if she holds `core.employee.manage` (on Mid-year nobody holds HR). Beside the drawings in `plans/B-510-explorer.html` and `plans/B-510-week.html`. Not screenshotted: the machine ran out of memory.
-      Not checked yet: the cold shell build (killed for memory). Run it before hosting: `pnpm --filter shell build`.
+      2026-11-18 cold shell build passed (`build:checked`: type-check, lint, build, 169 s, B-526). Screens not taken yet.
 - [ ] **B-090** Product tour: an interactive walkthrough that takes a new tenant from the platform admin's invite through its first real use of Fusion · Shell, Core, Performance · 2026-10-20
       User: another wow factor that, done right, also carries a realistic demo from the tenant's point of view, "taking over after the initial platform admin invite". Open: where it starts and ends, who it's for (tenant admin, HR, manager, employee), guided steps vs. checklist vs. contextual hints, and whether it runs on real or demo data.
       User 2026-10-29: onboard the person in real time, a tutorial that shows them around and guides them to set up their things; would carry the demo too. 2026-10-30: "i would want a product tour, its a good prio feature"; it needs cleanly engineered features first (now built), its storyline is B-166's journey.
@@ -66,6 +66,10 @@ _None._
 Each is a project of its own: a decision page first, then sessions.
 
 
+
+### Polish
+
+- [ ] **B-525** (B-510 child) The manager's Home: the person opened from the dot grid floats over the page instead of growing the section. User 2026-11-18, on the panel under a team member: "I just think it shouldn't physically expand the section, maybe should be out of the page flow, with an x button". To do: a popover anchored to the face (out of the page flow) with a close button, Escape and an outside click to close; decide whether the most urgent person still opens on load or Home opens with nothing open · Shell
 
 ### Cleanup and tooling
 

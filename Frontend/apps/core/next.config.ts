@@ -11,6 +11,10 @@ const developmentShellUrl =
   process.env.NODE_ENV === "development" ? "http://localhost:3000" : "";
 
 const nextConfig: NextConfig = {
+  // `next build` only compiles: lint and type-check run on their own first (the commit hook, CI, and
+  // `pnpm --filter <app> build:checked`), one at a time, so a build on the 13.9 GB dev machine isn't killed for memory.
+  eslint: { ignoreDuringBuilds: true },
+  typescript: { ignoreBuildErrors: true },
   ...(useStandaloneOutput ? { output: "standalone" as const } : {}),
   // `pnpm build` is `turbo build` across every app, and a production build
   // writes the same `.next` a running `next dev` is serving from — which
@@ -19,6 +23,8 @@ const nextConfig: NextConfig = {
   // directories make the two incapable of colliding.
   distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   experimental: {
+    // Two page-generation workers instead of one per core: each holds its own copy of the app.
+    cpus: 2,
     // `next dev` keeps every compiled route in memory (~1.4 GB per app seen on a 14 GB dev machine);
     // past this soft limit Turbopack evicts and recompiles on demand instead of growing.
     turbopackMemoryLimit: 1024 * 1024 * 1024,

@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   asked: [] as { question: string; page: string }[],
   core: undefined as CoreSearchDto | undefined,
   posts: [] as { path: string; body: unknown }[],
+  around: [] as unknown[],
 }));
 
 vi.mock("../auth-context", () => ({ useAuth: () => ({ user: state.user, isLoading: false }) }));
@@ -51,7 +52,7 @@ vi.mock("@repo/api", async (original) => ({
 vi.mock("@repo/api/query", async (original) => ({
   ...(await original<object>()),
   useApiQuery: () => ({ data: state.start, isLoading: !state.start, error: null }),
-  useAroundTheCompany: () => ({ data: [] }),
+  useAroundTheCompany: () => ({ data: state.around }),
   useGuidance: () => ({ guidance: { guideHidden: false, toursOff: false, tours: {}, active: null }, pending: false, update: () => {} }),
   useFusionSearch: () => {
     const result = <T,>(data: T | undefined) => ({ data, error: null, isLoading: false, isFetching: false });
@@ -77,6 +78,7 @@ beforeEach(() => {
   state.asked = [];
   state.core = undefined;
   state.posts = [];
+  state.around = [];
 });
 
 describe("Ask Fusion's rules", () => {
@@ -112,6 +114,19 @@ describe("Ask Fusion's rules", () => {
 });
 
 describe("Ask Fusion", () => {
+  it("says hello about the coming anniversary on other pages, never on Home, which shows it already", async () => {
+    state.around = [{ kind: "Anniversary", displayName: "Tarek Ayari", photoUrl: null, date: "2099-11-21", years: 4 }];
+    const at = (pathname: string) => Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, pathname } });
+    at("/people");
+    const first = wrap(<AskFusion />);
+    expect(await screen.findByText(/Tarek has 4 years on/)).toBeInTheDocument();
+    first.unmount();
+    at("/");
+    wrap(<AskFusion />);
+    await act(async () => {});
+    expect(screen.queryByText(/Tarek has 4 years/)).toBeNull();
+  });
+
   it("opens from the bubble, shows each lookup as it lands, then the answer as rows from the lookup", async () => {
     state.events = [
       { type: "lookup", id: "L1", kind: "moments", state: "running", subject: "30", count: null, faces: null },

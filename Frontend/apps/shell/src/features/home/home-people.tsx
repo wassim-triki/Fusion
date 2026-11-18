@@ -67,7 +67,7 @@ function Node({ name, job, photo, photoUrl, you, dim, selected, count, one, pres
 /**
  * A manager's Home (D-150): their corner of the org chart on its dot grid, their manager above, them, then each person
  * with their one thing (D-110) and a count where they need the manager. A face opens a popover over the page, kept inside this section so it never covers the sidebar (B-525, B-527), with
- * what it's about, their own words and the answers (Ask for an update), and Talk it over; nothing is open on arrival.
+ * what it's about, their own words and the answers under them (Ask for an update), and one Talk it over; nothing is open on arrival.
  */
 export function HomePeople({ work, performance, greeting, sub, actions }: {
   work: FusionWorkItem[];
@@ -128,6 +128,8 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
                   <ul className="flex gap-3.5 pt-6">
                     {people.map(({ person, theirs, one }) => {
                       const item = orderWork(theirs, new Date())[0];
+                      // The row's own Talk it over puts it on their next 1:1; the link to 1:1s only where it doesn't (B-531).
+                      const talksInRow = Boolean((item as FusionWorkItem | undefined)?.actions?.some((action) => !action.primary));
                       return (
                         <li key={person.employeeKey} className="relative">
                           <span aria-hidden className="absolute -top-6 start-1/2 h-6 w-[1.5px] bg-muted" />
@@ -144,7 +146,7 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
                               <PopoverArrow />
                               <div className="overflow-hidden rounded-t-inset pe-10">
                                 {item ? (
-                                  <HomeRow item={item} />
+                                  <HomeRow item={item} stacked />
                                 ) : (
                                   <p className="px-6 pt-4 text-[14.5px] font-medium text-foreground">
                                     {one ? <OneWords one={one} day={day} /> : person.name}
@@ -159,7 +161,7 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
                                 <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
                                   <a href={`/core/people/${encodeURIComponent(person.employeeKey)}`}>{t("open", { name: person.name.split(" ")[0]! })}</a>
                                 </Button>
-                                {performance ? (
+                                {performance && !talksInRow ? (
                                   <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
                                     <a href="/performance/one-on-ones"><OneOnOnes data-icon="inline-start" aria-hidden />{t("talk")}</a>
                                   </Button>

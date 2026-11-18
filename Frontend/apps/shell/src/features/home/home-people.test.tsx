@@ -46,6 +46,11 @@ const work = [
     lines: [{ text: "Document the team's runbooks", meta: "Off track since 2 Aug", tone: "bad" }],
     actions: [{ label: "Ask for an update", path: "/x", primary: true }],
   },
+  {
+    id: "risk", module: "performance", kind: "goals-off-track", title: "Aicha's goal is at risk", href: "/performance/team",
+    subject: { displayName: "Aicha Bouazizi", employeeId: "aicha" },
+    actions: [{ label: "Talk it over", path: "/talk" }, { label: "Ask for an update", path: "/ask", primary: true }],
+  },
   { id: "book", module: "performance", kind: "one-on-one-book", title: "No 1:1 with Salah yet", href: "/performance/one-on-ones", subject: { displayName: "Salah Ben Hassine", employeeId: "salah" } },
 ] as FusionWorkItem[];
 
@@ -81,6 +86,15 @@ describe("A manager's people (D-150)", () => {
     expect(within(card).getByRole("button", { name: "Ask for an update" })).toBeTruthy();
     expect(within(card).getByRole("link", { name: "Sofiene's page" }).getAttribute("href")).toBe("/core/people/E-sofiene");
     expect(within(card).getByRole("link", { name: "Talk it over" })).toBeTruthy();
+  });
+
+  it("offers Talk it over once: the row's own when it has one, else the way to 1:1s", () => {
+    view();
+    fireEvent.click(screen.getByRole("button", { name: /Aicha Bouazizi/ }));
+    const card = screen.getByRole("dialog", { name: "Aicha Bouazizi" });
+    expect(within(card).getAllByText("Talk it over")).toHaveLength(1);
+    expect(within(card).getByRole("button", { name: "Talk it over" })).toBeTruthy();
+    expect(within(card).queryByRole("link", { name: "Talk it over" })).toBeNull();
   });
 
   it("closes with the close button and with Escape", () => {

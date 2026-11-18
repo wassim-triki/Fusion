@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   ApiError,
@@ -154,9 +155,12 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
   const status = useAssistantStart("", tenantId, userId, true);
   const hello = useMemo(() => pickHello(around.data ?? [], today), [around.data, today]);
 
+  // Home already carries these moments on its own line, so the hello stays off it (B-532).
+  const pathname = usePathname();
   useEffect(() => {
-    setHelloHidden(browserStorage()?.getItem(helloStorageKey(tenantId, userId)) === today);
-  }, [tenantId, userId, today]);
+    const onHome = window.location.pathname === "/";
+    setHelloHidden(onHome || browserStorage()?.getItem(helloStorageKey(tenantId, userId)) === today);
+  }, [tenantId, userId, today, pathname]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

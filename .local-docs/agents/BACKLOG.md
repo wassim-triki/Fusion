@@ -38,6 +38,7 @@ _None._
       2026-11-18 build 3 of 3, C for a manager (team access, not HR, not an administrator): the greeting and the actions over the org chart's dot grid, their manager above, them, each report with their one thing and a count; the most urgent opens in place under the row with their Needs you row (lines, their words, Ask for an update), their page and Talk it over; any face opens theirs. Their own work that isn't about a report stays in Needs you; then This week, Your year, Around.
       Look at (localhost:3000, Carthage · Mid-year, `FUSION_LOCAL_PASSWORD`): Amira Khelifi, the administrator (band with the year line and Nudge them, her reports in the corner); Leila Baccouche, an employee (her goals as the lead, her team beside her); Mariam Gharbi, a manager (C, the dot grid with the urgent person open); Mouna Kooli only shows B if she holds `core.employee.manage` (on Mid-year nobody holds HR). Beside the drawings in `plans/B-510-explorer.html` and `plans/B-510-week.html`. Not screenshotted: the machine ran out of memory.
       2026-11-18 cold shell build passed (`build:checked`: type-check, lint, build, 169 s, B-526). Screens not taken yet.
+  - [ ] **B-529** The screen findings fixed (B-530 Mouna holds HR and gets HR's Home, `data/hr-for-mouna.cjs`; B-531 the manager's opened person with its answers under the row and one Talk it over; B-532 Ask Fusion's hello no longer shows on Home, whose line already says it). Look at: `plans/B-510-screens/mouna-1.png` and `mariam-open.png`, or as Mouna Kooli (HR) and Mariam Gharbi (a manager, open Aicha) on Carthage · Mid-year.
 - [ ] **B-090** Product tour: an interactive walkthrough that takes a new tenant from the platform admin's invite through its first real use of Fusion · Shell, Core, Performance · 2026-10-20
       User: another wow factor that, done right, also carries a realistic demo from the tenant's point of view, "taking over after the initial platform admin invite". Open: where it starts and ends, who it's for (tenant admin, HR, manager, employee), guided steps vs. checklist vs. contextual hints, and whether it runs on real or demo data.
       User 2026-10-29: onboard the person in real time, a tutorial that shows them around and guides them to set up their things; would carry the demo too. 2026-10-30: "i would want a product tour, its a good prio feature"; it needs cleanly engineered features first (now built), its storyline is B-166's journey.
@@ -68,11 +69,6 @@ Each is a project of its own: a decision page first, then sessions.
 
 
 ### Polish
-
-- [ ] **B-529** Home's screen findings from B-510, fixed in one session. User 2026-11-18: "put em on the baord and prepare to fix them in 1 go". Screens `plans/B-510-screens/` (Carthage · Mid-year, dark 1440×900) · Shell, Core HR · 2026-11-18
-  - [ ] **B-530** Mouna gets the employee's Home (A), not HR's (B): nobody holds HR on Mid-year. Likely data, not code: give her the HR role through the product API with a script in `data/` (README), then check her Home is B.
-  - [ ] **B-531** The manager's opened person card (B-525): its work row is cramped and repeats Talk it over. One Talk it over, room for the row.
-  - [ ] **B-532** The anniversary toast covers This week's right end on Home: move it off the row or out of the way.
 
 
 ### Cleanup and tooling

@@ -200,9 +200,9 @@ function Lines({ lines }: { lines: FusionWorkLine[] }) {
  * One row of Needs you as drawn (B-378): the person, what it is and since when, the answers at the right, then what it's
  * about (a plan's weights as one bar, goals with their state) and the person's own words. An answer given here says
  * what happened in the row, with Undo for a few seconds, then the row goes (D-111). Work that isn't answered in place
- * opens where it lives.
+ * opens where it lives. Stacked (a narrow card, B-531), the answers go under what it's about.
  */
-export function HomeRow({ item }: { item: WorkListItem }) {
+export function HomeRow({ item, stacked = false }: { item: WorkListItem; stacked?: boolean }) {
   const t = useTranslations("home.row");
   const locale = useLocale();
   const work = item as FusionWorkItem;
@@ -256,7 +256,7 @@ export function HomeRow({ item }: { item: WorkListItem }) {
   }
 
   return (
-    <div className="grid grid-cols-[36px_minmax(0,1fr)] items-start gap-x-3.5 gap-y-1 px-6 py-4 sm:grid-cols-[36px_minmax(0,1fr)_auto]">
+    <div className={cn("grid grid-cols-[36px_minmax(0,1fr)] items-start gap-x-3.5 gap-y-1 px-6 py-4", !stacked && "sm:grid-cols-[36px_minmax(0,1fr)_auto]")}>
       <Mark item={work} />
       <div className="grid min-w-0 gap-1">
         <span className="type-label font-semibold leading-snug text-foreground">
@@ -274,7 +274,7 @@ export function HomeRow({ item }: { item: WorkListItem }) {
           </span>
         ) : null}
       </div>
-      <div className="col-start-2 flex flex-wrap items-center gap-2 sm:col-start-3 sm:row-start-1 sm:justify-end">
+      <div className={cn("col-start-2 flex flex-wrap items-center gap-2", stacked ? "order-last mt-2.5" : "sm:col-start-3 sm:row-start-1 sm:justify-end")}>
         {work.decision ? (
           <>
             <Button

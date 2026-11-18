@@ -1,5 +1,11 @@
 # LOG — the one history
 
+- **B-529** Home's screen findings fixed in one session, 2026-11-18 (queue row 1); In review with B-510.
+  - B-530 Mouna gets HR's Home: data, not code. `data/hr-for-mouna.cjs` (Amira chooses her for HR through the product API; she stays out of the administrators), run twice (idempotent); she holds `core.employee.manage`, and her Home is B with the next 30 days. A preset rebuild loses it: run it again.
+  - B-531 The manager's opened person: the row's answers go under what it's about (`HomeRow stacked`), and the link to 1:1s shows only when the row has no Talk it over of its own (that one puts it on their next 1:1).
+  - B-532 The anniversary toast was Ask Fusion's hello, saying what Home's line already shows: it stays off Home (`/`), still on other pages.
+  - Checks: shell vitest `features/home` 56/56 (new: one Talk it over), `@repo/auth` ask-fusion 11/11 (new: hello off Home, on People); screens retaken `plans/B-510-screens/mouna-1.png`, `mariam-open.png`; type-check and lint by the commit hook.
+
 - ○ **B-528** Home's first week only for joiners, 2026-11-18 (B-510 finding; user: "do the first week bug").
   - Root cause: `inFirstWeek` also counted the seven days after the welcome was finished or put off, so anyone who put it off became a joiner: Leila (day 1,617) and Mouna got "Your first week", "New" on their face and "your 1,617th day". Now Core HR's first seven days only; the welcome's date still dates the "Joined" step.
   - Checks: shell vitest fusion-home, company-home, home-band 34/34 passed, including the new long-time-person test; type-check and lint by the commit hook.

@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-17, B-521 finding a tour again (In review, closes B-090's build): Help at the sidebar's foot with Learn Fusion and the tours' switches, Ask Fusion's Show me running the how-to. Before: B-518 tours on every screen (In review). Earlier: LOG.
+**Last finished:** 2026-11-18, B-523 the person page's workspace test passes again (○; test drifted from the 11-15 redesign). Before: B-521 finding a tour again (In review, closes B-090's build). Earlier: LOG.
 
 ## Active work
 

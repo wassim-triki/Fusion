@@ -59,7 +59,6 @@ Each is a project of its own: a decision page first, then sessions.
 
 ### Cleanup and tooling
 
-- [ ] **B-523** `people-profile-workspace.test.tsx` fails at HEAD (16 of its tests): its `../api/use-people` mock has no `usePeople`, which Overview's `TheirPeople` reads, and its `@repo/auth` mock has no provider for `useAuth` in one path. Seen while closing B-516 · Core HR · 2026-11-17
 
 ### Parked
 

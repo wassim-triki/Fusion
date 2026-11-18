@@ -1,5 +1,10 @@
 # LOG — the one history
 
+- **B-523** ○ The person page's workspace test passes again, 2026-11-18.
+  - Root cause: the 2026-11-15 person page redesign (rail gone, facts in the band, Coming up as cards with a ⋯ menu) and Overview's Their people (`usePeople`) landed without updating `people-profile-workspace.test.tsx`. The `@repo/auth` mock was fine; the 13 failures were the missing `usePeople` mock plus stale assertions.
+  - Test only: `usePeople` mocked; the manager link is the band's "Reports to …" (no rail); the employee number, No manager and the start date are checked on the Job tab; Show in org chart and a change's Edit / Cancel change are menu items; the work-email action shows in the band and the Access tab.
+  - Checks: Core HR `features/people/components` 40/0.
+
 - **B-521** Finding a tour again built, 2026-11-17 (queue row 5, B-090 session 5, the last); In review with B-090.
   - One tour list for every app (`@repo/auth` `tours/directory.ts`): id, module, screen, name, steps, who it's for, and an English line for the model. `useLearnFusion` lists the tours whose screen the person has in the sidebar (Insights, Settings, the team's and the how-to by their own rights); a person's-page tour only on its page. Core HR and Performance tests hold their declared tours to it (ids and step counts).
   - Help at the sidebar's foot (`components/help-menu.tsx`, "?" opens it), under the offer or the setup: Ask Fusion (Ctrl J), Learn Fusion "N of M seen" with On this page first (Show me around), Core HR, Performance, Seen ticks; Start my tours over (clears every tour mark, the one in progress and tours off; says "Your tours start over") and Offer tours on new pages (`toursOff`). The finished notice says "Find it again in Help".

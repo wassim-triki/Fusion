@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-540.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-541.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -28,6 +28,8 @@ _None._
 
 ## In review
 
+- [ ] **B-540** Fusion's brand round 3, the explorer for B-534: desktop sign-in on Fusion's side and with a company, the platform area, the 404 and an empty page inside a company · Shell, Platform · 2026-11-18
+      Look at: [explorer](https://claude.ai/artifact/PcnzYTPVNSG7pefuDYVkqX) (source `plans/B-534-brand-explorer.html`, db doc `round3/main`), drawn over today's screens (dark, 1440×900, Carthage Digital Group). Pick per screen, or say "as starred"; then B-534 is built.
 - [ ] **B-538** Fusion's brand where it shows without a pick (B-534's first part): the browser tab icon, the phone home-screen icon, the link preview, and the email layout · Shell, SharedKernel · 2026-11-18
       Look at: a tab on `http://localhost:3000` (graphite tile, the two halves); a shared link's preview (`/opengraph-image.png`: lockup, seam, "Both sides of work."); an email in Mailpit (`http://localhost:8025`): a new company's first-administrator invitation is Fusion's own (graphite band with the lockup, yellow button, Fraunces/Georgia heading, symbol and "Fusion HR" under the card); a company's email keeps its logo and colour on top, with Fusion's symbol and "Sent by … with Fusion" under the card.
 

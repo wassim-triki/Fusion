@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-18, B-536 Fusion's brand round 2: D1 and D2 as drawn in eight more places, each piece one step further, and a D1×D2 blend, as an [explorer](https://claude.ai/artifact/XywQZFmJnfhNemQgd8nn5i) (`plans/B-332-brand-explorer.round2.html`), In review for the picks. Before: B-533's three directions ([round 1](https://claude.ai/artifact/BbaE6sBNX5QRDHAtqWQQoJ)). Earlier: LOG.
+**Last finished:** 2026-11-18, B-536 Fusion's brand round 2 ✓: the user picked D2 Two halves as drawn ("we will go with d2"; `plans/B-332-brand-explorer.round2.answers.json`). Before: the [round 2 explorer](https://claude.ai/artifact/XywQZFmJnfhNemQgd8nn5i) (`plans/B-332-brand-explorer.round2.html`). Earlier: LOG.
 
 ## Active work
 
@@ -14,6 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 1 | Fusion's brand: the picked direction as files | B-332 (B-533, B-536) | After round 2's picks on the [explorer](https://claude.ai/artifact/XywQZFmJnfhNemQgd8nn5i): snapshot db doc `round2/main` to `plans/B-332-brand-explorer.round2.answers.json` (the page's "Copy my choices" text, if pasted in chat, counts too), build from the picked kit (direction plus per-piece picks; ids in the page's `KITS`/`PIECES`), then the logo, symbol, lockups and app icons as SVG in the repo (wordmark outlined from the font), colour and type as tokens for `@repo/ds`, and a brand page (scope B1 rung 2); then B-534. Medium effort. |
+| 1 | Fusion's brand: D2 Two halves as files | B-332 (B-533) | Picked 2026-11-18: "we will go with d2", every piece as round 1 drew it (`plans/B-332-brand-explorer.round2.answers.json`); the source of truth is `KITS.d2` in `plans/B-332-brand-explorer.round2.html` (symbol `SYMS.d2`, wordmark `WMS.d2` Fraunces 640 SOFT 60 opsz 144 with the split o, palette `PALS.d2` light and dark, device `DEVS.d2` the seam, type `TYPES.d2` Fraunces + Instrument Sans with Amiri and Noto Sans Arabic, radius 10/16, words `WORDS.d2`). Port literally (memory `port-accepted-drawings-closely`): the logo, symbol, lockups and app icons as SVG in the repo (wordmark outlined from the font), colour and type as tokens for `@repo/ds`, and a brand page (scope B1 rung 2); then B-534. Medium effort. |
 
-In review: B-536 (round 2 explorer, waiting for picks; B-533 closes with it). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: none. Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

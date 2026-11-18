@@ -1,5 +1,7 @@
 # LOG — the one history
 
+- ✓ **B-536** Fusion's brand round 2, 2026-11-18. User: "we will go with d2". D2 Two halves as drawn in round 1, every piece (no picks on the page; answers in `plans/B-332-brand-explorer.round2.answers.json`). Not taken: D1, the Blend (my pick) and every round 2 take. B-533 continues as the brand's files.
+
 - **B-536** Fusion's brand round 2, D1 and D2 drawn further, 2026-11-18 (queue row 1); In review for the picks. [Explorer](https://claude.ai/artifact/XywQZFmJnfhNemQgd8nn5i), source `plans/B-332-brand-explorer.round2.html`, db doc `round2/main` (empty until the user picks). Round 1's store was empty; snapshot in `plans/B-332-brand-explorer.answers.json` with the chat verdict.
   - D1 and D2 kept exactly as round 1 drew them (same palettes, fonts, wordmark layout, symbols, devices, panels). The Blend (my pick): D2's halves with D1's type, palette and warmth, tagline "Both sides, looked after."
   - Eight places per kit, light and dark: the app frame (Carthage's logo leads, "with Fusion" signs small), a Goals empty screen, a 404, a plan-approved notification email, sign-in on a phone, the app icon on a home screen, a link preview in a chat, a title slide.

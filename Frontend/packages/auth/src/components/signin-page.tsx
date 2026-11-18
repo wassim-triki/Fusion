@@ -437,7 +437,7 @@ export function SignInFrame({
   // Without a company, the column is Fusion's own (B-534, round 3 S1 a): graphite, the seam, the lockup and the line.
   if (!pending && !brand) {
     return (
-      <div className={`dark grid bg-background text-foreground lg:grid-cols-2 ${screen ? "min-h-dvh lg:items-start" : className}`}>
+      <div className={`dark grid content-start bg-background text-foreground lg:grid-cols-2 lg:content-normal ${screen ? "min-h-dvh lg:items-start" : className}`}>
         {/* On a phone the column becomes a band above the form (round 2's phone sign-in). */}
         <div className="relative flex h-64 flex-col justify-between overflow-hidden px-6 pt-6 pb-5 lg:hidden" style={{ background: FUSION_BRAND.deep }}>
           <FusionSeam className="pointer-events-none absolute -end-24 -bottom-28 size-[340px]" />
@@ -450,7 +450,7 @@ export function SignInFrame({
         >
           <FusionSeam className="pointer-events-none absolute -end-[150px] -bottom-[140px] h-[800px] w-[760px]" />
           <FusionLockup className="relative h-10 w-auto self-start" />
-          <FusionTagline className="relative mb-4 max-w-[8ch] text-[4.75rem]" />
+          <FusionTagline className="relative mb-4 max-w-[8ch] text-[4.25rem]" />
         </aside>
         <SignInFormColumn screen={screen} language={language} besideBand>
           {children}
@@ -509,9 +509,10 @@ function SignInFormColumn({
   besideBand?: boolean;
   children: React.ReactNode;
 }) {
-  const height = besideBand ? "lg:min-h-dvh" : "min-h-dvh";
+  // Under the band, the form sits right below it, clear of the language menu.
+  const height = besideBand ? "pt-18 pb-10 lg:min-h-dvh lg:py-10" : "min-h-dvh py-10";
   return (
-    <main className={`relative flex justify-center px-6 ${screen ? `${height} items-center py-10` : "items-center py-8"}`}>
+    <main className={`relative flex justify-center px-6 ${screen ? `${height} items-center` : "items-center py-8"}`}>
       {language ? <div className="absolute end-6 top-6">{language}</div> : null}
       {/* The form sits on a card, so its fields read as carved into it, never black on black. */}
       <div className="w-full max-w-[28rem] rounded-surface bg-card px-8 py-7">{children}</div>

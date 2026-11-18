@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { AskFusion, FusionSidebar, Tours, YourMenu, TopBarSearch, ViewingAsBar } from "@repo/auth";
 import { useFirstWeekTours } from "@/features/guide/first-week-tours";
+import { useHowToTours } from "@/features/guide/how-to-tours";
 import { useScreenTours } from "@/features/guide/screen-tours";
 import { useSetupTours } from "@/features/guide/setup-tours";
 import { AppShell, SettingsBreadcrumb, TopBar } from "@repo/ds/shell";
@@ -22,7 +23,11 @@ export function CorePagesShell({ children }: { children: ReactNode }) {
   const setupTours = useSetupTours();
   const firstWeekTours = useFirstWeekTours();
   const screenTours = useScreenTours();
-  const tours = useMemo(() => [...setupTours, ...firstWeekTours, ...screenTours], [setupTours, firstWeekTours, screenTours]);
+  const howToTours = useHowToTours();
+  const tours = useMemo(
+    () => [...setupTours, ...firstWeekTours, ...screenTours, ...howToTours],
+    [setupTours, firstWeekTours, screenTours, howToTours],
+  );
   const settingsSection = /^(?:\/core)?\/settings(?:\/([^/?#]+))?$/.exec(pathname);
   const breadcrumb = settingsSection ? (
     <SettingsBreadcrumb trail={["Core HR", ...(settingsSection[1] ? [coreSettingsLabel(settingsSection[1])] : [])]} />

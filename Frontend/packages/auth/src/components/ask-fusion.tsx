@@ -47,6 +47,7 @@ import {
   OneOnOnes,
   Plus,
   RotateCcw,
+  Route,
   Send,
   Star,
   Target,
@@ -60,6 +61,9 @@ import { dateFormatter } from "@repo/ds/lib/dates";
 import { useAuth } from "../auth-context";
 import { canAccessCoreSettings, canViewCoreReports } from "../roles";
 import { useViewAs } from "../view-as";
+import { tourEntry, type TourEntry } from "../tours/directory";
+import { takeTour, useLearnFusion } from "../tours/learn";
+import { useTourBoard } from "../tours/tours";
 import {
   buildSuggestions,
   canAskFusion,
@@ -140,6 +144,8 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
   const t = useWords("auth.assistant");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
+  // Show me (B-521): the window steps aside while its tour runs, the conversation kept; the bubble brings it back.
+  const [aside, setAside] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [helloHidden, setHelloHidden] = useState(true);
   const onClient = useSyncExternalStore(noSubscription, () => true, () => false);
@@ -156,12 +162,14 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "j") {
         event.preventDefault();
+        setAside(false);
         setOpen((value) => !value);
       }
     };
     window.addEventListener("keydown", onKey);
     const stop = onOpenAskFusion((question) => {
       setOpen(true);
+      setAside(false);
       if (question?.trim()) setPending(question.trim());
     });
     return () => {
@@ -227,21 +235,29 @@ function AskFusionLauncher({ tenantId, userId }: { tenantId: string; userId: str
           pending={pending}
           onPendingTaken={() => setPending(null)}
           onClose={() => setOpen(false)}
+          aside={aside}
+          onStepAside={() => setAside(true)}
         />
       ) : null}
 
       <button
         type="button"
-        aria-label={open ? t("close") : t("openLabel")}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        aria-label={open && !aside ? t("close") : t("openLabel")}
+        aria-expanded={open && !aside}
+        onClick={() => {
+          if (aside) return setAside(false);
+          setOpen((value) => !value);
+        }}
         className="fixed bottom-6 end-6 z-50 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_oklch(0_0_0/0.55),0_2px_6px_-2px_oklch(0_0_0/0.4)] transition-transform duration-[var(--duration-fast)] hover:scale-[1.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        {open ? (
+        {open && !aside ? (
           <X key="close" aria-hidden className="size-[1.625rem] animate-in spin-in-90 zoom-in-75 duration-200 ease-emphasized" />
         ) : (
           <AskFusionMark key="mark" aria-hidden className="size-[1.625rem] animate-in zoom-in-75 duration-200 ease-emphasized" />
         )}
+        {open && aside ? (
+          <span aria-hidden className="absolute -end-0.5 -top-0.5 size-3.5 rounded-full bg-success ring-3 ring-background" />
+        ) : null}
       </button>
     </>,
     document.body,
@@ -261,12 +277,16 @@ function AskFusionWindow({
   pending,
   onPendingTaken,
   onClose,
+  aside,
+  onStepAside,
 }: {
   tenantId: string;
   userId: string;
   pending: string | null;
   onPendingTaken: () => void;
   onClose: () => void;
+  aside: boolean;
+  onStepAside: () => void;
 }) {
   const t = useWords("auth.assistant");
   const locale = useLocale();
@@ -285,6 +305,16 @@ function AskFusionWindow({
   const answers = start.data?.answers;
   const context = start.data?.context ?? null;
   const rights = useMemo(() => suggestionRights(user), [user]);
+  const learn = useLearnFusion();
+  const tours = useMemo(() => learn.all.map((entry) => ({ id: entry.id, about: entry.about })), [learn.all]);
+  const { here } = useTourBoard();
+  const showMe = useCallback(
+    (entry: TourEntry) => {
+      onStepAside();
+      takeTour(entry, here.includes(entry.id), "ask");
+    },
+    [onStepAside, here],
+  );
   const longDay = useCallback(
     (date: string) => dateFormatter({ day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }, locale).format(new Date(`${date.slice(0, 10)}T00:00:00Z`)),
     [locale],
@@ -310,7 +340,7 @@ function AskFusionWindow({
     setText("");
     setWorking(true);
     const update = (change: (turn: Turn) => Turn) => setTurns((list) => list.map((turn) => (turn.id === id ? change(turn) : turn)));
-    void askAssistant({ question: q, page, history }, (event) => {
+    void askAssistant({ question: q, page, history, tours }, (event) => {
       if (event.type === "lookup") {
         update((turn) => {
           const line: LookupLine = { id: event.id, kind: event.kind, state: event.state, subject: event.subject, count: event.count, faces: event.faces ?? [] };
@@ -327,7 +357,7 @@ function AskFusionWindow({
       .finally(() => {
         if (abortRef.current === controller) setWorking(false);
       });
-  }, [page, turns]);
+  }, [page, turns, tours]);
 
   useEffect(() => {
     if (pending && answers === "on") {
@@ -342,13 +372,14 @@ function AskFusionWindow({
   useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
+    if (aside) return;
     inputRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, aside]);
 
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: "smooth" });
@@ -360,6 +391,7 @@ function AskFusionWindow({
   return (
     <section
       aria-label={t("title")}
+      hidden={aside}
       className="fixed bottom-24 end-6 z-50 flex max-h-[min(48.75rem,calc(100vh-8rem))] w-[27.5rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-surface border border-border bg-popover text-popover-foreground shadow-overlay animate-in fade-in-0 zoom-in-[0.985] slide-in-from-bottom-1 duration-200 ease-emphasized"
     >
       <header className="flex items-center gap-2.5 border-b border-border py-3.5 pe-3.5 ps-[1.125rem]">
@@ -396,6 +428,8 @@ function AskFusionWindow({
                 last={index === turns.length - 1}
                 onAsk={ask}
                 onGo={onClose}
+                onShowMe={showMe}
+                listed={learn.all}
                 longDay={longDay}
                 shortDay={shortDay}
                 today={today}
@@ -475,6 +509,8 @@ function TurnView({
   last,
   onAsk,
   onGo,
+  onShowMe,
+  listed,
   longDay,
   shortDay,
   today,
@@ -483,6 +519,9 @@ function TurnView({
   last: boolean;
   onAsk: (q: string) => void;
   onGo: () => void;
+  onShowMe: (entry: TourEntry) => void;
+  /** The tours the asker can take: an answer's tour is offered only when it's one of them. */
+  listed: TourEntry[];
   longDay: (d: string) => string;
   shortDay: (d: string) => string;
   today: string;
@@ -517,7 +556,11 @@ function TurnView({
           {answer.blocks.map((block, i) => (
             <BlockView key={i} block={block} text={answer.text} onGo={onGo} longDay={longDay} shortDay={shortDay} today={today} />
           ))}
-          {answer.pages.length ? <PageRows ids={answer.pages} onGo={onGo} /> : null}
+          {answer.tour && listed.some((entry) => entry.id === answer.tour) ? (
+            <ShowMeRow entry={tourEntry(answer.tour)!} pages={answer.pages} onShowMe={onShowMe} onGo={onGo} />
+          ) : answer.pages.length ? (
+            <PageRows ids={answer.pages} onGo={onGo} />
+          ) : null}
           {answer.lookedAt.length ? (
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Eye aria-hidden className="size-3.5 shrink-0" />
@@ -1214,6 +1257,28 @@ function usePageWords(): SearchText {
     oneOnOneWith: (name) => t("oneOnOneWith", { name }),
     seeAll: (count, q) => t("seeAll", { count, q }),
   }), [t]);
+}
+
+/** A how-to's answer (B-521): Show me runs its tour on the real page, the window aside; beside it, its first page. */
+function ShowMeRow({ entry, pages, onShowMe, onGo }: { entry: TourEntry; pages: string[]; onShowMe: (entry: TourEntry) => void; onGo: () => void }) {
+  const t = useWords("auth.assistant");
+  const { user } = useAuth();
+  const words = usePageWords();
+  const page = searchPages(user, searchRights(user, true, true)).find((item) => pages.includes(item.id));
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" onClick={() => onShowMe(entry)}>
+        <Route aria-hidden />
+        {t("showMe")}
+      </Button>
+      {page ? (
+        <Button size="sm" variant="outline" onClick={() => go(page.href, onGo)}>
+          <ArrowUpRight aria-hidden />
+          {t("openPage", { page: words.page(page.id).label })}
+        </Button>
+      ) : null}
+    </div>
+  );
 }
 
 /** Pages the answer points to, only those the viewer can open (hide, don't deny). */

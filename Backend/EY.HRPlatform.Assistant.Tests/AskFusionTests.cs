@@ -214,6 +214,35 @@ public sealed class AskFusionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_how_to_answer_names_one_of_the_askers_own_tours_and_nothing_else()
+    {
+        factory.Gateway.Plug("api/corehr", ["find_people"], ["people"]);
+        var body = new
+        {
+            question = "How do I change someone's manager?",
+            page = "/core/people",
+            tours = new[] { new { id = "core.change-manager", about = "Changing someone's manager." }, new { id = "core.people", about = "The People page." } },
+        };
+
+        factory.Model.Calls(("reply", new { text = "Open their page and use Make a change.", pages = new[] { "people" }, tour = "core.change-manager" }));
+        var answer = (await AskAsync(AssistantApiFactory.Token(Company), body)).Last();
+        Assert.Equal("core.change-manager", answer["tour"]!.GetValue<string>());
+        Assert.Contains("- core.change-manager: Changing someone's manager.", factory.Model.Requests.Last()["messages"]!.AsArray().Last()!["content"]!.GetValue<string>());
+
+        factory.Model.Calls(("reply", new { text = "Here is how.", tour = "performance.goals" }));
+        var unlisted = (await AskAsync(AssistantApiFactory.Token(Company), body)).Last();
+        Assert.Null(unlisted["tour"]);
+    }
+
+    [Fact]
+    public async Task A_tour_that_is_not_an_id_is_refused()
+    {
+        var body = new { question = "How?", tours = new[] { new { id = "Not an id!", about = "x" } } };
+        var response = await factory.Client(AssistantApiFactory.Token(Company)).PostAsJsonAsync("/api/assistant/ask", body);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task A_draft_is_always_shown_and_a_reply_written_out_as_text_still_shows_only_skill_rows()
     {
         factory.Gateway.Plug("api/corehr", ["find_people"]);

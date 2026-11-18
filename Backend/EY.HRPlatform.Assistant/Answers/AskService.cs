@@ -63,7 +63,8 @@ public sealed class AskService(
             messages.Add(new JsonObject { ["role"] = "user", ["content"] = turn.Question });
             if (!string.IsNullOrWhiteSpace(turn.Answer)) messages.Add(new JsonObject { ["role"] = "assistant", ["content"] = turn.Answer });
         }
-        messages.Add(new JsonObject { ["role"] = "user", ["content"] = $"{Situation(asker, language, catalog)}\n\nQuestion: {request.Question}" });
+        var tours = (request.Tours ?? []).DistinctBy(tour => tour.Id).ToList();
+        messages.Add(new JsonObject { ["role"] = "user", ["content"] = $"{Situation(asker, language, catalog, tours)}\n\nQuestion: {request.Question}" });
 
         var tools = catalog.Tools();
         tools.Add(ReplyTool());
@@ -107,7 +108,7 @@ public sealed class AskService(
 
             if (turn.ToolCalls.FirstOrDefault(call => call.Name == "reply") is { } reply)
             {
-                var answer = Answer(reply.Arguments, results, catalog);
+                var answer = Answer(reply.Arguments, results, catalog, tours);
                 if (answer is null)
                 {
                     logger.LogWarning("Ask Fusion's reply had no words.");
@@ -126,7 +127,7 @@ public sealed class AskService(
                     ["text"] = words,
                     ["show"] = new JsonArray(results.Keys.Select(key => (JsonNode)new JsonObject { ["lookup"] = key }).ToArray()),
                 };
-                if (Answer(shown.ToJsonString(), results, catalog) is { } plain)
+                if (Answer(shown.ToJsonString(), results, catalog, tours) is { } plain)
                 {
                     logger.LogInformation("Ask Fusion answered in words after {Rounds} rounds and {Lookups} lookups.", round + 1, results.Count);
                     await emit(plain);
@@ -188,7 +189,7 @@ public sealed class AskService(
         await emit(new ErrorEvent("failed"));
     }
 
-    private AnswerEvent? Answer(string arguments, IReadOnlyDictionary<string, LookupResult> results, SkillCatalog catalog)
+    private AnswerEvent? Answer(string arguments, IReadOnlyDictionary<string, LookupResult> results, SkillCatalog catalog, IReadOnlyList<AskTour> tours)
     {
         var args = ParseArguments(arguments);
         var text = (args["text"] as JsonValue)?.TryGetValue<string>(out var words) == true ? words.Trim() : "";
@@ -212,11 +213,13 @@ public sealed class AskService(
         var followups = Strings(args["followups"]).Select(item => item.Trim()).Where(item => item.Length is > 0 and <= 48).Distinct().Take(3).ToList();
         var lookedAt = results.Values.Where(result => result.State is "done" or "empty")
             .Select(result => new LookedAtDto(result.Kind, result.Subject, result.Count)).ToList();
-        return new AnswerEvent(text, blocks, pages, followups, lookedAt, Today());
+        // Only a tour the asker's page sent: the model can't start anything else.
+        var tour = (args["tour"] as JsonValue)?.TryGetValue<string>(out var named) == true && tours.Any(item => item.Id == named) ? named : null;
+        return new AnswerEvent(text, blocks, pages, followups, lookedAt, Today(), tour);
     }
 
     /// <summary>Who is asking, when, in which language and from which page: sent with the question, after the cached part.</summary>
-    private string Situation(ClaimsPrincipal asker, string language, SkillCatalog catalog)
+    private string Situation(ClaimsPrincipal asker, string language, SkillCatalog catalog, IReadOnlyList<AskTour> tours)
     {
         var page = catalog.Context;
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
@@ -224,7 +227,10 @@ public sealed class AskService(
         var where = page is null
             ? "The asker is not on a person's page."
             : $"The asker is on {page.Name}'s page (employee_key {page.EmployeeKey}). \"Their\", \"she\", \"he\" or a first name likely means this person.";
-        return $"Today is {today.ToString("dddd yyyy-MM-dd", CultureInfo.InvariantCulture)}. The asker is {asker.GetFullName()}. Write in {languageName}. {where}";
+        var situation = $"Today is {today.ToString("dddd yyyy-MM-dd", CultureInfo.InvariantCulture)}. The asker is {asker.GetFullName()}. Write in {languageName}. {where}";
+        return tours.Count == 0
+            ? situation
+            : situation + "\n\nThe asker's tours:\n" + string.Join("\n", tours.Select(tour => $"- {tour.Id}: {tour.About}"));
     }
 
     private static int? MinutesUntil(DateTime? retryAfter)
@@ -245,6 +251,7 @@ public sealed class AskService(
             Your words (the reply tool's text): one or two short, warm, plain sentences that answer the question, with the key number or name. No greeting, no filler, no markdown, no lists, and don't repeat every row: the rows are shown under your words.
             What to show: the lookups that answer it, by lookup_id; for people, the employee_keys to show in order, or none to show them all; for a job history, the date asked about.
             Pages: for "where do I…" or "how do I…" questions, the ids of the pages below that do it.
+            Tour: for a "how do I…" question, the id of the one tour among the asker's tours (listed with the question) that shows how, if one does; the window then offers to show them on the real page. Never name a tour that isn't listed.
             Refinements: up to three short ones the asker might tap next, two to four words each, in the language you write in, only ones your lookups can answer.
             {guidance}
             If the question isn't about something your lookups cover or how to use Fusion, say in one sentence what you can help with, and show nothing.
@@ -260,7 +267,7 @@ public sealed class AskService(
         ["function"] = new JsonObject
         {
             ["name"] = "reply",
-            ["description"] = "Answer the asker: your words, which lookups to show, pages to open and refinements to offer.",
+            ["description"] = "Answer the asker: your words, which lookups to show, pages to open, a tour that shows how, and refinements to offer.",
             ["parameters"] = new JsonObject
             {
                 ["type"] = "object",
@@ -284,6 +291,7 @@ public sealed class AskService(
                     },
                     ["pages"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" }, ["description"] = "Page ids for where-do-I questions." },
                     ["followups"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" }, ["description"] = "Up to three short refinements in the asker's language." },
+                    ["tour"] = new JsonObject { ["type"] = "string", ["description"] = "For a how-do-I question: the id of the asker's tour that shows how." },
                 },
                 ["required"] = new JsonArray("text"),
             },

@@ -197,6 +197,20 @@
         "backTitle": "Retour au travail",
         "backBody": "Vous ramène à la page d’où vous venez."
       }
+    },
+    "howTo": {
+      "changeManager": {
+        "finished": "Vous savez changer un manager",
+        "openTitle": "Ouvrez sa page",
+        "openBody": "Cliquez sur le nom de la personne. L'étape suivante attend sur sa page, à Faire un changement.",
+        "openWait": "Cliquez sur un nom",
+        "factsTitle": "Son manager aujourd'hui",
+        "factsBody": "À qui la personne rend compte, où elle travaille, comment la joindre.",
+        "changeTitle": "Faire un changement",
+        "changeBody": "Choisissez le nouveau manager et le jour où cela commence. C'est enregistré, ou envoyé pour approbation si votre entreprise le demande.",
+        "changeWait": "Utilisez Faire un changement",
+        "changed": "Fait"
+      }
     }
   }
 }

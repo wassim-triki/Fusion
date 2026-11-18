@@ -563,12 +563,45 @@
           "change": "ملاحظة تغيير",
           "request": "طلب تغيير"
         }
-      }
+      },
+      "showMe": "أرني",
+      "openPage": "فتح {page}"
     },
     "tours": {
       "offer": "{name} في {count, plural, one {خطوة واحدة} two {خطوتين} few {# خطوات} many {# خطوة} other {# خطوة}}",
       "showMeAround": "خذني في جولة",
-      "notNow": "ليس الآن"
+      "notNow": "ليس الآن",
+      "fromAsk": "من Ask Fusion",
+      "findInHelp": "تجدها مجددًا في المساعدة",
+      "names": {
+        "changeManager": "تغيير مدير شخص ما",
+        "people": "الأشخاص",
+        "person": "صفحة شخص",
+        "organization": "المؤسسة",
+        "team": "فريقي",
+        "insights": "التحليلات",
+        "settings": "الإعدادات",
+        "goals": "الأهداف",
+        "oneOnOnes": "اللقاءات الفردية",
+        "feedback": "الملاحظات",
+        "reviews": "التقييمات",
+        "performanceTeam": "سنة فريقك"
+      }
+    },
+    "help": {
+      "help": "المساعدة",
+      "askFusion": "Ask Fusion",
+      "learn": "تعرّف على Fusion",
+      "seenCount": "{seen} من {total} شوهدت",
+      "onThisPage": "في هذه الصفحة",
+      "core": "Core HR",
+      "performance": "الأداء",
+      "seen": "شوهدت",
+      "steps": "{count, plural, one {خطوة واحدة} two {خطوتان} few {# خطوات} many {# خطوة} other {# خطوة}}",
+      "none": "لا توجد جولات لصفحاتك بعد.",
+      "startOver": "ابدأ جولاتي من جديد",
+      "startedOver": "تبدأ جولاتك من جديد",
+      "offerTours": "اقتراح الجولات في الصفحات الجديدة"
     }
   }
 }

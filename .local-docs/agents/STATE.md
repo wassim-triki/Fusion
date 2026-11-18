@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-17, B-518 tours on every screen (In review): Show me around at the sidebar's foot, Core HR and Performance screen tours, the empty Year as Three stops. Before: B-516 the joiner's track (✓). Earlier: LOG.
+**Last finished:** 2026-11-17, B-521 finding a tour again (In review, closes B-090's build): Help at the sidebar's foot with Learn Fusion and the tours' switches, Ask Fusion's Show me running the how-to. Before: B-518 tours on every screen (In review). Earlier: LOG.
 
 ## Active work
 
@@ -14,6 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 5 | **B-090 session 5, finding a tour again**, medium effort. | B-521 | The Assistant reads the tour list; Show me on an answer, window steps aside, spot lit (Change someone's manager as drawn). Assistant tests. Help menu at the sidebar's foot: Learn Fusion, Turn off tours, Start my tours over (B-442's first source). Closes B-090 into In review with a look-at list. Port the drawing closely (`.work/b090/`, `node build.cjs`, `node check.cjs m:s:v`), EN/FR/AR, Arabic mirrored; spec in `plans/B-090-product-tour.md` › Build plan. Engine from B-512: a tour is a `Tour` beside its screen handed to `<Tours>` in the app frame (Performance and Core HR mount it; the setup tours are in `core/src/features/guide/setup-tours.ts`), spots are `data-tour`, a waiting step ends with `tourStepDone`, cross-app starts are `<path>?tour=<id>`. |
+| — | Queue empty: B-090's five sessions are built. Next comes from the board (Ready) or the user. | | |
 
-In review: B-518 (tours on every screen, Show me around, the empty Year), B-514 (the setup guide's tours and the company open, as Amira on Carthage · Fresh; screens `plans/B-514-screens/`), B-512 (the Goals tour as Leila and Hela), B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-090 with B-521 (Help, Learn Fusion, Show me from Ask Fusion), B-518 (tours on every screen, Show me around, the empty Year), B-514 (the setup guide's tours and the company open, as Amira on Carthage · Fresh; screens `plans/B-514-screens/`), B-512 (the Goals tour as Leila and Hela), B-441 (Settings › Details, the Public holidays block), B-296 (Settings › Sign-in, Email domains). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

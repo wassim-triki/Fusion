@@ -21,6 +21,10 @@ const state = vi.hoisted(() => ({
 
 vi.mock("../auth-context", () => ({ useAuth: () => ({ user: state.user, isLoading: false }) }));
 vi.mock("../view-as", () => ({ useViewAs: () => null }));
+vi.mock("../module-navigation", () => ({
+  useCorePages: () => ({ items: [{ href: "/" }, { href: "/people" }], pending: false, settings: false }),
+  usePerformancePages: () => ({ items: [{ href: "/" }, { href: "/goals" }], pending: false, settings: false }),
+}));
 vi.mock("@repo/api/react", async (original) => ({
   ...(await original<object>()),
   useFusionViewer: () => ({
@@ -48,6 +52,7 @@ vi.mock("@repo/api/query", async (original) => ({
   ...(await original<object>()),
   useApiQuery: () => ({ data: state.start, isLoading: !state.start, error: null }),
   useAroundTheCompany: () => ({ data: [] }),
+  useGuidance: () => ({ guidance: { guideHidden: false, toursOff: false, tours: {}, active: null }, pending: false, update: () => {} }),
   useFusionSearch: () => {
     const result = <T,>(data: T | undefined) => ({ data, error: null, isLoading: false, isFetching: false });
     return { core: result(state.core), performance: result(undefined) };
@@ -127,6 +132,45 @@ describe("Ask Fusion", () => {
     expect(screen.getByRole("button", { name: "Only my team" })).toBeInTheDocument();
     expect(screen.getByText(/Looked at People and their start dates/)).toBeInTheDocument();
     expect(state.asked[0]?.question).toBe("Whose work anniversaries are coming up?");
+  });
+
+  it("offers Show me on a how-to answer naming one of the asker's tours, and steps aside while it runs", async () => {
+    state.user = { ...admin, effectivePermissions: [...admin.effectivePermissions, grant("core.employee.manage", "Tenant")] };
+    const assign = vi.fn();
+    Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, pathname: "/performance/goals", assign } });
+    state.events = [
+      { type: "answer", text: "Open their page from People, then Make a change.", pages: ["people"], followups: [], asOf: "2026-11-17", lookedAt: [], blocks: [], tour: "core.change-manager" },
+    ];
+    wrap(<AskFusion />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask Fusion, Ctrl J" }));
+    const input = await screen.findByRole("textbox");
+    fireEvent.change(input, { target: { value: "How do I change someone's manager?" } });
+    fireEvent.submit(input.closest("form")!);
+
+    expect(await screen.findByText("Open their page from People, then Make a change.")).toBeInTheDocument();
+    // The asker's own tours go with the question.
+    expect((state.asked[0] as { tours?: { id: string }[] }).tours?.map((tour) => tour.id)).toContain("core.change-manager");
+    expect(screen.getByRole("button", { name: "Open People" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show me" }));
+
+    // Another app's page: its screen, started from Ask Fusion; the window stepped aside, the bubble brings it back.
+    expect(assign).toHaveBeenCalledWith("/core/people?tour=core.change-manager&from=ask");
+    expect(screen.queryByRole("region", { name: "Ask Fusion" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ask Fusion, Ctrl J" }));
+    expect(screen.getByText("Open their page from People, then Make a change.")).toBeVisible();
+  });
+
+  it("offers no Show me for a tour the asker can't take", async () => {
+    state.events = [
+      { type: "answer", text: "Open their page from People, then Make a change.", pages: ["people"], followups: [], asOf: "2026-11-17", lookedAt: [], blocks: [], tour: "core.change-manager" },
+    ];
+    wrap(<AskFusion />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask Fusion, Ctrl J" }));
+    const input = await screen.findByRole("textbox");
+    fireEvent.change(input, { target: { value: "How do I change someone's manager?" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(await screen.findByText("Open their page from People, then Make a change.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show me" })).toBeNull();
   });
 
   it("shows what people wrote as quotes saying what each is, who wrote it for whom, and when", async () => {

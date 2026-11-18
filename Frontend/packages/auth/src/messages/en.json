@@ -563,12 +563,45 @@
           "change": "Change note",
           "request": "Change request"
         }
-      }
+      },
+      "showMe": "Show me",
+      "openPage": "Open {page}"
     },
     "tours": {
       "offer": "{name} in {count, plural, one {# step} other {# steps}}",
       "showMeAround": "Show me around",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "fromAsk": "From Ask Fusion",
+      "findInHelp": "Find it again in Help",
+      "names": {
+        "changeManager": "Change someone's manager",
+        "people": "People",
+        "person": "A person's page",
+        "organization": "Organization",
+        "team": "My team",
+        "insights": "Insights",
+        "settings": "Settings",
+        "goals": "Goals",
+        "oneOnOnes": "1:1s",
+        "feedback": "Feedback",
+        "reviews": "Reviews",
+        "performanceTeam": "Your team's year"
+      }
+    },
+    "help": {
+      "help": "Help",
+      "askFusion": "Ask Fusion",
+      "learn": "Learn Fusion",
+      "seenCount": "{seen} of {total} seen",
+      "onThisPage": "On this page",
+      "core": "Core HR",
+      "performance": "Performance",
+      "seen": "Seen",
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "none": "No tours for your pages yet.",
+      "startOver": "Start my tours over",
+      "startedOver": "Your tours start over",
+      "offerTours": "Offer tours on new pages"
     }
   }
 }

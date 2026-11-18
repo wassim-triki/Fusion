@@ -197,6 +197,20 @@
         "backTitle": "Back to work",
         "backBody": "Takes you back to the page you came from."
       }
+    },
+    "howTo": {
+      "changeManager": {
+        "finished": "You know how to change a manager",
+        "openTitle": "Open their page",
+        "openBody": "Click the person's name. The next step waits on their page, at Make a change.",
+        "openWait": "Click a name",
+        "factsTitle": "Their manager today",
+        "factsBody": "Who they report to now, where they work, how to reach them.",
+        "changeTitle": "Make a change",
+        "changeBody": "Pick the new manager and the day it starts. It saves, or goes for approval when your company asks for one.",
+        "changeWait": "Use Make a change",
+        "changed": "Done"
+      }
     }
   }
 }

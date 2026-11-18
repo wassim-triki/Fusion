@@ -1,5 +1,6 @@
 "use client";
 
+import { CORE_SPOTS } from "@/features/guide/screen-tours";
 import { useSay } from "@repo/ds/lib/say";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
@@ -476,7 +477,7 @@ export default function PeopleProfileWorkspace({
                   <UserRoundPlus className="size-4" /> {tc("startEmployment")}
                 </Button>
               ) : (
-                <Button writes onClick={() => changeSheet.start(employeeKey, "job")}>
+                <Button writes data-tour={CORE_SPOTS.personChange} onClick={() => changeSheet.start(employeeKey, "job")}>
                   <ArrowLeftRight className="size-4" /> {canManage ? tc("makeChange") : proposesHere ? tc("propose") : tc("changeManager")}
                 </Button>
               )

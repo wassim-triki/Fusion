@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Guidance } from "@repo/api";
-import { Tours } from "../tours/tours";
+import { presentSteps, Tours } from "../tours/tours";
 import { tourStepDone, type Tour } from "../tours/tour-model";
 
 const mocks = vi.hoisted(() => ({
@@ -300,4 +300,91 @@ it("says where it came from, and ends with the notice when the last step's real 
   view.rerender(ui());
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getByRole("status").textContent).toContain("Your first year is set up");
+});
+
+it("counts the steps of a tour's later pages, from the earlier ones too, and leaves out those it can't reach", () => {
+  const steps = [
+    { anchor: "a", title: "", body: "", leads: true },
+    { anchor: "b", title: "", body: "" },
+    { anchor: "c", title: "", body: "" },
+  ];
+  // On the first page only its spot is drawn: the rest are on the page it leads to.
+  expect(presentSteps(steps, 0, (anchor) => anchor === "a")).toEqual([0, 1, 2]);
+  // Picked up on the next page, where one spot isn't this person's.
+  expect(presentSteps(steps, 1, (anchor) => anchor === "b")).toEqual([0, 1]);
+  // Without a step leading away, a missing spot stays out.
+  expect(presentSteps(steps.map((step) => ({ ...step, leads: false })), 0, (anchor) => anchor !== "b")).toEqual([0, 2]);
+});
+
+it("runs a how-to from Ask Fusion across pages: a name opens the next page, the change done ends it", async () => {
+  const HOW_TO: Tour = {
+    id: "core.change-manager",
+    finished: "You know how to change a manager",
+    path: /^\/core\/people(?:\/[^/]+)?\/?$/,
+    steps: [
+      { anchor: "people.person", title: "Open their page", body: "Click the person's name.", wait: "Click a name", leads: true },
+      { anchor: "person.facts", title: "Their manager today", body: "Who they report to now." },
+      { anchor: "person.change", title: "Make a change", body: "Pick the new manager.", wait: "Use Make a change", did: { title: "Done" } },
+    ],
+  };
+  window.history.replaceState(null, "", "/core/people?tour=core.change-manager&from=ask");
+  mocks.pathname = "/people";
+  const view = render(
+    <>
+      <Tours tours={[HOW_TO]} />
+      <a data-tour="people.person">Omar Mansour</a>
+    </>
+  );
+
+  const first = await card();
+  expect(first.textContent).toContain("From Ask Fusion");
+  expect(first.textContent).toContain("Open their page");
+  expect(first.textContent).toContain("Click a name");
+  // The address keeps neither the tour nor where it came from.
+  expect(window.location.search).toBe("");
+
+  window.history.replaceState(null, "", "/core/people/omar");
+  mocks.pathname = "/people/omar";
+  view.rerender(
+    <>
+      <Tours tours={[HOW_TO]} />
+      <section data-tour="person.facts">Reports to Mariam Gharbi</section>
+      <button data-tour="person.change">Make a change</button>
+    </>
+  );
+  await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("Their manager today"));
+  expect(screen.getByRole("dialog").textContent).toContain("From Ask Fusion");
+  // Back would lead to the page left behind.
+  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  expect(mocks.guidance.active).toEqual({ tour: "core.change-manager", step: 1 });
+
+  fireEvent.click(screen.getByRole("button", { name: "Next: Make a change" }));
+  act(() => tourStepDone("person.change", { item: "Omar Mansour now reports to Sami Ben Youssef" }));
+  expect(mocks.guidance.tours["core.change-manager"]?.state).toBe("finished");
+  expect(screen.getByRole("dialog").textContent).toContain("Omar Mansour now reports to Sami Ben Youssef");
+});
+
+it("picks a how-to up on its next page after a full page load", async () => {
+  mocks.guidance = { ...mocks.guidance, active: { tour: "core.change-manager", step: 0 } };
+  window.history.replaceState(null, "", "/core/people/omar");
+  mocks.pathname = "/people/omar";
+  render(
+    <>
+      <Tours
+        tours={[
+          {
+            id: "core.change-manager",
+            finished: "Done",
+            path: /^\/core\/people(?:\/[^/]+)?\/?$/,
+            steps: [
+              { anchor: "people.person", title: "Open their page", body: "", wait: "Click a name", leads: true },
+              { anchor: "person.facts", title: "Their manager today", body: "" },
+            ],
+          },
+        ]}
+      />
+      <section data-tour="person.facts">Reports to Mariam Gharbi</section>
+    </>
+  );
+  expect((await card()).textContent).toContain("Their manager today");
 });

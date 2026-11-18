@@ -75,6 +75,8 @@ Session 3 built 2026-11-17 (B-516, In review). The welcome's mark is `core.welco
 - **B-521 Show me from Ask Fusion.** The Assistant reads the same tour list; an answer that names a how-to carries Show me, the window steps aside and the spot lights (Change someone's manager as drawn).
 - **Learn Fusion in Help.** The Help menu at the sidebar's foot with Learn Fusion (every tour the person can take, finished ones found again), Turn off tours (per person), Start my tours over (for the demo). Help's first source (B-442).
 
+Session 5 built 2026-11-17 (B-521, In review): every app's tours are listed in `@repo/auth` `tours/directory.ts` (Learn Fusion and Ask Fusion read it; each app's test holds its tours to it), so a new screen tour is its steps beside the screen plus one line there. A tour across pages marks the step that leads away with `leads`.
+
 ## Sources
 - Slack onboarding teardowns (a workspace already set up, empty states that teach): https://userguiding.com/blog/slack-user-onboarding-teardown · https://userpilot.com/blog/slack-onboarding/
 - Success states, proportion and a next step: https://www.saasframe.io/patterns/success-state · https://userpilot.com/blog/onboarding-screens-examples/

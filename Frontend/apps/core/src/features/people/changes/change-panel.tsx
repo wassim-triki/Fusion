@@ -1,5 +1,7 @@
 "use client";
 
+import { tourStepDone } from "@repo/auth";
+import { CORE_SPOTS } from "@/features/guide/screen-tours";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -311,15 +313,20 @@ function JobForm({
       note: note.trim() || null,
     };
     try {
+      let done: string | null = null;
       if (proposes) {
         const result = await propose.mutateAsync({ job: request, description: said.trim() || null });
-        if (result.request) toast.success(t("request.sent", { name: firstName(person.identity.displayName) }));
-        else if (result.change) announce(result.change);
+        if (result.request) {
+          done = t("request.sent", { name: firstName(person.identity.displayName) });
+          toast.success(done);
+        } else if (result.change) done = announce(result.change);
       } else {
-        announce(editing
+        done = announce(editing
           ? await editChange.mutateAsync({ id: editing.id, request: { job: request } })
           : await changeJob.mutateAsync(request));
       }
+      // Ask Fusion's how-to waits on this (B-521).
+      tourStepDone(CORE_SPOTS.personChange, { item: done ?? undefined });
       onSaved?.();
       onClose();
     } catch (caught) {
@@ -327,12 +334,17 @@ function JobForm({
     }
   };
 
-  const announce = (saved: WorkforceChangeDto) => {
-    if (!isToday) { toast.success(t("saved.scheduled", { date: format.date(date) })); return; }
+  const announce = (saved: WorkforceChangeDto): string => {
+    if (!isToday) {
+      const scheduled = t("saved.scheduled", { date: format.date(date) });
+      toast.success(scheduled);
+      return scheduled;
+    }
     const message = saved.details.managerChanged && saved.details.managerTo
       ? t("saved.job", { name: person.identity.displayName, manager: saved.details.managerTo.displayName })
       : t("saved.jobOnly", { name: person.identity.displayName });
     toast.success(message, { action: { label: t("saved.undo"), onClick: () => void cancel.mutateAsync(saved.id).then(() => toast.success(t("saved.undone"))) } });
+    return message;
   };
 
   const busy = changeJob.isLoading || editChange.isLoading || propose.isLoading;

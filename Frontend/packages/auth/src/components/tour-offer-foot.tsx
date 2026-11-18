@@ -5,9 +5,13 @@ import { Route, X } from "@repo/ds/icons";
 import { Button } from "@repo/ds/components/ui/button";
 import { startTour } from "../tours/tour-model";
 import { useTourBoard } from "../tours/tours";
+import { HelpMenu } from "./help-menu";
 import { SetupFoot } from "./setup-foot";
 
-/** The sidebar's foot: a screen's tour on offer while it is, else the company's setup (D-93), which Settings leaves out. */
+/**
+ * The sidebar's foot: a screen's tour on offer while it is, else the company's setup (D-93), which Settings leaves out;
+ * Help below them (B-521).
+ */
 export function SidebarFoot({
   collapsed,
   setup,
@@ -16,8 +20,12 @@ export function SidebarFoot({
   setup: boolean;
 }) {
   const { offer, running } = useTourBoard();
-  if (offer && !running) return <TourOfferFoot collapsed={collapsed} />;
-  return setup ? <SetupFoot collapsed={collapsed} /> : null;
+  return (
+    <div className="grid gap-2">
+      {offer && !running ? <TourOfferFoot collapsed={collapsed} /> : setup ? <SetupFoot collapsed={collapsed} /> : null}
+      <HelpMenu collapsed={collapsed} />
+    </div>
+  );
 }
 
 /**

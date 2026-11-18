@@ -14,6 +14,8 @@ export const CORE_SPOTS = {
   personFacts: "person.facts",
   personTabs: "person.tabs",
   personActions: "person.actions",
+  /** Make a change, which Ask Fusion's how-to waits on (B-521). */
+  personChange: "person.change",
   orgLens: "organization.lens",
   teamComingUp: "team.coming-up",
   teamYear: "team.year",

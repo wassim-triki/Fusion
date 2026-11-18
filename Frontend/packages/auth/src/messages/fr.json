@@ -563,12 +563,45 @@
           "change": "Note de changement",
           "request": "Demande de changement"
         }
-      }
+      },
+      "showMe": "Montrez-moi",
+      "openPage": "Ouvrir {page}"
     },
     "tours": {
       "offer": "{name} en {count, plural, one {# étape} other {# étapes}}",
       "showMeAround": "Faites-moi visiter",
-      "notNow": "Pas maintenant"
+      "notNow": "Pas maintenant",
+      "fromAsk": "Depuis Ask Fusion",
+      "findInHelp": "Retrouvez-la dans l'Aide",
+      "names": {
+        "changeManager": "Changer le manager de quelqu'un",
+        "people": "Personnes",
+        "person": "La page d'une personne",
+        "organization": "Organisation",
+        "team": "Mon équipe",
+        "insights": "Analyses",
+        "settings": "Paramètres",
+        "goals": "Objectifs",
+        "oneOnOnes": "1:1",
+        "feedback": "Feedback",
+        "reviews": "Évaluations",
+        "performanceTeam": "L'année de votre équipe"
+      }
+    },
+    "help": {
+      "help": "Aide",
+      "askFusion": "Ask Fusion",
+      "learn": "Découvrir Fusion",
+      "seenCount": "{seen} sur {total} vues",
+      "onThisPage": "Sur cette page",
+      "core": "Core HR",
+      "performance": "Performance",
+      "seen": "Vue",
+      "steps": "{count, plural, one {# étape} other {# étapes}}",
+      "none": "Pas encore de visite pour vos pages.",
+      "startOver": "Recommencer mes visites",
+      "startedOver": "Vos visites recommencent",
+      "offerTours": "Proposer les visites sur les nouvelles pages"
     }
   }
 }

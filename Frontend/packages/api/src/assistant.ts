@@ -123,8 +123,16 @@ export type AssistantEvent =
       followups: string[];
       lookedAt: { kind: AssistantLookupKind; subject: string | null; count: number | null }[];
       asOf: string;
+      /** One of the tours sent with the question that shows how (B-521): the window offers Show me. */
+      tour?: string | null;
     }
   | { type: "error"; code: "off" | "unavailable" | "busy" | "aiBusy" | "failed"; retryInMinutes?: number | null };
+
+/** A tour the asker can take, sent with the question: its id and, for the model, what it shows how to do. */
+export interface AssistantTour {
+  id: string;
+  about: string;
+}
 
 export interface AssistantTurn {
   question: string;
@@ -146,7 +154,7 @@ export function createAssistantApi(client: ApiClient) {
  * the answer or the reason there is none. A refused request (429, 403, a stopped service) ends as an error event.
  */
 export async function askAssistant(
-  request: { question: string; page: string; history: AssistantTurn[] },
+  request: { question: string; page: string; history: AssistantTurn[]; tours?: AssistantTour[] },
   onEvent: (event: AssistantEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {

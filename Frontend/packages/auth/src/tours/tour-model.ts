@@ -13,6 +13,11 @@ export interface TourStep {
   /** The card's confirmation once a waiting step is done ("Saved", "Hela sees it on her Home"). */
   did?: Pick<TourDid, "title" | "note">;
   round?: boolean;
+  /**
+   * Doing it leads to another page of the tour (a person's name opens their page): the tour picks up there at the next
+   * step, and the steps after it count before they're on screen.
+   */
+  leads?: boolean;
 }
 
 /** A screen's tour (B-090): a module declares it beside its screen and hands it to `<Tours />`. */
@@ -39,15 +44,31 @@ const START_EVENT = "fusion:tour-start";
 const DONE_EVENT = "fusion:tour-step-done";
 /** The address parameter that starts a tour on arrival (`/performance/goals?tour=performance.goals`). */
 export const TOUR_PARAM = "tour";
+/** Beside `tour`: where it was started from, said on its card (`&from=ask`). */
+export const TOUR_FROM_PARAM = "from";
 
-/** Starts a tour of this page. On another app's page, go to its address with `?tour=<id>` instead. */
-export function startTour(id: string): void {
-  window.dispatchEvent(new CustomEvent<string>(START_EVENT, { detail: id }));
+/** Where a tour was started from, when it wasn't its screen or the setup guide: Ask Fusion's Show me (B-521). */
+export type TourOrigin = "ask";
+
+interface TourStart {
+  id: string;
+  origin?: TourOrigin;
 }
 
-export function onStartTour(listener: (id: string) => void): () => void {
-  const handle = (event: Event) =>
-    listener((event as CustomEvent<string>).detail);
+/** Starts a tour of this page. On another app's page, go to its address with `?tour=<id>` instead. */
+export function startTour(id: string, origin?: TourOrigin): void {
+  window.dispatchEvent(
+    new CustomEvent<TourStart>(START_EVENT, { detail: { id, origin } })
+  );
+}
+
+export function onStartTour(
+  listener: (id: string, origin?: TourOrigin) => void
+): () => void {
+  const handle = (event: Event) => {
+    const { id, origin } = (event as CustomEvent<TourStart>).detail;
+    listener(id, origin);
+  };
   window.addEventListener(START_EVENT, handle);
   return () => window.removeEventListener(START_EVENT, handle);
 }
@@ -96,9 +117,12 @@ export interface TourBoard {
   offer: TourOffer | null;
   /** The tour running on this page, if any. */
   running: string | null;
+  /** The tours of this page (Learn Fusion's "On this page"). */
+  here: readonly string[];
 }
 
-let board: TourBoard = { offer: null, running: null };
+const NOTHING_HERE: readonly string[] = [];
+let board: TourBoard = { offer: null, running: null, here: NOTHING_HERE };
 const boardListeners = new Set<() => void>();
 
 /** Said by `<Tours />`: what the sidebar's foot offers and what runs. */
@@ -119,5 +143,5 @@ export function subscribeTourBoard(listener: () => void): () => void {
 }
 
 export const tourBoard = (): TourBoard => board;
-const NO_BOARD: TourBoard = { offer: null, running: null };
+const NO_BOARD: TourBoard = { offer: null, running: null, here: NOTHING_HERE };
 export const serverTourBoard = (): TourBoard => NO_BOARD;

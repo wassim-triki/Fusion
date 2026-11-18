@@ -36,6 +36,9 @@ _None._
 
 Each is a project of its own: a decision page first, then sessions.
 
+- [ ] **B-332** Fusion's front door: agree on Fusion's own identity (logo, wordmark, colours, type, voice) and carry it everywhere Fusion speaks as itself (email template, sign-in and invitation pages, the platform area), then the public landing page before sign-in · Shell, Identity, `@repo/ds` · 2026-11-09
+      Merged with B-111 (the landing page) 2026-11-15: two faces of one front door. Today visitors who aren't signed in go straight to `/auth/signin`; the company's own web address belongs here, with hosting (B-164 scope).
+      Picked by the user 2026-11-18: "we can start B 332 but it needs discussion, it needs a scoping". Scope page first (long list, a 0–3 depth ladder per piece, no screens), then a screen explorer of the chosen scope.
 
 
 ### Polish
@@ -65,9 +68,6 @@ Kept so they aren't lost; don't offer them unprompted.
 
 - [ ] **B-442** Help at the sidebar's foot (D-93's second half; the setup half shipped with B-474): search help, what's new with a count, asking the people team with who answers. Nothing feeds it yet: no help articles, no release notes, no "who answers" setting; decide the sources before building. B-521 built the menu (Ask Fusion, Learn Fusion, the tours' switches); search, what's new and asking the people team still need their sources · shell · 2026-11-12
 - [ ] **B-499** Subscription plans: which features a company's plan includes (the assistant first; B-503 makes it a module a company has, so a plan only switches modules). User 2026-11-15, on B-147's "who gets it": "could be part of subscription model, which could be parked for later discussion" · Platform · 2026-11-15
-- [ ] **B-332** Fusion's front door: agree on Fusion's own identity (logo, wordmark, colours, type, voice) and carry it everywhere Fusion speaks as itself (email template, sign-in and invitation pages, the platform area), then the public landing page before sign-in · Shell, Identity, `@repo/ds` · 2026-11-09
-      Merged with B-111 (the landing page) 2026-11-15: two faces of one front door. Today visitors who aren't signed in go straight to `/auth/signin`; the company's own web address belongs here, with hosting (B-164 scope).
-
 ### Before hosting
 
 - [ ] **B-506** Ask Fusion's skill endpoints have no rate limit of their own: `/api/assistant/ask` is limited per person, but a signed-in person can call `POST api/{module}/assistant/skills/{name}` directly, and one draft of a change fans out to ~30 Gateway calls (each within the caller's own reach, so no data risk). Before hosting: a per-person limit on the skill endpoints (one shared policy in SharedKernel) · Core HR, Performance · 2026-11-16

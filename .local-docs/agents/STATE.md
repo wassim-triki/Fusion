@@ -14,5 +14,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
+| 1 | Fusion's front door: the scope page | B-332 | No code, medium effort. Gather what Fusion shows as itself today (sign-in, invitation, emails, platform area, the bare `/auth/signin` door) and how others do it (Linear, Notion, BambooHR, Rippling, Lattice, HiBob). Publish a scope page (memory `scope-with-depth-ladders`): the long list (identity: logo, wordmark, colours, type, voice; where it shows; the landing page), a 0–3 ladder per piece with a recommended rung, a not-doing list, few words. Answers snapshot to `plans/B-332-scope.answers.json`. In review for the picks; the screen explorer is the next session. |
 
 In review: none (closed 2026-11-18; mishaps come up in the manual walkthrough). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

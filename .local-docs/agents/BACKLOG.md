@@ -28,6 +28,8 @@ _None._
 
 ## In review
 
+- [ ] **B-527** (B-525 child) The manager's Home: the opened person's card must not cover the app's sidebar. User 2026-11-18, on Mariam's screen with Aicha open: "that Mariam open pop-up should not obscure the left sidebar of the application, which currently it does." Seen at 1440×900: no room below the row, so Radix flips it above and slides it left over the sidebar (`plans/B-510-screens/mariam-open.png`). To do: keep it inside the page's content area (collision boundary = the main column, not the viewport) and pointing at its face · Shell
+      2026-11-18 built: the card is kept inside the people section (its collision boundary), so it opens above the row there and never over the sidebar, with a pointer at the clicked face. Look at: Mariam Gharbi, the manager, click Aicha (`plans/B-510-screens/mariam-open.png`).
 - [ ] **B-525** (B-510 child) The manager's Home: the person opened from the dot grid floats over the page instead of growing the section. User 2026-11-18, on the panel under a team member: "I just think it shouldn't physically expand the section, maybe should be out of the page flow, with an x button". To do: a popover anchored to the face (out of the page flow) with a close button, Escape and an outside click to close; decide whether the most urgent person still opens on load or Home opens with nothing open · Shell
       2026-11-18 built: a popover anchored to the face (Close, Escape, outside click), out of the page flow. Agent's call: Home opens with nobody open; the count on each face already says who needs you, and a card covering the page on arrival would hide Needs you. Look at: Mariam Gharbi, the manager (Carthage · Mid-year, localhost:3000, `FUSION_LOCAL_PASSWORD`), click Sofiene's face.
 - [ ] **B-510** Home, rethought from the ground up: what each person lands on in their company. User 2026-11-17 (B-090 explorer): "the home page in general ... is bad, we will need to rethink it from the ground up, but keep it as deferred overhaul"; and "i like this welcome thing, why haven't we used [it] more generally in home pages? ... some cool clean and curated version of it for each login user". To gather first: every part of the app Home should reference and show (the setup guide, the welcome and first week, approvals, 1:1s, goals, celebrations, Ask Fusion) · Shell, Core HR, Performance · 2026-11-17 Picked by the user 2026-11-18 ("510 for sure").
@@ -71,7 +73,6 @@ Each is a project of its own: a decision page first, then sessions.
 
 ### Polish
 
-- [ ] **B-527** (B-525 child) The manager's Home: the opened person's card must not cover the app's sidebar. User 2026-11-18, on Mariam's screen with Aicha open: "that Mariam open pop-up should not obscure the left sidebar of the application, which currently it does." Seen at 1440×900: no room below the row, so Radix flips it above and slides it left over the sidebar (`plans/B-510-screens/mariam-open.png`). To do: keep it inside the page's content area (collision boundary = the main column, not the viewport) and pointing at its face · Shell
 
 ### Cleanup and tooling
 

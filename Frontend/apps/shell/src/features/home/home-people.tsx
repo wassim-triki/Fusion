@@ -4,7 +4,7 @@ import { useState, type ComponentProps, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { FusionWorkItem } from "@repo/api";
 import { useTeamBand } from "@repo/api/query";
-import { Button, Popover, PopoverContent, PopoverTrigger, Skeleton, cn } from "@repo/ds";
+import { Button, Popover, PopoverArrow, PopoverContent, PopoverTrigger, Skeleton, cn } from "@repo/ds";
 import { OneOnOnes, X } from "@repo/ds/icons";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { orderWork } from "@repo/ds/shell";
@@ -66,7 +66,7 @@ function Node({ name, job, photo, photoUrl, you, dim, selected, count, one, pres
 
 /**
  * A manager's Home (D-150): their corner of the org chart on its dot grid, their manager above, them, then each person
- * with their one thing (D-110) and a count where they need the manager. A face opens a popover over the page (B-525) with
+ * with their one thing (D-110) and a count where they need the manager. A face opens a popover over the page, kept inside this section so it never covers the sidebar (B-525, B-527), with
  * what it's about, their own words and the answers (Ask for an update), and Talk it over; nothing is open on arrival.
  */
 export function HomePeople({ work, performance, greeting, sub, actions }: {
@@ -82,6 +82,7 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
   const locale = useLocale();
   const band = useTeamBand({ performance });
   const [openId, setOpenId] = useState<string | null>(null);
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
   const day = (iso: string) => dateFormatter({ weekday: "short" }, locale).format(new Date(`${iso}T12:00:00`));
   const team = band.team.data;
   const goals = new Map((band.perf.year.data?.people ?? []).map((person) => [person.employeeId, person.goals.map((goal) => goal.status ?? "")]));
@@ -93,6 +94,7 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
 
   return (
     <section
+      ref={setFrame}
       aria-labelledby="home-people-title"
       className="relative overflow-hidden rounded-surface bg-card bg-[radial-gradient(circle,color-mix(in_oklab,var(--foreground)_7%,transparent)_1px,transparent_1.4px)] [background-size:18px_18px] px-8 pt-7 pb-10"
     >
@@ -136,10 +138,11 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
                                 selected={person.employeeId === openId}
                                 one={one ? <OneWords one={one} day={day} className="text-[12.5px]" /> : <span className="font-medium text-muted-foreground">{tOrg("sayHi")}</span>} />
                             </PopoverTrigger>
-                            <PopoverContent side="bottom" sideOffset={10} collisionPadding={16}
+                            <PopoverContent side="bottom" sideOffset={10} collisionPadding={16} collisionBoundary={frame}
                               aria-label={person.name}
-                              className="relative w-[min(480px,calc(100vw-32px))] gap-0 overflow-hidden rounded-inset p-0">
-                              <div className="pe-10">
+                              className="relative w-[min(480px,calc(100vw-32px))] gap-0 rounded-inset p-0">
+                              <PopoverArrow />
+                              <div className="overflow-hidden rounded-t-inset pe-10">
                                 {item ? (
                                   <HomeRow item={item} />
                                 ) : (

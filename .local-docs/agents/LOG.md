@@ -1,5 +1,9 @@
 # LOG — the one history
 
+- **B-527** The manager's opened person stays off the sidebar, 2026-11-18; In review (with B-525).
+  - User: "that Mariam open pop-up should not obscure the left sidebar". The popover's collision boundary is now the people section, not the viewport; at 1440×900 it opens above Aicha inside the section. User then: "the popup should have a pointer thingy to the clicked on card": a `PopoverArrow` (DS, Radix's arrow in the popover's fill) points at the face even when the card is shifted.
+  - Checks: shell vitest home-people 3/3 passed; Mariam's screen retaken with Aicha open, sidebar clear; type-check and lint by the commit hook.
+
 - **B-510** Screens taken, 2026-11-18 (after B-525); stays In review. `plans/B-510-screens/` on Carthage · Mid-year, dark 1440×900: Amira, Mouna, Leila, Hatem, Mariam (and Mariam with Aicha's card open). To reach Home, the welcome was put off (Not now) for Leila, Hatem and Mariam; `screens-b516-welcome.cjs` brings it back. The shots script now waits until no skeleton has shown for 3 s.
   - User on the screens: the opened card covers the sidebar → B-527 Ready.
   - Also seen, put to the user, no answer yet: "Your first week" and "New" on Leila (day 1,617) and Mouna; Mouna gets A, not B (nobody holds HR on Mid-year); the card's work row is cramped and repeats Talk it over; the anniversary toast covers This week's right end.

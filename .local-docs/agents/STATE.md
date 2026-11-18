@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-18, B-527 and B-525 accepted: the manager's opened person is a card over Home, off the sidebar, with a pointer. Before: B-525 the manager's opened person is a popover over Home with Close, nothing open on arrival, In review. Earlier: LOG.
+**Last finished:** 2026-11-18, B-528 closed: Home's first week only in Core HR's first seven days, not after putting off the welcome. Before: B-527 and B-525 accepted, the manager's opened person as a card over Home. Earlier: LOG.
 
 ## Active work
 

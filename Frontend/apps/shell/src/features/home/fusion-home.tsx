@@ -114,7 +114,7 @@ export function FusionHomeContent() {
   const welcomeWaits = employee && !setup.show && !setup.finished && (guidancePending || (!welcomeDone && welcome.isLoading));
   const showWelcome = employee && !setup.show && !setup.finished && !guidancePending && !welcomeDone && Boolean(welcome.data);
   const startedOn = welcome.data?.me.startedOn ?? null;
-  const joiner = employee && !showWelcome && !administrator && inFirstWeek(startedOn, welcomeMark?.at ?? null, now);
+  const joiner = employee && !showWelcome && !administrator && inFirstWeek(startedOn, now);
   const mark = (tour: string, state: "finished" | "closed") =>
     update((current) => ({ ...current, tours: { ...current.tours, [tour]: { state, at: new Date().toISOString() } } }));
   const weekday = (iso: string) => dateFormatter({ weekday: "short" }, locale).format(new Date(`${iso}T12:00:00`));

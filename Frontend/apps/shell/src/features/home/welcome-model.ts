@@ -31,20 +31,12 @@ export function tenure(
   return { years: Math.floor(months / 12), months };
 }
 
-/** The first week: Core HR's first seven days, or the seven days after the welcome on Fusion. */
-export function inFirstWeek(
-  startedOn: string | null,
-  welcomedAt: string | null,
-  now: Date
-): boolean {
-  const DAY = 86_400_000;
-  const within = (since: number) => since >= 0 && since < 7 * DAY;
-  if (
-    startedOn &&
-    within(now.getTime() - new Date(`${startedOn}T00:00:00`).getTime())
-  )
-    return true;
-  return Boolean(
-    welcomedAt && within(now.getTime() - new Date(welcomedAt).getTime())
-  );
+/**
+ * A joiner's first week: Core HR's first seven days. Putting off or finishing the welcome doesn't make a long-time
+ * person a joiner.
+ */
+export function inFirstWeek(startedOn: string | null, now: Date): boolean {
+  if (!startedOn) return false;
+  const since = now.getTime() - new Date(`${startedOn}T00:00:00`).getTime();
+  return since >= 0 && since < 7 * 86_400_000;
 }

@@ -476,6 +476,16 @@ describe("FusionHome", () => {
     expect(screen.queryByRole("link", { name: /with praise/ })).toBeNull();
   });
 
+  it("keeps a long-time person off the first week the day they put the welcome off", () => {
+    mocks.user = { ...employee, moduleEntitlements: ["CoreHR"] };
+    mocks.guidance = { ...mocks.guidance, tours: { "core.welcome": { state: "closed", at: new Date().toISOString() } } };
+    mocks.work = { modules: [ready[0]!], items: [] };
+    render(<FusionHome />);
+    expect(screen.queryByText("Your first week")).toBeNull();
+    expect(screen.queryByText("New")).toBeNull();
+    expect(screen.queryByText(/your \d+\w+ day/)).toBeNull();
+  });
+
   it("gives HR the next 30 days on one line, then Needs you, with Add a person beside Give praise (D-149)", () => {
     mocks.user = { ...employee, effectivePermissions: [...employee.effectivePermissions, grant("core.employee.manage", "Tenant")] };
     mocks.work = { modules: ready, items: [] };

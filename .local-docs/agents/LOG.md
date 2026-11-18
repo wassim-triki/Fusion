@@ -1,5 +1,7 @@
 # LOG — the one history
 
+- ✓ **B-510** and **B-529** Home per person and its screen findings, 2026-11-18; accepted by the user ("good") after the findings' fixes (Mouna as HR, the manager's card, the hello off Home).
+
 - **B-529** Home's screen findings fixed in one session, 2026-11-18 (queue row 1); In review with B-510.
   - B-530 Mouna gets HR's Home: data, not code. `data/hr-for-mouna.cjs` (Amira chooses her for HR through the product API; she stays out of the administrators), run twice (idempotent); she holds `core.employee.manage`, and her Home is B with the next 30 days. A preset rebuild loses it: run it again.
   - B-531 The manager's opened person: the row's answers go under what it's about (`HomeRow stacked`), and the link to 1:1s shows only when the row has no Talk it over of its own (that one puts it on their next 1:1).

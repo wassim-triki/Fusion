@@ -1,5 +1,7 @@
 # LOG — the one history
 
+- ✓ **B-525** and **B-527** The manager's opened person as a card over Home, off the sidebar, with a pointer, 2026-11-18; accepted by the user ("good") on Mariam's screen with Aicha open. B-510 stays In review: the other screen findings (first week on long-time people, Mouna not HR, the card's cramped row, the toast over This week) wait for the user's call.
+
 - **B-527** The manager's opened person stays off the sidebar, 2026-11-18; In review (with B-525).
   - User: "that Mariam open pop-up should not obscure the left sidebar". The popover's collision boundary is now the people section, not the viewport; at 1440×900 it opens above Aicha inside the section. User then: "the popup should have a pointer thingy to the clicked on card": a `PopoverArrow` (DS, Radix's arrow in the popover's fill) points at the face even when the card is shifted.
   - Checks: shell vitest home-people 3/3 passed; Mariam's screen retaken with Aicha open, sidebar clear; type-check and lint by the commit hook.

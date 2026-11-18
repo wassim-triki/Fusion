@@ -11,11 +11,8 @@ import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: "Fusion",
-  description: "Fusion HR",
-  icons: {
-    icon: "/icon.svg",
-    shortcut: "/icon.svg",
-  },
+  description: "Fusion HR. Both sides of work.",
+  // The icons and the link preview are the app folder's icon.svg, apple-icon.png and opengraph-image.png (brand/).
 };
 
 export default async function RootLayout({

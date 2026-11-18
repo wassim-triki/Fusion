@@ -1,5 +1,11 @@
 # LOG — the one history
 
+- **B-538** Fusion's brand where it shows without a pick, 2026-11-18 (queue row 1, B-534 split); In review. The row was too big for a session with two surfaces still undrawn, so this one took what was drawn and needed no pick.
+  - Shell: `icon.svg` and the `/favicon.ico` route are the graphite app icon; `apple-icon.png` (full bleed, iOS rounds it); `opengraph-image.png` + alt ported from round 2's link preview; sign-in titled "Sign in to Fusion" with "Use the email your company invited." (was "Sign In - Frontend Platform"); signup "Invitation required - Fusion". No `metadataBase` yet: B-539 before hosting.
+  - Emails (`FusionEmailLayout`): Fusion's own open on its band (PNG by cid, graphite cell and alt "Fusion" if images are blocked), yellow `#ffe600` button with graphite text (was `#f4c414`), heading in Fraunces falling back to Georgia; every email ends under the card with the symbol and "Fusion HR" or the company's "Sent by … with Fusion". A company's email keeps its logo, name and colour on top: C3 over round 2's Fusion-led notification drawing.
+  - PNGs come from `brand/source/raster.js` (Chromium, Fraunces from Google Fonts) into `brand/raster/`; copied to the shell's app folder and `SharedKernel/Notifications/Brand/` (embedded).
+  - Not done here, on B-534: sign-in, invitation pages, platform area (explorer first), and the 404 and empty screens, which sit inside a company.
+
 - ✓ **B-533** Fusion's brand as files, 2026-11-18. User, on the brand page and files: "perfect". Accepted as built, my own calls included (tile tones, icon uses, the name and Latin-letters rules, the don't panels).
 
 - **B-533** Fusion's brand as files, D2 Two halves, 2026-11-18 (queue row 1); In review. `brand/` at the repo root: 16 logo SVGs (lockup, stacked, wordmark, symbol; full colour, `-reversed`, `-mono-graphite`, `-mono-white`), 3 app icons, the seam light and dark, `index.html` the brand page ([published](https://claude.ai/artifact/L7JuytuuiR36NTwF5qzLFq)), `README.md`, `source/` (the generator). Served nowhere yet: B-534 wires them; the shell's `icon.svg` and favicon route still draw the old FY mark.

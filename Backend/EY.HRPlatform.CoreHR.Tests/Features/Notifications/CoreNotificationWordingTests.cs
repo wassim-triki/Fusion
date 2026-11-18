@@ -70,7 +70,7 @@ public sealed class CoreNotificationWordingTests
         Assert.Contains("cid:" + FusionNotificationEmail.LogoContentId, email.Html);
         Assert.Contains("#2f5fd0", email.Html);
         Assert.Contains("Envoyé par Asteria avec Fusion", email.Text);
-        Assert.Equal(FusionNotificationEmail.LogoContentId, Assert.Single(email.Images).ContentId);
+        Assert.Equal([FusionNotificationEmail.LogoContentId, FusionEmailLayout.SignContentId], email.Images.Select(image => image.ContentId));
         Assert.Contains("http://localhost:3000/core/profile", email.Html);
         Assert.Contains("Équipe et changements de poste", email.Text);
 

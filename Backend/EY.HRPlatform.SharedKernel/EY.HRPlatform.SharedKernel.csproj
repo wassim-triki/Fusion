@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Notifications/Text/*.json" LogicalName="EY.HRPlatform.SharedKernel.Notifications.Text.%(Filename)%(Extension)" />
+    <!-- Fusion's band and sign for emails, rendered from brand/ by brand/source/raster.js. -->
+    <EmbeddedResource Include="Notifications/Brand/*.png" LogicalName="EY.HRPlatform.SharedKernel.Notifications.Brand.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

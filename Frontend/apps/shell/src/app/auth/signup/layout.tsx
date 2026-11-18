@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Invitation Required - Frontend Platform",
+  title: "Invitation required - Fusion",
   description: "Platform access requires an invitation from an administrator.",
 };
 

@@ -123,7 +123,7 @@ public sealed class CanonicalInvitationRendererTests
     {
         var rendered = CanonicalInvitationRenderer.Render(Invite(InvitationPurpose.OrganizationBootstrap));
 
-        Assert.DoesNotContain("<img", rendered.Html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("src=\"http", rendered.Html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("http://", rendered.Html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<link", rendered.Html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("linear-gradient", rendered.Html, StringComparison.OrdinalIgnoreCase);

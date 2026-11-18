@@ -133,7 +133,7 @@ public sealed class NotificationKitTests
         Assert.Contains("You get these emails for Plans and goals.", english.Text);
         Assert.Contains("http://localhost:3000/settings/notifications", english.Text);
         Assert.Contains("Sent by Carthage Industries with Fusion", english.Text);
-        Assert.DoesNotContain("cid:", english.Html);
+        Assert.DoesNotContain("cid:" + FusionNotificationEmail.LogoContentId, english.Html);
         Assert.Contains(FusionEmailLayout.FusionAccent, english.Html);
 
         var arabic = PerformanceNotificationRenderer.Email(notification, "ar", "http://localhost:3000",

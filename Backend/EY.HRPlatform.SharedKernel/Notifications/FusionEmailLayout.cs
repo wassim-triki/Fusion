@@ -46,25 +46,43 @@ public sealed record RenderedEmail(string Subject, string Html, string Text)
 
 /// <summary>
 /// The one Fusion email layout, shared by invitations and notifications: an email-safe one-column inline-CSS table with
-/// text branding (or the company's brand), a single primary action, a fallback address, a plain-text twin, and
-/// <c>lang</c>/<c>dir</c> from the language. No remote image, external stylesheet or gradient: a company logo travels
-/// inside the email.
+/// Fusion's band (or the company's brand), a single primary action, a fallback address, a plain-text twin, and
+/// <c>lang</c>/<c>dir</c> from the language. Under the card Fusion signs small: its symbol and "Fusion HR", or the
+/// company's "Sent by … with Fusion" (the company leads, Fusion signs; B-534). No remote image, external stylesheet or
+/// gradient: the band, the sign and a company logo travel inside the email.
 /// </summary>
 public static class FusionEmailLayout
 {
-    /// <summary>Fusion's own button colour.</summary>
-    public const string FusionAccent = "#f4c414";
-    private const string FusionAccentText = "#2a1b00";
+    /// <summary>Fusion's own button colour: the brand's yellow, with graphite on it.</summary>
+    public const string FusionAccent = "#ffe600";
+    private const string FusionAccentText = "#2e2e38";
     private const string Ink = "#16161d";
+    private const string Graphite = "#2e2e38";
+
+    /// <summary>Content ids of Fusion's band (its own emails) and its sign (every email's foot).</summary>
+    public const string BandContentId = "fusion-band";
+    public const string SignContentId = "fusion-sign";
+    private static readonly FusionEmailImage Band = BrandImage(BandContentId, "email-band.png");
+    private static readonly FusionEmailImage Sign = BrandImage(SignContentId, "email-sign.png");
+
+    private static FusionEmailImage BrandImage(string contentId, string file)
+    {
+        using var stream = typeof(FusionEmailLayout).Assembly.GetManifestResourceStream(
+            $"EY.HRPlatform.SharedKernel.Notifications.Brand.{file}")
+            ?? throw new InvalidOperationException($"The email image {file} is missing from SharedKernel.");
+        using var bytes = new MemoryStream();
+        stream.CopyTo(bytes);
+        return new FusionEmailImage(contentId, bytes.ToArray());
+    }
 
     public static RenderedEmail Render(FusionEmailContent content)
     {
         ArgumentNullException.ThrowIfNull(content);
         var logo = content.Brand?.Logo;
-        return new RenderedEmail(content.Subject, BuildHtml(content), BuildText(content))
-        {
-            Images = logo is { Content.Length: > 0 } ? [logo] : [],
-        };
+        List<FusionEmailImage> images = content.Brand is null ? [Band]
+            : logo is { Content.Length: > 0 } ? [logo] : [];
+        images.Add(Sign);
+        return new RenderedEmail(content.Subject, BuildHtml(content), BuildText(content)) { Images = images };
     }
 
     /// <summary>
@@ -119,11 +137,13 @@ public static class FusionEmailLayout
         var logoCell = brand?.Logo is { } logo
             ? $"""<td style="padding-inline-end:12px;"><img src="cid:{E(logo.ContentId)}" width="44" height="44" alt="" style="display:block; width:44px; height:44px; border-radius:10px;" /></td>"""
             : string.Empty;
+        // Fusion's own emails open on its band (graphite, the lockup, the seam); a company's on its logo and name.
         var identity = brand is null
-            ? """<div style="font-size:15px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#16161d;">Fusion</div>"""
-            : $"""<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>{logoCell}<td style="font-size:17px; font-weight:700; color:#16161d;">{E(brand.CompanyName.Trim())}</td></tr></table>""";
-        var sentBy = brand is null ? string.Empty
-            : $"""<p style="margin:12px 0 0 0; font-size:12px; line-height:19px; color:#6b6b76;">{E(brand.SentBy)}</p>""";
+            ? $"""<tr><td style="background:{Graphite}; border-radius:16px 16px 0 0; line-height:0;"><img src="cid:{BandContentId}" width="560" height="64" alt="Fusion" style="display:block; width:100%; max-width:560px; height:auto; border:0; border-radius:16px 16px 0 0; color:#ffffff; font-size:18px; font-weight:700; line-height:64px;" /></td></tr>"""
+            : $"""<tr><td style="padding:28px 32px 0 32px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>{logoCell}<td style="font-size:17px; font-weight:700; color:#16161d;">{E(brand.CompanyName.Trim())}</td></tr></table></td></tr>""";
+        // Fusion's display face where it speaks as itself; email clients without Fraunces fall back to Georgia.
+        var headingFace = brand is null ? " font-family:Fraunces,Georgia,'Times New Roman',serif; font-weight:600;" : " font-weight:700;";
+        var signLine = E(brand?.SentBy ?? "Fusion HR");
 
         var greeting = string.IsNullOrWhiteSpace(content.Greeting) ? string.Empty : $"""
             <tr><td style="padding:22px 32px 0 32px;">
@@ -158,16 +178,14 @@ public static class FusionEmailLayout
             <meta name="viewport" content="width=device-width, initial-scale=1" />
             <title>{E(content.Subject)}</title>
             </head>
-            <body style="margin:0; padding:32px 16px; background:#f4f4f6; font-family:'Segoe UI',Helvetica,Arial,sans-serif; color:#16161d;">
+            <body style="margin:0; padding:32px 16px; background:#f3f3f6; font-family:'Segoe UI',Helvetica,Arial,sans-serif; color:#16161d;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="{direction}">
             <tr><td align="center">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:100%; max-width:560px; background:#ffffff; border:1px solid #e2e2e8; border-radius:14px; text-align:start;">
-            <tr><td style="padding:28px 32px 0 32px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:100%; max-width:560px; background:#ffffff; border:1px solid #e2e2ea; border-radius:16px; text-align:start;">
             {identity}
-            </td></tr>
             {greeting}
             <tr><td style="padding:22px 32px 0 32px;">
-            <h1 style="margin:0; font-size:24px; line-height:32px; font-weight:700; color:#16161d;">{E(content.Heading)}</h1>
+            <h1 style="margin:0; font-size:26px; line-height:32px;{headingFace} color:#16161d;">{E(content.Heading)}</h1>
             {lead}
             </td></tr>
             {facts}
@@ -179,9 +197,12 @@ public static class FusionEmailLayout
             {fallback}
             {footer}
             {footerLink}
-            {sentBy}
             </td></tr>
             </table>
+            </td></tr>
+            <tr><td align="center" style="padding:16px 16px 0 16px;">
+            <img src="cid:{SignContentId}" width="18" height="18" alt="" style="display:block; width:18px; height:18px; border:0;" />
+            <p style="margin:6px 0 0 0; font-size:12px; line-height:19px; color:#6b6b76;">{signLine}</p>
             </td></tr>
             </table>
             </body>

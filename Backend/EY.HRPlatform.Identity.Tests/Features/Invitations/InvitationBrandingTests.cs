@@ -24,9 +24,10 @@ public class InvitationBrandingTests
         Assert.Contains("cid:company-logo", rendered.Html);
         Assert.Contains("background:#3e63dd; color:#ffffff;", rendered.Html);
         Assert.Contains("Sent by Carthage with Fusion", rendered.Html);
-        Assert.DoesNotContain("letter-spacing:0.14em; text-transform:uppercase; color:#16161d;\">Fusion<", rendered.Html);
+        Assert.DoesNotContain("cid:" + FusionEmailLayout.BandContentId, rendered.Html);
         Assert.StartsWith("Carthage", rendered.Text);
-        Assert.Equal("company-logo", Assert.Single(rendered.Images).ContentId);
+        // The company's logo leads; Fusion signs small at the foot.
+        Assert.Equal(["company-logo", FusionEmailLayout.SignContentId], rendered.Images.Select(image => image.ContentId));
     }
 
     [Fact]
@@ -35,8 +36,8 @@ public class InvitationBrandingTests
         var rendered = CanonicalInvitationRenderer.Render(
             Invitation(InvitationPurpose.WorkforceAccount, "en", new InvitationBrand("#ffd84d", null)));
         Assert.Contains("background:#ffd84d; color:#16161d;", rendered.Html);
-        Assert.Empty(rendered.Images);
-        Assert.DoesNotContain("cid:", rendered.Html);
+        Assert.Equal(FusionEmailLayout.SignContentId, Assert.Single(rendered.Images).ContentId);
+        Assert.DoesNotContain("cid:company-logo", rendered.Html);
     }
 
     [Fact]
@@ -50,7 +51,7 @@ public class InvitationBrandingTests
         Assert.Contains("مرحبًا Sami Ben Ali،", rendered.Text);
         Assert.Contains("2026", rendered.Text);
         Assert.Contains("نوفمبر", rendered.Text);
-        Assert.Contains("background:#f4c414", rendered.Html);
+        Assert.Contains("background:#ffe600; color:#2e2e38;", rendered.Html);
     }
 
     [Fact]
@@ -66,7 +67,11 @@ public class InvitationBrandingTests
     {
         var rendered = CanonicalInvitationRenderer.Render(
             Invitation(InvitationPurpose.OrganizationBootstrap, "en", new InvitationBrand("#3e63dd", Logo)));
-        Assert.DoesNotContain("cid:", rendered.Html);
+        // Fusion speaks as itself: its band on top, its sign at the foot, no company logo or colour.
+        Assert.Equal([FusionEmailLayout.BandContentId, FusionEmailLayout.SignContentId], rendered.Images.Select(image => image.ContentId));
+        Assert.Contains("cid:" + FusionEmailLayout.BandContentId, rendered.Html);
+        Assert.Contains("Fusion HR", rendered.Html);
+        Assert.DoesNotContain("cid:company-logo", rendered.Html);
         Assert.DoesNotContain("#3e63dd", rendered.Html);
         Assert.StartsWith("Fusion", rendered.Text);
     }
@@ -90,8 +95,7 @@ public class InvitationBrandingTests
             new WorkforceInvitationEmailOptions { FromEmail = "no-reply@fusion.test", FromName = "Fusion" });
 
         var html = Assert.Single(mail.AlternateViews);
-        var resource = Assert.Single(html.LinkedResources);
-        Assert.Equal("company-logo", resource.ContentId);
-        Assert.Equal("image/png", resource.ContentType.MediaType);
+        Assert.Equal(["company-logo", FusionEmailLayout.SignContentId], html.LinkedResources.Select(resource => resource.ContentId));
+        Assert.All(html.LinkedResources, resource => Assert.Equal("image/png", resource.ContentType.MediaType));
     }
 }

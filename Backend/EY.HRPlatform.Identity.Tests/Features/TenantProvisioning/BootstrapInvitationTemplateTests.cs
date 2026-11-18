@@ -83,9 +83,9 @@ public sealed class BootstrapInvitationTemplateTests
     {
         var rendered = BootstrapInvitationTemplate.Render(AMessage());
 
-        // Text identity only. A blocked logo must not leave the message unbranded
-        // or, worse, visibly broken.
-        Assert.DoesNotContain("<img", rendered.Html, StringComparison.OrdinalIgnoreCase);
+        // Images travel inside the email (cid:), and a blocked band still reads "Fusion" on graphite.
+        Assert.DoesNotContain("src=\"http", rendered.Html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("alt=\"Fusion\"", rendered.Html);
         Assert.DoesNotContain("background-image", rendered.Html, StringComparison.OrdinalIgnoreCase);
     }
 

@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-538.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-540.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -28,7 +28,8 @@ _None._
 
 ## In review
 
-_None._
+- [ ] **B-538** Fusion's brand where it shows without a pick (B-534's first part): the browser tab icon, the phone home-screen icon, the link preview, and the email layout · Shell, SharedKernel · 2026-11-18
+      Look at: a tab on `http://localhost:3000` (graphite tile, the two halves); a shared link's preview (`/opengraph-image.png`: lockup, seam, "Both sides of work."); an email in Mailpit (`http://localhost:8025`): a new company's first-administrator invitation is Fusion's own (graphite band with the lockup, yellow button, Fraunces/Georgia heading, symbol and "Fusion HR" under the card); a company's email keeps its logo and colour on top, with Fusion's symbol and "Sent by … with Fusion" under the card.
 
 ## Ready
 
@@ -40,7 +41,7 @@ Each is a project of its own: a decision page first, then sessions.
       Merged with B-111 (the landing page) 2026-11-15: two faces of one front door. Today visitors who aren't signed in go straight to `/auth/signin`; the company's own web address belongs here, with hosting (B-164 scope).
       Picked by the user 2026-11-18: "we can start B 332 but it needs discussion, it needs a scoping". Order (user 2026-11-18): the brand first, researched from outside, not from today's screens ("functional at heart"); then where it shows; the landing page last, leaning on the brand's assets.
   - [ ] **B-537** D2's colour and type as `@repo/ds` tokens, carried through the app (yellow and graphite, Fraunces + Instrument Sans with Amiri and Noto Sans Arabic). Its own slice, after B-533: user 2026-11-18, "its just alot of work on its own, and its unpredictable". Scope it before building (what changes on screens) · `@repo/ds`
-  - [ ] **B-534** The brand where Fusion speaks as itself: sign-in and invitation pages, the email template, the platform area.
+  - [ ] **B-534** The brand where Fusion speaks as itself: sign-in (desktop and phone) and invitation pages, the platform area; and how the 404 and empty screens carry the seam inside a company. Explorer first for what round 2 didn't draw (desktop sign-in, the platform area) and for the 404/empty inside a company (round 2 drew them in D2's colours; C3 says the company's colour there). The favicon, icons, link preview and email went to B-538.
   - [ ] **B-535** The public landing page before sign-in (B-111), built on the brand's assets.
 
 
@@ -72,6 +73,8 @@ Kept so they aren't lost; don't offer them unprompted.
 - [ ] **B-442** Help at the sidebar's foot (D-93's second half; the setup half shipped with B-474): search help, what's new with a count, asking the people team with who answers. Nothing feeds it yet: no help articles, no release notes, no "who answers" setting; decide the sources before building. B-521 built the menu (Ask Fusion, Learn Fusion, the tours' switches); search, what's new and asking the people team still need their sources · shell · 2026-11-12
 - [ ] **B-499** Subscription plans: which features a company's plan includes (the assistant first; B-503 makes it a module a company has, so a plan only switches modules). User 2026-11-15, on B-147's "who gets it": "could be part of subscription model, which could be parked for later discussion" · Platform · 2026-11-15
 ### Before hosting
+
+- [ ] **B-539** Link previews need the public address: the shell sets no `metadataBase`, so `og:image` points at `http://localhost:3000` once hosted. Set it from the hosted address (with B-164's hosting) · Shell · 2026-11-18
 
 - [ ] **B-506** Ask Fusion's skill endpoints have no rate limit of their own: `/api/assistant/ask` is limited per person, but a signed-in person can call `POST api/{module}/assistant/skills/{name}` directly, and one draft of a change fans out to ~30 Gateway calls (each within the caller's own reach, so no data risk). Before hosting: a per-person limit on the skill endpoints (one shared policy in SharedKernel) · Core HR, Performance · 2026-11-16
 - [ ] **B-501** Ask Fusion's text search at scale (applies to the shared `EY.HRPlatform.TextSearch` library, Performance and Core HR): each search re-reads the tenant's texts to catch up and builds the asker's readable ids in memory, then scans vectors exactly; fine for demo companies (~600 texts), not for thousands. Before hosting: index on write instead of per search, and an approximate index that keeps the reach filter (pgvector iterative scans) · Performance, Core HR · 2026-11-16

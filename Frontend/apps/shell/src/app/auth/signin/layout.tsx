@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Sign In - Frontend Platform",
-  description: "Sign in to your account",
+  title: "Sign in to Fusion",
+  description: "Use the email your company invited.",
+  openGraph: { title: "Sign in to Fusion", description: "Use the email your company invited.", siteName: "Fusion" },
 };
 
 export default function AuthSignInLayout({

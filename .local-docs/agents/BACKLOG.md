@@ -71,6 +71,7 @@ Each is a project of its own: a decision page first, then sessions.
 
 ### Polish
 
+- [ ] **B-527** (B-525 child) The manager's Home: the opened person's card must not cover the app's sidebar. User 2026-11-18, on Mariam's screen with Aicha open: "that Mariam open pop-up should not obscure the left sidebar of the application, which currently it does." Seen at 1440×900: no room below the row, so Radix flips it above and slides it left over the sidebar (`plans/B-510-screens/mariam-open.png`). To do: keep it inside the page's content area (collision boundary = the main column, not the viewport) and pointing at its face · Shell
 
 ### Cleanup and tooling
 

@@ -1,5 +1,9 @@
 # LOG — the one history
 
+- **B-510** Screens taken, 2026-11-18 (after B-525); stays In review. `plans/B-510-screens/` on Carthage · Mid-year, dark 1440×900: Amira, Mouna, Leila, Hatem, Mariam (and Mariam with Aicha's card open). To reach Home, the welcome was put off (Not now) for Leila, Hatem and Mariam; `screens-b516-welcome.cjs` brings it back. The shots script now waits until no skeleton has shown for 3 s.
+  - User on the screens: the opened card covers the sidebar → B-527 Ready.
+  - Also seen, put to the user, no answer yet: "Your first week" and "New" on Leila (day 1,617) and Mouna; Mouna gets A, not B (nobody holds HR on Mid-year); the card's work row is cramped and repeats Talk it over; the anniversary toast covers This week's right end.
+
 - **B-525** The manager's opened person floats over Home, 2026-11-18; In review (with B-510).
   - User: "it shouldn't physically expand the section, maybe should be out of the page flow, with an x button". The panel under the row became the DS Popover anchored to the face: Close button, Escape, outside click; it flips and stays 16 px from the viewport edges.
   - Agent's call: nothing opens on arrival (the most-urgent auto-open is gone); the counts mark who needs the manager.

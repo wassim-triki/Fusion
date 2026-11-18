@@ -39,6 +39,7 @@ export function ModuleSidebar({
   brandTitle,
   brandSubtitle,
   brandIcon: BrandIcon,
+  brandMark,
   activePath,
   sections,
   modules,
@@ -136,6 +137,8 @@ export function ModuleSidebar({
                 })}
               </DropdownMenuContent>
             </DropdownMenu>
+          ) : brandMark ? (
+            <div className={cn("p-1.5", collapsed && "flex justify-center")}>{brandMark(collapsed)}</div>
           ) : (
             <div
               className={cn(

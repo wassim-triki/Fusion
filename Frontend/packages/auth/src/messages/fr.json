@@ -5,7 +5,9 @@
     },
     "signIn": {
       "title": "Connexion",
-      "subtitle": "Connectez-vous à votre compte",
+      "titleFusion": "Se connecter à Fusion",
+      "subtitle": "Utilisez l’adresse e-mail à laquelle votre entreprise vous a invité.",
+      "tagline": "Les deux côtés du travail.",
       "email": "Adresse e-mail",
       "emailPlaceholder": "nom@entreprise.com",
       "password": "Mot de passe",

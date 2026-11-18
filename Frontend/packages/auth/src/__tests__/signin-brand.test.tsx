@@ -67,7 +67,7 @@ describe("sign-in in the company's brand (B-176)", () => {
   it("shows Fusion's own side when no company is named, without asking the server", async () => {
     renderPage();
 
-    expect(screen.getByRole("heading", { level: 2, name: "Fusion" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Sign in to Fusion" })).toBeInTheDocument();
     await waitFor(() => expect(fetchMock).not.toHaveBeenCalled());
   });
 
@@ -78,6 +78,6 @@ describe("sign-in in the company's brand (B-176)", () => {
     renderPage();
 
     await waitFor(() => expect(window.localStorage.getItem(LAST_COMPANY_KEY)).toBeNull());
-    expect(screen.getByRole("heading", { level: 2, name: "Fusion" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Sign in to Fusion" })).toBeInTheDocument();
   });
 });

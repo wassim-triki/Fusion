@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-541.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-542.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -28,6 +28,9 @@ _None._
 
 ## In review
 
+- [ ] **B-534** Fusion's brand where Fusion speaks as itself: sign-in without a company (desktop and phone), a company's sign-in, and the platform area, as starred in round 3 · `@repo/auth`, `@repo/ds`, Platform · 2026-11-19
+      Look at (signed out, `http://localhost:3000/auth/signin`): the left column is graphite with the seam bottom right, the lockup top left and "Both sides of work."; the heading reads "Sign in to Fusion". At phone width the column becomes a band above the form. With a company (`?company=` and its address, or the company remembered from a past sign-in), the company leads as before and Fusion's white lockup signs at the column's foot. Invitation, reset and SSO pages wear the same frame. Platform (`admin@ey-hr.com`, `/platform`): the lockup and "Platform" head the sidebar (the symbol when folded); buttons, the active page mark and focus are Fusion's yellow `#FFE600` with graphite text.
+      Deviations from the drawing: the tagline is in Lora, not Fraunces, and the form keeps today's card and amber button (D2's type and colours are B-537); the page stays dark (B-541).
 - [ ] **B-538** Fusion's brand where it shows without a pick (B-534's first part): the browser tab icon, the phone home-screen icon, the link preview, and the email layout · Shell, SharedKernel · 2026-11-18
       Look at: a tab on `http://localhost:3000` (graphite tile, the two halves); a shared link's preview (`/opengraph-image.png`: lockup, seam, "Both sides of work."); an email in Mailpit (`http://localhost:8025`): a new company's first-administrator invitation is Fusion's own (graphite band with the lockup, yellow button, Fraunces/Georgia heading, symbol and "Fusion HR" under the card); a company's email keeps its logo and colour on top, with Fusion's symbol and "Sent by … with Fusion" under the card.
 
@@ -42,7 +45,7 @@ Each is a project of its own: a decision page first, then sessions.
       Picked by the user 2026-11-18: "we can start B 332 but it needs discussion, it needs a scoping". Order (user 2026-11-18): the brand first, researched from outside, not from today's screens ("functional at heart"); then where it shows; the landing page last, leaning on the brand's assets.
   - [ ] **B-537** D2's colour and type as `@repo/ds` tokens, carried through the app (yellow and graphite, Fraunces + Instrument Sans with Amiri and Noto Sans Arabic). Its own slice, after B-533: user 2026-11-18, "its just alot of work on its own, and its unpredictable". Scope it before building (what changes on screens) · `@repo/ds`
         User on round 3 (2026-11-18): "we will need to see how the colors system would be integrated, hence the graphite sidebar option reminded me". Scope it with the app chrome in mind: round 3 S3 c (graphite sidebar with the seam) is the reference.
-  - [ ] **B-534** The brand where Fusion speaks as itself: sign-in (desktop and phone) and invitation pages, the platform area; and how the 404 and empty screens carry the seam inside a company. Explorer first for what round 2 didn't draw (desktop sign-in, the platform area) and for the 404/empty inside a company (round 2 drew them in D2's colours; C3 says the company's colour there). The favicon, icons, link preview and email went to B-538.
+  - [ ] **B-541** Fusion's own sign-in follows the device's light or dark (settled without a pick in round 3); today every page before sign-in is forced dark, so decide it with B-537's colours · `@repo/auth`
   - [ ] **B-535** The public landing page before sign-in (B-111), built on the brand's assets.
 
 

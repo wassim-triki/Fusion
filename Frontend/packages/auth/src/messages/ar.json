@@ -5,7 +5,9 @@
     },
     "signIn": {
       "title": "تسجيل الدخول",
-      "subtitle": "سجّل الدخول إلى حسابك",
+      "titleFusion": "تسجيل الدخول إلى Fusion",
+      "subtitle": "استخدم البريد الإلكتروني الذي دعتك إليه شركتك.",
+      "tagline": "وجهان للعمل.",
       "email": "البريد الإلكتروني",
       "emailPlaceholder": "name@company.com",
       "password": "كلمة المرور",

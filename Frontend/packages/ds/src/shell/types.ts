@@ -46,6 +46,8 @@ export interface ModuleSidebarProps {
   brandTitle: string;
   brandSubtitle?: string;
   brandIcon: IconComponent;
+  /** Draws the header's brand instead of the icon and title when the sidebar has no module switcher (the platform's logo, B-534). */
+  brandMark?: (collapsed: boolean) => ReactNode;
   /** Current path within the module (e.g. "/employees"), used for active state. Nav hrefs are
    *  module-relative; Next.js auto-prepends the app basePath, so no basePath prop is needed. */
   activePath: string;

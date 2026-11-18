@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-18, B-540 Fusion's brand round 3 explorer ✓ (as starred). Before: B-538 Fusion's brand where it shows without a pick, In review.
+**Last finished:** 2026-11-19, B-534 Fusion's brand on sign-in and the platform area, In review. Before: B-540 Fusion's brand round 3 explorer ✓ (as starred).
 
 ## Active work
 
@@ -14,6 +14,5 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 1 | Build the brand where Fusion speaks as itself | B-534 | Picks as starred in B-540's [explorer](https://claude.ai/artifact/PcnzYTPVNSG7pefuDYVkqX), snapshot `plans/B-534-brand-explorer.answers.json`: S1 a, S2 a, S3 b; S4 and S5 stay as today (nothing to build). Port the picked screens literally (memory `port-accepted-drawings-closely`) with round 2's phone sign-in (`pPhoneSignin` in `plans/B-332-brand-explorer.round2.html`); assets from `brand/`. Sign-in lives in `@repo/auth` (`signin-page.tsx`, the frame at its foot), the platform chrome in `apps/platform/src/shell/`. D2's tokens stay out (B-537). Medium effort. |
 
-In review: B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

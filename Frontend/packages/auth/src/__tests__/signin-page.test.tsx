@@ -123,7 +123,7 @@ describe("SignInPage", () => {
 
     it("is a normal sign-in on a first visit", async () => {
       renderSignInPage();
-      expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "Sign in to Fusion" })).toBeInTheDocument();
     });
 
     it("is marked when a stored session can't be restored", async () => {
@@ -302,7 +302,7 @@ describe("SignInPage", () => {
         </IntlTestProvider>
       );
 
-      expect(screen.getByRole("heading", { name: "Connexion" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Se connecter à Fusion" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Conditions d’utilisation" })).toBeInTheDocument();
       await continueAs("test@example.com", { email: "Adresse e-mail", next: "Continuer" });
       await userEvent.type(await screen.findByLabelText("Mot de passe"), "wrongpassword");

@@ -5,7 +5,9 @@
     },
     "signIn": {
       "title": "Sign in",
-      "subtitle": "Sign in to your account",
+      "titleFusion": "Sign in to Fusion",
+      "subtitle": "Use the email your company invited.",
+      "tagline": "Both sides of work.",
       "email": "Email",
       "emailPlaceholder": "name@company.com",
       "password": "Password",

@@ -32,6 +32,7 @@ import {
   type SsoWaysInDto,
   wasSessionExpired,
 } from "@repo/api";
+import { FUSION_BRAND, FusionLockup, FusionSeam } from "@repo/ds/brand";
 import { LanguageMenu, PageStateDrawing } from "@repo/ds/shell";
 import { isLocale } from "@repo/i18n/config";
 
@@ -230,7 +231,9 @@ export function SignInPage({ onSuccess }: SignInPageProps) {
     >
       <div className="flex flex-col gap-1">
         {expired ? <PageStateDrawing kind="refused" size="small" className="mb-2.5 -ms-[15px]" /> : null}
-        <h1 className="type-page-title text-foreground">{expired ? t("expiredTitle") : t("title")}</h1>
+        <h1 className="type-page-title text-foreground">
+          {expired ? t("expiredTitle") : brand.value || brand.pending ? t("title") : t("titleFusion")}
+        </h1>
         <p className="type-body text-muted-foreground">
           {expired ? t("expiredBody") : brand.value ? t("to", { company: brand.value.name }) : t("subtitle")}
         </p>
@@ -431,6 +434,30 @@ export function SignInFrame({
   // On a screen, the company's side stays put at the screen's height while the form scrolls or grows beside it
   // (D-123): the two columns never move each other. In the studio's preview both fill the preview's box.
   const screen = !className;
+  // Without a company, the column is Fusion's own (B-534, round 3 S1 a): graphite, the seam, the lockup and the line.
+  if (!pending && !brand) {
+    return (
+      <div className={`dark grid bg-background text-foreground lg:grid-cols-2 ${screen ? "min-h-dvh lg:items-start" : className}`}>
+        {/* On a phone the column becomes a band above the form (round 2's phone sign-in). */}
+        <div className="relative flex h-64 flex-col justify-between overflow-hidden px-6 pt-6 pb-5 lg:hidden" style={{ background: FUSION_BRAND.deep }}>
+          <FusionSeam className="pointer-events-none absolute -end-24 -bottom-28 size-[340px]" />
+          <FusionLockup className="relative h-7 w-auto self-start" />
+          <FusionTagline className="relative max-w-[9ch] text-[2rem]" />
+        </div>
+        <aside
+          className={`relative hidden flex-col justify-between overflow-hidden px-16 py-14 lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
+          style={{ background: FUSION_BRAND.deep }}
+        >
+          <FusionSeam className="pointer-events-none absolute -end-[150px] -bottom-[140px] h-[800px] w-[760px]" />
+          <FusionLockup className="relative h-10 w-auto self-start" />
+          <FusionTagline className="relative mb-4 max-w-[8ch] text-[4.75rem]" />
+        </aside>
+        <SignInFormColumn screen={screen} language={language} besideBand>
+          {children}
+        </SignInFormColumn>
+      </div>
+    );
+  }
   return (
     <div className={`dark grid bg-background text-foreground lg:grid-cols-2 ${screen ? "min-h-dvh lg:items-start" : className}`}>
       <aside
@@ -458,22 +485,44 @@ export function SignInFrame({
                 <p data-brand-part="welcome" className="max-w-[26rem] font-editorial text-xl leading-normal text-foreground/80">{brand.welcomeLine}</p>
               ) : null}
             </>
-          ) : (
-            <Wordmark />
-          )}
+          ) : null}
         </div>
-        <p className="relative flex items-center gap-2 type-meta text-foreground/70">
-          <span aria-hidden className="grid size-5 place-items-center rounded-detail bg-primary text-[0.6875rem] font-bold text-primary-foreground">F</span>
-          Fusion
-        </p>
+        {/* Fusion signs small at the column's foot; the company leads (round 3 S2 a). */}
+        <FusionLockup tone="white" className="relative h-[18px] w-auto self-start opacity-70" />
       </aside>
-      <main className={`relative flex justify-center px-6 ${screen ? "min-h-dvh items-center py-10" : "items-center py-8"}`}>
-        {language ? <div className="absolute end-6 top-6">{language}</div> : null}
-        {/* The form sits on a card, so its fields read as carved into it, never black on black. */}
-        <div className="w-full max-w-[28rem] rounded-surface bg-card px-8 py-7">{children}</div>
-      </main>
+      <SignInFormColumn screen={screen} language={language}>
+        {children}
+      </SignInFormColumn>
     </div>
   );
+}
+
+function SignInFormColumn({
+  screen,
+  language,
+  besideBand = false,
+  children,
+}: {
+  screen: boolean;
+  language?: React.ReactNode;
+  /** Under the phone's band the column needn't fill the screen on its own. */
+  besideBand?: boolean;
+  children: React.ReactNode;
+}) {
+  const height = besideBand ? "lg:min-h-dvh" : "min-h-dvh";
+  return (
+    <main className={`relative flex justify-center px-6 ${screen ? `${height} items-center py-10` : "items-center py-8"}`}>
+      {language ? <div className="absolute end-6 top-6">{language}</div> : null}
+      {/* The form sits on a card, so its fields read as carved into it, never black on black. */}
+      <div className="w-full max-w-[28rem] rounded-surface bg-card px-8 py-7">{children}</div>
+    </main>
+  );
+}
+
+/** Fusion's line, white on graphite. */
+function FusionTagline({ className }: { className: string }) {
+  const t = useTranslations("auth.signIn");
+  return <p className={`font-editorial leading-[1.04] font-semibold tracking-tight text-white ${className}`}>{t("tagline")}</p>;
 }
 
 /** The column's shape: a soft dot field and the rings of the logo's circle, in the company colour, running off the corner. */
@@ -512,16 +561,5 @@ function BrandLogo({ name, logoUrl }: SignInBrand) {
     <span className="grid size-[96px] place-items-center rounded-surface bg-primary font-heading text-4xl font-bold text-primary-foreground">
       {name.trim().charAt(0).toUpperCase()}
     </span>
-  );
-}
-
-function Wordmark() {
-  return (
-    <div className="flex flex-col gap-7">
-      <span className="grid size-[84px] place-items-center rounded-surface bg-primary font-heading text-4xl font-bold text-primary-foreground">
-        F
-      </span>
-      <h2 className="font-editorial text-5xl font-medium leading-[1.1] tracking-tight">Fusion</h2>
-    </div>
   );
 }

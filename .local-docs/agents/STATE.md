@@ -4,7 +4,7 @@
 
 ## Active work
 
-B-510 Home build (queue row 1), started 2026-11-18. A Today and B for HR committed. Next: C for a manager (`home-people.tsx` drafted, parked in the session scratchpad while B committed: the org stage, the most urgent person open in place with their Needs you row); route `canAccessCoreTeam` non-administrators to it in `homeLayout()`.
+B-510 Home build (queue row 1), started 2026-11-18. A, B and C committed. Left: full Core HR and Performance suites, the cold shell build, screens as Amira, Mouna, Leila, Hatem, Mariam on Carthage · Mid-year beside the drawings, then In review.
 
 ## Next
 

@@ -546,6 +546,11 @@
       "waits": "{day} · waits for you",
       "more": "+{count}",
       "nothing": "Nobody's anniversary, return or start in the next 30 days"
+    },
+    "people": {
+      "loading": "Loading your people",
+      "open": "{name}'s page",
+      "talk": "Talk it over"
     }
   },
   "app": {

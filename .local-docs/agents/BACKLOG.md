@@ -31,6 +31,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
       2026-11-18 week picked: C One line; an empty week is B's line with the week's dots (D-151).
       2026-11-18 build 1 of 3, A Today: the band (company and day, greeting, the lead per person, the actions, the org corner) for the administrator, the employee and the joiner; This week as one line with faces (upcoming moments now carry their person); the administrator's year strip became the band's lead; the manager's team row and the side column are gone.
       2026-11-18 build 2 of 3, B for HR (`core.employee.manage`, not an administrator): the greeting with Give praise and Add a person, the next 30 days on one line (anniversaries, joiners, returns from leave from Core HR's around read at 30 days; a change waiting for HR in amber on its date, leading to its answer in Needs you), then Needs you, Around, Your year. Left out: approved changes ahead (not in a read Home can reach yet).
+      2026-11-18 build 3 of 3, C for a manager (team access, not HR, not an administrator): the greeting and the actions over the org chart's dot grid, their manager above, them, each report with their one thing and a count; the most urgent opens in place under the row with their Needs you row (lines, their words, Ask for an update), their page and Talk it over; any face opens theirs. Their own work that isn't about a report stays in Needs you; then This week, Your year, Around.
 
 ## In review
 

@@ -134,6 +134,12 @@ vi.mock("@repo/api/query", () => ({
   useMyWelcome: () => ({ data: mocks.welcome ?? undefined, isLoading: false, error: null, refetch: vi.fn() }),
   useGuidance: () => ({ guidance: mocks.guidance, pending: false, update: mocks.update }),
   useMyTeam: () => ({ data: undefined }),
+  useTeamBand: () => ({
+    team: { isLoading: false, data: { manager: { displayName: "Nour Ben Ali", jobTitle: null, photoUrl: null }, reportsTo: null, members: [] } },
+    perf: { year: {} },
+    members: [{ employeeId: "r", employeeKey: "E-R", name: "Rim Bouaziz", jobTitle: "Analyst", photo: null, joinsOn: null, events: [], oneOnOneAt: null, attention: null, away: false }],
+    managerPhoto: null,
+  }),
   useAroundTheCompany: () => ({ data: mocks.around, isLoading: false, error: null, refetch: vi.fn() }),
   useApiQuery: () => ({ data: undefined, isLoading: false }),
   useSetupGuide: (options: { enabled: boolean }) => {
@@ -477,6 +483,16 @@ describe("FusionHome", () => {
     expect(screen.getByRole("heading", { name: "The next 30 days" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Add a person" }).getAttribute("href")).toBe("/core/people/add");
     expect(screen.queryByRole("region", { name: "This week" })).toBeNull();
+  });
+
+  it("gives a manager their people on the org chart, with their own work still in Needs you (D-150)", () => {
+    mocks.user = { ...employee, effectivePermissions: [...employee.effectivePermissions, grant("core.team.view", "DirectReports" as "Self")] };
+    mocks.work = { modules: ready, items: [{ id: "a", module: "performance", kind: "self-assessment", title: "Complete your self-assessment", href: "/performance/reviews/1" }] };
+    render(<FusionHome />);
+    expect(screen.getByRole("button", { name: /Rim Bouaziz/ })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Book a 1:1" })[0]!.getAttribute("href")).toBe("/performance/one-on-ones");
+    expect(screen.getByRole("region", { name: "Needs you" }).textContent).toContain("Complete your self-assessment");
+    expect(screen.getByRole("region", { name: "This week" })).toBeTruthy();
   });
 
   it("opens on the welcome in the greeting's place until it's finished or put off, and Not now keeps it off", () => {

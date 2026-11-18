@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { AuthUser } from "@repo/auth";
-import { useFusionUpcoming, useFusionWork, useGuidance, useMyWelcome, useTenantSummary } from "@repo/api/query";
+import { useFusionUpcoming, useFusionWork, useGuidance, useMyTeam, useMyWelcome, useTenantSummary } from "@repo/api/query";
 import { canAccessCoreTeam, canManageCoreEmployees, canViewTenantAdministration, resolveFusionAttentionModules, useAuth, useCompanySetup } from "@repo/auth";
 import { Button } from "@repo/ds";
 import { Clapping, OneOnOnes, Target, UserPlus } from "@repo/ds/icons";
@@ -18,6 +18,7 @@ import { HomeOpen } from "./home-open";
 import { HomeAround } from "./home-around";
 import { HomeBand, PeersCorner, ReportsCorner } from "./home-band";
 import { HomeLine } from "./home-line";
+import { HomePeople } from "./home-people";
 import { HomeWeek } from "./home-week";
 import { HomeWelcome } from "./home-welcome";
 import { PLAN_READ, WELCOME_TOUR, inFirstWeek } from "./welcome-model";
@@ -47,6 +48,7 @@ export function homeLayout(user: AuthUser | null): HomeLayout {
   // An administrator who also leads people stays on Today (D-147).
   if (canViewTenantAdministration(user)) return "today";
   if (canManageCoreEmployees(user)) return "line";
+  if (canAccessCoreTeam(user) && user?.employeeId) return "people";
   return "today";
 }
 
@@ -83,7 +85,8 @@ function QuickActions({ manager, hr = false, employeeId, praise = true }: { mana
  * welcome (B-516) until they finish it or say Not now. An administrator's Home opens on the company's setup guide (D-09,
  * D-117) until it's done or hidden, then on the company open (B-514) until that's closed. After that, Today (D-148): the
  * welcome's band every day, its lead for the person (the administrator's year, the employee's goals, the joiner's first
- * week) and their corner of the org chart, then Needs you, This week (D-151), Around the company and Your year.
+ * week) and their corner of the org chart, then Needs you, This week (D-151), Around the company and Your year. HR
+ * gets the next 30 days on one line (D-149); a manager their people on the org chart's dot grid (D-150).
  */
 export function FusionHomeContent() {
   const t = useTranslations("home");
@@ -101,6 +104,8 @@ export function FusionHomeContent() {
   const employee = Boolean(user?.employeeId);
   const welcome = useMyWelcome(employee);
   const tenantName = useTenantSummary().data?.name;
+  const layout = homeLayout(user);
+  const myTeam = useMyTeam(layout === "people");
   const lead = useLeadYear(performance && administrator);
   const { guidance, pending: guidancePending, update } = useGuidance({ enabled: employee });
   const welcomeMark = guidance.tours[WELCOME_TOUR];
@@ -141,7 +146,7 @@ export function FusionHomeContent() {
       </PageContainer>
     );
 
-  if (homeLayout(user) === "line")
+  if (layout === "line")
     return (
       <PageContainer className="max-w-[1150px] space-y-[22px]">
         <div className="flex flex-wrap items-end gap-5 pt-1.5">
@@ -154,6 +159,22 @@ export function FusionHomeContent() {
         {performance ? <YourYear employeeId={user?.employeeId} enabled /> : null}
       </PageContainer>
     );
+
+  if (layout === "people") {
+    // The work about their people is on their faces; whatever else needs them stays in Needs you.
+    const reports = new Set((myTeam.data?.members ?? []).map((member) => member.employeeId));
+    const own = work.items.filter((item) => !item.subject?.employeeId || !reports.has(item.subject.employeeId));
+    return (
+      <PageContainer className="max-w-[1150px] space-y-[22px]">
+        <HomePeople work={work.items} performance={performance} greeting={title} sub={tenantName ? `${today} · ${tenantName}` : today}
+          actions={performance ? <QuickActions manager employeeId={user?.employeeId} /> : null} />
+        {own.length ? <HomeNeeds work={{ ...work, items: own }} upcoming={upcoming} /> : null}
+        <HomeWeek upcoming={upcoming} canBook={performance} />
+        {performance ? <YourYear employeeId={user?.employeeId} enabled /> : null}
+        <HomeAround />
+      </PageContainer>
+    );
+  }
 
   const quiet = !work.modules.some((module) => module.status !== "ready") && work.items.length === 0;
   const dayN = startedOn ? Math.floor((now.getTime() - new Date(`${startedOn}T00:00:00`).getTime()) / DAY_MS) + 1 : null;

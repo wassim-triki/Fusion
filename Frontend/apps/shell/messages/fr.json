@@ -546,6 +546,11 @@
       "waits": "{day} · vous attend",
       "more": "+{count}",
       "nothing": "Aucun anniversaire, retour ou arrivée dans les 30 prochains jours"
+    },
+    "people": {
+      "loading": "Chargement de votre équipe",
+      "open": "Page de {name}",
+      "talk": "En parler"
     }
   },
   "app": {

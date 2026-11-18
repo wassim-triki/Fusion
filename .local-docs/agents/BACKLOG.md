@@ -24,6 +24,10 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In progress
 
+_None._
+
+## In review
+
 - [ ] **B-510** Home, rethought from the ground up: what each person lands on in their company. User 2026-11-17 (B-090 explorer): "the home page in general ... is bad, we will need to rethink it from the ground up, but keep it as deferred overhaul"; and "i like this welcome thing, why haven't we used [it] more generally in home pages? ... some cool clean and curated version of it for each login user". To gather first: every part of the app Home should reference and show (the setup guide, the welcome and first week, approvals, 1:1s, goals, celebrations, Ask Fusion) · Shell, Core HR, Performance · 2026-11-17 Picked by the user 2026-11-18 ("510 for sure").
       2026-11-18 explorer published: [explorer](https://claude.ai/artifact/1VsAuNNFoXbYgGQTvd6eH5) (`plans/B-510-explorer.html`). Three Homes for each of five people on Carthage · Mid-year: A Today, curated (the welcome's band every day), B The week's line (today by the hour, then the week), C Your people (your corner of the org chart, each face with its one thing). Recommended: A for Amira, Leila, Hatem; B for Mouna (HR); C for Mariam (manager).
       2026-11-18 picked, every recommendation kept (`plans/B-510-explorer.answers.json`): A Today, curated for the administrator, the employee and the joiner; B The week's line for HR; C Your people for the manager. Note (on Amira, "same for other roles"): This week's empty days leave too much empty space; redraw it before the build.
@@ -32,9 +36,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
       2026-11-18 build 1 of 3, A Today: the band (company and day, greeting, the lead per person, the actions, the org corner) for the administrator, the employee and the joiner; This week as one line with faces (upcoming moments now carry their person); the administrator's year strip became the band's lead; the manager's team row and the side column are gone.
       2026-11-18 build 2 of 3, B for HR (`core.employee.manage`, not an administrator): the greeting with Give praise and Add a person, the next 30 days on one line (anniversaries, joiners, returns from leave from Core HR's around read at 30 days; a change waiting for HR in amber on its date, leading to its answer in Needs you), then Needs you, Around, Your year. Left out: approved changes ahead (not in a read Home can reach yet).
       2026-11-18 build 3 of 3, C for a manager (team access, not HR, not an administrator): the greeting and the actions over the org chart's dot grid, their manager above, them, each report with their one thing and a count; the most urgent opens in place under the row with their Needs you row (lines, their words, Ask for an update), their page and Talk it over; any face opens theirs. Their own work that isn't about a report stays in Needs you; then This week, Your year, Around.
-
-## In review
-
+      Look at (localhost:3000, Carthage · Mid-year, `FUSION_LOCAL_PASSWORD`): Amira Khelifi, the administrator (band with the year line and Nudge them, her reports in the corner); Leila Baccouche, an employee (her goals as the lead, her team beside her); Mariam Gharbi, a manager (C, the dot grid with the urgent person open); Mouna Kooli only shows B if she holds `core.employee.manage` (on Mid-year nobody holds HR). Beside the drawings in `plans/B-510-explorer.html` and `plans/B-510-week.html`. Not screenshotted: the machine ran out of memory.
+      Not checked yet: the cold shell build (killed for memory). Run it before hosting: `pnpm --filter shell build`.
 - [ ] **B-090** Product tour: an interactive walkthrough that takes a new tenant from the platform admin's invite through its first real use of Fusion · Shell, Core, Performance · 2026-10-20
       User: another wow factor that, done right, also carries a realistic demo from the tenant's point of view, "taking over after the initial platform admin invite". Open: where it starts and ends, who it's for (tenant admin, HR, manager, employee), guided steps vs. checklist vs. contextual hints, and whether it runs on real or demo data.
       User 2026-10-29: onboard the person in real time, a tutorial that shows them around and guides them to set up their things; would carry the demo too. 2026-10-30: "i would want a product tour, its a good prio feature"; it needs cleanly engineered features first (now built), its storyline is B-166's journey.

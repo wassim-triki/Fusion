@@ -88,6 +88,7 @@
 - [Graduation demo and report](graduation-demo-and-report.md) — jury audience, real HRIS; report marks parity / improvement / new.
 - [i18n speed mode](i18n-speed-mode.md) — FR+AR just working, no polish.
 - [App before demo](app-before-demo.md) — app and code first; demo fixes are a separate pass, never offered alongside (B-230 parked).
+- [Finish app before hosting](finish-app-before-hosting.md) — app done → local walkthrough (B-548) → hosting; don't queue hosting prep before.
 - [No disuse cleanup on thin window](no-disuse-cleanup-thin-window.md) — don't disable tools from low usage over short windows.
 
 ## Working notes

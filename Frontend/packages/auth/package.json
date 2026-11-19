@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./header": "./src/components/app-header.tsx",
+    "./company-address": "./src/company-address.ts",
     "./i18n": "./src/i18n.ts",
     "./messages/en.json": "./src/messages/en.json",
     "./messages/fr.json": "./src/messages/fr.json",

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { COMPANY_ADDRESS_HEADER, companyFromHost } from "@repo/api";
 import { buildResponseHeaders } from "@/lib/proxy-headers";
 
 // The shell owns the single `/api/*` choke point in front of the Gateway. It was
@@ -26,7 +27,7 @@ const UPSTREAM_UNAVAILABLE_CODE = "upstream_unavailable";
 const STRIPPED_REQUEST_HEADERS = new Set(["host", "connection", "content-length"]);
 // Who the caller is comes from the shell, never from the caller: X-Forwarded-For carries the one address
 // `instrumentation.ts` stamped from the socket, and other ways of claiming an address are dropped.
-const CLIENT_ADDRESS_HEADERS = new Set(["forwarded", "x-forwarded-for", "x-real-ip"]);
+const CLIENT_ADDRESS_HEADERS = new Set(["forwarded", "x-forwarded-for", "x-real-ip", COMPANY_ADDRESS_HEADER]);
 function buildUpstreamUrl(request: NextRequest): string {
   // Preserve the full path after the shell origin and the exact query string.
   const { pathname, search } = request.nextUrl;
@@ -43,6 +44,9 @@ function forwardRequestHeaders(request: NextRequest): Headers {
   });
   const client = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   if (client) headers.set("x-forwarded-for", client);
+  // The company is the address's (B-542): read from the host the browser asked for, never from the caller.
+  const company = companyFromHost(request.headers.get("host"), process.env.FUSION_HOST || "localhost");
+  if (company) headers.set(COMPANY_ADDRESS_HEADER, company);
   return headers;
 }
 

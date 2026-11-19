@@ -96,6 +96,8 @@ public class SsoFlowConfiguration : IEntityTypeConfiguration<SsoFlow>
         builder.Property(item => item.ProtectedInvitationCredential).HasMaxLength(2000);
         builder.Property(item => item.LoginHint).HasMaxLength(256);
         builder.Property(item => item.ReturnTo).HasMaxLength(500).IsRequired();
+        builder.Property(item => item.Company).HasMaxLength(63);
+        builder.HasIndex(item => item.State);
         builder.Property(item => item.ResultCode).HasMaxLength(48);
         builder.Property(item => item.ResultJson).HasMaxLength(2000);
         builder.Property(item => item.ResultMethod).HasMaxLength(64);

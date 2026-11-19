@@ -300,6 +300,10 @@ public class SsoFlow
     public Guid? ActorUserId { get; private set; }
     public string? LoginHint { get; private set; }
     public string ReturnTo { get; private set; } = "/";
+
+    /// <summary>The company whose address the flow started on (B-542); the provider's answer is carried back there. Null on Fusion's own.</summary>
+    public string? Company { get; private set; }
+
     public DateTime CreatedAt { get; private set; }
     public DateTime ExpiresAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
@@ -317,7 +321,7 @@ public class SsoFlow
     public static SsoFlow Start(
         string bindingHash, SsoFlowPurpose purpose, string provider, Guid? connectionId, string expectedIssuer,
         string state, string nonce, string protectedCodeVerifier, string? invitationKind,
-        string? protectedInvitationCredential, Guid? actorUserId, string? loginHint, string returnTo, DateTime now)
+        string? protectedInvitationCredential, Guid? actorUserId, string? loginHint, string returnTo, string? company, DateTime now)
         => new()
         {
             Id = Guid.NewGuid(),
@@ -334,6 +338,7 @@ public class SsoFlow
             ActorUserId = actorUserId,
             LoginHint = loginHint,
             ReturnTo = returnTo,
+            Company = company,
             CreatedAt = now,
             ExpiresAt = now + Lifetime,
         };

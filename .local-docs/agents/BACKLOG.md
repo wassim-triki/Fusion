@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-542.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-547.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -28,8 +28,11 @@ _None._
 
 ## In review
 
+- [ ] **B-542** Every company signs in at its own address (`carthage-digital-group.localhost:3000` locally), with its ways in at once; Fusion's own address offers Microsoft and Google directly · Shell, `@repo/auth`, Identity · 2026-11-19
+      Look at (signed out): `http://carthage-digital-group.localhost:3000/auth/signin` opens in Carthage's frame straight away (no Fusion flash), Microsoft and Google on top, "or", then email and password on one form. `http://localhost:3000/auth/signin`: Microsoft and Google above the email; Continue with an address whose domain a company proved goes to that company's address with the email filled in. Invitation, activation and reset emails (Mailpit) now link to the company's address; `?company=` and the remembered company are gone. Plan and decisions: `plans/B-542-company-addresses.md`.
+      Deviation from the board's wording: sessions stay where they're made (Fusion's own address keeps working for everyone); moving a session between addresses would need a secret in a URL.
 - [ ] **B-534** Fusion's brand where Fusion speaks as itself: sign-in without a company (desktop and phone), a company's sign-in, and the platform area, as starred in round 3 · `@repo/auth`, `@repo/ds`, Platform · 2026-11-19
-      Look at (signed out, `http://localhost:3000/auth/signin`): the left column is graphite with the seam bottom right, the lockup top left and "Both sides of work."; the heading reads "Sign in to Fusion". At phone width the column becomes a band above the form. With a company (`/auth/signin?company=carthage-digital-group`), the company leads as before and Fusion's white lockup signs at the column's foot. Invitation, reset and SSO pages wear the same frame. Platform (`admin@ey-hr.com`, `/platform`): the lockup and "Platform" head the sidebar (the symbol when folded); buttons, the active page mark and focus are Fusion's yellow `#FFE600` with graphite text.
+      Look at (signed out, `http://localhost:3000/auth/signin`): the left column is graphite with the seam bottom right, the lockup top left and "Both sides of work."; the heading reads "Sign in to Fusion". At phone width the column becomes a band above the form. With a company (its address, `http://carthage-digital-group.localhost:3000/auth/signin`, since B-542), the company leads as before and Fusion's white lockup signs at the column's foot. Invitation, reset and SSO pages wear the same frame. Platform (`admin@ey-hr.com`, `/platform`): the lockup and "Platform" head the sidebar (the symbol when folded); buttons, the active page mark and focus are Fusion's yellow `#FFE600` with graphite text.
       Deviations from the drawing: the tagline is in Lora, not Fraunces, and the form keeps today's card and amber button (D2's type and colours are B-537); the page stays dark (B-541).
 - [ ] **B-538** Fusion's brand where it shows without a pick (B-534's first part): the browser tab icon, the phone home-screen icon, the link preview, and the email layout · Shell, SharedKernel · 2026-11-18
       Look at: a tab on `http://localhost:3000` (graphite tile, the two halves); a shared link's preview (`/opengraph-image.png`: lockup, seam, "Both sides of work."); an email in Mailpit (`http://localhost:8025`): a new company's first-administrator invitation is Fusion's own (graphite band with the lockup, yellow button, Fraunces/Georgia heading, symbol and "Fusion HR" under the card); a company's email keeps its logo and colour on top, with Fusion's symbol and "Sent by … with Fusion" under the card.
@@ -45,12 +48,14 @@ Each is a project of its own: a decision page first, then sessions.
       Picked by the user 2026-11-18: "we can start B 332 but it needs discussion, it needs a scoping". Order (user 2026-11-18): the brand first, researched from outside, not from today's screens ("functional at heart"); then where it shows; the landing page last, leaning on the brand's assets.
   - [ ] **B-537** D2's colour and type as `@repo/ds` tokens, carried through the app (yellow and graphite, Fraunces + Instrument Sans with Amiri and Noto Sans Arabic). Its own slice, after B-533: user 2026-11-18, "its just alot of work on its own, and its unpredictable". Scope it before building (what changes on screens) · `@repo/ds`
         User on round 3 (2026-11-18): "we will need to see how the colors system would be integrated, hence the graphite sidebar option reminded me". Scope it with the app chrome in mind: round 3 S3 c (graphite sidebar with the seam) is the reference.
+  - [ ] **B-543** Core HR and Performance emails (notifications, 1:1 calendar links) open at the company's address: today they link to `Notifications:ShellBaseUrl`, Fusion's own, where a person signed in at their company's address has no session (B-542 left them) · Core HR, Performance · 2026-11-19
   - [ ] **B-541** Fusion's own sign-in follows the device's light or dark (settled without a pick in round 3); today every page before sign-in is forced dark, so decide it with B-537's colours · `@repo/auth`
   - [ ] **B-535** The public landing page before sign-in (B-111), built on the brand's assets.
 
 
 ### Polish
 
+- [ ] **B-545** Signing in on one company's address with another company's account: today it signs in there (tokens carry the right company, so nothing leaks) and the app opens under the wrong address. Send them on to their own company's address instead · `@repo/auth`, Identity · 2026-11-19
 
 ### Cleanup and tooling
 
@@ -78,6 +83,12 @@ Kept so they aren't lost; don't offer them unprompted.
 - [ ] **B-499** Subscription plans: which features a company's plan includes (the assistant first; B-503 makes it a module a company has, so a plan only switches modules). User 2026-11-15, on B-147's "who gets it": "could be part of subscription model, which could be parked for later discussion" · Platform · 2026-11-15
 ### Before hosting
 
+- [ ] **B-546** Demo the hosted app with SSO · Identity, hosting (B-164) · 2026-11-19
+      User 2026-11-19: "i just wanna be able to demo the hosted app, with sso"; on the options, "ms 's thing seems interesting, anyway record this for later". Real providers only sign in real addresses, so the fake `@example.test` people can't use them.
+      Leaning (the user's interest): a free Microsoft Entra tenant with made-up users (`amira@<tenant>.onmicrosoft.com`), one app registration with the hosted return address; with a custom domain verified in Entra (TXT on our domain) it can also be Carthage's own provider, the strongest jury moment. Google alongside: 2–3 free Gmail accounts as the demo people's emails, one Google client in "testing" mode (up to 100 listed users, no review). No code; a checklist in `plans/` when it's picked.
+      Rejected for now: the built-in test provider in a hosted "demo mode" (anyone could sign in as any demo account; fake-looking to a jury; auth change needing `security-review`). Kept only as a fallback if a real provider fails on the day.
+      With it: company addresses need wildcard DNS and TLS; without them, add a setting that keeps invitation, activation and reset links on Fusion's own address (B-542 points them at the company's).
+- [ ] **B-544** The gateway drops a caller's `X-Fusion-Company` (and address headers) when it's reachable from outside: the shell's `/api` proxy writes it from the host, Identity trusts it to pick the address's company (B-542; a forged one only misdirects the forger's own browser) · Gateway · 2026-11-19
 - [ ] **B-539** Link previews need the public address: the shell sets no `metadataBase`, so `og:image` points at `http://localhost:3000` once hosted. Set it from the hosted address (with B-164's hosting) · Shell · 2026-11-18
 
 - [ ] **B-506** Ask Fusion's skill endpoints have no rate limit of their own: `/api/assistant/ask` is limited per person, but a signed-in person can call `POST api/{module}/assistant/skills/{name}` directly, and one draft of a change fans out to ~30 Gateway calls (each within the caller's own reach, so no data risk). Before hosting: a per-person limit on the skill endpoints (one shared policy in SharedKernel) · Core HR, Performance · 2026-11-16

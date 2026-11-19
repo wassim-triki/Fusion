@@ -279,7 +279,10 @@ public sealed class SsoSignInTests(SsoFixture fixture)
         // Acme lists the other company's domain too, unproved: it reaches nobody there.
         var connection = await _sso.ConnectAsync(acme, admin.Id, [acmeDomain], [otherDomain]);
 
-        var discover = await _sso.Browser().GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/identity/sso/discover?email=aicha@{acmeDomain}");
+        var atAcme = _sso.Browser();
+        atAcme.DefaultRequestHeaders.Add(EY.HRPlatform.Identity.Infrastructure.Services.CompanyAddress.Header,
+            await _sso.WithDbAsync(db => db.Tenants.Where(item => item.Id == acme).Select(item => item.Slug).SingleAsync()));
+        var discover = await atAcme.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/identity/sso/discover?email=aicha@{acmeDomain}");
         Assert.Equal("company", discover.GetProperty("data").GetProperty("providers")[0].GetProperty("key").GetString());
 
         var own = await _sso.SignInAsync("company", acmePerson.Email!);

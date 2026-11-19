@@ -17,7 +17,6 @@ import {
   type FusionRecentRecord,
   type FusionTenantSummaryDto,
 } from "../fusion-navigation";
-import { LAST_COMPANY_KEY } from "../company-brand";
 import { createPlatformApiClient } from "../platform";
 import { useFusionViewer, useRecentRecords } from "../react/fusion-viewer";
 import { useFusionWork } from "./useFusionAttention";
@@ -78,16 +77,6 @@ export function useMyCard(options: Pick<UseFusionNavigationOptions, "api"> = {})
   });
 }
 
-/** The company this browser last used, for its sign-in page. */
-function rememberCompany(slug: string | undefined) {
-  if (!slug) return;
-  try {
-    window.localStorage.setItem(LAST_COMPANY_KEY, slug);
-  } catch {
-    // Storage may be blocked; sign-in then shows Fusion's own side.
-  }
-}
-
 /**
  * The caller's company: its name, logo and colour for the sidebar and the brand everywhere. Kept for the session so
  * the frame opens in the company's brand; the brand studio refreshes it after a save.
@@ -102,7 +91,6 @@ export function useTenantSummary(options: Pick<UseFusionNavigationOptions, "api"
     queryFn: async ({ signal }) => {
       const summary = await api.getTenant(signal);
       writeSession(sessionKey, summary);
-      rememberCompany(summary.slug);
       return summary;
     },
     initialData: () => readSession<FusionTenantSummaryDto>(sessionKey),

@@ -3,6 +3,7 @@ using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Domain.Enums;
 using EY.HRPlatform.Identity.Features.TenantAdministration;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
+using EY.HRPlatform.Identity.Infrastructure.Services;
 using EY.HRPlatform.SharedKernel.Auth;
 using Microsoft.EntityFrameworkCore;
 
@@ -51,8 +52,11 @@ public static class SsoAuditActions
 
 public sealed record SsoWayIn(string Key, string Label);
 
-/// <summary>The ways in Fusion offers for an address; decided by its domain, never by whether an account exists.</summary>
-public sealed record SsoWaysIn(bool Password, bool PasswordForAdministratorsOnly, IReadOnlyList<SsoWayIn> Providers)
+/// <summary>
+/// The ways in Fusion offers for an address; decided by its domain, never by whether an account exists.
+/// <paramref name="Address"/>: where sign-in continues when another company proved the domain (B-542).
+/// </summary>
+public sealed record SsoWaysIn(bool Password, bool PasswordForAdministratorsOnly, IReadOnlyList<SsoWayIn> Providers, string? Address = null)
 {
     public static readonly SsoWaysIn PasswordOnly = new(true, false, []);
 }
@@ -64,7 +68,7 @@ public sealed record SsoDomainClaim(Guid TenantId, SsoConnection Connection);
 /// The rules for who may use which way in (B-191 D8–D10), read from one place by sign-in, refresh, invitations and
 /// the discovery answer.
 /// </summary>
-public sealed class SsoPolicy(AppIdentityDbContext dbContext, SsoProviderCatalog catalog)
+public sealed class SsoPolicy(AppIdentityDbContext dbContext, SsoProviderCatalog catalog, SsoOptions options)
 {
     public static readonly HashSet<string> PublicMailDomains = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -163,33 +167,47 @@ public sealed class SsoPolicy(AppIdentityDbContext dbContext, SsoProviderCatalog
                && !await IsUsableAdministratorAsync(membership.TenantId, user.Id, cancellationToken);
     }
 
-    /// <summary>Sign-in step 2: the ways in for this address, by its domain and the company's switches.</summary>
-    public async Task<SsoWaysIn> DiscoverAsync(string? email, string? companySlug, CancellationToken cancellationToken = default)
+    /// <summary>The active company a sign-in address names (B-542), or null for Fusion's own or an unknown one.</summary>
+    public async Task<Tenant?> AddressCompanyAsync(string? slug, CancellationToken cancellationToken = default)
+    {
+        if (CompanyAddress.Label(slug) is not { } label) return null;
+        return await dbContext.Tenants.IgnoreQueryFilters().AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Slug == label && item.IsActive && !item.IsArchived, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sign-in's ways in (B-191, B-542). Without an email, a company's address offers its own at once and Fusion's own
+    /// offers Microsoft and Google. With one, the domain decides; a domain another company proved continues at that
+    /// company's address.
+    /// </summary>
+    public async Task<SsoWaysIn> DiscoverAsync(string? email, Tenant? addressCompany, CancellationToken cancellationToken = default)
     {
         var claim = await ProvedClaimAsync(DomainOfEmail(email), cancellationToken);
-        Tenant? tenant = null;
-        if (claim is not null)
+        if (claim is not null && claim.TenantId != addressCompany?.Id)
         {
-            tenant = await dbContext.Tenants.IgnoreQueryFilters().AsNoTracking()
-                .FirstOrDefaultAsync(item => item.Id == claim.TenantId, cancellationToken);
-        }
-        else if (!string.IsNullOrWhiteSpace(companySlug))
-        {
-            var slug = companySlug.Trim().ToLowerInvariant();
-            tenant = await dbContext.Tenants.IgnoreQueryFilters().AsNoTracking()
-                .FirstOrDefaultAsync(item => item.Slug == slug && item.IsActive && !item.IsArchived, cancellationToken);
+            var owner = await dbContext.Tenants.IgnoreQueryFilters().AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == claim.TenantId && item.IsActive && !item.IsArchived, cancellationToken);
+            if (owner is not null && CompanyAddress.Label(owner.Slug) is not null)
+                return new SsoWaysIn(false, false, [],
+                    $"{CompanyAddress.BaseUrl(options.PublicOrigin, owner.Slug)}/auth/signin?email={Uri.EscapeDataString(email!.Trim())}");
         }
 
-        var company = claim is not null && claim.Connection.Status == SsoConnectionStatus.Tested && catalog.Company(claim.Connection) is not null
-            ? new SsoWayIn(SsoProviderKeys.Company, claim.Connection.DisplayName)
+        var connection = claim is not null && claim.TenantId == addressCompany?.Id
+            ? claim.Connection
+            : string.IsNullOrWhiteSpace(email) && addressCompany is not null
+                ? await dbContext.SsoConnections.IgnoreQueryFilters().AsNoTracking()
+                    .FirstOrDefaultAsync(item => item.TenantId == addressCompany.Id, cancellationToken)
+                : null;
+        var company = connection is not null && connection.Status == SsoConnectionStatus.Tested && catalog.Company(connection) is not null
+            ? new SsoWayIn(SsoProviderKeys.Company, connection.DisplayName)
             : null;
 
-        if (company is not null && claim!.Connection.IsRequired)
+        if (company is not null && connection!.IsRequired)
             return new SsoWaysIn(false, true, [company]);
 
         var providers = new List<SsoWayIn>();
         if (company is not null) providers.Add(company);
-        providers.AddRange(FusionWide(tenant));
+        providers.AddRange(FusionWide(addressCompany));
         return new SsoWaysIn(true, false, providers);
     }
 

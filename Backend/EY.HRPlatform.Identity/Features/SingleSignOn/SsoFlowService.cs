@@ -8,6 +8,7 @@ using EY.HRPlatform.Identity.Features.TenantAdministration;
 using EY.HRPlatform.Identity.Features.TenantProvisioning;
 using EY.HRPlatform.Identity.Features.WorkforceAccounts;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
+using EY.HRPlatform.Identity.Infrastructure.Services;
 using EY.HRPlatform.Identity.Models.Responses;
 using EY.HRPlatform.SharedKernel.Auth;
 using Microsoft.AspNetCore.DataProtection;
@@ -68,9 +69,14 @@ public sealed class SsoFlowService(
     public const string CookiePath = "/api/identity/sso";
     public const string FlowPurpose = "Fusion.Identity.Sso.Flow.v1";
 
+    /// <summary>Marks a provider's answer already carried to the company's address, so it is never carried twice.</summary>
+    public const string HopParameter = "hop";
+
     // ── Start ────────────────────────────────────────────
 
-    public async Task<SsoFlowStart> StartAsync(StartSsoFlowRequest request, ClaimsPrincipal user, CancellationToken cancellationToken)
+    /// <summary><paramref name="addressCompany"/>: the company whose address the flow starts on (B-542), or null on Fusion's own.</summary>
+    public async Task<SsoFlowStart> StartAsync(
+        StartSsoFlowRequest request, ClaimsPrincipal user, Tenant? addressCompany, CancellationToken cancellationToken)
     {
         if (!options.Enabled)
             return SsoFlowStart.Refused(404, SsoRefusals.ProviderOff, "Single sign-on isn't available here.");
@@ -94,7 +100,7 @@ public sealed class SsoFlowService(
         switch (purpose)
         {
             case SsoFlowPurpose.SignIn:
-                provider = await SignInProviderAsync(request.Provider, email, cancellationToken);
+                provider = await SignInProviderAsync(request.Provider, email, addressCompany, cancellationToken);
                 break;
 
             case SsoFlowPurpose.Invitation:
@@ -170,7 +176,7 @@ public sealed class SsoFlowService(
             bindingHash, purpose, provider.Key, provider.ConnectionId, provider.ExpectedIssuer, state, nonce,
             protector.Protect(verifier), invitationKind,
             invitationCredential is null ? null : protector.Protect(invitationCredential),
-            actorUserId, email, returnTo, now));
+            actorUserId, email, returnTo, addressCompany?.Slug, now));
         await dbContext.SaveChangesAsync(cancellationToken);
 
         var authorizeUrl = SsoOidcClient.AuthorizeUrl(
@@ -180,6 +186,26 @@ public sealed class SsoFlowService(
     }
 
     // ── Callback ─────────────────────────────────────────
+
+    /// <summary>
+    /// Where a provider's answer to a flow started on a company's address goes on to (B-542): the same callback on that
+    /// address, marked with <see cref="HopParameter"/>, so the httpOnly cookie that binds the flow to its browser is
+    /// present. Nothing is done with the answer here; null when the flow started on Fusion's own address or is unknown.
+    /// </summary>
+    public async Task<string?> ForwardAsync(
+        string pathProvider, Guid? pathConnectionId, string? state, string pathAndQuery, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(state) || state.Length > 64) return null;
+        var now = DateTime.UtcNow;
+        var company = await dbContext.SsoFlows.AsNoTracking()
+            .Where(item => item.State == state && item.Provider == pathProvider && item.ConnectionId == pathConnectionId
+                           && item.Company != null && item.CompletedAt == null && item.ExpiresAt > now)
+            .Select(item => item.Company)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (CompanyAddress.Label(company) is null) return null;
+        var separator = pathAndQuery.Contains('?') ? '&' : '?';
+        return $"{CompanyAddress.BaseUrl(options.PublicOrigin, company)}{pathAndQuery}{separator}{HopParameter}=1";
+    }
 
     /// <summary>Validates the provider's return, does the flow's work and answers where to send the browser.</summary>
     public async Task<string> CallbackAsync(
@@ -511,11 +537,16 @@ public sealed class SsoFlowService(
 
     // ── plumbing ─────────────────────────────────────────
 
-    private async Task<SsoProvider?> SignInProviderAsync(string key, string? email, CancellationToken cancellationToken)
+    /// <summary>A company's own provider: the one that proved the address's domain, else, with no address typed, the one of the company whose address this is.</summary>
+    private async Task<SsoProvider?> SignInProviderAsync(string key, string? email, Tenant? addressCompany, CancellationToken cancellationToken)
     {
         if (key != SsoProviderKeys.Company) return catalog.Fusion(key);
         var claim = await policy.ProvedClaimAsync(SsoPolicy.DomainOfEmail(email), cancellationToken);
-        return claim is null || claim.Connection.Status != SsoConnectionStatus.Tested ? null : catalog.Company(claim.Connection);
+        var connection = claim?.Connection;
+        if (connection is null && string.IsNullOrWhiteSpace(email) && addressCompany is not null)
+            connection = await dbContext.SsoConnections.IgnoreQueryFilters().AsNoTracking()
+                .FirstOrDefaultAsync(item => item.TenantId == addressCompany.Id, cancellationToken);
+        return connection is null || connection.Status != SsoConnectionStatus.Tested ? null : catalog.Company(connection);
     }
 
     private async Task<SsoProvider?> CompanyProviderAsync(Guid tenantId, CancellationToken cancellationToken)
@@ -656,12 +687,17 @@ public sealed class SsoFlowService(
             tenantId, actorId, string.Empty, string.Empty, action, SsoAuditActions.ResourceType, resourceId, summary,
             null, after is null ? null : JsonSerializer.Serialize(after, JsonOptions), null));
 
-    private string LandingFor(SsoFlow flow, bool succeeded) => flow.Purpose switch
+    /// <summary>Back to the address the flow started on: the company's, or Fusion's own.</summary>
+    private string LandingFor(SsoFlow flow, bool succeeded)
     {
-        SsoFlowPurpose.Test => $"{options.PublicOrigin}/core/settings/sign-in?sso=tested",
-        SsoFlowPurpose.Confirm => $"{options.PublicOrigin}{QueryHelpers.AddQueryString(flow.ReturnTo, "confirmed", succeeded ? "sso" : "failed")}",
-        _ => $"{options.PublicOrigin}/auth/sso/complete",
-    };
+        var origin = CompanyAddress.BaseUrl(options.PublicOrigin, flow.Company);
+        return flow.Purpose switch
+        {
+            SsoFlowPurpose.Test => $"{origin}/core/settings/sign-in?sso=tested",
+            SsoFlowPurpose.Confirm => $"{origin}{QueryHelpers.AddQueryString(flow.ReturnTo, "confirmed", succeeded ? "sso" : "failed")}",
+            _ => $"{origin}/auth/sso/complete",
+        };
+    }
 
     private bool IssuerParameterMatches(SsoProvider provider, string issuer)
     {

@@ -178,20 +178,15 @@ public sealed class UnconfiguredBootstrapInvitationEmailSender(
 /// </summary>
 public static class BootstrapActivationLinkBuilder
 {
-    private const string DefaultPublicBaseUrl = "http://localhost:3000";
     private const string ActivationPath = "/activate-invitation";
 
     public static string Build(IConfiguration configuration, string credential, string? company = null)
-        => Build(configuration["Application:PublicBaseUrl"], credential, company);
+        => Build(CompanyAddress.FusionBaseUrl(configuration), credential, company);
 
     public static string Build(string? publicBaseUrl, string credential, string? company = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(credential);
 
-        var baseUrl = string.IsNullOrWhiteSpace(publicBaseUrl)
-            ? DefaultPublicBaseUrl
-            : publicBaseUrl.TrimEnd('/');
-
-        return $"{baseUrl}{ActivationPath}?credential={Uri.EscapeDataString(credential)}{InvitationLinkBuilder.CompanyQuery(company)}";
+        return $"{CompanyAddress.BaseUrl(publicBaseUrl, company)}{ActivationPath}?credential={Uri.EscapeDataString(credential)}";
     }
 }

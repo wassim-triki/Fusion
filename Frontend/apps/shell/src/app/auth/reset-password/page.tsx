@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ResetPasswordPage } from "@repo/auth";
+import { readAddressCompany } from "@repo/auth/company-address";
 
 export const metadata: Metadata = {
   title: "Choose a new password - Fusion",
@@ -8,10 +9,10 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-export default function Page() {
+export default async function Page() {
   return (
     <Suspense>
-      <ResetPasswordPage />
+      <ResetPasswordPage company={await readAddressCompany()} />
     </Suspense>
   );
 }

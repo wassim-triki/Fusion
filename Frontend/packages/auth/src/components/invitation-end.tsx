@@ -17,7 +17,7 @@ export function InvitationEnd({
   detail,
   action,
 }: {
-  /** The company's slug from the link. */
+  /** The company the address names (B-542). */
   company?: string | null;
   drawing?: PageStateDrawingKind;
   title: string;
@@ -25,9 +25,8 @@ export function InvitationEnd({
   action?: { label: string; href: string };
 }) {
   const t = useTranslations("auth.signIn");
-  const href = action?.href ?? "/auth/signin";
-  // Sign-in keeps the company the link named.
-  const signIn = href === "/auth/signin" && company ? `${href}?company=${encodeURIComponent(company)}` : href;
+  // Sign-in on the same address keeps the company.
+  const signIn = action?.href ?? "/auth/signin";
   return (
     <InvitationFrame company={company}>
       <div className="flex flex-col gap-1.5">

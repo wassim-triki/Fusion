@@ -33,13 +33,9 @@ import { SignInFrame } from "./signin-page";
 
 const client = createPlatformApiClient();
 
-/** Sign-in or the reset request for the same company, keeping its brand. */
-function authHref(path: string, company: string | null, email?: string): string {
-  const params = new URLSearchParams();
-  if (email) params.set("email", email);
-  if (company) params.set("company", company);
-  const query = params.toString();
-  return query ? `${path}?${query}` : path;
+/** Sign-in or the reset request; the address keeps the company (B-542). */
+function authHref(path: string, email?: string): string {
+  return email ? `${path}?${new URLSearchParams({ email }).toString()}` : path;
 }
 
 function ResetFrame({ company, children }: { company: string | null; children: React.ReactNode }) {
@@ -94,10 +90,10 @@ function Failure({ children }: { children: React.ReactNode }) {
  * Step one of a password reset (B-295): the address to send a link to. The answer is the same whether or not the
  * address has an account, so the page never says which.
  */
-export function ForgotPasswordPage() {
+/** `company`: the one the address names (B-542), from `readAddressCompany()` on the page's server. */
+export function ForgotPasswordPage({ company = null }: { company?: string | null }) {
   const t = useTranslations("auth.passwordReset");
   const searchParams = useSearchParams();
-  const company = searchParams.get("company");
   const [email, setEmail] = useState(() => searchParams.get("email") ?? "");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +120,7 @@ export function ForgotPasswordPage() {
         <Heading title={t("sentTitle")} body={t.rich("sentBody", { email: () => <span className="text-foreground">{sentTo}</span> })} />
         <div className="mt-8 grid gap-2.5">
           <Button asChild size="lg" className="h-11 w-full text-sm">
-            <a href={authHref("/auth/signin", company)}>
+            <a href={authHref("/auth/signin")}>
               <ArrowLeft />
               {t("backToSignIn")}
             </a>
@@ -168,7 +164,7 @@ export function ForgotPasswordPage() {
             {isSubmitting ? null : <ArrowRight />}
           </Button>
           <a
-            href={authHref("/auth/signin", company)}
+            href={authHref("/auth/signin")}
             className="justify-self-center type-meta font-medium text-primary-ink hover:underline"
           >
             {t("backToSignIn")}
@@ -198,10 +194,9 @@ function requirementChecks(
  * Step two (B-295): the emailed link opens here to choose the new password. The token is read once and taken out of
  * the address bar, so it doesn't stay in history or travel on as a referrer.
  */
-export function ResetPasswordPage() {
+export function ResetPasswordPage({ company = null }: { company?: string | null }) {
   const t = useTranslations("auth.passwordReset");
   const searchParams = useSearchParams();
-  const company = searchParams.get("company");
   const [token] = useState(() => searchParams.get("token") ?? "");
   const [phase, setPhase] = useState<ResetPhase>({ kind: "loading" });
   const [password, setPassword] = useState("");
@@ -211,8 +206,8 @@ export function ResetPasswordPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    window.history.replaceState(null, "", authHref("/auth/reset-password", company));
-  }, [company]);
+    window.history.replaceState(null, "", authHref("/auth/reset-password"));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -252,7 +247,7 @@ export function ResetPasswordPage() {
         </span>
         <Heading title={t("doneTitle")} body={t("doneBody")} />
         <Button asChild size="lg" className="mt-8 h-11 w-full text-sm">
-          <a href={authHref("/auth/signin", company)}>
+          <a href={authHref("/auth/signin")}>
             {t("signIn")}
             <ArrowRight />
           </a>
@@ -268,7 +263,7 @@ export function ResetPasswordPage() {
         <PageStateDrawing kind={providerRequired ? "refused" : "gone"} size="small" className="mb-2.5 -ms-[15px]" />
         <Heading title={t(`ended.${phase.state}.title`)} body={t(`ended.${phase.state}.body`)} />
         <Button asChild size="lg" className="mt-8 h-11 w-full text-sm">
-          <a href={authHref(providerRequired ? "/auth/signin" : "/auth/forgot-password", company)}>
+          <a href={authHref(providerRequired ? "/auth/signin" : "/auth/forgot-password")}>
             {providerRequired ? t("signIn") : t("askAgain")}
             <ArrowRight />
           </a>

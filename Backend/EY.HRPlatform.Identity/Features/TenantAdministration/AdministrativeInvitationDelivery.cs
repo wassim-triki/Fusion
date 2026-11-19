@@ -136,20 +136,15 @@ public sealed class AdministrativeInvitationDelivery(
 /// </summary>
 public static class AdministrativeAcceptanceLinkBuilder
 {
-    private const string DefaultPublicBaseUrl = "http://localhost:3000";
     private const string RecoveryPath = "/recover-administrator-access";
 
     public static string Build(IConfiguration configuration, string credential, string? company = null)
-        => Build(configuration["Application:PublicBaseUrl"], credential, company);
+        => Build(CompanyAddress.FusionBaseUrl(configuration), credential, company);
 
     public static string Build(string? publicBaseUrl, string credential, string? company = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(credential);
 
-        var baseUrl = string.IsNullOrWhiteSpace(publicBaseUrl)
-            ? DefaultPublicBaseUrl
-            : publicBaseUrl.TrimEnd('/');
-
-        return $"{baseUrl}{RecoveryPath}?credential={Uri.EscapeDataString(credential)}{InvitationLinkBuilder.CompanyQuery(company)}";
+        return $"{CompanyAddress.BaseUrl(publicBaseUrl, company)}{RecoveryPath}?credential={Uri.EscapeDataString(credential)}";
     }
 }

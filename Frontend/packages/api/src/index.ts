@@ -59,6 +59,7 @@ export * from "./fusion-attention";
 export * from "./fusion-feed";
 export * from "./fusion-navigation";
 export * from "./company-brand";
+export * from "./company-address";
 export * from "./guidance";
 export * from "./fusion-settings";
 export * from "./core-reports";

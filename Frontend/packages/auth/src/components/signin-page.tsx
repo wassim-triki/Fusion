@@ -43,6 +43,8 @@ export interface SignInPageProps {
   onSuccess?: () => void;
   /** @deprecated Self-service registration is disabled; this is retained for API compatibility. */
   signUpUrl?: string;
+  /** The company the address names (B-542), from `readAddressCompany()` on the page's server; null on Fusion's own. */
+  company?: string | null;
 }
 
 function intendedDestination(searchParams: Pick<URLSearchParams, "get">): string | null {
@@ -72,20 +74,29 @@ function navigateToRedirectTarget(target: string, mode: "push" | "replace") {
   }
 }
 
-/** The reset request (B-295) for the address already typed, in the same company's brand. */
-function forgotPasswordHref(email: string, company: string | null): string {
-  const params = new URLSearchParams({ email });
-  if (company) params.set("company", company);
-  return `/auth/forgot-password?${params.toString()}`;
+/** The reset request (B-295) for the address already typed; the address keeps the company. */
+function forgotPasswordHref(email: string): string {
+  return `/auth/forgot-password?${new URLSearchParams({ email }).toString()}`;
 }
 
 const PASSWORD_ONLY: SsoWaysInDto = { password: true, passwordForAdministratorsOnly: false, providers: [] };
 
+async function discoverWays(email?: string): Promise<SsoWaysInDto> {
+  try {
+    return await client.get<SsoWaysInDto>(ssoPaths.discover(email), { skipAuth: true });
+  } catch {
+    // Without an answer the password still works.
+    return PASSWORD_ONLY;
+  }
+}
+
 /**
- * Sign-in, email first (B-191): step 1 asks for the address; step 2 offers only the ways in for it, decided by its
- * domain (the company's own provider, Microsoft, Google, the password), never by whether an account exists.
+ * Sign-in (B-191, B-542). On a company's address (`company`, read from the host by the page's server), its ways in
+ * show at once, email and password below. On Fusion's own, Microsoft and Google sign in directly; an email whose
+ * domain a company proved continues at that company's address, any other gets step 2: only the ways in for it,
+ * decided by its domain, never by whether an account exists.
  */
-export function SignInPage({ onSuccess }: SignInPageProps) {
+export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
   const t = useTranslations("auth.signIn");
   const ts = useTranslations("auth.sso");
   const refusalText = useSsoRefusalText();
@@ -93,10 +104,11 @@ export function SignInPage({ onSuccess }: SignInPageProps) {
   const searchParams = useSearchParams();
   const { login, user, isLoading: authLoading, isAuthenticated } = useAuth();
   const intended = intendedDestination(searchParams);
-  const companySlug = searchParams.get("company");
-  const brand = useSignInBrand(companySlug, locale);
+  const brand = useSignInBrand(company, locale);
 
-  const [email, setEmail] = useState("");
+  // Fusion's own sign-in hands a proved address over with `?email=` (B-542).
+  const [email, setEmail] = useState(() => searchParams.get("email") ?? "");
+  const [upfront, setUpfront] = useState<SsoWaysInDto | null>(null);
   const [ways, setWays] = useState<SsoWaysInDto | null>(null);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [password, setPassword] = useState("");
@@ -111,6 +123,11 @@ export function SignInPage({ onSuccess }: SignInPageProps) {
   useEffect(() => {
     if (!authLoading) setExpired(wasSessionExpired());
   }, [authLoading]);
+
+  // The ways in this address offers before anything is typed.
+  useEffect(() => {
+    void discoverWays().then(setUpfront);
+  }, []);
 
   // Resolve the landing for the just-authenticated user: a safe callback, else the product's default.
   const finishSignIn = useCallback(
@@ -138,46 +155,43 @@ export function SignInPage({ onSuccess }: SignInPageProps) {
     }
   }, [authLoading, isAuthenticated, user, finishSignIn]);
 
-  const discover = useCallback(
-    async (address: string): Promise<SsoWaysInDto> => {
-      try {
-        return await client.get<SsoWaysInDto>(ssoPaths.discover(address, companySlug), { skipAuth: true });
-      } catch {
-        // Without an answer the password still works.
-        return PASSWORD_ONLY;
-      }
-    },
-    [companySlug],
-  );
-
-  // Back from a provider that refused: step 2 for the same address, saying why.
+  // Back from a provider that refused: the same address, saying why; on Fusion's own, its step 2.
   useEffect(() => {
     const returned = takeSsoRefusal();
     if (!returned) return;
     setRefusal(returned);
-    if (returned.email) {
-      setEmail(returned.email);
-      void discover(returned.email).then(setWays);
+    if (!returned.email) return;
+    setEmail(returned.email);
+    if (!company) {
+      void discoverWays(returned.email).then((found) => {
+        if (!found.address) setWays(found);
+      });
     }
-  }, [discover]);
+  }, [company]);
+
+  const clearMessages = () => {
+    setErrors([]);
+    setRefusal(null);
+  };
 
   const handleContinue = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrors([]);
-    setRefusal(null);
+    clearMessages();
     setIsSubmitting(true);
-    try {
-      setWays(await discover(email.trim()));
-      setPasswordOpen(false);
-    } finally {
-      setIsSubmitting(false);
+    const found = await discoverWays(email.trim());
+    if (found.address) {
+      // The company's own address takes it from here; the button stays busy until the page changes.
+      window.location.assign(found.address);
+      return;
     }
+    setWays(found);
+    setPasswordOpen(false);
+    setIsSubmitting(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrors([]);
-    setRefusal(null);
+    clearMessages();
     setIsSubmitting(true);
 
     try {
@@ -192,28 +206,245 @@ export function SignInPage({ onSuccess }: SignInPageProps) {
     }
   };
 
-  const continueWith = async (provider: SsoProviderKey) => {
-    setErrors([]);
-    setRefusal(null);
+  const continueWith = async (provider: SsoProviderKey, address?: string) => {
+    clearMessages();
     setLeaving(true);
-    const refused = await startSsoFlow({ purpose: "signIn", provider, email: email.trim() }, { next: intended });
+    const refused = await startSsoFlow({ purpose: "signIn", provider, email: address }, { next: intended });
     if (refused) {
       setLeaving(false);
-      setRefusal({ code: refused as SsoRefusalDto["code"], provider, company: null, email: email.trim() });
+      setRefusal({ code: refused as SsoRefusalDto["code"], provider, company: null, email: address ?? null });
     }
   };
 
   const changeAddress = () => {
     setWays(null);
     setPassword("");
-    setErrors([]);
-    setRefusal(null);
+    clearMessages();
   };
 
-  const companyWay = ways?.providers.find((way) => way.key === "company") ?? null;
-  const otherWays = ways?.providers.filter((way) => way.key !== "company") ?? [];
-  const showPasswordForm = ways !== null && (ways.password || passwordOpen);
   const message = refusal ? refusalText(refusal) : null;
+  const alerts = (
+    <>
+      {message ? (
+        <Alert variant="destructive" className="border-destructive/30 bg-destructive/10">
+          <AlertDescription className="text-destructive">
+            <p className="font-medium">{message.title}</p>
+            {message.more ? <p className="text-foreground">{message.more}</p> : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {errors.length > 0 ? (
+        <Alert variant="destructive" className="border-destructive/30 bg-destructive/10">
+          <AlertDescription className="text-destructive">
+            {errors.map((err, i) => (
+              <p key={i}>{err}</p>
+            ))}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+    </>
+  );
+
+  const providerButtons = (offered: SsoWaysInDto, address?: string) => {
+    const companyWay = offered.providers.find((way) => way.key === "company") ?? null;
+    const otherWays = offered.providers.filter((way) => way.key !== "company");
+    if (!companyWay && otherWays.length === 0) return null;
+    return (
+      <div className="grid gap-2.5">
+        {companyWay ? (
+          <ProviderButton way={companyWay} primary disabled={leaving} onClick={() => void continueWith("company", address)} />
+        ) : null}
+        {otherWays.map((way) => (
+          <ProviderButton key={way.key} way={way} disabled={leaving} onClick={() => void continueWith(way.key, address)} />
+        ))}
+      </div>
+    );
+  };
+
+  const emailField = (
+    <Field>
+      <FieldLabel htmlFor="email" className="text-card-foreground">
+        {t("email")}
+      </FieldLabel>
+      <InputGroup className="h-11">
+        <InputGroupAddon>
+          <Mail />
+        </InputGroupAddon>
+        <InputGroupInput
+          id="email"
+          type="email"
+          placeholder={t("emailPlaceholder")}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          autoFocus={!email}
+          autoComplete="username"
+        />
+      </InputGroup>
+    </Field>
+  );
+
+  const passwordFields = (primary: boolean, focus: boolean) => (
+    <>
+      <Field>
+        <div className="flex items-center justify-between gap-3">
+          <FieldLabel htmlFor="password" className="text-card-foreground">
+            {t("password")}
+          </FieldLabel>
+          <a
+            href={forgotPasswordHref(email.trim())}
+            className="type-meta font-medium text-primary-ink hover:underline focus-visible:underline focus-visible:outline-none"
+          >
+            {t("forgot")}
+          </a>
+        </div>
+        <InputGroup className="h-11">
+          <InputGroupAddon>
+            <Lock />
+          </InputGroupAddon>
+          <InputGroupInput
+            id="password"
+            type={showPassword ? "text" : "password"}
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoFocus={focus}
+            autoComplete="current-password"
+          />
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton
+              size="icon-sm"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? t("hideCharacters") : t("showCharacters")}
+            >
+              {showPassword ? <EyeOff /> : <Eye />}
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+      </Field>
+      <Button
+        type="submit"
+        variant={primary ? "default" : "outline"}
+        size="lg"
+        className="h-11 w-full text-sm"
+        disabled={isSubmitting || authLoading}
+      >
+        {isSubmitting ? (
+          t("submitting")
+        ) : (
+          <>
+            {t("submit")}
+            <ArrowRight />
+          </>
+        )}
+      </Button>
+    </>
+  );
+
+  const administratorLink = (
+    <p className="text-center type-meta text-muted-foreground">
+      {ts("administrator")}{" "}
+      <button
+        type="button"
+        className="font-medium text-primary-ink hover:underline focus-visible:underline focus-visible:outline-none"
+        onClick={() => setPasswordOpen(true)}
+      >
+        {ts("usePassword")}
+      </button>
+    </p>
+  );
+
+  const separator = (
+    <FieldSeparator className="[&_[data-slot=field-separator-content]]:bg-background">{t("or")}</FieldSeparator>
+  );
+
+  const agreement = (
+    <p className="mt-6 type-meta text-muted-foreground">
+      {t.rich("agreement", {
+        terms: (chunks) => (
+          <a href="#" className="text-primary-ink hover:underline">
+            {chunks}
+          </a>
+        ),
+        privacy: (chunks) => (
+          <a href="#" className="text-primary-ink hover:underline">
+            {chunks}
+          </a>
+        ),
+      })}
+    </p>
+  );
+
+  let body: React.ReactNode;
+  if (company) {
+    // A company's address: its ways in at once, email and password below.
+    const offered = upfront;
+    const passwordShown = offered !== null && (offered.password || passwordOpen);
+    const hasProviders = (offered?.providers.length ?? 0) > 0;
+    body = (
+      <form onSubmit={handleSubmit} className="mt-8">
+        <FieldGroup>
+          {alerts}
+          {offered ? providerButtons(offered) : null}
+          {offered?.passwordForAdministratorsOnly && !passwordOpen ? administratorLink : null}
+          {passwordShown ? (
+            <>
+              {hasProviders ? separator : null}
+              {emailField}
+              {passwordFields(!offered.providers.some((way) => way.key === "company"), Boolean(email) || passwordOpen)}
+            </>
+          ) : null}
+        </FieldGroup>
+        {agreement}
+      </form>
+    );
+  } else if (ways === null) {
+    // Fusion's own address: Microsoft and Google sign in directly; the email finds the rest.
+    body = (
+      <form onSubmit={handleContinue} className="mt-8">
+        <FieldGroup>
+          {alerts}
+          {upfront && upfront.providers.length > 0 ? (
+            <>
+              {providerButtons(upfront)}
+              {separator}
+            </>
+          ) : null}
+          {emailField}
+          <Button type="submit" size="lg" className="h-11 w-full text-sm" disabled={isSubmitting || authLoading}>
+            {t("continue")}
+            <ArrowRight />
+          </Button>
+        </FieldGroup>
+        {agreement}
+      </form>
+    );
+  } else {
+    const showPasswordForm = ways.password || passwordOpen;
+    body = (
+      <form onSubmit={handleSubmit} className="mt-8">
+        <FieldGroup>
+          <div className="flex h-12 items-center gap-3 rounded-control border border-border bg-card ps-3.5 pe-1.5">
+            <Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate type-label">{email.trim()}</span>
+            <Button type="button" variant="ghost" size="sm" onClick={changeAddress}>
+              {t("change")}
+            </Button>
+          </div>
+          {alerts}
+          {providerButtons(ways, email.trim())}
+          {ways.passwordForAdministratorsOnly && !passwordOpen ? administratorLink : null}
+          {showPasswordForm ? (
+            <>
+              {ways.providers.length > 0 ? separator : null}
+              {passwordFields(!ways.providers.some((way) => way.key === "company"), ways.providers.length === 0 || passwordOpen)}
+            </>
+          ) : null}
+        </FieldGroup>
+      </form>
+    );
+  }
 
   return (
     <SignInFrame
@@ -238,169 +469,7 @@ export function SignInPage({ onSuccess }: SignInPageProps) {
           {expired ? t("expiredBody") : brand.value ? t("to", { company: brand.value.name }) : t("subtitle")}
         </p>
       </div>
-
-      {ways === null ? (
-        <form onSubmit={handleContinue} className="mt-8">
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="email" className="text-card-foreground">
-                {t("email")}
-              </FieldLabel>
-              <InputGroup className="h-11">
-                <InputGroupAddon>
-                  <Mail />
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="email"
-                  type="email"
-                  placeholder={t("emailPlaceholder")}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoFocus
-                  autoComplete="username"
-                />
-              </InputGroup>
-            </Field>
-            <Button type="submit" size="lg" className="h-11 w-full text-sm" disabled={isSubmitting || authLoading}>
-              {t("continue")}
-              <ArrowRight />
-            </Button>
-          </FieldGroup>
-          <p className="mt-6 type-meta text-muted-foreground">
-            {t.rich("agreement", {
-              terms: (chunks) => (
-                <a href="#" className="text-primary-ink hover:underline">
-                  {chunks}
-                </a>
-              ),
-              privacy: (chunks) => (
-                <a href="#" className="text-primary-ink hover:underline">
-                  {chunks}
-                </a>
-              ),
-            })}
-          </p>
-        </form>
-      ) : (
-        <form onSubmit={handleSubmit} className="mt-8">
-          <FieldGroup>
-            <div className="flex h-12 items-center gap-3 rounded-control border border-border bg-card ps-3.5 pe-1.5">
-              <Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate type-label">{email.trim()}</span>
-              <Button type="button" variant="ghost" size="sm" onClick={changeAddress}>
-                {t("change")}
-              </Button>
-            </div>
-
-            {message ? (
-              <Alert variant="destructive" className="border-destructive/30 bg-destructive/10">
-                <AlertDescription className="text-destructive">
-                  <p className="font-medium">{message.title}</p>
-                  {message.more ? <p className="text-foreground">{message.more}</p> : null}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-
-            {errors.length > 0 && (
-              <Alert variant="destructive" className="border-destructive/30 bg-destructive/10">
-                <AlertDescription className="text-destructive">
-                  {errors.map((err, i) => (
-                    <p key={i}>{err}</p>
-                  ))}
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {companyWay || otherWays.length > 0 ? (
-              <div className="grid gap-2.5">
-                {companyWay ? (
-                  <ProviderButton way={companyWay} primary disabled={leaving} onClick={() => void continueWith("company")} />
-                ) : null}
-                {otherWays.map((way) => (
-                  <ProviderButton key={way.key} way={way} disabled={leaving} onClick={() => void continueWith(way.key)} />
-                ))}
-              </div>
-            ) : null}
-
-            {ways.passwordForAdministratorsOnly && !passwordOpen ? (
-              <p className="text-center type-meta text-muted-foreground">
-                {ts("administrator")}{" "}
-                <button
-                  type="button"
-                  className="font-medium text-primary-ink hover:underline focus-visible:underline focus-visible:outline-none"
-                  onClick={() => setPasswordOpen(true)}
-                >
-                  {ts("usePassword")}
-                </button>
-              </p>
-            ) : null}
-
-            {showPasswordForm ? (
-              <>
-                {ways.providers.length > 0 ? (
-                  <FieldSeparator className="[&_[data-slot=field-separator-content]]:bg-background">
-                    {t("or")}
-                  </FieldSeparator>
-                ) : null}
-                <Field>
-                  <div className="flex items-center justify-between gap-3">
-                    <FieldLabel htmlFor="password" className="text-card-foreground">
-                      {t("password")}
-                    </FieldLabel>
-                    <a
-                      href={forgotPasswordHref(email.trim(), companySlug)}
-                      className="type-meta font-medium text-primary-ink hover:underline focus-visible:underline focus-visible:outline-none"
-                    >
-                      {t("forgot")}
-                    </a>
-                  </div>
-                  <InputGroup className="h-11">
-                    <InputGroupAddon>
-                      <Lock />
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      autoFocus={ways.providers.length === 0 || passwordOpen}
-                      autoComplete="current-password"
-                    />
-                    <InputGroupAddon align="inline-end">
-                      <InputGroupButton
-                        size="icon-sm"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={showPassword ? t("hideCharacters") : t("showCharacters")}
-                      >
-                        {showPassword ? <EyeOff /> : <Eye />}
-                      </InputGroupButton>
-                    </InputGroupAddon>
-                  </InputGroup>
-                </Field>
-                <Button
-                  type="submit"
-                  variant={companyWay ? "outline" : "default"}
-                  size="lg"
-                  className="h-11 w-full text-sm"
-                  disabled={isSubmitting || authLoading}
-                >
-                  {isSubmitting ? (
-                    t("submitting")
-                  ) : (
-                    <>
-                      {t("submit")}
-                      <ArrowRight />
-                    </>
-                  )}
-                </Button>
-              </>
-            ) : null}
-          </FieldGroup>
-        </form>
-      )}
+      {body}
     </SignInFrame>
   );
 }

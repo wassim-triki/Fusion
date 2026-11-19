@@ -30,7 +30,8 @@ const nextConfig: NextConfig = {
   basePath: "/platform",
   outputFileTracingRoot: frontendWorkspaceRoot,
   transpilePackages: ["@repo/api", "@repo/auth", "@repo/ds", "@repo/i18n"],
-  allowedDevOrigins: ["http://localhost:3000"],
+  // A company's address is a subdomain of the shell's (B-542).
+  allowedDevOrigins: ["http://localhost:3000", "*.localhost"],
   env: {
     NEXT_PUBLIC_SHELL_URL:
       process.env.NEXT_PUBLIC_SHELL_URL ?? developmentShellUrl,

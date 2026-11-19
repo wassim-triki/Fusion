@@ -28,7 +28,8 @@ const nextConfig: NextConfig = {
   basePath: "/performance",
   outputFileTracingRoot: frontendWorkspaceRoot,
   transpilePackages: ["@repo/auth", "@repo/api", "@repo/ds", "@repo/workforce-ui", "@repo/performance-ui", "@repo/i18n"],
-  allowedDevOrigins: ["http://localhost:3000"],
+  // A company's address is a subdomain of the shell's (B-542).
+  allowedDevOrigins: ["http://localhost:3000", "*.localhost"],
   async redirects() {
     return [
       {

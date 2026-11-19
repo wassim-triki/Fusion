@@ -45,9 +45,6 @@ export interface PublicCompanyBrandDto {
   welcomeLine: string | null;
 }
 
-/** Where the browser remembers the last company signed in to, so its sign-in page wears that company's brand. */
-export const LAST_COMPANY_KEY = "fusion:last-company";
-
 export const companyBrandPaths = {
   save: () => "/identity/brand",
   emailPreview: () => "/identity/brand/email-preview",

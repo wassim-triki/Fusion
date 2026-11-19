@@ -166,7 +166,7 @@ interface FormValues {
   confirmPassword: string;
 }
 
-/** `company`: the company's slug the link names (B-205), so every state wears its brand. */
+/** `company`: the company the address names (B-205, B-542), so every state wears its brand. */
 export function InviteAcceptanceForm({ token, company = null }: { token: string | null; company?: string | null }) {
   const {
     data: invite,
@@ -272,7 +272,7 @@ function AcceptanceForm({
     const refused = await startSsoFlow(
       { purpose: "invitation", provider, invitation: { kind: "workforce", credential: token } },
       {
-        origin: `${window.location.pathname}?token=${encodeURIComponent(token)}${company ? `&company=${encodeURIComponent(company)}` : ""}`,
+        origin: `${window.location.pathname}?token=${encodeURIComponent(token)}`,
       },
     );
     if (refused) {

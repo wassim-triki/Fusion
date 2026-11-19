@@ -422,9 +422,9 @@ describe("SignInPage", () => {
       }));
       renderSignInPage();
 
-      expect(await screen.findByText("There's no Fusion account for sami@carthagedigital.tn.")).toBeInTheDocument();
+      expect(await screen.findByText("sami@carthagedigital.tn")).toBeInTheDocument();
+      expect(screen.getByText("There's no Fusion account for sami@carthagedigital.tn.")).toBeInTheDocument();
       expect(screen.getByText("If you were invited, open the link in your invitation email.")).toBeInTheDocument();
-      expect(screen.getByText("sami@carthagedigital.tn")).toBeInTheDocument();
       expect(window.sessionStorage.getItem("fusion_sso_refusal")).toBeNull();
     });
   });

@@ -21,8 +21,7 @@ const json = (data: unknown) =>
     headers: { "Content-Type": "application/json" },
   });
 
-it("wears the company the link names, and says what the invitation is for (B-205)", async () => {
-  search = "credential=test-credential&company=carthage";
+it("wears the company the address names, and says what the invitation is for (B-205, B-542)", async () => {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
     String(input).includes("/identity/brand/companies/carthage")
       ? json({ name: "Carthage Digital Group", slug: "carthage", color: "#2f5fd0", logoUrl: null, language: "en" })
@@ -37,7 +36,7 @@ it("wears the company the link names, and says what the invitation is for (B-205
         })
   );
   vi.stubGlobal("fetch", fetchMock);
-  render(<ActivateInvitation />);
+  render(<ActivateInvitation company="carthage" />);
 
   expect(await screen.findByRole("heading", { level: 1, name: "Join Carthage Digital Group" })).toBeTruthy();
   expect(await screen.findByRole("heading", { level: 2, name: "Carthage Digital Group" })).toBeTruthy();

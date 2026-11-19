@@ -3,8 +3,8 @@
 import type { RefreshResponse } from "./platform";
 
 export const ssoPaths = {
-  discover: (email: string, company?: string | null) =>
-    `/identity/sso/discover?email=${encodeURIComponent(email)}${company ? `&company=${encodeURIComponent(company)}` : ""}`,
+  /** Without an email, the ways in the address offers at once (B-542). */
+  discover: (email?: string) => `/identity/sso/discover${email ? `?email=${encodeURIComponent(email)}` : ""}`,
   flows: () => "/identity/sso/flows",
   result: () => "/identity/sso/result",
   settings: () => "/identity/sso/settings",
@@ -33,6 +33,8 @@ export interface SsoWaysInDto {
   /** Only the company's administrators keep a password here. */
   passwordForAdministratorsOnly: boolean;
   providers: SsoWayInDto[];
+  /** Where sign-in continues when a company proved the address's domain: that company's own address (B-542). */
+  address?: string | null;
 }
 
 export type SsoFlowPurpose = "signIn" | "invitation" | "test" | "confirm";

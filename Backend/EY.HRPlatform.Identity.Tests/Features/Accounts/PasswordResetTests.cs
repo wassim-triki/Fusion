@@ -187,7 +187,7 @@ public sealed class PasswordResetTests(SsoFixture fixture) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var sent = _mail.To(inbox);
         Assert.Equal(before + 1, sent.Count);
-        var match = Regex.Match(sent[^1].Content.Text, @"/auth/reset-password\?token=([A-Za-z0-9_-]+)&company=");
+        var match = Regex.Match(sent[^1].Content.Text, @"\.localhost:3000/auth/reset-password\?token=([A-Za-z0-9_-]+)");
         Assert.True(match.Success, sent[^1].Content.Text);
         return match.Groups[1].Value;
     }

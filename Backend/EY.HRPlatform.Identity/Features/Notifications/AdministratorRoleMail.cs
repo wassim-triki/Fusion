@@ -1,5 +1,6 @@
 using EY.HRPlatform.Identity.Features.WorkforceAccounts;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
+using EY.HRPlatform.Identity.Infrastructure.Services;
 using EY.HRPlatform.SharedKernel.Localization;
 using EY.HRPlatform.SharedKernel.Notifications;
 using Microsoft.EntityFrameworkCore;
@@ -61,7 +62,7 @@ public sealed class AdministratorRoleMail(AppIdentityDbContext db, IAccountMailS
             var person = await db.Users.IgnoreQueryFilters().AsNoTracking().Where(user => user.Id == change.UserId)
                 .Select(user => new { user.Email, user.PreferredLanguage }).FirstOrDefaultAsync(cancellationToken);
             var tenant = await db.Tenants.IgnoreQueryFilters().AsNoTracking().Where(item => item.Id == change.TenantId)
-                .Select(item => new { item.Name, item.Locale }).FirstOrDefaultAsync(cancellationToken);
+                .Select(item => new { item.Name, item.Locale, item.Slug }).FirstOrDefaultAsync(cancellationToken);
             var brand = await Branding.CompanyBrandReader.ForInvitationAsync(db, change.TenantId, cancellationToken);
             if (person is null || tenant is null || string.IsNullOrWhiteSpace(person.Email)) return;
             var actor = await db.Users.IgnoreQueryFilters().AsNoTracking().Where(user => user.Id == change.ActorUserId)
@@ -69,7 +70,7 @@ public sealed class AdministratorRoleMail(AppIdentityDbContext db, IAccountMailS
 
             var email = Render(change, FusionLanguages.Resolve(person.PreferredLanguage, tenant.Locale),
                 new NotificationCompany(tenant.Name, brand.Brand.Color, brand.Brand.LogoPng),
-                string.IsNullOrWhiteSpace(actor) ? null : actor, ShellBaseUrl());
+                string.IsNullOrWhiteSpace(actor) ? null : actor, CompanyAddress.BaseUrl(configuration, tenant.Slug));
             await sender.SendAsync(new FusionOutgoingEmail(person.Email, email,
                 $"<{Guid.NewGuid():N}@fusion-identity>"), cancellationToken);
             logger.LogInformation("Audit Event: AdministratorRoleMailSent | TenantId={TenantId} | UserId={UserId} | Gained={Gained}",
@@ -133,6 +134,4 @@ public sealed class AdministratorRoleMail(AppIdentityDbContext db, IAccountMailS
             new NotificationEmailGroup(Text.Text(language, "group")!, CanTurnOff: false),
             company, shellBaseUrl);
     }
-
-    private string ShellBaseUrl() => configuration["Application:PublicBaseUrl"] is { Length: > 0 } url ? url : "http://localhost:3000";
 }

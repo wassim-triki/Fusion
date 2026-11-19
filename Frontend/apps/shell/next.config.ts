@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   // directories make the two incapable of colliding.
   distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   outputFileTracingRoot: frontendWorkspaceRoot,
+  // Every company signs in at its own address, a subdomain of the shell's (B-542); locally `*.localhost`.
+  allowedDevOrigins: ["*.localhost"],
   transpilePackages: ["@repo/ds", "@repo/auth", "@repo/api", "@repo/i18n", "@repo/performance-ui"],
   experimental: {
     // Two page-generation workers instead of one per core: each holds its own copy of the app.

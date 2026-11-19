@@ -41,7 +41,8 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  allowedDevOrigins: ["http://localhost:3000"],
+  // A company's address is a subdomain of the shell's (B-542).
+  allowedDevOrigins: ["http://localhost:3000", "*.localhost"],
   env: {
     NEXT_PUBLIC_SHELL_URL:
       process.env.NEXT_PUBLIC_SHELL_URL ?? developmentShellUrl,

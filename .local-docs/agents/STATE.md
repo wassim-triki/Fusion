@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-19, B-534 Fusion's brand on sign-in and the platform area, In review. Before: B-540 Fusion's brand round 3 explorer ✓ (as starred).
+**Last finished:** 2026-11-19, B-542 company sign-in addresses, In review. Before: B-534 Fusion's brand on sign-in and the platform area, In review.
 
 ## Active work
 
@@ -15,4 +15,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 | # | Session | Board items | Notes |
 |---|---|---|---|
 
-In review: B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import React from "react";
-import { LAST_COMPANY_KEY } from "@repo/api";
 import { SignInPage } from "../components/signin-page";
 import { AuthProvider } from "../auth-context";
 
@@ -9,75 +9,132 @@ const mockSearchParamGet = vi.fn<(key: string) => string | null>();
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: mockSearchParamGet }) }));
 const fetchMock = vi.fn();
 
-function brandResponse(color: string | null, welcomeLine: string | null = null) {
-  return new Response(
-    JSON.stringify({
-      data: { name: "Carthage Digital Group", slug: "carthage", color, logoUrl: null, language: "en", welcomeLine },
-      isSuccess: true,
-      errors: [],
-    }),
-    { status: 200, headers: { "Content-Type": "application/json" } },
-  );
+const BRAND = { name: "Carthage Digital Group", slug: "carthage", color: "#2f5fd0", logoUrl: null, language: "en", welcomeLine: "Good to see you." };
+const COMPANY_WAYS = {
+  password: true,
+  passwordForAdministratorsOnly: false,
+  providers: [
+    { key: "company", label: "Carthage Login" },
+    { key: "microsoft", label: "Microsoft" },
+    { key: "google", label: "Google" },
+  ],
+};
+const FUSION_WAYS = { password: true, passwordForAdministratorsOnly: false, providers: COMPANY_WAYS.providers.slice(1) };
+
+function envelope(status: number, data: unknown) {
+  return new Response(JSON.stringify(status < 300 ? { isSuccess: true, data, errors: [] } : { errors: ["Not found."] }), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+/** Identity's answers: the brand for `carthage`, and discovery (`byEmail` for a typed address). */
+function answer(ways: unknown, byEmail: unknown = ways) {
+  fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/identity/brand/companies/carthage")) return envelope(200, BRAND);
+    if (url.includes("/identity/brand/companies/")) return envelope(404, null);
+    if (url.includes("/identity/sso/discover")) return envelope(200, url.includes("email=") ? byEmail : ways);
+    return envelope(404, null);
+  });
 }
 
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   mockSearchParamGet.mockReturnValue(null);
-  window.localStorage.clear();
+  window.sessionStorage.clear();
   document.cookie = "NEXT_LOCALE=en; path=/";
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   document.getElementById("fusion-brand")?.remove();
 });
 
-function renderPage() {
+function renderPage(company: string | null) {
   return render(
     <AuthProvider>
-      <SignInPage />
+      <SignInPage company={company} />
     </AuthProvider>,
   );
 }
 
-describe("sign-in in the company's brand (B-176)", () => {
-  it("wears the company the link names: its name, its colour on the page", async () => {
-    mockSearchParamGet.mockImplementation((key) => (key === "company" ? "carthage" : null));
-    fetchMock.mockResolvedValue(brandResponse("#2f5fd0", "Good to see you."));
+describe("a company's own address (B-542)", () => {
+  it("wears the company from the first render, never Fusion's side, then its name and colour", async () => {
+    answer(COMPANY_WAYS);
 
-    renderPage();
+    renderPage("carthage");
 
+    expect(screen.queryByText("Sign in to Fusion")).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { level: 2, name: "Carthage Digital Group" })).toBeInTheDocument();
     expect(screen.getByText("Good to see you.")).toBeInTheDocument();
     expect(screen.getByText("to Carthage Digital Group")).toBeInTheDocument();
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/identity/brand/companies/carthage");
     expect(document.getElementById("fusion-brand")?.textContent).toContain("--primary:#2f5fd0");
   });
 
-  it("falls back to the company this browser last used", async () => {
-    window.localStorage.setItem(LAST_COMPANY_KEY, "carthage");
-    fetchMock.mockResolvedValue(brandResponse(null));
+  it("offers its ways in at once, with email and password below", async () => {
+    answer(COMPANY_WAYS);
 
-    renderPage();
+    renderPage("carthage");
 
-    expect(await screen.findByRole("heading", { level: 2, name: "Carthage Digital Group" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Carthage Login/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Microsoft/ })).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/identity/sso/discover"))).toBe(true);
   });
 
-  it("shows Fusion's own side when no company is named, without asking the server", async () => {
-    renderPage();
+  it("keeps the password behind the administrators' link when the company requires its provider", async () => {
+    answer({ password: false, passwordForAdministratorsOnly: true, providers: [COMPANY_WAYS.providers[0]] });
 
-    expect(screen.getByRole("heading", { level: 1, name: "Sign in to Fusion" })).toBeInTheDocument();
-    await waitFor(() => expect(fetchMock).not.toHaveBeenCalled());
+    renderPage("carthage");
+
+    expect(await screen.findByRole("button", { name: /Carthage Login/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /password/i }));
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 
-  it("forgets a remembered company that no longer signs in", async () => {
-    window.localStorage.setItem(LAST_COMPANY_KEY, "gone");
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ errors: ["Company not found."] }), { status: 404 }));
+  it("takes the address Fusion's own sign-in handed over", async () => {
+    answer(COMPANY_WAYS);
+    mockSearchParamGet.mockImplementation((key) => (key === "email" ? "aicha@carthage.example" : null));
 
-    renderPage();
+    renderPage("carthage");
 
-    await waitFor(() => expect(window.localStorage.getItem(LAST_COMPANY_KEY)).toBeNull());
+    expect(await screen.findByLabelText("Email")).toHaveValue("aicha@carthage.example");
+  });
+
+  it("shows Fusion's own side for a company that doesn't sign in", async () => {
+    answer(FUSION_WAYS);
+
+    renderPage("gone");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in to Fusion" })).toBeInTheDocument();
+  });
+});
+
+describe("Fusion's own address (B-542)", () => {
+  it("offers Microsoft and Google directly, without asking for any company's brand", async () => {
+    answer(FUSION_WAYS);
+
+    renderPage(null);
+
     expect(screen.getByRole("heading", { level: 1, name: "Sign in to Fusion" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Google/ })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/identity/brand/"))).toBe(false);
+  });
+
+  it("sends an address a company proved to that company's own address", async () => {
+    const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+    const address = "http://carthage.localhost:3000/auth/signin?email=aicha%40carthage.example";
+    answer(FUSION_WAYS, { password: false, passwordForAdministratorsOnly: false, providers: [], address });
+
+    renderPage(null);
+    await userEvent.type(screen.getByLabelText("Email"), "aicha@carthage.example");
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(address));
   });
 });

@@ -5,6 +5,7 @@ using EY.HRPlatform.Identity.Features.Invitations;
 using EY.HRPlatform.Identity.Features.Notifications;
 using EY.HRPlatform.Identity.Features.SingleSignOn;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
+using EY.HRPlatform.Identity.Infrastructure.Services;
 using EY.HRPlatform.SharedKernel.Localization;
 using EY.HRPlatform.SharedKernel.Notifications;
 using Microsoft.AspNetCore.Identity;
@@ -183,11 +184,10 @@ public sealed class PasswordReset(
             var language = FusionLanguages.Resolve(user.PreferredLanguage, tenant?.Locale);
             var brand = tenant is null ? null : (await CompanyBrandReader.ForInvitationAsync(db, tenant.Id, cancellationToken)).Brand;
 
-            var shell = (configuration["Application:PublicBaseUrl"] is { Length: > 0 } url ? url : "http://localhost:3000").TrimEnd('/');
-            var company = tenant is null ? "" : $"company={Uri.EscapeDataString(tenant.Slug)}";
+            var shell = CompanyAddress.BaseUrl(configuration, tenant?.Slug);
             var actionUrl = token is null
-                ? $"{shell}/auth/signin{(company.Length > 0 ? "?" + company : "")}"
-                : $"{shell}/auth/reset-password?token={Uri.EscapeDataString(token)}{(company.Length > 0 ? "&" + company : "")}";
+                ? $"{shell}/auth/signin"
+                : $"{shell}/auth/reset-password?token={Uri.EscapeDataString(token)}";
 
             var values = new Dictionary<string, string> { ["email"] = user.Email!, ["company"] = tenant?.Name ?? "Fusion" };
             string Say(string key) => Text.Text(language, key, values)!;

@@ -90,6 +90,23 @@ describe("shell /api proxy — successful parity", () => {
     expect(fwd.get("x-real-ip")).toBeNull();
   });
 
+  it("names the address's company from the host, never from the caller (B-542)", async () => {
+    const sent: Headers[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init: RequestInit) => {
+        sent.push(new Headers(init.headers));
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }),
+    );
+
+    await GET(new NextRequest("http://carthage.localhost:3000/api/identity/sso/discover", { headers: { host: "carthage.localhost:3000", "x-fusion-company": "other" } }));
+    await GET(new NextRequest("http://localhost:3000/api/identity/sso/discover", { headers: { host: "localhost:3000", "x-fusion-company": "other" } }));
+
+    expect(sent[0]?.get("x-fusion-company")).toBe("carthage");
+    expect(sent[1]?.get("x-fusion-company")).toBeNull();
+  });
+
   it("passes through a 204 No Content unchanged", async () => {
     vi.stubGlobal(
       "fetch",

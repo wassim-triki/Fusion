@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { readAddressCompany } from "@repo/auth/company-address";
 import { InviteAcceptanceForm } from "./invite-acceptance-form";
 
 export const metadata: Metadata = {
@@ -9,9 +10,9 @@ export const metadata: Metadata = {
 export default async function InvitePage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string; company?: string }>;
+  searchParams: Promise<{ token?: string }>;
 }) {
-  const { token, company } = await searchParams;
+  const { token } = await searchParams;
 
-  return <InviteAcceptanceForm token={token ?? null} company={company ?? null} />;
+  return <InviteAcceptanceForm token={token ?? null} company={await readAddressCompany()} />;
 }

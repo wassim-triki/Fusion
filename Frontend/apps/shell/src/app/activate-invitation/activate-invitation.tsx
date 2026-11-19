@@ -70,8 +70,11 @@ type Phase =
  */
 export function ActivateInvitation({
   journey = BOOTSTRAP_JOURNEY,
+  company = null,
 }: {
   journey?: ActivationJourney;
+  /** The company the address names (B-542): the page wears its brand, as its sign-in does. */
+  company?: string | null;
 } = {}) {
   const searchParams = useSearchParams();
   const locale = useLocale();
@@ -80,8 +83,6 @@ export function ActivateInvitation({
   // reading them on every render would hand the request an empty credential the
   // moment the credential is removed from the URL.
   const [credential] = useState(() => searchParams.get("credential") ?? "");
-  // The company the link names (B-205): the page wears its brand, as its sign-in does.
-  const [company] = useState(() => searchParams.get("company"));
 
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
 

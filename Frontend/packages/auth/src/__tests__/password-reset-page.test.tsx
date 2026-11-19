@@ -66,16 +66,15 @@ describe("ForgotPasswordPage", () => {
 describe("ResetPasswordPage", () => {
   it("takes the token out of the address and saves a password once it meets the rules", async () => {
     params.set("token", "one-time-token");
-    params.set("company", "carthage");
     const replaceState = vi.spyOn(window.history, "replaceState");
     answer({
       "/password-reset/inspect": { status: 200, body: { state: "ready", email: "rim@carthage.example", passwordRequirements: REQUIREMENTS } },
       "/password-reset/complete": { status: 200, body: { state: "done", email: "rim@carthage.example", passwordRequirements: REQUIREMENTS } },
     });
-    render(<ResetPasswordPage />);
+    render(<ResetPasswordPage company="carthage" />);
 
     expect(await screen.findByText("rim@carthage.example")).toBeInTheDocument();
-    expect(replaceState).toHaveBeenCalledWith(null, "", "/auth/reset-password?company=carthage");
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/auth/reset-password");
     expect(sentBody("/password-reset/inspect")).toEqual({ token: "one-time-token" });
 
     const save = screen.getByRole("button", { name: "Save password" });
@@ -89,7 +88,7 @@ describe("ResetPasswordPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Password changed" })).toBeInTheDocument();
     expect(sentBody("/password-reset/complete")).toEqual({ token: "one-time-token", newPassword: "Brand-new-42" });
-    expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/auth/signin?company=carthage");
+    expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/auth/signin");
   });
 
   it("offers a new link when the link has expired", async () => {

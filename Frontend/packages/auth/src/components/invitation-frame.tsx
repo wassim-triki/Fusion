@@ -8,9 +8,9 @@ import { useSignInBrand } from "../sign-in-brand";
 import { SignInFrame } from "./signin-page";
 
 /**
- * Every invitation page on sign-in's frame (B-205): the company the link names (`?company=`) in its logo, name and
- * colour beside the form. A link sent before links named their company still shows the company's name once the
- * invitation is read; a link that names none, or a company that can't be found, shows Fusion's own side.
+ * Every invitation page on sign-in's frame (B-205): the company the address names (B-542) in its logo, name and
+ * colour beside the form. A link to Fusion's own address still shows the company's name once the invitation is read;
+ * an address that names none, or a company that can't be found, shows Fusion's own side.
  */
 export function InvitationFrame({
   company,
@@ -18,9 +18,9 @@ export function InvitationFrame({
   pending = false,
   children,
 }: {
-  /** The company's slug from the link. */
+  /** The company the address names (B-542). */
   company: string | null;
-  /** The company the invitation is for, as the service read it; stands in for a brand the link didn't name. */
+  /** The company the invitation is for, as the service read it; stands in for a brand the address didn't name. */
   companyName?: string | null;
   /** Still reading the invitation. */
   pending?: boolean;

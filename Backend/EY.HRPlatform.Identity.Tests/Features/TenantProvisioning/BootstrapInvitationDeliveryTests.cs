@@ -67,7 +67,7 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
         Assert.Contains("Atlas Group", captured.Html);
         Assert.Contains(InvitedEmail, captured.Text);
         Assert.Contains("/activate-invitation?credential=", captured.ActivationLink);
-        Assert.Contains("&company=", captured.ActivationLink);
+        Assert.Matches(@"^https?://[a-z0-9-]+\.[^/]+/activate-invitation\?credential=[^&]+$", captured.ActivationLink);
 
         var invitation = await db.InviteTokens.IgnoreQueryFilters().SingleAsync(i => i.Id == invitationId);
         Assert.Contains(

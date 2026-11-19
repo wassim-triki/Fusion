@@ -1,5 +1,6 @@
 using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Features.SingleSignOn;
+using EY.HRPlatform.Identity.Infrastructure.Services;
 using EY.HRPlatform.Identity.Models.Responses;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,17 +23,16 @@ public sealed class SsoController(SsoFlowService flows, SsoPolicy policy, SsoOpt
     /// <summary>Sign-in step 2. Answers by domain and the company's switches, never by whether an account exists.</summary>
     [HttpGet("discover")]
     [EnableRateLimiting(RateLimitPolicy)]
-    public async Task<ActionResult<ApiResponse<SsoWaysIn>>> Discover(
-        [FromQuery] string? email, [FromQuery] string? company, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponse<SsoWaysIn>>> Discover([FromQuery] string? email, CancellationToken cancellationToken)
         => Ok(ApiResponse<SsoWaysIn>.Success(options.Enabled
-            ? await policy.DiscoverAsync(email, company, cancellationToken)
+            ? await policy.DiscoverAsync(email, await AddressCompanyAsync(cancellationToken), cancellationToken)
             : SsoWaysIn.PasswordOnly));
 
     [HttpPost("flows")]
     [EnableRateLimiting(RateLimitPolicy)]
     public async Task<IActionResult> Start([FromBody] StartSsoFlowRequest request, CancellationToken cancellationToken)
     {
-        var started = await flows.StartAsync(request, User, cancellationToken);
+        var started = await flows.StartAsync(request, User, await AddressCompanyAsync(cancellationToken), cancellationToken);
         if (started.AuthorizeUrl is null || started.Binding is null)
             return StatusCode(started.Status, ApiResponse<object>.Failure(started.Message ?? "That didn't work.", new { code = started.Code }));
 
@@ -67,11 +67,20 @@ public sealed class SsoController(SsoFlowService flows, SsoPolicy policy, SsoOpt
     private async Task<IActionResult> CallbackAsync(string provider, Guid? connectionId, CancellationToken cancellationToken)
     {
         var query = Request.Query.ToDictionary(pair => pair.Key, pair => (string?)pair.Value.FirstOrDefault());
-        var location = await flows.CallbackAsync(provider, connectionId, query, Request.Cookies[SsoFlowService.CookieName], cancellationToken);
+        // Providers answer at Fusion's one address; a flow started on a company's address is carried back there, where
+        // its cookie is, once (B-542).
+        var location = query.ContainsKey(SsoFlowService.HopParameter)
+            ? null
+            : await flows.ForwardAsync(provider, connectionId, query.GetValueOrDefault("state"), $"{Request.Path}{Request.QueryString}", cancellationToken);
+        location ??= await flows.CallbackAsync(provider, connectionId, query, Request.Cookies[SsoFlowService.CookieName], cancellationToken);
         Response.Headers.CacheControl = "no-store";
         Response.Headers["Referrer-Policy"] = "no-referrer";
         return Redirect(location);
     }
+
+    /// <summary>The company the shell says this request's address names, if it is an active one.</summary>
+    private Task<Tenant?> AddressCompanyAsync(CancellationToken cancellationToken)
+        => policy.AddressCompanyAsync(Request.Headers[CompanyAddress.Header].FirstOrDefault(), cancellationToken);
 
     private CookieOptions CookieOptions(TimeSpan lifetime) => new()
     {

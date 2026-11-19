@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-19, B-545 another company's account sent to its own address (○) and B-549 round 4 explorer for Fusion's colour and type, In review for the picks. Before: B-542 company sign-in addresses, In review.
+**Last finished:** 2026-11-19, B-537 + B-541 Fusion's colours in the app and sign-in following the device (In review), with B-549's picks accepted. Before: B-545 another company's account sent to its own address (○).
 
 ## Active work
 
@@ -16,9 +16,8 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 2 | Build Fusion's colours, type and sign-in light/dark as picked | B-537, B-541 | Waits for the user's picks in round 4 ([explorer](https://claude.ai/artifact/QSXnTWt86RHVaNbu7K44Dk), db doc `round4/main`). First read it and snapshot to `plans/B-537-colour-type-explorer.answers.json`; no picks saved = my ★. Then port literally (`port-accepted-drawings-closely`). |
 | 3 | Core HR and Performance emails open at the company's address | B-543 | Backend; how those services learn the company's slug is the open question. |
 | 4 | The public landing page | B-535 | Solo (user 2026-11-19: "we can leave 535 to be solo"); built on the brand's assets. |
 | 5 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 
-In review: B-549 (round 4 picks), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

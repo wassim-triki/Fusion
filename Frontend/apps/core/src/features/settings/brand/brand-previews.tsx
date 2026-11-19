@@ -331,7 +331,10 @@ export function SignInPreview({ draft, label, editors }: { draft: BrandDraftView
   );
   return (
     <ScaledScreen draft={draft} label={label} editors={editors}>
-      <SignInFrame brand={{ name: draft.name || "–", logoUrl: draft.logoSrc, welcomeLine: draft.welcomeLine }} className="h-full">
+      <SignInFrame
+        brand={{ name: draft.name || "–", logoUrl: draft.logoSrc, welcomeLine: draft.welcomeLine, color: draft.color }}
+        className="h-full"
+      >
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <h1 className="type-page-title">{text.title}</h1>

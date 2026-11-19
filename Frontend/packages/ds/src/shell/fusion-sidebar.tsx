@@ -193,7 +193,7 @@ function FoldHint({ label }: { label: string }) {
 }
 
 function ActiveMark({ active }: { active: boolean }) {
-  return active ? <span className="absolute top-1/2 inset-s-0 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary" /> : null;
+  return active ? <span className="absolute top-1/2 -inset-s-3 h-[22px] w-1 -translate-y-1/2 rounded-full bg-primary" /> : null;
 }
 
 function moduleIcon(module: Pick<FusionSidebarModule, "key" | "icon">) {
@@ -310,7 +310,7 @@ export function FusionSidebar({
         lang={locale}
         aria-label={t("navigation")}
         className={cn(
-          "relative flex h-screen shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground",
+          "graphite-panel dark relative flex h-screen shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground",
           animate && "transition-[width] duration-200",
           collapsed ? "w-[68px]" : "w-[264px]",
         )}

@@ -1,0 +1,15 @@
+{
+  "_source": "https://claude.ai/artifact/QSXnTWt86RHVaNbu7K44Dk, db doc round4/main, version 39, read 2026-11-19",
+  "_verdict": "S1 to S4 picked; S5 and S6 left on the suggestion (a), which matches the note 'for sign in, match system theme'.",
+  "picks": { "s1": "c", "s2": "b", "s3": "a", "s4": "a", "s5": "a", "s6": "a" },
+  "names": {
+    "s1": "The sidebar inside a company: graphite panel, no seam",
+    "s2": "The page's neutrals: Fusion's graphite and mist",
+    "s3": "Type: Lora titles, Geist text (today, kept)",
+    "s4": "A company that kept Fusion's colour: Fusion's yellow, graphite text",
+    "s5": "Fusion's own sign-in on a light device: graphite column, white form (suggested)",
+    "s6": "A company's sign-in on a light device: the company's colour, deep (suggested)"
+  },
+  "notes": {},
+  "extra": "for sign in, match system theme.. also are you not planning on using a serif font lie  we were using before"
+}

@@ -119,7 +119,7 @@ section.sit { display: grid; gap: 14px; }
   <header>
     <span class="eyebrow">B-537 · B-541 · Round 4</span>
     <h1>Fusion's colour and type, inside the app</h1>
-    <p class="legend">Carthage Digital Group's Home, as Amira Khelifi, the administrator. Each drawing wears your other picks. ★ marks a pick; unpicked rows keep the suggestion.</p>
+    <p class="legend">Carthage Digital Group's Home, as Amira Khelifi, the administrator. Each drawing wears your other picks. Clicking a variant picks it (★); a row you leave keeps the suggestion.</p>
     <div class="bar">
       <div class="seg" role="group" aria-label="App screens in">
         <button type="button" id="mode-dark" aria-pressed="true">Dark</button>
@@ -153,9 +153,10 @@ const ACCENTS = {
   amber:   { bg: "#f0b100", ink: "#3f2a06", text: { dark: "#f5c542", light: "#a16207" }, tint: { dark: "rgba(240,177,0,.14)", light: "#fdf1cf" }, tile: "#f0b100", tileInk: "#3f2a06" },
 };
 const TYPE = {
-  today:    { head: '"Lora", Georgia, serif', w: 500, v: "normal", ui: '"Geist", "Segoe UI", system-ui, sans-serif' },
-  fraunces: { head: '"Fraunces", Georgia, serif', w: 560, v: '"SOFT" 60, "opsz" 96', ui: '"Geist", "Segoe UI", system-ui, sans-serif' },
-  d2:       { head: '"Fraunces", Georgia, serif', w: 560, v: '"SOFT" 60, "opsz" 96', ui: '"Instrument Sans", "Segoe UI", system-ui, sans-serif' },
+  // Single quotes only: these go inside a style="…" attribute.
+  today:    { head: "'Lora', Georgia, serif", w: 500, v: "normal", ui: "'Geist', 'Segoe UI', system-ui, sans-serif" },
+  fraunces: { head: "'Fraunces', Georgia, serif", w: 560, v: "'SOFT' 60, 'opsz' 96", ui: "'Geist', 'Segoe UI', system-ui, sans-serif" },
+  d2:       { head: "'Fraunces', Georgia, serif", w: 560, v: "'SOFT' 60, 'opsz' 96", ui: "'Instrument Sans', 'Segoe UI', system-ui, sans-serif" },
 };
 
 // ---------- small parts ----------
@@ -329,7 +330,7 @@ function render() {
         `<button type="button" role="tab" data-s="${S.k}" data-v="${k}" aria-selected="${k === cur}"><span class="k">${k}</span>${label}${(picked || S.rec) === k ? `<span class="star" title="${picked ? "Your pick" : "Suggested"}">★</span>` : ""}</button>`).join("")}</div>
       <div class="frame"><div class="stage"><div class="screen-wrap">${draw(S, cur)}</div></div></div>
       <div class="foot">
-        <button type="button" class="pickbtn" data-pick="${S.k}" data-v="${cur}" ${picked === cur ? "disabled" : ""}>${picked === cur ? `★ ${cur} is your pick` : `Pick ${cur}`}</button>
+        <span class="legend" style="padding-top:10px">${picked ? `★ ${picked} is your pick` : `★ ${S.rec} suggested; click a variant to pick it`}</span>
         <textarea class="note" id="note-${S.k}" data-note="${S.k}" placeholder="A note on this one" aria-label="Note on ${S.title}">${esc(state.notes[S.k] || "")}</textarea>
       </div>
     </section>`;
@@ -347,9 +348,7 @@ new ResizeObserver(fit).observe(document.body);
 
 document.addEventListener("click", e => {
   const tab = e.target.closest("[data-s]");
-  if (tab) { view[tab.dataset.s] = tab.dataset.v; keepScroll(render); return; }
-  const pk = e.target.closest("[data-pick]");
-  if (pk) { state.picks[pk.dataset.pick] = pk.dataset.v; persist(); keepScroll(render); return; }
+  if (tab) { view[tab.dataset.s] = tab.dataset.v; state.picks[tab.dataset.s] = tab.dataset.v; persist(); keepScroll(render); return; }
   if (e.target.id === "mode-dark" || e.target.id === "mode-light") {
     mode = e.target.id === "mode-dark" ? "dark" : "light";
     try { localStorage.setItem(KEY + "-mode", mode); } catch {}

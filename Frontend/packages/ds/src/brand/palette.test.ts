@@ -30,23 +30,23 @@ describe("brand palette", () => {
 
   it("lifts a colour too dark to see on dark surfaces", () => {
     const dark = brandTokens("#14213d", "dark");
-    expect(contrastRatio(dark.primary, "#222226")).toBeGreaterThanOrEqual(CONTROL_CONTRAST);
-    expect(contrastRatio(dark.primaryInk, "#222226")).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+    expect(contrastRatio(dark.primary, "#23232c")).toBeGreaterThanOrEqual(CONTROL_CONTRAST);
+    expect(contrastRatio(dark.primaryInk, "#23232c")).toBeGreaterThanOrEqual(TEXT_CONTRAST);
     expect(contrastRatio(dark.primary, dark.primaryForeground)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
   });
 
   it("never lets states follow the brand", () => {
     const css = brandCss("#c8364a");
     expect(css).toContain("--primary:#c8364a");
-    expect(css).toContain("--warning:oklch(0.852 0.199 91.936)");
     expect(css).toContain("--warning:oklch(0.795 0.184 86.047)");
+    expect(css).not.toContain("--warning:#c8364a");
   });
 
   it("writes nothing globally for Fusion's own colour, but Fusion's tokens inside a preview", () => {
     expect(brandCss(null)).toBe("");
     expect(brandCss("not a colour")).toBe("");
     const preview = brandCss(null, previewScope("home"));
-    expect(preview).toContain("--primary:oklch(0.852 0.199 91.936)");
+    expect(preview).toContain("--primary:#FFE600");
     expect(preview.startsWith('[data-brand-preview="home"]'.repeat(4))).toBe(true);
   });
 

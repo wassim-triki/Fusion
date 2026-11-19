@@ -18,44 +18,45 @@
     --font-heading: var(--font-sans);
     --font-editorial: "Lora Variable", "Noto Sans Arabic Variable", Georgia, "Times New Roman", serif;
     --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-    /* D-32: frames have no border (DESIGN.md §5), so tone carries every step. The page and its bands (heroes) are
-       one soft tone, cards a step up, never stark white beside the rest; the inlay, set into a card, drops below it. */
-    --background: oklch(0.975 0.002 286.375);
-    --foreground: oklch(0.141 0.005 285.823);
-    --card: oklch(0.993 0.001 286.375);
-    --card-foreground: oklch(0.141 0.005 285.823);
-    --popover: oklch(0.997 0.001 286.375);
-    --popover-foreground: oklch(0.141 0.005 285.823);
+    /* D-32: frames have no border (DESIGN.md §5), so tone carries every step. Fusion's graphite and mist (B-537,
+       round 4 S2 b): the page and its bands (heroes) one mist tone, cards white on it; the inlay, set into a card,
+       drops below it. */
+    --background: #F6F6F9;
+    --foreground: #2E2E38;
+    --card: #FFFFFF;
+    --card-foreground: #2E2E38;
+    --popover: #FFFFFF;
+    --popover-foreground: #2E2E38;
     /* Surface tone ladder (DESIGN.md §5): page = band (section) → card → inlay. */
     --section: var(--background);
-    --inlay: oklch(0.958 0.002 286.375);
-    /* D-100: the same amber as dark mode, so the brand reads alike in both themes. */
-    --primary: oklch(0.795 0.184 86.047);
+    --inlay: #F0F0F5;
+    /* Round 4 S4 (B-537): Fusion's yellow in both themes, graphite text on it. */
+    --primary: #FFE600;
     /* D-95: ink on the yellow, never brown. */
-    --primary-foreground: oklch(0.21 0.006 285.885);
+    --primary-foreground: #2E2E38;
     /* Amber icon tiles: light amber is pale on white, so its tint and ring sit a step firmer; the ink is the same amber hue, slightly deeper. */
     --primary-tint: color-mix(in oklab, var(--primary) 22%, transparent);
     --primary-ring: color-mix(in oklab, var(--primary) 42%, transparent);
-    --primary-ink: var(--primary); /* D-100: no deeper light-mode amber */
-    --secondary: oklch(0.955 0.002 286.375);
-    --secondary-foreground: oklch(0.21 0.006 285.885);
-    --muted: oklch(0.955 0.002 286.375);
-    --muted-foreground: oklch(0.552 0.016 285.938);
-    --accent: oklch(0.955 0.002 286.375);
-    --accent-foreground: oklch(0.21 0.006 285.885);
+    --primary-ink: #2E2E38; /* round 4 S4: yellow text never sits on white */
+    --secondary: #EDEDF2;
+    --secondary-foreground: #2E2E38;
+    --muted: #EDEDF2;
+    --muted-foreground: #666675;
+    --accent: #EDEDF2;
+    --accent-foreground: #2E2E38;
     --destructive: oklch(0.577 0.245 27.325);
     /* Semantic state families — normalized from Fusion's existing state colors.
        `*` is the saturated color for text/icons/chart fills; `*-subtle` is the
        translucent surface tint used behind that text (matches the old /12–/15 tints).
-       Warning aliases the brand amber (--primary): Fusion's attention/pending convention. */
+       Warning is Fusion's amber, apart from the brand: Fusion's attention/pending convention. */
     --success: oklch(0.6 0.15 160);
     --success-subtle: color-mix(in oklab, var(--success) 14%, transparent);
-    --warning: var(--primary);
+    --warning: oklch(0.795 0.184 86.047); /* D-08: states keep Fusion's amber, not the brand's yellow */
     --warning-subtle: color-mix(in oklab, var(--warning) 15%, transparent);
     --info: oklch(0.55 0.13 264);
     --info-subtle: color-mix(in oklab, var(--info) 14%, transparent);
-    --border: oklch(0.915 0.004 286.32);
-    --input: oklch(0.915 0.004 286.32);
+    --border: #E2E2EA;
+    --input: #E2E2EA;
     /* Fields are carved in: a shade darker than whatever surface they sit on (B-227). */
     --field: oklch(0 0 0 / 3%);
     --ring: oklch(0.705 0.015 286.067);
@@ -103,32 +104,32 @@
 .dark {
     color-scheme: dark;
     /* D-32: graphite, off near-black; the page and its bands one tone, each nested level a step lighter. */
-    --background: oklch(0.215 0.006 285.885);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.255 0.006 285.885);
-    --card-foreground: oklch(0.985 0 0);
+    --background: #1A1A21;
+    --foreground: #F2F2F6;
+    --card: #23232C;
+    --card-foreground: #F2F2F6;
     --section: var(--background); /* bands: the page's own tone */
-    --inlay: oklch(0.29 0.006 285.9); /* blocks set into a card */
-    --popover: oklch(0.3 0.006 285.95); /* lifted off cards so overlays read as a layer */
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.795 0.184 86.047);
-    --primary-foreground: oklch(0.421 0.095 57.708);
+    --inlay: #2B2B35; /* blocks set into a card */
+    --popover: #30303B; /* lifted off cards so overlays read as a layer */
+    --popover-foreground: #F2F2F6;
+    --primary: #FFE600;
+    --primary-foreground: #2E2E38;
     --primary-tint: color-mix(in oklab, var(--primary) 10%, transparent);
     --primary-ring: color-mix(in oklab, var(--primary) 20%, transparent);
     --primary-ink: var(--primary);
-    --secondary: oklch(0.32 0.006 286.033);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.32 0.006 286.033);
-    --muted-foreground: oklch(0.72 0.015 286.067);
-    --accent: oklch(0.32 0.006 286.033);
-    --accent-foreground: oklch(0.985 0 0);
+    --secondary: #33333F;
+    --secondary-foreground: #F2F2F6;
+    --muted: #33333F;
+    --muted-foreground: #AAAAB9;
+    --accent: #33333F;
+    --accent-foreground: #F2F2F6;
     --destructive: oklch(0.704 0.191 22.216);
     /* Lighter state colors for legibility on dark surfaces; subtle tints inherit
        from :root via color-mix against the (now dark) --primary/--success/--info. */
     --success: oklch(0.78 0.15 162);
-    --warning: var(--primary);
+    --warning: oklch(0.795 0.184 86.047);
     --info: oklch(0.75 0.12 264);
-    --border: oklch(1 0 0 / 10%);
+    --border: #33333F;
     --input: oklch(1 0 0 / 15%);
     --field: oklch(0 0 0 / 24%);
     --ring: oklch(0.552 0.016 285.938);
@@ -543,4 +544,60 @@
     }
     100% { box-shadow: 0 0 0 0 transparent; }
   }
+}
+
+/*
+ * The graphite panel (B-537, round 4 S1 c): the app's sidebar is graphite in both themes, its rows a step lighter and
+ * the company's colour on the active page's mark. It carries `.dark` so everything inside reads light on graphite;
+ * these rules outrank `.dark` to set the graphite tones for each theme.
+ */
+.graphite-panel.dark {
+    --sidebar: #2E2E38;
+    --sidebar-foreground: #FFFFFF;
+    --sidebar-border: #2E2E38;
+    --foreground: #FFFFFF;
+    --muted-foreground: #C2C2CE;
+    --card: #3C3C48;
+    --inlay: #3C3C48;
+    --border: oklch(1 0 0 / 10%);
+}
+:root.dark .graphite-panel.dark {
+    --sidebar: #111117;
+    --sidebar-border: #22222A;
+    --muted-foreground: #9A9AA8;
+    --card: #25252F;
+    --inlay: #25252F;
+}
+
+/*
+ * Sign-in's columns follow the device (B-541, round 4 S5 a and S6 a). Fusion's own is graphite, deeper in dark; a
+ * company's is deep in its colour, its text whatever reads on the colour in light and white in dark.
+ */
+.fusion-column {
+    --column: #2E2E38;
+    --column-half: #3C3C48;
+}
+.dark .fusion-column {
+    --column: #111117;
+    --column-half: #25252F;
+}
+.company-column {
+    --column: var(--primary);
+    --column-end: color-mix(in oklab, var(--primary) 68%, black);
+    --column-fg: var(--primary-foreground);
+}
+.dark .company-column {
+    --column: color-mix(in oklab, var(--primary) 50%, #111117);
+    --column-end: color-mix(in oklab, var(--primary) 34%, #111117);
+    --column-fg: #FFFFFF;
+}
+/* A company that kept Fusion's colour: Fusion's graphite column, its yellow left to the form. */
+.company-column.fusion-kept {
+    --column: #2E2E38;
+    --column-end: #2E2E38;
+    --column-fg: #FFFFFF;
+}
+.dark .company-column.fusion-kept {
+    --column: #111117;
+    --column-end: #111117;
 }

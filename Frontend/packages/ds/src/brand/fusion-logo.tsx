@@ -11,12 +11,13 @@ export const FUSION_BRAND = {
   deepHalf: "#25252F",
 } as const;
 
-/** `reversed` on graphite, `full` on light grounds, `white` for a mono sign. */
-export type FusionLogoTone = "reversed" | "full" | "white";
+/** `reversed` on graphite, `full` on light grounds, `white` for a mono sign, `current` for one in the text colour. */
+export type FusionLogoTone = "reversed" | "full" | "white" | "current";
 
 function inks(tone: FusionLogoTone): [string, string] {
   if (tone === "full") return [FUSION_BRAND.graphite, FUSION_BRAND.yellow];
   if (tone === "white") return ["#FFFFFF", "#FFFFFF"];
+  if (tone === "current") return ["currentColor", "currentColor"];
   return ["#FFFFFF", FUSION_BRAND.yellow];
 }
 
@@ -92,8 +93,9 @@ export function FusionSeam({
       aria-hidden="true"
       className={className}
     >
-      <path fill={left} d="M200 10A170 170 0 0 0 200 350Z" />
-      <path fill={right} d="M200 50A170 170 0 0 1 200 390Z" />
+      {/* As styles, so a half can take a CSS variable. */}
+      <path style={{ fill: left }} d="M200 10A170 170 0 0 0 200 350Z" />
+      <path style={{ fill: right }} d="M200 50A170 170 0 0 1 200 390Z" />
     </svg>
   );
 }

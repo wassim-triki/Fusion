@@ -32,7 +32,7 @@ import {
   type SsoWaysInDto,
   wasSessionExpired,
 } from "@repo/api";
-import { FUSION_BRAND, FusionLockup, FusionSeam } from "@repo/ds/brand";
+import { FusionLockup, FusionSeam } from "@repo/ds/brand";
 import { LanguageMenu, PageStateDrawing } from "@repo/ds/shell";
 import { isLocale } from "@repo/i18n/config";
 
@@ -485,11 +485,15 @@ export interface SignInBrand {
   logoUrl: string | null;
   /** The company's own sentence under its name (B-210). */
   welcomeLine?: string | null;
+  /** Its colour; null when it kept Fusion's, so its column is Fusion's graphite. Unknown reads the page's colour. */
+  color?: string | null;
 }
 
 /**
  * Sign-in's frame (D-02, B-210): the company's side (logo, name and its welcome line, in a wash of its colour, with a
- * ring shape drawn in that colour behind them) beside the form; Fusion's own side when no company is named. Forced dark like every page before sign-in. The brand studio previews this frame.
+ * ring shape drawn in that colour behind them) beside the form; Fusion's own side when no company is named. It follows the
+ * device's light or dark (B-541, round 4 S5 a and S6 a): Fusion's column stays graphite, a company's stays deep in its colour.
+ * The brand studio previews this frame.
  */
 export function SignInFrame({
   brand,
@@ -511,18 +515,17 @@ export function SignInFrame({
   // Without a company, the column is Fusion's own (B-534, round 3 S1 a): graphite, the seam, the lockup and the line.
   if (!pending && !brand) {
     return (
-      <div className={`dark grid content-start bg-background text-foreground lg:grid-cols-2 lg:content-normal ${screen ? "min-h-dvh lg:items-start" : className}`}>
+      <div className={`grid content-start bg-background text-foreground lg:grid-cols-2 lg:content-normal ${screen ? "min-h-dvh lg:items-start" : className}`}>
         {/* On a phone the column becomes a band above the form (round 2's phone sign-in). */}
-        <div className="relative flex h-64 flex-col justify-between overflow-hidden px-6 pt-6 pb-5 lg:hidden" style={{ background: FUSION_BRAND.deep }}>
-          <FusionSeam className="pointer-events-none absolute -end-24 -bottom-28 size-[340px]" />
+        <div className="fusion-column relative flex h-64 flex-col justify-between overflow-hidden bg-(--column) px-6 pt-6 pb-5 lg:hidden">
+          <FusionSeam left="var(--column-half)" className="pointer-events-none absolute -end-24 -bottom-28 size-[340px]" />
           <FusionLockup className="relative h-7 w-auto self-start" />
           <FusionTagline className="relative max-w-[9ch] text-[2rem]" />
         </div>
         <aside
-          className={`relative hidden flex-col justify-between overflow-hidden px-16 py-14 lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
-          style={{ background: FUSION_BRAND.deep }}
+          className={`fusion-column relative hidden flex-col justify-between overflow-hidden bg-(--column) px-16 py-14 lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
         >
-          <FusionSeam className="pointer-events-none absolute -end-[150px] -bottom-[140px] h-[800px] w-[760px]" />
+          <FusionSeam left="var(--column-half)" className="pointer-events-none absolute -end-[150px] -bottom-[140px] h-[800px] w-[760px]" />
           <FusionLockup className="relative h-10 w-auto self-start" />
           <FusionTagline className="relative mb-4 max-w-[8ch] text-[4.25rem]" />
         </aside>
@@ -533,20 +536,16 @@ export function SignInFrame({
     );
   }
   return (
-    <div className={`dark grid bg-background text-foreground lg:grid-cols-2 ${screen ? "min-h-dvh lg:items-start" : className}`}>
+    <div className={`grid bg-background text-foreground lg:grid-cols-2 ${screen ? "min-h-dvh lg:items-start" : className}`}>
       <aside
-        className={`relative hidden flex-col justify-between overflow-hidden px-16 py-14 lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
-        style={{
-          background:
-            "radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--primary) 30%, var(--section)) 0%, transparent 60%), radial-gradient(90% 70% at 100% 100%, color-mix(in oklab, var(--primary) 22%, var(--section)) 0%, transparent 65%), color-mix(in oklab, var(--primary) 10%, var(--section))",
-        }}
+        className={`company-column ${brand && brand.color === null ? "fusion-kept" : ""} relative hidden flex-col justify-between overflow-hidden bg-linear-160 from-(--column) to-(--column-end) px-16 py-14 text-(--column-fg) lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
       >
         {pending ? null : <BrandMark />}
         <div className="relative flex flex-col items-start gap-7">
           {pending ? (
             <>
-              <span className="size-[96px] animate-pulse rounded-surface bg-inlay" />
-              <span className="h-12 w-80 animate-pulse rounded-control bg-inlay" />
+              <span className="size-[96px] animate-pulse rounded-surface bg-current/15" />
+              <span className="h-12 w-80 animate-pulse rounded-control bg-current/15" />
             </>
           ) : brand ? (
             <>
@@ -556,13 +555,13 @@ export function SignInFrame({
               </span>
               <h2 data-brand-part="name" className="max-w-[30rem] font-editorial text-5xl font-medium leading-[1.1] tracking-tight">{brand.name}</h2>
               {brand.welcomeLine ? (
-                <p data-brand-part="welcome" className="max-w-[26rem] font-editorial text-xl leading-normal text-foreground/80">{brand.welcomeLine}</p>
+                <p data-brand-part="welcome" className="max-w-[26rem] font-editorial text-xl leading-normal opacity-85">{brand.welcomeLine}</p>
               ) : null}
             </>
           ) : null}
         </div>
         {/* Fusion signs small at the column's foot; the company leads (round 3 S2 a). */}
-        <FusionLockup tone="white" className="relative h-[18px] w-auto self-start opacity-70" />
+        <FusionLockup tone="current" className="relative h-[18px] w-auto self-start opacity-70" />
       </aside>
       <SignInFormColumn screen={screen} language={language}>
         {children}
@@ -600,11 +599,11 @@ function FusionTagline({ className }: { className: string }) {
   return <p className={`font-editorial leading-[1.04] font-semibold tracking-tight text-white ${className}`}>{t("tagline")}</p>;
 }
 
-/** The column's shape: a soft dot field and the rings of the logo's circle, in the company colour, running off the corner. */
+/** The column's shape: a soft dot field and the rings of the logo's circle, in the column's text colour, running off the corner. */
 function BrandMark() {
   return (
     <>
-      <svg aria-hidden className="pointer-events-none absolute inset-0 size-full text-primary [mask-image:radial-gradient(70%_60%_at_20%_15%,black,transparent)]">
+      <svg aria-hidden className="pointer-events-none absolute inset-0 size-full [mask-image:radial-gradient(70%_60%_at_20%_15%,black,transparent)]">
         <defs>
           <pattern id="signin-dots" width="22" height="22" patternUnits="userSpaceOnUse">
             <circle cx="2" cy="2" r="1.4" fill="currentColor" fillOpacity={0.28} />
@@ -615,7 +614,7 @@ function BrandMark() {
       <svg
         viewBox="0 0 760 760"
         aria-hidden
-        className="pointer-events-none absolute -bottom-[220px] -end-[180px] size-[760px] text-primary"
+        className="pointer-events-none absolute -bottom-[220px] -end-[180px] size-[760px]"
       >
         <g fill="none" stroke="currentColor" strokeOpacity={0.22}>
           <circle cx="380" cy="380" r="300" strokeWidth="70" />
@@ -633,7 +632,7 @@ function BrandLogo({ name, logoUrl }: SignInBrand) {
     return <img src={logoUrl} alt="" className="size-[96px] rounded-surface bg-card object-contain p-2 ring-1 ring-foreground/10" />;
   }
   return (
-    <span className="grid size-[96px] place-items-center rounded-surface bg-primary font-heading text-4xl font-bold text-primary-foreground">
+    <span className="grid size-[96px] place-items-center rounded-surface bg-(--column-fg) font-heading text-4xl font-bold text-(--column)">
       {name.trim().charAt(0).toUpperCase()}
     </span>
   );

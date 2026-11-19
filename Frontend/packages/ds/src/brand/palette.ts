@@ -10,29 +10,26 @@ export type BrandMode = "light" | "dark";
 /** Fusion's own primary tokens, as `tokens.css` defines them, for previews that show "Fusion's" over a saved brand. */
 const FUSION_TOKENS: Record<BrandMode, BrandTokens> = {
   light: {
-    primary: "oklch(0.852 0.199 91.936)",
-    primaryForeground: "oklch(0.21 0.006 285.885)",
-    primaryInk: "oklch(0.78 0.18 91.936)",
-    sidebarPrimary: "oklch(0.852 0.199 91.936)",
-    sidebarPrimaryForeground: "oklch(0.21 0.006 285.885)",
+    primary: "#FFE600",
+    primaryForeground: "#2E2E38",
+    primaryInk: "#2E2E38",
+    sidebarPrimary: "#FFE600",
+    sidebarPrimaryForeground: "#2E2E38",
   },
   dark: {
-    primary: "oklch(0.795 0.184 86.047)",
-    primaryForeground: "oklch(0.421 0.095 57.708)",
-    primaryInk: "oklch(0.795 0.184 86.047)",
-    sidebarPrimary: "oklch(0.795 0.184 86.047)",
-    sidebarPrimaryForeground: "oklch(0.421 0.095 57.708)",
+    primary: "#FFE600",
+    primaryForeground: "#2E2E38",
+    primaryInk: "#FFE600",
+    sidebarPrimary: "#FFE600",
+    sidebarPrimaryForeground: "#2E2E38",
   },
 };
 
 /** Fusion's amber, which `--warning` keeps in each theme. */
-const FUSION_WARNING: Record<BrandMode, string> = {
-  light: FUSION_TOKENS.light.primary,
-  dark: FUSION_TOKENS.dark.primary,
-};
+const FUSION_WARNING = "oklch(0.795 0.184 86.047)";
 
 /** The surfaces text in the colour sits on: the card in each theme (D-32). */
-const SURFACE: Record<BrandMode, string> = { light: "#fdfdfd", dark: "#222226" };
+const SURFACE: Record<BrandMode, string> = { light: "#ffffff", dark: "#23232c" };
 const WHITE = "#ffffff";
 const INK = "#09090b";
 
@@ -40,7 +37,7 @@ const INK = "#09090b";
 export const TEXT_CONTRAST = 4.5;
 export const CONTROL_CONTRAST = 3;
 
-/** Colours Fusion offers besides its own amber (null). */
+/** Colours Fusion offers besides its own yellow (null). */
 export const FUSION_COLORS = ["#2f5fd0", "#17804a", "#c8364a", "#7c4dcc"] as const;
 
 export interface BrandTokens {
@@ -171,7 +168,7 @@ function declarations(color: string | null, mode: BrandMode): string {
     `--primary-ring:color-mix(in oklab, var(--primary) ${tint[1]}%, transparent)`,
     `--sidebar-primary:${tokens.sidebarPrimary}`,
     `--sidebar-primary-foreground:${tokens.sidebarPrimaryForeground}`,
-    `--warning:${FUSION_WARNING[mode]}`,
+    `--warning:${FUSION_WARNING}`,
     `--warning-subtle:color-mix(in oklab, var(--warning) 15%, transparent)`,
   ].join(";");
 }

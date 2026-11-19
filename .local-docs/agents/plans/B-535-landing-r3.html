@@ -1,0 +1,424 @@
+<title>Fusion Landing Page</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..700,0..100&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one dark graphite page (a deliberate single look, Fusion's graphite); the product's real screens carry every section, words stay short beside them; yellow only on the main action. */
+:root {
+  --bg: #F6F6F9; --bg2: #FFFFFF; --frame: #FFFFFF; --ink: #2E2E38; --muted: #62626F; --faint: #8A8A99;
+  --line: rgba(46,46,56,.10); --line2: rgba(46,46,56,.17); --yellow: #FFE600; --on-yellow: #2E2E38; --teal: #11806E;
+  --head: rgba(246,246,249,.82); --notes: #EDEDF2; --seam-left: #2E2E38; --shadow: 0 1px 2px rgba(46,46,56,.06), 0 40px 80px -36px rgba(46,46,56,.35);
+  --pill: rgba(46,46,56,.07); --show-light: block; --show-dark: none; --glow: rgba(255,230,0,.16);
+  --fd: Fraunces, Georgia, serif;
+  --ft: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --w: 1200px; --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101016; --bg2: #15151C; --frame: #1A1A21; --ink: #F2F2F6; --muted: #9E9EAF; --faint: #6E6E80;
+  --line: rgba(255,255,255,.09); --line2: rgba(255,255,255,.16); --on-yellow: #23232B; --teal: #43C6B0;
+  --head: rgba(16,16,22,.78); --notes: #0B0B0F; --seam-left: #25252F; --shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 40px 90px -30px rgba(0,0,0,.75);
+  --pill: rgba(255,255,255,.08); --show-light: none; --show-dark: block; --glow: rgba(255,230,0,.07);
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #101016; --bg2: #15151C; --frame: #1A1A21; --ink: #F2F2F6; --muted: #9E9EAF; --faint: #6E6E80;
+  --line: rgba(255,255,255,.09); --line2: rgba(255,255,255,.16); --on-yellow: #23232B; --teal: #43C6B0;
+  --head: rgba(16,16,22,.78); --notes: #0B0B0F; --seam-left: #25252F; --shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 40px 90px -30px rgba(0,0,0,.75);
+  --pill: rgba(255,255,255,.08); --show-light: none; --show-dark: block; --glow: rgba(255,230,0,.07);
+  color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--ink); font-family: var(--ft); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.t-light { display: var(--show-light) !important; }
+.t-dark { display: var(--show-dark) !important; }
+.t-light[hidden], .t-dark[hidden] { display: none !important; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; border-radius: 6px; }
+
+.wrap { max-width: var(--w); margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+@media (max-width: 520px) { .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
+
+.d { font-family: var(--fd); font-weight: 560; font-variation-settings: "SOFT" 50; letter-spacing: -0.02em; text-wrap: balance; margin: 0; }
+.h1 { font-size: clamp(2.8rem, 6.6vw, 5.6rem); line-height: .98; }
+.h2 { font-size: clamp(2rem, 4vw, 3.3rem); line-height: 1.04; }
+.h3 { font-size: 1.35rem; line-height: 1.2; font-weight: 580; }
+.sub { color: var(--muted); font-size: clamp(1.05rem, 1.5vw, 1.22rem); max-width: 36em; margin: 0; }
+.sub b { color: var(--ink); font-weight: 600; }
+.kick { font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); font-weight: 600; display: flex; gap: 10px; align-items: center; }
+.kick i { width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); display: block; }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: var(--r); border: 1px solid transparent; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; transition: transform .12s ease, background-color .15s ease, border-color .15s; }
+.btn:active { transform: translateY(1px); }
+.btn-y { background: var(--yellow); color: var(--on-yellow); }
+.btn-y:hover { background: #F2DA00; }
+.btn-g { border-color: var(--line2); }
+.btn-g:hover { border-color: var(--faint); background: var(--pill); }
+.btn-s { height: 36px; padding: 0 16px; font-size: .92rem; }
+
+/* header */
+header.site { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--head); backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid transparent; transition: border-color .2s; }
+header.site.scrolled { border-bottom-color: var(--line); }
+header.site .wrap { display: flex; align-items: center; gap: 36px; height: 66px; }
+.logo { height: 24px; width: 96px; display: block; color: var(--ink); }
+nav.main { display: flex; gap: 26px; font-size: .93rem; }
+nav.main a { text-decoration: none; color: var(--muted); }
+nav.main a:hover { color: var(--ink); }
+.head-r { margin-left: auto; display: flex; gap: 20px; align-items: center; }
+.head-r .si { text-decoration: none; font-weight: 600; font-size: .93rem; color: var(--muted); }
+.head-r .si:hover { color: var(--ink); }
+@media (max-width: 880px) { nav.main { display: none; } }
+@media (max-width: 400px) { .head-r .si { display: none; } }
+
+/* screenshots: real Fusion screens, cropped with --x --y --w --h in the 1440 × 900 screen */
+.shot { position: relative; background: var(--frame); border-radius: 14px; border: 1px solid var(--line2); overflow: hidden; box-shadow: var(--shadow); }
+.crop { position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
+.crop img { position: absolute; left: 0; top: 0; max-width: none; width: calc(1440 / var(--w) * 100%); transform: translate(calc(var(--x) / -1440 * 100%), calc(var(--y) / -900 * 100%)); display: block; }
+.fade::after { content: ""; position: absolute; inset: auto 0 0 0; height: 32%; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
+.cap { display: grid; gap: 4px; padding-top: 16px; }
+.cap b { font-weight: 600; font-size: 1rem; }
+.cap span { color: var(--muted); font-size: .93rem; }
+
+/* hero */
+.hero { padding-block: 84px 0; position: relative; overflow: hidden; }
+.hero::before { content: ""; position: absolute; left: 50%; top: 380px; width: 1400px; height: 700px; transform: translateX(-50%); background: radial-gradient(closest-side, var(--glow), transparent); pointer-events: none; }
+.hero .wrap { position: relative; display: grid; gap: 28px; }
+.hero-ctas { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.stage { margin-top: 56px; perspective: 2200px; }
+.stage .shot { transform: rotateX(9deg) scale(.985); transform-origin: 50% 0; transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.stage.flat .shot { transform: none; }
+.split { touch-action: pan-y; user-select: none; }
+.split .lit { position: absolute; inset: 0; aspect-ratio: auto; clip-path: polygon(0 0, var(--p) 0, calc(var(--p) - 18%) 100%, 0 100%); }
+.seam-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.seam-line line { stroke: var(--yellow); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.handle { position: absolute; top: 46%; left: calc(var(--p) - 8.3%); transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--yellow); color: #2E2E38; display: grid; place-items: center; cursor: ew-resize; box-shadow: 0 6px 20px rgba(0,0,0,.35); z-index: 3; }
+.handle svg { width: 22px; height: 22px; }
+.tag { position: absolute; top: 52px; font-size: .74rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; z-index: 2; }
+.tag-l { left: calc(var(--p) - 16px); transform: translateX(-100%); background: rgba(255,255,255,.95); color: #2E2E38; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.tag-d { left: calc(var(--p) + 16px); background: rgba(17,17,23,.9); color: #F2F2F6; }
+@media (max-width: 600px) { .handle { width: 34px; height: 34px; } .tag { top: 8px; font-size: .66rem; } }
+.hero-note { display: flex; justify-content: space-between; gap: 12px; color: var(--faint); font-size: .86rem; margin-top: -40px; position: relative; z-index: 2; flex-wrap: wrap; }
+@media (max-width: 700px) { .hero { padding-top: 48px; } .stage { margin-top: 36px; } .hero-note { margin-top: 12px; } }
+
+section.ch { padding-block: 128px 0; }
+.ch-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 20px 64px; align-items: end; margin-bottom: 48px; }
+.ch-head .left { display: grid; gap: 18px; }
+@media (max-width: 900px) { .ch-head { grid-template-columns: 1fr; } section.ch { padding-top: 88px; } .ch-head { margin-bottom: 32px; } }
+
+/* import: two steps */
+.land { position: relative; padding-top: 44px; }
+.files { position: absolute; left: -28px; top: 0; z-index: 2; display: grid; gap: 16px; }
+.file { display: flex; gap: 14px; align-items: center; background: var(--frame); border: 1px solid var(--line2); border-radius: 12px; padding: 12px 18px 12px 12px; box-shadow: var(--shadow); width: max-content; max-width: 100%; }
+.file:nth-child(1) { transform: rotate(-2.2deg); }
+.file:nth-child(2) { transform: translateX(40px) rotate(1.4deg); }
+.file b { display: block; font-weight: 600; font-size: .95rem; line-height: 1.3; }
+.file small { display: block; color: var(--muted); font-size: .84rem; line-height: 1.3; }
+.xl { width: 40px; height: 40px; border-radius: 9px; background: #1D6F42; color: #FFFFFF; display: grid; place-items: center; flex: none; }
+.xl svg { width: 18px; height: 18px; }
+@media (max-width: 1280px) { .files { left: 16px; } }
+@media (max-width: 760px) { .land { padding-top: 0; } .files { position: static; margin-bottom: 18px; } .file { width: auto; } .file > span:last-child { min-width: 0; } .file:nth-child(2) { transform: rotate(1deg); } .file:nth-child(1) { transform: rotate(-1deg); } }
+.steps { display: grid; grid-template-columns: minmax(0, .9fr) 56px minmax(0, 1.3fr); align-items: center; }
+.steps .arrow { display: grid; place-items: center; color: var(--yellow); }
+.steps .arrow svg { width: 26px; height: 26px; }
+.step-n { font-size: .78rem; color: var(--faint); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; display: block; }
+@media (max-width: 860px) { .steps { grid-template-columns: 1fr; gap: 8px; } .steps .arrow { transform: rotate(90deg); height: 40px; } }
+
+/* grids of shots */
+.g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
+.g-wide { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; }
+.g-wide .col { display: grid; gap: 28px; align-content: start; }
+@media (max-width: 900px) { .g2, .g3, .g-wide { grid-template-columns: 1fr; } }
+
+/* ask */
+.ask { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 64px; align-items: center; }
+.ask .left { display: grid; gap: 20px; }
+.who-sees { list-style: none; padding: 0; margin: 8px 0 0; display: grid; border-top: 1px solid var(--line); }
+.who-sees li { display: grid; grid-template-columns: 7.5em 1fr; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: .95rem; }
+.who-sees b { font-weight: 600; }
+.who-sees span { color: var(--muted); }
+@media (max-width: 900px) { .ask { grid-template-columns: 1fr; gap: 32px; } }
+@media (max-width: 440px) { .who-sees li { grid-template-columns: 1fr; gap: 2px; } }
+
+/* languages */
+.lang-tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line2); border-radius: 12px; margin-bottom: 18px; }
+.lang-tabs button { border: 0; background: transparent; border-radius: 8px; padding: 7px 15px; cursor: pointer; color: var(--muted); font-size: .92rem; }
+.lang-tabs button[aria-pressed="true"] { background: var(--pill); color: var(--ink); }
+.lang-tabs button[lang="ar"] { font-family: "Noto Sans Arabic", var(--ft); }
+
+/* security */
+.sec { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.sec > div { padding: 24px 24px 0 0; display: grid; gap: 8px; align-content: start; }
+.sec > div + div { padding-left: 24px; border-left: 1px solid var(--line); }
+.sec b { font-weight: 600; }
+.sec span { color: var(--muted); font-size: .94rem; }
+@media (max-width: 900px) { .sec { grid-template-columns: 1fr 1fr; } .sec > div:nth-child(3) { border-left: 0; padding-left: 0; } .sec > div { padding-bottom: 24px; } }
+@media (max-width: 520px) { .sec { grid-template-columns: 1fr; } .sec > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); } }
+
+/* close */
+.close { padding-block: 140px 120px; }
+.close-card { position: relative; overflow: hidden; border-radius: 20px; border: 1px solid var(--line2); background: var(--bg2); padding: 64px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 56px; }
+.close-card .seam { position: absolute; width: 520px; height: 520px; left: -250px; bottom: -300px; pointer-events: none; }
+.close-card .left { position: relative; display: grid; gap: 20px; align-content: start; }
+.close-card .cust { color: var(--muted); font-size: .94rem; }
+.close-card .cust a { color: var(--ink); font-weight: 600; }
+.demo { position: relative; display: grid; gap: 14px; align-content: start; }
+.demo label { display: grid; gap: 6px; font-size: .86rem; font-weight: 600; color: var(--muted); }
+.demo input, .demo select { height: 46px; border: 1px solid var(--line2); border-radius: var(--r); padding: 0 14px; background: var(--bg); color: var(--ink); width: 100%; min-width: 0; }
+.demo input::placeholder { color: var(--faint); }
+.demo .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.demo .btn { justify-content: center; }
+.demo .fine { font-size: .82rem; color: var(--faint); margin: 0; }
+.demo .err { color: #FF8A80; font-size: .86rem; margin: 0; }
+.done { display: grid; gap: 10px; align-content: start; }
+.done .ok { color: var(--teal); font-weight: 600; font-size: .9rem; }
+.done p { margin: 0; color: var(--muted); }
+@media (max-width: 900px) { .close-card { grid-template-columns: 1fr; padding: 36px 22px; gap: 32px; } .close { padding-block: 96px 80px; } }
+@media (max-width: 460px) { .demo .pair { grid-template-columns: 1fr; } }
+
+footer.site { border-top: 1px solid var(--line); padding-block: 36px; color: var(--faint); font-size: .88rem; }
+footer.site .wrap { display: flex; gap: 20px 40px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+footer.site nav { display: flex; gap: 22px; flex-wrap: wrap; }
+footer.site a { text-decoration: none; }
+footer.site a:hover { color: var(--ink); }
+
+.notes { background: var(--notes); border-top: 1px solid var(--line); padding-block: 56px 72px; }
+.notes .wrap { display: grid; grid-template-columns: minmax(0, .55fr) minmax(0, 1.45fr); gap: 40px; }
+.notes h2 { font-family: var(--fd); font-weight: 560; font-size: 1.45rem; margin: 0; line-height: 1.2; }
+.notes h2 small { display: block; font-family: var(--ft); font-size: .82rem; color: var(--faint); font-weight: 500; margin-top: 8px; }
+.notes ul { margin: 0; padding: 0; list-style: none; }
+.notes li { padding: 12px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 8.5em 1fr; gap: 16px; font-size: .92rem; }
+.notes li span { color: var(--muted); }
+@media (max-width: 800px) { .notes .wrap { grid-template-columns: 1fr; gap: 20px; } .notes li { grid-template-columns: 1fr; gap: 2px; } }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="lockup" viewBox="-4 -80.3 373.29 93.69"><g transform="translate(-16.52 -84.56) scale(4.13)"><path fill="currentColor" d="M12 2A8 8 0 0 0 12 18Z"/><path fill="#FFE600" d="M12 6A8 8 0 0 1 12 22Z"/></g>
+<g transform="translate(97.48 0)"><path fill="currentColor" d="M41.2 -70Q42.8 -70 43.98 -70.4Q45.15 -70.8 46.08 -71.23Q47 -71.65 47.85 -71.65Q49.3 -71.65 49.98 -70.83Q50.65 -70 51.2 -68.05L54.85 -53.15Q55.25 -52.05 54.68 -51.3Q54.1 -50.55 53.1 -50.4Q52.3 -50.2 51.55 -50.55Q50.8 -50.9 50.2 -52.15Q47.6 -57.45 45.45 -60.25Q43.3 -63.05 41.03 -64.15Q38.75 -65.25 35.8 -65.25L25.6 -65.25L25.6 -8.4Q25.6 -7.15 26.15 -6.5Q26.7 -5.85 27.9 -5.55L32.55 -4.7Q33.45 -4.5 33.9 -3.93Q34.35 -3.35 34.35 -2.3Q34.35 -1.25 33.68 -0.63Q33 0 31.7 0L5.75 0Q4.45 0 3.73 -0.63Q3 -1.25 3 -2.3Q3 -4.1 4.85 -4.9L7.65 -5.55Q9 -6 9.5 -6.6Q10 -7.2 10 -8.35L10 -61.65Q10 -62.8 9.5 -63.4Q9 -64 7.65 -64.45L4.85 -65.1Q3 -65.9 3 -67.7Q3 -68.8 3.73 -69.4Q4.45 -70 5.75 -70ZM19.9 -36.15L35 -36.15Q38.15 -36.15 39.58 -37.45Q41 -38.75 41.4 -42.4Q41.65 -43.5 42.18 -44Q42.7 -44.5 43.55 -44.5Q45.25 -44.55 45.7 -42.5L49.15 -27.3Q49.45 -26.05 49.13 -25.28Q48.8 -24.5 47.85 -24.25Q47.1 -23.95 46.38 -24.28Q45.65 -24.6 45.05 -25.45Q43.6 -27.7 42.38 -28.98Q41.15 -30.25 39.75 -30.8Q38.35 -31.35 36 -31.35L19.9 -31.35ZM85.24 -4.55L85.24 -8.75L84.99 -9L84.99 -34Q84.99 -35.15 84.69 -35.65Q84.39 -36.15 83.69 -36.3L81.44 -36.5Q80.79 -36.8 80.44 -37.23Q80.09 -37.65 80.09 -38.3Q80.09 -39.1 80.54 -39.58Q80.99 -40.05 82.09 -40.5L92.79 -43.95Q94.24 -44.45 95.02 -44.65Q95.79 -44.85 96.44 -44.85Q97.54 -44.85 98.02 -44.23Q98.49 -43.6 98.49 -42.65L98.49 -7.55Q98.49 -6.1 98.84 -5.45Q99.19 -4.8 99.99 -4.5L101.69 -4.05Q102.34 -3.65 102.67 -3.18Q102.99 -2.7 102.99 -2Q102.99 -1.05 102.44 -0.53Q101.89 0 100.89 0L89.64 0Q87.49 0 86.37 -1.23Q85.24 -2.45 85.24 -4.55ZM57.09 -12.35L57.09 -34Q57.09 -35.15 56.82 -35.65Q56.54 -36.15 55.74 -36.3L53.54 -36.5Q52.89 -36.8 52.54 -37.23Q52.19 -37.65 52.19 -38.3Q52.19 -39.1 52.62 -39.58Q53.04 -40.05 54.19 -40.5L64.89 -43.95Q66.34 -44.5 67.12 -44.68Q67.89 -44.85 68.54 -44.85Q69.54 -44.85 70.07 -44.23Q70.59 -43.6 70.59 -42.65L70.59 -15Q70.59 -11.15 72.24 -9.22Q73.89 -7.3 76.79 -7.3Q78.69 -7.3 80.67 -8.22Q82.64 -9.15 84.69 -11L86.34 -12.5L88.14 -10.2L86.29 -8.35Q80.99 -3.2 76.74 -1.05Q72.49 1.1 68.59 1.1Q63.54 1.1 60.32 -2.33Q57.09 -5.75 57.09 -12.35ZM122.99 -2.9Q125.99 -2.9 127.61 -4.35Q129.24 -5.8 129.24 -8Q129.24 -9.5 128.59 -10.78Q127.94 -12.05 126.14 -13.08Q124.34 -14.1 121.14 -15.05Q114.59 -17.1 110.89 -19.3Q107.19 -21.5 105.66 -24.48Q104.14 -27.45 104.14 -31.3Q104.14 -37.55 108.46 -41.33Q112.79 -45.1 120.99 -45.1Q123.89 -45.1 125.84 -44.55Q127.79 -44 128.96 -43.45Q130.14 -42.9 130.84 -42.9Q131.59 -42.9 132.36 -43.43Q133.14 -43.95 134.06 -44.53Q134.99 -45.1 135.74 -45.1Q136.44 -45.1 137.01 -44.65Q137.59 -44.2 137.94 -42.85L140.04 -33.5Q140.49 -31.9 140.26 -30.78Q140.04 -29.65 139.24 -29.2Q138.24 -28.85 137.29 -29.25Q136.34 -29.65 135.54 -30.7Q133.29 -34.65 131.09 -36.93Q128.89 -39.2 126.59 -40.2Q124.29 -41.2 121.69 -41.2Q118.34 -41.2 116.64 -39.63Q114.94 -38.05 114.94 -35.7Q114.94 -34 115.79 -32.68Q116.64 -31.35 118.74 -30.18Q120.84 -29 124.79 -27.95Q129.99 -26.55 133.41 -24.48Q136.84 -22.4 138.49 -19.5Q140.14 -16.6 140.14 -12.75Q140.14 -8.55 138.04 -5.45Q135.94 -2.35 132.26 -0.6Q128.59 1.15 123.79 1.15Q120.74 1.15 118.79 0.48Q116.84 -0.2 115.84 -0.88Q114.84 -1.55 114.29 -1.55Q113.74 -1.55 112.96 -0.93Q112.19 -0.3 111.36 0.35Q110.54 1 109.74 1Q109.09 1 108.59 0.5Q108.09 0 107.84 -1.25L106.19 -10.1Q105.79 -12.05 105.99 -13.03Q106.19 -14 107.29 -14.3Q108.19 -14.55 109.04 -14.08Q109.89 -13.6 110.74 -12.4Q113.69 -7.15 116.64 -5.03Q119.59 -2.9 122.99 -2.9ZM160.99 -42.65L160.99 -7.55Q160.99 -6.05 161.34 -5.45Q161.69 -4.85 162.44 -4.5L164.24 -4.05Q164.89 -3.65 165.21 -3.18Q165.54 -2.7 165.54 -2Q165.54 -1.05 164.99 -0.53Q164.44 0 163.39 0L145.09 0Q144.04 0 143.51 -0.53Q142.99 -1.05 142.99 -2Q142.99 -2.7 143.31 -3.18Q143.64 -3.65 144.29 -4L146.04 -4.5Q146.84 -4.8 147.19 -5.45Q147.54 -6.1 147.54 -7.55L147.54 -34.1Q147.54 -35.2 147.24 -35.68Q146.94 -36.15 146.14 -36.45L143.99 -36.55Q143.29 -36.8 142.94 -37.27Q142.59 -37.75 142.59 -38.35Q142.59 -39.2 143.04 -39.68Q143.49 -40.15 144.64 -40.55L155.29 -44Q156.69 -44.45 157.49 -44.7Q158.29 -44.95 158.94 -44.95Q159.94 -44.95 160.46 -44.3Q160.99 -43.65 160.99 -42.65ZM153.89 -50.7Q150.19 -50.7 147.94 -52.93Q145.69 -55.15 145.69 -58.65Q145.69 -62.1 147.96 -64.33Q150.24 -66.55 153.89 -66.55Q157.64 -66.55 159.91 -64.33Q162.19 -62.1 162.19 -58.65Q162.19 -55.15 159.89 -52.93Q157.59 -50.7 153.89 -50.7ZM233.5 -42.65L233.5 -7.55Q233.5 -5.95 233.82 -5.28Q234.15 -4.6 234.9 -4.3L236.7 -3.75Q237.85 -3.1 237.85 -1.95Q237.85 0 235.95 0L217.65 0Q216.65 0 216.1 -0.53Q215.55 -1.05 215.55 -2Q215.55 -2.7 215.87 -3.2Q216.2 -3.7 216.8 -4L218.6 -4.5Q219.35 -4.75 219.7 -5.43Q220.05 -6.1 220.05 -7.55L220.05 -34.1Q220.05 -35.2 219.75 -35.68Q219.45 -36.15 218.7 -36.45L216.5 -36.55Q215.8 -36.8 215.47 -37.27Q215.15 -37.75 215.15 -38.35Q215.15 -39.2 215.6 -39.68Q216.05 -40.15 217.15 -40.55L227.85 -44Q229.3 -44.6 230.07 -44.78Q230.85 -44.95 231.5 -44.95Q232.55 -44.95 233.02 -44.3Q233.5 -43.65 233.5 -42.65ZM232.3 -31.6L230.5 -33.65L232.35 -35.65Q237.5 -40.65 241.45 -42.88Q245.4 -45.1 249.1 -45.1Q254.05 -45.1 256.6 -42.1Q259.15 -39.1 259.85 -33.4L263 -7.6Q263.15 -6.1 263.42 -5.43Q263.7 -4.75 264.45 -4.45L266.2 -4Q266.75 -3.6 267.1 -3.15Q267.45 -2.7 267.45 -2Q267.45 -1.05 266.87 -0.53Q266.3 0 265.4 0L246.9 0Q244.95 0 244.95 -1.95Q244.95 -3.1 246.05 -3.75L247.9 -4.3Q248.75 -4.6 249.12 -5.3Q249.5 -6 249.3 -7.4L246.6 -29.7Q246.15 -33.25 244.9 -34.95Q243.65 -36.65 241 -36.65Q239.4 -36.65 237.62 -35.75Q235.85 -34.85 233.95 -33.05ZM190.39 -52.39A24.99 24.99 0 0 0 190.39 -2.41L190.39 -12.21A15.19 15.19 0 0 1 190.39 -42.59Z"/><path fill="#FFE600" d="M190.39 -42.59A24.99 24.99 0 0 1 190.39 7.39L190.39 -2.41A15.19 15.19 0 0 0 190.39 -32.79Z"/></g></symbol>
+    <symbol id="seam" viewBox="0 0 400 400"><path style="fill:var(--seam-left)" d="M200 10A170 170 0 0 0 200 350Z"/><path fill="#FFE600" d="M200 50A170 170 0 0 1 200 390Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="site" id="top">
+  <div class="wrap">
+    <a href="#top" aria-label="Fusion"><svg class="logo" viewBox="0 0 373.29 93.69"><use href="#lockup"/></svg></a>
+    <nav class="main" aria-label="Sections">
+      <a href="#import">Import</a><a href="#core">Changes</a><a href="#performance">Performance</a><a href="#ask">Ask Fusion</a><a href="#security">Security</a>
+    </nav>
+    <div class="head-r"><a class="si" href="#close">Sign in</a><a class="btn btn-y btn-s" href="#close">Request a demo</a></div>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <h1 class="d h1">Move your HR out of&nbsp;the&nbsp;spreadsheet.</h1>
+    <p class="sub">Fusion turns your people file into an org chart, people records and a year of goals, 1:1s and reviews. <b>In English, French and Arabic.</b></p>
+    <div class="hero-ctas">
+      <a class="btn btn-y" href="#close">Request a demo</a>
+      <a class="btn btn-g" href="#close">Sign in to your company</a>
+    </div>
+    <div class="stage" id="stage">
+      <div class="shot fade split" id="split" style="--p:62%">
+        <div class="crop" style="--x:0;--y:0;--w:1440;--h:900"><img src="B-535-screens/dark/amira-core-front.jpg" alt="Fusion's Core HR overview for Carthage Digital Group, dark on the right and light on the left: 103 people, headcount growth since 2019 by division" fetchpriority="high"></div>
+        <div class="crop lit" aria-hidden="true" style="--x:0;--y:0;--w:1440;--h:900"><img src="B-535-screens/light/amira-core-front.jpg" alt=""></div>
+        <svg class="seam-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line id="seamLine" x1="62" y1="0" x2="44" y2="100"/></svg>
+        <button class="handle" id="handle" type="button" role="slider" aria-label="Move between light and dark" aria-valuemin="20" aria-valuemax="98" aria-valuenow="62"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+      </div>
+    </div>
+    <div class="hero-note"><span>Core HR overview, Carthage Digital Group, a sample company</span><span>103 people · 6 divisions · since 2018</span></div>
+  </div>
+</section>
+
+<section class="ch" id="import">
+  <div class="wrap">
+    <div class="ch-head">
+      <div class="left"><h2 class="d h2">Drop your spreadsheets. Get your organization.</h2></div>
+      <p class="sub">Excel or CSV, any column names, as many files as you have. Fusion reads them, asks only what a person must decide, and draws your company before anything is saved. Carthage brought in these two.</p>
+    </div>
+    <div class="land">
+      <div class="files" aria-label="The two files Carthage brought in">
+        <div class="file"><span class="xl" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M4 14.5h16M10 5v14" stroke="currentColor" stroke-width="1.6"/></svg></span><span><b>carthage-workforce.xlsx</b><small>103 people · name, job, manager, start date, email</small></span></div>
+        <div class="file"><span class="xl" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M4 14.5h16M10 5v14" stroke="currentColor" stroke-width="1.6"/></svg></span><span><b>carthage-organization.xlsx</b><small>6 divisions, their units and 7 places</small></span></div>
+      </div>
+      <div class="shot"><div class="crop" style="--x:250;--y:40;--w:1190;--h:700"><img class="t-light" loading="lazy" src="B-535-screens/light/amira-org-chart.jpg" alt="The organization chart: Sami Ben Youssef at the top, three chiefs under him, each with their direct reports and headcount"><img class="t-dark" loading="lazy" src="B-535-screens/dark/amira-org-chart.jpg" alt="The organization chart: Sami Ben Youssef at the top, three chiefs under him, each with their direct reports and headcount"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="ch" id="core">
+  <div class="wrap">
+    <div class="ch-head">
+      <div class="left"><h2 class="d h2">Plan a change today. The org chart follows on its date.</h2></div>
+      <p class="sub">Moves, new managers, leavers and reorganisations wait in the plan with who planned them, and apply on their day. A change a manager asks for waits for HR first.</p>
+    </div>
+    <div class="shot"><div class="crop" style="--x:0;--y:0;--w:1440;--h:525"><img class="t-light" loading="lazy" src="B-535-screens/light/amira-org-plan.jpg" alt="Organization, Plan: three dated changes on a timeline; Rafik Sahbi leaves on 30 November, Hela Ben Amor moves from Omar Mansour to Amira Khelifi on 1 December, planned by Amira"><img class="t-dark" loading="lazy" src="B-535-screens/dark/amira-org-plan.jpg" alt="Organization, Plan: three dated changes on a timeline; Rafik Sahbi leaves on 30 November, Hela Ben Amor moves from Omar Mansour to Amira Khelifi on 1 December, planned by Amira"></div></div>
+  </div>
+</section>
+
+<section class="ch" id="performance">
+  <div class="wrap">
+    <div class="ch-head">
+      <div class="left"><h2 class="d h2">Goals, 1:1s and reviews in one year.</h2></div>
+      <p class="sub">HR sets the year once. Everyone plans their goals, meets their manager on a shared agenda, and is reviewed at the end, with each step naming who acts next.</p>
+    </div>
+    <div class="shot"><div class="crop" style="--x:0;--y:0;--w:1440;--h:520"><img class="t-light" loading="lazy" src="B-535-screens/light/amira-perf-reviews.jpg" alt="The year-end review round: 20 people, self-assessments, peer input, manager reviews and releases counted, and each step from launch to the end of the cycle"><img class="t-dark" loading="lazy" src="B-535-screens/dark/amira-perf-reviews.jpg" alt="The year-end review round: 20 people, self-assessments, peer input, manager reviews and releases counted, and each step from launch to the end of the cycle"></div></div>
+    </div>
+</section>
+
+<section class="ch" id="ask">
+  <div class="wrap ask">
+    <div class="left">
+      <h2 class="d h2">Ask a question. Get an answer from your own records.</h2>
+      <p class="sub">Fusion answers within what the person asking can already see.</p>
+      <ul class="who-sees">
+        <li><b>Mariam</b><span>Her team's goals, 1:1s and leave.</span></li>
+        <li><b>Amira, HR</b><span>The whole company.</span></li>
+        <li><b>Leila</b><span>Her own record.</span></li>
+      </ul>
+    </div>
+    <div class="shot" style="max-width:560px;justify-self:end;width:100%"><div class="crop" style="--x:970;--y:441;--w:458;--h:372"><img class="t-light" loading="lazy" src="B-535-screens/light/mariam-ask.jpg" alt="Ask Fusion, as Mariam: Who in my team has a goal at risk, and when is my next 1:1 with them? Answer: Aicha Bouazizi has a goal at risk, and your next 1:1 with her is on 1 December; her team's goal progress listed"><img class="t-dark" loading="lazy" src="B-535-screens/dark/mariam-ask.jpg" alt="Ask Fusion, as Mariam: Who in my team has a goal at risk, and when is my next 1:1 with them? Answer: Aicha Bouazizi has a goal at risk, and your next 1:1 with her is on 1 December; her team's goal progress listed"></div></div>
+  </div>
+</section>
+
+<section class="ch" id="company">
+  <div class="wrap">
+    <div class="ch-head">
+      <div class="left"><h2 class="d h2">Your logo and colour, in your people's language.</h2></div>
+      <p class="sub">Each company gets its own address and its own look. Everyone picks English, French or Arabic, and Arabic reads right to left.</p>
+    </div>
+    <div class="lang-tabs" role="group" aria-label="Show the company page in">
+      <button type="button" aria-pressed="true" data-l="ar" lang="ar">العربية</button>
+      <button type="button" aria-pressed="false" data-l="en">English</button>
+    </div>
+    <div class="shot"><div class="crop" style="--x:0;--y:0;--w:1440;--h:740">
+      <img data-set="ar" class="t-light" loading="lazy" src="B-535-screens/light/amira-ar-front.jpg" alt="Core HR's overview in Arabic, right to left">
+      <img data-set="ar" class="t-dark" loading="lazy" src="B-535-screens/dark/amira-ar-front.jpg" alt="Core HR's overview in Arabic, right to left">
+      <img data-set="en" class="t-light" loading="lazy" src="B-535-screens/light/amira-core-front.jpg" alt="Core HR's overview in English" hidden>
+      <img data-set="en" class="t-dark" loading="lazy" src="B-535-screens/dark/amira-core-front.jpg" alt="Core HR's overview in English" hidden>
+    </div></div>
+  </div>
+</section>
+
+<section class="ch" id="security">
+  <div class="wrap">
+    <div class="ch-head">
+      <div class="left"><h2 class="d h2">Each company sees only its own data.</h2></div>
+      <p class="sub">Every request is checked on the server for the company and the person's role.</p>
+    </div>
+    <div class="sec">
+      <div><b>Sealed per company</b><span>One company's records never answer another's request.</span></div>
+      <div><b>Roles set the reach</b><span>People see their own record, managers their team, HR what their role allows.</span></div>
+      <div><b>Sign in your way</b><span>Email and password, Microsoft or Google.</span></div>
+      <div><b>Every change kept</b><span>Who changed a record or a role, what it was before, and when.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="close" id="close">
+  <div class="wrap">
+    <div class="close-card">
+      <svg class="seam" aria-hidden="true"><use href="#seam"/></svg>
+      <div class="left">
+        <h2 class="d h2">See Fusion with your own spreadsheet.</h2>
+        <p class="sub">Send us a few details. We'll load your file into a demo company and show you around it.</p>
+        <p class="cust">Already on Fusion? <a href="#close">Sign in to your company</a></p>
+      </div>
+      <form class="demo" id="demo" novalidate>
+        <div id="demoFields" style="display:grid;gap:14px">
+          <label for="d-name">Your name<input id="d-name" name="name" autocomplete="name" placeholder="Rania Mansour"></label>
+          <label for="d-email">Work email<input id="d-email" name="email" type="email" autocomplete="email" placeholder="rania@yourcompany.com"></label>
+          <div class="pair">
+            <label for="d-co">Company<input id="d-co" name="company" autocomplete="organization"></label>
+            <label for="d-size">People<select id="d-size" name="size"><option>1 to 20</option><option selected>21 to 100</option><option>101 to 500</option><option>More than 500</option></select></label>
+          </div>
+          <p class="err" id="demoErr" hidden></p>
+          <button class="btn btn-y" type="submit">Request a demo</button>
+          <p class="fine">We reply within two working days. Your details are used for this demo only.</p>
+        </div>
+        <div class="done" id="demoDone" hidden>
+          <span class="ok">Request sent</span>
+          <h3 class="d h3" id="doneTitle">Thanks.</h3>
+          <p id="doneText"></p>
+          <button class="btn btn-g btn-s" type="button" id="demoAgain" style="width:fit-content">Send another request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span style="display:flex;gap:14px;align-items:center"><svg class="logo" viewBox="0 0 373.29 93.69" style="height:20px;width:80px" aria-label="Fusion"><use href="#lockup"/></svg>Fusion HR · © 2026</span>
+    <nav aria-label="Footer"><a href="#core">Product</a><a href="#security">Security</a><a href="#close">Sign in</a><a href="#close">Privacy</a><a href="#close">Terms</a></nav>
+    <nav aria-label="Language"><a href="#top" style="color:var(--ink)">English</a><a href="#top" lang="fr">Français</a><a href="#top" lang="ar">العربية</a></nav>
+  </div>
+</footer>
+
+<section class="notes" id="notes">
+  <div class="wrap">
+    <h2>Proposal B-535, round 6<small>Every screen is Fusion as it runs today, captured 19 November 2026 on the sample company Carthage Digital Group.</small></h2>
+    <ul>
+      <li><b>Your note</b><span>Round 2 still read as AI slop: drawn imitation screens and vague lines. Take from good designs and use the impressive parts of our own UI.</span></li>
+      <li><b>Taken from</b><span>Linear and Raycast: a dark page where the product is the picture, one tilted full screen under the headline, short words beside real screens. Mercury: one plain sentence per section. Cal.com: the product shown answering a real question.</span></li>
+      <li><b>Round 4</b><span>Your notes: too many screenshots, and Carthage's logo looked fake. Seven screens now, one per idea. Carthage got a real logo and colour through its own brand settings (data/brand-carthage.mjs).</span></li>
+      <li><b>Our best parts</b><span>The Core HR overview and its growth chart, the org chart, a change waiting for HR, 1:1s, Ask Fusion answering live, and the same page in Arabic.</span></li>
+      <li><b>Kept</b><span>The headline (leaving the spreadsheet), the copy rules from round 2, one main action.</span></li>
+      <li><b>Dropped</b><span>“Both sides of work”, drawn mock-ups, fact lists beside every section, light mode for this page.</span></li>
+      <li><b>Round 6</b><span>Your notes: no Light and Dark badges, a new handle icon, the import's first screen was barely visible, and the dotted section labels read as AI slop. The import is now Carthage's two real files landing on its org chart; the labels are gone.</span></li>
+      <li><b>Round 5</b><span>Your note: the top screen split between dark and light, and the page in both themes with screenshots to match. Drag the yellow seam; the page follows your device's theme.</span></li>
+      <li><b>Open</b><span>People still show initials, not photos. Where the demo request goes (D-153). The domain.</span></li>
+    </ul>
+  </div>
+</section>
+
+<script>
+(function () {
+  var head = document.querySelector("header.site"), stage = document.getElementById("stage");
+  function onScroll() { head.classList.toggle("scrolled", scrollY > 8); stage.classList.toggle("flat", scrollY > 120); }
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  var tabs = document.querySelectorAll(".lang-tabs button");
+  tabs.forEach(function (b) { b.addEventListener("click", function () {
+    tabs.forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+    document.querySelectorAll("[data-set]").forEach(function (im) { im.hidden = im.getAttribute("data-set") !== b.getAttribute("data-l"); });
+  }); });
+
+  // the hero's seam: drag it, or use the arrow keys, to move between light and dark
+  var split = document.getElementById("split"), line = document.getElementById("seamLine"), handle = document.getElementById("handle"), dragging = false;
+  function setP(p) {
+    p = Math.max(20, Math.min(98, p));
+    split.style.setProperty("--p", p + "%"); line.setAttribute("x1", p); line.setAttribute("x2", p - 18);
+    handle.setAttribute("aria-valuenow", Math.round(p));
+  }
+  function fromEvent(e) { var r = split.getBoundingClientRect(); var y = (e.clientY - r.top) / r.height; setP((e.clientX - r.left) / r.width * 100 + 18 * y); }
+  split.addEventListener("pointerdown", function (e) { dragging = true; try { split.setPointerCapture(e.pointerId); } catch (x) {} stage.classList.add("flat"); fromEvent(e); });
+  split.addEventListener("pointermove", function (e) { if (dragging) fromEvent(e); });
+  split.addEventListener("pointerup", function () { dragging = false; });
+  split.addEventListener("pointercancel", function () { dragging = false; });
+  handle.addEventListener("keydown", function (e) {
+    var p = parseFloat(split.style.getPropertyValue("--p"));
+    if (e.key === "ArrowLeft") { setP(p - 4); e.preventDefault(); }
+    if (e.key === "ArrowRight") { setP(p + 4); e.preventDefault(); }
+  });
+
+  var form = document.getElementById("demo"), err = document.getElementById("demoErr");
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = form.elements["name"].value.trim(), email = form.elements["email"].value.trim();
+    if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = !name ? "Add your name so we know who to write to." : "Add a work email like rania@yourcompany.com."; err.hidden = false; return; }
+    err.hidden = true;
+    document.getElementById("doneTitle").textContent = "Thanks, " + name.split(" ")[0] + ".";
+    document.getElementById("doneText").textContent = "We'll write to " + email + " within two working days to set a time.";
+    document.getElementById("demoFields").hidden = true; document.getElementById("demoDone").hidden = false;
+  });
+  document.getElementById("demoAgain").addEventListener("click", function () { form.reset(); document.getElementById("demoFields").hidden = false; document.getElementById("demoDone").hidden = true; });
+})();
+</script>

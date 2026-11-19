@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-19, B-535 the public landing page built in `apps/site` (In review). Before: B-535 the landing page's proposal accepted (D-153, D-154).
+**Last finished:** 2026-11-19, B-555 the landing page's hero tightened (In review). Before: B-535 the public landing page built in `apps/site` (In review).
 
 ## Active work
 
@@ -18,4 +18,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 |---|---|---|---|
 | 5 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 
-In review: B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-535 (the landing page) and B-555 (its hero; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

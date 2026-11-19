@@ -7,6 +7,8 @@ import { cropStyle } from "./screen";
 const MIN = 20;
 const MAX = 98;
 const SLANT = 18;
+/** The overview down to the growth timeline, above the division cards (B-555). */
+const CROP = { x: 0, y: 0, w: 1440, h: 648 };
 
 /** The top screen split diagonally between light and dark on a yellow seam the visitor can drag (D-154). */
 export function HeroStage({ alt, handleLabel }: { alt: string; handleLabel: string }) {
@@ -36,7 +38,7 @@ export function HeroStage({ alt, handleLabel }: { alt: string; handleLabel: stri
     <div className={flat ? "stage flat" : "stage"}>
       <div
         ref={splitRef}
-        className="shot fade split"
+        className="shot split"
         style={{ "--p": `${p}%` } as React.CSSProperties}
         onPointerDown={(e) => {
           dragging.current = true;
@@ -52,10 +54,10 @@ export function HeroStage({ alt, handleLabel }: { alt: string; handleLabel: stri
         onPointerUp={() => (dragging.current = false)}
         onPointerCancel={() => (dragging.current = false)}
       >
-        <div className="crop" style={cropStyle()}>
+        <div className="crop" style={cropStyle(CROP)}>
           <img src={asset("/screens/dark/amira-core-front.jpg")} alt={alt} fetchPriority="high" />
         </div>
-        <div className="crop lit" aria-hidden="true" style={cropStyle()}>
+        <div className="crop lit" aria-hidden="true" style={cropStyle(CROP)}>
           <img src={asset("/screens/light/amira-core-front.jpg")} alt="" />
         </div>
         <svg className="seam-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

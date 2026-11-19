@@ -36,17 +36,21 @@ export function Landing({ lang }: { lang: Lang }) {
       <main>
         <section className="hero">
           <div className="wrap">
-            <h1 className="d h1">{c.hero.title}</h1>
-            <p className="sub">
-              {c.hero.sub} <b>{c.hero.subBold}</b>
-            </p>
-            <div className="hero-ctas">
-              <a className="btn btn-y" href="#close">
-                {c.nav.requestDemo}
-              </a>
-              <a className="btn btn-g" href={SIGN_IN_URL}>
-                {c.hero.signInCompany}
-              </a>
+            <div className="hero-head">
+              <h1 className="d h1">{c.hero.title}</h1>
+              <div className="hero-side">
+                <p className="sub">
+                  {c.hero.sub} <b>{c.hero.subBold}</b>
+                </p>
+                <div className="hero-ctas">
+                  <a className="btn btn-y" href="#close">
+                    {c.nav.requestDemo}
+                  </a>
+                  <a className="btn btn-g" href={SIGN_IN_URL}>
+                    {c.hero.signInCompany}
+                  </a>
+                </div>
+              </div>
             </div>
             <HeroStage alt={c.hero.alt} handleLabel={c.hero.handle} />
             <div className="hero-note">

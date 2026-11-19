@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-555.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-556.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -31,6 +31,9 @@ _None._
 - [ ] **B-535** The public landing page before sign-in (B-332's last piece), built from the accepted round 6 proposal · `apps/site`, Shell · 2026-11-19
       Look at (signed out, stack up): `http://localhost:3000/`, `/fr`, `/ar` in light and dark (the device's theme): side by side with the [proposal](https://claude.ai/artifact/8zQFuARm78uaidzmKVupDG); drag the hero's seam. The French and Arabic words (mine, speed mode); the Arabic page in Noto Sans Arabic (Fraunces has no Arabic). Request a demo: with no inbox set it ends "Demo requests aren't open yet. Nothing was sent."; once hosted with `NEXT_PUBLIC_DEMO_EMAIL` it opens the visitor's email app with the request. Footer › Privacy and Terms (short, plain, mine), and any unknown address on the static export (`out/404.html`). Signed in, `/` is still Home.
       Deviations: the screens are the round 6 captures, not re-captured (taken after the colour change and Carthage's brand); one screen set for all three languages, so the French and Arabic pages show English screens except the Arabic one in "Your logo and colour".
+  - [ ] **B-555** The landing page's hero: headline beside the sub, the screen cropped above the cards, the caption below it · `apps/site` · 2026-11-19
+      Look at (signed out): `http://localhost:3000/`, `/fr`, `/ar`, light and dark, 1440 wide and on a phone: the headline left on two lines, sub and buttons right; the screen ends after the growth timeline, no fade; the caption sits under the frame. Asked: "too much empty space in the hero… weird text at the bottom crossed out by the image's edge".
+      Deviation: the hero headline caps at 4.8rem (was 5.6rem), so it fits two lines beside the sub.
 - [ ] **B-537** Fusion's colour and type carried through the app, as picked in round 4: graphite and mist neutrals, Fusion's yellow `#FFE600` with graphite text for a company that kept Fusion's colour, a graphite sidebar with the company's colour on the active mark, type unchanged (Lora + Geist) · `@repo/ds` · 2026-11-19
       Look at (Amira Khelifi, the administrator, `amira.khelifi@example.test`): Home in light and dark (Your menu › Dark mode): the page mist `#F6F6F9` with white cards (dark: `#1A1A21`, cards `#23232C`); the sidebar graphite in both themes (`#2E2E38` light, `#111117` dark), the active page's 4px mark at the panel's edge in the company's colour. Carthage kept Fusion's colour, so it and Platform (`admin@ey-hr.com`, `/platform`): buttons `#FFE600` with graphite text; text in the colour is graphite on light pages. Warnings stay amber.
       Deviations: cards have no hairline border (the drawing's light cards had one; DESIGN.md §5 frames have none); Platform's sidebar keeps the page's tone (S1 was the sidebar inside a company).

@@ -240,7 +240,7 @@ public sealed class ReviewWorkTests
         {
             var options = Options.Create(new PerformanceNotificationOptions
             {
-                Enabled = true, ShellBaseUrl = "http://localhost:3000",
+                Enabled = true,
                 Smtp = new() { Host = "localhost", Port = 1025, From = "performance@fusion.local", UseSsl = false },
             });
             await using (var db = world.Factory.Store.NewContext())
@@ -258,7 +258,7 @@ public sealed class ReviewWorkTests
             }
             var delivered = await mailpit.GetFromJsonAsync<JsonElement>($"/api/v1/message/{Assert.Single(ids)}");
             Assert.Equal("Your self-assessment is a day late", delivered.GetProperty("Subject").GetString());
-            Assert.Contains($"http://localhost:3000/performance/reviews/{aicha}", delivered.GetProperty("Text").GetString());
+            Assert.Contains($"{FakeNotificationAudienceClient.CompanyAddress}/performance/reviews/{aicha}", delivered.GetProperty("Text").GetString());
         }
         finally
         {

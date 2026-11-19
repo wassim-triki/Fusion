@@ -98,7 +98,7 @@ public sealed class NotificationTests
         {
             var tracked = await db.OutboxMessages.SingleAsync();
             var dispatcher = new PerformanceNotificationDispatcher(db, store.Tenant, core, new FakeNotificationAudienceClient(), sender,
-                Options.Create(new PerformanceNotificationOptions { Enabled = enabled, ShellBaseUrl = "http://localhost:3000" }));
+                Options.Create(new PerformanceNotificationOptions { Enabled = enabled }));
             await dispatcher.DispatchAsync(tracked, DateTime.UtcNow, default);
             await dispatcher.DispatchAsync(tracked, DateTime.UtcNow, default);
         }
@@ -125,7 +125,7 @@ public sealed class NotificationTests
         var message = Message(store.TenantId, recipient.EmployeeId);
         db.OutboxMessages.Add(message); db.Notifications.Add(InAppFor(message)); await db.SaveChangesAsync();
         var dispatcher = new PerformanceNotificationDispatcher(db, store.Tenant, core, new FakeNotificationAudienceClient(), sender,
-            Options.Create(new PerformanceNotificationOptions { Enabled = true, ShellBaseUrl = "http://localhost:3000" }));
+            Options.Create(new PerformanceNotificationOptions { Enabled = true }));
         await dispatcher.DispatchAsync(message, DateTime.UtcNow, default);
         Assert.Equal(1, message.Attempts);
         Assert.True(message.IsPending);
@@ -148,7 +148,7 @@ public sealed class NotificationTests
         var core = new FakeCoreWorkforceClient(); var sender = new CapturingNotificationSender();
         await using var db = store.NewContext();
         var dispatcher = new PerformanceNotificationDispatcher(db, store.Tenant, core, new FakeNotificationAudienceClient(), sender,
-            Options.Create(new PerformanceNotificationOptions { Enabled = true, ShellBaseUrl = "http://localhost:3000" }));
+            Options.Create(new PerformanceNotificationOptions { Enabled = true }));
         await Assert.ThrowsAsync<InvalidOperationException>(() => dispatcher.DispatchAsync(Message(Guid.NewGuid(), Guid.NewGuid()), DateTime.UtcNow, default));
         Assert.Null(core.LastAsOf); Assert.Empty(sender.Delivered);
     }

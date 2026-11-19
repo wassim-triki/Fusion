@@ -158,7 +158,7 @@ public sealed class NotificationPreferencesTests
         await using (var db = store.NewContext())
         {
             var dispatcher = new PerformanceNotificationDispatcher(db, store.Tenant, core, new FakeNotificationAudienceClient(), sender,
-                Options.Create(new PerformanceNotificationOptions { Enabled = true, ShellBaseUrl = "http://localhost:3000" }));
+                Options.Create(new PerformanceNotificationOptions { Enabled = true }));
             foreach (var message in await db.OutboxMessages.ToListAsync())
                 await dispatcher.DispatchAsync(message, DateTime.UtcNow, default);
         }
@@ -365,7 +365,7 @@ public sealed class NotificationPreferencesTests
         {
             var dispatcher = new PerformanceNotificationDispatcher(db, store.Tenant, core, new FakeNotificationAudienceClient(), sender,
                 Options.Create(new PerformanceNotificationOptions
-                    { Enabled = true, ShellBaseUrl = "http://localhost:3000", UnsubscribeKey = PerformanceApiFactory.UnsubscribeKey }));
+                    { Enabled = true, UnsubscribeKey = PerformanceApiFactory.UnsubscribeKey }));
             foreach (var message in await db.OutboxMessages.ToListAsync())
                 await dispatcher.DispatchAsync(message, DateTime.UtcNow, default);
         }

@@ -6,19 +6,21 @@ using EY.HRPlatform.SharedKernel.Notifications;
 
 namespace EY.HRPlatform.Performance.Tests.TestHelpers;
 
-/// <summary>Identity's answer without Identity: English and UTC unless a test says otherwise.</summary>
+/// <summary>Identity's answer without Identity: English, UTC and Carthage's own address unless a test says otherwise.</summary>
 public sealed class FakeNotificationAudienceClient : INotificationAudienceClient
 {
     public Dictionary<Guid, string> Languages { get; } = [];
     public string TimeZone { get; set; } = "UTC";
     public string TenantName { get; set; } = "Carthage Industries";
+    public const string CompanyAddress = "http://carthage-industries.localhost:3000";
+    public string Address { get; set; } = CompanyAddress;
     public bool Unreachable { get; set; }
 
     public Task<NotificationAudience> ReadAsync(IReadOnlyList<Guid> employeeIds, CancellationToken cancellationToken)
     {
         if (Unreachable) throw new HttpRequestException("Identity is down.");
         return Task.FromResult(new NotificationAudience(TenantName, TimeZone, FusionLanguages.English,
-            employeeIds.Where(Languages.ContainsKey).Select(id => new NotificationRecipientLanguage(id, Languages[id])).ToList()));
+            employeeIds.Where(Languages.ContainsKey).Select(id => new NotificationRecipientLanguage(id, Languages[id])).ToList(), Address));
     }
 }
 

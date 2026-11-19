@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-19, B-537 + B-541 Fusion's colours in the app and sign-in following the device (In review), with B-549's picks accepted. Before: B-545 another company's account sent to its own address (○).
+**Last finished:** 2026-11-19, B-543 Core HR and Performance emails open at the company's address (○). Before: B-537 + B-541 Fusion's colours in the app and sign-in following the device (In review).
 
 ## Active work
 
@@ -16,7 +16,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 3 | Core HR and Performance emails open at the company's address | B-543 | Backend; how those services learn the company's slug is the open question. |
 | 4 | The public landing page | B-535 | Solo (user 2026-11-19: "we can leave 535 to be solo"); built on the brand's assets. |
 | 5 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 

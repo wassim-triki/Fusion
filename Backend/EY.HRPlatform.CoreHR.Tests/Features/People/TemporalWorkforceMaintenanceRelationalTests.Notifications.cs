@@ -26,6 +26,7 @@ namespace EY.HRPlatform.CoreHR.Tests.Features.People;
 public sealed partial class TemporalWorkforceMaintenanceRelationalTests
 {
     private const string UnsubscribeKey = "test-unsubscribe-key-of-at-least-32-characters";
+    private const string AsteriaAddress = "http://asteria.localhost:3000";
 
     [RelationalDatabaseFact]
     public Task A_manager_change_tells_the_person_and_both_managers_and_shows_on_its_date()
@@ -175,6 +176,21 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
             Assert.Equal($"Karim Zayed's move to your team on {day} was cancelled", email.Subject);
             Assert.Contains("Open your team", email.Text);
             Assert.Equal(0, await other.Db.Notifications.CountAsync());
+
+            // The email opens at the company's address, where its people sign in (B-543).
+            var tenant = new TenantContext();
+            tenant.SetTenant(ctx.Tenant.TenantId);
+            var sender = new CapturingSender();
+            var youssef = await db.Notifications.SingleAsync(item => item.Id == notices[1].Id);
+            // The fixture's people have no work email; give Youssef one so the email goes out.
+            db.Entry(await db.Employees.SingleAsync(item => item.Id == ctx.YoussefId)).Property(item => item.Email).CurrentValue = "youssef@asteria.example";
+            await db.SaveChangesAsync();
+            await new CoreNotificationDispatcher(db, tenant, new FixedAudience(), sender, Options()).DispatchAsync(youssef, DateTime.UtcNow, default);
+            var sent = Assert.Single(sender.Sent);
+            Assert.Contains($"{AsteriaAddress}/core/team", sent.Content.Text);
+            Assert.Contains($"{AsteriaAddress}/settings/notifications", sent.Content.Text);
+            Assert.StartsWith($"{AsteriaAddress}/api/corehr/notifications/unsubscribe?token=", sent.UnsubscribeUrl);
+            Assert.DoesNotContain("http://localhost:3000", sent.Content.Html);
         });
 
     [RelationalDatabaseFact]
@@ -259,7 +275,7 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
 
     private static IOptions<CoreNotificationOptions> Options() => Microsoft.Extensions.Options.Options.Create(new CoreNotificationOptions
     {
-        Enabled = true, ShellBaseUrl = "http://localhost:3000", UnsubscribeKey = UnsubscribeKey,
+        Enabled = true, UnsubscribeKey = UnsubscribeKey,
     });
 
     private sealed class CapturingSender : ICoreNotificationSender
@@ -275,6 +291,6 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
     private sealed class FixedAudience : ICoreNotificationAudienceClient
     {
         public Task<NotificationAudience> ReadAsync(IReadOnlyList<Guid> employeeIds, CancellationToken cancellationToken)
-            => Task.FromResult(new NotificationAudience("Asteria", "Africa/Tunis", "fr", []));
+            => Task.FromResult(new NotificationAudience("Asteria", "Africa/Tunis", "fr", [], AsteriaAddress));
     }
 }

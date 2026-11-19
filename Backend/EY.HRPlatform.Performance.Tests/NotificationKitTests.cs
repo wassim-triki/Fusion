@@ -195,7 +195,7 @@ public sealed class NotificationKitTests
 
         await new PerformanceNotificationDispatcher(db, store.Tenant, core, audience, sender, Options.Create(new PerformanceNotificationOptions
         {
-            Enabled = true, ShellBaseUrl = "http://localhost:3000", UnsubscribeKey = PerformanceApiFactory.UnsubscribeKey,
+            Enabled = true, UnsubscribeKey = PerformanceApiFactory.UnsubscribeKey,
         })).DispatchAsync(staged.Message, DateTime.UtcNow, default);
 
         var (email, mail) = Assert.Single(sender.Delivered);
@@ -220,7 +220,7 @@ public sealed class NotificationKitTests
         await db.SaveChangesAsync();
 
         await new PerformanceNotificationDispatcher(db, store.Tenant, core, new FakeNotificationAudienceClient(), sender,
-            Options.Create(new PerformanceNotificationOptions { Enabled = true, ShellBaseUrl = "http://localhost:3000" }))
+            Options.Create(new PerformanceNotificationOptions { Enabled = true }))
             .DispatchAsync(staged.Message, DateTime.UtcNow, default);
 
         Assert.Equal(PerformanceNotificationDispatcher.NoNotification, staged.Message.SkippedReason);

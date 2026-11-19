@@ -5,6 +5,7 @@ using EY.HRPlatform.Performance.Domain.Notifications;
 using EY.HRPlatform.Performance.Features.Failures;
 using EY.HRPlatform.Performance.Features.Security.Policies;
 using EY.HRPlatform.Performance.Infrastructure.Core;
+using EY.HRPlatform.Performance.Infrastructure.Identity;
 using EY.HRPlatform.Performance.Infrastructure.Notifications;
 using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.SharedKernel.CQRS;
@@ -12,7 +13,6 @@ using EY.HRPlatform.SharedKernel.Multitenancy;
 using EY.HRPlatform.SharedKernel.Notifications;
 using EY.HRPlatform.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace EY.HRPlatform.Performance.Features.OneOnOnes;
 
@@ -22,11 +22,12 @@ public static class OneOnOneCalendar
     /// <summary>How far back a feed lists meetings that were held.</summary>
     public static readonly TimeSpan FeedLookBack = TimeSpan.FromDays(90);
 
-    public static CalendarEvent EventFor(OneOnOneMeeting meeting, string withName, string shellBaseUrl)
+    /// <summary>The event, opening the 1:1 at the company's <paramref name="address"/>.</summary>
+    public static CalendarEvent EventFor(OneOnOneMeeting meeting, string withName, string address)
     {
         var changed = (meeting.UpdatedAt ?? meeting.CreatedAt) - meeting.CreatedAt;
         return new CalendarEvent(meeting.Id, meeting.ScheduledAt, meeting.EndsAt, $"1:1 with {withName}",
-            $"{shellBaseUrl.TrimEnd('/')}{PerformanceNotificationTemplates.OneOnOnePath(meeting.SeriesId)}",
+            $"{address.TrimEnd('/')}{PerformanceNotificationTemplates.OneOnOnePath(meeting.SeriesId)}",
             (int)Math.Clamp(changed.TotalSeconds, 0, int.MaxValue), meeting.State == OneOnOneMeetingState.NotHeld);
     }
 
@@ -43,7 +44,7 @@ public static class OneOnOneCalendar
         var otherId = series.OtherThan(message.RecipientEmployeeId);
         var other = (await workforce.ResolveAsync(PerformanceClock.UtcNow, [otherId], token)).FirstOrDefault(p => p.EmployeeId == otherId);
         var withName = other?.DisplayName ?? (otherId == series.ManagerEmployeeId ? series.ManagerName : series.ReportName);
-        var e = EventFor(meeting, withName, config.ShellBaseUrl);
+        var e = EventFor(meeting, withName, reader.Address);
         var language = reader.LanguageOf(message.RecipientEmployeeId);
         var values = new Dictionary<string, string> { ["subject"] = withName, ["due"] = When(meeting, language, reader.TimeZone) };
         var key = e.Cancelled ? "OneOnOneInvite.cancelled" : "OneOnOneInvite";
@@ -56,9 +57,9 @@ public static class OneOnOneCalendar
             e.Url,
             new NotificationEmailGroup(catalog.Text(language, $"group.{group}") ?? group,
                 NotificationDefaults.ModeOf(defaults, group) != NotificationEmailMode.Required),
-            reader.Company(), config.ShellBaseUrl);
+            reader.Company(), reader.Address);
         return new FusionOutgoingEmail(to, content, $"<{message.Id:N}@fusion-performance>",
-            PerformanceNotificationRenderer.UnsubscribeUrl(message, config.ShellBaseUrl, config.UnsubscribeKey, defaults),
+            PerformanceNotificationRenderer.UnsubscribeUrl(message, reader.Address, config.UnsubscribeKey, defaults),
             new FusionCalendarPart(ICalendar.Invite(e, config.Smtp.From), e.Cancelled ? "CANCEL" : "REQUEST"));
     }
 
@@ -98,19 +99,24 @@ public sealed class GetCalendarFeedHandler(PerformanceDbContext db) : IQueryHand
     }
 }
 
-public sealed class CreateCalendarFeedHandler(PerformanceDbContext db, ITenantContext tenant, IOptions<PerformanceNotificationOptions> options)
+public sealed class CreateCalendarFeedHandler(PerformanceDbContext db, ITenantContext tenant, INotificationAudienceClient audience)
     : ICommandHandler<CreateCalendarFeedCommand, Result<CalendarFeedDto>>
 {
     public async Task<Result<CalendarFeedDto>> Handle(CreateCalendarFeedCommand command, CancellationToken token)
     {
-        if (!Uri.TryCreate(options.Value.ShellBaseUrl, UriKind.Absolute, out _))
-            return Result.Failure<CalendarFeedDto>(PerformanceErrors.Validation("CalendarFeed.Unavailable", "Calendar links aren't set up here."));
+        // The link opens at the company's address (B-543), which Identity knows.
+        string address;
+        try { address = (await audience.ReadAsync([], token)).Address; }
+        catch (HttpRequestException)
+        {
+            return Result.Failure<CalendarFeedDto>(PerformanceErrors.Validation("CalendarFeed.Unavailable", "Fusion couldn't make the link just now. Try again."));
+        }
         db.CalendarFeeds.RemoveRange(await db.CalendarFeeds.Where(f => f.EmployeeId == command.EmployeeId).ToListAsync(token));
         var (feed, secret) = CalendarFeed.Create(tenant.TenantId, command.EmployeeId);
         db.CalendarFeeds.Add(feed);
         await db.SaveChangesAsync(token);
         return Result.Success(new CalendarFeedDto(true, feed.CreatedAt,
-            $"{options.Value.ShellBaseUrl.TrimEnd('/')}/api/performance/calendar/{secret}.ics"));
+            $"{address.TrimEnd('/')}/api/performance/calendar/{secret}.ics"));
     }
 }
 
@@ -130,7 +136,7 @@ public sealed class RevokeCalendarFeedHandler(PerformanceDbContext db) : IComman
 /// owner's own 1:1s, by time and the other person's name: no agenda, notes or actions.
 /// </summary>
 public sealed class ReadCalendarFeedHandler(PerformanceDbContext db, TenantContext tenant, ICoreWorkforceClient workforce,
-    IOptions<PerformanceNotificationOptions> options) : IQueryHandler<ReadCalendarFeedQuery, string?>
+    INotificationAudienceClient audience) : IQueryHandler<ReadCalendarFeedQuery, string?>
 {
     public async Task<string?> Handle(ReadCalendarFeedQuery query, CancellationToken token)
     {
@@ -145,9 +151,14 @@ public sealed class ReadCalendarFeedHandler(PerformanceDbContext db, TenantConte
         var series = await OneOnOnePolicy.Readable(db.OneOnOneSeries.AsNoTracking(), me).ToListAsync(token);
         var others = series.Select(s => s.OtherThan(me)).Distinct().ToList();
         // A link outlives its owner's job unless it's checked here (B-427): someone who has left reads nothing.
-        // Core HR not answering reads nothing too; the calendar app asks again later.
+        // Core HR or Identity (the company's address, B-543) not answering reads nothing too; the calendar app asks again later.
         IReadOnlyList<WorkforceSnapshot> people;
-        try { people = await workforce.ResolveAsync(PerformanceClock.UtcNow, [me, .. others], token); }
+        string address;
+        try
+        {
+            people = await workforce.ResolveAsync(PerformanceClock.UtcNow, [me, .. others], token);
+            address = (await audience.ReadAsync([], token)).Address;
+        }
         catch (HttpRequestException) { return null; }
         if (people.FirstOrDefault(p => p.EmployeeId == me)?.IsActive != true) return null;
 
@@ -164,6 +175,6 @@ public sealed class ReadCalendarFeedHandler(PerformanceDbContext db, TenantConte
                 ?? (other == s.ManagerEmployeeId ? s.ManagerName : s.ReportName);
         }
         return ICalendar.Feed("Fusion 1:1s",
-            meetings.Select(m => OneOnOneCalendar.EventFor(m, NameFor(bySeries[m.SeriesId]), options.Value.ShellBaseUrl)));
+            meetings.Select(m => OneOnOneCalendar.EventFor(m, NameFor(bySeries[m.SeriesId]), address)));
     }
 }

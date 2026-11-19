@@ -55,7 +55,7 @@ public sealed class NotificationSmtpTests
             Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
             var options = Options.Create(new PerformanceNotificationOptions
             {
-                Enabled = true, ShellBaseUrl = "http://localhost:3000",
+                Enabled = true,
                 Smtp = new() { Host = "localhost", Port = 1025, From = "performance@fusion.local", UseSsl = false },
             });
             await using (var db = factory.Store.NewContext())
@@ -81,7 +81,7 @@ public sealed class NotificationSmtpTests
             var delivered = await mailpit.GetFromJsonAsync<JsonElement>($"/api/v1/message/{id}");
             Assert.Equal("Plan ready for your review", delivered.GetProperty("Subject").GetString());
             var body = delivered.GetProperty("Text").GetString()!;
-            Assert.Contains($"http://localhost:3000/performance/cycles/{cycle.Id}/plans/{plan.Id}", body);
+            Assert.Contains($"{FakeNotificationAudienceClient.CompanyAddress}/performance/cycles/{cycle.Id}/plans/{plan.Id}", body);
             Assert.DoesNotContain("assessment", body, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("rating", body, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("evidence", body, StringComparison.OrdinalIgnoreCase);

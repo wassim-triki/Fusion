@@ -101,7 +101,7 @@ public sealed class RelationalNotificationTests
             services.AddScoped<ICoreWorkforceClient>(sp => new TenantCheckingWorkforceClient(sp.GetRequiredService<ITenantContext>(), resolvedTenants));
             services.AddSingleton<IPerformanceNotificationSender>(sender);
             services.AddSingleton<INotificationAudienceClient>(new FakeNotificationAudienceClient());
-            services.Configure<PerformanceNotificationOptions>(o => { o.Enabled = true; o.ShellBaseUrl = "http://localhost:3000"; });
+            services.Configure<PerformanceNotificationOptions>(o => { o.Enabled = true; });
             services.AddScoped<PerformanceNotificationDispatcher>();
             await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             using var worker = new PerformanceBackgroundWorker(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<PerformanceBackgroundWorker>.Instance, new EY.HRPlatform.Performance.Infrastructure.Evidence.EvidenceUploadSweeper(provider.GetRequiredService<IServiceScopeFactory>()),
@@ -160,7 +160,7 @@ public sealed class RelationalNotificationTests
             services.AddScoped<ICoreWorkforceClient>(sp => new TenantCheckingWorkforceClient(sp.GetRequiredService<ITenantContext>(), resolvedTenants));
             services.AddSingleton<IPerformanceNotificationSender>(sender);
             services.AddSingleton<INotificationAudienceClient>(new FakeNotificationAudienceClient());
-            services.Configure<PerformanceNotificationOptions>(o => { o.Enabled = true; o.ShellBaseUrl = "http://localhost:3000"; });
+            services.Configure<PerformanceNotificationOptions>(o => { o.Enabled = true; });
             services.AddScoped<PerformanceNotificationDispatcher>();
             await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             var scopes = provider.GetRequiredService<IServiceScopeFactory>();

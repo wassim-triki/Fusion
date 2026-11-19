@@ -11,7 +11,6 @@ namespace EY.HRPlatform.CoreHR.Infrastructure.Notifications;
 public sealed class CoreNotificationOptions
 {
     public bool Enabled { get; set; }
-    public string ShellBaseUrl { get; set; } = string.Empty;
     /// <summary>Signs one-click unsubscribe links (32+ characters). Without it, emails carry no unsubscribe header.</summary>
     public string? UnsubscribeKey { get; set; }
     public FusionSmtpOptions Smtp { get; set; } = new();
@@ -34,12 +33,13 @@ public static class CoreNotificationRenderer
         return (title, string.IsNullOrWhiteSpace(context) ? null : context);
     }
 
-    /// <summary>The email for one reader. <paramref name="defaults"/> are the company's modes (null: Fusion's).</summary>
-    public static RenderedEmail Email(CoreNotification notification, string language, string shellBaseUrl, NotificationCompany company,
+    /// <summary>The email for one reader, its links at the company's <paramref name="address"/>. <paramref name="defaults"/> are the
+    /// company's modes (null: Fusion's).</summary>
+    public static RenderedEmail Email(CoreNotification notification, string language, string address, NotificationCompany company,
         CoreNotificationDefaults? defaults = null)
     {
-        if (!Uri.TryCreate(shellBaseUrl, UriKind.Absolute, out var shell) || shell.Scheme is not ("https" or "http"))
-            throw new InvalidOperationException("Notifications:ShellBaseUrl must be an absolute shell URL.");
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var shell) || shell.Scheme is not ("https" or "http"))
+            throw new InvalidOperationException("A company's address must be an absolute http(s) URL.");
         if (!notification.Href.StartsWith("/core/", StringComparison.Ordinal))
             throw new InvalidOperationException("A notification opens an in-app Core HR path.");
         var (title, context) = InApp(notification, language);
@@ -52,20 +52,20 @@ public static class CoreNotificationRenderer
         return FusionNotificationEmail.Render(language,
             new NotificationEmailText(Part("subject") ?? title, context is null ? title : $"{title}. {context}.",
                 Part("action") ?? FusionNotificationEmail.Text.Text(language, "action.open")!),
-            $"{shellBaseUrl.TrimEnd('/')}{notification.Href}",
+            $"{address.TrimEnd('/')}{notification.Href}",
             new NotificationEmailGroup(Catalog.Text(language, $"group.{group}") ?? group,
                 CanTurnOff: CoreNotificationDefaults.ModeOf(defaults, group) != NotificationEmailMode.Required),
-            company, shellBaseUrl);
+            company, address);
     }
 
     /// <summary>The one-click link that turns off this email's group; none for a group the company requires or without a key.</summary>
-    public static string? UnsubscribeUrl(CoreNotification notification, string shellBaseUrl, string? key, CoreNotificationDefaults? defaults = null)
+    public static string? UnsubscribeUrl(CoreNotification notification, string address, string? key, CoreNotificationDefaults? defaults = null)
     {
         if (string.IsNullOrWhiteSpace(key)
             || CoreNotificationDefaults.ModeOf(defaults, CoreNotificationPreference.TeamAndJobChanges) == NotificationEmailMode.Required) return null;
         var token = UnsubscribeToken.Issue(
             new UnsubscribeClaim(notification.TenantId, notification.RecipientEmployeeId, CoreNotificationPreference.TeamAndJobChanges), key);
-        return $"{shellBaseUrl.TrimEnd('/')}/api/corehr/notifications/unsubscribe?token={Uri.EscapeDataString(token)}";
+        return $"{address.TrimEnd('/')}/api/corehr/notifications/unsubscribe?token={Uri.EscapeDataString(token)}";
     }
 }
 
@@ -80,7 +80,7 @@ public sealed class SmtpCoreNotificationSender(IOptions<CoreNotificationOptions>
         => FusionMailer.SendAsync(options.Value.Smtp, email, cancellationToken);
 }
 
-/// <summary>Asks Identity for the company's name and brand and each recipient's account language (B-002 N12, B-204); Core HR keeps no copy.</summary>
+/// <summary>Asks Identity for the company's name, brand and address and each recipient's account language (B-002 N12, B-204); Core HR keeps no copy.</summary>
 public interface ICoreNotificationAudienceClient
 {
     Task<NotificationAudience> ReadAsync(IReadOnlyList<Guid> employeeIds, CancellationToken cancellationToken);
@@ -135,9 +135,9 @@ public sealed class CoreNotificationDispatcher(CoreHRDbContext db, ITenantContex
                 {
                     var reader = await audience.ReadAsync([notification.RecipientEmployeeId], cancellationToken);
                     var content = CoreNotificationRenderer.Email(notification, reader.LanguageOf(notification.RecipientEmployeeId),
-                        config.ShellBaseUrl, reader.Company(), defaults);
+                        reader.Address, reader.Company(), defaults);
                     await sender.SendAsync(new FusionOutgoingEmail(email, content, $"<{notification.Id:N}@fusion-corehr>",
-                        CoreNotificationRenderer.UnsubscribeUrl(notification, config.ShellBaseUrl, config.UnsubscribeKey, defaults)), cancellationToken);
+                        CoreNotificationRenderer.UnsubscribeUrl(notification, reader.Address, config.UnsubscribeKey, defaults)), cancellationToken);
                     notification.MarkEmailSent(DateTime.UtcNow);
                 }
             }

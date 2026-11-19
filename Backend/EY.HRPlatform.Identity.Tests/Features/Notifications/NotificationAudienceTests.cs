@@ -14,8 +14,8 @@ using Npgsql;
 namespace EY.HRPlatform.Identity.Tests.Features.Notifications;
 
 /// <summary>
-/// The language a module writes someone's email in, and the company's time zone for reminders (B-153): read from the
-/// account and the company, within the named tenant only, and only for a signed internal caller.
+/// The language a module writes someone's email in, the company's time zone for reminders (B-153) and its address for
+/// links (B-543): read from the account and the company, within the named tenant only, and only for a signed internal caller.
 /// </summary>
 public sealed class NotificationAudienceTests : IAsyncLifetime
 {
@@ -64,6 +64,12 @@ public sealed class NotificationAudienceTests : IAsyncLifetime
         Assert.Equal("fr", audience.LanguageOf(never));
         Assert.Equal("fr", audience.LanguageOf(noAccount));
         Assert.DoesNotContain(audience.Recipients, recipient => recipient.EmployeeId == noAccount);
+
+        // Every link a module sends opens where the company's people sign in (B-543).
+        using var scope = factory.Services.CreateScope();
+        var slug = await scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>().Tenants.IgnoreQueryFilters()
+            .Where(tenant => tenant.Id == tenantId).Select(tenant => tenant.Slug).SingleAsync();
+        Assert.Equal($"http://{slug}.localhost:3000", audience.Address);
     }
 
     [SkippableFact]

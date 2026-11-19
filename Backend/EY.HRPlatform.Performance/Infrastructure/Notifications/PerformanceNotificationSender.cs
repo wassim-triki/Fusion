@@ -7,7 +7,6 @@ namespace EY.HRPlatform.Performance.Infrastructure.Notifications;
 public sealed class PerformanceNotificationOptions
 {
     public bool Enabled { get; set; }
-    public string ShellBaseUrl { get; set; } = string.Empty;
     /// <summary>Signs one-click unsubscribe links (32+ characters). Without it, emails carry no unsubscribe header.</summary>
     public string? UnsubscribeKey { get; set; }
     public FusionSmtpOptions Smtp { get; set; } = new();
@@ -32,12 +31,13 @@ public static class PerformanceNotificationRenderer
         return (title, string.IsNullOrWhiteSpace(context) ? null : context);
     }
 
-    /// <summary>The email for one reader. <paramref name="defaults"/> are the company's modes (null: Fusion's).</summary>
-    public static RenderedEmail Email(PerformanceNotification notification, string language, string shellBaseUrl, NotificationCompany company,
+    /// <summary>The email for one reader, its links at the company's <paramref name="address"/>. <paramref name="defaults"/> are the
+    /// company's modes (null: Fusion's).</summary>
+    public static RenderedEmail Email(PerformanceNotification notification, string language, string address, NotificationCompany company,
         NotificationDefaults? defaults = null)
     {
-        if (!Uri.TryCreate(shellBaseUrl, UriKind.Absolute, out var shell) || shell.Scheme is not ("https" or "http"))
-            throw new InvalidOperationException("Notifications:ShellBaseUrl must be an absolute shell URL.");
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var shell) || shell.Scheme is not ("https" or "http"))
+            throw new InvalidOperationException("A company's address must be an absolute http(s) URL.");
         if (!notification.Href.StartsWith("/performance/", StringComparison.Ordinal))
             throw new InvalidOperationException("A notification opens an in-app Performance path.");
         var (title, _) = InApp(notification, language);
@@ -48,20 +48,20 @@ public static class PerformanceNotificationRenderer
         return FusionNotificationEmail.Render(language,
             new NotificationEmailText(Part("subject") ?? title, Part("lead") ?? title,
                 Part("action") ?? FusionNotificationEmail.Text.Text(language, "action.open")!),
-            $"{shellBaseUrl.TrimEnd('/')}{notification.Href}",
+            $"{address.TrimEnd('/')}{notification.Href}",
             new NotificationEmailGroup(Catalog.Text(language, $"group.{group}") ?? group,
                 NotificationDefaults.ModeOf(defaults, group) != NotificationEmailMode.Required),
-            company, shellBaseUrl);
+            company, address);
     }
 
     /// <summary>The one-click link that turns off this email's group; none for a group the company requires or without a key.</summary>
-    public static string? UnsubscribeUrl(PerformanceOutboxMessage message, string shellBaseUrl, string? key, NotificationDefaults? defaults = null)
+    public static string? UnsubscribeUrl(PerformanceOutboxMessage message, string address, string? key, NotificationDefaults? defaults = null)
     {
         var group = NotificationGroups.Of(message.Kind);
         if (NotificationDefaults.ModeOf(defaults, group) == NotificationEmailMode.Required || message.RecipientEmployeeId == Guid.Empty
             || string.IsNullOrWhiteSpace(key)) return null;
         var token = UnsubscribeToken.Issue(new UnsubscribeClaim(message.TenantId, message.RecipientEmployeeId, group), key);
-        return $"{shellBaseUrl.TrimEnd('/')}/api/performance/notifications/unsubscribe?token={Uri.EscapeDataString(token)}";
+        return $"{address.TrimEnd('/')}/api/performance/notifications/unsubscribe?token={Uri.EscapeDataString(token)}";
     }
 }
 

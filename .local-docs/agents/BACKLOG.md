@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-550.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-551.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -54,7 +54,6 @@ Each is a project of its own: a decision page first, then sessions.
 - [ ] **B-332** Fusion's front door: agree on Fusion's own identity (logo, wordmark, colours, type, voice) and carry it everywhere Fusion speaks as itself (email template, sign-in and invitation pages, the platform area), then the public landing page before sign-in · Shell, Identity, `@repo/ds` · 2026-11-09
       Merged with B-111 (the landing page) 2026-11-15: two faces of one front door. Today visitors who aren't signed in go straight to `/auth/signin`; the company's own web address belongs here, with hosting (B-164 scope).
       Picked by the user 2026-11-18: "we can start B 332 but it needs discussion, it needs a scoping". Order (user 2026-11-18): the brand first, researched from outside, not from today's screens ("functional at heart"); then where it shows; the landing page last, leaning on the brand's assets.
-  - [ ] **B-543** Core HR and Performance emails (notifications, 1:1 calendar links) open at the company's address: today they link to `Notifications:ShellBaseUrl`, Fusion's own, where a person signed in at their company's address has no session (B-542 left them) · Core HR, Performance · 2026-11-19
   - [ ] **B-535** The public landing page before sign-in (B-111), built on the brand's assets. Its own session (user 2026-11-19: "we can leave 535 to be solo").
 
 
@@ -62,6 +61,8 @@ Each is a project of its own: a decision page first, then sessions.
 
 
 ### Cleanup and tooling
+
+- [ ] **B-550** Performance's Mailpit test `A_reminder_email_is_delivered_with_the_task_and_a_link_only` fails before its email part: the scan leaves more than one review reminder for Aicha, so its `SingleAsync` throws. Seen 2026-11-19 running it with `FUSION_PERFORMANCE_MAILPIT_TEST_URL` (it skips without) · Performance tests · 2026-11-19
 
 
 ### Parked

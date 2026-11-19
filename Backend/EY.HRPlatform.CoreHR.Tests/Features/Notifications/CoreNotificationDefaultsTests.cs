@@ -122,7 +122,7 @@ public class CoreNotificationDefaultsTests
         var tenant = new TenantContext();
         tenant.SetTenant(TenantA);
         return new CoreNotificationFeed(db, tenant, Microsoft.Extensions.Options.Options.Create(
-            new CoreNotificationOptions { Enabled = true, ShellBaseUrl = "http://localhost:3000", UnsubscribeKey = UnsubscribeKey }));
+            new CoreNotificationOptions { Enabled = true, UnsubscribeKey = UnsubscribeKey }));
     }
 
     private static TenantSettingsController Controller(CoreHRDbContext db, ClaimsPrincipal user)

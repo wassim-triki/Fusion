@@ -576,7 +576,8 @@ public sealed class OneOnOneHttpTests
         var made = await DataAsync(await nour.PostAsync("/api/performance/one-on-ones/calendar-feed", null));
         var url = made.GetProperty("url").GetString()!;
         var path = new Uri(url).AbsolutePath;
-        Assert.StartsWith("/api/performance/calendar/", path);
+        // The link and its events open at the company's address (B-543).
+        Assert.StartsWith($"{FakeNotificationAudienceClient.CompanyAddress}/api/performance/calendar/", url);
         // The link shows once: reading the status again never returns it.
         Assert.Equal(JsonValueKind.Null, (await DataAsync(await nour.GetAsync("/api/performance/one-on-ones/calendar-feed"))).GetProperty("url").ValueKind);
 
@@ -587,6 +588,7 @@ public sealed class OneOnOneHttpTests
         Assert.Contains("BEGIN:VCALENDAR", ics);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(ics, "BEGIN:VEVENT"));
         Assert.Contains("SUMMARY:1:1 with Karim Haddad", ics);
+        Assert.Contains($"{FakeNotificationAudienceClient.CompanyAddress}/performance/one-on-ones/", ics);
         Assert.DoesNotContain("Sami", ics);
 
         // A guess, the same secret under another tenant, and a replaced link all read nothing.

@@ -30,6 +30,15 @@ const PUBLIC_ROUTES = [
   { path: "/learning/verify", descendants: true },
 ] as const;
 
+// The public landing page (`apps/site`, D-153): its own static app, served here locally. Hosted, it is the bare
+// domain and the shell lives at `app.`; signed in, `/` stays Home.
+const SITE_URL = process.env.SITE_URL || "http://localhost:3008";
+const SITE_PAGES = ["/privacy", "/terms", "/fr", "/fr/privacy", "/fr/terms", "/ar", "/ar/privacy", "/ar/terms"];
+
+export function sitePage(pathname: string, signedIn: boolean): boolean {
+  return pathname === "/" ? !signedIn : SITE_PAGES.includes(pathname);
+}
+
 export function matchesRouteSegment(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(`${route}/`);
 }
@@ -47,6 +56,10 @@ export function middleware(request: NextRequest) {
   // browser likely has a session; each MFE and every backend still validates the
   // real session and authority before rendering or serving protected data.
   const sessionHint = request.cookies.get("ey_hr_authenticated")?.value === "true";
+
+  if (sitePage(pathname, sessionHint)) {
+    return NextResponse.rewrite(new URL(`${pathname}${request.nextUrl.search}`, SITE_URL));
+  }
 
   // If authenticated and trying to access auth pages, redirect to home
   if (
@@ -71,6 +84,7 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/platform/_next") ||
     pathname.startsWith("/performance/_next") ||
+    pathname.startsWith("/site-static/") ||
     pathname.startsWith("/api") ||
     pathname.includes(".")
   ) {

@@ -15,7 +15,7 @@
    CoreHR         http://localhost:5301   (gateway-only)
    Performance    http://localhost:5401   (gateway-only)
    Assistant      http://localhost:5501   (gateway-only; Ask Fusion, B-147)
-   Frontend       shell http://localhost:3000 + our MFEs core 3002 / performance 3004 / platform 3007
+   Frontend       shell http://localhost:3000 + our MFEs core 3002 / performance 3004 / platform 3007 + the landing page 3008
                   (-Apps core[,performance,platform] starts the shell with only those;
                   -AllApps also starts Interview, Learning, Recruitment, Onboarding)
 
@@ -79,8 +79,8 @@ $Backend = @(
     @{ Name = 'Performance'; Project = 'Backend/EY.HRPlatform.Performance'; Port = 5401; Url = 'http://localhost:5401';        Health = 'http://localhost:5401/health' }
     @{ Name = 'Assistant';   Project = 'Backend/EY.HRPlatform.Assistant';   Port = 5501; Url = 'http://localhost:5501';        Health = 'http://localhost:5501/health/live' }
 )
-$FrontendPorts = 3000..3007        # shell 3000 + every MFE port (stopping clears all of them)
-$OurApps       = @('shell', 'core', 'performance', 'platform')   # the shell waits on the MFEs started (scripts/wait-mfes.cjs)
+$FrontendPorts = 3000..3008        # shell 3000 + every MFE port + the landing page 3008 (stopping clears all of them)
+$OurApps       = @('shell', 'site', 'core', 'performance', 'platform')   # the shell waits on the MFEs started (scripts/wait-mfes.cjs)
 $OtherAppPorts = @(3001, 3003, 3005, 3006)                       # Interview, Learning, Recruitment, Onboarding
 $MfePorts      = [ordered]@{ core = 3002; performance = 3004; platform = 3007 }
 $WantedMfes    = if ($Apps) { @($Apps) } else { @($MfePorts.Keys) }
@@ -288,7 +288,7 @@ if ((Want 'Frontend') -and -not $NoFrontend) {
         if (-not $Force -and $shellUp) { Write-Warn2 "not running: $($missing -join ', '); restarting the frontend with them." }
         Stop-Window (Get-WindowTitle 'Frontend')
         Stop-Port $FrontendPorts   # clear any partial MFE set
-        $started = if ($Apps) { @('shell') + $Apps } else { $OurApps }
+        $started = if ($Apps) { @('shell', 'site') + $Apps } else { $OurApps }
         $devCommand = if ($AllApps) { 'pnpm dev' } else { 'pnpm exec turbo dev ' + (($started | ForEach-Object { "--filter=$_" }) -join ' ') }
         $devEnv = if ($Apps -and -not $AllApps) { @{ FUSION_DEV_APPS = ($Apps -join ',') } } else { $null }
         Start-Window -Title (Get-WindowTitle 'Frontend') -WorkDir (Join-Path $Repo 'Frontend') -Command $devCommand -EnvVars $devEnv

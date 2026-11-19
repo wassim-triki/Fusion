@@ -11,13 +11,15 @@ export const FUSION_BRAND = {
   deepHalf: "#25252F",
 } as const;
 
-/** `reversed` on graphite, `full` on light grounds, `white` for a mono sign, `current` for one in the text colour. */
-export type FusionLogoTone = "reversed" | "full" | "white" | "current";
+/** `reversed` on graphite, `full` on light grounds, `white` for a mono sign, `current` for one in the text colour,
+ * `ink` for the text colour with the yellow half (a page that follows the device's theme). */
+export type FusionLogoTone = "reversed" | "full" | "white" | "current" | "ink";
 
 function inks(tone: FusionLogoTone): [string, string] {
   if (tone === "full") return [FUSION_BRAND.graphite, FUSION_BRAND.yellow];
   if (tone === "white") return ["#FFFFFF", "#FFFFFF"];
   if (tone === "current") return ["currentColor", "currentColor"];
+  if (tone === "ink") return ["currentColor", FUSION_BRAND.yellow];
   return ["#FFFFFF", FUSION_BRAND.yellow];
 }
 

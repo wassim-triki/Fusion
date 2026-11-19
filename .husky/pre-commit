@@ -6,6 +6,6 @@ if [ -f "$check" ] && command -v pwsh >/dev/null 2>&1; then
   pwsh -NoProfile -File "$check" -NeedGB 2.5 -Job "the pre-commit hook" || exit 1
   FUSION_HOOK_CONCURRENCY=${FUSION_HOOK_CONCURRENCY:-2}
 fi
-ours='--filter=shell... --filter=core... --filter=performance... --filter=platform...'
+ours='--filter=shell... --filter=site... --filter=core... --filter=performance... --filter=platform...'
 cd Frontend && pnpm exec turbo lint $ours ${FUSION_HOOK_CONCURRENCY:+--concurrency=$FUSION_HOOK_CONCURRENCY} \
   && pnpm exec turbo type-check $ours ${FUSION_HOOK_CONCURRENCY:+--concurrency=$FUSION_HOOK_CONCURRENCY}

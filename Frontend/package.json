@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "turbo dev",
-    "dev:owned": "turbo dev --filter=shell --filter=core --filter=platform --filter=performance",
+    "dev:owned": "turbo dev --filter=shell --filter=site --filter=core --filter=platform --filter=performance",
     "build": "turbo build",
     "lint": "turbo lint",
     "test": "pnpm check:dev-runtime && turbo test",

@@ -61,7 +61,13 @@ const nextConfig: NextConfig = {
     // successful-proxy parity and attributes an unreachable Gateway as a typed 503
     // instead of the implicit rewrite's bare, unattributed 500. `_next` asset and
     // module rewrites below are unaffected.
+    // The landing page's scripts, fonts and screens (`apps/site`, served at `/` signed out by the middleware).
+    const siteUrl = process.env.SITE_URL || "http://localhost:3008";
     return { beforeFiles: [
+      {
+        source: "/site-static/:path*",
+        destination: `${siteUrl}/:path*`,
+      },
       {
         source: "/platform/_next/:path*",
         destination: `${platformUrl}/platform/_next/:path*`,

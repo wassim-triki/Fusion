@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-19, B-535 the landing page's proposal, six rounds to the accepted look and scope (D-153 structure, D-154 the page). Before: B-543 Core HR and Performance emails open at the company's address (○).
+**Last finished:** 2026-11-19, B-535 the public landing page built in `apps/site` (In review). Before: B-535 the landing page's proposal accepted (D-153, D-154).
 
 ## Active work
 
@@ -16,7 +16,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 4 | The public landing page, built | B-535 | Port the accepted proposal (`plans/B-535-landing-r3.html`, [link](https://claude.ai/artifact/8zQFuARm78uaidzmKVupDG)) to `apps/site` as a static export (D-153, D-154): light and dark with the paired screens (re-capture with `.work/b535-shots.cjs`, stack up, Carthage branded by `data/brand-carthage.mjs`), EN/FR/AR, Request a demo without a pipeline, Privacy, Terms, 404; the shell rewrite for `/` signed out. |
 | 5 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 
-In review: B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

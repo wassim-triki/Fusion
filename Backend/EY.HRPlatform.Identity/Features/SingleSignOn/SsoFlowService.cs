@@ -43,7 +43,8 @@ public sealed record SsoFlowStart(string? AuthorizeUrl, string? Binding, int Sta
 /// <summary>What the starting page collects once: a session, or a typed refusal with what it needs to explain it.</summary>
 public sealed record SsoResult(AuthResponse? Session, SsoRefusalDto? Refusal);
 
-public sealed record SsoRefusalDto(string Code, string? Provider, string? Company, string? Email);
+/// <summary><paramref name="Address"/>: where the account signs in instead, for <see cref="SsoRefusals.OtherCompany"/> (B-545).</summary>
+public sealed record SsoRefusalDto(string Code, string? Provider, string? Company, string? Email, string? Address = null);
 
 /// <summary>
 /// Runs the authorization code flow for every purpose (B-191 D1–D7, D12): sign-in, accepting an invitation, an
@@ -306,7 +307,7 @@ public sealed class SsoFlowService(
         }
 
         var detail = flow.ResultJson is null ? null : JsonSerializer.Deserialize<SsoRefusalDto>(flow.ResultJson, JsonOptions);
-        return new SsoResult(null, new SsoRefusalDto(flow.ResultCode ?? SsoRefusals.ProviderFailed, flow.Provider, detail?.Company, detail?.Email));
+        return new SsoResult(null, new SsoRefusalDto(flow.ResultCode ?? SsoRefusals.ProviderFailed, flow.Provider, detail?.Company, detail?.Email, detail?.Address));
     }
 
     // ── Purposes ─────────────────────────────────────────
@@ -356,7 +357,13 @@ public sealed class SsoFlowService(
             if (provider.TenantId != tenant.Id || claim is null || claim.TenantId != tenant.Id)
                 return await RefuseAsync(flow, SsoRefusals.NoAccount, identity.TrustedEmail ?? account.Email, null, cancellationToken);
         }
-        else
+
+        // Started on another company's address (B-545): nothing is issued here; the account signs in at its own.
+        if (flow.Company is not null && !string.Equals(flow.Company, tenant.Slug, StringComparison.OrdinalIgnoreCase))
+            return await RefuseAsync(flow, SsoRefusals.OtherCompany, account.Email, tenant.Name, cancellationToken, account.Id, tenant.Id,
+                CompanyAddress.SignInUrl(options.PublicOrigin, tenant.Slug, account.Email));
+
+        if (provider.Key != SsoProviderKeys.Company)
         {
             var allowed = provider.Key == SsoProviderKeys.Microsoft ? tenant.AllowMicrosoftSignIn : tenant.AllowGoogleSignIn;
             if (claim is not null && claim.TenantId == tenant.Id && claim.Connection.IsRequired)
@@ -667,9 +674,9 @@ public sealed class SsoFlowService(
 
     private async Task<string> RefuseAsync(
         SsoFlow flow, string code, string? email, string? company, CancellationToken cancellationToken,
-        Guid? accountId = null, Guid? tenantId = null)
+        Guid? accountId = null, Guid? tenantId = null, string? address = null)
     {
-        flow.Refuse(code, JsonSerializer.Serialize(new SsoRefusalDto(code, flow.Provider, company, email), JsonOptions), DateTime.UtcNow);
+        flow.Refuse(code, JsonSerializer.Serialize(new SsoRefusalDto(code, flow.Provider, company, email, address), JsonOptions), DateTime.UtcNow);
         if (flow.Purpose == SsoFlowPurpose.SignIn && accountId is not null)
         {
             var refusedTenant = tenantId ?? (await policy.ActiveMembershipAsync(accountId.Value, cancellationToken))?.TenantId;

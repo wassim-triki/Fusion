@@ -34,6 +34,13 @@ export interface AuthContextValue extends AuthState {
   logout: () => Promise<void>;
 }
 
+/** The account's own sign-in address from an `other_company` refusal (B-545); only an http(s) URL is followed. */
+function otherAddress(code: string | null, details: unknown): string | null {
+  if (code !== "other_company" || details === null || typeof details !== "object") return null;
+  const address = (details as { address?: unknown }).address;
+  return typeof address === "string" && /^https?:\/\//.test(address) ? address : null;
+}
+
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 // ── Provider ─────────────────────────────────────────────────────────
@@ -159,7 +166,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
         return null;
       } catch (err) {
-        if (err instanceof ApiError) return { status: err.status, messages: err.errors };
+        if (err instanceof ApiError) return { status: err.status, messages: err.errors, address: otherAddress(err.code, err.details) };
         return { status: null, messages: [] };
       }
     },

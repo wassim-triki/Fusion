@@ -6,7 +6,7 @@ import { SignInPage } from "../components/signin-page";
 import { AuthProvider } from "../auth-context";
 import * as authService from "../auth-service";
 import { makeAuthResponse, makeApiError, makeStoredAuth } from "./helpers";
-import { markSessionExpired } from "@repo/api";
+import { ApiError, markSessionExpired } from "@repo/api";
 import { IntlTestProvider } from "@repo/ds/testing";
 import dsFr from "@repo/ds/messages/fr.json";
 import fr from "../messages/fr.json";
@@ -279,6 +279,21 @@ describe("SignInPage", () => {
       await waitFor(() => {
         expect(screen.getByText(/invalid email or password/i)).toBeInTheDocument();
       });
+    });
+
+    it("sends another company's account on to its own address, signing nothing in here", async () => {
+      const address = "http://acme.localhost:3000/auth/signin?email=lina%40acme.example";
+      mockedService.login.mockRejectedValue(
+        new ApiError(409, "Conflict", ["This account signs in at its own address."], null, { code: "other_company", address })
+      );
+      renderSignInPage();
+
+      await continueAs("lina@acme.example");
+      await userEvent.type(await screen.findByLabelText(/password/i), "Member@123456");
+      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+      await waitFor(() => expect(mockLocationAssign).toHaveBeenCalledWith(address));
+      expect(mockedService.persistAuth).not.toHaveBeenCalled();
     });
 
     it("names wrong credentials in the catalogue's words", async () => {

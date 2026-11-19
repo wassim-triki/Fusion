@@ -39,8 +39,15 @@ export default function SsoCompletePage() {
         };
       }
 
-      const { origin, next } = finishSsoFlow(result.session ? null : result.refusal);
       const session = result.session;
+      const address = result.refusal?.code === "other_company" ? result.refusal.address : null;
+      const elsewhere = !session && address && /^https?:\/\//.test(address) ? address : null;
+      const { origin, next } = finishSsoFlow(session || elsewhere ? null : result.refusal);
+      if (elsewhere) {
+        // Another company's account: nothing was issued here; it signs in at its own address (B-545).
+        window.location.replace(elsewhere);
+        return;
+      }
       if (!session) {
         window.location.replace(origin);
         return;

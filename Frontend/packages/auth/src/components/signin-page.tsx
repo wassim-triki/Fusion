@@ -196,6 +196,11 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
 
     try {
       const result = await login({ email: email.trim(), password });
+      if (result?.address) {
+        // Another company's account, or Fusion's operator: its own address signs it in (B-545).
+        window.location.assign(result.address);
+        return;
+      }
       if (result) {
         setErrors(failureMessages(result, locale, t));
       } else {

@@ -65,7 +65,8 @@ export type SsoRefusalCode =
   | "operator"
   | "access_paused"
   | "provider_failed"
-  | "expired";
+  | "expired"
+  | "other_company";
 
 export interface SsoRefusalDto {
   code: SsoRefusalCode;
@@ -74,6 +75,8 @@ export interface SsoRefusalDto {
   company: string | null;
   /** The address the provider returned. */
   email: string | null;
+  /** Where the account signs in instead, for `other_company` (B-545). */
+  address?: string | null;
 }
 
 export interface SsoResultDto {

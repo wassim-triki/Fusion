@@ -1,0 +1,391 @@
+<title>Fusion Colour in the App</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..700,0..100&family=Instrument+Sans:wght@400;500;600;700&family=Geist:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column of situations; each shows its drawing big, its variants as labels above, the pick and a note below. */
+:root {
+  --bg: #F6F6F9; --surface: #FFFFFF; --inlay: #EEEEF3; --fg: #2E2E38; --muted: #666675; --line: #E2E2EA;
+  --pick: #FFE600; --pick-ink: #2E2E38; --focus: #2E2E38;
+  --ui: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --display: "Fraunces", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #1A1A21; --surface: #23232C; --inlay: #2B2B35; --fg: #F2F2F6; --muted: #AAAAB9; --line: #393946; --focus: #FFE600; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #1A1A21; --surface: #23232C; --inlay: #2B2B35; --fg: #F2F2F6; --muted: #AAAAB9; --line: #393946; --focus: #FFE600; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+main { max-width: 1180px; margin: 0 auto; padding-block: 36px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 64px; }
+h1, h2 { margin: 0; line-height: 1.12; text-wrap: balance; }
+h1 { font-family: var(--display); font-variation-settings: "SOFT" 60, "opsz" 144; font-weight: 600; font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.015em; }
+h2 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+p { margin: 0; }
+button, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+header { display: grid; gap: 14px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.seg { display: inline-flex; background: var(--inlay); border-radius: 12px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 9px; cursor: pointer; font-size: 14px; color: var(--muted); font-weight: 500; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+.saved { font-size: 13px; color: var(--muted); }
+section.sit { display: grid; gap: 14px; }
+.sit-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.sit-head .n { font-size: 13px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.vars { display: flex; flex-wrap: wrap; gap: 8px; }
+.vars button { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 8px 14px; cursor: pointer; font-size: 14px; display: inline-flex; gap: 8px; align-items: center; text-align: left; }
+.vars button[aria-selected="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.vars .k { font-weight: 700; text-transform: lowercase; }
+.vars .star { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--pick); color: var(--pick-ink); }
+.frame { border-radius: 20px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--line); max-width: 100%; }
+.stage { position: relative; width: 100%; aspect-ratio: 1440 / 900; overflow: hidden; }
+.stage > .screen { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; }
+.foot { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-start; }
+.pickbtn { border: 0; border-radius: 12px; padding: 10px 18px; font-weight: 600; cursor: pointer; background: var(--pick); color: var(--pick-ink); }
+.pickbtn[disabled] { background: var(--inlay); color: var(--muted); cursor: default; }
+.note { flex: 1 1 280px; min-width: 0; min-height: 44px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 12px; resize: vertical; }
+.extra { display: grid; gap: 10px; }
+.extra textarea { min-height: 96px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px; resize: vertical; }
+.legend { font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .screen * { transition: background-color .2s, color .2s; } }
+
+/* ---------- drawings: absolute 1440×900, every colour from the drawing's own variables ---------- */
+.screen { font-family: var(--s-ui); color: var(--s-fg); background: var(--s-page); }
+.screen .abs { position: absolute; }
+.app-side { position: absolute; left: 0; top: 0; bottom: 0; width: 264px; background: var(--s-side); color: var(--s-side-fg); border-right: 1px solid var(--s-side-line); overflow: hidden; }
+.co { position: absolute; left: 16px; top: 18px; right: 16px; display: flex; gap: 12px; align-items: center; }
+.co .tile { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-weight: 700; font-size: 18px; background: var(--s-tile); color: var(--s-tile-ink); }
+.co b { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.nav { position: absolute; left: 12px; right: 12px; top: 84px; display: grid; gap: 2px; }
+.nav .grp { font-size: 11px; letter-spacing: .06em; font-weight: 600; color: var(--s-side-mut); padding: 16px 12px 6px; text-transform: uppercase; }
+.nav .it { height: 36px; border-radius: 10px; display: flex; align-items: center; gap: 11px; padding-left: 12px; font-size: 14.5px; font-weight: 500; color: var(--s-side-fg); opacity: .86; position: relative; }
+.nav .it svg { width: 17px; height: 17px; flex: none; }
+.nav .it.on { background: var(--s-side-act); opacity: 1; }
+.nav .it.on::before { content: ""; position: absolute; left: -12px; top: 7px; width: 4px; height: 22px; border-radius: 2px; background: var(--s-mark); }
+.me { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; display: flex; align-items: center; gap: 10px; padding-left: 18px; border-top: 1px solid var(--s-side-line); background: var(--s-side); }
+.av { border-radius: 50%; display: grid; place-items: center; font-weight: 600; flex: none; }
+.me .av { width: 36px; height: 36px; font-size: 12px; background: var(--s-inlay-side); color: var(--s-side-fg); }
+.me span { display: grid; line-height: 1.25; }
+.me small { font-size: 12px; color: var(--s-side-mut); }
+.top { position: absolute; left: 264px; right: 0; top: 0; height: 58px; display: flex; align-items: center; padding: 0 28px; gap: 16px; border-bottom: 1px solid var(--s-line); }
+.top .crumb { font-size: 14px; color: var(--s-mut); flex: 1; }
+.top .search { width: 300px; height: 36px; border-radius: 12px; background: var(--s-inlay); color: var(--s-mut); font-size: 14px; display: flex; align-items: center; padding-left: 14px; gap: 8px; }
+.body { position: absolute; left: 264px; right: 0; top: 58px; bottom: 0; padding: 40px 48px; display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: auto auto 1fr; gap: 22px 22px; align-content: start; }
+.hello { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 6px; }
+.hello h3 { margin: 0; font-family: var(--s-head); font-size: 38px; font-weight: var(--s-head-w); letter-spacing: -0.015em; line-height: 1.1; font-variation-settings: var(--s-head-var); }
+.hello .date { font-size: 15px; color: var(--s-mut); margin-top: 8px; }
+.btn { height: 40px; border-radius: 12px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; }
+.btn.pri { background: var(--s-acc); color: var(--s-acc-ink); }
+.btn.sec { background: var(--s-inlay); color: var(--s-fg); }
+.card { background: var(--s-card); border-radius: 22px; padding: 22px 24px; display: grid; gap: 16px; align-content: start; border: 1px solid var(--s-card-line); }
+.card h4 { margin: 0; font-size: 17px; font-weight: 600; font-family: var(--s-ui); }
+.card .tt { display: flex; justify-content: space-between; align-items: center; }
+.card .link { font-size: 14px; color: var(--s-acc-text); font-weight: 500; }
+.ppl { display: grid; gap: 14px; }
+.p { display: flex; gap: 14px; align-items: center; }
+.p .av { width: 46px; height: 46px; font-size: 15px; }
+.p b { display: block; font-size: 15.5px; font-weight: 600; }
+.p small { font-size: 13.5px; color: var(--s-mut); }
+.p .when { margin-left: auto; font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--s-inlay); color: var(--s-fg); }
+.big { font-family: var(--s-head); font-size: 30px; font-weight: var(--s-head-w); font-variation-settings: var(--s-head-var); line-height: 1.1; }
+.track { height: 10px; border-radius: 99px; background: var(--s-inlay); overflow: hidden; }
+.track i { display: block; height: 100%; width: 72%; border-radius: 99px; background: var(--s-acc); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mut { color: var(--s-mut); font-size: 14px; }
+.chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--s-acc-tint); color: var(--s-acc-text); font-weight: 600; }
+.quote { font-family: var(--s-head); font-size: 19px; line-height: 1.4; font-variation-settings: var(--s-head-var); font-weight: 400; }
+
+/* sign-in */
+.si-col { position: absolute; left: 0; top: 0; bottom: 0; width: 620px; overflow: hidden; background: var(--c-bg); color: var(--c-fg); }
+.si-form { position: absolute; left: 620px; right: 0; top: 0; bottom: 0; display: grid; place-items: center; background: var(--s-page); }
+.si-card { width: 420px; display: grid; gap: 18px; }
+.si-card h3 { margin: 0; font-family: var(--s-head); font-weight: var(--s-head-w); font-variation-settings: var(--s-head-var); font-size: 34px; letter-spacing: -0.01em; line-height: 1.1; }
+.si-card .sub { color: var(--s-mut); font-size: 15px; margin-top: -8px; }
+.prov { height: 46px; border-radius: 13px; border: 1px solid var(--s-line); background: var(--s-card); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--s-mut); font-size: 13px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--s-line); }
+.lbl { font-size: 14px; font-weight: 600; margin-bottom: -10px; }
+.fld { height: 46px; border-radius: 13px; background: var(--s-inlay); border: 1px solid var(--s-line); display: flex; align-items: center; padding-left: 14px; color: var(--s-mut); font-size: 15px; }
+.go { height: 46px; border-radius: 13px; background: var(--s-acc); color: var(--s-acc-ink); display: grid; place-items: center; font-weight: 600; font-size: 15px; }
+.tag { position: absolute; left: 56px; bottom: 64px; font-family: var(--s-head); font-variation-settings: var(--s-head-var); font-weight: var(--s-head-w); font-size: 44px; line-height: 1.08; letter-spacing: -0.015em; max-width: 380px; color: var(--c-fg); }
+.co-name { position: absolute; left: 56px; top: 250px; font-family: var(--s-head); font-variation-settings: var(--s-head-var); font-weight: var(--s-head-w); font-size: 46px; line-height: 1.05; max-width: 470px; }
+.co-line { position: absolute; left: 56px; top: 372px; font-size: 18px; max-width: 420px; opacity: .85; }
+.sign-foot { position: absolute; left: 56px; bottom: 44px; display: flex; gap: 10px; align-items: center; font-size: 13px; opacity: .85; }
+</style>
+
+<main>
+  <header>
+    <span class="eyebrow">B-537 · B-541 · Round 4</span>
+    <h1>Fusion's colour and type, inside the app</h1>
+    <p class="legend">Carthage Digital Group's Home, as Amira Khelifi, the administrator. Each drawing wears your other picks. ★ marks a pick; unpicked rows keep the suggestion.</p>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="App screens in">
+        <button type="button" id="mode-dark" aria-pressed="true">Dark</button>
+        <button type="button" id="mode-light" aria-pressed="false">Light</button>
+      </div>
+      <span class="saved" id="saved">Not saved yet</span>
+    </div>
+  </header>
+  <div id="sits" style="display:grid;gap:64px"></div>
+  <section class="extra">
+    <h2>Anything else</h2>
+    <textarea id="extra" aria-label="Anything else"></textarea>
+  </section>
+</main>
+
+<script>
+const LOCKUP = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii00IC04MC4zIDM3My4yOSA5My42OSIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJGdXNpb24iPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYuNTIgLTg0LjU2KSBzY2FsZSg0LjEzKSI+PHBhdGggZmlsbD0iIzJFMkUzOCIgZD0iTTEyIDJBOCA4IDAgMCAwIDEyIDE4WiIvPjxwYXRoIGZpbGw9IiNGRkU2MDAiIGQ9Ik0xMiA2QTggOCAwIDAgMSAxMiAyMloiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk3LjQ4IDApIj48cGF0aCBmaWxsPSIjMkUyRTM4IiBkPSJNNDEuMiAtNzBRNDIuOCAtNzAgNDMuOTggLTcwLjRRNDUuMTUgLTcwLjggNDYuMDggLTcxLjIzUTQ3IC03MS42NSA0Ny44NSAtNzEuNjVRNDkuMyAtNzEuNjUgNDkuOTggLTcwLjgzUTUwLjY1IC03MCA1MS4yIC02OC4wNUw1NC44NSAtNTMuMTVRNTUuMjUgLTUyLjA1IDU0LjY4IC01MS4zUTU0LjEgLTUwLjU1IDUzLjEgLTUwLjRRNTIuMyAtNTAuMiA1MS41NSAtNTAuNTVRNTAuOCAtNTAuOSA1MC4yIC01Mi4xNVE0Ny42IC01Ny40NSA0NS40NSAtNjAuMjVRNDMuMyAtNjMuMDUgNDEuMDMgLTY0LjE1UTM4Ljc1IC02NS4yNSAzNS44IC02NS4yNUwyNS42IC02NS4yNUwyNS42IC04LjRRMjUuNiAtNy4xNSAyNi4xNSAtNi41UTI2LjcgLTUuODUgMjcuOSAtNS41NUwzMi41NSAtNC43UTMzLjQ1IC00LjUgMzMuOSAtMy45M1EzNC4zNSAtMy4zNSAzNC4zNSAtMi4zUTM0LjM1IC0xLjI1IDMzLjY4IC0wLjYzUTMzIDAgMzEuNyAwTDUuNzUgMFE0LjQ1IDAgMy43MyAtMC42M1EzIC0xLjI1IDMgLTIuM1EzIC00LjEgNC44NSAtNC45TDcuNjUgLTUuNTVROSAtNiA5LjUgLTYuNlExMCAtNy4yIDEwIC04LjM1TDEwIC02MS42NVExMCAtNjIuOCA5LjUgLTYzLjRROSAtNjQgNy42NSAtNjQuNDVMNC44NSAtNjUuMVEzIC02NS45IDMgLTY3LjdRMyAtNjguOCAzLjczIC02OS40UTQuNDUgLTcwIDUuNzUgLTcwWk0xOS45IC0zNi4xNUwzNSAtMzYuMTVRMzguMTUgLTM2LjE1IDM5LjU4IC0zNy40NVE0MSAtMzguNzUgNDEuNCAtNDIuNFE0MS42NSAtNDMuNSA0Mi4xOCAtNDRRNDIuNyAtNDQuNSA0My41NSAtNDQuNVE0NS4yNSAtNDQuNTUgNDUuNyAtNDIuNUw0OS4xNSAtMjcuM1E0OS40NSAtMjYuMDUgNDkuMTMgLTI1LjI4UTQ4LjggLTI0LjUgNDcuODUgLTI0LjI1UTQ3LjEgLTIzLjk1IDQ2LjM4IC0yNC4yOFE0NS42NSAtMjQuNiA0NS4wNSAtMjUuNDVRNDMuNiAtMjcuNyA0Mi4zOCAtMjguOThRNDEuMTUgLTMwLjI1IDM5Ljc1IC0zMC44UTM4LjM1IC0zMS4zNSAzNiAtMzEuMzVMMTkuOSAtMzEuMzVaTTg1LjI0IC00LjU1TDg1LjI0IC04Ljc1TDg0Ljk5IC05TDg0Ljk5IC0zNFE4NC45OSAtMzUuMTUgODQuNjkgLTM1LjY1UTg0LjM5IC0zNi4xNSA4My42OSAtMzYuM0w4MS40NCAtMzYuNVE4MC43OSAtMzYuOCA4MC40NCAtMzcuMjNRODAuMDkgLTM3LjY1IDgwLjA5IC0zOC4zUTgwLjA5IC0zOS4xIDgwLjU0IC0zOS41OFE4MC45OSAtNDAuMDUgODIuMDkgLTQwLjVMOTIuNzkgLTQzLjk1UTk0LjI0IC00NC40NSA5NS4wMiAtNDQuNjVROTUuNzkgLTQ0Ljg1IDk2LjQ0IC00NC44NVE5Ny41NCAtNDQuODUgOTguMDIgLTQ0LjIzUTk4LjQ5IC00My42IDk4LjQ5IC00Mi42NUw5OC40OSAtNy41NVE5OC40OSAtNi4xIDk4Ljg0IC01LjQ1UTk5LjE5IC00LjggOTkuOTkgLTQuNUwxMDEuNjkgLTQuMDVRMTAyLjM0IC0zLjY1IDEwMi42NyAtMy4xOFExMDIuOTkgLTIuNyAxMDIuOTkgLTJRMTAyLjk5IC0xLjA1IDEwMi40NCAtMC41M1ExMDEuODkgMCAxMDAuODkgMEw4OS42NCAwUTg3LjQ5IDAgODYuMzcgLTEuMjNRODUuMjQgLTIuNDUgODUuMjQgLTQuNTVaTTU3LjA5IC0xMi4zNUw1Ny4wOSAtMzRRNTcuMDkgLTM1LjE1IDU2LjgyIC0zNS42NVE1Ni41NCAtMzYuMTUgNTUuNzQgLTM2LjNMNTMuNTQgLTM2LjVRNTIuODkgLTM2LjggNTIuNTQgLTM3LjIzUTUyLjE5IC0zNy42NSA1Mi4xOSAtMzguM1E1Mi4xOSAtMzkuMSA1Mi42MiAtMzkuNThRNTMuMDQgLTQwLjA1IDU0LjE5IC00MC41TDY0Ljg5IC00My45NVE2Ni4zNCAtNDQuNSA2Ny4xMiAtNDQuNjhRNjcuODkgLTQ0Ljg1IDY4LjU0IC00NC44NVE2OS41NCAtNDQuODUgNzAuMDcgLTQ0LjIzUTcwLjU5IC00My42IDcwLjU5IC00Mi42NUw3MC41OSAtMTVRNzAuNTkgLTExLjE1IDcyLjI0IC05LjIyUTczLjg5IC03LjMgNzYuNzkgLTcuM1E3OC42OSAtNy4zIDgwLjY3IC04LjIyUTgyLjY0IC05LjE1IDg0LjY5IC0xMUw4Ni4zNCAtMTIuNUw4OC4xNCAtMTAuMkw4Ni4yOSAtOC4zNVE4MC45OSAtMy4yIDc2Ljc0IC0xLjA1UTcyLjQ5IDEuMSA2OC41OSAxLjFRNjMuNTQgMS4xIDYwLjMyIC0yLjMzUTU3LjA5IC01Ljc1IDU3LjA5IC0xMi4zNVpNMTIyLjk5IC0yLjlRMTI1Ljk5IC0yLjkgMTI3LjYxIC00LjM1UTEyOS4yNCAtNS44IDEyOS4yNCAtOFExMjkuMjQgLTkuNSAxMjguNTkgLTEwLjc4UTEyNy45NCAtMTIuMDUgMTI2LjE0IC0xMy4wOFExMjQuMzQgLTE0LjEgMTIxLjE0IC0xNS4wNVExMTQuNTkgLTE3LjEgMTEwLjg5IC0xOS4zUTEwNy4xOSAtMjEuNSAxMDUuNjYgLTI0LjQ4UTEwNC4xNCAtMjcuNDUgMTA0LjE0IC0zMS4zUTEwNC4xNCAtMzcuNTUgMTA4LjQ2IC00MS4zM1ExMTIuNzkgLTQ1LjEgMTIwLjk5IC00NS4xUTEyMy44OSAtNDUuMSAxMjUuODQgLTQ0LjU1UTEyNy43OSAtNDQgMTI4Ljk2IC00My40NVExMzAuMTQgLTQyLjkgMTMwLjg0IC00Mi45UTEzMS41OSAtNDIuOSAxMzIuMzYgLTQzLjQzUTEzMy4xNCAtNDMuOTUgMTM0LjA2IC00NC41M1ExMzQuOTkgLTQ1LjEgMTM1Ljc0IC00NS4xUTEzNi40NCAtNDUuMSAxMzcuMDEgLTQ0LjY1UTEzNy41OSAtNDQuMiAxMzcuOTQgLTQyLjg1TDE0MC4wNCAtMzMuNVExNDAuNDkgLTMxLjkgMTQwLjI2IC0zMC43OFExNDAuMDQgLTI5LjY1IDEzOS4yNCAtMjkuMlExMzguMjQgLTI4Ljg1IDEzNy4yOSAtMjkuMjVRMTM2LjM0IC0yOS42NSAxMzUuNTQgLTMwLjdRMTMzLjI5IC0zNC42NSAxMzEuMDkgLTM2LjkzUTEyOC44OSAtMzkuMiAxMjYuNTkgLTQwLjJRMTI0LjI5IC00MS4yIDEyMS42OSAtNDEuMlExMTguMzQgLTQxLjIgMTE2LjY0IC0zOS42M1ExMTQuOTQgLTM4LjA1IDExNC45NCAtMzUuN1ExMTQuOTQgLTM0IDExNS43OSAtMzIuNjhRMTE2LjY0IC0zMS4zNSAxMTguNzQgLTMwLjE4UTEyMC44NCAtMjkgMTI0Ljc5IC0yNy45NVExMjkuOTkgLTI2LjU1IDEzMy40MSAtMjQuNDhRMTM2Ljg0IC0yMi40IDEzOC40OSAtMTkuNVExNDAuMTQgLTE2LjYgMTQwLjE0IC0xMi43NVExNDAuMTQgLTguNTUgMTM4LjA0IC01LjQ1UTEzNS45NCAtMi4zNSAxMzIuMjYgLTAuNlExMjguNTkgMS4xNSAxMjMuNzkgMS4xNVExMjAuNzQgMS4xNSAxMTguNzkgMC40OFExMTYuODQgLTAuMiAxMTUuODQgLTAuODhRMTE0Ljg0IC0xLjU1IDExNC4yOSAtMS41NVExMTMuNzQgLTEuNTUgMTEyLjk2IC0wLjkzUTExMi4xOSAtMC4zIDExMS4zNiAwLjM1UTExMC41NCAxIDEwOS43NCAxUTEwOS4wOSAxIDEwOC41OSAwLjVRMTA4LjA5IDAgMTA3Ljg0IC0xLjI1TDEwNi4xOSAtMTAuMVExMDUuNzkgLTEyLjA1IDEwNS45OSAtMTMuMDNRMTA2LjE5IC0xNCAxMDcuMjkgLTE0LjNRMTA4LjE5IC0xNC41NSAxMDkuMDQgLTE0LjA4UTEwOS44OSAtMTMuNiAxMTAuNzQgLTEyLjRRMTEzLjY5IC03LjE1IDExNi42NCAtNS4wM1ExMTkuNTkgLTIuOSAxMjIuOTkgLTIuOVpNMTYwLjk5IC00Mi42NUwxNjAuOTkgLTcuNTVRMTYwLjk5IC02LjA1IDE2MS4zNCAtNS40NVExNjEuNjkgLTQuODUgMTYyLjQ0IC00LjVMMTY0LjI0IC00LjA1UTE2NC44OSAtMy42NSAxNjUuMjEgLTMuMThRMTY1LjU0IC0yLjcgMTY1LjU0IC0yUTE2NS41NCAtMS4wNSAxNjQuOTkgLTAuNTNRMTY0LjQ0IDAgMTYzLjM5IDBMMTQ1LjA5IDBRMTQ0LjA0IDAgMTQzLjUxIC0wLjUzUTE0Mi45OSAtMS4wNSAxNDIuOTkgLTJRMTQyLjk5IC0yLjcgMTQzLjMxIC0zLjE4UTE0My42NCAtMy42NSAxNDQuMjkgLTRMMTQ2LjA0IC00LjVRMTQ2Ljg0IC00LjggMTQ3LjE5IC01LjQ1UTE0Ny41NCAtNi4xIDE0Ny41NCAtNy41NUwxNDcuNTQgLTM0LjFRMTQ3LjU0IC0zNS4yIDE0Ny4yNCAtMzUuNjhRMTQ2Ljk0IC0zNi4xNSAxNDYuMTQgLTM2LjQ1TDE0My45OSAtMzYuNTVRMTQzLjI5IC0zNi44IDE0Mi45NCAtMzcuMjdRMTQyLjU5IC0zNy43NSAxNDIuNTkgLTM4LjM1UTE0Mi41OSAtMzkuMiAxNDMuMDQgLTM5LjY4UTE0My40OSAtNDAuMTUgMTQ0LjY0IC00MC41NUwxNTUuMjkgLTQ0UTE1Ni42OSAtNDQuNDUgMTU3LjQ5IC00NC43UTE1OC4yOSAtNDQuOTUgMTU4Ljk0IC00NC45NVExNTkuOTQgLTQ0Ljk1IDE2MC40NiAtNDQuM1ExNjAuOTkgLTQzLjY1IDE2MC45OSAtNDIuNjVaTTE1My44OSAtNTAuN1ExNTAuMTkgLTUwLjcgMTQ3Ljk0IC01Mi45M1ExNDUuNjkgLTU1LjE1IDE0NS42OSAtNTguNjVRMTQ1LjY5IC02Mi4xIDE0Ny45NiAtNjQuMzNRMTUwLjI0IC02Ni41NSAxNTMuODkgLTY2LjU1UTE1Ny42NCAtNjYuNTUgMTU5LjkxIC02NC4zM1ExNjIuMTkgLTYyLjEgMTYyLjE5IC01OC42NVExNjIuMTkgLTU1LjE1IDE1OS44OSAtNTIuOTNRMTU3LjU5IC01MC43IDE1My44OSAtNTAuN1pNMjMzLjUgLTQyLjY1TDIzMy41IC03LjU1UTIzMy41IC01Ljk1IDIzMy44MiAtNS4yOFEyMzQuMTUgLTQuNiAyMzQuOSAtNC4zTDIzNi43IC0zLjc1UTIzNy44NSAtMy4xIDIzNy44NSAtMS45NVEyMzcuODUgMCAyMzUuOTUgMEwyMTcuNjUgMFEyMTYuNjUgMCAyMTYuMSAtMC41M1EyMTUuNTUgLTEuMDUgMjE1LjU1IC0yUTIxNS41NSAtMi43IDIxNS44NyAtMy4yUTIxNi4yIC0zLjcgMjE2LjggLTRMMjE4LjYgLTQuNVEyMTkuMzUgLTQuNzUgMjE5LjcgLTUuNDNRMjIwLjA1IC02LjEgMjIwLjA1IC03LjU1TDIyMC4wNSAtMzQuMVEyMjAuMDUgLTM1LjIgMjE5Ljc1IC0zNS42OFEyMTkuNDUgLTM2LjE1IDIxOC43IC0zNi40NUwyMTYuNSAtMzYuNTVRMjE1LjggLTM2LjggMjE1LjQ3IC0zNy4yN1EyMTUuMTUgLTM3Ljc1IDIxNS4xNSAtMzguMzVRMjE1LjE1IC0zOS4yIDIxNS42IC0zOS42OFEyMTYuMDUgLTQwLjE1IDIxNy4xNSAtNDAuNTVMMjI3Ljg1IC00NFEyMjkuMyAtNDQuNiAyMzAuMDcgLTQ0Ljc4UTIzMC44NSAtNDQuOTUgMjMxLjUgLTQ0Ljk1UTIzMi41NSAtNDQuOTUgMjMzLjAyIC00NC4zUTIzMy41IC00My42NSAyMzMuNSAtNDIuNjVaTTIzMi4zIC0zMS42TDIzMC41IC0zMy42NUwyMzIuMzUgLTM1LjY1UTIzNy41IC00MC42NSAyNDEuNDUgLTQyLjg4UTI0NS40IC00NS4xIDI0OS4xIC00NS4xUTI1NC4wNSAtNDUuMSAyNTYuNiAtNDIuMVEyNTkuMTUgLTM5LjEgMjU5Ljg1IC0zMy40TDI2MyAtNy42UTI2My4xNSAtNi4xIDI2My40MiAtNS40M1EyNjMuNyAtNC43NSAyNjQuNDUgLTQuNDVMMjY2LjIgLTRRMjY2Ljc1IC0zLjYgMjY3LjEgLTMuMTVRMjY3LjQ1IC0yLjcgMjY3LjQ1IC0yUTI2Ny40NSAtMS4wNSAyNjYuODcgLTAuNTNRMjY2LjMgMCAyNjUuNCAwTDI0Ni45IDBRMjQ0Ljk1IDAgMjQ0Ljk1IC0xLjk1UTI0NC45NSAtMy4xIDI0Ni4wNSAtMy43NUwyNDcuOSAtNC4zUTI0OC43NSAtNC42IDI0OS4xMiAtNS4zUTI0OS41IC02IDI0OS4zIC03LjRMMjQ2LjYgLTI5LjdRMjQ2LjE1IC0zMy4yNSAyNDQuOSAtMzQuOTVRMjQzLjY1IC0zNi42NSAyNDEgLTM2LjY1UTIzOS40IC0zNi42NSAyMzcuNjIgLTM1Ljc1UTIzNS44NSAtMzQuODUgMjMzLjk1IC0zMy4wNVpNMTkwLjM5IC01Mi4zOUEyNC45OSAyNC45OSAwIDAgMCAxOTAuMzkgLTIuNDFMMTkwLjM5IC0xMi4yMUExNS4xOSAxNS4xOSAwIDAgMSAxOTAuMzkgLTQyLjU5WiIvPjxwYXRoIGZpbGw9IiNGRkU2MDAiIGQ9Ik0xOTAuMzkgLTQyLjU5QTI0Ljk5IDI0Ljk5IDAgMCAxIDE5MC4zOSA3LjM5TDE5MC4zOSAtMi40MUExNS4xOSAxNS4xOSAwIDAgMCAxOTAuMzkgLTMyLjc5WiIvPjwvZz4KPC9zdmc+Cg==", LOCKUP_REV = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii00IC04MC4zIDM3My4yOSA5My42OSIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJGdXNpb24iPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYuNTIgLTg0LjU2KSBzY2FsZSg0LjEzKSI+PHBhdGggZmlsbD0iI0ZGRkZGRiIgZD0iTTEyIDJBOCA4IDAgMCAwIDEyIDE4WiIvPjxwYXRoIGZpbGw9IiNGRkU2MDAiIGQ9Ik0xMiA2QTggOCAwIDAgMSAxMiAyMloiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk3LjQ4IDApIj48cGF0aCBmaWxsPSIjRkZGRkZGIiBkPSJNNDEuMiAtNzBRNDIuOCAtNzAgNDMuOTggLTcwLjRRNDUuMTUgLTcwLjggNDYuMDggLTcxLjIzUTQ3IC03MS42NSA0Ny44NSAtNzEuNjVRNDkuMyAtNzEuNjUgNDkuOTggLTcwLjgzUTUwLjY1IC03MCA1MS4yIC02OC4wNUw1NC44NSAtNTMuMTVRNTUuMjUgLTUyLjA1IDU0LjY4IC01MS4zUTU0LjEgLTUwLjU1IDUzLjEgLTUwLjRRNTIuMyAtNTAuMiA1MS41NSAtNTAuNTVRNTAuOCAtNTAuOSA1MC4yIC01Mi4xNVE0Ny42IC01Ny40NSA0NS40NSAtNjAuMjVRNDMuMyAtNjMuMDUgNDEuMDMgLTY0LjE1UTM4Ljc1IC02NS4yNSAzNS44IC02NS4yNUwyNS42IC02NS4yNUwyNS42IC04LjRRMjUuNiAtNy4xNSAyNi4xNSAtNi41UTI2LjcgLTUuODUgMjcuOSAtNS41NUwzMi41NSAtNC43UTMzLjQ1IC00LjUgMzMuOSAtMy45M1EzNC4zNSAtMy4zNSAzNC4zNSAtMi4zUTM0LjM1IC0xLjI1IDMzLjY4IC0wLjYzUTMzIDAgMzEuNyAwTDUuNzUgMFE0LjQ1IDAgMy43MyAtMC42M1EzIC0xLjI1IDMgLTIuM1EzIC00LjEgNC44NSAtNC45TDcuNjUgLTUuNTVROSAtNiA5LjUgLTYuNlExMCAtNy4yIDEwIC04LjM1TDEwIC02MS42NVExMCAtNjIuOCA5LjUgLTYzLjRROSAtNjQgNy42NSAtNjQuNDVMNC44NSAtNjUuMVEzIC02NS45IDMgLTY3LjdRMyAtNjguOCAzLjczIC02OS40UTQuNDUgLTcwIDUuNzUgLTcwWk0xOS45IC0zNi4xNUwzNSAtMzYuMTVRMzguMTUgLTM2LjE1IDM5LjU4IC0zNy40NVE0MSAtMzguNzUgNDEuNCAtNDIuNFE0MS42NSAtNDMuNSA0Mi4xOCAtNDRRNDIuNyAtNDQuNSA0My41NSAtNDQuNVE0NS4yNSAtNDQuNTUgNDUuNyAtNDIuNUw0OS4xNSAtMjcuM1E0OS40NSAtMjYuMDUgNDkuMTMgLTI1LjI4UTQ4LjggLTI0LjUgNDcuODUgLTI0LjI1UTQ3LjEgLTIzLjk1IDQ2LjM4IC0yNC4yOFE0NS42NSAtMjQuNiA0NS4wNSAtMjUuNDVRNDMuNiAtMjcuNyA0Mi4zOCAtMjguOThRNDEuMTUgLTMwLjI1IDM5Ljc1IC0zMC44UTM4LjM1IC0zMS4zNSAzNiAtMzEuMzVMMTkuOSAtMzEuMzVaTTg1LjI0IC00LjU1TDg1LjI0IC04Ljc1TDg0Ljk5IC05TDg0Ljk5IC0zNFE4NC45OSAtMzUuMTUgODQuNjkgLTM1LjY1UTg0LjM5IC0zNi4xNSA4My42OSAtMzYuM0w4MS40NCAtMzYuNVE4MC43OSAtMzYuOCA4MC40NCAtMzcuMjNRODAuMDkgLTM3LjY1IDgwLjA5IC0zOC4zUTgwLjA5IC0zOS4xIDgwLjU0IC0zOS41OFE4MC45OSAtNDAuMDUgODIuMDkgLTQwLjVMOTIuNzkgLTQzLjk1UTk0LjI0IC00NC40NSA5NS4wMiAtNDQuNjVROTUuNzkgLTQ0Ljg1IDk2LjQ0IC00NC44NVE5Ny41NCAtNDQuODUgOTguMDIgLTQ0LjIzUTk4LjQ5IC00My42IDk4LjQ5IC00Mi42NUw5OC40OSAtNy41NVE5OC40OSAtNi4xIDk4Ljg0IC01LjQ1UTk5LjE5IC00LjggOTkuOTkgLTQuNUwxMDEuNjkgLTQuMDVRMTAyLjM0IC0zLjY1IDEwMi42NyAtMy4xOFExMDIuOTkgLTIuNyAxMDIuOTkgLTJRMTAyLjk5IC0xLjA1IDEwMi40NCAtMC41M1ExMDEuODkgMCAxMDAuODkgMEw4OS42NCAwUTg3LjQ5IDAgODYuMzcgLTEuMjNRODUuMjQgLTIuNDUgODUuMjQgLTQuNTVaTTU3LjA5IC0xMi4zNUw1Ny4wOSAtMzRRNTcuMDkgLTM1LjE1IDU2LjgyIC0zNS42NVE1Ni41NCAtMzYuMTUgNTUuNzQgLTM2LjNMNTMuNTQgLTM2LjVRNTIuODkgLTM2LjggNTIuNTQgLTM3LjIzUTUyLjE5IC0zNy42NSA1Mi4xOSAtMzguM1E1Mi4xOSAtMzkuMSA1Mi42MiAtMzkuNThRNTMuMDQgLTQwLjA1IDU0LjE5IC00MC41TDY0Ljg5IC00My45NVE2Ni4zNCAtNDQuNSA2Ny4xMiAtNDQuNjhRNjcuODkgLTQ0Ljg1IDY4LjU0IC00NC44NVE2OS41NCAtNDQuODUgNzAuMDcgLTQ0LjIzUTcwLjU5IC00My42IDcwLjU5IC00Mi42NUw3MC41OSAtMTVRNzAuNTkgLTExLjE1IDcyLjI0IC05LjIyUTczLjg5IC03LjMgNzYuNzkgLTcuM1E3OC42OSAtNy4zIDgwLjY3IC04LjIyUTgyLjY0IC05LjE1IDg0LjY5IC0xMUw4Ni4zNCAtMTIuNUw4OC4xNCAtMTAuMkw4Ni4yOSAtOC4zNVE4MC45OSAtMy4yIDc2Ljc0IC0xLjA1UTcyLjQ5IDEuMSA2OC41OSAxLjFRNjMuNTQgMS4xIDYwLjMyIC0yLjMzUTU3LjA5IC01Ljc1IDU3LjA5IC0xMi4zNVpNMTIyLjk5IC0yLjlRMTI1Ljk5IC0yLjkgMTI3LjYxIC00LjM1UTEyOS4yNCAtNS44IDEyOS4yNCAtOFExMjkuMjQgLTkuNSAxMjguNTkgLTEwLjc4UTEyNy45NCAtMTIuMDUgMTI2LjE0IC0xMy4wOFExMjQuMzQgLTE0LjEgMTIxLjE0IC0xNS4wNVExMTQuNTkgLTE3LjEgMTEwLjg5IC0xOS4zUTEwNy4xOSAtMjEuNSAxMDUuNjYgLTI0LjQ4UTEwNC4xNCAtMjcuNDUgMTA0LjE0IC0zMS4zUTEwNC4xNCAtMzcuNTUgMTA4LjQ2IC00MS4zM1ExMTIuNzkgLTQ1LjEgMTIwLjk5IC00NS4xUTEyMy44OSAtNDUuMSAxMjUuODQgLTQ0LjU1UTEyNy43OSAtNDQgMTI4Ljk2IC00My40NVExMzAuMTQgLTQyLjkgMTMwLjg0IC00Mi45UTEzMS41OSAtNDIuOSAxMzIuMzYgLTQzLjQzUTEzMy4xNCAtNDMuOTUgMTM0LjA2IC00NC41M1ExMzQuOTkgLTQ1LjEgMTM1Ljc0IC00NS4xUTEzNi40NCAtNDUuMSAxMzcuMDEgLTQ0LjY1UTEzNy41OSAtNDQuMiAxMzcuOTQgLTQyLjg1TDE0MC4wNCAtMzMuNVExNDAuNDkgLTMxLjkgMTQwLjI2IC0zMC43OFExNDAuMDQgLTI5LjY1IDEzOS4yNCAtMjkuMlExMzguMjQgLTI4Ljg1IDEzNy4yOSAtMjkuMjVRMTM2LjM0IC0yOS42NSAxMzUuNTQgLTMwLjdRMTMzLjI5IC0zNC42NSAxMzEuMDkgLTM2LjkzUTEyOC44OSAtMzkuMiAxMjYuNTkgLTQwLjJRMTI0LjI5IC00MS4yIDEyMS42OSAtNDEuMlExMTguMzQgLTQxLjIgMTE2LjY0IC0zOS42M1ExMTQuOTQgLTM4LjA1IDExNC45NCAtMzUuN1ExMTQuOTQgLTM0IDExNS43OSAtMzIuNjhRMTE2LjY0IC0zMS4zNSAxMTguNzQgLTMwLjE4UTEyMC44NCAtMjkgMTI0Ljc5IC0yNy45NVExMjkuOTkgLTI2LjU1IDEzMy40MSAtMjQuNDhRMTM2Ljg0IC0yMi40IDEzOC40OSAtMTkuNVExNDAuMTQgLTE2LjYgMTQwLjE0IC0xMi43NVExNDAuMTQgLTguNTUgMTM4LjA0IC01LjQ1UTEzNS45NCAtMi4zNSAxMzIuMjYgLTAuNlExMjguNTkgMS4xNSAxMjMuNzkgMS4xNVExMjAuNzQgMS4xNSAxMTguNzkgMC40OFExMTYuODQgLTAuMiAxMTUuODQgLTAuODhRMTE0Ljg0IC0xLjU1IDExNC4yOSAtMS41NVExMTMuNzQgLTEuNTUgMTEyLjk2IC0wLjkzUTExMi4xOSAtMC4zIDExMS4zNiAwLjM1UTExMC41NCAxIDEwOS43NCAxUTEwOS4wOSAxIDEwOC41OSAwLjVRMTA4LjA5IDAgMTA3Ljg0IC0xLjI1TDEwNi4xOSAtMTAuMVExMDUuNzkgLTEyLjA1IDEwNS45OSAtMTMuMDNRMTA2LjE5IC0xNCAxMDcuMjkgLTE0LjNRMTA4LjE5IC0xNC41NSAxMDkuMDQgLTE0LjA4UTEwOS44OSAtMTMuNiAxMTAuNzQgLTEyLjRRMTEzLjY5IC03LjE1IDExNi42NCAtNS4wM1ExMTkuNTkgLTIuOSAxMjIuOTkgLTIuOVpNMTYwLjk5IC00Mi42NUwxNjAuOTkgLTcuNTVRMTYwLjk5IC02LjA1IDE2MS4zNCAtNS40NVExNjEuNjkgLTQuODUgMTYyLjQ0IC00LjVMMTY0LjI0IC00LjA1UTE2NC44OSAtMy42NSAxNjUuMjEgLTMuMThRMTY1LjU0IC0yLjcgMTY1LjU0IC0yUTE2NS41NCAtMS4wNSAxNjQuOTkgLTAuNTNRMTY0LjQ0IDAgMTYzLjM5IDBMMTQ1LjA5IDBRMTQ0LjA0IDAgMTQzLjUxIC0wLjUzUTE0Mi45OSAtMS4wNSAxNDIuOTkgLTJRMTQyLjk5IC0yLjcgMTQzLjMxIC0zLjE4UTE0My42NCAtMy42NSAxNDQuMjkgLTRMMTQ2LjA0IC00LjVRMTQ2Ljg0IC00LjggMTQ3LjE5IC01LjQ1UTE0Ny41NCAtNi4xIDE0Ny41NCAtNy41NUwxNDcuNTQgLTM0LjFRMTQ3LjU0IC0zNS4yIDE0Ny4yNCAtMzUuNjhRMTQ2Ljk0IC0zNi4xNSAxNDYuMTQgLTM2LjQ1TDE0My45OSAtMzYuNTVRMTQzLjI5IC0zNi44IDE0Mi45NCAtMzcuMjdRMTQyLjU5IC0zNy43NSAxNDIuNTkgLTM4LjM1UTE0Mi41OSAtMzkuMiAxNDMuMDQgLTM5LjY4UTE0My40OSAtNDAuMTUgMTQ0LjY0IC00MC41NUwxNTUuMjkgLTQ0UTE1Ni42OSAtNDQuNDUgMTU3LjQ5IC00NC43UTE1OC4yOSAtNDQuOTUgMTU4Ljk0IC00NC45NVExNTkuOTQgLTQ0Ljk1IDE2MC40NiAtNDQuM1ExNjAuOTkgLTQzLjY1IDE2MC45OSAtNDIuNjVaTTE1My44OSAtNTAuN1ExNTAuMTkgLTUwLjcgMTQ3Ljk0IC01Mi45M1ExNDUuNjkgLTU1LjE1IDE0NS42OSAtNTguNjVRMTQ1LjY5IC02Mi4xIDE0Ny45NiAtNjQuMzNRMTUwLjI0IC02Ni41NSAxNTMuODkgLTY2LjU1UTE1Ny42NCAtNjYuNTUgMTU5LjkxIC02NC4zM1ExNjIuMTkgLTYyLjEgMTYyLjE5IC01OC42NVExNjIuMTkgLTU1LjE1IDE1OS44OSAtNTIuOTNRMTU3LjU5IC01MC43IDE1My44OSAtNTAuN1pNMjMzLjUgLTQyLjY1TDIzMy41IC03LjU1UTIzMy41IC01Ljk1IDIzMy44MiAtNS4yOFEyMzQuMTUgLTQuNiAyMzQuOSAtNC4zTDIzNi43IC0zLjc1UTIzNy44NSAtMy4xIDIzNy44NSAtMS45NVEyMzcuODUgMCAyMzUuOTUgMEwyMTcuNjUgMFEyMTYuNjUgMCAyMTYuMSAtMC41M1EyMTUuNTUgLTEuMDUgMjE1LjU1IC0yUTIxNS41NSAtMi43IDIxNS44NyAtMy4yUTIxNi4yIC0zLjcgMjE2LjggLTRMMjE4LjYgLTQuNVEyMTkuMzUgLTQuNzUgMjE5LjcgLTUuNDNRMjIwLjA1IC02LjEgMjIwLjA1IC03LjU1TDIyMC4wNSAtMzQuMVEyMjAuMDUgLTM1LjIgMjE5Ljc1IC0zNS42OFEyMTkuNDUgLTM2LjE1IDIxOC43IC0zNi40NUwyMTYuNSAtMzYuNTVRMjE1LjggLTM2LjggMjE1LjQ3IC0zNy4yN1EyMTUuMTUgLTM3Ljc1IDIxNS4xNSAtMzguMzVRMjE1LjE1IC0zOS4yIDIxNS42IC0zOS42OFEyMTYuMDUgLTQwLjE1IDIxNy4xNSAtNDAuNTVMMjI3Ljg1IC00NFEyMjkuMyAtNDQuNiAyMzAuMDcgLTQ0Ljc4UTIzMC44NSAtNDQuOTUgMjMxLjUgLTQ0Ljk1UTIzMi41NSAtNDQuOTUgMjMzLjAyIC00NC4zUTIzMy41IC00My42NSAyMzMuNSAtNDIuNjVaTTIzMi4zIC0zMS42TDIzMC41IC0zMy42NUwyMzIuMzUgLTM1LjY1UTIzNy41IC00MC42NSAyNDEuNDUgLTQyLjg4UTI0NS40IC00NS4xIDI0OS4xIC00NS4xUTI1NC4wNSAtNDUuMSAyNTYuNiAtNDIuMVEyNTkuMTUgLTM5LjEgMjU5Ljg1IC0zMy40TDI2MyAtNy42UTI2My4xNSAtNi4xIDI2My40MiAtNS40M1EyNjMuNyAtNC43NSAyNjQuNDUgLTQuNDVMMjY2LjIgLTRRMjY2Ljc1IC0zLjYgMjY3LjEgLTMuMTVRMjY3LjQ1IC0yLjcgMjY3LjQ1IC0yUTI2Ny40NSAtMS4wNSAyNjYuODcgLTAuNTNRMjY2LjMgMCAyNjUuNCAwTDI0Ni45IDBRMjQ0Ljk1IDAgMjQ0Ljk1IC0xLjk1UTI0NC45NSAtMy4xIDI0Ni4wNSAtMy43NUwyNDcuOSAtNC4zUTI0OC43NSAtNC42IDI0OS4xMiAtNS4zUTI0OS41IC02IDI0OS4zIC03LjRMMjQ2LjYgLTI5LjdRMjQ2LjE1IC0zMy4yNSAyNDQuOSAtMzQuOTVRMjQzLjY1IC0zNi42NSAyNDEgLTM2LjY1UTIzOS40IC0zNi42NSAyMzcuNjIgLTM1Ljc1UTIzNS44NSAtMzQuODUgMjMzLjk1IC0zMy4wNVpNMTkwLjM5IC01Mi4zOUEyNC45OSAyNC45OSAwIDAgMCAxOTAuMzkgLTIuNDFMMTkwLjM5IC0xMi4yMUExNS4xOSAxNS4xOSAwIDAgMSAxOTAuMzkgLTQyLjU5WiIvPjxwYXRoIGZpbGw9IiNGRkU2MDAiIGQ9Ik0xOTAuMzkgLTQyLjU5QTI0Ljk5IDI0Ljk5IDAgMCAxIDE5MC4zOSA3LjM5TDE5MC4zOSAtMi40MUExNS4xOSAxNS4xOSAwIDAgMCAxOTAuMzkgLTMyLjc5WiIvPjwvZz4KPC9zdmc+Cg==", SYMBOL = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQgMiAxNiAyMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJGdXNpb24iPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDApIj48cGF0aCBmaWxsPSIjMkUyRTM4IiBkPSJNMTIgMkE4IDggMCAwIDAgMTIgMThaIi8+PHBhdGggZmlsbD0iI0ZGRTYwMCIgZD0iTTEyIDZBOCA4IDAgMCAxIDEyIDIyWiIvPjwvZz4KPC9zdmc+Cg==", SYMBOL_REV = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQgMiAxNiAyMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJGdXNpb24iPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDApIj48cGF0aCBmaWxsPSIjRkZGRkZGIiBkPSJNMTIgMkE4IDggMCAwIDAgMTIgMThaIi8+PHBhdGggZmlsbD0iI0ZGRTYwMCIgZD0iTTEyIDZBOCA4IDAgMCAxIDEyIDIyWiIvPjwvZz4KPC9zdmc+Cg==";
+
+// ---------- palettes ----------
+const NEUTRALS = {
+  zinc: { dark: { page: "#1c1c20", card: "#242428", cardLine: "transparent", inlay: "#2e2e33", line: "rgba(255,255,255,.09)", fg: "#fafafa", mut: "#a1a1aa", side: "#19191c", sideAct: "#2a2a2f", sideLine: "rgba(255,255,255,.08)", sideFg: "#fafafa", sideMut: "#8b8b94" },
+          light: { page: "#f7f7f8", card: "#fdfdfd", cardLine: "#ececef", inlay: "#efeff1", line: "#e4e4e7", fg: "#18181b", mut: "#71717a", side: "#f4f4f5", sideAct: "#e9e9ec", sideLine: "#e4e4e7", sideFg: "#18181b", sideMut: "#8b8b94" } },
+  d2:   { dark: { page: "#1A1A21", card: "#23232C", cardLine: "transparent", inlay: "#2B2B35", line: "#33333F", fg: "#F2F2F6", mut: "#AAAAB9", side: "#16161C", sideAct: "#2B2B35", sideLine: "#2B2B35", sideFg: "#F2F2F6", sideMut: "#8E8E9E" },
+          light: { page: "#F6F6F9", card: "#FFFFFF", cardLine: "#E8E8EF", inlay: "#F0F0F5", line: "#E2E2EA", fg: "#2E2E38", mut: "#666675", side: "#F0F0F5", sideAct: "#E4E4EC", sideLine: "#E2E2EA", sideFg: "#2E2E38", sideMut: "#7A7A8A" } },
+};
+const GRAPHITE_SIDE = { dark: { side: "#111117", sideAct: "#25252F", sideLine: "#22222A", sideFg: "#FFFFFF", sideMut: "#9A9AA8", inlaySide: "#25252F" },
+                        light: { side: "#2E2E38", sideAct: "#3C3C48", sideLine: "#2E2E38", sideFg: "#FFFFFF", sideMut: "#C2C2CE", inlaySide: "#3C3C48" } };
+const ACCENTS = {
+  company: { bg: "#2f5fd0", ink: "#FFFFFF", text: { dark: "#93b1ff", light: "#2f5fd0" }, tint: { dark: "rgba(47,95,208,.22)", light: "#e8eefc" }, tile: "#2f5fd0", tileInk: "#FFFFFF" },
+  yellow:  { bg: "#FFE600", ink: "#2E2E38", text: { dark: "#FFE600", light: "#2E2E38" }, tint: { dark: "rgba(255,230,0,.14)", light: "#FFF7A6" }, tile: "#FFE600", tileInk: "#2E2E38" },
+  amber:   { bg: "#f0b100", ink: "#3f2a06", text: { dark: "#f5c542", light: "#a16207" }, tint: { dark: "rgba(240,177,0,.14)", light: "#fdf1cf" }, tile: "#f0b100", tileInk: "#3f2a06" },
+};
+const TYPE = {
+  today:    { head: '"Lora", Georgia, serif', w: 500, v: "normal", ui: '"Geist", "Segoe UI", system-ui, sans-serif' },
+  fraunces: { head: '"Fraunces", Georgia, serif', w: 560, v: '"SOFT" 60, "opsz" 96', ui: '"Geist", "Segoe UI", system-ui, sans-serif' },
+  d2:       { head: '"Fraunces", Georgia, serif', w: 560, v: '"SOFT" 60, "opsz" 96', ui: '"Instrument Sans", "Segoe UI", system-ui, sans-serif' },
+};
+
+// ---------- small parts ----------
+const I = {
+  home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>', target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
+  chat: '<path d="M5 5h14v10H9l-4 4z"/>', star: '<path d="m12 4 2.4 5 5.6.7-4.1 3.8 1 5.5L12 16.4 7.1 19l1-5.5L4 9.7 9.6 9z"/>',
+  clip: '<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/>', users: '<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3.2 3-4.8 5.5-4.8s4.7 1.6 5.5 4.8M16 6.2a3 3 0 0 1 0 5.6M17.5 14.6c1.6.6 2.6 2 3 4.4"/>',
+  tree: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+};
+const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+const seam = (a, b, style) => `<svg class="abs" viewBox="20 0 360 400" style="${style}" aria-hidden="true"><path fill="${a}" d="M200 10A170 170 0 0 0 200 350Z"/><path fill="${b}" d="M200 50A170 170 0 0 1 200 390Z"/></svg>`;
+const rings = (c, style) => `<svg class="abs" viewBox="0 0 600 600" style="${style}" aria-hidden="true" fill="none" stroke="${c}">${[120, 190, 260, 330, 400].map((r, i) => `<circle cx="600" cy="600" r="${r}" stroke-width="${2 + i}" opacity="${0.55 - i * 0.08}"/>`).join("")}</svg>`;
+const msMark = `<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><rect width="8.5" height="8.5" fill="#f25022"/><rect x="9.5" width="8.5" height="8.5" fill="#7fba00"/><rect y="9.5" width="8.5" height="8.5" fill="#00a4ef"/><rect x="9.5" y="9.5" width="8.5" height="8.5" fill="#ffb900"/></svg>`;
+const gMark = `<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.8H9v3.4h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z"/><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 5.9-2.2L12 13.6c-.8.5-1.8.9-3 .9-2.3 0-4.3-1.6-5-3.7H1v2.3A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M4 10.8a5.4 5.4 0 0 1 0-3.5V5H1a9 9 0 0 0 0 8.1z"/><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6A9 9 0 0 0 1 5l3 2.3c.7-2.1 2.7-3.7 5-3.7z"/></svg>`;
+
+function vars(p) {
+  const n = NEUTRALS[p.neutrals][p.mode];
+  const t = TYPE[p.type];
+  const a = ACCENTS[p.accent];
+  const graphite = p.side !== "today";
+  const s = graphite ? GRAPHITE_SIDE[p.mode] : { side: n.side, sideAct: n.sideAct, sideLine: n.sideLine, sideFg: n.sideFg, sideMut: n.sideMut, inlaySide: n.inlay };
+  // On a graphite panel the active mark takes the accent; yellow text never sits on white.
+  const mark = a.bg;
+  return [
+    ["--s-page", n.page], ["--s-card", n.card], ["--s-card-line", n.cardLine], ["--s-inlay", n.inlay], ["--s-line", n.line], ["--s-fg", n.fg], ["--s-mut", n.mut],
+    ["--s-side", s.side], ["--s-side-act", s.sideAct], ["--s-side-line", s.sideLine], ["--s-side-fg", s.sideFg], ["--s-side-mut", s.sideMut], ["--s-inlay-side", s.inlaySide],
+    ["--s-mark", mark], ["--s-acc", a.bg], ["--s-acc-ink", a.ink], ["--s-acc-text", a.text[p.mode]], ["--s-acc-tint", a.tint[p.mode]], ["--s-tile", a.tile], ["--s-tile-ink", a.tileInk],
+    ["--s-head", t.head], ["--s-head-w", t.w], ["--s-head-var", t.v], ["--s-ui", t.ui],
+  ].map(([k, v]) => `${k}:${v}`).join(";");
+}
+
+function appScreen(p) {
+  const a = ACCENTS[p.accent];
+  const g = GRAPHITE_SIDE[p.mode];
+  const seamArt = p.side === "seam" ? seam(g.sideAct, a.bg, "left:-70px;bottom:20px;width:330px;height:360px;opacity:.95") : "";
+  const tone = (k) => ({ background: ["#6552D6", "#11806E", "#c2410c"][k], color: "#fff" });
+  const av = (txt, k, cls = "") => { const c = tone(k); return `<span class="av ${cls}" style="background:${c.background};color:${c.color}">${txt}</span>`; };
+  return `<div class="screen" style="${vars(p)}">
+    <aside class="app-side">${seamArt}
+      <div class="co"><span class="tile">C</span><b>Carthage Digital Group</b></div>
+      <nav class="nav">
+        <div class="it on">${ic("home")}Home</div>
+        <div class="grp">Performance</div>
+        <div class="it">${ic("target")}My plan</div><div class="it">${ic("chat")}1:1s</div><div class="it">${ic("star")}Feedback</div><div class="it">${ic("clip")}Reviews</div>
+        <div class="grp">People</div>
+        <div class="it">${ic("users")}People</div><div class="it">${ic("tree")}Org chart</div><div class="it">${ic("chart")}Reports</div>
+        <div class="grp">Company</div>
+        <div class="it">${ic("gear")}Settings</div>
+      </nav>
+      <div class="me"><span class="av">AK</span><span><b style="font-size:14px;font-weight:600">Amira Khelifi</b><small>Administrator</small></span></div>
+    </aside>
+    <div class="top"><span class="crumb">Home</span><span class="search">⌕ Search people and pages</span><span class="av" style="width:34px;height:34px;font-size:12px;background:var(--s-inlay);color:var(--s-fg)">AK</span></div>
+    <div class="body">
+      <div class="hello"><div><h3>Good afternoon, Amira</h3><div class="date">Thursday 19 November</div></div><span class="btn pri">+ Invite people</span></div>
+      <div class="card">
+        <div class="tt"><h4>Joining this week</h4><span class="link">See all</span></div>
+        <div class="ppl">
+          <div class="p">${av("NB", 0)}<div><b>Nour Ben Salah</b><small>Product designer · Design</small></div><span class="when">Monday</span></div>
+          <div class="p">${av("ST", 1)}<div><b>Sami Trabelsi</b><small>Data engineer · Platform</small></div><span class="when">Wednesday</span></div>
+          <div class="p">${av("LH", 2)}<div><b>Lina Haddad</b><small>HR officer · People team</small></div><span class="when">Thursday</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tt"><h4>Your 1:1 with Omar</h4><span class="chip">Today 14:30</span></div>
+        <div class="quote">“Can we look at the hiring plan for Q1 before Friday?”</div>
+        <div class="row"><span class="btn pri">Open the agenda</span><span class="btn sec">Move it</span></div>
+      </div>
+      <div class="card">
+        <div class="tt"><h4>Your plan</h4><span class="link">Open</span></div>
+        <div class="big">3 of 4 on track</div>
+        <div class="track"><i></i></div>
+        <div class="row"><span class="mut">Next check-in in 5 days</span></div>
+      </div>
+      <div class="card">
+        <div class="tt"><h4>Praise this week</h4><span class="link">Give praise</span></div>
+        <div class="p">${av("MJ", 0)}<div><b>Mariam Jaziri</b><small>to Aicha Bouazizi · “Calm hands on the release.”</small></div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function signScreen(p, kind, look) {
+  // look: "graphite" | "mist" | "dark" (Fusion's own) ; "deep" | "wash" | "dark" (a company's)
+  const mode = look === "dark" ? "dark" : "light";
+  const q = { ...p, mode, accent: kind === "fusion" ? "yellow" : "company" };
+  let col = "", cvars = "";
+  if (kind === "fusion") {
+    const graphite = look !== "mist";
+    cvars = graphite ? `--c-bg:${look === "dark" ? "#111117" : "#2E2E38"};--c-fg:#FFFFFF` : "--c-bg:#ECECF2;--c-fg:#2E2E38";
+    col = `${seam(graphite ? (look === "dark" ? "#25252F" : "#3C3C48") : "#2E2E38", "#FFE600", "right:-120px;bottom:-60px;width:520px;height:560px")}
+      <img class="abs" src="${graphite ? LOCKUP_REV : LOCKUP}" alt="Fusion" style="left:56px;top:52px;height:34px">
+      <div class="tag">Both sides of work.</div>`;
+  } else {
+    const deep = look !== "wash";
+    cvars = deep ? `--c-bg:${look === "dark" ? "linear-gradient(160deg,#1b2f66,#142146)" : "linear-gradient(160deg,#2f5fd0,#203f99)"};--c-fg:#FFFFFF` : "--c-bg:#E8EEFC;--c-fg:#18203a";
+    col = `${rings(deep ? "rgba(255,255,255,.5)" : "#2f5fd0", "right:-60px;bottom:-60px;width:560px;height:560px")}
+      <span class="abs" style="left:56px;top:150px;width:72px;height:72px;border-radius:20px;background:${deep ? "#FFFFFF" : "#2f5fd0"};color:${deep ? "#2f5fd0" : "#FFFFFF"};display:grid;place-items:center;font-size:34px;font-weight:700">C</span>
+      <div class="co-name">Carthage Digital Group</div>
+      <div class="co-line">Where Carthage's people plan, meet and grow.</div>
+      <div class="sign-foot"><img src="${deep ? LOCKUP_REV : LOCKUP}" alt="Fusion" style="height:18px"></div>`;
+  }
+  const heading = kind === "fusion" ? "Sign in to Fusion" : "Sign in";
+  const sub = kind === "fusion" ? "" : `<div class="sub">to Carthage Digital Group</div>`;
+  return `<div class="screen" style="${vars(q)}">
+    <div class="si-col" style="${cvars};background:var(--c-bg)">${col}</div>
+    <div class="si-form"><div class="si-card">
+      <h3>${heading}</h3>${sub}
+      <div class="prov">${msMark}Continue with Microsoft</div>
+      <div class="prov">${gMark}Continue with Google</div>
+      <div class="or">or</div>
+      <div class="lbl">Work email</div>
+      <div class="fld">name@company.com</div>
+      <div class="go">Continue</div>
+    </div></div>
+  </div>`;
+}
+
+// ---------- situations ----------
+const SITS = [
+  { k: "s1", title: "The sidebar inside a company", rec: "b", app: true,
+    v: { a: "As today: the page's tone", b: "Graphite panel with the seam", c: "Graphite panel, no seam" } },
+  { k: "s2", title: "The page's neutrals", rec: "b", app: true,
+    v: { a: "Today's cool zinc", b: "Fusion's graphite and mist" } },
+  { k: "s3", title: "Type", rec: "c", app: true,
+    v: { a: "Lora titles, Geist text (today)", b: "Fraunces titles, Geist text", c: "Fraunces titles, Instrument Sans text" } },
+  { k: "s4", title: "A company that kept Fusion's colour", rec: "a", app: true,
+    v: { a: "Fusion's yellow, graphite text", b: "Today's amber" } },
+  { k: "s5", title: "Fusion's own sign-in, on a light device", rec: "a", app: false,
+    v: { a: "Graphite column, white form", b: "Mist column, the seam in graphite", c: "Dark on every device (today)" } },
+  { k: "s6", title: "A company's sign-in, on a light device", rec: "a", app: false,
+    v: { a: "The company's colour, deep", b: "A pale wash of its colour", c: "Dark on every device (today)" } },
+];
+
+// ---------- state ----------
+const KEY = "fusion-b537-round4-v1";
+const blank = () => ({ picks: {}, notes: {}, extra: "" });
+let state = blank(); let db = null; let mode = "dark"; const view = {};
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) state = { ...blank(), ...s }; } catch {}
+try { mode = localStorage.getItem(KEY + "-mode") || "dark"; } catch {}
+const pickOf = k => state.picks[k] || SITS.find(s => s.k === k).rec;
+
+function params(over = {}) {
+  const pk = { ...Object.fromEntries(SITS.map(s => [s.k, pickOf(s.k)])), ...over };
+  return {
+    mode,
+    side: { a: "today", b: "seam", c: "graphite" }[pk.s1],
+    neutrals: pk.s2 === "a" ? "zinc" : "d2",
+    type: { a: "today", b: "fraunces", c: "d2" }[pk.s3],
+    accent: "company",
+    keptFusion: pk.s4,
+  };
+}
+function draw(S, v) {
+  if (S.k === "s5") return signScreen(params(), "fusion", { a: "graphite", b: "mist", c: "dark" }[v]);
+  if (S.k === "s6") return signScreen(params(), "company", { a: "deep", b: "wash", c: "dark" }[v]);
+  const p = params({ [S.k]: v });
+  // S4 draws a company that kept Fusion's colour; the others draw Carthage in its blue.
+  if (S.k === "s4") p.accent = v === "a" ? "yellow" : "amber";
+  return appScreen(p);
+}
+
+function render() {
+  const root = document.getElementById("sits");
+  root.innerHTML = SITS.map((S, i) => {
+    const cur = view[S.k] || pickOf(S.k);
+    const picked = state.picks[S.k];
+    return `<section class="sit" id="${S.k}">
+      <div class="sit-head"><span class="n">S${i + 1}</span><h2>${S.title}</h2></div>
+      <div class="vars" role="tablist" aria-label="${S.title}">${Object.entries(S.v).map(([k, label]) =>
+        `<button type="button" role="tab" data-s="${S.k}" data-v="${k}" aria-selected="${k === cur}"><span class="k">${k}</span>${label}${(picked || S.rec) === k ? `<span class="star" title="${picked ? "Your pick" : "Suggested"}">★</span>` : ""}</button>`).join("")}</div>
+      <div class="frame"><div class="stage"><div class="screen-wrap">${draw(S, cur)}</div></div></div>
+      <div class="foot">
+        <button type="button" class="pickbtn" data-pick="${S.k}" data-v="${cur}" ${picked === cur ? "disabled" : ""}>${picked === cur ? `★ ${cur} is your pick` : `Pick ${cur}`}</button>
+        <textarea class="note" id="note-${S.k}" data-note="${S.k}" placeholder="A note on this one" aria-label="Note on ${S.title}">${esc(state.notes[S.k] || "")}</textarea>
+      </div>
+    </section>`;
+  }).join("");
+  document.querySelectorAll(".screen-wrap > .screen").forEach(el => el.parentElement.parentElement.appendChild(el));
+  document.querySelectorAll(".screen-wrap").forEach(el => el.remove());
+  fit();
+  document.getElementById("mode-dark").setAttribute("aria-pressed", String(mode === "dark"));
+  document.getElementById("mode-light").setAttribute("aria-pressed", String(mode === "light"));
+  document.getElementById("extra").value = state.extra || "";
+}
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function fit() { document.querySelectorAll(".stage").forEach(st => { const sc = st.querySelector(".screen"); if (sc) sc.style.transform = `scale(${st.clientWidth / 1440})`; }); }
+new ResizeObserver(fit).observe(document.body);
+
+document.addEventListener("click", e => {
+  const tab = e.target.closest("[data-s]");
+  if (tab) { view[tab.dataset.s] = tab.dataset.v; keepScroll(render); return; }
+  const pk = e.target.closest("[data-pick]");
+  if (pk) { state.picks[pk.dataset.pick] = pk.dataset.v; persist(); keepScroll(render); return; }
+  if (e.target.id === "mode-dark" || e.target.id === "mode-light") {
+    mode = e.target.id === "mode-dark" ? "dark" : "light";
+    try { localStorage.setItem(KEY + "-mode", mode); } catch {}
+    keepScroll(render);
+  }
+});
+document.addEventListener("input", e => {
+  if (e.target.dataset.note) { state.notes[e.target.dataset.note] = e.target.value; persist(); }
+  if (e.target.id === "extra") { state.extra = e.target.value; persist(); }
+});
+function keepScroll(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
+
+let saveTimer = null, writing = false, dirty = false;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  const s = document.getElementById("saved");
+  if (!db) { s.textContent = "Saved in this browser"; return; }
+  dirty = true; s.textContent = "Saving…"; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+}
+async function flush() {
+  if (writing || !dirty) return;
+  writing = true; dirty = false; const s = document.getElementById("saved");
+  try { await db.doc("round4/main").set({ ...state, at: new Date().toISOString() }); s.textContent = dirty ? "Saving…" : "Saved"; }
+  catch { s.textContent = "Couldn't save; kept in this browser"; }
+  finally { writing = false; if (dirty) flush(); }
+}
+
+render();
+(async () => {
+  try {
+    db = window.claude?.use ? await window.claude.use("db") : null;
+    if (!db) return;
+    const snap = await db.doc("round4/main").get();
+    const data = snap && snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null;
+    if (data) { state = { ...blank(), picks: data.picks || {}, notes: data.notes || {}, extra: data.extra || "" }; keepScroll(render); }
+    document.getElementById("saved").textContent = data ? "Saved" : "Not saved yet";
+  } catch { db = null; }
+})();
+</script>

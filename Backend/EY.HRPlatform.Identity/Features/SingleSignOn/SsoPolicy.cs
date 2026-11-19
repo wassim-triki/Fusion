@@ -25,6 +25,8 @@ public static class SsoRefusals
     public const string ProviderFailed = "provider_failed";
     public const string Expired = "expired";
     public const string SsoRequired = "sso_required";
+    /// <summary>The account belongs to another company than the address names (B-545); it signs in at its own.</summary>
+    public const string OtherCompany = "other_company";
 }
 
 /// <summary>Access-activity actions for single sign-on (B-191).</summary>

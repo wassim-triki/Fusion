@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EY.HRPlatform.Identity.Features.SingleSignOn;
 using EY.HRPlatform.Identity.Infrastructure.Services;
+using EY.HRPlatform.SharedKernel.Auth;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace EY.HRPlatform.Identity.Tests.Features.SingleSignOn;
@@ -139,6 +141,79 @@ public sealed class SsoCompanyAddressTests(SsoFixture fixture)
 
         Assert.Equal(SsoRefusals.NoAccount, Sso.RefusalCode((await _sso.ResultAsync(browser)).Data));
     }
+
+    [SkippableFact]
+    public async Task A_password_on_another_companys_address_issues_nothing_and_names_the_accounts_own_address()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var (acme, slug, domain) = await CompanyAsync();
+        var (_, otherSlug, _) = await CompanyAsync();
+        var person = await _sso.AddMemberAsync(acme, $"lina@{domain}");
+
+        var elsewhere = await LoginAtAsync(otherSlug, person.Email!);
+        Assert.Equal(HttpStatusCode.Conflict, elsewhere.StatusCode);
+        var body = await elsewhere.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(!body.TryGetProperty("data", out var issued) || issued.ValueKind == JsonValueKind.Null);
+        var details = body.GetProperty("details");
+        Assert.Equal(SsoRefusals.OtherCompany, details.GetProperty("code").GetString());
+        Assert.Equal($"http://{slug}.localhost:3000/auth/signin?email={Uri.EscapeDataString(person.Email!)}",
+            details.GetProperty("address").GetString());
+        Assert.Equal(0, await _sso.CountAsync(db => db.RefreshTokens.IgnoreQueryFilters().Where(item => item.UserId == person.Id)));
+
+        // A wrong password learns nothing about where the account belongs.
+        var wrong = await LoginAtAsync(otherSlug, person.Email!, "Wrong@123456");
+        Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
+
+        // Its own company's address and Fusion's own sign it in.
+        Assert.Equal(HttpStatusCode.OK, (await LoginAtAsync(slug, person.Email!)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAtAsync(null, person.Email!)).StatusCode);
+    }
+
+    [SkippableFact]
+    public async Task An_operator_on_a_company_address_is_sent_to_Fusions_own()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var (_, slug, _) = await CompanyAsync();
+        var operatorAccount = await _sso.AddMemberAsync(await _sso.AddTenantAsync(), $"ops@{Sso.UniqueDomain()}");
+        await _sso.WithDbAsync(async db =>
+        {
+            db.TenantMemberships.RemoveRange(db.TenantMemberships.IgnoreQueryFilters().Where(item => item.UserId == operatorAccount.Id));
+            if (!await db.Roles.AnyAsync(role => role.Name == PlatformRole.PlatformAdmin))
+                db.Roles.Add(new IdentityRole<Guid> { Id = Guid.NewGuid(), Name = PlatformRole.PlatformAdmin, NormalizedName = PlatformRole.PlatformAdmin.ToUpperInvariant() });
+            await db.SaveChangesAsync();
+            var role = await db.Roles.SingleAsync(item => item.Name == PlatformRole.PlatformAdmin);
+            db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = operatorAccount.Id, RoleId = role.Id });
+            await db.SaveChangesAsync();
+        });
+
+        var refused = await LoginAtAsync(slug, operatorAccount.Email!);
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal(SsoRefusals.OtherCompany, await Sso.ProblemCode(refused));
+        Assert.Equal(HttpStatusCode.OK, (await LoginAtAsync(null, operatorAccount.Email!)).StatusCode);
+    }
+
+    [SkippableFact]
+    public async Task A_provider_sign_in_started_on_another_companys_address_is_refused_with_the_accounts_own_address()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var (acme, slug, domain) = await CompanyAsync();
+        var (_, otherSlug, _) = await CompanyAsync();
+        var person = await _sso.AddMemberAsync(acme, $"omar@{domain}");
+        var browser = At(otherSlug);
+
+        var (authorize, _) = await _sso.StartAsync(browser, new { purpose = "signIn", provider = "google" });
+        var callback = await _sso.AtProviderAsync(browser, authorize!, Sso.Person(person.Email!));
+        await _sso.CallbackAsync(browser, await _sso.CallbackAsync(browser, callback));
+        var (_, data) = await _sso.ResultAsync(browser);
+
+        Assert.Equal(SsoRefusals.OtherCompany, Sso.RefusalCode(data));
+        Assert.Equal(JsonValueKind.Null, data.GetProperty("session").ValueKind);
+        Assert.Equal($"http://{slug}.localhost:3000/auth/signin?email={Uri.EscapeDataString(person.Email!)}",
+            data.GetProperty("refusal").GetProperty("address").GetString());
+    }
+
+    private async Task<HttpResponseMessage> LoginAtAsync(string? slug, string email, string password = SsoFixture.Password)
+        => await (slug is null ? _sso.Browser() : At(slug)).PostAsJsonAsync("/api/identity/auth/login", new { email, password });
 
     private HttpClient At(string slug)
     {

@@ -95,4 +95,6 @@ export interface StoredAuth {
 export interface LoginFailure {
   status: number | null;
   messages: string[];
+  /** Where the account signs in instead, when it belongs to another company than the address names (B-545). */
+  address?: string | null;
 }

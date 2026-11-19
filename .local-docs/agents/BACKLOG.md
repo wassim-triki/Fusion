@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-549.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-550.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -28,6 +28,8 @@ _None._
 
 ## In review
 
+- [ ] **B-549** Round 4: what Fusion's colour and type change inside the app (the sidebar, neutrals, type, a company that kept Fusion's colour) and sign-in on a light device, for B-537 and B-541 · `@repo/ds`, `@repo/auth` · 2026-11-19
+      Look at: [the explorer](https://claude.ai/artifact/QSXnTWt86RHVaNbu7K44Dk): six situations, ★ on my suggestions; pick, note, and the next session ports the picks (row 2). Dark/Light at the top switches the app drawings.
 - [ ] **B-542** Every company signs in at its own address (`carthage-digital-group.localhost:3000` locally), with its ways in at once; Fusion's own address offers Microsoft and Google directly · Shell, `@repo/auth`, Identity · 2026-11-19
       Look at (signed out): `http://carthage-digital-group.localhost:3000/auth/signin` opens in Carthage's frame straight away (no Fusion flash), Microsoft and Google on top, "or", then email and password on one form. `http://localhost:3000/auth/signin`: Microsoft and Google above the email; Continue with an address whose domain a company proved goes to that company's address with the email filled in. Invitation, activation and reset emails (Mailpit) now link to the company's address; `?company=` and the remembered company are gone. Plan and decisions: `plans/B-542-company-addresses.md`.
       Deviation from the board's wording: sessions stay where they're made (Fusion's own address keeps working for everyone); moving a session between addresses would need a secret in a URL.
@@ -58,8 +60,6 @@ Each is a project of its own: a decision page first, then sessions.
 
 ### Polish
 
-- [ ] **B-545** Signing in on one company's address with another company's account: today it signs in there (tokens carry the right company, so nothing leaks) and the app opens under the wrong address. Send them on to their own company's address instead · `@repo/auth`, Identity · 2026-11-19
-      Batched with B-537's session (user 2026-11-19, "we can batch them together").
 
 ### Cleanup and tooling
 

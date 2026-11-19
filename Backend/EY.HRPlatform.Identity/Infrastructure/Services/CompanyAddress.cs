@@ -36,6 +36,13 @@ public static partial class CompanyAddress
         return new UriBuilder(uri) { Host = $"{label}.{uri.Host}" }.Uri.GetLeftPart(UriPartial.Authority);
     }
 
+    /// <summary>
+    /// Where an account signs in (B-545): its company's sign-in, or Fusion's own without a company, with the address
+    /// filled in.
+    /// </summary>
+    public static string SignInUrl(string? fusionBaseUrl, string? slug, string email)
+        => $"{BaseUrl(fusionBaseUrl, slug)}/auth/signin?email={Uri.EscapeDataString(email)}";
+
     [GeneratedRegex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")]
     private static partial Regex LabelPattern();
 }

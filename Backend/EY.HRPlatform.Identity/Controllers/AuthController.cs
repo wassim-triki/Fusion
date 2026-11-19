@@ -23,17 +23,20 @@ public class AuthController : ControllerBase
     private readonly AppIdentityDbContext _dbContext;
     private readonly IAuthSessionFactory _sessions;
     private readonly SsoPolicy _ssoPolicy;
+    private readonly IConfiguration _configuration;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
         AppIdentityDbContext dbContext,
         IAuthSessionFactory sessions,
-        SsoPolicy ssoPolicy)
+        SsoPolicy ssoPolicy,
+        IConfiguration configuration)
     {
         _userManager = userManager;
         _dbContext = dbContext;
         _sessions = sessions;
         _ssoPolicy = ssoPolicy;
+        _configuration = configuration;
     }
 
     /// <summary>
@@ -87,6 +90,23 @@ public class AuthController : ControllerBase
                 SsoAuditActions.ResourceType, membership.Id.ToString(),
                 $"{user.FullName} signed in with their password while the company's provider is required.", null, null, null));
         }
+
+        // On a company's address, another company's people and Fusion's operators are sent to their own address
+        // before anything is issued (B-545). Fusion's own address takes everyone.
+        var addressCompany = await _ssoPolicy.AddressCompanyAsync(
+            Request.Headers[CompanyAddress.Header].FirstOrDefault(), HttpContext.RequestAborted);
+        if (addressCompany is not null
+            && (membership is not null
+                ? membership.TenantId != addressCompany.Id
+                : await _ssoPolicy.IsOperatorAsync(user.Id, HttpContext.RequestAborted)))
+            return Conflict(ApiResponse<AuthResponse>.Failure(
+                "This account signs in at its own address.",
+                new
+                {
+                    code = SsoRefusals.OtherCompany,
+                    address = CompanyAddress.SignInUrl(
+                        CompanyAddress.FusionBaseUrl(_configuration), membership?.Tenant?.Slug, user.Email!),
+                }));
 
         // Rehash inline if the hasher settings have changed since the password was last set
         if (verificationResult == PasswordVerificationResult.SuccessRehashNeeded)

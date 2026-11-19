@@ -52,7 +52,8 @@ Each is a project of its own: a decision page first, then sessions.
         User on round 3 (2026-11-18): "we will need to see how the colors system would be integrated, hence the graphite sidebar option reminded me". Scope it with the app chrome in mind: round 3 S3 c (graphite sidebar with the seam) is the reference.
   - [ ] **B-543** Core HR and Performance emails (notifications, 1:1 calendar links) open at the company's address: today they link to `Notifications:ShellBaseUrl`, Fusion's own, where a person signed in at their company's address has no session (B-542 left them) · Core HR, Performance · 2026-11-19
   - [ ] **B-541** Fusion's own sign-in follows the device's light or dark (settled without a pick in round 3); today every page before sign-in is forced dark, so decide it with B-537's colours · `@repo/auth`
-  - [ ] **B-535** The public landing page before sign-in (B-111), built on the brand's assets.
+        Batched with B-537 and B-545 (user 2026-11-19: "[batch] up 541 too").
+  - [ ] **B-535** The public landing page before sign-in (B-111), built on the brand's assets. Its own session (user 2026-11-19: "we can leave 535 to be solo").
 
 
 ### Polish

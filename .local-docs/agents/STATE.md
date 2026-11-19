@@ -16,6 +16,10 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 1 | Fusion's colours and type across the app, scoped; and another company's account on a company's address | B-537, B-545 | User 2026-11-19: "we can batch them together". B-545 first (small, auth: send the person to their own company's address; `security-review`). Then B-537's scoping: what changes on screens, from the app chrome (round 3 S3 c, graphite sidebar with the seam), drawn as an explorer for the user to pick; the build is its own row after the pick. |
+| 1 | Fusion's colours and type across the app, scoped; sign-in light or dark; another company's account on a company's address | B-545, B-537, B-541 | User 2026-11-19: "we can batch them together", then "[batch] up 541 too". B-545 first (small, auth: send the person to their own company's address; `security-review`). Then one explorer for B-537 and B-541: what Fusion's colours and type change on screens, from the app chrome (round 3 S3 c, graphite sidebar with the seam), and sign-in in light and dark; the user picks. |
+| 2 | Build Fusion's colours, type and sign-in light/dark as picked | B-537, B-541 | Ports row 1's picks literally (`port-accepted-drawings-closely`). |
+| 3 | Core HR and Performance emails open at the company's address | B-543 | Backend; how those services learn the company's slug is the open question. |
+| 4 | The public landing page | B-535 | Solo (user 2026-11-19: "we can leave 535 to be solo"); built on the brand's assets. |
+| 5 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 
 In review: B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

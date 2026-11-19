@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-547.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-548.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -56,6 +56,7 @@ Each is a project of its own: a decision page first, then sessions.
 ### Polish
 
 - [ ] **B-545** Signing in on one company's address with another company's account: today it signs in there (tokens carry the right company, so nothing leaks) and the app opens under the wrong address. Send them on to their own company's address instead · `@repo/auth`, Identity · 2026-11-19
+      Batched with B-537's session (user 2026-11-19, "we can batch them together").
 
 ### Cleanup and tooling
 
@@ -83,18 +84,21 @@ Kept so they aren't lost; don't offer them unprompted.
 - [ ] **B-499** Subscription plans: which features a company's plan includes (the assistant first; B-503 makes it a module a company has, so a plan only switches modules). User 2026-11-15, on B-147's "who gets it": "could be part of subscription model, which could be parked for later discussion" · Platform · 2026-11-15
 ### Before hosting
 
-- [ ] **B-546** Demo the hosted app with SSO · Identity, hosting (B-164) · 2026-11-19
-      User 2026-11-19: "i just wanna be able to demo the hosted app, with sso"; on the options, "ms 's thing seems interesting, anyway record this for later". Real providers only sign in real addresses, so the fake `@example.test` people can't use them.
-      Leaning (the user's interest): a free Microsoft Entra tenant with made-up users (`amira@<tenant>.onmicrosoft.com`), one app registration with the hosted return address; with a custom domain verified in Entra (TXT on our domain) it can also be Carthage's own provider, the strongest jury moment. Google alongside: 2–3 free Gmail accounts as the demo people's emails, one Google client in "testing" mode (up to 100 listed users, no review). No code; a checklist in `plans/` when it's picked.
-      Rejected for now: the built-in test provider in a hosted "demo mode" (anyone could sign in as any demo account; fake-looking to a jury; auth change needing `security-review`). Kept only as a fallback if a real provider fails on the day.
-      With it: company addresses need wildcard DNS and TLS; without them, add a setting that keeps invitation, activation and reset links on Fusion's own address (B-542 points them at the company's).
-- [ ] **B-544** The gateway drops a caller's `X-Fusion-Company` (and address headers) when it's reachable from outside: the shell's `/api` proxy writes it from the host, Identity trusts it to pick the address's company (B-542; a forged one only misdirects the forger's own browser) · Gateway · 2026-11-19
-- [ ] **B-539** Link previews need the public address: the shell sets no `metadataBase`, so `og:image` points at `http://localhost:3000` once hosted. Set it from the hosted address (with B-164's hosting) · Shell · 2026-11-18
+- [ ] **B-547** Host the demo: where the shell, the services, PostgreSQL and mail run, a domain with wildcard DNS and TLS for company addresses (B-542), the hosted settings (`FUSION_HOST`, `Application:PublicBaseUrl`, `Sso:PublicOrigin`, gateway URL), and one way to deploy · Hosting · 2026-11-19
+      Missing from the board until 2026-11-19 (items said "B-164's hosting", but B-164 was the tenant-experience rebuild, closed). Starts with a short plan: options with cost on free tiers, then the user picks. Without wildcard DNS, a setting keeps invitation, activation and reset links on Fusion's own address.
+  - [ ] **B-546** Demo the hosted app with SSO: a free Microsoft Entra tenant with made-up users and 2–3 Gmail accounts as the demo people, signing in for real · Identity · 2026-11-19
+        Can start before hosting (user 2026-11-19, "we still havent done any hosting yet"): Entra and Google both take `http://localhost` return addresses, so the tenant, the app registrations and the demo people are proved against the local stack first; hosting only adds its address to both registrations.
+        User 2026-11-19: "i just wanna be able to demo the hosted app, with sso"; on the options, "ms 's thing seems interesting, anyway record this for later". Real providers only sign in real addresses, so the fake `@example.test` people can't use them.
+        Leaning (the user's interest): a free Microsoft Entra tenant with made-up users (`amira@<tenant>.onmicrosoft.com`), one app registration with the hosted return address; with a custom domain verified in Entra (TXT on our domain) it can also be Carthage's own provider, the strongest jury moment. Google alongside: 2–3 free Gmail accounts as the demo people's emails, one Google client in "testing" mode (up to 100 listed users, no review). No code; a checklist in `plans/` when it's picked.
+        Rejected for now: the built-in test provider in a hosted "demo mode" (anyone could sign in as any demo account; fake-looking to a jury; auth change needing `security-review`). Kept only as a fallback if a real provider fails on the day.
+        With it: company addresses need wildcard DNS and TLS; without them, add a setting that keeps invitation, activation and reset links on Fusion's own address (B-542 points them at the company's).
+  - [ ] **B-500** Ask Fusion's AI budget before hosting: on free tiers it now runs Gemini (gemini-3.5-flash-lite) first and Groq (gpt-oss-120b) behind it (2026-11-16); Gemini's free daily cap is unknown (only AI Studio shows it) and both free tiers refuse now and then. For hosting: a paid key on the same settings, and a lighter prompt (each question is 2–3 turns, ~2,300 tokens each) · Assistant · 2026-11-15
+        Found in build 1's journey: a second question within a minute got "busy". The window says so and offers Try again.
+  - [ ] **B-544** The gateway drops a caller's `X-Fusion-Company` (and address headers) when it's reachable from outside: the shell's `/api` proxy writes it from the host, Identity trusts it to pick the address's company (B-542; a forged one only misdirects the forger's own browser) · Gateway · 2026-11-19
+  - [ ] **B-539** Link previews need the public address: the shell sets no `metadataBase`, so `og:image` points at `http://localhost:3000` once hosted. Set it from the hosted address (with B-547) · Shell · 2026-11-18
+  - [ ] **B-053** Complete the production evidence storage gate · Performance · 2026-10-08
+        The tenant retention setting and app-side expiry are implemented under B-056. Production use remains gated until a private shared object store is selected, backup/restore is tested, and malware scanning is in place. Provider selection is still undecided. See [plan](plans/B-053-performance-evidence-storage.md).
 
 - [ ] **B-506** Ask Fusion's skill endpoints have no rate limit of their own: `/api/assistant/ask` is limited per person, but a signed-in person can call `POST api/{module}/assistant/skills/{name}` directly, and one draft of a change fans out to ~30 Gateway calls (each within the caller's own reach, so no data risk). Before hosting: a per-person limit on the skill endpoints (one shared policy in SharedKernel) · Core HR, Performance · 2026-11-16
 - [ ] **B-501** Ask Fusion's text search at scale (applies to the shared `EY.HRPlatform.TextSearch` library, Performance and Core HR): each search re-reads the tenant's texts to catch up and builds the asker's readable ids in memory, then scans vectors exactly; fine for demo companies (~600 texts), not for thousands. Before hosting: index on write instead of per search, and an approximate index that keeps the reach filter (pgvector iterative scans) · Performance, Core HR · 2026-11-16
-- [ ] **B-500** Ask Fusion's AI budget before hosting: on free tiers it now runs Gemini (gemini-3.5-flash-lite) first and Groq (gpt-oss-120b) behind it (2026-11-16); Gemini's free daily cap is unknown (only AI Studio shows it) and both free tiers refuse now and then. For hosting: a paid key on the same settings, and a lighter prompt (each question is 2–3 turns, ~2,300 tokens each) · Assistant · 2026-11-15
-      Found in build 1's journey: a second question within a minute got "busy". The window says so and offers Try again.
-- [ ] **B-053** Complete the production evidence storage gate · Performance · 2026-10-08
-      The tenant retention setting and app-side expiry are implemented under B-056. Production use remains gated until a private shared object store is selected, backup/restore is tested, and malware scanning is in place. Provider selection is still undecided. See [plan](plans/B-053-performance-evidence-storage.md).
 - [ ] **B-498** Re-check proved sign-on domains: once proved by its DNS record (B-296), a domain stays proved even if the record goes or the domain changes hands. Periodic re-checks (and what happens when one fails while the requirement is on) are a product call · Identity · 2026-11-15

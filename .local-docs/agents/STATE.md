@@ -14,5 +14,8 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
+| 1 | Fusion's colours and type across the app, scoped; and another company's account on a company's address | B-537, B-545 | User 2026-11-19: "we can batch them together". B-545 first (small, auth: send the person to their own company's address; `security-review`). Then B-537's scoping: what changes on screens, from the app chrome (round 3 S3 c, graphite sidebar with the seam), drawn as an explorer for the user to pick; the build is its own row after the pick. |
+| 2 | Real SSO for the demo, proved locally | B-546 | Free Entra tenant with made-up users + 2–3 Gmail accounts; app registrations with `http://localhost:3000` return addresses; the user creates the accounts (credentials never in git), the session writes the checklist in `plans/B-546-*.md` and proves the sign-ins on Carthage. |
+| 3 | Plan the hosting | B-547 | Options with free-tier cost for the shell, services, PostgreSQL, mail, domain + wildcard DNS/TLS; the user picks; no deploy in this row. |
 
 In review: B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

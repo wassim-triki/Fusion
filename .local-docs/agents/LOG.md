@@ -1,5 +1,8 @@
 # LOG — the one history
 
+- ○ **B-550** Performance's Mailpit reminder test fixed, 2026-11-20. Root cause: the test, not the scan. The default round has peer input, and Aicha is a peer on two colleagues' reviews, so the scan rightly stages her two peer-input reminders beside her self-assessment's; the test's `SingleAsync` on "Aicha's review reminders" saw three. It now picks the reminder for her own review.
+  - Evidence: `test-backend.ps1 Performance -Filter ReviewWorkTests` with `FUSION_PERFORMANCE_MAILPIT_TEST_URL`: Passed 6, Failed 0; full suite with Mailpit: Passed 720, Failed 0, Skipped 0.
+
 - **B-552** "Both sides of work" retired, 2026-11-20; In review. Asked 2026-11-19: the two-halves notion "don't make sense for me"; the logo stays. Replaced with the landing page's headline "Move your HR out of the spreadsheet." (and its FR/AR words) on the sign-in column (sized down to fit), the shell's page description and link preview alt, the link preview image (re-rendered by `brand/source/raster.js`, now also copied to the site, which carried the old line in its image), and the brand page's band and Voice section.
   - Evidence: preview image rendered and checked; type-check and lint by the commit hook.
 

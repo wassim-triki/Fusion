@@ -245,7 +245,8 @@ public sealed class ReviewWorkTests
             });
             await using (var db = world.Factory.Store.NewContext())
             {
-                var message = await db.OutboxMessages.SingleAsync(m => m.Kind == PerformanceNotificationKind.ReviewReminder && m.RecipientEmployeeId == world.Aicha.EmployeeId);
+                var message = await db.OutboxMessages.SingleAsync(m => m.Kind == PerformanceNotificationKind.ReviewReminder && m.RecipientEmployeeId == world.Aicha.EmployeeId
+                    && m.ResourceId == aicha); // Her self-assessment's; she is also reminded as a peer on others' reviews.
                 await new PerformanceNotificationDispatcher(db, world.Factory.Store.Tenant, world.Factory.Core, world.Factory.Audience,
                     new SmtpPerformanceNotificationSender(options), options).DispatchAsync(message, DateTime.UtcNow, default);
                 Assert.NotNull(message.DispatchedAt);

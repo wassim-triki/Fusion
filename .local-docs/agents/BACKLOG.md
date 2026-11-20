@@ -67,7 +67,6 @@ Each is a project of its own: a decision page first, then sessions.
 
 ### Cleanup and tooling
 
-- [ ] **B-550** Performance's Mailpit test `A_reminder_email_is_delivered_with_the_task_and_a_link_only` fails before its email part: the scan leaves more than one review reminder for Aicha, so its `SingleAsync` throws. Seen 2026-11-19 running it with `FUSION_PERFORMANCE_MAILPIT_TEST_URL` (it skips without) · Performance tests · 2026-11-19
 
 
 ### Parked

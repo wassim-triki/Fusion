@@ -26,9 +26,9 @@
     "yourReportingLineCouldntBe2": "Votre ligne hiérarchique n’a pas pu être chargée : rien de nouveau ne peut démarrer tant qu’elle ne l’est pas.",
     "notMeetingYet": "Pas encore d’entretiens",
     "noManagerInCoreHr": "Aucun manager dans Core HR",
-    "actionsYouOwe": "Actions que vous devez{value}",
-    "thisWeek": "Cette semaine",
-    "inYourCalendar": "Dans votre agenda"
+    "actionsYouOwe": "Actions que vous devez",
+    "inYourCalendar": "Dans votre agenda",
+    "comingUp": "À venir"
   },
   "NextUp": {
     "nextUp": "Votre prochain 1:1",
@@ -79,9 +79,12 @@
     "nothingOpen": "Rien d’ouvert",
     "n11With": "Entretien individuel avec {displayName}",
     "overdue": "En retard",
-    "more": "+{value} de plus"
+    "more": "+{value} de plus",
+    "markDone": "Marquer « {text} » comme fait",
+    "done": "Marqué comme fait",
+    "undo": "Annuler"
   },
-  "ThisWeek": {
+  "ComingUp": {
     "yourManager": "Votre manager",
     "onTheAgenda": "{agendaCount} à l’ordre du jour",
     "nothingOnTheAgendaYet": "Rien à l’ordre du jour pour l’instant"

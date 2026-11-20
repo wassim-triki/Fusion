@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   series: null as unknown,
   start: null as unknown,
   startMutate: null as unknown as ReturnType<typeof vi.fn>,
+  owedDone: null as unknown as { mutate: ReturnType<typeof vi.fn>; mutateAsync: ReturnType<typeof vi.fn>; isLoading: boolean },
   commands: {} as Record<string, { mutate: ReturnType<typeof vi.fn>; mutateAsync: ReturnType<typeof vi.fn>; isLoading: boolean }>,
 }));
 vi.mock("../../api/use-conversations", () => ({
@@ -19,6 +20,7 @@ vi.mock("../../api/use-conversations", () => ({
   useOneOnOne: () => ({ data: state.series, isLoading: false, error: null, refetch: vi.fn() }),
   useOneOnOneStart: () => ({ data: state.start, isLoading: false, error: null }),
   useOneOnOneCommands: () => state.commands,
+  useSetOwedActionDone: () => state.owedDone,
   useStartOneOnOne: () => ({ mutateAsync: state.startMutate, isLoading: false, error: null }),
   useCalendarFeed: () => ({ data: { on: false, since: null, url: null }, isLoading: false, error: null }),
   useCalendarFeedCommands: () => ({ create: command(), revoke: command() }),
@@ -63,6 +65,7 @@ beforeEach(() => {
   state.series = series();
   state.start = { with: karim, defaultCadence: "EveryTwoWeeks", suggestions: [] };
   state.startMutate = vi.fn(async () => ({ id: "s9" }));
+  state.owedDone = command();
   state.commands = Object.fromEntries(
     ["changeCadence", "reschedule", "addAgendaItem", "removeAgendaItem", "setAgendaNote", "setPrivateNotes",
       "addAction", "setActionDone"].map((name) => [name, command()]),
@@ -89,6 +92,17 @@ describe("1:1s workspace", () => {
     expect(screen.getByRole("dialog").textContent).toContain("1:1s with Rim Mahjoub");
   });
 
+  it("lists what comes after the next 1:1, not the next 1:1 again", () => {
+    state.list = list({
+      withManager: row({ seriesId: "s3", with: karim, nextMeetingAt: later }),
+      reports: [row({ seriesId: "s1", with: nour, nextMeetingAt: soon })],
+    });
+    render(<OneOnOnesWorkspace />);
+    const comingUp = screen.getByRole("heading", { name: "Coming up" }).closest("section")!;
+    expect(within(comingUp).getByRole("link").getAttribute("href")).toBe("/one-on-ones/s3");
+    expect(within(comingUp).queryByText("Nour Trabelsi")).toBeNull();
+  });
+
   it("shows an employee's one series once: the next meeting, not a second table or week list", () => {
     state.list = list({
       withManager: row({ seriesId: "s3", with: karim, nextMeetingAt: soon }),
@@ -97,7 +111,7 @@ describe("1:1s workspace", () => {
     render(<OneOnOnesWorkspace />);
     expect(screen.getByRole("heading", { name: /^Karim\b/, level: 2 })).toBeTruthy();
     expect(screen.queryByText("With your manager")).toBeNull();
-    expect(screen.queryByText("This week")).toBeNull();
+    expect(screen.queryByText("Coming up")).toBeNull();
     expect(screen.queryByText(/open action/)).toBeNull();
     expect(screen.getByText("Send the estimate")).toBeTruthy();
   });
@@ -110,6 +124,8 @@ describe("1:1s workspace", () => {
     render(<OneOnOnesWorkspace />);
     expect(screen.getByText("Book the vendor review").closest("a")!.getAttribute("href")).toBe("/one-on-ones/s1");
     expect(screen.getByText("Overdue")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Mark “Book the vendor review” done" }));
+    expect(state.owedDone.mutateAsync).toHaveBeenCalledWith({ seriesId: "s1", actionId: "a1", done: true });
   });
 
   it("makes starting with the manager the page, with the first agenda picked from the year", async () => {

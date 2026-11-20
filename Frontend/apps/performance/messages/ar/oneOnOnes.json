@@ -26,9 +26,9 @@
     "yourReportingLineCouldntBe2": "تعذّر تحميل خط تبعيتك، فلا يمكن بدء شيء جديد حتى يُحمّل.",
     "notMeetingYet": "لا لقاءات بعد",
     "noManagerInCoreHr": "لا مدير في الموارد البشرية الأساسية",
-    "actionsYouOwe": "إجراءات عليك{value}",
-    "thisWeek": "هذا الأسبوع",
-    "inYourCalendar": "في تقويمك"
+    "actionsYouOwe": "إجراءات عليك",
+    "inYourCalendar": "في تقويمك",
+    "comingUp": "القادم"
   },
   "NextUp": {
     "nextUp": "لقاؤك الفردي القادم",
@@ -79,9 +79,12 @@
     "nothingOpen": "لا شيء مفتوح",
     "n11With": "لقاء فردي مع {displayName}",
     "overdue": "متأخر",
-    "more": "+{value} أخرى"
+    "more": "+{value} أخرى",
+    "markDone": "تحديد «{text}» كمنجز",
+    "done": "تم التحديد كمنجز",
+    "undo": "تراجع"
   },
-  "ThisWeek": {
+  "ComingUp": {
     "yourManager": "مديرك",
     "onTheAgenda": "{agendaCount} على جدول الأعمال",
     "nothingOnTheAgendaYet": "لا شيء على جدول الأعمال بعد"

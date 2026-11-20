@@ -26,9 +26,9 @@
     "yourReportingLineCouldntBe2": "Your reporting line couldn't be loaded, so nothing new can start until it is.",
     "notMeetingYet": "Not meeting yet",
     "noManagerInCoreHr": "No manager in Core HR",
-    "actionsYouOwe": "Actions you owe{value}",
-    "thisWeek": "This week",
-    "inYourCalendar": "In your calendar"
+    "actionsYouOwe": "Actions you owe",
+    "inYourCalendar": "In your calendar",
+    "comingUp": "Coming up"
   },
   "NextUp": {
     "nextUp": "Your next 1:1",
@@ -79,9 +79,12 @@
     "nothingOpen": "Nothing open",
     "n11With": "1:1 with {displayName}",
     "overdue": "Overdue",
-    "more": "+{value} more"
+    "more": "+{value} more",
+    "markDone": "Mark “{text}” done",
+    "done": "Marked done",
+    "undo": "Undo"
   },
-  "ThisWeek": {
+  "ComingUp": {
     "yourManager": "Your manager",
     "onTheAgenda": "{agendaCount} on the agenda",
     "nothingOnTheAgendaYet": "Nothing on the agenda yet"

@@ -92,6 +92,19 @@ export function useOneOnOneCommands(seriesId: string) {
   };
 }
 
+/** Ticking an action the caller owes from the 1:1s list, where each row belongs to a different series. */
+export function useSetOwedActionDone() {
+  const api = useConversationsApi();
+  const queryClient = useApiQueryClient();
+  return useApiMutation((args: { seriesId: string; actionId: string; done: boolean }) => api.setActionDone(args.seriesId, args.actionId, args.done), {
+    onSuccess: (series) => {
+      queryClient.setQueryData(conversationQueryKeys.oneOnOne(series.id), series);
+    },
+    onError: (error) => reportPerformanceFailure(error),
+    invalidateQueries: [{ queryKey: conversationQueryKeys.oneOnOnes() }, ...WORK],
+  });
+}
+
 /** The caller's calendar feed: whether it's on; the link itself only comes back from making it. */
 export function useCalendarFeed() {
   const api = useConversationsApi();

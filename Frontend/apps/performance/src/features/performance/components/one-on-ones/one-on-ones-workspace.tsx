@@ -8,13 +8,14 @@ import { useAuth } from "@repo/auth";
 import type { AgendaSourceKind, OneOnOneOwedActionDto, OneOnOnePersonDto, OneOnOneRowDto, OneOnOnesDto } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
-import { PageContainer, PageHeader, StatusBadge } from "@repo/ds/shell";
+import { PageContainer, PageHeader, Section, StatusBadge } from "@repo/ds/shell";
+import { Checkbox } from "@repo/ds/components/ui/checkbox";
+import { toast } from "sonner";
 import { cn } from "@repo/ds/lib/utils";
 import { PersonInitials } from "@repo/performance-ui";
 import { ArrowRight, CalendarCheck, ChevronRight, Plus } from "@repo/ds/icons";
-import { useOneOnOne, useOneOnOnes } from "../../api/use-conversations";
+import { useOneOnOne, useOneOnOnes, useSetOwedActionDone } from "../../api/use-conversations";
 import { ContentUnavailable } from "../content-unavailable";
-import { PlanDocument, SidebarSection } from "../plan/plan-layout";
 import { CalendarLink } from "./calendar-link";
 import { formatDay, shortDay, useAgendaText, useOneOnOneWords } from "./one-on-one-lib";
 import { RhythmScale, RhythmStrip, SourceWell, TimeBlock } from "./one-on-one-parts";
@@ -23,8 +24,6 @@ import { em, NextCard, type NextColumn } from "../year/year-next";
 import { useTranslations } from "next-intl";
 import { PERFORMANCE_SPOTS } from "../screen-tours";
 import { useFormat } from "@repo/ds/lib/use-format";
-
-const WEEK_MS = 7 * 86_400_000;
 
 /**
  * The 1:1s workspace (D-12, S-02). It leads with the next conversation and what to bring to it, then the team's
@@ -45,7 +44,6 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
   const active = [...(data.withManager ? [data.withManager] : []), ...data.reports];
   const next = active.filter((r) => r.nextMeetingAt).sort((a, b) => a.nextMeetingAt!.localeCompare(b.nextMeetingAt!))[0] ?? null;
   const hasTeam = data.reports.length > 0 || data.startWithReports.length > 0;
-  const thisWeek = active.filter((r) => r.nextMeetingAt && new Date(r.nextMeetingAt).getTime() - Date.now() < WEEK_MS);
 
   // Nobody to meet: say why in one line.
   if (!data.withManager && !data.startWithManager && !hasTeam && data.ended.length === 0) {
@@ -94,17 +92,22 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
     </div>
   );
 
+  const comingUp = active
+    .filter((r) => r.nextMeetingAt && r !== next)
+    .sort((a, b) => a.nextMeetingAt!.localeCompare(b.nextMeetingAt!))
+    .slice(0, 4);
+
   const sidebar = (
     <>
       {hasTeam && !heroIsManagerSeries ? (
-        <SidebarSection label={t("withYourManager")}>
+        <Section title={t("withYourManager")}>
           {data.withManager ? (
             <ManagerCard row={data.withManager} />
           ) : data.startWithManager ? (
             <button
               type="button"
               onClick={() => setStarting(data.startWithManager!.with)}
-              className="mt-3 flex w-full items-center gap-3 rounded-surface border border-dashed border-border px-4 py-3 text-start hover:bg-card"
+              className="flex w-full items-center gap-3 rounded-surface border border-dashed border-border px-4 py-3 text-start hover:bg-card"
             >
               <PersonInitials name={data.startWithManager.with.displayName} id={data.startWithManager.with.employeeId} size="lg" />
               <span className="min-w-0 flex-1">
@@ -114,19 +117,21 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
               <Plus className="size-4 text-muted-foreground" aria-hidden />
             </button>
           ) : (
-            <p className="mt-3 type-body-secondary text-muted-foreground">{t("noManagerInCoreHr")}</p>
+            <p className="type-body-secondary text-muted-foreground">{t("noManagerInCoreHr")}</p>
           )}
-        </SidebarSection>
+        </Section>
       ) : null}
-      <div data-tour={PERFORMANCE_SPOTS.oneOnOnesActions}>
-        <SidebarSection label={t("actionsYouOwe", { value: data.myActions.length > 0 ? ` · ${data.myActions.length}` : "" })}>
-          <OwedActions actions={data.myActions} />
-        </SidebarSection>
-      </div>
-      {hasTeam && thisWeek.length > 0 ? (
-        <SidebarSection label={t("thisWeek")}>
-          <ThisWeek rows={thisWeek} managerSeriesId={data.withManager?.seriesId ?? null} />
-        </SidebarSection>
+      <Section
+        tour={PERFORMANCE_SPOTS.oneOnOnesActions}
+        title={t("actionsYouOwe")}
+        action={data.myActions.length > 0 ? <span className="rounded-full bg-inlay px-2 py-0.5 type-meta tabular-nums text-foreground">{data.myActions.length}</span> : undefined}
+      >
+        <OwedActions actions={data.myActions} />
+      </Section>
+      {comingUp.length > 0 ? (
+        <Section title={t("comingUp")}>
+          <ComingUp rows={comingUp} managerSeriesId={data.withManager?.seriesId ?? null} />
+        </Section>
       ) : null}
     </>
   );
@@ -141,7 +146,12 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
         ) : undefined}
       />
       <div className="mt-6">
-        <PlanDocument main={main} sidebar={data.startWithManager && !hasTeam && !data.withManager ? undefined : sidebar} />
+        {data.startWithManager && !hasTeam && !data.withManager ? main : (
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-10">
+            <div className="min-w-0">{main}</div>
+            <aside className="grid gap-4 lg:sticky lg:top-6">{sidebar}</aside>
+          </div>
+        )}
       </div>
       {starting ? <StartOneOnOnesDialog person={starting} defaultCadence={data.defaultCadence} onClose={() => setStarting(null)} /> : null}
     </PageContainer>
@@ -331,59 +341,72 @@ function ManagerCard({ row }: { row: OneOnOneRowDto }) {
   );
 }
 
+/** What the caller owes across their 1:1s: ticking one marks it done there and then, with an Undo. */
 function OwedActions({ actions }: { actions: OneOnOneOwedActionDto[] }) {
   const format = useFormat();
   const t = useTranslations("oneOnOnes.OwedActions");
-  if (actions.length === 0) return <p className="mt-3 type-body-secondary text-muted-foreground">{t("nothingOpen")}</p>;
+  const setDone = useSetOwedActionDone();
+  const [ticking, setTicking] = useState<string | null>(null);
+  if (actions.length === 0) return <p className="type-body-secondary text-muted-foreground">{t("nothingOpen")}</p>;
+
+  const tick = async (action: OneOnOneOwedActionDto) => {
+    setTicking(action.actionId);
+    try {
+      await setDone.mutateAsync({ seriesId: action.seriesId, actionId: action.actionId, done: true });
+      toast.success(t("done"), {
+        action: { label: t("undo"), onClick: () => setDone.mutate({ seriesId: action.seriesId, actionId: action.actionId, done: false }) },
+      });
+    } catch {
+      // The failure reports itself; the row stays open.
+    } finally {
+      setTicking(null);
+    }
+  };
+
   return (
-    <ul className="mt-3.5 space-y-3">
+    <ul className="-mx-2.5 grid gap-1">
       {actions.slice(0, 5).map((action) => (
-        <li key={action.actionId}>
-          <Link href={`/one-on-ones/${action.seriesId}`} className="group flex items-start gap-2.5">
-            <span className="mt-0.5 size-4 shrink-0 rounded-detail border border-input" aria-hidden />
-            <span className="min-w-0 flex-1">
-              <span className="block type-body text-foreground group-hover:underline">{action.text}</span>
-              <span className="block type-meta text-muted-foreground">{t("n11With", { displayName: action.with.displayName })}</span>
-            </span>
-            {action.dueDate ? (
-              <StatusBadge tone={action.overdue ? "danger" : "neutral"}>{action.overdue ? t("overdue") : format.date(action.dueDate)}</StatusBadge>
-            ) : null}
+        <li key={action.actionId} className="flex items-start gap-3 rounded-control px-2.5 py-2 hover:bg-inlay">
+          <Checkbox
+            className="mt-0.5 size-5"
+            checked={ticking === action.actionId}
+            disabled={ticking !== null}
+            onCheckedChange={(checked) => { if (checked) void tick(action); }}
+            aria-label={t("markDone", { text: action.text })}
+          />
+          <Link href={`/one-on-ones/${action.seriesId}`} className="min-w-0 flex-1">
+            <span className="block type-body text-foreground hover:underline">{action.text}</span>
+            <span className="block type-meta text-muted-foreground">{t("n11With", { displayName: action.with.displayName })}</span>
           </Link>
+          {action.dueDate ? (
+            <StatusBadge tone={action.overdue ? "danger" : "neutral"}>{action.overdue ? t("overdue") : format.date(action.dueDate)}</StatusBadge>
+          ) : null}
         </li>
       ))}
-      {actions.length > 5 ? <li className="type-meta text-muted-foreground">{t("more", { value: actions.length - 5 })}</li> : null}
+      {actions.length > 5 ? <li className="px-2.5 type-meta text-muted-foreground">{t("more", { value: actions.length - 5 })}</li> : null}
     </ul>
   );
 }
 
-function ThisWeek({ rows, managerSeriesId }: { rows: OneOnOneRowDto[]; managerSeriesId: string | null }) {
-  const w = useOneOnOneWords();
-  const t = useTranslations("oneOnOnes.ThisWeek");
-  const sorted = [...rows].sort((a, b) => a.nextMeetingAt!.localeCompare(b.nextMeetingAt!));
+/** The 1:1s after the one the hero already shows, soonest first. */
+function ComingUp({ rows, managerSeriesId }: { rows: OneOnOneRowDto[]; managerSeriesId: string | null }) {
+  const t = useTranslations("oneOnOnes.ComingUp");
   return (
-    <ol className="mt-4">
-      {sorted.map((row, index) => {
-        const { day, time, today } = w.timeBlock(row.nextMeetingAt!);
-        const last = index === sorted.length - 1;
-        return (
-          <li key={row.seriesId} className="grid grid-cols-[4.5rem_1rem_minmax(0,1fr)] gap-3">
-            <span className="text-end">
-              <span className="block type-label text-foreground">{day}</span>
-              <span className="block type-meta tabular-nums text-muted-foreground">{time}</span>
-            </span>
-            <span className="flex flex-col items-center" aria-hidden>
-              <span className={cn("mt-1.5 size-2.5 rounded-full", today ? "bg-primary ring-4 ring-primary-tint" : "border-2 border-muted-foreground/50")} />
-              {last ? null : <span className="mt-1 w-px flex-1 bg-border" />}
-            </span>
-            <Link href={`/one-on-ones/${row.seriesId}`} className={cn("min-w-0 hover:underline", last ? "" : "pb-4")}>
+    <ul className="-mx-2.5 grid gap-0.5">
+      {rows.map((row) => (
+        <li key={row.seriesId}>
+          <Link href={`/one-on-ones/${row.seriesId}`} className="flex items-center gap-3 rounded-control px-2.5 py-2 hover:bg-inlay">
+            <PersonInitials name={row.with.displayName} id={row.with.employeeId} size="lg" />
+            <span className="min-w-0 flex-1">
               <span className="block truncate type-label text-foreground">{row.with.displayName}</span>
               <span className="block type-meta text-muted-foreground">
                 {row.seriesId === managerSeriesId ? t("yourManager") : row.agendaCount > 0 ? t("onTheAgenda", { agendaCount: row.agendaCount }) : t("nothingOnTheAgendaYet")}
               </span>
-            </Link>
-          </li>
-        );
-      })}
-    </ol>
+            </span>
+            <TimeBlock iso={row.nextMeetingAt!} size="sm" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-19, B-555 the landing page's hero tightened (In review). Before: B-535 the public landing page built in `apps/site` (In review).
+**Last finished:** 2026-11-20, B-552 "Both sides of work" retired (In review). Before: B-555 the landing page's hero tightened (accepted).
 
 ## Active work
 
@@ -16,6 +16,8 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 5 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
+| 6 | Performance's Mailpit reminder test fails | B-550 | Find why the scan leaves more than one review reminder for Aicha (test data or a real duplicate); fix the cause. Run with `FUSION_PERFORMANCE_MAILPIT_TEST_URL`. |
+| 7 | The 1:1s page's right column, drawn | B-553 | Explorer first: drawn variants of "Actions you owe" and "This week", labels only; the user picks; the build is its own row. |
+| 8 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 
-In review: B-535 (the landing page) and B-555 (its hero; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-552 (the old tagline retired; Look at on the board), B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

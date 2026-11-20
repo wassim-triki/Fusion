@@ -11,7 +11,7 @@ import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: "Fusion",
-  description: "Fusion HR. Both sides of work.",
+  description: "Fusion HR: move your HR out of the spreadsheet.",
   // The icons and the link preview are the app folder's icon.svg, apple-icon.png and opengraph-image.png (brand/).
 };
 

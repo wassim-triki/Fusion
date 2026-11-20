@@ -520,14 +520,14 @@ export function SignInFrame({
         <div className="fusion-column relative flex h-64 flex-col justify-between overflow-hidden bg-(--column) px-6 pt-6 pb-5 lg:hidden">
           <FusionSeam left="var(--column-half)" className="pointer-events-none absolute -end-24 -bottom-28 size-[340px]" />
           <FusionLockup className="relative h-7 w-auto self-start" />
-          <FusionTagline className="relative max-w-[9ch] text-[2rem]" />
+          <FusionTagline className="relative max-w-[12ch] text-[1.75rem]" />
         </div>
         <aside
           className={`fusion-column relative hidden flex-col justify-between overflow-hidden bg-(--column) px-16 py-14 lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
         >
           <FusionSeam left="var(--column-half)" className="pointer-events-none absolute -end-[150px] -bottom-[140px] h-[800px] w-[760px]" />
           <FusionLockup className="relative h-10 w-auto self-start" />
-          <FusionTagline className="relative mb-4 max-w-[8ch] text-[4.25rem]" />
+          <FusionTagline className="relative mb-4 max-w-[11ch] text-[3.5rem]" />
         </aside>
         <SignInFormColumn screen={screen} language={language} besideBand>
           {children}

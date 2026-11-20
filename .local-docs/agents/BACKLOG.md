@@ -27,13 +27,12 @@ Open work only. Agents keep it current from the conversation; closed items leave
 _None._
 
 ## In review
-
+- [ ] **B-552** Retire "Both sides of work" where Fusion speaks as itself: the sign-in column's tagline (`@repo/auth` messages, EN/FR/AR), the shell's page description, the link preview image and its alt text, and the brand page's voice section (`brand/index.html`, `source/raster.js`). User 2026-11-19, on the landing page: the two-halves notion "don't make sense for me". The logo stays · Shell, `@repo/auth`, brand · 2026-11-19
+      Look at (signed out): `http://localhost:3000/auth/signin` in EN/FR/AR, light and dark, 1440 and a phone: the graphite column now says "Move your HR out of the spreadsheet." (the landing page's headline, its FR/AR words), smaller than the old line so it fits. The link preview (`brand/raster/og.png`, copied to the shell and the site) and `brand/index.html`'s band and Voice section say the same.
+      Deviations: the replacement line is mine (the landing page's headline); the brand page's promise is now "Your people file becomes your organization.", the voice rule "Fair to both sides" became "Fair to everyone", and the logo's caption drops "the company and its people".
 - [ ] **B-535** The public landing page before sign-in (B-332's last piece), built from the accepted round 6 proposal · `apps/site`, Shell · 2026-11-19
       Look at (signed out, stack up): `http://localhost:3000/`, `/fr`, `/ar` in light and dark (the device's theme): side by side with the [proposal](https://claude.ai/artifact/8zQFuARm78uaidzmKVupDG); drag the hero's seam. The French and Arabic words (mine, speed mode); the Arabic page in Noto Sans Arabic (Fraunces has no Arabic). Request a demo: with no inbox set it ends "Demo requests aren't open yet. Nothing was sent."; once hosted with `NEXT_PUBLIC_DEMO_EMAIL` it opens the visitor's email app with the request. Footer › Privacy and Terms (short, plain, mine), and any unknown address on the static export (`out/404.html`). Signed in, `/` is still Home.
       Deviations: the screens are the round 6 captures, not re-captured (taken after the colour change and Carthage's brand); one screen set for all three languages, so the French and Arabic pages show English screens except the Arabic one in "Your logo and colour".
-  - [ ] **B-555** The landing page's hero: headline beside the sub, the screen cropped above the cards, the caption below it · `apps/site` · 2026-11-19
-      Look at (signed out): `http://localhost:3000/`, `/fr`, `/ar`, light and dark, 1440 wide and on a phone: the headline left on two lines, sub and buttons right; the screen ends after the growth timeline, no fade; the caption sits under the frame. Asked: "too much empty space in the hero… weird text at the bottom crossed out by the image's edge".
-      Deviation: the hero headline caps at 4.8rem (was 5.6rem), so it fits two lines beside the sub.
 - [ ] **B-537** Fusion's colour and type carried through the app, as picked in round 4: graphite and mist neutrals, Fusion's yellow `#FFE600` with graphite text for a company that kept Fusion's colour, a graphite sidebar with the company's colour on the active mark, type unchanged (Lora + Geist) · `@repo/ds` · 2026-11-19
       Look at (Amira Khelifi, the administrator, `amira.khelifi@example.test`): Home in light and dark (Your menu › Dark mode): the page mist `#F6F6F9` with white cards (dark: `#1A1A21`, cards `#23232C`); the sidebar graphite in both themes (`#2E2E38` light, `#111117` dark), the active page's 4px mark at the panel's edge in the company's colour. Carthage kept Fusion's colour, so it and Platform (`admin@ey-hr.com`, `/platform`): buttons `#FFE600` with graphite text; text in the colour is graphite on light pages. Warnings stay amber.
       Deviations: cards have no hairline border (the drawing's light cards had one; DESIGN.md §5 frames have none); Platform's sidebar keeps the page's tone (S1 was the sidebar inside a company).
@@ -64,7 +63,6 @@ Each is a project of its own: a decision page first, then sessions.
 
 ### Polish
 - [ ] **B-553** The 1:1s page's right column ("Actions you owe", "This week"): loose text floating beside the next-1:1 card, no frame, a lone checkbox list and a one-row timeline. Redraw it to sit with the page (user 2026-11-19, from the landing page screenshot: "exposes a really ugly interface, especially that right column") · Performance · 2026-11-19
-- [ ] **B-552** Retire "Both sides of work" where Fusion speaks as itself: the sign-in column's tagline (`@repo/auth` messages, EN/FR/AR), the shell's page description, the link preview image and its alt text, and the brand page's voice section (`brand/index.html`, `source/raster.js`). User 2026-11-19, on the landing page: the two-halves notion "don't make sense for me". The logo stays · Shell, `@repo/auth`, brand · 2026-11-19
 
 
 ### Cleanup and tooling

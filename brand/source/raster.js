@@ -21,7 +21,7 @@ const SHOTS = [
   { file: "og.png", w: 1200, h: 630, scale: 1, html: page(1200, 630,
     seam("xMaxYMid meet") +
     `<div style="position:absolute;left:72px;top:68px">${svg("logo/fusion-lockup-reversed.svg", 'height="84"')}</div>` +
-    `<div style="position:absolute;left:72px;bottom:64px;max-width:10ch;color:#fff;font-family:Fraunces,Georgia,serif;font-weight:620;font-variation-settings:'SOFT' 60;letter-spacing:-0.015em;font-size:92px;line-height:1.02">Both sides of work.</div>`) },
+    `<div style="position:absolute;left:72px;bottom:64px;max-width:540px;color:#fff;font-family:Fraunces,Georgia,serif;font-weight:620;font-variation-settings:'SOFT' 60;letter-spacing:-0.015em;font-size:64px;line-height:1.06">Move your HR out of the spreadsheet.</div>`) },
   // The email's band (pNotif): 560 by 64, the seam to the right, the lockup 22 tall at 22 in.
   { file: "email-band.png", w: 560, h: 64, scale: 2, html: page(560, 64,
     seam("xMaxYMid meet") + `<div style="position:absolute;left:22px;top:21px">${svg("logo/fusion-lockup-reversed.svg", 'height="22"')}</div>`) },

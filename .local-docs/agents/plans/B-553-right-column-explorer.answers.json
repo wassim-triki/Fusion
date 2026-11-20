@@ -1,0 +1,12 @@
+{
+  "_source": "https://claude.ai/artifact/JS2AGUCmYErV1guHHL8Zn7, db doc round1/main empty, read 2026-11-20",
+  "_verdict": "The user accepted the suggestions in chat without picking on the page: \"Sure, yeah, why not?\"",
+  "picks": { "s1": "a", "s2": "a", "s3": "b" },
+  "names": {
+    "s1": "The column's shape: two cards (actions you owe, then coming up)",
+    "s2": "An action you owe: tick it here (a real checkbox that marks it done)",
+    "s3": "Your week: coming up, after the next 1:1 (skips the hero's meeting)"
+  },
+  "notes": {},
+  "extra": ""
+}

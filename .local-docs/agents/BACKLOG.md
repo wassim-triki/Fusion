@@ -27,6 +27,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 _None._
 
 ## In review
+- [ ] **B-553** The 1:1s page's right column ("Actions you owe", "This week"): loose text floating beside the next-1:1 card, no frame, a lone checkbox list and a one-row timeline. Redraw it to sit with the page (user 2026-11-19, from the landing page screenshot: "exposes a really ugly interface, especially that right column") · Performance · 2026-11-19
+      Look at: the [explorer](https://claude.ai/artifact/JS2AGUCmYErV1guHHL8Zn7) (`plans/B-553-right-column-explorer.html`), drawn on the real 1:1s page as Mariam Gharbi: S1 the column's shape, S2 an action you owe, S3 your week (also on a fuller week). Click a variant to pick it; notes save with the page. Suggested: two cards, tick it here, coming up after the next 1:1 (the current "This week" repeats the hero's meeting). The build is its own session after the picks.
 - [ ] **B-552** Retire "Both sides of work" where Fusion speaks as itself: the sign-in column's tagline (`@repo/auth` messages, EN/FR/AR), the shell's page description, the link preview image and its alt text, and the brand page's voice section (`brand/index.html`, `source/raster.js`). User 2026-11-19, on the landing page: the two-halves notion "don't make sense for me". The logo stays · Shell, `@repo/auth`, brand · 2026-11-19
       Look at (signed out): `http://localhost:3000/auth/signin` in EN/FR/AR, light and dark, 1440 and a phone: the graphite column now says "Move your HR out of the spreadsheet." (the landing page's headline, its FR/AR words), smaller than the old line so it fits. The link preview (`brand/raster/og.png`, copied to the shell and the site) and `brand/index.html`'s band and Voice section say the same.
       Deviations: the replacement line is mine (the landing page's headline); the brand page's promise is now "Your people file becomes your organization.", the voice rule "Fair to both sides" became "Fair to everyone", and the logo's caption drops "the company and its people".
@@ -62,7 +64,6 @@ Each is a project of its own: a decision page first, then sessions.
 
 
 ### Polish
-- [ ] **B-553** The 1:1s page's right column ("Actions you owe", "This week"): loose text floating beside the next-1:1 card, no frame, a lone checkbox list and a one-row timeline. Redraw it to sit with the page (user 2026-11-19, from the landing page screenshot: "exposes a really ugly interface, especially that right column") · Performance · 2026-11-19
 
 
 ### Cleanup and tooling

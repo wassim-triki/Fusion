@@ -1,0 +1,1121 @@
+<title>Platform Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Lora:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column of three screens; each screen drawn at 1440 wide in Fusion's own tokens and scaled to fit, its variants and picks above it. */
+:root {
+  --bg: #F6F6F9; --card: #FFFFFF; --inlay: #F0F0F5; --pop: #FFFFFF; --fg: #2E2E38; --muted: #666675; --border: #E2E2EA;
+  --primary: #FFE600; --primary-ink: #2E2E38; --fill: #F2CF00; --tint: color-mix(in oklab, #FFE600 22%, transparent);
+  --success: oklch(0.6 0.15 160); --warning: oklch(0.62 0.15 70); --danger: oklch(0.577 0.245 27.325);
+  --side: #2E2E38; --side-active: #3C3C48; --side-muted: #C2C2CE; --side-line: rgba(255,255,255,.1);
+  --id1: oklch(0.52 0.15 255); --id2: oklch(0.52 0.1 185); --id3: oklch(0.53 0.14 140); --id4: oklch(0.52 0.17 295); --id5: oklch(0.55 0.18 340);
+  --ui: "Geist", "Segoe UI", system-ui, sans-serif; --human: "Lora", Georgia, serif; --code: "Geist Mono", ui-monospace, Consolas, monospace;
+  --r-s: 20px; --r-c: 12px; --r-sm: 9px; --r-m: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1A1A21; --card: #23232C; --inlay: #2B2B35; --pop: #30303B; --fg: #F2F2F6; --muted: #AAAAB9; --border: #33333F;
+    --primary-ink: #FFE600; --fill: #FFE600; --tint: color-mix(in oklab, #FFE600 10%, transparent);
+    --success: oklch(0.78 0.15 162); --warning: oklch(0.795 0.184 86.047); --danger: oklch(0.704 0.191 22.216);
+    --side: #111117; --side-active: #25252F; --side-muted: #9A9AA8;
+    --id1: oklch(0.76 0.12 255); --id2: oklch(0.78 0.1 185); --id3: oklch(0.8 0.15 140); --id4: oklch(0.75 0.14 295); --id5: oklch(0.76 0.15 340);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1A1A21; --card: #23232C; --inlay: #2B2B35; --pop: #30303B; --fg: #F2F2F6; --muted: #AAAAB9; --border: #33333F;
+  --primary-ink: #FFE600; --fill: #FFE600; --tint: color-mix(in oklab, #FFE600 10%, transparent);
+  --success: oklch(0.78 0.15 162); --warning: oklch(0.795 0.184 86.047); --danger: oklch(0.704 0.191 22.216);
+  --side: #111117; --side-active: #25252F; --side-muted: #9A9AA8;
+  --id1: oklch(0.76 0.12 255); --id2: oklch(0.78 0.1 185); --id3: oklch(0.8 0.15 140); --id4: oklch(0.75 0.14 295); --id5: oklch(0.76 0.15 340);
+  color-scheme: dark;
+}
+@supports (corner-shape: squircle) {
+  :root { --r-s: 36px; --r-c: 22px; --r-sm: 16px; --r-m: 26px; }
+  .sq, .sq * { corner-shape: squircle; }
+  .round { corner-shape: round !important; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.5; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+/* ---------- explorer chrome ---------- */
+.page { max-width: 1240px; margin: 0 auto; padding-block: 36px 120px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+.page > header { display: grid; gap: 10px; max-width: 760px; }
+.page h1 { margin: 0; font-family: var(--human); font-weight: 500; font-size: clamp(30px, 4.6vw, 44px); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); }
+.lede a { color: inherit; }
+.chapter { display: grid; gap: 16px; min-width: 0; }
+.ch-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.ch-head h2 { margin: 0; font-family: var(--human); font-weight: 500; font-size: 26px; line-height: 1.2; margin-right: auto; }
+.ch-head .k { color: var(--muted); font-family: var(--ui); font-size: 15px; font-weight: 600; margin-right: 6px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: var(--inlay); border-radius: var(--r-c); }
+.seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: calc(var(--r-c) - 3px); cursor: pointer; font-size: 14px; font-weight: 550; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.seg .mine { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--primary); color: #2E2E38; padding: 1px 6px; border-radius: 99px; }
+.mine-inline { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--primary); color: #2E2E38; padding: 1px 6px; border-radius: 99px; }
+.seg-label { font-size: 13px; color: var(--muted); font-weight: 550; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.ctl { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.stage { position: relative; width: 100%; overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 1px var(--border), 0 24px 48px -28px rgba(20,20,30,.35); background: var(--bg); }
+.stage > .scale { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.under { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .under { grid-template-columns: 1fr; } }
+.pickrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pick { border: 0; background: var(--primary); color: #2E2E38; font-weight: 650; border-radius: var(--r-c); padding: 9px 16px; cursor: pointer; }
+.pick[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.picked { font-size: 14px; color: var(--muted); }
+.note { width: 100%; min-height: 64px; border: 1px solid var(--border); background: var(--card); border-radius: 14px; padding: 10px 12px; resize: vertical; }
+details.refs { background: var(--card); border-radius: 18px; padding: 14px 18px; }
+details.refs summary { cursor: pointer; font-weight: 600; }
+details.refs ul { margin: 10px 0 2px; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+details.refs b { font-weight: 650; }
+.later { background: var(--card); border-radius: 18px; padding: 18px 20px; display: grid; gap: 6px; }
+.later h3 { margin: 0; font-size: 16px; }
+.bar { position: sticky; bottom: 0; z-index: 5; padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); background: var(--bg); border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: flex-end; }
+.bar .grow { margin-right: auto; font-size: 14px; color: var(--muted); }
+.bar button { border: 0; background: var(--primary); color: #2E2E38; font-weight: 650; border-radius: 12px; padding: 8px 14px; cursor: pointer; }
+.extra textarea { min-height: 90px; }
+
+/* ---------- the drawn app ---------- */
+.scr { width: 1440px; display: grid; grid-template-columns: 264px 1fr; background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 14px; line-height: 1.45; min-height: 900px; text-align: left; }
+.scr .ic { flex: none; vertical-align: -3px; }
+.side { background: var(--side); color: #fff; display: flex; flex-direction: column; padding: 18px 12px 14px; gap: 2px; }
+.brand { display: flex; align-items: center; gap: 9px; padding: 2px 10px 0; }
+.brand b { font-family: var(--human); font-weight: 600; font-size: 23px; letter-spacing: -.01em; }
+.brand-sub { padding: 0 10px 0 41px; color: var(--side-muted); font-size: 12.5px; margin-bottom: 18px; }
+.nav { position: relative; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: var(--r-c); color: #fff; font-weight: 550; }
+.nav.on { background: var(--side-active); }
+.nav.on::before { content: ""; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--primary); }
+.navgrp { display: flex; align-items: center; gap: 8px; padding: 18px 12px 6px; margin-top: 10px; border-top: 1px solid var(--side-line); font-weight: 600; }
+.navgrp .num { color: var(--side-muted); font-weight: 500; font-size: 12.5px; }
+.navgrp svg { margin-left: auto; transform: rotate(90deg); color: var(--side-muted); }
+.nav.sub { padding: 6px 12px; font-weight: 500; color: var(--side-muted); gap: 10px; }
+.nav.sub.on { color: #fff; }
+.nav.sub .nname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.nav.sub.dim .tile { opacity: .5; }
+.nav .nmark { margin-left: auto; display: inline-flex; }
+.nav.add { color: var(--side-muted); }
+.nav .addic { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 8px; border: 1px dashed rgba(255,255,255,.25); }
+.nav .count { margin-left: auto; font-size: 12px; min-width: 22px; height: 20px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.12); }
+.side .foot { margin-top: auto; border-top: 1px solid var(--side-line); padding: 12px 8px 0; display: flex; align-items: center; gap: 10px; }
+.side .foot small { display: block; color: var(--side-muted); font-size: 12px; }
+.body { display: flex; flex-direction: column; min-width: 0; }
+.top { height: 49px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; padding: 0 24px; }
+.crumbs { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+.crumbs b { color: var(--fg); font-weight: 500; }
+.search { margin-left: auto; display: flex; align-items: center; gap: 8px; width: 300px; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-c); color: var(--muted); background: var(--card); }
+.search kbd { margin-left: auto; font: 500 11px var(--ui); background: var(--inlay); padding: 2px 6px; border-radius: 6px; }
+.main { padding: 30px 40px 56px; display: grid; gap: 22px; align-content: start; }
+.face { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 650; flex: none; }
+.face.lg { width: 40px; height: 40px; font-size: 13px; }
+.face.pa { background: #FFE600; color: #2E2E38; }
+.f1 { background: color-mix(in oklab, var(--id1) 18%, var(--card)); color: var(--id1); }
+.f2 { background: color-mix(in oklab, var(--id2) 18%, var(--card)); color: var(--id2); }
+.f3 { background: color-mix(in oklab, var(--id3) 18%, var(--card)); color: var(--id3); }
+.f4 { background: color-mix(in oklab, var(--id4) 18%, var(--card)); color: var(--id4); }
+.f5 { background: color-mix(in oklab, var(--id5) 18%, var(--card)); color: var(--id5); }
+.eyebrow { color: var(--muted); font-size: 13px; }
+.t-display { font-family: var(--human); font-weight: 500; font-size: 44px; line-height: 1.1; letter-spacing: -.012em; margin: 0; }
+.t-page { font-family: var(--human); font-weight: 500; font-size: 34px; line-height: 1.15; letter-spacing: -.01em; margin: 0; }
+.t-sec { font-family: var(--human); font-weight: 500; font-size: 22px; line-height: 1.2; margin: 0; }
+.t-panel { font-size: 15px; font-weight: 600; margin: 0; }
+.meta { font-size: 12.5px; color: var(--muted); }
+.strong { font-weight: 600; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--code); font-size: 12.5px; color: var(--muted); }
+.warn { color: var(--warning); } .ok { color: var(--success); } .bad { color: var(--danger); }
+.card { background: var(--card); border-radius: var(--r-s); }
+.inlay { background: var(--inlay); border-radius: var(--r-m); }
+.sec-head { display: flex; align-items: center; gap: 10px; padding: 20px 24px 14px; }
+.sec-head .count { color: var(--muted); font-size: 14px; }
+.sec-head .act { margin-left: auto; }
+.btn { height: 34px; padding: 0 14px; border-radius: var(--r-c); border: 1px solid var(--border); background: var(--card); font-weight: 550; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 13.5px; }
+.btn.pri { background: #FFE600; color: #2E2E38; border-color: transparent; }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.sm { height: 30px; padding: 0 11px; font-size: 13px; }
+.btn.danger { color: var(--danger); }
+.tile { width: 36px; height: 36px; border-radius: var(--r-sm); display: grid; place-items: center; font-weight: 700; font-size: 16px; flex: none; letter-spacing: -.02em; }
+.tile.lg { width: 72px; height: 72px; font-size: 32px; border-radius: var(--r-m); }
+.tile.md { width: 48px; height: 48px; font-size: 21px; border-radius: var(--r-c); }
+.tile.xs { width: 24px; height: 24px; font-size: 11px; border-radius: 8px; }
+.row { display: flex; align-items: center; gap: 14px; padding: 14px 24px; border-top: 1px solid var(--border); }
+.row .grow { flex: 1; min-width: 0; }
+.chev { color: var(--muted); }
+.word { display: inline-flex; align-items: center; gap: 6px; font-weight: 550; font-size: 13px; }
+.dots { display: inline-flex; gap: 4px; align-items: center; }
+.dots i { width: 22px; height: 6px; border-radius: 99px; background: var(--inlay); }
+.dots i.on { background: color-mix(in oklab, var(--fg) 55%, transparent); }
+.dots i.now { background: var(--fill); }
+.dots i.wait { background: repeating-linear-gradient(135deg, var(--warning) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warning) 50%, transparent); }
+.meter { width: 96px; height: 6px; border-radius: 99px; background: var(--inlay); overflow: hidden; }
+.meter i { display: block; height: 100%; background: color-mix(in oklab, var(--fg) 55%, transparent); border-radius: 99px; }
+.meter.striped { background: repeating-linear-gradient(135deg, var(--inlay) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1px var(--border); }
+.modglyphs { display: inline-flex; gap: 4px; }
+.modglyphs span { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: var(--inlay); color: var(--muted); }
+.tbl-head, .tbl-row { display: grid; grid-template-columns: minmax(0, 2.3fr) 90px 1.5fr 1.3fr 1.2fr 100px 28px; align-items: center; gap: 12px; padding: 0 24px; }
+.tbl-head { height: 40px; background: var(--inlay); color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.tbl-row { height: 60px; border-top: 1px solid var(--border); }
+.tbl-row .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tbl-row .who > div { min-width: 0; }
+.tbl-row .who b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toolbar { height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 24px; }
+.field { height: 32px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: var(--r-c); background: var(--inlay); color: var(--muted); font-size: 13px; }
+.chip { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: var(--r-c); border: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.chip b { color: var(--fg); font-weight: 550; }
+.feed .row { padding: 12px 24px; align-items: flex-start; }
+.feed .row:first-of-type { border-top: 1px solid var(--border); }
+.feed time { margin-left: auto; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.feed p { margin: 0; }
+.dashed { border: 1.5px dashed var(--border); border-radius: var(--r-m); }
+.paused { opacity: .55; }
+
+
+.tlcard { position: relative; padding: 6px 0 18px; --lane-x: 308px; }
+.hrow { display: grid; grid-template-columns: 260px 480px minmax(0, 1fr); align-items: center; gap: 24px; padding: 0 24px; min-height: 68px; }
+.hhead { min-height: 44px; padding-top: 10px; }
+.hwho { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hwho > div { min-width: 0; display: grid; }
+.hwho b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hright { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.rc { display: grid; justify-items: end; line-height: 1.25; }
+.hgroup { display: flex; gap: 8px; align-items: baseline; padding: 16px 24px 4px; border-top: 1px solid var(--border); margin-top: 6px; }
+.dimrow { opacity: .6; }
+.today { position: absolute; top: 44px; bottom: 56px; width: 0; border-left: 1.5px solid var(--fill); pointer-events: none; }
+.today span { position: absolute; top: -20px; left: -17px; font-size: 11.5px; font-weight: 600; color: var(--primary-ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; padding: 14px 24px 0; margin-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* home v3 */
+.scr { position: relative; }
+.tlcard { position: relative; padding: 0 0 18px; --lane-x: 308px; }
+.hrow { display: grid; grid-template-columns: 260px 480px minmax(0, 1fr); align-items: center; gap: 24px; padding: 0 24px; min-height: 64px; }
+.hhead { min-height: 40px; border-top: 1px solid var(--border); padding-top: 8px; }
+button.hwho { border: 0; background: none; padding: 6px 8px; margin: 0 -8px; text-align: left; cursor: pointer; color: inherit; font: inherit; border-radius: var(--r-c); }
+button.hwho:hover { background: var(--inlay); }
+.hwho { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hwho > div { min-width: 0; display: grid; }
+.hwho b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hright { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.rc { display: grid; justify-items: end; line-height: 1.25; }
+.hgroup { display: flex; gap: 8px; align-items: baseline; padding: 14px 24px 2px; border-top: 1px solid var(--border); margin-top: 6px; }
+.allrow { border-top: 0; }
+.dimrow { opacity: .6; }
+.today, .scrub { position: absolute; top: 100px; bottom: 56px; width: 0; pointer-events: none; }
+.today { border-left: 1.5px solid var(--fill); }
+.today span, .scrub span { position: absolute; top: -18px; transform: translateX(-50%); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.today span { color: var(--primary-ink); }
+.scrub { border-left: 1.5px dashed var(--muted); }
+.scrub span { background: var(--pop); color: var(--fg); padding: 2px 8px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.18); top: -22px; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; padding: 14px 24px 0; margin-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mcells { display: grid; grid-template-columns: repeat(6, 1fr); align-items: center; }
+.mcell { display: grid; justify-items: center; gap: 2px; }
+.mcell.head { font-size: 12.5px; color: var(--muted); text-align: center; }
+.mcell.head .num { font-size: 11.5px; }
+.acells { display: grid; grid-template-columns: 2fr 1fr 1fr; align-items: center; gap: 12px; }
+.acells.head { font-size: 12.5px; color: var(--muted); }
+.aw { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.aw > div { display: grid; min-width: 0; }
+.aw b { font-weight: 600; }
+.xrow { margin: 2px 24px 10px; padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+.xrow label { display: grid; gap: 6px; }
+.xacts { display: flex; gap: 8px; }
+.twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 4px 24px 18px; }
+.lrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.lrow p { margin: 0; flex: 1; }
+.lrow time { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.scrim { position: absolute; inset: 0; background: rgba(10,10,16,.32); }
+.rpanel { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 480px; background: var(--pop); border-radius: var(--r-s); box-shadow: 0 24px 60px -12px rgba(0,0,0,.35); display: flex; flex-direction: column; overflow: hidden; animation: slidein .22s ease-out; }
+@keyframes slidein { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.rp-head { display: flex; gap: 14px; align-items: center; padding: 20px 22px 16px; }
+.rp-head > div { display: grid; }
+.rp-grp { padding: 16px 22px; border-top: 1px solid var(--border); display: grid; gap: 10px; }
+.rp-grp h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 550; }
+.rp-foot { margin-top: auto; padding: 16px 22px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+.mini-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ms { display: grid; gap: 3px; font-size: 13px; }
+.ms i { height: 5px; border-radius: 99px; background: var(--inlay); margin-bottom: 4px; }
+.ms.done i { background: color-mix(in oklab, var(--fg) 55%, transparent); }
+.ms.now i { background: var(--fill); }
+.ms.wait i { background: repeating-linear-gradient(135deg, var(--warning) 0 2px, transparent 2px 5px); }
+.ms b { font-weight: 600; }
+.toast { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--pop); color: var(--fg); padding: 12px 18px; border-radius: var(--r-c); box-shadow: 0 12px 32px -8px rgba(0,0,0,.35), 0 0 0 1px var(--border); display: flex; gap: 10px; align-items: center; font-weight: 550; animation: slidein .2s ease-out; }
+.toast .ic { color: var(--success); }
+
+/* open + company v3 */
+button.chip { background: transparent; font: inherit; font-size: 13px; }
+.d1 { display: grid; grid-template-columns: 170px 1fr; height: 440px; font-size: 12.5px; }
+.d1-side { background: var(--side); color: #fff; padding: 14px 10px; display: grid; align-content: start; gap: 1px; }
+.d1-brand { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.d1-brand b { display: block; font-size: 12.5px; }
+.d1-brand span { font-size: 11px; color: var(--side-muted); }
+.d1-nav { padding: 5px 8px; border-radius: 8px; color: var(--side-muted); }
+.d1-nav.on { background: var(--side-active); color: #fff; }
+.d1-grp { padding: 9px 8px 3px; font-weight: 600; color: #fff; }
+.d1-main { padding: 20px 22px; display: grid; align-content: start; gap: 8px; background: var(--bg); position: relative; }
+.d1-guide { background: var(--card); border-radius: var(--r-m); padding: 14px 16px; display: grid; gap: 10px; margin-top: 6px; }
+.d1-bar { height: 6px; border-radius: 99px; background: var(--inlay); overflow: hidden; }
+.d1-bar i { display: block; height: 100%; border-radius: 99px; transition: width .3s ease; }
+.d1-step { display: flex; gap: 10px; align-items: flex-start; }
+.d1-tick { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.d1-dot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px dashed var(--border); flex: none; }
+.d1-ask { position: absolute; right: 18px; bottom: 18px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+.htrack { padding: 4px 24px 18px; display: grid; }
+.ht { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: center; padding: 11px 0; position: relative; }
+.ht::before { content: ""; position: absolute; left: 13px; top: 34px; bottom: -10px; width: 1.5px; background: var(--border); }
+.ht:last-child::before { display: none; }
+.ht-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--inlay); color: var(--muted); }
+.ht.done .ht-dot { background: color-mix(in oklab, var(--success) 18%, var(--card)); color: var(--success); }
+.ht.now .ht-dot { background: var(--fill); color: #2E2E38; }
+.ht.now span:not(.ht-dot) { font-weight: 600; }
+.ht time { color: var(--muted); font-size: 12.5px; }
+.lanecard { display: grid; grid-template-columns: 760px 1fr; gap: 28px; align-items: center; padding: 22px 28px; }
+.lanewrap { overflow: hidden; }
+.bigfig { display: grid; gap: 6px; justify-items: start; }
+.usebar { width: 120px; height: 6px; border-radius: 99px; background: var(--inlay); overflow: hidden; }
+.usebar i { display: block; height: 100%; background: color-mix(in oklab, var(--fg) 55%, transparent); border-radius: 99px; }
+.row .usebar + .meta { margin-right: 10px; }
+.menu { position: absolute; top: 42px; right: 0; z-index: 3; background: var(--pop); border-radius: var(--r-c); box-shadow: 0 16px 40px -10px rgba(0,0,0,.35), 0 0 0 1px var(--border); padding: 4px; display: grid; min-width: 200px; }
+.mi { border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: calc(var(--r-c) - 4px); display: flex; gap: 10px; align-items: center; cursor: pointer; font-size: 13.5px; }
+.mi:hover { background: var(--inlay); }
+/* front B stage */
+.lanes { display: grid; grid-template-columns: repeat(4, 1fr); }
+.lane { padding: 18px 20px 22px; display: grid; gap: 10px; align-content: start; border-left: 1px solid var(--border); min-height: 240px; }
+.lane:first-child { border-left: 0; }
+.lane-h { display: flex; align-items: baseline; gap: 8px; }
+.lane-h b { font-weight: 600; }
+.lane-h span { color: var(--muted); font-size: 13px; }
+.co { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-c); background: var(--inlay); }
+.co > div { min-width: 0; }
+.co b { display: block; font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co.hold { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--warning) 60%, transparent); }
+.co.new { box-shadow: inset 0 0 0 1.5px var(--fill); }
+
+/* front C cards */
+.cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.cocard { background: var(--card); border-radius: var(--r-s); overflow: hidden; display: grid; }
+.cocard .wash { height: 92px; padding: 18px 20px; display: flex; align-items: flex-start; justify-content: space-between; }
+.cocard .in { padding: 14px 20px 20px; display: grid; gap: 12px; }
+.cocard .fig { font-size: 28px; font-weight: 600; letter-spacing: -.01em; line-height: 1; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.rail { display: grid; gap: 0; position: sticky; top: 0; }
+.rail h3 { margin: 0 0 6px; }
+.rail .item { display: flex; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); }
+.rail .item:first-of-type { border-top: 0; }
+.rail p { margin: 0; }
+
+/* opening */
+.open-grid { display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 32px; align-items: start; }
+.form { display: grid; gap: 4px; }
+.fgroup { padding: 20px 24px; display: grid; gap: 12px; border-top: 1px solid var(--border); }
+.fgroup:first-child { border-top: 0; }
+.lbl { font-size: 13px; font-weight: 550; }
+.in-big { height: 52px; font-size: 20px; padding: 0 14px; border-radius: var(--r-c); border: 0; background: var(--inlay); width: 100%; font-weight: 500; }
+.in { height: 38px; padding: 0 12px; border-radius: var(--r-c); border: 0; background: var(--inlay); width: 100%; }
+.addr { display: flex; align-items: center; gap: 2px; }
+.addr .mono { color: var(--fg); }
+.swatches { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sw { width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--fg); }
+.logo-drop { display: flex; align-items: center; gap: 14px; }
+.modrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.modrow:first-child { border-top: 0; }
+.modrow .grow { flex: 1; }
+.sw-toggle { width: 38px; height: 22px; border-radius: 99px; background: var(--inlay); position: relative; border: 0; cursor: pointer; flex: none; box-shadow: inset 0 0 0 1px var(--border); }
+.sw-toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .16s ease; }
+.sw-toggle[aria-checked="true"] { background: #FFE600; box-shadow: none; }
+.sw-toggle[aria-checked="true"]::after { transform: translateX(16px); background: #2E2E38; }
+.sw-toggle[disabled] { opacity: .55; cursor: default; }
+.form-foot { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-top: 1px solid var(--border); }
+.preview { position: sticky; top: 0; display: grid; gap: 12px; }
+.pv { border-radius: var(--r-s); overflow: hidden; background: var(--card); box-shadow: 0 0 0 1px var(--border); }
+.pv-signin { display: grid; grid-template-columns: 1fr 1fr; height: 420px; }
+.pv-signin .brandcol { padding: 28px; display: flex; flex-direction: column; justify-content: space-between; transition: background .25s ease, color .25s ease; }
+.pv-signin .formcol { padding: 28px; display: grid; align-content: center; gap: 10px; background: var(--bg); }
+.pv-signin .fake { height: 34px; border-radius: var(--r-c); background: var(--inlay); }
+.pv-signin .go { height: 34px; border-radius: var(--r-c); display: grid; place-items: center; font-weight: 600; font-size: 13px; transition: background .25s ease, color .25s ease; }
+.pv-mail { padding: 28px 36px; display: grid; gap: 14px; height: 420px; align-content: start; background: var(--card); }
+.pv-mail .mhead { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.pv-mail .cta { justify-self: start; height: 38px; padding: 0 18px; border-radius: var(--r-c); display: inline-flex; align-items: center; font-weight: 600; transition: background .25s ease; }
+.pv-mail p { margin: 0; max-width: 56ch; }
+
+/* invitation-as-the-form (opening B) */
+.letter { max-width: 760px; margin: 0 auto; width: 100%; }
+.letter .wash { padding: 30px 36px; display: flex; align-items: center; gap: 16px; transition: background .25s ease, color .25s ease; }
+.letter .lbody { padding: 28px 36px 30px; display: grid; gap: 16px; }
+.inline-in { border: 0; border-bottom: 1.5px dashed color-mix(in oklab, var(--fg) 35%, transparent); background: transparent; padding: 0 2px; font: inherit; color: inherit; border-radius: 0; }
+.letter .t-display { font-size: 30px; }
+.chips-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.modchip { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: var(--r-c); border: 1px solid var(--border); font-size: 13px; cursor: pointer; background: var(--card); }
+.modchip[aria-pressed="true"] { background: var(--tint); border-color: color-mix(in oklab, #FFE600 60%, var(--border)); font-weight: 600; }
+
+/* company page */
+.band { display: flex; align-items: center; gap: 20px; }
+.band .grow { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.band .line { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.journey { display: grid; grid-template-columns: repeat(4, 1fr); }
+.step { padding: 20px 22px 22px; display: grid; gap: 6px; align-content: start; position: relative; border-left: 1px solid var(--border); }
+.step:first-child { border-left: 0; }
+.step .bar4 { height: 6px; border-radius: 99px; background: var(--inlay); margin-bottom: 8px; }
+.step.done .bar4 { background: color-mix(in oklab, var(--fg) 55%, transparent); }
+.step.now .bar4 { background: var(--fill); }
+.step.wait .bar4 { background: repeating-linear-gradient(135deg, var(--warning) 0 3px, transparent 3px 7px); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warning) 50%, transparent); }
+.step b { font-weight: 600; }
+.step .acts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.spark { display: flex; align-items: flex-end; gap: 5px; height: 36px; margin-top: 4px; }
+.spark i { width: 14px; border-radius: 4px 4px 2px 2px; background: color-mix(in oklab, var(--fg) 30%, transparent); }
+.spark i:last-child { background: var(--fill); }
+.doc { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+.doc .col { display: grid; gap: 22px; }
+.aside { display: grid; position: sticky; top: 0; }
+.aside .grp { padding: 16px 0; border-top: 1px solid var(--border); display: grid; gap: 10px; }
+.aside .grp:first-child { border-top: 0; padding-top: 4px; }
+.aside .grp h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 550; }
+.sees { display: grid; gap: 7px; }
+.sees div { display: flex; align-items: center; gap: 8px; }
+.sees .v { margin-left: auto; font-weight: 600; }
+.consq { margin: 0 24px 14px; padding: 14px 16px; display: grid; gap: 10px; }
+.consq p { margin: 0; }
+.consq .acts { display: flex; gap: 8px; }
+.alert-card { padding: 20px 24px; display: flex; gap: 16px; align-items: center; }
+.alert-card .grow { flex: 1; display: grid; gap: 2px; }
+.rescue-form { padding: 0 24px 20px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+.preview-strip { padding: 14px 18px; display: flex; align-items: center; gap: 14px; }
+.preview-strip p { margin: 0; flex: 1; }
+.chart { display: flex; align-items: flex-end; gap: 14px; height: 150px; padding: 0 24px; }
+.chart .colw { flex: 1; display: grid; gap: 6px; justify-items: center; }
+.chart .col-bar { width: 100%; max-width: 64px; border-radius: 10px 10px 4px 4px; background: color-mix(in oklab, var(--fg) 22%, transparent); }
+.chart .colw:last-child .col-bar { background: var(--fill); }
+.chart .colw.future .col-bar { background: repeating-linear-gradient(135deg, var(--inlay) 0 3px, transparent 3px 7px); box-shadow: inset 0 0 0 1px var(--border); }
+.tl { padding: 4px 24px 22px; display: grid; }
+.tl .ev { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; position: relative; }
+.tl .ev::before { content: ""; position: absolute; left: 13px; top: 30px; bottom: -10px; width: 1.5px; background: var(--border); }
+.tl .ev:last-child::before { display: none; }
+.tl .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--inlay); color: var(--muted); }
+.tl .dot.big { background: var(--fg); color: var(--bg); }
+.tl .dot.now { background: var(--fill); color: #2E2E38; }
+.tl .dot.w { background: color-mix(in oklab, var(--warning) 20%, var(--card)); color: var(--warning); }
+.tl p { margin: 0; }
+.tl time { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.vrail { display: grid; gap: 0; position: sticky; top: 0; align-content: start; }
+.vrail .grp { padding: 16px 0; border-top: 1px solid var(--border); display: grid; gap: 10px; }
+.vrail .grp:first-child { border-top: 0; padding-top: 0; }
+.vrail h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 550; }
+.story { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; }
+</style>
+
+<main class="page">
+  <header>
+    <span class="seg-label">B-556, drawn</span>
+    <h1>Platform, the way Fusion's team would use it</h1>
+    <p class="lede">Your scope picks, drawn on Fusion's real look with a demo-day roster of companies. Three screens, one researched idea each, with what it borrows beside it. The sidebar lists the companies themselves, marked when one needs you. Click around: names type, colours recolour, switches say what they change. Picks and notes save here. Scope: <a href="https://claude.ai/artifact/Qf1Gqgekxb4zmx65xfBxKF" target="_blank" rel="noopener">Platform Scope</a>.</p>
+  </header>
+  <div id="chapters"></div>
+  <section class="later">
+    <h3>Not drawn: Fusion's own team</h3>
+    <p class="lede">Inviting more Fusion staff changes who can act as a platform administrator, so it gets the security review and isolation tests. It comes after the demo.</p>
+  </section>
+  <section class="chapter extra">
+    <div class="ch-head"><h2>Anything else</h2></div>
+    <textarea class="note" id="extra" aria-label="Anything else" placeholder="What's missing, what's wrong, what you'd push further"></textarea>
+  </section>
+</main>
+<div class="bar"><span class="grow" id="count">0 of 3 picked</span><span class="picked" id="saved">Not saved yet</span><button type="button" id="takeMine">Take my picks where unpicked</button></div>
+
+<script>
+const IC = {"landmark":"<path d=\"M12 2H6C3.518 2 3 2.518 3 5V22H15V5C15 2.518 14.482 2 12 2Z\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M18 8H15V22H21V11C21 8.518 20.482 8 18 8Z\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M8 6L10 6M8 9L10 9M8 12L10 12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M11.5 22V18C11.5 17.0572 11.5 16.5858 11.2071 16.2929C10.9142 16 10.4428 16 9.5 16H8.5C7.55719 16 7.08579 16 6.79289 16.2929C6.5 16.5858 6.5 17.0572 6.5 18V22\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","userPlus":"<path d=\"M3 20.5002C3.28417 16.8058 6.3 13.7193 10.0008 13.5379C10.3134 13.5226 10.6446 13.5097 11 13.5L11.995 13.5663C12.6939 13.6129 13.3665 13.7543 14 13.9777\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M18 15.5V21.5M21 18.5L15 18.5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><circle cx=\"11\" cy=\"6.5\" r=\"4\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","users":"<path d=\"M18.4995 20.5C18.2663 17.5685 15.8417 15.2477 12.808 15.0521L11.9995 15C11.7107 15.0076 11.4416 15.0178 11.1877 15.0298C8.18075 15.1723 5.7304 17.5974 5.49951 20.5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M15.2495 9.25C15.2495 11.0449 13.7944 12.5 11.9995 12.5C10.2046 12.5 8.74952 11.0449 8.74952 9.25C8.74952 7.45507 10.2046 6 11.9995 6C13.7944 6 15.2495 7.45507 15.2495 9.25Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M5.50249 8.5C5.17908 7.99485 4.99158 7.39432 4.99158 6.75C4.99158 4.95507 6.44665 3.5 8.24157 3.5C8.68752 3.5 9.1125 3.58982 9.49939 3.75235\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M18.4963 8.5C18.8197 7.99485 19.0072 7.39432 19.0072 6.75C19.0072 4.95507 17.5521 3.5 15.7572 3.5C15.3113 3.5 14.8863 3.58982 14.4994 3.75235\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M22.0007 17.9996C21.8208 15.7374 19.9995 13.5 17.9995 13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M1.99927 17.9996C2.17923 15.7374 4.00049 13.5 6.00049 13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","blocks":"<path d=\"M10.5 8.75V6.75C10.5 5.10626 10.5 4.28439 10.046 3.73121C9.96291 3.62995 9.87005 3.53709 9.76879 3.45398C9.21561 3 8.39374 3 6.75 3C5.10626 3 4.28439 3 3.73121 3.45398C3.62995 3.53709 3.53709 3.62995 3.45398 3.73121C3 4.28439 3 5.10626 3 6.75V8.75C3 10.3937 3 11.2156 3.45398 11.7688C3.53709 11.8701 3.62995 11.9629 3.73121 12.046C4.28439 12.5 5.10626 12.5 6.75 12.5C8.39374 12.5 9.21561 12.5 9.76879 12.046C9.87005 11.9629 9.96291 11.8701 10.046 11.7688C10.5 11.2156 10.5 10.3937 10.5 8.75Z\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M7.75 15.5H5.75C5.05222 15.5 4.70333 15.5 4.41943 15.5861C3.78023 15.78 3.28002 16.2802 3.08612 16.9194C3 17.2033 3 17.5522 3 18.25C3 18.9478 3 19.2967 3.08612 19.5806C3.28002 20.2198 3.78023 20.72 4.41943 20.9139C4.70333 21 5.05222 21 5.75 21H7.75C8.44778 21 8.79667 21 9.08057 20.9139C9.71977 20.72 10.22 20.2198 10.4139 19.5806C10.5 19.2967 10.5 18.9478 10.5 18.25C10.5 17.5522 10.5 17.2033 10.4139 16.9194C10.22 16.2802 9.71977 15.78 9.08057 15.5861C8.79667 15.5 8.44778 15.5 7.75 15.5Z\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M21 17.25V15.25C21 13.6063 21 12.7844 20.546 12.2312C20.4629 12.1299 20.3701 12.0371 20.2688 11.954C19.7156 11.5 18.8937 11.5 17.25 11.5C15.6063 11.5 14.7844 11.5 14.2312 11.954C14.1299 12.0371 14.0371 12.1299 13.954 12.2312C13.5 12.7844 13.5 13.6063 13.5 15.25V17.25C13.5 18.8937 13.5 19.7156 13.954 20.2688C14.0371 20.3701 14.1299 20.4629 14.2312 20.546C14.7844 21 15.6063 21 17.25 21C18.8937 21 19.7156 21 20.2688 20.546C20.3701 20.4629 20.4629 20.3701 20.546 20.2688C21 19.7156 21 18.8937 21 17.25Z\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M18.25 3H16.25C15.5522 3 15.2033 3 14.9194 3.08612C14.2802 3.28002 13.78 3.78023 13.5861 4.41943C13.5 4.70333 13.5 5.05222 13.5 5.75C13.5 6.44778 13.5 6.79667 13.5861 7.08057C13.78 7.71977 14.2802 8.21998 14.9194 8.41388C15.2033 8.5 15.5522 8.5 16.25 8.5H18.25C18.9478 8.5 19.2967 8.5 19.5806 8.41388C20.2198 8.21998 20.72 7.71977 20.9139 7.08057C21 6.79667 21 6.44778 21 5.75C21 5.05222 21 4.70333 20.9139 4.41943C20.72 3.78023 20.2198 3.28002 19.5806 3.08612C19.2967 3 18.9478 3 18.25 3Z\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","history":"<path d=\"M11.0065 21H9.60546C6.02021 21 4.22759 21 3.11379 19.865C2 18.7301 2 16.9034 2 13.25C2 9.59661 2 7.76992 3.11379 6.63496C4.22759 5.5 6.02021 5.5 9.60546 5.5H13.4082C16.9934 5.5 18.7861 5.5 19.8999 6.63496C20.7568 7.50819 20.9544 8.7909 21 11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M18.85 18.85L17.5 17.95V15.7M13 17.5C13 19.9853 15.0147 22 17.5 22C19.9853 22 22 19.9853 22 17.5C22 15.0147 19.9853 13 17.5 13C15.0147 13 13 15.0147 13 17.5Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M16 5.5L15.9007 5.19094C15.4056 3.65089 15.1581 2.88087 14.5689 2.44043C13.9796 2 13.197 2 11.6316 2H11.3684C9.80304 2 9.02036 2 8.43111 2.44043C7.84186 2.88087 7.59436 3.65089 7.09934 5.19094L7 5.5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M12 8V12L14 14\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","mail":"<path d=\"M2 6L8.91302 9.91697C11.4616 11.361 12.5384 11.361 15.087 9.91697L22 6\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M2.01577 13.4756C2.08114 16.5412 2.11383 18.0739 3.24496 19.2094C4.37608 20.3448 5.95033 20.3843 9.09883 20.4634C11.0393 20.5122 12.9607 20.5122 14.9012 20.4634C18.0497 20.3843 19.6239 20.3448 20.7551 19.2094C21.8862 18.0739 21.9189 16.5412 21.9842 13.4756C22.0053 12.4899 22.0053 11.5101 21.9842 10.5244C21.9189 7.45886 21.8862 5.92609 20.7551 4.79066C19.6239 3.65523 18.0497 3.61568 14.9012 3.53657C12.9607 3.48781 11.0393 3.48781 9.09882 3.53656C5.95033 3.61566 4.37608 3.65521 3.24495 4.79065C2.11382 5.92608 2.08114 7.45885 2.01576 10.5244C1.99474 11.5101 1.99475 12.4899 2.01577 13.4756Z\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","rotate":"<path d=\"M11 6H15.5C17.9853 6 20 8.01472 20 10.5C20 12.9853 17.9853 15 15.5 15H4\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M6.99998 12C6.99998 12 4.00001 14.2095 4 15C3.99999 15.7906 7 18 7 18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","archive":"<path d=\"M7 21H16.9999C19.3569 21 20.5354 21 21.2677 20.2678C21.9999 19.5355 21.9999 18.357 21.9999 16C21.9999 13.643 21.9999 12.4645 21.2677 11.7322C20.5354 11 19.3569 11 16.9999 11H7C4.64302 11 3.46453 11 2.7323 11.7322C2.00007 12.4644 2.00005 13.6429 2 15.9999C1.99995 18.357 1.99993 19.5355 2.73217 20.2677C3.4644 21 4.64294 21 7 21Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M4 11C4.00005 9.59977 4.00008 8.89966 4.27263 8.36485C4.5123 7.89455 4.89469 7.51218 5.365 7.27253C5.89981 7 6.59993 7 8.00015 7H16C17.4001 7 18.1002 7 18.635 7.27248C19.1054 7.51217 19.4878 7.89462 19.7275 8.36502C20 8.8998 20 9.59987 20 11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M6 7C6.00004 5.5998 6.00006 4.89969 6.27259 4.3649C6.51227 3.89457 6.89467 3.51218 7.36501 3.27252C7.89981 3 8.59991 3 10.0001 3H14C15.4001 3 16.1002 3 16.635 3.27248C17.1054 3.51217 17.4878 3.89462 17.7275 4.36502C18 4.8998 18 5.59987 18 7\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M16 15L15.7 15.4C15.1111 16.1851 14.8167 16.5777 14.3944 16.7889C13.9721 17 13.4814 17 12.5 17H11.5C10.5186 17 10.0279 17 9.60557 16.7889C9.18328 16.5777 8.88885 16.1851 8.3 15.4L8 15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","eye":"<path d=\"M21.544 11.045C21.848 11.4713 22 11.6845 22 12C22 12.3155 21.848 12.5287 21.544 12.955C20.1779 14.8706 16.6892 19 12 19C7.31078 19 3.8221 14.8706 2.45604 12.955C2.15201 12.5287 2 12.3155 2 12C2 11.6845 2.15201 11.4713 2.45604 11.045C3.8221 9.12944 7.31078 5 12 5C16.6892 5 20.1779 9.12944 21.544 11.045Z\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z\" stroke=\"currentColor\" stroke-width=\"1.5\"/>","eyeOff":"<path d=\"M19.439 15.439C20.3636 14.5212 21.0775 13.6091 21.544 12.955C21.848 12.5287 22 12.3155 22 12C22 11.6845 21.848 11.4713 21.544 11.045C20.1779 9.12944 16.6892 5 12 5C11.0922 5 10.2294 5.15476 9.41827 5.41827M6.74742 6.74742C4.73118 8.1072 3.24215 9.94266 2.45604 11.045C2.15201 11.4713 2 11.6845 2 12C2 12.3155 2.15201 12.5287 2.45604 12.955C3.8221 14.8706 7.31078 19 12 19C13.9908 19 15.7651 18.2557 17.2526 17.2526\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M9.85786 10C9.32783 10.53 9 11.2623 9 12.0711C9 13.6887 10.3113 15 11.9289 15C12.7377 15 13.47 14.6722 14 14.1421\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.5\"/><path d=\"M3 3L21 21\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","search":"<path d=\"M17 17L21 21\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19C15.4183 19 19 15.4183 19 11Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","chevron":"<path d=\"M9.00005 6C9.00005 6 15 10.4189 15 12C15 13.5812 9 18 9 18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","check":"<path d=\"M5 14L8.5 17.5L19 6.5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","plus":"<path d=\"M12.001 5.00003V19.002\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M19.002 12.002L4.99998 12.002\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","lock":"<path d=\"M18 10.9971C17.6078 10.1968 16.5481 9.02153 14.3703 9.07154C14.3703 9.07154 12.6431 8.99652 10.6906 8.99652C8.73815 8.99652 7.82408 9.04224 6.25999 9.07154C5.25872 9.04653 3.35629 9.2716 2.48017 11.3472C1.90444 13.0976 1.87941 16.7736 2.22986 18.6241C2.30495 19.5744 2.80559 20.8998 4.35757 21.6C5.30878 22.1001 6.83573 21.9 7.98719 22.0001M5.98464 8.1963C5.93458 5.82065 5.83445 3.94514 8.58796 2.39472C9.51414 2.01962 10.8909 1.69453 12.5931 2.49475C14.3703 3.57004 14.5917 4.70802 14.7458 4.99543C15.1713 6.12074 14.9461 7.72117 14.9961 8.37135\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.5\"/><path d=\"M15.5 19.7351C15.5 20.9792 14.4911 21.9656 13.2552 21.9656C12.0194 21.9656 11 20.9792 11 19.7351C11 18.4911 12.0194 17.4915 13.2552 17.4915C14.4911 17.4915 15.5 18.4911 15.5 19.7351Z\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M22 15.8482L20.3731 14.3089C19.6 13.5692 18.95 14.2149 18.6264 14.4906L17.2156 15.8482L15.225 17.7909M17.2156 15.8482L18.825 17.3936\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.5\"/>","pause":"<path d=\"M4 7C4 5.58579 4 4.87868 4.43934 4.43934C4.87868 4 5.58579 4 7 4C8.41421 4 9.12132 4 9.56066 4.43934C10 4.87868 10 5.58579 10 7V17C10 18.4142 10 19.1213 9.56066 19.5607C9.12132 20 8.41421 20 7 20C5.58579 20 4.87868 20 4.43934 19.5607C4 19.1213 4 18.4142 4 17V7Z\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M14 7C14 5.58579 14 4.87868 14.4393 4.43934C14.8787 4 15.5858 4 17 4C18.4142 4 19.1213 4 19.5607 4.43934C20 4.87868 20 5.58579 20 7V17C20 18.4142 20 19.1213 19.5607 19.5607C19.1213 20 18.4142 20 17 20C15.5858 20 14.8787 20 14.4393 19.5607C14 19.1213 14 18.4142 14 17V7Z\" stroke=\"currentColor\" stroke-width=\"1.5\"/>","pencil":"<path d=\"M16.4249 4.60509L17.4149 3.6151C18.2351 2.79497 19.5648 2.79497 20.3849 3.6151C21.205 4.43524 21.205 5.76493 20.3849 6.58507L19.3949 7.57506M16.4249 4.60509L9.76558 11.2644C9.25807 11.772 8.89804 12.4078 8.72397 13.1041L8 16L10.8959 15.276C11.5922 15.102 12.228 14.7419 12.7356 14.2344L19.3949 7.57506M16.4249 4.60509L19.3949 7.57506\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M18.9999 13.5C18.9999 16.7875 18.9999 18.4312 18.092 19.5376C17.9258 19.7401 17.7401 19.9258 17.5375 20.092C16.4312 21 14.7874 21 11.4999 21H11C7.22876 21 5.34316 21 4.17159 19.8284C3.00003 18.6569 3 16.7712 3 13V12.5C3 9.21252 3 7.56879 3.90794 6.46244C4.07417 6.2599 4.2599 6.07417 4.46244 5.90794C5.56879 5 7.21252 5 10.5 5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","user":"<path d=\"M20 21.0001C19.713 17.269 16.7289 14.3151 12.995 14.0662L12 13.9999C11.6446 14.0096 11.3134 14.0225 11.0008 14.0378C7.3 14.2192 4.28417 17.3057 4 21.0001\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><circle cx=\"12\" cy=\"6.99988\" r=\"4\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","bell":"<path d=\"M20 18.5011L18.349 7.93407C17.8603 4.80601 15.166 2.5 12 2.5C8.83398 2.5 6.13971 4.80601 5.65098 7.93407L4 18.5011\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M20 18.5C20 16.8431 16.4183 15.5 12 15.5C7.58172 15.5 4 16.8431 4 18.5C4 20.1569 7.58172 21.5 12 21.5C16.4183 21.5 20 20.1569 20 18.5Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M13 18.5H11\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","copy":"<path d=\"M7.5 14.5C7.5 11.2002 7.5 9.55025 8.52513 8.52513C9.55025 7.5 11.2002 7.5 14.5 7.5C17.7998 7.5 19.4497 7.5 20.4749 8.52513C21.5 9.55025 21.5 11.2002 21.5 14.5C21.5 17.7998 21.5 19.4497 20.4749 20.4749C19.4497 21.5 17.7998 21.5 14.5 21.5C11.2002 21.5 9.55025 21.5 8.52513 20.4749C7.5 19.4497 7.5 17.7998 7.5 14.5Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M7.5 16.5C6.10355 16.5 5.40533 16.5 4.84402 16.3036C3.83866 15.9518 3.0482 15.1613 2.69641 14.156C2.5 13.5947 2.5 12.8964 2.5 11.5V9.5C2.5 6.20017 2.5 4.55025 3.52513 3.52513C4.55025 2.5 6.20017 2.5 9.5 2.5H11.5C12.8964 2.5 13.5947 2.5 14.156 2.69641C15.1613 3.0482 15.9518 3.83866 16.3036 4.84402C16.5 5.40533 16.5 6.10355 16.5 7.5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","alert":"<path d=\"M13.9248 21H10.0752C5.44476 21 3.12955 21 2.27636 19.4939C1.42317 17.9879 2.60736 15.9914 4.97574 11.9985L6.90057 8.75333C9.17559 4.91778 10.3131 3 12 3C13.6869 3 14.8244 4.91777 17.0994 8.75332L19.0243 11.9985C21.3926 15.9914 22.5768 17.9879 21.7236 19.4939C20.8704 21 18.5552 21 13.9248 21Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M12 9V13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M12.125 16.75H12M12.25 16.75C12.25 16.8881 12.1381 17 12 17C11.8619 17 11.75 16.8881 11.75 16.75C11.75 16.6119 11.8619 16.5 12 16.5C12.1381 16.5 12.25 16.6119 12.25 16.75Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","upload":"<path d=\"M5.25 21H18.75C18.9822 21 19.0983 21 19.196 20.9904C20.1456 20.8968 20.8968 20.1456 20.9904 19.196C21 19.0983 21 18.9822 21 18.75C21 18.5178 21 18.4017 20.9904 18.304C20.8968 17.3544 20.1456 16.6032 19.196 16.5096C19.0983 16.5 18.9822 16.5 18.75 16.5H17.0607C16.8324 16.5 16.7182 16.5 16.6087 16.5121C16.2317 16.5538 15.8742 16.7018 15.5781 16.939C15.4921 17.0079 15.4114 17.0886 15.25 17.25C15.0886 17.4114 15.0079 17.4921 14.9219 17.561C14.6258 17.7982 14.2683 17.9462 13.8913 17.9879C13.7818 18 13.6676 18 13.4393 18H10.5607C10.3324 18 10.2182 18 10.1087 17.9879C9.73165 17.9462 9.37423 17.7982 9.07814 17.561C8.99213 17.4921 8.91142 17.4114 8.75 17.25C8.58858 17.0886 8.50787 17.0079 8.42186 16.939C8.12577 16.7018 7.76835 16.5538 7.3913 16.5121C7.28177 16.5 7.16763 16.5 6.93934 16.5H5.25C5.01783 16.5 4.90175 16.5 4.80397 16.5096C3.85441 16.6032 3.10315 17.3544 3.00963 18.304C3 18.4017 3 18.5178 3 18.75C3 18.9822 3 19.0983 3.00963 19.196C3.10315 20.1456 3.85441 20.8968 4.80397 20.9904C4.90175 21 5.01783 21 5.25 21Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M16.5 7.49996C16.5 7.49996 13.1858 3.00001 12 3C10.8141 2.99999 7.5 7.5 7.5 7.5M12 4V15\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","palette":"<path d=\"M22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C12.8417 22 14 22.1163 14 21C14 20.391 13.6832 19.9212 13.3686 19.4544C12.9082 18.7715 12.4523 18.0953 13 17C13.6667 15.6667 14.7778 15.6667 16.4815 15.6667C17.3334 15.6667 18.3334 15.6667 19.5 15.5C21.601 15.1999 22 13.9084 22 12Z\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"9.5\" cy=\"8.5\" r=\"1.5\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"16.5\" cy=\"9.5\" r=\"1.5\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M7.125 15H7M7.25 15C7.25 15.1381 7.13807 15.25 7 15.25C6.86193 15.25 6.75 15.1381 6.75 15C6.75 14.8619 6.86193 14.75 7 14.75C7.13807 14.75 7.25 14.8619 7.25 15Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M8 12C8 18 12 22 12 22C12 22 16 18 16 12C16 6 12 2 12 2C12 2 8 6 8 12Z\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M21 15H3\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M21 9H3\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","refresh":"<path d=\"M20.0092 2V5.13219C20.0092 5.42605 19.6418 5.55908 19.4537 5.33333C17.6226 3.2875 14.9617 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","more":"<path d=\"M6.00449 12.5V12M18.0045 12.5V12M12.0045 12.5V12M7.00449 12.5C7.00449 11.9477 6.55677 11.5 6.00449 11.5C5.4522 11.5 5.00449 11.9477 5.00449 12.5C5.00449 13.0523 5.4522 13.5 6.00449 13.5C6.55677 13.5 7.00449 13.0523 7.00449 12.5ZM19.0045 12.5C19.0045 11.9477 18.5568 11.5 18.0045 11.5C17.4522 11.5 17.0045 11.9477 17.0045 12.5C17.0045 13.0523 17.4522 13.5 18.0045 13.5C18.5568 13.5 19.0045 13.0523 19.0045 12.5ZM13.0045 12.5C13.0045 11.9477 12.5568 11.5 12.0045 11.5C11.4522 11.5 11.0045 11.9477 11.0045 12.5C11.0045 13.0523 11.4522 13.5 12.0045 13.5C12.5568 13.5 13.0045 13.0523 13.0045 12.5Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","team":"<path d=\"M18.5 7C18.5 9.20914 16.7091 11 14.5 11C12.2909 11 10.5 9.20914 10.5 7C10.5 4.79086 12.2909 3 14.5 3C16.7091 3 18.5 4.79086 18.5 7Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M8 11C6.34315 11 5 9.65685 5 8C5 6.34315 6.34315 5 8 5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M14.5 14C9.8125 14 7 16.5 7 19C7 20.1046 7.83947 21 8.875 21H20.125C21.1605 21 22 20.1046 22 19C22 16.5 19.1875 14 14.5 14Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M4 19.9992H3.5C2.67157 19.9992 2 19.2317 2 18.2849C2 16.673 3.27307 15.0612 5.5 14.3613\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","calendar":"<path d=\"M16 2V6M8 2V6\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M13 4H11C7.22876 4 5.34315 4 4.17157 5.17157C3 6.34315 3 8.22876 3 12V14C3 17.7712 3 19.6569 4.17157 20.8284C5.34315 22 7.22876 22 11 22H13C16.7712 22 18.6569 22 19.8284 20.8284C21 19.6569 21 17.7712 21 14V12C21 8.22876 21 6.34315 19.8284 5.17157C18.6569 4 16.7712 4 13 4Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M3 10H21\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M12.1258 14H12.0008M12.1258 18H12.0008M7.625 14H7.5M7.625 18H7.5M16.625 14H16.5M12.2508 14C12.2508 14.1381 12.1389 14.25 12.0008 14.25C11.8628 14.25 11.7508 14.1381 11.7508 14C11.7508 13.8619 11.8628 13.75 12.0008 13.75C12.1389 13.75 12.2508 13.8619 12.2508 14ZM12.2508 18C12.2508 18.1381 12.1389 18.25 12.0008 18.25C11.8628 18.25 11.7508 18.1381 11.7508 18C11.7508 17.8619 11.8628 17.75 12.0008 17.75C12.1389 17.75 12.2508 17.8619 12.2508 18ZM7.75 14C7.75 14.1381 7.63807 14.25 7.5 14.25C7.36193 14.25 7.25 14.1381 7.25 14C7.25 13.8619 7.36193 13.75 7.5 13.75C7.63807 13.75 7.75 13.8619 7.75 14ZM7.75 18C7.75 18.1381 7.63807 18.25 7.5 18.25C7.36193 18.25 7.25 18.1381 7.25 18C7.25 17.8619 7.36193 17.75 7.5 17.75C7.63807 17.75 7.75 17.8619 7.75 18ZM16.75 14C16.75 14.1381 16.6381 14.25 16.5 14.25C16.3619 14.25 16.25 14.1381 16.25 14C16.25 13.8619 16.3619 13.75 16.5 13.75C16.6381 13.75 16.75 13.8619 16.75 14Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","close":"<path d=\"M18 6L6.00081 17.9992M17.9992 18L6 6.00085\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","import":"<path d=\"M20 15.0057V10.6606C20 9.84276 20 9.43383 19.8478 9.06613C19.6955 8.69843 19.4065 8.40927 18.8284 7.83096L14.0919 3.09236C13.593 2.59325 13.3436 2.3437 13.0345 2.19583C12.9702 2.16508 12.9044 2.13778 12.8372 2.11406C12.5141 2 12.1614 2 11.4558 2C8.21082 2 6.58831 2 5.48933 2.88646C5.26731 3.06554 5.06508 3.26787 4.88607 3.48998C4 4.58943 4 6.21265 4 9.45908V14.0052C4 17.7781 4 19.6645 5.17157 20.8366C6.11466 21.7801 7.52043 21.9641 10 22M13 2.50022V3.00043C13 5.83009 13 7.24492 13.8787 8.12398C14.7574 9.00304 16.1716 9.00304 19 9.00304H19.5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M15 22C14.3932 21.4102 12 19.8403 12 19C12 18.1597 14.3932 16.5898 15 16M13 19H20\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","login":"<path d=\"M6 18C6 18.4644 6 18.6965 6.022 18.8918C6.20482 20.5145 7.48545 21.7952 9.10814 21.978C9.30345 22 9.53562 22 9.99998 22H13C16.2998 22 17.9497 22 18.9749 20.9749C20 19.9498 20 18.2998 20 15L20 8.99998C20 5.70016 20 4.05024 18.9748 3.02512C17.9497 2 16.2998 2 13 2H9.99998C9.53563 2 9.30345 2 9.10814 2.02201C7.48545 2.20483 6.20482 3.48547 6.022 5.10816C6 5.30347 6 5.53565 6 6\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M4.07612 11.1183C4 11.3021 4 11.535 4 12.001C4 12.4669 4 12.6999 4.07612 12.8837C4.17761 13.1287 4.37229 13.3234 4.61732 13.4249C4.80109 13.501 5.03406 13.501 5.5 13.501H10.5C10.5002 15.2503 10.511 16.1299 11.0623 16.3858C11.0829 16.3954 11.1037 16.4042 11.1249 16.4124C11.7045 16.6353 12.3999 16.0139 13.7907 14.7711C15.2576 13.4602 15.9912 12.7851 16 11.957C15.9912 11.1289 15.2576 10.4538 13.7907 9.14301C12.3999 7.90018 11.7045 7.27876 11.1249 7.50171C11.1037 7.50985 11.0829 7.51869 11.0623 7.52822C10.5018 7.78844 10.5 8.69318 10.5 10.501H5.5C5.03406 10.501 4.80109 10.501 4.61732 10.5771C4.37229 10.6786 4.17761 10.8733 4.07612 11.1183Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>","home":"<path d=\"M3 11.9896V14.5C3 17.7998 3 19.4497 4.02513 20.4749C5.05025 21.5 6.70017 21.5 10 21.5H14C17.2998 21.5 18.9497 21.5 19.9749 20.4749C21 19.4497 21 17.7998 21 14.5V11.9896C21 10.3083 21 9.46773 20.6441 8.74005C20.2882 8.01237 19.6247 7.49628 18.2976 6.46411L16.2976 4.90855C14.2331 3.30285 13.2009 2.5 12 2.5C10.7991 2.5 9.76689 3.30285 7.70242 4.90855L5.70241 6.46411C4.37533 7.49628 3.71179 8.01237 3.3559 8.74005C3 9.46773 3 10.3083 3 11.9896Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/>"};
+const ic = (k, s = 16) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${IC[k] || ""}</svg>`;
+const mark = (s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 1.5a10.5 10.5 0 0 0 0 21z" fill="#fff"/><path d="M12.5 3.5a8.5 8.5 0 0 1 0 17z" fill="#FFE600"/></svg>`;
+const inkOn = hex => { const n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 160 ? "#2E2E38" : "#FFFFFF"; };
+const tile = (co, size = "") => `<span class="tile ${size}" style="background:${co.c};color:${inkOn(co.c)}">${co.n[0]}</span>`;
+const wash = (hex, pct) => `color-mix(in oklab, ${hex} ${pct}%, var(--card))`;
+
+const STAGES = ["Opened", "Activated", "Brought in", "In use"];
+const CO = [
+  { k: "sfax", n: "Sfax Ceramics", a: "sfax-ceramics", c: "#C2410C", people: 0, stage: 0, hold: "Waiting on Yasmine Trabelsi", holdFor: "6 days", admin: "Yasmine Trabelsi", af: "f5", mods: 2, wk: null, last: "Invitation sent 18 Nov" },
+  { k: "nabeul", n: "Nabeul Foods", a: "nabeul-foods", c: "#15803D", people: 75, stage: 3, rescue: true, admin: "Salma Ayari", af: "f3", mods: 3, wk: 0, last: "Nobody can sign in since yesterday" },
+  { k: "djerba", n: "Djerba Hotels", a: "djerba-hotels", c: "#0E7490", people: 0, stage: 1, hold: "Nothing brought in", holdFor: "9 days", admin: "Karim Jaziri", af: "f1", mods: 4, wk: null, last: "Activated 15 Nov" },
+  { k: "atlas", n: "Atlas Clinics", a: "atlas-clinics", c: "#2563EB", people: 58, stage: 2, fresh: true, admin: "Leila Ben Salem", af: "f4", mods: 3, wk: 12, last: "58 people brought in today" },
+  { k: "carthage", n: "Carthage Digital Group", a: "carthage", c: "#FFE600", people: 100, stage: 3, admin: "Amira Khelifi", af: "f2", mods: 3, wk: 64, last: "64 signed in this week" },
+  { k: "medina", n: "Medina Logistics", a: "medina-logistics", c: "#0F766E", people: 240, stage: 3, admin: "Sami Gharbi", af: "f1", mods: 4, wk: 151, last: "Ask Fusion turned on today" },
+  { k: "kairouan", n: "Kairouan Textiles", a: "kairouan-textiles", c: "#7C3AED", people: 132, stage: 3, paused: true, admin: "Hela Mzoughi", af: "f4", mods: 2, wk: 0, last: "Paused 20 Nov" },
+];
+const by = k => CO.find(c => c.k === k);
+const initials = n => n.split(" ").map(w => w[0]).slice(0, 2).join("");
+const totalPeople = CO.reduce((s, c) => s + c.people, 0);
+
+const FEED = [
+  { co: "atlas", t: "10:42", h: `<b>Atlas Clinics</b> brought in 58 people`, i: "import" },
+  { co: "medina", t: "09:15", h: `<b>Platform Admin</b> turned on Ask Fusion for <b>Medina Logistics</b>`, i: "blocks" },
+  { co: "nabeul", t: "Yesterday", h: `<b>Nabeul Foods</b> has no administrator who can sign in`, i: "alert", w: true },
+  { co: "kairouan", t: "20 Nov", h: `<b>Platform Admin</b> paused <b>Kairouan Textiles</b>`, i: "pause" },
+  { co: "sfax", t: "18 Nov", h: `<b>Platform Admin</b> opened <b>Sfax Ceramics</b> and invited Yasmine Trabelsi`, i: "userPlus" },
+  { co: "djerba", t: "15 Nov", h: `<b>Karim Jaziri</b> activated <b>Djerba Hotels</b>`, i: "check" },
+];
+
+function frame(crumbs, inner, opts = {}) {
+  const at = opts.at || "home";
+  const markFor = co => co.hold ? `<span class="nmark warn">${ic("clock", 13)}</span>` : co.rescue ? `<span class="nmark bad">${ic("alert", 13)}</span>` : co.paused ? `<span class="nmark">${ic("pause", 13)}</span>` : "";
+  const nav = `
+    <div class="nav ${at === "home" ? "on" : ""}">${ic("home", 18)}<span>Home</span><span class="count">3</span></div>
+    <div class="nav ${at === "activity" ? "on" : ""}">${ic("history", 18)}<span>Activity</span></div>
+    <div class="navgrp"><span>Companies</span><span class="num">${CO.length}</span>${ic("chevron", 13)}</div>
+    ${[...CO].sort((a, b) => a.n.localeCompare(b.n)).map(co => `<div class="nav sub ${at === co.k ? "on" : ""} ${co.paused ? "dim" : ""}">${tile(co, "xs")}<span class="nname">${co.n}</span>${markFor(co)}</div>`).join("")}
+    <div class="nav sub add ${at === "open" ? "on" : ""}"><span class="addic">${ic("plus", 14)}</span><span>Open a company</span></div>`;
+  return `<div class="scr sq">
+    <aside class="side">
+      <div class="brand">${mark()}<b>Fusion</b></div>
+      <div class="brand-sub">Platform</div>
+      ${nav}
+      <div class="foot"><span class="face pa round">PA</span><div><b style="font-weight:600">Platform Admin</b><small>Fusion</small></div></div>
+    </aside>
+    <div class="body">
+      <div class="top"><div class="crumbs">${crumbs}</div>
+        <div class="search">${ic("search")}<span>Search companies</span><kbd>Ctrl K</kbd></div>
+        ${ic("bell", 18)}<span class="face pa round" style="width:30px;height:30px">PA</span></div>
+      <div class="main">${inner}</div>
+    </div>
+  </div>`;
+}
+
+function needsRows() {
+  const sfax = by("sfax"), nab = by("nabeul"), dj = by("djerba");
+  return `
+    <div class="row">${tile(nab)}<div class="grow"><div class="strong">Nabeul Foods has no administrator who can sign in</div><div class="meta">Salma Ayari's account was turned off yesterday; 75 people are without HR</div></div><button class="btn pri sm">${ic("rotate", 14)}Get Nabeul Foods an administrator back</button></div>
+    <div class="row">${tile(sfax)}<div class="grow"><div class="strong">Yasmine Trabelsi hasn't accepted Sfax Ceramics' invitation</div><div class="meta"><span class="warn">${ic("clock", 13)} 6 days</span>&nbsp; Sent 18 Nov, opened twice</div></div><button class="btn sm">${ic("refresh", 14)}Resend invitation</button></div>
+    <div class="row">${tile(dj)}<div class="grow"><div class="strong">Djerba Hotels hasn't brought anyone in</div><div class="meta"><span class="warn">${ic("clock", 13)} 9 days</span>&nbsp; Karim Jaziri activated it on 15 Nov</div></div><button class="btn sm">${ic("mail", 14)}Write to Karim</button></div>`;
+}
+function feedRows(n = FEED.length) {
+  return FEED.slice(0, n).map(f => `<div class="row">${tile(by(f.co), "xs")}<p>${f.h}</p><time>${f.t}</time></div>`).join("");
+}
+function stageCell(co) {
+  const d = STAGES.map((_, i) => `<i class="${i < co.stage ? "on" : i === co.stage ? (co.hold ? "wait" : "now") : ""}"></i>`).join("");
+  let w = `<span class="word">${STAGES[co.stage]}</span>`;
+  if (co.hold) w = `<span class="word warn">${ic("clock", 13)}${co.hold === "Waiting on Yasmine Trabelsi" ? "Waiting on Yasmine" : co.hold}</span>`;
+  if (co.rescue) w = `<span class="word bad">${ic("alert", 13)}No administrator</span>`;
+  if (co.paused) w = `<span class="word">${ic("pause", 13)}Paused</span>`;
+  return `<div style="display:grid;gap:6px"><span class="dots">${d}</span>${w}</div>`;
+}
+function weekCell(co) {
+  if (co.wk === null) return `<span class="meta">Not yet</span>`;
+  if (co.paused) return `<span class="meta">Paused</span>`;
+  const p = co.people ? Math.round(co.wk / co.people * 100) : 0;
+  return `<div style="display:grid;gap:6px"><span class="meter"><i style="width:${p}%"></i></span><span class="meta num"><b style="color:var(--fg);font-weight:600">${co.wk}</b> of ${co.people}</span></div>`;
+}
+
+/* ---------- Home: every company, three lenses ---------- */
+const DAY0_12 = 1, TODAY = 85, LANE_W = 480, ROW_H = 64;
+const LIFE = {
+  sfax:     { open: 79, wait: true },
+  nabeul:   { open: 33, act: 33, imp: 36, weeks: [.40, .69, .81, .77, .73, .65, .59, .62, .55, .48], drop: 84 },
+  djerba:   { open: 75, act: 76, idle: true },
+  atlas:    { open: 80, act: 80, imp: 85, weeks: [.21] },
+  carthage: { open: 63, act: 63, imp: 64, weeks: [.12, .41, .58, .64] },
+  medina:   { open: 1, act: 1, imp: 3, weeks: [.10, .30, .45, .50, .55, .60, .58, .62, .60, .63, .61, .63] },
+  kairouan: { open: 12, act: 13, imp: 15, weeks: [.20, .40, .50, .52, .50, .45, .48, .50, .30], pause: 81 },
+};
+const MODSET = { carthage: ["core", "perf", "ask"], medina: ["core", "perf", "ask", "learn"], atlas: ["core", "perf", "ask"], sfax: ["core", "perf"], djerba: ["core", "perf", "rec", "int"], kairouan: ["core", "perf"], nabeul: ["core", "perf", "ask"] };
+const ADM = {
+  nabeul: { n: 0, last: "Yesterday", lastBad: true, first: "Salma Ayari", note: "Turned off yesterday" },
+  sfax: { n: 0, pending: "Yasmine Trabelsi", last: "Never", note: "Link expires tomorrow" },
+  djerba: { n: 1, last: "9 days ago", lastWarn: true, first: "Karim Jaziri" },
+  atlas: { n: 1, last: "Today", first: "Leila Ben Salem" },
+  carthage: { n: 2, last: "Today", first: "Amira Khelifi" },
+  medina: { n: 3, last: "Today", first: "Sami Gharbi" },
+  kairouan: { n: 1, last: "20 Nov", first: "Hela Mzoughi" },
+};
+const MONTH = d => { const dt = new Date(2026, 7, 31 + d); return dt.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][dt.getMonth()]; };
+let home = { lens: "timeline", range: 12, q: "", panel: null, expand: null, modPending: null, resent: {}, toast: null };
+const D0 = () => home.range === 12 ? 0 : 57;
+const X = d => Math.round((d - D0()) / (TODAY - D0()) * LANE_W * 10) / 10;
+function smooth(pts) {
+  let d = `M${pts[0][0]},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0]},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function ribbon(points, cy, color, op = .9) {
+  const uniq = points.filter((p, i) => i === 0 || p[0] > points[i - 1][0]);
+  if (uniq.length < 2) return "";
+  const top = uniq.map(([x, h]) => [x, cy - 1.5 - h]), bot = uniq.map(([x, h]) => [x, cy + 1.5 + h]).reverse();
+  return `<path d="${smooth(top)} L${bot[0][0]},${bot[0][1].toFixed(1)} ${smooth(bot).replace(/^M[^C]*/, "")} Z" fill="${color}" fill-opacity="${op}"/>`;
+}
+let clipN = 0;
+const clip = inner => { const id = "cl" + (++clipN); return `<svg width="${LANE_W}" height="${ROW_H}" viewBox="0 0 ${LANE_W} ${ROW_H}" style="display:block;overflow:visible"><defs><clipPath id="${id}"><rect x="-8" y="-4" width="${LANE_W + 8}" height="${ROW_H + 8}"/></clipPath></defs><g clip-path="url(#${id})">${inner}</g></svg>`; };
+function laneSVG(co) {
+  const L = LIFE[co.k], cy = ROW_H / 2, c = co.c, H = 21;
+  let g = "";
+  if (L.wait) g += `<line x1="${X(L.open)}" y1="${cy}" x2="${X(TODAY)}" y2="${cy}" stroke="${c}" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round"/>`;
+  if (L.idle) g += `<line x1="${X(L.open)}" y1="${cy}" x2="${X(L.act)}" y2="${cy}" stroke="${c}" stroke-width="2" stroke-dasharray="3 4"/><line x1="${X(L.act)}" y1="${cy}" x2="${X(TODAY)}" y2="${cy}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
+  if (L.imp !== undefined) {
+    if (L.imp > L.open) g += `<line x1="${X(L.open)}" y1="${cy}" x2="${X(L.imp)}" y2="${cy}" stroke="${c}" stroke-width="2"/>`;
+    const end = L.pause ?? TODAY, pts = [[X(L.imp), 0]];
+    L.weeks.forEach((v, i) => pts.push([X(Math.min(end, L.imp + 3.5 + i * 7)), v * H]));
+    if (L.drop) pts.push([X(L.drop), 0]); else pts.push([X(end), L.pause ? 0 : L.weeks[L.weeks.length - 1] * H]);
+    g += ribbon(pts, cy, c);
+    g += `<path d="M${X(L.imp)},${cy - 7} l5.5,7 l-5.5,7 l-5.5,-7 Z" fill="var(--card)" stroke="${c}" stroke-width="1.8"/>`;
+    if (L.pause) g += `<rect x="${X(L.pause)}" y="${cy - 9}" width="${X(TODAY) - X(L.pause)}" height="18" rx="4" fill="url(#hatch)"/>`;
+    if (L.drop) g += `<circle cx="${X(L.drop)}" cy="${cy}" r="5" fill="var(--danger)" stroke="var(--card)" stroke-width="2"/>`;
+  }
+  g += `<circle cx="${X(L.open)}" cy="${cy}" r="4.5" fill="var(--card)" stroke="${c}" stroke-width="1.8"/>`;
+  if (L.act !== undefined && L.act !== L.open) g += `<circle cx="${X(L.act)}" cy="${cy}" r="4.5" fill="${c}"/>`;
+  return clip(g);
+}
+/* how many signed in, per company, in the week holding day d */
+function valueAt(co, d) {
+  const L = LIFE[co.k];
+  if (d < L.open) return { t: "Not opened yet", n: null };
+  if (L.wait) return { t: "Invited", n: null };
+  if (L.imp === undefined || d < L.imp) return { t: d < (L.act ?? 999) ? "Invited" : "Activated", n: null };
+  if (L.pause && d >= L.pause) return { t: "Paused", n: null };
+  if (L.drop && d >= L.drop) return { t: "No administrator", n: 0 };
+  const i = Math.min(L.weeks.length - 1, Math.max(0, Math.floor((d - L.imp) / 7)));
+  return { n: Math.round(L.weeks[i] * co.people), of: co.people };
+}
+function totals() {
+  const out = [];
+  for (let w = 0; w <= 12; w++) { const d = w * 7 + 3.5; out.push(CO.reduce((s, co) => { const v = valueAt(co, Math.min(d, TODAY)); return s + (v.n || 0); }, 0)); }
+  return out;
+}
+function allLane() {
+  const t = totals(), max = Math.max(...t), cy = ROW_H / 2, pts = [[X(0), 0]];
+  t.forEach((v, w) => pts.push([X(Math.min(TODAY, w * 7 + 3.5)), v / max * 24]));
+  pts.push([X(TODAY), t[t.length - 1] / max * 24]);
+  return clip(ribbon(pts, cy, "var(--fg)", .22));
+}
+function axisSVG() {
+  let g = "";
+  const start = D0();
+  for (let w = 0; w <= 12; w++) if (w * 7 >= start) g += `<line x1="${X(w * 7)}" y1="22" x2="${X(w * 7)}" y2="27" stroke="var(--muted)" stroke-opacity=".5"/>`;
+  const labels = home.range === 12 ? [["Sep", 1], ["Oct", 31], ["Nov", 62]] : [[MONTH(63), 63], [MONTH(70), 70], [MONTH(77), 77], [MONTH(84), 84]];
+  labels.forEach(([m, d]) => { g += `<text x="${X(d)}" y="14" fill="var(--muted)" font-size="12" font-family="Geist, sans-serif">${m}</text>`; });
+  return `<svg width="${LANE_W}" height="28" style="display:block;overflow:visible">${g}</svg>`;
+}
+function rightCell(co) {
+  const r = home.resent[co.k];
+  if (co.k === "nabeul") return `<button class="btn pri sm" data-h-expand="nabeul">${ic("rotate", 14)}Get an administrator back</button>`;
+  if (co.k === "sfax") return r ? `<div class="rc"><span class="ok strong">${ic("check", 13)} Resent</span><span class="meta">just now</span></div>` : `<div class="rc"><span class="warn strong num">6 days</span><span class="meta">waiting on Yasmine</span></div><button class="btn sm" data-h-resend="sfax">${ic("refresh", 14)}Resend</button>`;
+  if (co.k === "djerba") return `<div class="rc"><span class="warn strong num">9 days</span><span class="meta">since activation</span></div><button class="btn sm" data-h-copy="djerba">${ic("copy", 14)}Karim's email</button>`;
+  if (co.paused) return `<div class="rc"><span class="strong">Paused</span><span class="meta">since 20 Nov</span></div><button class="btn sm" data-h-expand="kairouan">${ic("rotate", 14)}Resume</button>`;
+  return `<div class="rc"><span class="strong num" style="font-size:17px">${co.wk}<span class="meta" style="font-size:13px;font-weight:500"> of ${co.people}</span></span><span class="meta">signed in</span></div>`;
+}
+function expandRow(co) {
+  if (home.expand !== co.k) return "";
+  if (co.k === "nabeul") return `<div class="xrow inlay"><label><span class="lbl">New first administrator</span><input class="in" value="Mehdi Chaabane" style="background:var(--card)"></label><label><span class="lbl">Email</span><input class="in" value="mehdi.chaabane@nabeul-foods.example" style="background:var(--card)"></label><div class="xacts"><button class="btn pri sm" data-h-done="Invitation sent to Mehdi Chaabane. Nabeul Foods sees in its history that Fusion did it.">Invite Mehdi as administrator</button><button class="btn sm" data-h-close>Not now</button></div><span class="meta" style="grid-column:1/-1">Only while nobody at Nabeul Foods can sign in as an administrator.</span></div>`;
+  if (co.k === "kairouan") return `<div class="xrow inlay" style="grid-template-columns:1fr auto"><p style="margin:0">Resuming lets Kairouan Textiles' 132 people sign in again, with everything as it was on 20 Nov.</p><div class="xacts"><button class="btn pri sm" data-h-done="Kairouan Textiles resumed. Its people can sign in again.">Resume Kairouan</button><button class="btn sm" data-h-close>Keep it paused</button></div></div>`;
+  return "";
+}
+function nameCell(co) {
+  const sub = co.k === "nabeul" ? `<span class="bad">No administrator can sign in</span>` : co.k === "sfax" ? "Invitation not accepted" : co.k === "djerba" ? "Nobody brought in yet" : co.k === "atlas" ? `<span class="ok">58 people brought in today</span>` : `${co.people} people`;
+  return `<button type="button" class="hwho" data-h-panel="${co.k}">${tile(co)}<div><b>${co.n}</b><span class="meta">${sub}</span></div></button>`;
+}
+function modsCells(co) {
+  const set = COMODS[co.k] ? Object.keys(COMODS[co.k]) : MODSET[co.k];
+  return `<div class="mcells">${MODS.map(m => `<span class="mcell"><button type="button" class="sw-toggle round" role="switch" aria-label="${m.n} for ${co.n}" aria-checked="${set.includes(m.k)}" ${m.fixed ? "disabled" : ""} data-h-mod="${co.k}:${m.k}"></button></span>`).join("")}</div>`;
+}
+function modPendingRow(co) {
+  if (!home.modPending || home.modPending.split(":")[0] !== co.k) return "";
+  const mk = home.modPending.split(":")[1], m = MODS.find(x => x.k === mk);
+  const set = COMODS[co.k] ? Object.keys(COMODS[co.k]) : MODSET[co.k], on = set.includes(mk);
+  const cq = CONSEQ[mk](co.n.split(" ")[0], co.people || "its");
+  return `<div class="xrow inlay" style="grid-template-columns:1fr auto"><p style="margin:0">${on ? cq.off : cq.on}</p><div class="xacts"><button class="btn pri sm" data-h-modgo="${co.k}:${mk}">${on ? "Turn off" : "Turn on"} ${m.n} for ${co.n.split(" ")[0]}</button><button class="btn sm" data-h-close>Keep it ${on ? "on" : "off"}</button></div></div>`;
+}
+function adminCells(co) {
+  const a = ADM[co.k];
+  const who = a.pending ? `<span class="face f5 round">${initials(a.pending)}</span><div><b>${a.pending}</b><span class="meta warn">Invited, not accepted</span></div>` : `<span class="face ${co.af} round">${initials(a.first)}</span><div><b>${a.first}</b><span class="meta ${a.lastBad ? "bad" : ""}">${a.note || "First administrator"}</span></div>`;
+  return `<div class="acells"><div class="aw">${who}</div><span class="num strong">${a.n}</span><span class="${a.lastBad ? "bad" : a.lastWarn ? "warn" : ""}">${a.last}</span></div>`;
+}
+function homeRow(co) {
+  const mid = home.lens === "timeline" ? `<div class="hlane">${laneSVG(co)}</div>` : home.lens === "modules" ? modsCells(co) : adminCells(co);
+  return `<div class="hrow ${co.paused ? "dimrow" : ""}" data-row="${co.k}">${nameCell(co)}${mid}<div class="hright" data-rc="${co.k}">${rightCell(co)}</div></div>${expandRow(co)}${home.lens === "modules" ? modPendingRow(co) : ""}`;
+}
+function lensHead() {
+  if (home.lens === "timeline") return `<div class="hlane">${axisSVG()}</div>`;
+  if (home.lens === "modules") return `<div class="mcells">${MODS.map(m => { const n = CO.filter(co => (COMODS[co.k] ? Object.keys(COMODS[co.k]) : MODSET[co.k]).includes(m.k)).length; return `<span class="mcell head"><span>${m.n}</span><span class="num">${n}</span></span>`; }).join("")}</div>`;
+  return `<div class="acells head"><span>Administrator</span><span>Can sign in</span><span>Last signed in</span></div>`;
+}
+function panelHTML() {
+  if (!home.panel) return "";
+  const co = by(home.panel), L = LIFE[co.k], a = ADM[co.k];
+  const set = COMODS[co.k] ? Object.keys(COMODS[co.k]) : MODSET[co.k];
+  const steps = [["Opened", MONTH(L.open)], ["Activated", L.wait ? null : MONTH(L.act)], ["Brought in", L.imp !== undefined ? MONTH(L.imp) : null], ["In use", L.weeks && !L.pause && !L.drop ? `${co.wk} of ${co.people} this week` : null]];
+  const cur = steps.findIndex(s => !s[1]);
+  return `<div class="scrim" data-h-close></div><aside class="rpanel">
+    <div class="rp-head">${tile(co, "md")}<div style="flex:1;min-width:0"><span class="eyebrow">Company</span><div class="t-panel" style="font-family:var(--human);font-size:21px;font-weight:500">${co.n}</div><span class="mono">${co.a}.fusion.tn</span></div><button class="btn ghost sm" aria-label="Close" data-h-close>${ic("close", 16)}</button></div>
+    <div class="rp-grp"><h4>Handover</h4><div class="mini-steps">${steps.map((s, i) => `<div class="ms ${s[1] ? "done" : i === cur ? (co.hold ? "wait" : "now") : ""}"><i></i><b>${s[0]}</b><span class="meta">${s[1] || (i === cur && co.hold ? `<span class="warn">${co.holdFor}</span>` : "")}</span></div>`).join("")}</div></div>
+    <div class="rp-grp"><h4>Modules</h4><div class="chips-row">${MODS.filter(m => set.includes(m.k)).map(m => `<span class="modchip" style="cursor:default" aria-pressed="true">${m.n}</span>`).join("")}</div></div>
+    <div class="rp-grp"><h4>Administrators</h4><div style="display:flex;gap:10px;align-items:center">${a.pending ? `<span class="face f5 round">${initials(a.pending)}</span><div><div class="strong">${a.pending}</div><span class="meta warn">Invited 18 Nov, not accepted</span></div>` : `<span class="face ${co.af} round">${initials(a.first)}</span><div><div class="strong">${a.first}</div><span class="meta ${a.lastBad ? "bad" : ""}">${a.note || "Last signed in " + a.last.toLowerCase()}</span></div>`}</div></div>
+    <div class="rp-grp"><h4>What Fusion sees</h4><div class="sees">
+      <div>${ic("eye", 15)}<span>People</span><span class="v num">${co.people || "None yet"}</span></div>
+      <div>${ic("eye", 15)}<span>Signed in this week</span><span class="v num">${co.wk === null ? "None yet" : co.paused ? 0 : co.wk}</span></div>
+      <div>${ic("eye", 15)}<span>Modules on</span><span class="v num">${set.length}</span></div>
+      <div style="color:var(--muted)">${ic("eyeOff", 15)}<span>Names, records, reviews</span><span class="v" style="font-weight:500">Never</span></div></div></div>
+    <div class="rp-foot"><button class="btn pri sm">Open ${co.n.split(" ")[0]}'s page</button><button class="btn sm">${ic("pause", 14)}${co.paused ? "Resume" : "Pause"}</button></div>
+  </aside>`;
+}
+const FEEDNOW = [["10:42", "atlas", `<b>Atlas Clinics</b> brought in 58 people`], ["09:15", "medina", `<b>Platform Admin</b> turned on Ask Fusion for <b>Medina Logistics</b>`], ["Yesterday", "nabeul", `<b>Nabeul Foods</b> has no administrator who can sign in`], ["21 Nov", "sfax", `<b>Yasmine Trabelsi</b> opened Sfax Ceramics' invitation`]];
+const SOON = [["Tomorrow", "sfax", `Yasmine Trabelsi's invitation link expires`, "Resend now"], ["Sunday", "atlas", `Atlas Clinics ends its first week`, null], ["4 Dec", "kairouan", `Kairouan Textiles will have been paused two weeks`, null]];
+const FRONT = {
+  A: () => {
+    const groups = [["Needs you", ["nabeul", "sfax", "djerba"]], ["Running", ["atlas", "carthage", "medina"]], ["Paused", ["kairouan"]]];
+    const q = home.q.trim().toLowerCase();
+    const t = totals(), wk = t[12], lastWk = t[11];
+    return frame(`<b>Home</b>`, `
+    <div style="display:flex;align-items:flex-end;gap:16px">
+      <div style="display:grid;gap:6px;margin-right:auto"><span class="eyebrow">Tuesday 24 November</span><h1 class="t-display">3 companies need you</h1><span class="strong" style="font-size:15px">${totalPeople} people across ${CO.length} companies. ${wk} signed in this week, ${wk >= lastWk ? wk - lastWk + " more" : lastWk - wk + " fewer"} than last week.</span></div>
+      <button class="btn pri">${ic("plus", 15)}Open a company</button>
+    </div>
+    <section class="card tlcard lens-${home.lens}">
+      <svg width="0" height="0" style="position:absolute"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--muted)" stroke-width="1.5" stroke-opacity=".6"/></pattern></defs></svg>
+      <div class="toolbar" style="padding:0 24px;height:60px">
+        <label class="field" style="width:250px">${ic("search", 15)}<input id="h-q" value="${esc(home.q)}" placeholder="Find a company" style="border:0;background:transparent;outline:none;width:100%;color:var(--fg)"></label>
+        <div class="seg" role="group" aria-label="Show">${[["timeline", "history", "Over time"], ["modules", "blocks", "Modules"], ["admins", "users", "Administrators"]].map(([k, i, l]) => `<button type="button" data-h-lens="${k}" aria-pressed="${home.lens === k}">${ic(i, 14)}${l}</button>`).join("")}</div>
+        ${home.lens === "timeline" ? `<div class="seg" role="group" aria-label="Range" style="margin-left:auto">${[[12, "12 weeks"], [4, "4 weeks"]].map(([k, l]) => `<button type="button" data-h-range="${k}" aria-pressed="${home.range === k}">${l}</button>`).join("")}</div>` : ""}
+      </div>
+      <div class="hrow hhead"><div class="hwho static"><span class="meta">${home.lens === "timeline" ? "Hover to see any week" : ""}</span></div>${lensHead()}<div class="hright"><span class="meta" data-rc-head>This week</span></div></div>
+      ${home.lens === "timeline" ? `<div class="hrow allrow"><div class="hwho static"><span class="tile" style="background:var(--inlay);color:var(--fg)">${mark(20).replace(/#fff/, "currentColor")}</span><div><b>All of Fusion</b><span class="meta">${totalPeople} people</span></div></div><div class="hlane">${allLane()}</div><div class="hright" data-rc="all"><div class="rc"><span class="strong num" style="font-size:17px">${wk}</span><span class="meta">signed in</span></div></div></div>` : ""}
+      ${home.lens === "timeline" ? `<div class="today" style="left:calc(var(--lane-x) + ${X(TODAY)}px)"><span>Today</span></div><div class="scrub" hidden><span></span></div>` : ""}
+      ${groups.map(([gt, ks]) => { const rows = ks.map(by).filter(co => !q || co.n.toLowerCase().includes(q)); return rows.length ? `<div class="hgroup"><span class="strong">${gt}</span><span class="meta num">${rows.length}</span></div>${rows.map(homeRow).join("")}` : ""; }).join("")}
+      ${q && !CO.some(co => co.n.toLowerCase().includes(q)) ? `<div class="hgroup" style="border:0"><span class="meta">No company matches “${esc(home.q)}”</span><button class="btn ghost sm" data-h-clear>Clear</button></div>` : ""}
+      ${home.lens === "timeline" ? `<div class="legend"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="none" stroke="var(--muted)" stroke-width="1.6"/></svg>Opened</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="var(--muted)"/></svg>Activated</span><span><svg width="14" height="14"><path d="M7,1 l5,6 l-5,6 l-5,-6 Z" fill="none" stroke="var(--muted)" stroke-width="1.5"/></svg>Brought in</span><span><svg width="26" height="12"><path d="M1,6 C8,1 18,1 25,4 L25,8 C18,11 8,11 1,6 Z" fill="var(--muted)"/></svg>Share signed in each week</span></div>` : ""}
+    </section>
+    <section class="card twocol">
+      <div><div class="sec-head" style="padding-left:0"><h2 class="t-sec">Latest</h2><span class="act btn ghost sm">All activity ${ic("chevron", 14)}</span></div>${FEEDNOW.map(([tm, k, h]) => `<div class="lrow">${tile(by(k), "xs")}<p>${h}</p><time>${tm}</time></div>`).join("")}</div>
+      <div><div class="sec-head" style="padding-left:0"><h2 class="t-sec">Coming up</h2></div>${SOON.map(([tm, k, h, a]) => `<div class="lrow">${tile(by(k), "xs")}<p>${h}</p>${a ? `<button class="btn sm" data-h-resend="sfax">${a}</button>` : `<time>${tm}</time>`}</div>`).join("")}</div>
+    </section>
+    ${panelHTML()}
+    ${home.toast ? `<div class="toast">${ic("check", 16)}<span>${home.toast}</span></div>` : ""}`);
+  },
+};
+function wireHome(sc) {
+  const re = () => drawStage("front");
+  const H = [];
+  const on = (sel, fn) => H.push([sel, fn]);
+  if (!sc.dataset.wired) {
+    sc.dataset.wired = "1";
+    sc.addEventListener("click", e => { for (const [sel, fn] of sc._h || []) { const el = e.target.closest(sel); if (el && sc.contains(el)) { e.stopPropagation(); fn(el); return; } } });
+  }
+  sc._h = H;
+  on("[data-h-lens]", el => { home.lens = el.dataset.hLens; home.modPending = null; re(); });
+  on("[data-h-range]", el => { home.range = +el.dataset.hRange; re(); });
+  on("[data-h-panel]", el => { home.panel = el.dataset.hPanel; re(); });
+  on("[data-h-close]", () => { home.panel = null; home.expand = null; home.modPending = null; re(); });
+  on("[data-h-expand]", el => { home.expand = home.expand === el.dataset.hExpand ? null : el.dataset.hExpand; re(); });
+  on("[data-h-done]", el => { home.expand = null; flashToast(el.dataset.hDone); });
+  on("[data-h-resend]", () => { home.resent.sfax = true; flashToast("Invitation resent to Yasmine Trabelsi. The new link works for 7 days."); });
+  on("[data-h-copy]", () => { try { navigator.clipboard.writeText("karim.jaziri@djerba-hotels.example").catch(() => {}); } catch {} flashToast("Karim Jaziri's email copied"); });
+  on("[data-h-clear]", () => { home.q = ""; re(); });
+  on("[data-h-mod]", el => { if (el.disabled) return; home.modPending = home.modPending === el.dataset.hMod ? null : el.dataset.hMod; re(); });
+  on("[data-h-modgo]", el => {
+    const [ck, mk] = el.dataset.hModgo.split(":");
+    if (COMODS[ck]) { if (COMODS[ck][mk]) delete COMODS[ck][mk]; else COMODS[ck][mk] = 1; }
+    else { const s = MODSET[ck]; const i = s.indexOf(mk); if (i >= 0) s.splice(i, 1); else s.push(mk); }
+    home.modPending = null; flashToast(`${MODS.find(m => m.k === mk).n} ${(COMODS[ck] ? COMODS[ck][mk] : MODSET[ck].includes(mk)) ? "turned on" : "turned off"} for ${by(ck).n}`);
+  });
+  const q = sc.querySelector("#h-q");
+  if (q) q.addEventListener("input", () => { home.q = q.value; const pos = q.selectionStart; re(); const n = document.querySelector('[data-stage="front"] #h-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
+  // hover any week: a line follows the pointer and every row's figure turns into that week's
+  const card = sc.querySelector(".tlcard.lens-timeline");
+  if (card) {
+    const scrub = card.querySelector(".scrub"), head = card.querySelector("[data-rc-head]");
+    const keep = {}; card.querySelectorAll("[data-rc]").forEach(el => keep[el.dataset.rc] = el.innerHTML);
+    card.addEventListener("mousemove", e => {
+      const lane = card.querySelector(".hhead .hlane svg"); if (!lane) return;
+      const r = lane.getBoundingClientRect(), s = r.width / LANE_W, x = (e.clientX - r.left) / s;
+      if (x < 0 || x > X(TODAY) - 6) { leave(); return; }
+      const d = D0() + x / LANE_W * (TODAY - D0()), wkStart = Math.floor(d / 7) * 7;
+      scrub.hidden = false; scrub.style.left = `calc(var(--lane-x) + ${x}px)`; scrub.firstElementChild.textContent = "Week of " + MONTH(wkStart);
+      head.textContent = "Week of " + MONTH(wkStart);
+      CO.forEach(co => { const el = card.querySelector(`[data-rc="${co.k}"]`); if (!el) return; const v = valueAt(co, d); el.innerHTML = v.n === null ? `<div class="rc"><span class="meta">${v.t}</span></div>` : `<div class="rc"><span class="strong num" style="font-size:17px">${v.n}<span class="meta" style="font-size:13px;font-weight:500"> of ${co.people}</span></span><span class="meta">${v.t || "signed in"}</span></div>`; });
+      const all = card.querySelector('[data-rc="all"]'); if (all) all.innerHTML = `<div class="rc"><span class="strong num" style="font-size:17px">${CO.reduce((s, co) => s + (valueAt(co, d).n || 0), 0)}</span><span class="meta">signed in</span></div>`;
+    });
+    const leave = () => { scrub.hidden = true; head.textContent = "This week"; card.querySelectorAll("[data-rc]").forEach(el => { el.innerHTML = keep[el.dataset.rc]; }); };
+    card.addEventListener("mouseleave", leave);
+  }
+}
+let toastTimer = null;
+function flashToast(t) { home.toast = t; drawStage("front"); clearTimeout(toastTimer); toastTimer = setTimeout(() => { home.toast = null; drawStage("front"); }, 3200); }
+
+/* ---------- opening a company: decide on the left, see their side on the right, then watch the handover ---------- */
+const MODS = [
+  { k: "core", n: "Core HR", on: true, fixed: true, i: "users" },
+  { k: "perf", n: "Performance", on: true, i: "blocks" },
+  { k: "ask", n: "Ask Fusion", on: true, i: "globe" },
+  { k: "learn", n: "Learning", on: false, i: "blocks" },
+  { k: "rec", n: "Recruitment", on: false, i: "userPlus" },
+  { k: "int", n: "Interview", on: false, i: "calendar" },
+];
+const SWATCHES = ["#C2410C", "#FFE600", "#2563EB", "#0F766E", "#7C3AED", "#BE185D", "#2E2E38"];
+const TAKEN = ["carthage", "medina-logistics", "atlas-clinics", "djerba-hotels", "kairouan-textiles", "nabeul-foods"];
+let openState = { phase: "before", name: "Sfax Ceramics", color: "#C2410C", logo: null, mods: Object.fromEntries(MODS.map(m => [m.k, m.on])), admin: "Yasmine Trabelsi", email: "yasmine.trabelsi@sfax-ceramics.example", view: "day" };
+const slug = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "your-company";
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const logoBox = (size, rad) => openState.logo ? `<img src="${openState.logo}" alt="" style="width:${size}px;height:${size}px;border-radius:${rad};object-fit:contain;background:#fff;padding:5px">` : `<span class="tile" style="width:${size}px;height:${size}px;border-radius:${rad};font-size:${Math.round(size * .45)}px;background:${openState.color};color:${inkOn(openState.color)}">${esc((openState.name.trim()[0] || "?").toUpperCase())}</span>`;
+const first = () => esc(openState.admin.trim().split(" ")[0] || "them");
+const shortName = () => esc(openState.name.trim().split(" ")[0] || "the company");
+function addrLine() {
+  const s = slug(openState.name), taken = TAKEN.includes(s);
+  return `${ic("globe", 13)}<span class="mono" style="color:var(--fg)">${s}</span><span class="mono">.fusion.tn</span>${taken ? `<span class="word bad" style="margin-left:8px">${ic("alert", 13)}Taken</span><button type="button" class="btn sm" style="margin-left:6px" data-o-suggest>Use ${s}-tn</button>` : `<span class="word ok" style="margin-left:8px">${ic("check", 13)}Free</span>`}`;
+}
+function dayOne() {
+  const c = openState.color, nm = esc(openState.name || "Your company"), m = openState.mods;
+  const navi = (t, on) => `<div class="d1-nav ${on ? "on" : ""}">${t}</div>`;
+  const grp = (t, items) => `<div class="d1-grp">${t}</div>${items.map(x => navi(x)).join("")}`;
+  const done = !!openState.logo || openState.color !== "#2E2E38";
+  return `<div class="pv"><div class="d1">
+    <div class="d1-side"><div class="d1-brand">${logoBox(26, "8px")}<div><b>${nm}</b><span>Fusion</span></div></div>
+      ${navi("Home", true)}${grp("Core HR", ["People", "Organization", "Changes"])}${m.perf ? grp("Performance", ["Year", "Goals", "1:1s"]) : ""}${m.learn ? grp("Learning", ["Courses"]) : ""}${m.rec ? grp("Recruitment", ["Openings"]) : ""}${m.int ? grp("Interview", ["Schedule"]) : ""}</div>
+    <div class="d1-main"><span class="meta">Day one</span><div class="t-sec" style="font-size:22px">Welcome, ${first()}</div>
+      <div class="d1-guide"><div style="display:flex;justify-content:space-between"><b>Setting up ${nm}</b><span class="meta num">${done ? 1 : 0} of 4</span></div>
+        <div class="d1-bar"><i style="width:${done ? 25 : 2}%;background:${c}"></i></div>
+        ${[["Make it yours", done, done ? "Fusion did it with your logo and colour" : ""], ["Bring your people in", false, "From the spreadsheet you keep"], ["Invite your managers", false, ""], [m.perf ? "Start the performance year" : "Check who sees what", false, ""]].map(([t, d, s]) => `<div class="d1-step">${d ? `<span class="d1-tick" style="background:${c};color:${inkOn(c)}">${ic("check", 11)}</span>` : `<span class="d1-dot"></span>`}<div><div style="${d ? "color:var(--muted);text-decoration:line-through" : ""}">${t}</div>${s ? `<span class="meta">${s}</span>` : ""}</div></div>`).join("")}</div>
+      ${m.ask ? `<span class="d1-ask" style="background:${c};color:${inkOn(c)}">?</span>` : ""}</div></div></div>`;
+}
+function previewHTML() {
+  const c = openState.color, ink = inkOn(c), nm = esc(openState.name || "Your company");
+  if (openState.view === "day") return dayOne();
+  if (openState.view === "signin") return `<div class="pv"><div class="pv-signin">
+    <div class="brandcol" style="background:${wash(c, 30)}">${logoBox(64, "var(--r-m)")}<div><div class="t-display" style="font-size:28px">${nm}</div><div class="meta" style="margin-top:6px">On Fusion</div></div></div>
+    <div class="formcol"><div class="t-sec" style="font-size:20px">Sign in to ${nm}</div><div class="fake"></div><div class="fake"></div><div class="go" style="background:${c};color:${ink}">Sign in</div></div></div></div>`;
+  return `<div class="pv"><div class="pv-mail">
+    <div class="mhead">${logoBox(36, "var(--r-sm)")}<b>${nm}</b><span class="meta" style="margin-left:auto">via Fusion</span></div>
+    <div class="t-sec">${first()}, ${nm} is ready for you</div>
+    <p>Fusion has opened ${nm}. You're its first administrator: set your password, then bring your people in from the spreadsheet you already keep.</p>
+    <span class="cta" style="background:${c};color:${ink}">Set up ${nm}</span>
+    <p class="meta">The link works for 7 days. It goes to ${esc(openState.email)}.</p></div></div>`;
+}
+function handoverTrack() {
+  const act = openState.phase === "active";
+  const rows = [
+    ["done", `Opened ${esc(openState.name)}`, "10:42", "You"],
+    ["done", `Invitation delivered to ${esc(openState.email)}`, "10:42", ""],
+    [act ? "done" : "done", `${first()} opened the email`, act ? "10:47" : "10:46", ""],
+    [act ? "done" : "now", act ? `${first()} set a password and activated ${esc(openState.name)}` : `Waiting on ${first()} to set a password`, act ? "10:51" : "", ""],
+    [act ? "now" : "", `${first()} brings the people in`, "", ""],
+  ];
+  return rows.map(([st, t, tm]) => `<div class="ht ${st}"><span class="ht-dot round">${st === "done" ? ic("check", 13) : st === "now" ? ic("clock", 13) : ""}</span><span class="${st ? "" : "meta"}">${t}</span><time>${tm}</time></div>`).join("");
+}
+const OPEN = {
+  A: () => {
+    if (openState.phase !== "before") {
+      const act = openState.phase === "active";
+      return frame(`<span>Companies</span>${ic("chevron", 14)}<b>${esc(openState.name)}</b>`, `
+      <div class="band">${logoBox(72, "var(--r-m)")}<div class="grow"><span class="eyebrow">${act ? "Activated at 10:51" : "Opened just now"}</span><h1 class="t-page">${act ? `${esc(openState.name)} is in ${first()}'s hands` : `${esc(openState.name)} is open`}</h1><span class="mono">${slug(openState.name)}.fusion.tn</span></div><button class="btn">${ic("plus", 15)}Open another company</button><button class="btn pri">Open ${shortName()}'s page</button></div>
+      <div class="open-grid" style="grid-template-columns:minmax(0,1fr) 440px">
+        <section class="card"><div class="sec-head"><h2 class="t-sec">Handover</h2><span class="act meta">Updates as it happens</span></div><div class="htrack">${handoverTrack()}</div>
+          ${act ? "" : `<div class="form-foot"><button class="btn sm" data-o-resend>${ic("refresh", 14)}Resend invitation</button><button class="btn sm">${ic("userPlus", 14)}Invite someone else</button><span class="meta" style="margin-left:auto">The link works until 1 Dec</span></div>`}</section>
+        <div class="preview"><div class="seg" role="group" aria-label="Preview"><button type="button" data-view="day" aria-pressed="${openState.view === "day"}">${ic("home", 14)}${first()}'s first day</button><button type="button" data-view="signin" aria-pressed="${openState.view === "signin"}">${ic("login", 14)}Sign-in</button><button type="button" data-view="mail" aria-pressed="${openState.view === "mail"}">${ic("mail", 14)}Invitation</button></div><div id="o-prev">${previewHTML()}</div></div>
+      </div>`, { at: "open" });
+    }
+    return frame(`<b>Open a company</b>`, `
+    <h1 class="t-page">Open a company</h1>
+    <div class="open-grid">
+      <section class="card form">
+        <div class="fgroup"><label class="lbl" for="o-name">Name</label><input class="in-big" id="o-name" data-o="name" value="${esc(openState.name)}" autocomplete="off">
+          <div class="addr meta" id="o-addr">${addrLine()}</div></div>
+        <div class="fgroup"><span class="lbl">Logo and colour</span>
+          <div class="logo-drop"><span id="o-logo">${logoBox(56, "var(--r-c)")}</span><label class="btn sm" for="o-file">${ic("upload", 14)}${openState.logo ? "Change the logo" : "Add a logo"}</label><input type="file" id="o-file" accept="image/*" hidden>
+          <div class="swatches" style="margin-left:auto">${SWATCHES.map(s => `<button type="button" class="sw round" data-sw="${s}" aria-label="Colour ${s}" aria-pressed="${s === openState.color}" style="background:${s};width:26px;height:26px"></button>`).join("")}</div></div></div>
+        <div class="fgroup"><span class="lbl">Modules</span><div>${MODS.map(m => `<div class="modrow"><span class="grow">${m.n}</span>${m.fixed ? `<span class="meta">Always</span>` : ""}<button type="button" class="sw-toggle round" role="switch" data-mod="${m.k}" aria-label="${m.n}" aria-checked="${openState.mods[m.k]}" ${m.fixed ? "disabled" : ""}></button></div>`).join("")}</div></div>
+        <div class="fgroup"><span class="lbl">First administrator</span><div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px"><input class="in" data-o="admin" aria-label="Name" value="${esc(openState.admin)}"><input class="in" data-o="email" aria-label="Email" value="${esc(openState.email)}"></div></div>
+        <div class="form-foot"><button class="btn pri" id="o-go" data-o-open ${TAKEN.includes(slug(openState.name)) ? "disabled style=\"opacity:.5\"" : ""}>Open ${esc(openState.name)} and invite ${first()}</button><span class="meta">Time zone and language start from Tunisia</span></div>
+      </section>
+      <div class="preview"><div class="seg" role="group" aria-label="Preview"><button type="button" data-view="day" aria-pressed="${openState.view === "day"}">${ic("home", 14)}${first()}'s first day</button><button type="button" data-view="signin" aria-pressed="${openState.view === "signin"}">${ic("login", 14)}Sign-in</button><button type="button" data-view="mail" aria-pressed="${openState.view === "mail"}">${ic("mail", 14)}Invitation</button></div><div id="o-prev">${previewHTML()}</div></div>
+    </div>`, { at: "open" });
+  },
+};
+function wireOpen(sc) {
+  sc.querySelectorAll("[data-o]").forEach(inp => inp.addEventListener("input", () => {
+    openState[inp.dataset.o] = inp.value;
+    const a = sc.querySelector("#o-addr"); if (a) a.innerHTML = addrLine();
+    const lg = sc.querySelector("#o-logo"); if (lg) lg.innerHTML = logoBox(56, "var(--r-c)");
+    const pv = sc.querySelector("#o-prev"); if (pv) pv.innerHTML = previewHTML();
+    const go = sc.querySelector("#o-go"); if (go) { go.textContent = `Open ${openState.name} and invite ${openState.admin.trim().split(" ")[0] || "them"}`; const t = TAKEN.includes(slug(openState.name)); go.disabled = t; go.style.opacity = t ? .5 : ""; }
+  }));
+  const H = [];
+  const on = (sel, fn) => H.push([sel, fn]);
+  if (!sc.dataset.wired) { sc.dataset.wired = "1"; sc.addEventListener("click", e => { for (const [sel, fn] of sc._h || []) { const el = e.target.closest(sel); if (el && sc.contains(el)) { e.stopPropagation(); fn(el); return; } } }); }
+  sc._h = H;
+  on("[data-sw]", b => { openState.color = b.dataset.sw; drawStage("open"); });
+  on("[data-mod]", b => { if (b.disabled) return; openState.mods[b.dataset.mod] = !openState.mods[b.dataset.mod]; drawStage("open"); });
+  on("[data-view]", b => { openState.view = b.dataset.view; drawStage("open"); });
+  on("[data-o-suggest]", () => { openState.name = openState.name + " TN"; drawStage("open"); });
+  on("[data-o-open]", b => { if (b.disabled) return; openState.phase = "sent"; syncStateSeg("open"); drawStage("open"); });
+  on("[data-o-resend]", () => {});
+  const f = sc.querySelector("#o-file");
+  if (f) f.addEventListener("change", () => { const file = f.files && f.files[0]; if (!file) return; const r = new FileReader(); r.onload = () => { openState.logo = r.result; drawStage("open"); }; r.readAsDataURL(file); });
+}
+
+/* ---------- a company's page: its own lane grows into the page ---------- */
+const STATES = {
+  use: { co: "carthage", label: "In use" },
+  wait: { co: "sfax", label: "Waiting on the first administrator" },
+  rescue: { co: "nabeul", label: "Nobody can sign in" },
+  paused: { co: "kairouan", label: "Paused" },
+};
+let companyState = "use", pausing = false, modPending = null, coMenu = false, actFilter = "All", archiving = false;
+const COMODS = { carthage: { core: 1, perf: 1, ask: 1 }, sfax: { core: 1, perf: 1 }, nabeul: { core: 1, perf: 1, ask: 1 }, kairouan: { core: 1, perf: 1 } };
+const USE = { carthage: { core: 64, perf: 41, ask: 18 }, sfax: {}, nabeul: { core: 0, perf: 0, ask: 0 }, kairouan: {} };
+const CONSEQ = {
+  perf: (n, p) => ({ off: `Goals, 1:1s, feedback and reviews leave ${n} for ${p} people. Nothing is deleted; turning it back on brings them back.`, on: `Performance appears in the sidebar for ${p} people. The company's administrator sets up the year.` }),
+  ask: (n, p) => ({ off: `The assistant leaves every page at ${n}. Nothing is deleted.`, on: `Everyone at ${n} can ask Fusion about what they're allowed to see.` }),
+  learn: (n, p) => ({ on: `Learning appears in the sidebar for ${p} people.`, off: `Learning leaves ${n}. Nothing is deleted.` }),
+  rec: (n, p) => ({ on: `Recruitment appears for ${n}'s administrators.`, off: `Recruitment leaves ${n}. Nothing is deleted.` }),
+  int: (n, p) => ({ on: `Interview appears for ${n}'s administrators.`, off: `Interview leaves ${n}. Nothing is deleted.` }),
+};
+const ADMINS = {
+  carthage: [["Amira Khelifi", "f2", "First administrator", "Today"], ["Mouna Kooli", "f5", "Added by Amira, 6 Nov", "Yesterday"]],
+  sfax: [],
+  nabeul: [["Salma Ayari", "f3", "First administrator", "Turned off yesterday", "bad"]],
+  kairouan: [["Hela Mzoughi", "f4", "First administrator", "20 Nov"]],
+};
+const EVENTS = {
+  carthage: [["10:02", "Modules", `<b>Platform Admin</b> turned on Ask Fusion`], ["6 Nov", "Administrators", `<b>Amira Khelifi</b> made Mouna Kooli an administrator`], ["3 Nov", "Handover", `<b>Carthage</b> brought in 100 people and 40 units`], ["2 Nov", "Handover", `<b>Amira Khelifi</b> activated Carthage`], ["2 Nov", "Handover", `<b>Platform Admin</b> opened Carthage with Core HR and Performance, and invited Amira Khelifi`]],
+  sfax: [["21 Nov", "Handover", `<b>Yasmine Trabelsi</b> opened the invitation`], ["18 Nov", "Handover", `<b>Yasmine Trabelsi</b> opened the invitation`], ["18 Nov", "Handover", `<b>Platform Admin</b> opened Sfax Ceramics with Core HR and Performance, and invited Yasmine Trabelsi`]],
+  nabeul: [["Yesterday", "Administrators", `<b>Nabeul Foods</b> turned off Salma Ayari's account; nobody else administers it`], ["6 Oct", "Handover", `<b>Nabeul Foods</b> brought in 75 people and 12 units`], ["3 Oct", "Handover", `<b>Salma Ayari</b> activated Nabeul Foods`], ["3 Oct", "Handover", `<b>Platform Admin</b> opened Nabeul Foods and invited Salma Ayari`]],
+  kairouan: [["20 Nov", "Standing", `<b>Platform Admin</b> paused Kairouan Textiles`], ["15 Sep", "Handover", `<b>Kairouan Textiles</b> brought in 132 people`], ["13 Sep", "Handover", `<b>Hela Mzoughi</b> activated Kairouan Textiles`], ["12 Sep", "Handover", `<b>Platform Admin</b> opened Kairouan Textiles and invited Hela Mzoughi`]],
+};
+const BIG_W = 760, BIG_H = 132;
+function bigLane(co) {
+  const L = LIFE[co.k], cy = BIG_H / 2, c = co.c, H = 52, d0 = Math.max(0, L.open - 4), Xb = d => Math.round((d - d0) / (TODAY - d0) * BIG_W * 10) / 10;
+  let g = `<line x1="0" y1="${cy}" x2="${BIG_W}" y2="${cy}" stroke="var(--border)"/>`;
+  for (let w = Math.ceil(d0 / 7); w * 7 <= TODAY; w++) g += `<line x1="${Xb(w * 7)}" y1="${BIG_H - 6}" x2="${Xb(w * 7)}" y2="${BIG_H}" stroke="var(--muted)" stroke-opacity=".5"/>`;
+  if (L.wait) g += `<line x1="${Xb(L.open)}" y1="${cy}" x2="${Xb(TODAY)}" y2="${cy}" stroke="${c}" stroke-width="3" stroke-dasharray="4 5" stroke-linecap="round"/>`;
+  if (L.imp !== undefined) {
+    if (L.imp > L.open) g += `<line x1="${Xb(L.open)}" y1="${cy}" x2="${Xb(L.imp)}" y2="${cy}" stroke="${c}" stroke-width="3"/>`;
+    const end = L.pause ?? TODAY, pts = [[Xb(L.imp), 0]];
+    L.weeks.forEach((v, i) => pts.push([Xb(Math.min(end, L.imp + 3.5 + i * 7)), v * H]));
+    if (L.drop) pts.push([Xb(L.drop), 0]); else pts.push([Xb(end), L.pause ? 0 : L.weeks[L.weeks.length - 1] * H]);
+    const uniq = pts.filter((p, i) => i === 0 || p[0] > pts[i - 1][0]);
+    const top = uniq.map(([x, h]) => [x, cy - 2 - h]), bot = uniq.map(([x, h]) => [x, cy + 2 + h]).reverse();
+    g += `<path d="${smooth(top)} L${bot[0][0]},${bot[0][1].toFixed(1)} ${smooth(bot).replace(/^M[^C]*/, "")} Z" fill="${c}" fill-opacity=".9"/>`;
+    g += `<path d="M${Xb(L.imp)},${cy - 9} l7,9 l-7,9 l-7,-9 Z" fill="var(--card)" stroke="${c}" stroke-width="2"/>`;
+    if (L.pause) g += `<rect x="${Xb(L.pause)}" y="${cy - 14}" width="${Xb(TODAY) - Xb(L.pause)}" height="28" rx="6" fill="url(#hatch2)"/>`;
+    if (L.drop) g += `<circle cx="${Xb(L.drop)}" cy="${cy}" r="7" fill="var(--danger)" stroke="var(--card)" stroke-width="2.5"/>`;
+  }
+  g += `<circle cx="${Xb(L.open)}" cy="${cy}" r="6" fill="var(--card)" stroke="${c}" stroke-width="2.2"/>`;
+  if (L.act !== undefined && L.act !== L.open) g += `<circle cx="${Xb(L.act)}" cy="${cy}" r="6" fill="${c}"/>`;
+  g += `<line x1="${Xb(TODAY)}" y1="0" x2="${Xb(TODAY)}" y2="${BIG_H}" stroke="var(--fill)" stroke-width="1.5"/><text x="${Xb(TODAY) - 4}" y="11" text-anchor="end" fill="var(--primary-ink)" font-size="11.5" font-weight="600" font-family="Geist, sans-serif">Today</text>`;
+  g += `<text x="${Xb(L.open)}" y="${BIG_H - 10}" fill="var(--muted)" font-size="12" font-family="Geist, sans-serif">${MONTH(L.open)}</text>`;
+  return `<svg width="${BIG_W}" height="${BIG_H}" viewBox="0 0 ${BIG_W} ${BIG_H}" style="display:block;overflow:visible"><defs><pattern id="hatch2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted)" stroke-width="1.6" stroke-opacity=".6"/></pattern></defs>${g}</svg>`;
+}
+function bigFigure(co, st) {
+  if (st === "wait") return `<div class="bigfig"><span class="warn" style="font-size:34px;font-weight:600;line-height:1">6 days</span><span class="meta">waiting on Yasmine Trabelsi</span><button class="btn pri sm" style="margin-top:8px">${ic("refresh", 14)}Resend invitation</button><button class="btn sm">${ic("userPlus", 14)}Invite someone else</button></div>`;
+  if (st === "paused") return `<div class="bigfig"><span style="font-size:34px;font-weight:600;line-height:1">Paused</span><span class="meta">since 20 Nov; 66 of 132 signed in the week before</span></div>`;
+  if (st === "rescue") return `<div class="bigfig"><span class="bad" style="font-size:34px;font-weight:600;line-height:1">0</span><span class="meta">administrators who can sign in; 41 of 75 people signed in last week</span></div>`;
+  return `<div class="bigfig"><span class="num" style="font-size:40px;font-weight:600;line-height:1">64<span class="meta" style="font-size:16px;font-weight:500"> of 100</span></span><span class="meta">signed in this week, 6 more than last week</span></div>`;
+}
+function coModules(co, st) {
+  const on = COMODS[co.k], use = USE[co.k] || {};
+  return `<section class="card"><div class="sec-head"><h2 class="t-sec">Modules</h2><span class="count">${Object.keys(on).length} of ${MODS.length}</span></div>${MODS.map(m => {
+    const isOn = !!on[m.k], u = use[m.k];
+    let extra = "";
+    if (modPending === m.k) { const cq = CONSEQ[m.k](co.n.split(" ")[0], co.people || "its"); extra = `<div class="inlay consq"><p>${isOn ? cq.off : cq.on}</p><div class="acts"><button class="btn pri sm" data-confirm="${m.k}">${isOn ? "Turn off" : "Turn on"} ${m.n}</button><button class="btn sm" data-cancel>Keep it ${isOn ? "on" : "off"}</button></div></div>`; }
+    const usage = !isOn ? `<span class="meta">Off</span>` : st === "wait" ? `<span class="meta">Nobody in yet</span>` : st === "paused" ? `<span class="meta">Paused</span>` : `<span class="usebar"><i style="width:${Math.round((u || 0) / co.people * 100)}%"></i></span><span class="meta num" style="min-width:120px">${u || 0} used it this week</span>`;
+    return `<div class="row" style="padding:11px 24px"><span class="grow">${m.n}</span>${usage}<button type="button" class="sw-toggle round" role="switch" data-cmod="${m.k}" aria-label="${m.n}" aria-checked="${isOn}" ${m.fixed ? "disabled" : ""}></button></div>${extra}`;
+  }).join("")}</section>`;
+}
+function coAdmins(co, st) {
+  const list = ADMINS[co.k];
+  const rows = list.map(([n, f, role, last, tone]) => `<div class="row" style="padding:12px 24px"><span class="face ${f} round">${initials(n)}</span><div class="grow"><div class="strong">${n}</div><span class="meta">${role}</span></div><span class="${tone || ""}" style="font-size:13px">${tone ? last : "Signed in " + last.toLowerCase()}</span></div>`).join("");
+  const pending = st === "wait" ? `<div class="row" style="padding:12px 24px"><span class="face f5 round">YT</span><div class="grow"><div class="strong">Yasmine Trabelsi</div><span class="meta">Invited 18 Nov as first administrator; opened it twice</span></div><button class="btn sm">${ic("refresh", 14)}Resend</button><button class="btn sm ghost">Withdraw</button></div>` : "";
+  const rescue = st === "rescue" ? `<div class="inlay consq" style="margin-top:4px"><div style="display:flex;gap:10px;align-items:center"><span class="bad">${ic("alert", 18)}</span><b class="bad">Nobody can sign in as an administrator</b></div>
+    <div style="display:grid;grid-template-columns:1fr 1.3fr auto;gap:10px;align-items:end"><label style="display:grid;gap:5px"><span class="lbl">New first administrator</span><input class="in" value="Mehdi Chaabane" style="background:var(--card)"></label><label style="display:grid;gap:5px"><span class="lbl">Email</span><input class="in" value="mehdi.chaabane@nabeul-foods.example" style="background:var(--card)"></label><button class="btn pri sm" style="height:38px">${ic("rotate", 14)}Invite Mehdi</button></div>
+    <span class="meta">Only while nobody at Nabeul Foods can sign in as an administrator. Nabeul Foods sees in its history that Fusion did it.</span></div>` : "";
+  return `<section class="card"><div class="sec-head"><h2 class="t-sec">Administrators</h2><span class="count">${list.filter(a => !a[4]).length} can sign in</span></div>${rescue}${rows}${pending}</section>`;
+}
+function coActivity(co) {
+  const ev = EVENTS[co.k], cats = ["All", ...new Set(ev.map(e => e[1]))];
+  const shown = ev.filter(e => actFilter === "All" || e[1] === actFilter);
+  return `<section class="card feed"><div class="sec-head"><h2 class="t-sec">Activity</h2><div class="act" style="display:flex;gap:6px">${cats.map(c => `<button type="button" class="chip" data-afilter="${c}" style="${actFilter === c ? "background:var(--tint);color:var(--fg);border-color:transparent;font-weight:600" : ""};cursor:pointer">${c}</button>`).join("")}</div></div>${shown.map(([t, cat, h]) => `<div class="row"><p>${h}</p><time>${t}</time></div>`).join("")}</section>`;
+}
+function coRail(co, st) {
+  const L = LIFE[co.k];
+  const v = st === "wait" ? ["None yet", "None yet"] : st === "rescue" ? ["75", "0"] : st === "paused" ? ["132", "0"] : ["100", "64"];
+  return `<aside class="aside">
+    <div class="grp"><h4>What Fusion sees</h4><div class="sees">
+      <div>${ic("eye", 15)}<span>People</span><span class="v num">${v[0]}</span></div>
+      <div>${ic("eye", 15)}<span>Signed in this week</span><span class="v num">${v[1]}</span></div>
+      <div>${ic("eye", 15)}<span>Modules on</span><span class="v num">${Object.keys(COMODS[co.k]).length}</span></div>
+      <div style="color:var(--muted)">${ic("eyeOff", 15)}<span>Names, records, reviews</span><span class="v" style="font-weight:500">Never</span></div></div></div>
+    <div class="grp"><h4>Set by the company</h4><div class="sees"><div><span>Time zone</span><span class="v" style="font-weight:500">Africa/Tunis</span></div><div><span>Language</span><span class="v" style="font-weight:500">${co.k === "kairouan" ? "Arabic" : "French"}</span></div><div><span>Industry</span><span class="v" style="font-weight:500">${{ carthage: "Technology", sfax: "Manufacturing", nabeul: "Food", kairouan: "Textiles" }[co.k]}</span></div></div></div>
+    <div class="grp"><h4>Opened</h4><span>${MONTH(L.open)} 2026 by Platform Admin</span></div></aside>`;
+}
+function coMenuHTML(co) {
+  if (!coMenu) return "";
+  return `<div class="menu"><button type="button" class="mi" data-rename>${ic("pencil", 15)}Rename</button><button type="button" class="mi" data-archive>${ic("archive", 15)}Archive ${co.n.split(" ")[0]}</button></div>`;
+}
+function previewStrip(co, st) {
+  if (pausing) return st === "paused"
+    ? `<div class="inlay preview-strip">${ic("rotate", 18)}<p>Resuming lets ${co.n}'s ${co.people} people sign in again, with everything as it was on 20 Nov.</p><button class="btn pri sm" data-pause-go>Resume ${co.n.split(" ")[0]}</button><button class="btn sm" data-pause-cancel>Keep it paused</button></div>`
+    : `<div class="inlay preview-strip">${ic("pause", 18)}<p>Pausing ${co.n} signs out ${co.people ? co.people + " people" : "everyone"} and keeps them out until you resume. Nothing is deleted.</p><button class="btn pri sm" data-pause-go>Pause ${co.n.split(" ")[0]}</button><button class="btn sm" data-pause-cancel>Keep it open</button></div>`;
+  if (archiving) return `<div class="inlay preview-strip">${ic("archive", 18)}<p>Archiving ${co.n} takes it off Home and stops sign-in for good. Its data is kept for 90 days, then deleted. Pausing is the way to stop for a while.</p><button class="btn sm danger" data-archive-go>Archive ${co.n.split(" ")[0]}</button><button class="btn sm" data-pause-cancel>Keep it</button></div>`;
+  return "";
+}
+const COMPANY = {
+  A: () => {
+    const st = companyState, co = by(STATES[st].co);
+    const word = st === "rescue" ? `<span class="word bad">${ic("alert", 14)}No administrator</span>` : st === "wait" ? `<span class="word warn">${ic("clock", 14)}Waiting on Yasmine</span>` : st === "paused" ? `<span class="word">${ic("pause", 14)}Paused</span>` : `<span class="word ok">${ic("check", 14)}In use</span>`;
+    return frame(`<span>Companies</span>${ic("chevron", 14)}<b>${co.n}</b>`, `
+      <div class="band">${tile(co, "lg")}<div class="grow"><h1 class="t-page">${co.n}</h1><div class="line"><span class="mono">${co.a}.fusion.tn</span>${word}<span class="meta">${co.people ? co.people + " people" : "No people yet"}</span></div></div>
+        <div style="position:relative;display:flex;gap:8px">${st === "paused" ? `<button class="btn pri" data-pause>${ic("rotate", 15)}Resume</button>` : `<button class="btn" data-pause>${ic("pause", 15)}Pause</button>`}<button class="btn" aria-label="More" data-comenu>${ic("more", 16)}</button>${coMenuHTML(co)}</div></div>
+      ${previewStrip(co, st)}
+      <section class="card lanecard"><div class="lanewrap">${bigLane(co)}</div>${bigFigure(co, st)}</section>
+      <div class="doc"><div class="col">${st === "rescue" || st === "wait" ? coAdmins(co, st) + coModules(co, st) : coModules(co, st) + coAdmins(co, st)}${coActivity(co)}</div>${coRail(co, st)}</div>`, { at: co.k });
+  },
+};
+function wireCompany(sc) {
+  const H = [];
+  const on = (sel, fn) => H.push([sel, fn]);
+  if (!sc.dataset.wired) { sc.dataset.wired = "1"; sc.addEventListener("click", e => { for (const [sel, fn] of sc._h || []) { const el = e.target.closest(sel); if (el && sc.contains(el)) { e.stopPropagation(); fn(el); return; } } }); }
+  sc._h = H;
+  const re = () => drawStage("company");
+  on("[data-cmod]", b => { if (b.disabled) return; modPending = modPending === b.dataset.cmod ? null : b.dataset.cmod; re(); });
+  on("[data-confirm]", b => { const co = STATES[companyState].co, m = b.dataset.confirm; if (COMODS[co][m]) delete COMODS[co][m]; else COMODS[co][m] = 1; modPending = null; re(); });
+  on("[data-cancel]", () => { modPending = null; re(); });
+  on("[data-pause]", () => { pausing = !pausing; archiving = false; coMenu = false; re(); });
+  on("[data-pause-cancel]", () => { pausing = false; archiving = false; re(); });
+  on("[data-pause-go]", () => { pausing = false; re(); });
+  on("[data-archive-go]", () => { archiving = false; re(); });
+  on("[data-comenu]", () => { coMenu = !coMenu; re(); });
+  on("[data-archive]", () => { coMenu = false; archiving = true; pausing = false; re(); });
+  on("[data-rename]", () => { coMenu = false; re(); });
+  on("[data-afilter]", b => { actFilter = b.dataset.afilter; re(); });
+}
+
+/* ---------- chapters ---------- */
+const CH = [
+  { k: "front", t: "Home", mine: "A", variants: { A: "Every company, three ways to look" }, draw: FRONT, open: true,
+    refs: [
+      ["Linear, projects on a timeline", "projects as bars on one shared time axis, grouped by status, milestones as diamonds on the bar; the shape says where each stands before any word is read"],
+      ["Stripe Connect, connected accounts", "accounts grouped by what's due (restricted, restricted soon, enabled); what needs the platform comes first, each with its fix"],
+      ["Vercel, the team overview", "every project on one page whatever its state, the latest state of each first, usage as the project's own small chart"],
+      ["Fusion's own Home", "a date, one large line saying what matters today, then one live stage; the Today line comes from its day timeline"],
+    ] },
+  { k: "open", t: "Opening a company", mine: "A", variants: { A: "Decide here, see their side there" }, draw: OPEN, open: true,
+    states: { before: { label: "Before opening" }, sent: { label: "Just opened" }, active: { label: "Yasmine activated" } }, cur: () => openState.phase,
+    refs: [
+      ["Slack, create a workspace", "the name comes first and the address follows it, editable, checked as you type"],
+      ["Stripe Connect, onboarding links", "opening an account and sending its onboarding link is one move; a new link replaces an expired one"],
+      ["Vercel, deploying a new project", "after the click the same page turns into the live log of what's happening, instead of a success message"],
+      ["Fusion's own setup guide (B-514)", "the preview shows the first administrator's actual first day, and a logo and colour set here already tick its first step"],
+    ] },
+  { k: "company", t: "A company's page", mine: "A", variants: { A: "Its row from Home, grown into a page" }, draw: COMPANY, open: true, states: STATES, cur: () => companyState,
+    refs: [
+      ["Stripe, a connected account's page", "an Actions required section first, saying what's needed, by when and what it affects"],
+      ["Shopify Partners, transferring a store", "the client must accept before ownership moves; the page says what's waiting and on whom"],
+      ["Vercel, a project's overview", "the one live picture of the thing leads, history follows as sentences with who did it"],
+      ["Fusion's D-72, can't be taken back", "pausing, archiving and turning a module off are previewed in place with what they change, then confirmed there"],
+    ] },
+];
+const DOC = "explore/main";
+const blank = () => ({ picks: {}, notes: {}, extra: "" });
+let state = blank(), view = { front: "A", open: "A", company: "A" }, db = null, dirty = false, writing = false, saveTimer = null;
+try { const l = JSON.parse(localStorage.getItem("b556x") || "null"); if (l) { state = { ...blank(), ...l.state }; view = { ...view, ...l.view }; } } catch {}
+
+function chapterHTML(ch, idx) {
+  return `<section class="chapter" id="ch-${ch.k}">
+    <div class="ch-head"><h2><span class="k">${idx + 1}</span>${ch.t}</h2></div>
+    <div class="controls">
+      <div class="ctl"><span class="seg-label">Variant</span><div class="seg" role="group" aria-label="${ch.t} variant">${Object.entries(ch.variants).map(([k, l]) => `<button type="button" data-ch="${ch.k}" data-v="${k}" aria-pressed="${view[ch.k] === k}"><b>${k}</b> ${l}${ch.mine === k ? ' <span class="mine">Mine</span>' : ""}</button>`).join("")}</div></div>
+      ${ch.states ? `<div class="ctl"><span class="seg-label">State</span><div class="seg" role="group" aria-label="${ch.t} state">${Object.entries(ch.states).map(([k, s]) => `<button type="button" data-state="${k}" data-sch="${ch.k}" aria-pressed="${ch.cur() === k}">${s.label}</button>`).join("")}</div></div>` : ""}
+    </div>
+    <div class="stage" data-stage="${ch.k}"><div class="scale"></div></div>
+    <div class="under">
+      <div style="display:grid;gap:10px">
+        <div class="pickrow"><button type="button" class="pick" data-pick="${ch.k}"></button><span class="picked" data-picked="${ch.k}"></span></div>
+        <textarea class="note" id="note-${ch.k}" data-note="${ch.k}" aria-label="Note on ${ch.t}" placeholder="Note on ${ch.t.toLowerCase()}"></textarea>
+      </div>
+      <details class="refs"${ch.open ? " open" : ""}><summary>What it borrows from</summary><ul>${ch.refs.map(([a, b]) => `<li><b>${a}</b>: ${b}.</li>`).join("")}</ul></details>
+    </div>
+  </section>`;
+}
+const host = document.getElementById("chapters");
+host.style.display = "grid"; host.style.gap = "56px";
+host.innerHTML = CH.map(chapterHTML).join("");
+
+function drawStage(k) {
+  const ch = CH.find(c => c.k === k);
+  const stage = document.querySelector(`[data-stage="${k}"]`);
+  const sc = stage.querySelector(".scale");
+  sc.innerHTML = ch.draw[view[k]]();
+  fit(stage);
+  wire(k, sc);
+}
+function fit(stage) {
+  const sc = stage.querySelector(".scale"); const s = stage.clientWidth / 1440;
+  sc.style.transform = `scale(${s})`; stage.style.height = Math.ceil(sc.firstElementChild.offsetHeight * s) + "px";
+}
+const ro = new ResizeObserver(es => es.forEach(e => fit(e.target)));
+document.querySelectorAll(".stage").forEach(s => ro.observe(s));
+
+function wire(k, sc) {
+  if (k === "front") wireHome(sc);
+  if (k === "open") wireOpen(sc);
+  if (k === "company") wireCompany(sc);
+}
+function syncStateSeg(k) {
+  const ch = CH.find(c => c.k === k);
+  document.querySelectorAll(`[data-sch="${k}"]`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.state === ch.cur())));
+}
+
+function renderPicks() {
+  CH.forEach(ch => {
+    const b = document.querySelector(`[data-pick="${ch.k}"]`), p = document.querySelector(`[data-picked="${ch.k}"]`);
+    const picked = state.picks[ch.k];
+    const on = picked === view[ch.k];
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = on ? `Picked ${view[ch.k]}` : `Pick ${view[ch.k]}`;
+    p.textContent = picked ? (on ? "" : `Your pick: ${picked} · ${ch.variants[picked]}`) : "Not picked yet";
+    const n = document.querySelector(`[data-note="${ch.k}"]`); if (document.activeElement !== n) n.value = state.notes[ch.k] || "";
+  });
+  const ex = document.getElementById("extra"); if (document.activeElement !== ex) ex.value = state.extra || "";
+  document.getElementById("count").textContent = `${Object.keys(state.picks).length} of ${CH.length} picked`;
+}
+document.addEventListener("click", e => {
+  const v = e.target.closest("[data-v]");
+  if (v) { view[v.dataset.ch] = v.dataset.v; v.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === v))); modPending = null; pausing = false; drawStage(v.dataset.ch); renderPicks(); keepLocal(); return; }
+  const s = e.target.closest("[data-state]");
+  if (s) { const chk = s.dataset.sch; if (chk === "open") openState.phase = s.dataset.state; else { companyState = s.dataset.state; modPending = null; pausing = false; coMenu = false; archiving = false; actFilter = "All"; } syncStateSeg(chk); drawStage(chk); return; }
+  const p = e.target.closest("[data-pick]");
+  if (p) { const k = p.dataset.pick; if (state.picks[k] === view[k]) delete state.picks[k]; else state.picks[k] = view[k]; renderPicks(); save(); }
+});
+document.addEventListener("input", e => {
+  if (e.target.dataset && e.target.dataset.note) { state.notes[e.target.dataset.note] = e.target.value; save(); }
+  if (e.target.id === "extra") { state.extra = e.target.value; save(); }
+});
+document.getElementById("takeMine").addEventListener("click", () => { CH.forEach(ch => { if (!state.picks[ch.k]) state.picks[ch.k] = ch.mine; }); renderPicks(); save(); });
+function keepLocal() { try { localStorage.setItem("b556x", JSON.stringify({ state, view })); } catch {} }
+function save() {
+  keepLocal();
+  const s = document.getElementById("saved");
+  if (!db) { s.textContent = "Saved in this browser"; return; }
+  dirty = true; s.textContent = "Saving…"; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+}
+async function flush() {
+  if (writing || !dirty) return;
+  writing = true; dirty = false; const s = document.getElementById("saved");
+  try { await db.doc(DOC).set({ ...state, at: new Date().toISOString() }); s.textContent = dirty ? "Saving…" : "Saved"; }
+  catch { s.textContent = "Couldn't save; kept in this browser"; }
+  finally { writing = false; if (dirty) flush(); }
+}
+CH.forEach(ch => drawStage(ch.k));
+renderPicks();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => document.querySelectorAll(".stage").forEach(fit));
+(async () => {
+  try {
+    db = window.claude?.use ? await window.claude.use("db") : null;
+    if (!db) return;
+    const snap = await db.doc(DOC).get();
+    const data = snap && snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null;
+    if (data) { state = { ...blank(), picks: data.picks || {}, notes: data.notes || {}, extra: data.extra || "" }; renderPicks(); }
+    document.getElementById("saved").textContent = data ? "Saved" : "Not saved yet";
+  } catch { db = null; }
+})();
+</script>

@@ -18,13 +18,23 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-556.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-558.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
 ## In progress
 
-_None._
+- [ ] **B-548** The app is finished and confirmed locally: a walkthrough of every surface on the demo data, signed off before any hosting work starts · All our modules · 2026-11-19
+      User 2026-11-19: "We think about the actual app now, what it needs fixing, what it needs doing ... Once we ... finish our tasks ... we make sure the app is demoable locally. Not because we're going to demo it locally, just to know that we can stop messing around with the actual code. We do our walkthrough, we confirm everything, and then we know we can start hosting with trust". Hosting (B-547) and its children wait for this.
+      User 2026-11-23: a live demo on the hosted app; this walkthrough rehearses it locally first. Everything lives in [plans/B-548-demo-run.md](plans/B-548-demo-run.md).
+  - [ ] **B-556** Platform rethought from first principles: what Fusion's own team needs to open, hand over, watch and rescue companies; today it reads as a template (user 2026-11-24: "looks and feels like absolute ai slopfest"). Scope picked 2026-11-24 (A3 B3 C3 D2 E2 F3 G2 H2 I1, `plans/B-556-platform-scope.answers.json`); variants drawn 2026-11-24 ([explorer](https://claude.ai/artifact/6My91SFYoy9omkk2qmKLn8), `plans/B-556-platform-explorer.html`, db doc `explore/main`), all three screens accepted 2026-11-24 (`plans/B-556-platform-explorer.answers.json`); next the build before the demo, Fusion's own team (I1) after it · Platform, Identity · 2026-11-24
+    Build planned 2026-11-24 in five slices: [plans/B-556-platform-build.md](plans/B-556-platform-build.md).
+    - [ ] **B-559** Identity: Platform's picture of every company (weekly sign-ins, stage and marks, Core HR facts, companies summary and activity endpoints; security-review) · Identity, CoreHR · 2026-11-24
+    - [ ] **B-560** Module use beacon, events that say what changed, colour and logo at opening · Identity, shell · 2026-11-24
+    - [ ] **B-561** Platform's frame, sidebar and Home from the explorer; old tenants list deleted · Platform · 2026-11-24
+    - [ ] **B-562** Opening a company from the explorer, live handover after Open; old stepper deleted · Platform · 2026-11-24
+    - [ ] **B-563** A company's page from the explorer; old record pages deleted · Platform · 2026-11-24
+    - [ ] **B-557** Seed Platform's demo roster before the demo, full enough to be interesting (user 2026-11-24, accepting Home: "as long as we remember later to seed it full"): several companies at every handover stage, one waiting, one with no administrator, one paused, weeks of sign-ins behind the running ones. Gotcha: sign-in history can't be backdated through the API (the demo clock is Performance-only), so the weekly band needs either history recorded from now on or a Development-only seeder (ask first); per-module weekly use (company page) is new data too · Platform, Identity, data · 2026-11-24
 
 ## In review
 - [ ] **B-553** The 1:1s page's right column ("Actions you owe", "This week"): loose text floating beside the next-1:1 card, no frame, a lone checkbox list and a one-row timeline. Redraw it to sit with the page (user 2026-11-19, from the landing page screenshot: "exposes a really ugly interface, especially that right column") · Performance · 2026-11-19
@@ -54,8 +64,6 @@ _None._
 
 ### Big features
 
-- [ ] **B-548** The app is finished and confirmed locally: a walkthrough of every surface on the demo data, signed off before any hosting work starts · All our modules · 2026-11-19
-      User 2026-11-19: "We think about the actual app now, what it needs fixing, what it needs doing ... Once we ... finish our tasks ... we make sure the app is demoable locally. Not because we're going to demo it locally, just to know that we can stop messing around with the actual code. We do our walkthrough, we confirm everything, and then we know we can start hosting with trust". Hosting (B-547) and its children wait for this.
 Each is a project of its own: a decision page first, then sessions.
 
 - [ ] **B-332** Fusion's front door: agree on Fusion's own identity (logo, wordmark, colours, type, voice) and carry it everywhere Fusion speaks as itself (email template, sign-in and invitation pages, the platform area), then the public landing page before sign-in · Shell, Identity, `@repo/ds` · 2026-11-09

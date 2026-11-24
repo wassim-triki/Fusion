@@ -1,0 +1,155 @@
+# B-548 — The demo run
+
+The one place for the demo: plan, story, acts, shots, open questions. The board and STATE only point here. Update in place; no second file.
+
+**Index**
+1. Status — where we are now
+2. Brief — what the user asked
+3. Plan — the seven steps
+4. Story — architecture of the acts
+5. Shots — the report's screens
+6. Acts — beats per act
+7. Open questions
+8. Findings — from rehearsals (step 2 on)
+
+## 1. Status
+Step 1 (the demo itself). All acts drafted (1, 2, 3, 3b, 4, 5); the most inclusive run first, shaved later (user 2026-11-24). Prepared states drafted (§6). Next: step 2, rehearsal from the prologue and act 1; the stack is down and needs memory.
+
+## 2. Brief
+User 2026-11-23: a live demo on the hosted app in a couple of days, online, ≤10 min, supervisor and a technical jury who will ask questions. Local confirmation first, then hosting. "no half assing ... step by step with a good discussed plan, we discuss everything". One full run we're happy with regardless of time, timed, then carved.
+
+## 3. Plan
+1. The demo: story, acts, beats.
+2. Local rehearsal of that run, one step at a time; findings into §8. It is also B-548's walkthrough: after the run, a sweep of the surfaces the run doesn't touch (settings, insights and reports, Platform's other pages, profile, notifications, the colleague modules only for breakage).
+3. Fixes, re-rehearsed until clean; sign-off; shots captured.
+4. Hosting: where, domain, settings, deploy; SSO and AI decided here.
+5. Hosted rehearsal of the same run.
+6. Run sheet: accounts, order, what to do when something fails.
+7. Q&A prep for the technical jury.
+
+## 4. Story (agreed in principle)
+- Like an edited video: real use-case acts, an act card before each (number, title, the problem in one plain line, who), a journey strip. Live, each act starts from its own prepared state (tenant at the right moment, person signed in, own window), so a failed act doesn't spoil the next.
+- Thread: a company's year, each act opening on an HR problem; cards name the problem, never the feature.
+- Placeholders until cast: [Company], [HR admin], [Manager], [Employee].
+- Acts: 1 Moving in · 2 People change · 3 The year starts · 4 The year ends · 5 The employee's side.
+- AI only where it does the act's job: 1 the import; 2 Ask Fusion inside and outside the manager's reach; 4 drafts from the year (plan coach in 3 only if it reads in seconds).
+- Builds on B-395's two acts and the presets (`data/README.md` › Demo presets).
+
+## 5. Shots (agreed as a starting point)
+A screen enters the report only if: (1) a sentence points at it; (2) it shows the job done, real data, the payoff state; (3) marked parity / improvement / new, the latter two first; (4) no other shot makes its point; (5) readable at half a page. Pool: beats tagged `shot`, crossed with the report's outline §3.7, §4.7, §5.7. The outline's "calibration nine-box" is calibration's full view since D-71: a grid of the rating against the goals' grade (potential not rated), faces dragged across; name it so in the report. ≈12 in the body, light theme, 1440×900, rest in annex C. Captured after sign-off.
+
+## 6. Acts
+Drafted from code and log; the rehearsal confirms each beat.
+
+### Act 1 · Moving in (draft)
+Card: "[Company] runs its [N] people in spreadsheets." Who: Fusion's team, then [HR admin].
+Starts from: Fusion's admin on `/platform` (window A), Mailpit (B), the workbook on the desktop; no tenant of that name.
+1. Fusion's admin: Platform › New company (name, address, modules, first administrator's email); create. `shot` 3.7
+2. Mailpit: the invitation, linking to [Company]'s own address.
+3. [HR admin] opens it: [Company]'s sign-in, sets a password, "Do you work at [Company]?" yes. `shot` 3.7
+4. Home: "Set up [Company]".
+5. Drops the workbook; Fusion reads it (AI: CoreHR `CompanyImportAi`, Groq) and says what it understood. `shot` 4.7, the payoff.
+6. Reviews the chart from the file; brings it in.
+7. People and the org chart filled; the guide moves on.
+
+### Act 2 · People change (draft)
+Card: "[Employee] moves to another team on the 1st, and everything has to follow." Who: [Manager], [HR admin], then [Employee].
+Starts from: a running company (a preset), [Manager] (window C), [HR admin] (D), [Employee] (E).
+1. [Manager] opens [Employee]'s page, Propose a change, writes it in plain words ("joins my team from the 1st"); Fusion fills the change (AI, Core HR `ChangeDrafter`, Groq); sends it. `shot` 4.7 person page.
+2. [HR admin]: Needs you shows the request; approves in place; it says when it applies.
+3. Org chart: slide the date to the 1st; [Employee] moves under [Manager]. `shot` 4.7 org chart.
+4. Who sees what: [Employee] sees their own page and team, not others' details; HR's Roles shows Managers held by rule from Core HR. `shot` 4.7 roles.
+5. [Manager] asks Ask Fusion about [Employee] (answers), then, a minute later, about someone outside their team (nothing).
+6. [Employee] switches to Arabic: the app flips right to left.
+
+### Act 3 · The year starts (draft)
+Card: "Everyone needs goals by the 31st, and HR chases them by email." Who: [HR admin], [Employee], [Manager].
+Starts from: `nextcycle` (next year drafted) for beat 1; `planning` (12 days in) from beat 2, after a "12 days later" card.
+1. [HR admin]: the year set up as a draft (dates, who's in, company objectives, competencies); Launch.
+2. [Employee] starts their plan: Fusion suggests goals from their job and the company's objectives (AI, Performance `PlanStarters`); the coach sharpens one (AI, `ObjectiveCoach`); weights; aligned to a company objective; submits. `shot` 5.7 goals.
+3. [HR admin]: the year at Planning, who hasn't sent a plan; Nudge them (the reminder in Mailpit).
+4. [Manager]: Needs you on Home, [Employee]'s plan; approves (or asks for a change).
+5. [HR admin] closes planning: the preview names who it affects; the year at Execution.
+
+### Act 3b · During the year (draft)
+Card: "Goals drift during the year, and nobody notices until September." Who: [Employee], [Manager].
+Starts from: `midyear` (about 180 days in).
+1. [Employee] records a monthly check-in; one goal at risk.
+2. [Manager] sees it on the team, asks [Employee] for an update.
+3. Their 1:1: the agenda, the actions owed ("tick it here", Undo). `shot` 5.7 1:1s.
+4. Feedback and praise: [Manager] gives praise, it shows Around the company on Home.
+
+### Act 4 · The year ends (draft; B-395 act 2)
+Card: "September: reviews are due, and managers rate differently; one gives everyone a 5." Who: [HR admin], [Employee], [Manager].
+Starts from: `lateyear` (about 330 days in, the round drafted, opening in 3 days).
+1. [HR admin]: the year-end round ready, and the HR setup behind it (questions from the library, competencies and what each level asks, the rating scale); opens it today; the year at Review.
+2. [Employee] writes their self-review from a draft of their year (AI, Performance `ReviewDraft`). `shot` 5.7 review.
+3. Peers: [Employee]'s peers asked; one answers.
+4. [Manager] writes [Employee]'s review beside the year, from its draft (AI).
+5. Meanwhile (`meanwhile-lateyear.mjs`, run off-screen): about 80% of the company write theirs.
+6. [HR admin] in calibration: a generous manager's 5s and a 5 against off-track goals flagged; brought to 4 with a reason; the rest kept; the full view's grid (rating against goals' grade, D-71). `shot` 5.7 calibration.
+7. Releases: the year reads Results out; the rest "still being written".
+
+### Act 5 · The employee's side (draft)
+Card: "[Employee] opens their results." Who: [Employee].
+Starts from: `nextcycle` (results out, next year drafted from tomorrow).
+1. Home: their result is in; opens it: the rating, the manager's words, the calibrated outcome.
+2. Acknowledges it.
+3. Their year in one place: goals, check-ins, 1:1s, praise, last year beside it.
+4. Next year: unfinished goals carried over, ready when planning opens.
+
+### Prepared states (draft)
+Each act on its own copy so no act changes another's; presets per `data/README.md` › Demo presets, rebuilt (`reset`) before each rehearsal and the morning of the demo.
+| Act | Copy | Windows signed in | Also |
+|---|---|---|---|
+| Prologue | none | signed out, `localhost:3000/` | — |
+| 1 | a new company, made live (new name each run) | Fusion's admin on `/platform`; Mailpit | the demo workbook (to make) |
+| 2 | `fresh` (Core HR only, nothing in Performance) | [Manager], [HR admin], [Employee] | check the setup guide doesn't distract |
+| 3 beat 1 | `nextcycle` (launch next year; unfinished goals carried) | [HR admin] | — |
+| 3 beats 2–5 | `planning` | [Employee], [HR admin], [Manager] | Mailpit for the nudge |
+| 3b | `midyear` | [Employee], [Manager] | — |
+| 4 | `lateyear` | [HR admin], [Employee], [Manager] | `meanwhile-lateyear.mjs` run off-screen at beat 5 |
+| 5 | `lateyear`, right after act 4's release | [Employee] | — |
+Changed from the acts above: act 5 continues act 4's company ([Employee] opens the results just released) instead of `nextcycle`, because act 3 launches `nextcycle`'s next year; act 5's "next year" beat is shown by act 3 beat 1's carry-over.
+
+## 7. Decisions and open questions
+Decided (mine, 2026-11-24):
+- A1 starts from Fusion's side: multi-tenancy is report ch. 3's claim; the easiest beat to cut later.
+- A1 gets a demo workbook shaped like a real HR export (French headers, managers by name, dd/mm/yyyy dates, a few blanks), so what the AI reads shows. The no-AI path is rehearsed too.
+- Prologue = the opening (user 2026-11-24: "opening is great, lets us explain fusion with a landing page as support"): the hosted landing page explains Fusion and proves it's live; the hero and the first scroll (import) carry it, then act 1. Its headline "Move your HR out of the spreadsheet" is act 1's problem.
+
+Decided with the user:
+- AI, free only (user 2026-11-24: "we cant afford a paid ai key right now, but we have to showcase ai"). Agreed 2026-11-24 ("okay"); layer 1 goes on step 3's fix list:
+  1. Core HR and Performance take Ask Fusion's provider list (Gemini first, Groq behind) instead of Groq alone; a live probe of Gemini on their structured calls first. App work, before sign-off.
+  2. Separate buckets: Groq's free caps are per model (8,000 tokens/min, 200,000/day), Gemini's apart; services spread so one act can't drain another's.
+  3. Budget: tokens per AI beat measured in rehearsal; no AI beat closer than a minute to another; no AI calls on demo day before the demo.
+  4. Backup per AI beat: the same step already done, real output from the rehearsal, in a prepared window.
+| Beat | Feature | Provider | When it fails |
+|---|---|---|---|
+| A1.5 | Import reads the columns | Groq (CoreHR) | Goes on without AI: columns left for the person to match; the act works, its payoff is gone |
+| A2.1 | The change written in plain words, filled in | Groq (Core HR) | Fields filled by hand |
+| A2.5 | Ask Fusion | Gemini, then Groq (Assistant) | "busy" with Try again |
+| A3.2 | Goal suggestions and the coach | Groq (Performance) | No suggestions; goals written by hand |
+| A4.2, A4.4 | Self-review and review drafts | Groq (Performance) | No draft; write by hand |
+Risks on free tiers: per-minute limits (bursts in a demo), daily caps (Gemini's unknown, B-500), refusals now and then.
+
+## 8. Findings
+Rehearsal 1, 2026-11-24 (the user's notes, kept in their words where it matters).
+
+**Prologue · landing page (B-535)**
+- F1 Rework the landing page: "more clean and high quality animations throughout", "less generic, less cluttered, less descriptive, less dumping out text, more creative, more clean, more visual without getting out of scope".
+- Keep and enhance (on the right track): the hero screenshot, the big serif title, the next section (import) with its title and cards made out of screenshots.
+- The rest (Core HR, Performance, Ask, Company, Security, close) "looks pretty boring".
+- F2 Bug: the hero's grey half-disc (the symbol's left half) is clipped flat on its left side; the yellow half overflows on the right by design, the left shouldn't be cut. Seen in the hero, dark theme.
+
+**Act 1 · Platform**
+- F3 Platform as a whole (user: "looks and feels like absolute ai slopfest"; the one app never reworked). My first-principles review, 2026-11-24, from screens of the list, New, a tenant's Overview and Access:
+  - Speaks engineer, not Fusion: tenant, provision, slug, entitlements, handoff, "Tenant HR Administrator"; the rest of Fusion says company.
+  - Template dashboard: four counters (60 / 0 / 60 / 0) that say nothing; a 4-step stepper and an "About tenant setup" text panel for a form (both on our tells list); badges everywhere; activity reads "Product turned on — An update was recorded".
+  - The jobs it must do: open a company and hand it over; see each company's health (admin in, data in, people signing in, modules in use); switch modules; rescue a locked-out administrator; see what happened in plain words.
+  - Proposed shape: companies shown as companies (logo, colour, address, people, where the handover stands, last activity); New company as one screen (name → address, modules, first administrator), the rest left to the company's administrator; a company's page as its handover timeline (invited → activated → imported → people signing in), modules as switches, rescue as an action, activity in sentences.
+  - Scope proposed 2026-11-24 (user: "discuss and scope this down ... architecturally and business ... make this feature actually worthy"), rungs 0–3, mine in bold, waiting on the user:
+    A companies list **2** (as companies, handover stage, people, last activity) + a "needs you" lane for stalled handovers · B open a company **2** (one screen; address, modules, first administrator; their sign-in previewed) · C handover and adoption **2** (timeline from real events; counts only) · D modules **2** (switches saying what changes; plans stay B-499) · E rescue **2** (one action, its rule shown) · F activity **2** (sentences, who and what) · G lifecycle **2** (pause, resume, archive, rename in plain words) · H privacy boundary **2** (Fusion's team sees counts, never people; said on screen) · I Fusion's own team (more platform admins) **0**.
+    Architecture: Platform stays its own app on Identity's platform-admin API; C needs one internal summary per company (Identity: activation, sign-ins; Core HR: people, import done), counts only; B keeps time zone, language and industry as defaults the company's administrator changes.
+  - Moved to its own item, B-556; scope page [published](https://claude.ai/artifact/Qf1Gqgekxb4zmx65xfBxKF) (`plans/B-556-platform-scope.html`, db doc `scope/main`). Picked 2026-11-24 (`plans/B-556-platform-scope.answers.json`): A3 B3 C3 D2 E2 F3 G2 H2 I1, "sounds good". Above my picks on B (logo and colour at opening), C (adoption counts), F (one feed across companies) and I (invite more Fusion staff). Variants drawn ([explorer](https://claude.ai/artifact/6My91SFYoy9omkk2qmKLn8)); user: rehearse act 1 on the new Platform, so act 1 waits for B-556's build. Home accepted 2026-11-24 (one timeline, three ways to look, quick look, actions in place), on condition of B-557: seed Platform's roster full before the demo.
+  - Local list full of journey leftovers ("AI Import Check …", "SSO Journey …"): tidy before rehearsals; hosted starts clean.

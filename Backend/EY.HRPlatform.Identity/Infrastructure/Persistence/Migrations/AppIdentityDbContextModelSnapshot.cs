@@ -1309,6 +1309,22 @@ namespace EY.HRPlatform.Identity.Infrastructure.Persistence.Migrations
                     b.ToTable("TenantProvisioningReceipts", "identity");
                 });
 
+            modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.TenantWeeklySignIn", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "WeekStart", "UserId");
+
+                    b.ToTable("TenantWeeklySignIns", "identity");
+                });
+
             modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.UserAccessProfile", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -1757,6 +1773,15 @@ namespace EY.HRPlatform.Identity.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BootstrapInvitationId", "TenantId")
                         .HasPrincipalKey("Id", "TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.TenantWeeklySignIn", b =>
+                {
+                    b.HasOne("EY.HRPlatform.Identity.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

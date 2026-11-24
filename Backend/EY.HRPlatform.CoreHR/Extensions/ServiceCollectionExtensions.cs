@@ -84,6 +84,7 @@ public static class ServiceCollectionExtensions
 
         // Rule-held roles (B-177): Identity reads role facts here and hears when they change.
         services.AddScoped<Features.Security.IRoleFactsService, Features.Security.RoleFactsService>();
+        services.AddScoped<Features.CompanyImport.ICompanyFactsService, Features.CompanyImport.CompanyFactsService>();
         services.AddSingleton<Features.Security.RoleFactsSignals>();
         services.AddSingleton<Features.Security.RoleFactsChangeInterceptor>();
         services.AddHttpClient(Features.Security.RoleFactsNotifier.ClientName, client => client.Timeout = TimeSpan.FromSeconds(10));

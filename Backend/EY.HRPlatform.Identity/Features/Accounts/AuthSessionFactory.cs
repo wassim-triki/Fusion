@@ -1,6 +1,7 @@
 using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Features.AccessProfiles;
 using EY.HRPlatform.Identity.Features.Membership;
+using EY.HRPlatform.Identity.Features.PlatformCompanies;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
 using EY.HRPlatform.Identity.Infrastructure.Services;
 using EY.HRPlatform.Identity.Models.Responses;
@@ -64,8 +65,15 @@ public sealed class AuthSessionFactory(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return await BuildAsync(user, accessToken, refreshTokenString,
+        var response = await BuildAsync(user, accessToken, refreshTokenString,
             DateTime.UtcNow.AddMinutes(int.Parse(configuration["Jwt:ExpirationInMinutes"]!)), cancellationToken);
+
+        // Every way in ends here (password, SSO, invitations, refresh), so this is where a company's week is counted.
+        // A view-as session is someone else looking and never counts.
+        if (response.TenantId is { } tenantId)
+            await WeeklySignIns.RecordAsync(dbContext, tenantId, user.Id, DateTime.UtcNow, cancellationToken);
+
+        return response;
     }
 
     public async Task<AuthResponse> CreateViewAsync(

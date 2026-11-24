@@ -87,6 +87,15 @@ public static class ServiceCollectionExtensions
             client.BaseAddress = new Uri(baseUrl.EndsWith('/') ? baseUrl : $"{baseUrl}/");
             client.Timeout = TimeSpan.FromSeconds(30);
         });
+        // Platform's picture of every company reads its headcount and imports from Core HR (B-559).
+        services.AddHttpClient<Infrastructure.Core.ICoreCompanyFacts, Infrastructure.Core.CoreCompanyFacts>(client =>
+        {
+            // Without Core HR's address the companies show Identity's picture only.
+            var baseUrl = configuration["ServiceUrls:CoreHRApiBaseUrl"];
+            if (!string.IsNullOrWhiteSpace(baseUrl))
+                client.BaseAddress = new Uri(baseUrl.EndsWith('/') ? baseUrl : $"{baseUrl}/");
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
         services.AddSingleton<Features.Roles.RoleRecomputeQueue>();
         services.AddScoped<Features.Roles.IRoleHolderService, Features.Roles.RoleHolderService>();
         services.AddScoped<Features.Roles.IRoleService, Features.Roles.RoleService>();
@@ -174,6 +183,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITenantDetailProjection, TenantDetailProjection>();
         services.AddScoped<ITenantOverviewProjection, TenantOverviewProjection>();
         services.AddScoped<ITenantActivityProjection, TenantActivityProjection>();
+        services.AddScoped<Features.PlatformCompanies.IPlatformCompaniesReader, Features.PlatformCompanies.PlatformCompaniesReader>();
         services.AddScoped<IBootstrapActivationService, BootstrapActivationService>();
         services.AddScoped<IBootstrapInvitationDelivery, BootstrapInvitationDelivery>();
 

@@ -18,7 +18,7 @@ import { Input } from "@repo/ds/components/ui/input";
 import { Label } from "@repo/ds/components/ui/label";
 import type { TenantDetail } from "../api";
 import { useFailureDetail, useTenantWords } from "../language";
-import { industryLabel } from "../provisioning/industry-options";
+import { industryLabel } from "./industry-options";
 import { useRenameTenant } from "../queries";
 import { useTenantRecord } from "./record-shell";
 

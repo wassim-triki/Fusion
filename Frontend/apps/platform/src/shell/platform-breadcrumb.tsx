@@ -26,10 +26,10 @@ export function PlatformBreadcrumb() {
     { enabled: false }
   );
 
-  // The route's own words ("new", "access"…) in the person's language; the
+  // The route's own words ("open", "access"…) in the person's language; the
   // tenant's name replaces its id once the record has loaded.
   const overrides = new Map<string, string>([
-    ["new", t("new")],
+    ["open", t("open")],
     ["access", t("access")],
     ["products", t("products")],
     ["activity", t("activity")],

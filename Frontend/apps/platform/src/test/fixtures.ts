@@ -1,6 +1,5 @@
 import type {
   BootstrapInvitationSummary,
-  ProvisionableModule,
   TenantDetail,
   TenantHistoryEntry,
 } from "@/features/tenants/api";
@@ -13,12 +12,6 @@ import type {
  */
 
 export const TENANT_ID = "8230f988-b9ae-41ac-b7d6-290fd932cb66";
-
-/** What the service accepts today: Core HR always, Performance optionally. */
-export const ACCEPTED_MODULES: ProvisionableModule[] = [
-  { module: "CoreHR", mandatory: true },
-  { module: "Performance", mandatory: false },
-];
 
 export function anInvitation(
   overrides: Partial<BootstrapInvitationSummary> = {}

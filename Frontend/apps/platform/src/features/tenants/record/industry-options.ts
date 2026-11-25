@@ -1,5 +1,4 @@
 import type { Say } from "@repo/ds/lib/say";
-import type { SearchableOption } from "./searchable-select";
 
 /**
  * The industries a tenant can be classified under, chosen at provisioning.
@@ -102,14 +101,6 @@ const INDUSTRIES: { value: string; id: string; keywords: string }[] = [
     keywords: "other misc miscellaneous unlisted",
   },
 ];
-
-/** The industries in one language; the stored English value finds them in any. */
-export function industryOptions(say: Say): SearchableOption[] {
-  return INDUSTRIES.map(({ value, id, keywords }) => {
-    const label = say(`industries.${id}`);
-    return { value, label, keywords: `${keywords} ${value} ${label}` };
-  });
-}
 
 /** A stored industry in one language; one this build does not know reads as stored. */
 export function industryLabel(value: string, say: Say): string {

@@ -6,12 +6,14 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { ApiError, clearSessionExpired, finishViewAs, markSessionExpired, type FusionNavigationViewer } from "@repo/api";
 import { FusionViewerProvider, type FusionViewerState } from "@repo/api/react";
 import { getSidebarAccountLabel } from "./account-label";
 import { resolveFusionAttentionModules } from "./customer-workspace-access";
+import { reportModuleVisit } from "./module-visits";
 import { canAccessOwnCoreProfile } from "./roles";
 import type { AuthState, AuthUser, LoginFailure, LoginRequest, RegisterRequest } from "./types";
 import {
@@ -135,6 +137,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("storage", syncFromStorage);
     };
   }, [applyStoredAuth]);
+
+  // Each module is its own app, so this provider mounting signed in is opening the module (B-560): reported once per person.
+  const reportedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (isLoading || !user?.tenantId || reportedFor.current === user.userId) return;
+    reportedFor.current = user.userId;
+    reportModuleVisit(user, window.location.pathname);
+  }, [isLoading, user]);
 
   const login = useCallback(
     async (req: LoginRequest): Promise<LoginFailure | null> => {

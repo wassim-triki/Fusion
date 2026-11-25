@@ -75,7 +75,9 @@ public sealed class TenantProductService(
             correlationId: Guid.NewGuid(),
             outcome: "Succeeded",
             actorAccountId: actorAccountId,
-            reason: module.ToString()));
+            reason: module.ToString(),
+            metadata: new CompanyEventStory(
+                Actor: await CompanyEventStory.ActorNameAsync(dbContext, actorAccountId, ct), Modules: [module.ToString()]).ToMetadata()));
 
         await dbContext.SaveChangesAsync(ct);
         await accessProfiles.EnsureTenantAccessProfilesAsync(tenantId, ct);

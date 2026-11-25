@@ -91,7 +91,8 @@ public sealed class TenantLifecycleService(AppIdentityDbContext dbContext) : ITe
             tenant.Id,
             correlationId: Guid.NewGuid(),
             outcome: "Succeeded",
-            actorAccountId: actorAccountId));
+            actorAccountId: actorAccountId,
+            metadata: new CompanyEventStory(Actor: await CompanyEventStory.ActorNameAsync(dbContext, actorAccountId, ct)).ToMetadata()));
 
         await dbContext.SaveChangesAsync(ct);
         if (dbContext.Database.CurrentTransaction is { } active)

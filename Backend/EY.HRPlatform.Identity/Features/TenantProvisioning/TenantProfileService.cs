@@ -38,6 +38,7 @@ public sealed class TenantProfileService(AppIdentityDbContext dbContext) : ITena
             return Result.Failure(new Error("tenant.not_found", "Tenant not found."));
         }
 
+        var from = tenant.Name;
         try
         {
             tenant.Update(name);
@@ -54,7 +55,9 @@ public sealed class TenantProfileService(AppIdentityDbContext dbContext) : ITena
             tenant.Id,
             correlationId: Guid.NewGuid(),
             outcome: "Succeeded",
-            actorAccountId: actorAccountId));
+            actorAccountId: actorAccountId,
+            metadata: new CompanyEventStory(
+                Actor: await CompanyEventStory.ActorNameAsync(dbContext, actorAccountId, ct), From: from, To: tenant.Name).ToMetadata()));
 
         await dbContext.SaveChangesAsync(ct);
         if (dbContext.Database.CurrentTransaction is { } active)

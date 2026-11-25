@@ -34,6 +34,7 @@ public class AppIdentityDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<TenantModuleEntitlement> TenantModuleEntitlements => Set<TenantModuleEntitlement>();
     public DbSet<TenantProvisioningReceipt> TenantProvisioningReceipts => Set<TenantProvisioningReceipt>();
     public DbSet<TenantWeeklySignIn> TenantWeeklySignIns => Set<TenantWeeklySignIn>();
+    public DbSet<TenantWeeklyModuleUse> TenantWeeklyModuleUses => Set<TenantWeeklyModuleUse>();
     public DbSet<InvitationDeliveryAttempt> InvitationDeliveryAttempts => Set<InvitationDeliveryAttempt>();
     public DbSet<TenantBootstrapAuditEvent> TenantBootstrapAuditEvents => Set<TenantBootstrapAuditEvent>();
     public DbSet<ViewAsSession> ViewAsSessions => Set<ViewAsSession>();
@@ -167,6 +168,7 @@ public class AppIdentityDbContext : IdentityDbContext<ApplicationUser, IdentityR
         builder.ApplyConfiguration(new TenantModuleEntitlementConfiguration());
         builder.ApplyConfiguration(new TenantProvisioningReceiptConfiguration());
         builder.ApplyConfiguration(new TenantWeeklySignInConfiguration());
+        builder.ApplyConfiguration(new TenantWeeklyModuleUseConfiguration());
         builder.ApplyConfiguration(new InvitationDeliveryAttemptConfiguration());
         builder.ApplyConfiguration(new TenantBootstrapAuditEventConfiguration());
         builder.ApplyConfiguration(new ViewAsSessionConfiguration());

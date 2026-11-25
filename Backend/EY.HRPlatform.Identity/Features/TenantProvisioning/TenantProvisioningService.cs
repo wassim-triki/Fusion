@@ -39,6 +39,19 @@ public sealed class TenantProvisioningService(
             return Result.Failure<ProvisionTenantResult>(validation);
         }
 
+        try { Tenant.NormalizeBrandColor(request.BrandColor); }
+        catch (ArgumentException exception)
+        {
+            return Result.Failure<ProvisionTenantResult>(new Error("provisioning.color_invalid", Message(exception)));
+        }
+
+        BrandLogo? logo = null;
+        try { if (!string.IsNullOrWhiteSpace(request.LogoPng)) logo = BrandLogo.FromBase64(request.LogoPng); }
+        catch (ArgumentException exception)
+        {
+            return Result.Failure<ProvisionTenantResult>(new Error("provisioning.logo_invalid", Message(exception)));
+        }
+
         var fingerprint = request.ComputeFingerprint();
         var idempotencyKey = request.IdempotencyKey.Trim();
 
@@ -61,7 +74,9 @@ public sealed class TenantProvisioningService(
         {
             var tenant = Tenant.Create(Guid.NewGuid(), request.Name.Trim());
             tenant.ApplyInitialSettings(request.Locale, request.TimeZone, request.Industry);
+            tenant.ApplyOpeningBrand(request.BrandColor, logo?.Version);
             dbContext.Tenants.Add(tenant);
+            if (logo is not null) dbContext.TenantLogos.Add(TenantLogo.Create(tenant.Id, logo));
 
             foreach (var module in request.NormalizedModules())
             {
@@ -88,7 +103,11 @@ public sealed class TenantProvisioningService(
                 correlationId,
                 outcome: "Succeeded",
                 invitationId: invitation.Id,
-                actorAccountId: actorAccountId));
+                actorAccountId: actorAccountId,
+                metadata: new CompanyEventStory(
+                    Actor: await CompanyEventStory.ActorNameAsync(dbContext, actorAccountId, cancellationToken),
+                    Modules: request.NormalizedModules().Select(module => module.ToString()).ToList(),
+                    Invitee: CompanyEventStory.InviteeName(invitation) ?? invitation.Email).ToMetadata()));
 
             var receipt = TenantProvisioningReceipt.Create(
                 idempotencyKey, fingerprint, tenant.Id, invitation.Id);
@@ -162,6 +181,9 @@ public sealed class TenantProvisioningService(
     private static Error DuplicateTenantName => new(
         "provisioning.duplicate_name",
         "Another tenant already uses this name.");
+
+    /// <summary>The domain's sentence without the parameter name .NET appends.</summary>
+    private static string Message(ArgumentException exception) => exception.Message.Split(" (Parameter")[0];
 
     private static Error? Validate(ProvisionTenantRequest request)
     {

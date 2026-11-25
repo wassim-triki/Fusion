@@ -247,6 +247,14 @@ public class Tenant
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>The colour and logo Platform opens the company with (B-560); the company can change both later.</summary>
+    public void ApplyOpeningBrand(string? brandColor, string? logoVersion)
+    {
+        BrandColor = NormalizeBrandColor(brandColor);
+        LogoVersion = string.IsNullOrWhiteSpace(logoVersion) ? null : logoVersion.Trim();
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     /// <summary>
     /// Marks the tenant Active after its Initial Tenant Administrator completes
     /// bootstrap activation. Called inside the activation transaction.

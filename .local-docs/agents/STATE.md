@@ -1,12 +1,12 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-24, B-559 Platform's picture of every company, backend (closed). Before: B-553 the 1:1s page's right column built from the picks (In review).
+**Last finished:** 2026-11-25, B-560 module use, events with what changed, colour and logo at opening (closed). Before: B-559 Platform's picture of every company, backend (closed).
 
 ## Active work
 
 B-548, the demo run, discussed step by step with the user. One file holds it all: `plans/B-548-demo-run.md` (read its §1 Status first).
 
-B-556 (Platform rethought): scope picked and all three screens accepted 2026-11-24 ([explorer](https://claude.ai/artifact/6My91SFYoy9omkk2qmKLn8), `plans/B-556-platform-explorer.html` is the drawing to port, `plans/B-556-platform-explorer.answers.json` the verdict). Build planned 2026-11-24 in five slices (`plans/B-556-platform-build.md`, queue rows 3–7); B-559 (slice 1) done 2026-11-24; next "next" starts row 4. Act 1 of the rehearsal waits on it; B-557 seeds its roster before the demo. Fusion's own team (I1) comes after the demo.
+B-556 (Platform rethought): scope picked and all three screens accepted 2026-11-24 ([explorer](https://claude.ai/artifact/6My91SFYoy9omkk2qmKLn8), `plans/B-556-platform-explorer.html` is the drawing to port, `plans/B-556-platform-explorer.answers.json` the verdict). Build planned 2026-11-24 in five slices (`plans/B-556-platform-build.md`, queue rows 3–7); B-559 (slice 1) done 2026-11-24. B-560 (slice 2) done 2026-11-25; next "next" starts row 5. Act 1 of the rehearsal waits on it; B-557 seeds its roster before the demo. Fusion's own team (I1) comes after the demo.
 
 ## Next
 
@@ -18,7 +18,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 4 | Module use, events with what changed, brand at opening | B-560 | Slice 2. |
 | 5 | Platform frame, sidebar and Home | B-561 | Slice 3; port the explorer literally. |
 | 6 | Opening a company | B-562 | Slice 4. |
 | 7 | A company's page | B-563 | Slice 5; then B-557 seeds the roster. |

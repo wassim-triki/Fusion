@@ -107,6 +107,12 @@ public sealed record ProvisionTenantRequest
     public string? AdministratorFirstName { get; init; }
     public string? AdministratorLastName { get; init; }
 
+    /// <summary>Optional <c>#rrggbb</c>; none keeps Fusion's own colour (B-560).</summary>
+    public string? BrandColor { get; init; }
+
+    /// <summary>Optional PNG as base64 or a data URL, under the brand studio's rules (B-560).</summary>
+    public string? LogoPng { get; init; }
+
     /// <summary>Caller-supplied key that makes a retry idempotent.</summary>
     public string IdempotencyKey { get; init; } = string.Empty;
 
@@ -135,6 +141,9 @@ public sealed record ProvisionTenantRequest
             NormalizeIndustry(Industry).ToLowerInvariant(),
             string.Join(',', modules),
             AdministratorEmail.Trim().ToLowerInvariant(),
+            (BrandColor ?? string.Empty).Trim().ToLowerInvariant(),
+            // The logo by its content hash, so a retry with the same file matches and another file conflicts.
+            string.IsNullOrWhiteSpace(LogoPng) ? string.Empty : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(LogoPng.Trim()))),
         ]);
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));

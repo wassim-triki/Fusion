@@ -48,6 +48,9 @@ public sealed record CompanyMarkDto(string Kind, DateTime Since);
 
 public sealed record CompanyWeekDto(DateOnly WeekStart, int SignedIn);
 
+/// <summary>An on module and how many people opened it each of the last 12 weeks, oldest first.</summary>
+public sealed record CompanyModuleUseDto(string Module, IReadOnlyList<CompanyWeekDto> Weeks);
+
 public sealed record CompanyImportDto(DateTime At, string By, int People, int Units);
 
 public sealed record CompanyAdministratorDto(Guid UserId, string Name, string Email, bool CanSignIn, DateTime GrantedAt, DateTime? LastSignInAt);
@@ -85,6 +88,7 @@ public sealed record CompanySummaryDto
     public CompanyImportDto? LastImport { get; init; }
 
     public IReadOnlyList<string> Modules { get; init; } = [];
+    public IReadOnlyList<CompanyModuleUseDto> ModuleUse { get; init; } = [];
     public IReadOnlyList<CompanyAdministratorDto> Administrators { get; init; } = [];
     public CompanyInvitationDto? Invitation { get; init; }
 
@@ -130,6 +134,13 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
                 .Select(group => new { group.Key.TenantId, group.Key.WeekStart, Count = group.Count() })
                 .ToListAsync(cancellationToken))
             .ToDictionary(row => (row.TenantId, row.WeekStart), row => row.Count);
+        var moduleUse = (await dbContext.TenantWeeklyModuleUses.AsNoTracking()
+                .Where(row => row.WeekStart >= firstWeek)
+                .GroupBy(row => new { row.TenantId, row.Module, row.WeekStart })
+                .Select(group => new { group.Key.TenantId, group.Key.Module, group.Key.WeekStart, Count = group.Count() })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(row => (row.TenantId, row.Module.ToString(), row.WeekStart), row => row.Count);
+        var weeks = Enumerable.Range(0, Weeks).Select(index => firstWeek.AddDays(7 * index)).ToList();
 
         return data.Tenants.Select(tenant =>
         {
@@ -205,6 +216,11 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
                 LastImport = lastImport is null ? null
                     : new CompanyImportDto(lastImport.BroughtInAt, lastImport.BroughtInBy, lastImport.People, lastImport.Units),
                 Modules = data.ModulesByTenant.GetValueOrDefault(tenant.Id) ?? [],
+                ModuleUse = (data.ModulesByTenant.GetValueOrDefault(tenant.Id) ?? [])
+                    .Select(module => new CompanyModuleUseDto(module, weeks
+                        .Select(week => new CompanyWeekDto(week, moduleUse.GetValueOrDefault((tenant.Id, module, week))))
+                        .ToList()))
+                    .ToList(),
                 Administrators = admins,
                 Invitation = !activated && invitation is not null
                     ? new CompanyInvitationDto(
@@ -212,8 +228,7 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
                         invitation.LastOutcome?.ToString(),
                         tenant.IsArchived ? [] : TenantDetailProjection.AllowedActionsFor(invitation.State))
                     : null,
-                Weeks = Enumerable.Range(0, Weeks)
-                    .Select(index => firstWeek.AddDays(7 * index))
+                Weeks = weeks
                     .Select(week => new CompanyWeekDto(week, signIns.GetValueOrDefault((tenant.Id, week))))
                     .ToList(),
                 Latest = activity.FirstOrDefault(entry => entry.TenantId == tenant.Id),
@@ -257,15 +272,19 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
         foreach (var item in data.Events)
         {
             if (!names.TryGetValue(item.TenantId, out var company)) continue;
-            var actor = item.ActorAccountId is { } actorId ? data.UserNames.GetValueOrDefault(actorId) : null;
+            // The names of the moment when the event carries them (B-560); today's names for older events.
+            var story = CompanyEventStory.Read(item.Metadata);
+            var actor = story?.Actor ?? (item.ActorAccountId is { } actorId ? data.UserNames.GetValueOrDefault(actorId) : null);
             var who = actor ?? "Fusion";
-            var invitee = item.InvitationId is { } invitationId ? data.InviteeNames.GetValueOrDefault(invitationId) : null;
+            var invitee = story?.Invitee ?? (item.InvitationId is { } invitationId ? data.InviteeNames.GetValueOrDefault(invitationId) : null);
             var module = Enum.TryParse<TenantModule>(item.Reason, out var parsed) ? ModuleName(parsed) : item.Reason;
+            var opened = story?.Modules is { Count: > 1 } modules ? $"{company} with {ModuleList(modules)}" : company;
 
             (CompanyActivityKind Kind, string Text, bool Warn)? line = item.EventType switch
             {
                 TenantBootstrapAuditEventType.TenantProvisioned => (CompanyActivityKind.Handover,
-                    invitee is null ? $"{who} opened {company}" : $"{who} opened {company} and invited {invitee}", false),
+                    invitee is null ? $"{who} opened {opened}"
+                    : $"{who} opened {opened}{(opened == company ? "" : ",")} and invited {invitee}", false),
                 TenantBootstrapAuditEventType.InvitationDeliveryAttempted when item.Outcome != "Succeeded" => (CompanyActivityKind.Handover,
                     $"The invitation to {invitee ?? "the first administrator"} couldn't be delivered", true),
                 TenantBootstrapAuditEventType.InvitationResent => (CompanyActivityKind.Handover,
@@ -279,7 +298,8 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
                 TenantBootstrapAuditEventType.TenantDeactivated => (CompanyActivityKind.Standing, $"{who} paused {company}", false),
                 TenantBootstrapAuditEventType.TenantReactivated => (CompanyActivityKind.Standing, $"{who} resumed {company}", false),
                 TenantBootstrapAuditEventType.TenantArchived => (CompanyActivityKind.Standing, $"{who} archived {company}", false),
-                TenantBootstrapAuditEventType.TenantProfileChanged => (CompanyActivityKind.Details, $"{who} changed {company}'s details", false),
+                TenantBootstrapAuditEventType.TenantProfileChanged => (CompanyActivityKind.Details,
+                    story is { From: { } from, To: { } to } && from != to ? $"{who} renamed {from} to {to}" : $"{who} changed {company}'s details", false),
                 TenantBootstrapAuditEventType.ProductEnabled => (CompanyActivityKind.Modules, $"{who} turned on {module} for {company}", false),
                 TenantBootstrapAuditEventType.ProductDisabled => (CompanyActivityKind.Modules, $"{who} turned off {module} for {company}", false),
                 _ => null,
@@ -332,7 +352,8 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
 
         var events = await dbContext.TenantBootstrapAuditEvents.AsNoTracking().IgnoreQueryFilters()
             .Where(item => ids.Contains(item.TenantId))
-            .Select(item => new EventRow(item.TenantId, item.EventType, item.InvitationId, item.ActorAccountId, item.OccurredAt, item.Outcome, item.Reason))
+            .Select(item => new EventRow(
+                item.TenantId, item.EventType, item.InvitationId, item.ActorAccountId, item.OccurredAt, item.Outcome, item.Reason, item.Metadata))
             .ToListAsync(cancellationToken);
 
         var adminEvents = await dbContext.AccessAuditEvents.AsNoTracking().IgnoreQueryFilters()
@@ -429,6 +450,13 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
     private static string InviteeName(InviteToken invite)
         => $"{invite.FirstName} {invite.LastName}".Trim() is { Length: > 0 } name ? name : invite.Email;
 
+    /// <summary>"Core HR and Performance", "Core HR, Performance and Ask Fusion".</summary>
+    private static string ModuleList(IReadOnlyList<string> modules)
+    {
+        var names = modules.Select(name => Enum.TryParse<TenantModule>(name, out var module) ? ModuleName(module) : name).ToList();
+        return names.Count == 1 ? names[0] : $"{string.Join(", ", names[..^1])} and {names[^1]}";
+    }
+
     private static string Possessive(string? name) => name is null ? "the first administrator's" : $"{name}'s";
 
     private static string Plural(int count, string one, string? many = null) => count == 1 ? one : many ?? $"{one}s";
@@ -448,7 +476,7 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
 
     private sealed record EventRow(
         Guid TenantId, TenantBootstrapAuditEventType EventType, Guid? InvitationId, Guid? ActorAccountId, DateTime OccurredAt,
-        string Outcome, string? Reason);
+        string Outcome, string? Reason, string? Metadata);
 
     private sealed record AdminEventRow(Guid TenantId, Guid? ActorUserId, string ActorName, DateTime OccurredAt, string Summary);
 

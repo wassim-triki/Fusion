@@ -105,7 +105,10 @@ public sealed class BootstrapInvitationDelivery(
                 outcome: attempt.Outcome.ToString(),
                 invitationId: invitationId,
                 actorAccountId: initiatedByAccountId,
-                reason: attempt.SanitizedFailureCode));
+                reason: attempt.SanitizedFailureCode,
+                metadata: new CompanyEventStory(
+                    Actor: await CompanyEventStory.ActorNameAsync(dbContext, initiatedByAccountId, cancellationToken),
+                    Invitee: CompanyEventStory.InviteeName(invitation) ?? invitation.Email).ToMetadata()));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

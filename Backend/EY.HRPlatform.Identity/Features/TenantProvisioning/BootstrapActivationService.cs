@@ -382,7 +382,11 @@ public sealed class BootstrapActivationService(
             correlationId,
             outcome: "Succeeded",
             invitationId: invitation.Id,
-            actorAccountId: account.Id));
+            actorAccountId: account.Id,
+            // The name they chose for themselves, which may correct the one they were invited under.
+            metadata: new CompanyEventStory(
+                Actor: $"{account.FirstName} {account.LastName}".Trim() is { Length: > 0 } chosen ? chosen : CompanyEventStory.InviteeName(invitation))
+                .ToMetadata()));
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -523,7 +527,8 @@ public sealed class BootstrapActivationService(
             correlationId: Guid.NewGuid(),
             outcome: "Rejected",
             invitationId: invitation.Id,
-            reason: reason));
+            reason: reason,
+            metadata: new CompanyEventStory(Invitee: CompanyEventStory.InviteeName(invitation)).ToMetadata()));
 
         await dbContext.SaveChangesAsync(cancellationToken);
 

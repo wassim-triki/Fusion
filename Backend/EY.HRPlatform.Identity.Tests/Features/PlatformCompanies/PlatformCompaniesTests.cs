@@ -131,6 +131,12 @@ public sealed class PlatformCompaniesTests : IAsyncLifetime
         await WeeklySignIns.RecordAsync(db, running, Guid.NewGuid(), now, default);
         await WeeklySignIns.RecordAsync(db, running, amira, now.AddDays(-7), default);
 
+        // Amira opened Performance twice this week and once last week; Sfax hasn't Learning, so nothing counts there.
+        await ModuleVisits.RecordAsync(db, running, amira, TenantModule.Performance, now, default);
+        await ModuleVisits.RecordAsync(db, running, amira, TenantModule.Performance, now, default);
+        await ModuleVisits.RecordAsync(db, running, amira, TenantModule.Performance, now.AddDays(-7), default);
+        Assert.Equal(ModuleVisitOutcome.NotEntitled, await ModuleVisits.RecordAsync(db, waiting, amira, TenantModule.Learning, now, default));
+
         var core = new FakeCoreFacts();
         core.Facts[running] = new CoreCompanyFact(240, [
             new CoreImportFact(now.AddDays(-2), "Sami Gharbi", 12, 0),
@@ -148,7 +154,7 @@ public sealed class PlatformCompaniesTests : IAsyncLifetime
         Assert.Contains("resend", sfax.Invitation.AllowedActions);
         Assert.Null(sfax.People);
         Assert.Equal(["CoreHR", "Performance"], sfax.Modules);
-        Assert.Equal("Platform Admin opened Sfax and invited Yasmine Sfax", sfax.Latest!.Text);
+        Assert.Equal("Platform Admin opened Sfax with Core HR and Performance, and invited Yasmine Sfax", sfax.Latest!.Text);
         Assert.All(sfax.Weeks, week => Assert.Equal(0, week.SignedIn));
 
         var medina = companies.Single(item => item.TenantId == running);
@@ -162,7 +168,13 @@ public sealed class PlatformCompaniesTests : IAsyncLifetime
         Assert.Equal(TenantWeeklySignIn.WeekOf(now), medina.Weeks[^1].WeekStart);
         Assert.Contains(medina.Marks, mark => mark.Kind == nameof(CompanyMarkKind.NoAdministrator));
         Assert.Null(medina.Invitation);
-        Assert.Equal("Platform Admin opened Medina and invited Yasmine Medina", medina.Latest!.Text);
+        var performance = medina.ModuleUse.Single(use => use.Module == "Performance");
+        Assert.Equal(PlatformCompaniesReader.Weeks, performance.Weeks.Count);
+        Assert.Equal(1, performance.Weeks[^1].SignedIn);
+        Assert.Equal(1, performance.Weeks[^2].SignedIn);
+        Assert.All(medina.ModuleUse.Single(use => use.Module == "CoreHR").Weeks, week => Assert.Equal(0, week.SignedIn));
+        Assert.Equal(["CoreHR", "Performance"], sfax.ModuleUse.Select(use => use.Module));
+        Assert.Equal("Platform Admin opened Medina with Core HR and Performance, and invited Yasmine Medina", medina.Latest!.Text);
 
         var kairouan = companies.Single(item => item.TenantId == paused);
         Assert.Equal(nameof(CompanyStanding.Paused), kairouan.Standing);
@@ -200,6 +212,71 @@ public sealed class PlatformCompaniesTests : IAsyncLifetime
 
         var modules = await reader.GetActivityAsync(new CompanyActivityQuery(null, CompanyActivityKind.Modules, null, 0), default);
         Assert.Single(modules);
+    }
+
+    [SkippableFact]
+    public async Task Events_read_in_the_names_of_the_moment()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var db = await _databases.CreateAsync("fusion_companies_stories");
+        db.Users.Add(new ApplicationUser
+        {
+            Id = Actor, UserName = "platform@fusion.example", Email = "platform@fusion.example",
+            FirstName = "Platform", LastName = "Admin", IsActive = true,
+        });
+        await db.SaveChangesAsync();
+        var tenant = await ProvisionAsync(db, "Gabes");
+        Assert.True((await new TenantProfileService(db).RenameAsync(tenant, "Gabes Ceramics", Actor)).IsSuccess);
+        Assert.True((await new TenantLifecycleService(db).DeactivateAsync(tenant, Actor)).IsSuccess);
+
+        // The operator is renamed afterwards; what they did keeps the name they had.
+        var actor = await db.Users.SingleAsync(user => user.Id == Actor);
+        actor.FirstName = "Someone";
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var activity = await new PlatformCompaniesReader(db, new FakeCoreFacts())
+            .GetActivityAsync(new CompanyActivityQuery(tenant, null, null, 0), default);
+        Assert.Equal([
+            "Platform Admin paused Gabes Ceramics",
+            "Platform Admin renamed Gabes to Gabes Ceramics",
+            "Platform Admin opened Gabes Ceramics with Core HR and Performance, and invited Yasmine Gabes",
+        ], activity.Select(entry => entry.Text));
+
+        var provisioned = await db.TenantBootstrapAuditEvents.SingleAsync(item => item.TenantId == tenant
+            && item.EventType == TenantBootstrapAuditEventType.TenantProvisioned);
+        Assert.Equal(["CoreHR", "Performance"], CompanyEventStory.Read(provisioned.Metadata)!.Modules);
+    }
+
+    [SkippableFact]
+    public async Task A_company_opens_in_its_colour_with_its_logo()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var db = await _databases.CreateAsync("fusion_companies_brand");
+        var service = new TenantProvisioningService(db, new SilentBootstrapDelivery());
+        var png = Convert.ToBase64String(EY.HRPlatform.Identity.Tests.Controllers.BrandControllerTests.Png());
+        ProvisionTenantRequest Request(string key, string? colour, string? logo) => new()
+        {
+            Name = "Monastir Textiles", TimeZone = "Africa/Tunis", AdministratorEmail = "hela@monastir.example",
+            IdempotencyKey = key, BrandColor = colour, LogoPng = logo,
+        };
+
+        var badColour = await service.ProvisionAsync(Request("brand-1", "blue", null), Actor);
+        Assert.Equal("provisioning.color_invalid", badColour.Error.Code);
+        var badLogo = await service.ProvisionAsync(Request("brand-2", null, Convert.ToBase64String("<svg/>"u8.ToArray())), Actor);
+        Assert.Equal("provisioning.logo_invalid", badLogo.Error.Code);
+        Assert.False(await db.Tenants.IgnoreQueryFilters().AnyAsync());
+
+        var opened = await service.ProvisionAsync(Request("brand-3", "#1F4E8C", $"data:image/png;base64,{png}"), Actor);
+        Assert.True(opened.IsSuccess);
+        var tenant = await db.Tenants.IgnoreQueryFilters().SingleAsync(item => item.Id == opened.Value.TenantId);
+        Assert.Equal("#1f4e8c", tenant.BrandColor);
+        var logo = await db.TenantLogos.SingleAsync(item => item.TenantId == tenant.Id);
+        Assert.Equal(tenant.LogoVersion, logo.Version);
+
+        // The same key with another colour is a different request.
+        var other = await service.ProvisionAsync(Request("brand-3", "#000000", $"data:image/png;base64,{png}"), Actor);
+        Assert.Equal("provisioning.idempotency_conflict", other.Error.Code);
     }
 
     [SkippableFact]

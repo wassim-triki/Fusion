@@ -49,7 +49,7 @@ public sealed class BootstrapInvitationRecoveryService(
         invitation.IssueCredential(
             credential.Selector, BootstrapCredential.Digest(credential.Secret));
 
-        Audit(TenantBootstrapAuditEventType.InvitationResent, invitation, actorAccountId);
+        await AuditAsync(TenantBootstrapAuditEventType.InvitationResent, invitation, actorAccountId, CompanyEventStory.InviteeName(invitation), ct);
         var saved = await SaveTransitionAsync(invitation, invitation.Id, ct);
         if (saved.IsFailure) return saved;
 
@@ -72,7 +72,7 @@ public sealed class BootstrapInvitationRecoveryService(
             return Conflict(invitation, "revoke");
 
         invitation.Revoke();
-        Audit(TenantBootstrapAuditEventType.InvitationRevoked, invitation, actorAccountId);
+        await AuditAsync(TenantBootstrapAuditEventType.InvitationRevoked, invitation, actorAccountId, CompanyEventStory.InviteeName(invitation), ct);
         return await SaveTransitionAsync(invitation, invitation.Id, ct);
     }
 
@@ -109,7 +109,8 @@ public sealed class BootstrapInvitationRecoveryService(
         VacateLiveSlot(invitation, replacement.Id);
         dbContext.InviteTokens.Add(replacement);
 
-        Audit(TenantBootstrapAuditEventType.InvitationReplaced, invitation, actorAccountId);
+        // The replacement is known by address only; that's who the new invitation went to.
+        await AuditAsync(TenantBootstrapAuditEventType.InvitationReplaced, invitation, actorAccountId, email, ct);
         var replaced = await SaveTransitionAsync(invitation, replacement.Id, ct);
         if (replaced.IsFailure) return replaced;
 
@@ -135,14 +136,14 @@ public sealed class BootstrapInvitationRecoveryService(
 
         var credential = BootstrapCredential.Issue();
         var replacement = InviteToken.CreateOrganizationBootstrap(
-            invitation.Email, tenantId, actorAccountId, ReissueExpiryDays);
+            invitation.Email, tenantId, actorAccountId, ReissueExpiryDays, invitation.FirstName, invitation.LastName);
         replacement.IssueCredential(
             credential.Selector, BootstrapCredential.Digest(credential.Secret));
         replacement.RecordPredecessor(invitation.Id);
 
         VacateLiveSlot(invitation, replacement.Id);
         dbContext.InviteTokens.Add(replacement);
-        Audit(TenantBootstrapAuditEventType.InvitationReissued, invitation, actorAccountId);
+        await AuditAsync(TenantBootstrapAuditEventType.InvitationReissued, invitation, actorAccountId, CompanyEventStory.InviteeName(invitation), ct);
         var reissued = await SaveTransitionAsync(invitation, replacement.Id, ct);
         if (reissued.IsFailure) return reissued;
 
@@ -256,12 +257,15 @@ public sealed class BootstrapInvitationRecoveryService(
             $"Cannot {action} an invitation that is {invitation.State}.",
             new { currentState = invitation.State.ToString() }));
 
-    private void Audit(TenantBootstrapAuditEventType eventType, InviteToken invitation, Guid actorAccountId)
+    private async Task AuditAsync(
+        TenantBootstrapAuditEventType eventType, InviteToken invitation, Guid actorAccountId, string? invitee, CancellationToken ct)
         => dbContext.TenantBootstrapAuditEvents.Add(TenantBootstrapAuditEvent.Create(
             eventType,
             invitation.TenantId,
             correlationId: Guid.NewGuid(),
             outcome: "Succeeded",
             invitationId: invitation.Id,
-            actorAccountId: actorAccountId));
+            actorAccountId: actorAccountId,
+            metadata: new CompanyEventStory(
+                Actor: await CompanyEventStory.ActorNameAsync(dbContext, actorAccountId, ct), Invitee: invitee).ToMetadata()));
 }

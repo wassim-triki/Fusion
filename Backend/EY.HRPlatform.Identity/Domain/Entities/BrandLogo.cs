@@ -16,6 +16,19 @@ public sealed record BrandLogo(byte[] Content, string Version, int Width, int He
 
     private static ReadOnlySpan<byte> Signature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
+    /// <summary>A logo sent as base64 or a data URL, read as <see cref="Read"/> does.</summary>
+    public static BrandLogo FromBase64(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            throw new ArgumentException("Choose a logo to upload.");
+        var comma = value.IndexOf(',');
+        var data = value.StartsWith("data:", StringComparison.Ordinal) && comma > 0 ? value[(comma + 1)..] : value;
+        byte[] content;
+        try { content = Convert.FromBase64String(data); }
+        catch (FormatException) { throw new ArgumentException("The logo isn't a PNG image."); }
+        return Read(content);
+    }
+
     /// <summary>The logo, or an <see cref="ArgumentException"/> saying in words why the file can't be one.</summary>
     public static BrandLogo Read(byte[] content)
     {

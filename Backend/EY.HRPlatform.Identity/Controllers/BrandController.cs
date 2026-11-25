@@ -53,7 +53,7 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
                 case LogoChange.Keep or LogoChange.Remove:
                     break;
                 case LogoChange.Replace:
-                    newLogo = BrandLogo.Read(DecodeBase64(request.LogoPng));
+                    newLogo = BrandLogo.FromBase64(request.LogoPng);
                     break;
                 default:
                     return BadRequest(ApiResponse.Failure("Say whether to keep, replace or remove the logo."));
@@ -217,14 +217,4 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
     private bool CanManage()
         => User.HasCorePermission(CorePermissions.SettingsOrganizationManage, PermissionScopes.Tenant)
             || User.HasCorePermission(CorePermissions.SettingsManage, PermissionScopes.Tenant);
-
-    private static byte[] DecodeBase64(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            throw new ArgumentException("Choose a logo to upload.");
-        var comma = value.IndexOf(',');
-        var data = value.StartsWith("data:", StringComparison.Ordinal) && comma > 0 ? value[(comma + 1)..] : value;
-        try { return Convert.FromBase64String(data); }
-        catch (FormatException) { throw new ArgumentException("The logo isn't a PNG image."); }
-    }
 }

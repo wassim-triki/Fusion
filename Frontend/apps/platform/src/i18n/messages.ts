@@ -1,10 +1,11 @@
 import frame from "../../messages/en/frame.json";
+import home from "../../messages/en/home.json";
 import provisioning from "../../messages/en/provisioning.json";
 import record from "../../messages/en/record.json";
 import tenants from "../../messages/en/tenants.json";
 
 /** Platform's own catalogue in English, one file per namespace (`messages/<locale>/<namespace>.json`). */
-export const englishMessages = { frame, provisioning, record, tenants };
+export const englishMessages = { frame, home, provisioning, record, tenants };
 
 export type PlatformMessages = typeof englishMessages;
 

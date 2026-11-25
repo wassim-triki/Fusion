@@ -51,11 +51,6 @@ export function recordQuery(from: string | null): string {
   return from ? `?from=${encodeURIComponent(from)}` : "";
 }
 
-/** Where the back control goes: the directory, with the query already on it. */
-export function directoryHref(from: string | null): string {
-  return `/tenants${from ? `?${from}` : ""}`;
-}
-
 /**
  * Whether a destination is the one being viewed. The shell serves this app
  * under a base path, so the comparison is made on the app's own route rather

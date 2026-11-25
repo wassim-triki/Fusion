@@ -1,0 +1,218 @@
+{
+  "open": "فتح شركة",
+  "title": {
+    "needs": "{count, plural, one {شركة واحدة تحتاجك} other {# شركات تحتاجك}}",
+    "calm": "كل الشركات تسير في طريقها"
+  },
+  "summary": "{people, plural, one {# شخص} other {# أشخاص}} في {companies, plural, one {# شركة} other {# شركات}}.",
+  "summaryMore": "{count} سجّلوا الدخول هذا الأسبوع، بزيادة {diff} عن الأسبوع الماضي.",
+  "summaryFewer": "{count} سجّلوا الدخول هذا الأسبوع، بنقص {diff} عن الأسبوع الماضي.",
+  "find": "ابحث عن شركة",
+  "lens": {
+    "label": "عرض",
+    "timeline": "عبر الزمن",
+    "modules": "الوحدات",
+    "admins": "المسؤولون"
+  },
+  "range": {
+    "label": "المدة",
+    "12": "12 أسبوعًا",
+    "4": "4 أسابيع"
+  },
+  "hover": "مرّر المؤشر لرؤية أي أسبوع",
+  "thisWeek": "هذا الأسبوع",
+  "weekOf": "أسبوع {date}",
+  "today": "اليوم",
+  "all": "كل Fusion",
+  "people": "{count, plural, one {# شخص} other {# أشخاص}}",
+  "groups": {
+    "needs": "تحتاجك",
+    "running": "تعمل",
+    "paused": "متوقفة مؤقتًا",
+    "archived": "مؤرشفة"
+  },
+  "noMatch": "لا توجد شركة تطابق «{query}»",
+  "clear": "مسح",
+  "legend": {
+    "opened": "فُتحت",
+    "activated": "فُعّلت",
+    "broughtIn": "أُضيف الأشخاص",
+    "share": "نسبة من سجّلوا الدخول كل أسبوع"
+  },
+  "week": {
+    "notOpened": "لم تُفتح بعد",
+    "invited": "مدعوّة",
+    "activated": "مفعّلة",
+    "paused": "متوقفة مؤقتًا"
+  },
+  "latest": "الأحدث",
+  "allActivity": "كل النشاط",
+  "comingUp": "قادم",
+  "resendNow": "أعد الإرسال الآن",
+  "nothingYet": "لم يحدث شيء بعد.",
+  "nothingComing": "لا شيء مستحق خلال الأسبوع القادم.",
+  "yesterday": "أمس",
+  "tomorrow": "غدًا",
+  "empty": {
+    "title": "لا توجد شركة بعد",
+    "description": "افتح أول شركة؛ ستظهر هنا مع كل ما يحدث لها."
+  },
+  "sub": {
+    "WaitingOnAdministrator": "لم تُقبل الدعوة",
+    "NothingBroughtIn": "لم تتم إضافة أحد بعد",
+    "InvitationNotDelivered": "لم تُسلَّم الدعوة",
+    "InvitationExpired": "انتهت صلاحية الدعوة",
+    "InvitationRevoked": "سُحبت الدعوة",
+    "NoAdministrator": "لا يوجد مسؤول يمكنه تسجيل الدخول",
+    "archived": "مؤرشفة",
+    "firstWeek": "{count, plural, one {# شخص أُضيف} other {# أشخاص أُضيفوا}} هذا الأسبوع",
+    "activated": "مفعّلة، ولم تتم إضافة أحد بعد",
+    "unknown": "عدد الأشخاص غير معروف حاليًا",
+    "people": "{count, plural, one {# شخص} other {# أشخاص}}"
+  },
+  "row": {
+    "recover": "استعادة مسؤول",
+    "paused": "متوقفة مؤقتًا",
+    "pausedSince": "منذ {date}",
+    "resume": "استئناف",
+    "resent": "أُعيد الإرسال",
+    "justNow": "الآن",
+    "days": "{count, plural, one {# يوم} other {# أيام}}",
+    "waitingOn": "في انتظار {name}",
+    "resend": "إعادة الإرسال",
+    "reissue": "إرسال رابط جديد",
+    "resentToast": "أُعيد إرسال الدعوة إلى {name}. الرابط الجديد صالح لمدة 7 أيام.",
+    "reissuedToast": "أُرسلت دعوة جديدة إلى {name}.",
+    "resendFailed": "تعذّر إرسال الدعوة. حاول مرة أخرى.",
+    "sinceActivation": "منذ التفعيل",
+    "copyEmail": "بريد {name}",
+    "emailCopied": "نُسخ بريد {name}",
+    "of": "من {people}",
+    "signedIn": "سجّلوا الدخول",
+    "archived": "مؤرشفة"
+  },
+  "recover": {
+    "email": "بريد المسؤول الأول الجديد",
+    "confirmed": "تحققت من هويته مع {company}",
+    "send": "دعوة كمسؤول",
+    "notNow": "ليس الآن",
+    "onlyWhile": "فقط ما دام لا أحد في {company} يمكنه تسجيل الدخول كمسؤول. سترى {company} في سجلها أن Fusion قامت بذلك.",
+    "sent": "أُرسلت الدعوة إلى {email}. سترى {company} في سجلها أن Fusion قامت بذلك.",
+    "notDelivered": "أُنشئت الدعوة إلى {email} لكن تعذّر تسليمها. أعد إرسالها من صفحة {company}.",
+    "problem": {
+      "notEligible": "لدى هذه الشركة مسؤول يمكنه تسجيل الدخول مجددًا؛ لا شيء لاستعادته.",
+      "alreadyPending": "هناك دعوة تنتظر القبول بالفعل.",
+      "existingAccount": "هذا البريد ينتمي بالفعل إلى حساب آخر في Fusion.",
+      "invalid": "تحقق من عنوان البريد.",
+      "unexpected": "تعذّر إرسال الدعوة. حاول مرة أخرى."
+    }
+  },
+  "resume": {
+    "consequence": "الاستئناف يتيح لـ{people, plural, one {# شخص} other {# أشخاص}} في {company} تسجيل الدخول مجددًا، وكل شيء كما كان في {date}.",
+    "confirm": "استئناف {name}",
+    "keep": "إبقاؤها متوقفة",
+    "done": "استُؤنفت {company}. يمكن لأشخاصها تسجيل الدخول مجددًا.",
+    "failed": "تعذّر استئناف {company}. حاول مرة أخرى."
+  },
+  "modules": {
+    "switch": "{module} لـ{company}",
+    "turnOn": "تفعيل {module} لـ{company}",
+    "turnOff": "إيقاف {module} لـ{company}",
+    "keepOn": "إبقاؤها مفعّلة",
+    "keepOff": "إبقاؤها متوقفة",
+    "turnedOn": "فُعّلت {module} لـ{company}",
+    "turnedOff": "أُوقفت {module} لـ{company}",
+    "failed": "تعذّر تغيير {module} لـ{company}. حاول مرة أخرى.",
+    "consequence": {
+      "CoreHR": {
+        "on": "Core HR مضمّنة مع كل شركة.",
+        "off": "Core HR مضمّنة مع كل شركة."
+      },
+      "Performance": {
+        "off": "الأهداف واللقاءات الفردية والملاحظات والتقييمات تغادر {company} لـ{people, plural, one {# شخص} other {# أشخاص}}. لا يُحذف شيء؛ إعادة التفعيل تعيدها.",
+        "on": "تظهر Performance في الشريط الجانبي لـ{people, plural, one {# شخص} other {# أشخاص}}. يُعدّ مسؤول الشركة السنة."
+      },
+      "Assistant": {
+        "off": "يغادر المساعد كل صفحات {company}. لا يُحذف شيء.",
+        "on": "يمكن للجميع في {company} سؤال Fusion عمّا يحق لهم رؤيته."
+      },
+      "Learning": {
+        "on": "تظهر Learning في الشريط الجانبي لـ{people, plural, one {# شخص} other {# أشخاص}}.",
+        "off": "تغادر Learning {company}. لا يُحذف شيء."
+      },
+      "Recruitment": {
+        "on": "تظهر Recruitment لمسؤولي {company}.",
+        "off": "تغادر Recruitment {company}. لا يُحذف شيء."
+      },
+      "Interview": {
+        "on": "تظهر Interview لمسؤولي {company}.",
+        "off": "تغادر Interview {company}. لا يُحذف شيء."
+      }
+    }
+  },
+  "admins": {
+    "administrator": "المسؤول",
+    "canSignIn": "يمكنهم الدخول",
+    "lastSignedIn": "آخر دخول",
+    "invited": "مدعو، لم يقبل بعد",
+    "first": "المسؤول الأول",
+    "turnedOff": "معطّل",
+    "none": "لا يوجد مسؤول",
+    "never": "أبدًا",
+    "today": "اليوم"
+  },
+  "look": {
+    "eyebrow": "شركة",
+    "handover": "الانطلاق",
+    "steps": {
+      "opened": "فُتحت",
+      "activated": "فُعّلت",
+      "broughtIn": "أُضيف الأشخاص",
+      "inUse": "قيد الاستخدام"
+    },
+    "thisWeek": "{count} من {people} هذا الأسبوع",
+    "modules": "الوحدات",
+    "administrators": "المسؤولون",
+    "invitedNotAccepted": "مدعو، لم يقبل بعد",
+    "lastSignedIn": "آخر دخول {when}",
+    "neverSignedIn": "لم يسجّل الدخول بعد",
+    "cannotSignIn": "لا يمكنه تسجيل الدخول",
+    "noAdministrator": "لا يوجد مسؤول",
+    "sees": "ما تراه Fusion",
+    "people": "الأشخاص",
+    "signedInThisWeek": "سجّلوا الدخول هذا الأسبوع",
+    "modulesOn": "الوحدات المفعّلة",
+    "private": "الأسماء والسجلات والتقييمات",
+    "never": "أبدًا",
+    "noneYet": "لا أحد بعد",
+    "unknown": "غير معروف حاليًا",
+    "openPage": "فتح صفحة {name}",
+    "pause": "إيقاف مؤقت",
+    "resume": "استئناف",
+    "pauseConsequence": "الإيقاف المؤقت يمنع {people, plural, one {# شخص} other {# أشخاص}} في {company} من تسجيل الدخول. لا يُحذف شيء؛ الاستئناف يعيد كل شيء.",
+    "resumeConsequence": "الاستئناف يتيح لـ{people, plural, one {# شخص} other {# أشخاص}} في {company} تسجيل الدخول مجددًا، وكل شيء كما كان.",
+    "pauseConfirm": "إيقاف {name} مؤقتًا",
+    "resumeConfirm": "استئناف {name}",
+    "keepRunning": "إبقاؤها تعمل",
+    "keepPaused": "إبقاؤها متوقفة",
+    "paused": "أُوقفت {company} مؤقتًا. لا يمكن لأشخاصها الدخول حتى تستأنفها.",
+    "resumed": "استُؤنفت {company}. يمكن لأشخاصها تسجيل الدخول مجددًا.",
+    "lifecycleFailed": "تعذّر تغيير {company}. حاول مرة أخرى."
+  },
+  "activity": {
+    "title": "النشاط",
+    "company": "الشركة",
+    "everyCompany": "كل الشركات",
+    "kind": "النوع",
+    "kinds": {
+      "all": "الكل",
+      "Handover": "الانطلاق",
+      "Modules": "الوحدات",
+      "Administrators": "المسؤولون",
+      "Standing": "الإيقاف والاستئناف",
+      "Details": "التفاصيل"
+    },
+    "empty": "لا شيء هنا بعد.",
+    "older": "عرض الأقدم"
+  }
+}

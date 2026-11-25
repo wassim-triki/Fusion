@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-558.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-566.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -31,12 +31,16 @@ Open work only. Agents keep it current from the conversation; closed items leave
     Build planned 2026-11-24 in five slices: [plans/B-556-platform-build.md](plans/B-556-platform-build.md).
     - [x] **B-559** Identity: Platform's picture of every company (weekly sign-ins, stage and marks, Core HR facts, companies summary and activity endpoints; security-review) · Identity, CoreHR · 2026-11-24
     - [x] **B-560** Module use beacon, events that say what changed, colour and logo at opening · Identity, shell · 2026-11-25
-    - [ ] **B-561** Platform's frame, sidebar and Home from the explorer; old tenants list deleted · Platform · 2026-11-24
+    - [x] **B-561** Platform's frame, sidebar and Home from the explorer; old tenants list deleted · Platform · 2026-11-25 (In review)
     - [ ] **B-562** Opening a company from the explorer, live handover after Open; old stepper deleted · Platform · 2026-11-24
     - [ ] **B-563** A company's page from the explorer; old record pages deleted · Platform · 2026-11-24
+      Its old record tests already fail on product counts since Ask Fusion joined the catalogue (in-french, record-tabs: 3 tests); they go with the pages.
     - [ ] **B-557** Seed Platform's demo roster before the demo, full enough to be interesting (user 2026-11-24, accepting Home: "as long as we remember later to seed it full"): several companies at every handover stage, one waiting, one with no administrator, one paused, weeks of sign-ins behind the running ones. Gotcha: sign-in history can't be backdated through the API (the demo clock is Performance-only), so the weekly band needs either history recorded from now on or a Development-only seeder (ask first); per-module weekly use (company page) is new data too · Platform, Identity, data · 2026-11-24
 
 ## In review
+- [ ] **B-561** Platform's sidebar and Home, ported from the accepted explorer (B-556, slice 3) · Platform · 2026-11-25
+      Look at (stack up): `http://localhost:3000/platform` as the platform admin (`admin@ey-hr.com`, password in `FUSION_LOCAL_PASSWORD`), side by side with `plans/B-556-platform-explorer.html` (front). Sidebar: Home with the needs-you count, Activity, the companies with their marks, Open a company. Home: the three looks, hover a week, click a name for the quick look, rescue/resend/resume/copy email in the row, switches under Modules (each says what changes before it does), Latest and Coming up; All activity opens `/platform/activity`. Thin data until B-557 seeds the roster (sign-ins only since 24 Nov).
+      Mine: the top bar stays the shared one (no "Search companies" box, no bell); archived companies leave the sidebar and sit last on Home; rescuing asks for the new administrator's email and a tick that their identity was checked (the API takes no name); a company's link and Open a company still lead to the old record and stepper until B-562/B-563.
 - [ ] **B-553** The 1:1s page's right column ("Actions you owe", "This week"): loose text floating beside the next-1:1 card, no frame, a lone checkbox list and a one-row timeline. Redraw it to sit with the page (user 2026-11-19, from the landing page screenshot: "exposes a really ugly interface, especially that right column") · Performance · 2026-11-19
       Look at (stack up): `http://localhost:3000/performance/one-on-ones` as Mariam Gharbi, the manager (`mariam.gharbi@example.test`, password in `FUSION_LOCAL_PASSWORD`), side by side with the [explorer](https://claude.ai/artifact/JS2AGUCmYErV1guHHL8Zn7) (two cards, tick it here, coming up): the right column is now two cards beside the next 1:1, ticking an action marks it done with an Undo toast, and "Coming up" lists the 1:1s after the hero's, not the week. Mine: the count sits as a pill in the card's header; "Coming up" shows at most four; a manager whose hero isn't their manager's 1:1 also gets "With your manager" as a card on top; nothing owed reads "Nothing open" in the card.
 - [ ] **B-552** Retire "Both sides of work" where Fusion speaks as itself: the sign-in column's tagline (`@repo/auth` messages, EN/FR/AR), the shell's page description, the link preview image and its alt text, and the brand page's voice section (`brand/index.html`, `source/raster.js`). User 2026-11-19, on the landing page: the two-halves notion "don't make sense for me". The logo stays · Shell, `@repo/auth`, brand · 2026-11-19
@@ -77,6 +81,7 @@ Each is a project of its own: a decision page first, then sessions.
 
 
 ### Cleanup and tooling
+- [ ] **B-565** Delete Identity's old Platform directory endpoints, unused since Home replaced the tenants list (B-561): `GET platform-admin/tenants` (list, counts, export) and `GET platform-admin/tenants/activity`, with their tests · Identity · 2026-11-25
 
 
 

@@ -42,7 +42,7 @@ import { cn } from "@repo/ds/lib/utils";
 import { PageContainer, StatusBadge } from "@repo/ds/shell";
 import { type TenantDetail } from "../api";
 import { useFailureDetail } from "../language";
-import { TenantMonogram } from "../overview/tenant-monogram";
+import { TenantMonogram } from "../tenant-monogram";
 import { useTenantDetail, useTenantLifecycle } from "../queries";
 import {
   RECORD_DESTINATIONS,
@@ -485,5 +485,5 @@ function RecordFailure({
   onRetry: () => void;
 }) {
   const nav = useTranslations("frame.nav");
-  return <PageFailure error={error} onRetry={onRetry} back={{ href: "/platform/tenants", label: nav("tenants") }} />;
+  return <PageFailure error={error} onRetry={onRetry} back={{ href: "/platform", label: nav("home") }} />;
 }

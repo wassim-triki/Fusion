@@ -80,12 +80,6 @@
       "unexpected": "The action could not be completed."
     }
   },
-  "rowActions": {
-    "actionsFor": "Actions for {name}",
-    "viewTenant": "View tenant",
-    "viewActivity": "View activity",
-    "notAvailable": "Not available"
-  },
   "modules": {
     "none": "None",
     "show": "{count, plural, one {Show the enabled module} other {Show the # enabled modules}}",
@@ -93,43 +87,6 @@
     "enabled": "Enabled modules",
     "included": "Included",
     "enabledOne": "Enabled"
-  },
-  "activation": {
-    "activated": "Administrator activated",
-    "noInvitation": "No invitation recorded",
-    "notSent": "Not sent",
-    "reissueRequired": "Reissue required"
-  },
-  "export": {
-    "tenant": "Tenant",
-    "status": "Tenant status",
-    "administrator": "Initial administrator",
-    "invitation": "Invitation status",
-    "delivery": "Delivery outcome",
-    "modules": "Enabled modules",
-    "created": "Created"
-  },
-  "narrative": {
-    "TenantProvisioned": "{tenant} was provisioned successfully.",
-    "deliveryFailed": "The administrator invitation for {tenant} could not be delivered.",
-    "deliverySent": "The administrator invitation for {tenant} was sent.",
-    "InvitationResent": "The administrator invitation for {tenant} was sent again.",
-    "InvitationRevoked": "The administrator invitation for {tenant} was revoked.",
-    "InvitationReplaced": "The nominated administrator for {tenant} was replaced.",
-    "InvitationReissued": "A new administrator invitation was issued for {tenant}.",
-    "BootstrapCompleted": "{tenant} completed administrator activation.",
-    "ActivationRejected": "An activation attempt for {tenant} was rejected.",
-    "TenantDeactivated": "{tenant} was deactivated.",
-    "TenantReactivated": "{tenant} was reactivated.",
-    "TenantProfileChanged": "The profile of {tenant} was updated.",
-    "TenantArchived": "{tenant} was archived.",
-    "unknown": "An update was recorded for {tenant}.",
-    "ProductEnabled": "A product was turned on for {tenant}.",
-    "ProductDisabled": "A product was turned off for {tenant}."
-  },
-  "timestamp": {
-    "today": "Today at {time}",
-    "yesterday": "Yesterday at {time}"
   },
   "activity": {
     "title": "Recent tenant activity",

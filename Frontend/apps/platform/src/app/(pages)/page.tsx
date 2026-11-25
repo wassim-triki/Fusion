@@ -1,9 +1,5 @@
-import { redirect } from "next/navigation";
+import { HomePage } from "@/features/home/home-page";
 
-/**
- * Platform administration has one workspace, so its root leads straight there
- * rather than through an orientation page that would only be clicked past.
- */
-export default function PlatformRootPage() {
-  redirect("/tenants");
+export default function PlatformHomePage() {
+  return <HomePage />;
 }

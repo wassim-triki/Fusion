@@ -80,12 +80,6 @@
       "unexpected": "L’action n’a pas pu aboutir."
     }
   },
-  "rowActions": {
-    "actionsFor": "Actions pour {name}",
-    "viewTenant": "Voir l’organisation",
-    "viewActivity": "Voir l’activité",
-    "notAvailable": "Indisponible"
-  },
   "modules": {
     "none": "Aucun",
     "show": "{count, plural, one {Afficher le module activé} other {Afficher les # modules activés}}",
@@ -93,43 +87,6 @@
     "enabled": "Modules activés",
     "included": "Inclus",
     "enabledOne": "Activé"
-  },
-  "activation": {
-    "activated": "Administrateur activé",
-    "noInvitation": "Aucune invitation enregistrée",
-    "notSent": "Non envoyée",
-    "reissueRequired": "À réémettre"
-  },
-  "export": {
-    "tenant": "Organisation",
-    "status": "Statut de l’organisation",
-    "administrator": "Administrateur initial",
-    "invitation": "Statut de l’invitation",
-    "delivery": "Résultat de l’envoi",
-    "modules": "Modules activés",
-    "created": "Créée le"
-  },
-  "narrative": {
-    "TenantProvisioned": "{tenant} a été créée.",
-    "deliveryFailed": "L’invitation de l’administrateur de {tenant} n’a pas pu être remise.",
-    "deliverySent": "L’invitation de l’administrateur de {tenant} a été envoyée.",
-    "InvitationResent": "L’invitation de l’administrateur de {tenant} a été renvoyée.",
-    "InvitationRevoked": "L’invitation de l’administrateur de {tenant} a été révoquée.",
-    "InvitationReplaced": "L’administrateur désigné pour {tenant} a été remplacé.",
-    "InvitationReissued": "Une nouvelle invitation d’administrateur a été émise pour {tenant}.",
-    "BootstrapCompleted": "{tenant} a terminé l’activation de son administrateur.",
-    "ActivationRejected": "Une tentative d’activation pour {tenant} a été refusée.",
-    "TenantDeactivated": "{tenant} a été désactivée.",
-    "TenantReactivated": "{tenant} a été réactivée.",
-    "TenantProfileChanged": "Le profil de {tenant} a été mis à jour.",
-    "TenantArchived": "{tenant} a été archivée.",
-    "unknown": "Une modification a été enregistrée pour {tenant}.",
-    "ProductEnabled": "Un produit a été activé pour {tenant}.",
-    "ProductDisabled": "Un produit a été désactivé pour {tenant}."
-  },
-  "timestamp": {
-    "today": "Aujourd’hui à {time}",
-    "yesterday": "Hier à {time}"
   },
   "activity": {
     "title": "Activité récente des organisations",

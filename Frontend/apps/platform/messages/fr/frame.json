@@ -2,7 +2,10 @@
   "platform": "Platform",
   "platformAccess": "Accès Platform",
   "nav": {
-    "tenants": "Organisations"
+    "home": "Accueil",
+    "activity": "Activité",
+    "companies": "Entreprises",
+    "open": "Ouvrir une entreprise"
   },
   "breadcrumb": {
     "new": "Nouvelle",
@@ -15,5 +18,15 @@
   "metadata": {
     "title": "Administration Platform | Fusion",
     "description": "Console d’administration de la plateforme Fusion"
+  },
+  "fusion": "Fusion",
+  "marks": {
+    "WaitingOnAdministrator": "En attente du premier administrateur",
+    "NothingBroughtIn": "Personne n’a encore été ajouté",
+    "InvitationNotDelivered": "Invitation non distribuée",
+    "InvitationExpired": "Invitation expirée",
+    "InvitationRevoked": "Invitation retirée",
+    "NoAdministrator": "Aucun administrateur ne peut se connecter",
+    "Paused": "En pause"
   }
 }

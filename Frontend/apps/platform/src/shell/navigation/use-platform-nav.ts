@@ -13,7 +13,7 @@ export function usePlatformNav(): ShellNavSection {
       ...PLATFORM_NAV,
       items: PLATFORM_NAV.items.map((item) => ({
         ...item,
-        label: t(item.label as "tenants"),
+        label: t(item.label as "home" | "activity"),
       })),
     }),
     [t]

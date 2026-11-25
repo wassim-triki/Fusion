@@ -80,12 +80,6 @@
       "unexpected": "تعذّر إتمام الإجراء."
     }
   },
-  "rowActions": {
-    "actionsFor": "إجراءات {name}",
-    "viewTenant": "عرض المؤسسة",
-    "viewActivity": "عرض النشاط",
-    "notAvailable": "غير متاح"
-  },
   "modules": {
     "none": "لا شيء",
     "show": "{count, plural, one {عرض الوحدة المفعّلة} other {عرض الوحدات المفعّلة (#)}}",
@@ -93,43 +87,6 @@
     "enabled": "الوحدات المفعّلة",
     "included": "مضمّنة",
     "enabledOne": "مفعّلة"
-  },
-  "activation": {
-    "activated": "فُعّل المسؤول",
-    "noInvitation": "لا دعوة مسجّلة",
-    "notSent": "لم تُرسل",
-    "reissueRequired": "يلزم إعادة الإصدار"
-  },
-  "export": {
-    "tenant": "المؤسسة",
-    "status": "حالة المؤسسة",
-    "administrator": "المسؤول الأول",
-    "invitation": "حالة الدعوة",
-    "delivery": "نتيجة الإرسال",
-    "modules": "الوحدات المفعّلة",
-    "created": "تاريخ الإنشاء"
-  },
-  "narrative": {
-    "TenantProvisioned": "أُنشئت {tenant} بنجاح.",
-    "deliveryFailed": "تعذّر إرسال دعوة المسؤول لـ{tenant}.",
-    "deliverySent": "أُرسلت دعوة المسؤول لـ{tenant}.",
-    "InvitationResent": "أُعيد إرسال دعوة المسؤول لـ{tenant}.",
-    "InvitationRevoked": "سُحبت دعوة المسؤول لـ{tenant}.",
-    "InvitationReplaced": "استُبدل المسؤول المعيّن لـ{tenant}.",
-    "InvitationReissued": "صدرت دعوة مسؤول جديدة لـ{tenant}.",
-    "BootstrapCompleted": "أكملت {tenant} تفعيل المسؤول.",
-    "ActivationRejected": "رُفضت محاولة تفعيل لـ{tenant}.",
-    "TenantDeactivated": "عُطّلت {tenant}.",
-    "TenantReactivated": "أُعيد تفعيل {tenant}.",
-    "TenantProfileChanged": "حُدّث ملف {tenant}.",
-    "TenantArchived": "أُرشفت {tenant}.",
-    "unknown": "سُجّل تحديث لـ{tenant}.",
-    "ProductEnabled": "فُعّل منتج لـ{tenant}.",
-    "ProductDisabled": "عُطّل منتج لـ{tenant}."
-  },
-  "timestamp": {
-    "today": "اليوم عند {time}",
-    "yesterday": "أمس عند {time}"
   },
   "activity": {
     "title": "آخر نشاط المؤسسات",

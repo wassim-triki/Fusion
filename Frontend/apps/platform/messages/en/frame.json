@@ -2,7 +2,10 @@
   "platform": "Platform",
   "platformAccess": "Platform access",
   "nav": {
-    "tenants": "Tenants"
+    "home": "Home",
+    "activity": "Activity",
+    "companies": "Companies",
+    "open": "Open a company"
   },
   "breadcrumb": {
     "new": "New",
@@ -15,5 +18,15 @@
   "metadata": {
     "title": "Platform administration | Fusion",
     "description": "Fusion platform control plane"
+  },
+  "fusion": "Fusion",
+  "marks": {
+    "WaitingOnAdministrator": "Waiting on the first administrator",
+    "NothingBroughtIn": "Nobody brought in yet",
+    "InvitationNotDelivered": "Invitation not delivered",
+    "InvitationExpired": "Invitation expired",
+    "InvitationRevoked": "Invitation withdrawn",
+    "NoAdministrator": "No administrator can sign in",
+    "Paused": "Paused"
   }
 }

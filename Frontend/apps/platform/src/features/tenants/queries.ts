@@ -1,22 +1,18 @@
 "use client";
 
 import {
-  keepPreviousData,
   useApiMutation,
   useApiQuery,
   useApiQueryClient,
 } from "@repo/api/query";
 import type { RecoveryAction } from "./api";
 import {
-  ACTIVITY_PREVIEW_LIMIT,
   archiveTenant,
   deactivateTenant,
   getTenant,
   getTenantContinuityHealth,
   initiateAdministratorRecovery,
   listProvisionableModules,
-  listRecentActivity,
-  listTenants,
   provisionTenant,
   reactivateTenant,
   reissueInvitation,
@@ -28,17 +24,12 @@ import {
   type InitiateRecoveryInput,
   type ProvisionTenantInput,
   type TenantModule,
-  type TenantOverviewQuery,
 } from "./api";
 
 export const tenantKeys = {
   all: ["platform", "tenants"] as const,
-  list: (query: TenantOverviewQuery) =>
-    ["platform", "tenants", "list", query] as const,
   detail: (tenantId: string) =>
     ["platform", "tenants", "detail", tenantId] as const,
-  activity: (limit: number) =>
-    ["platform", "tenants", "activity", limit] as const,
   moduleCatalogue: ["platform", "tenants", "module-catalogue"] as const,
   continuity: (tenantId: string) =>
     ["platform", "tenants", "continuity", tenantId] as const,
@@ -64,33 +55,11 @@ export function useInitiateAdministratorRecovery() {
   );
 }
 
-export function useTenantOverview(query: TenantOverviewQuery) {
-  return useApiQuery(
-    tenantKeys.list(query),
-    (signal) => listTenants(query, signal),
-    {
-      // Changing a filter keeps the current rows in place while the next set
-      // loads, so the list does not collapse into a skeleton on every keystroke.
-      placeholderData: keepPreviousData,
-    }
-  );
-}
-
-/**
- * What provisioning accepts. It changes only with a deployment, so it is cached
- * for the session rather than refetched alongside the form.
- */
 export function useProvisionableModules() {
   return useApiQuery(
     tenantKeys.moduleCatalogue,
     (signal) => listProvisionableModules(signal),
     { staleTime: Infinity }
-  );
-}
-
-export function useTenantActivity(limit: number = ACTIVITY_PREVIEW_LIMIT) {
-  return useApiQuery(tenantKeys.activity(limit), (signal) =>
-    listRecentActivity(limit, signal)
   );
 }
 

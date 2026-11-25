@@ -1,0 +1,218 @@
+{
+  "open": "Open a company",
+  "title": {
+    "needs": "{count, plural, one {# company needs you} other {# companies need you}}",
+    "calm": "Every company is on its way"
+  },
+  "summary": "{people, plural, one {# person} other {# people}} across {companies, plural, one {# company} other {# companies}}.",
+  "summaryMore": "{count} signed in this week, {diff} more than last week.",
+  "summaryFewer": "{count} signed in this week, {diff} fewer than last week.",
+  "find": "Find a company",
+  "lens": {
+    "label": "Show",
+    "timeline": "Over time",
+    "modules": "Modules",
+    "admins": "Administrators"
+  },
+  "range": {
+    "label": "Range",
+    "12": "12 weeks",
+    "4": "4 weeks"
+  },
+  "hover": "Hover to see any week",
+  "thisWeek": "This week",
+  "weekOf": "Week of {date}",
+  "today": "Today",
+  "all": "All of Fusion",
+  "people": "{count, plural, one {# person} other {# people}}",
+  "groups": {
+    "needs": "Needs you",
+    "running": "Running",
+    "paused": "Paused",
+    "archived": "Archived"
+  },
+  "noMatch": "No company matches “{query}”",
+  "clear": "Clear",
+  "legend": {
+    "opened": "Opened",
+    "activated": "Activated",
+    "broughtIn": "Brought in",
+    "share": "Share signed in each week"
+  },
+  "week": {
+    "notOpened": "Not opened yet",
+    "invited": "Invited",
+    "activated": "Activated",
+    "paused": "Paused"
+  },
+  "latest": "Latest",
+  "allActivity": "All activity",
+  "comingUp": "Coming up",
+  "resendNow": "Resend now",
+  "nothingYet": "Nothing has happened yet.",
+  "nothingComing": "Nothing due in the next week.",
+  "yesterday": "Yesterday",
+  "tomorrow": "Tomorrow",
+  "empty": {
+    "title": "No company yet",
+    "description": "Open the first one; it shows here with everything that happens to it."
+  },
+  "sub": {
+    "WaitingOnAdministrator": "Invitation not accepted",
+    "NothingBroughtIn": "Nobody brought in yet",
+    "InvitationNotDelivered": "Invitation not delivered",
+    "InvitationExpired": "Invitation expired",
+    "InvitationRevoked": "Invitation withdrawn",
+    "NoAdministrator": "No administrator can sign in",
+    "archived": "Archived",
+    "firstWeek": "{count, plural, one {# person} other {# people}} brought in this week",
+    "activated": "Activated, nobody brought in yet",
+    "unknown": "People unknown for now",
+    "people": "{count, plural, one {# person} other {# people}}"
+  },
+  "row": {
+    "recover": "Get an administrator back",
+    "paused": "Paused",
+    "pausedSince": "since {date}",
+    "resume": "Resume",
+    "resent": "Resent",
+    "justNow": "just now",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "waitingOn": "waiting on {name}",
+    "resend": "Resend",
+    "reissue": "Send a new link",
+    "resentToast": "Invitation resent to {name}. The new link works for 7 days.",
+    "reissuedToast": "A new invitation went to {name}.",
+    "resendFailed": "The invitation couldn't be sent. Try again.",
+    "sinceActivation": "since activation",
+    "copyEmail": "{name}'s email",
+    "emailCopied": "{name}'s email copied",
+    "of": "of {people}",
+    "signedIn": "signed in",
+    "archived": "Archived"
+  },
+  "recover": {
+    "email": "New first administrator's email",
+    "confirmed": "I confirmed with {company} who this is",
+    "send": "Invite as administrator",
+    "notNow": "Not now",
+    "onlyWhile": "Only while nobody at {company} can sign in as an administrator. {company} sees in its history that Fusion did it.",
+    "sent": "Invitation sent to {email}. {company} sees in its history that Fusion did it.",
+    "notDelivered": "The invitation to {email} was created but couldn't be delivered. Resend it from {company}'s page.",
+    "problem": {
+      "notEligible": "This company has an administrator who can sign in again; nothing to recover.",
+      "alreadyPending": "An invitation is already waiting to be accepted.",
+      "existingAccount": "That email already belongs to an account elsewhere in Fusion.",
+      "invalid": "Check the email address.",
+      "unexpected": "The invitation couldn't be sent. Try again."
+    }
+  },
+  "resume": {
+    "consequence": "Resuming lets {company}'s {people, plural, one {# person} other {# people}} sign in again, with everything as it was on {date}.",
+    "confirm": "Resume {name}",
+    "keep": "Keep it paused",
+    "done": "{company} resumed. Its people can sign in again.",
+    "failed": "{company} couldn't be resumed. Try again."
+  },
+  "modules": {
+    "switch": "{module} for {company}",
+    "turnOn": "Turn on {module} for {company}",
+    "turnOff": "Turn off {module} for {company}",
+    "keepOn": "Keep it on",
+    "keepOff": "Keep it off",
+    "turnedOn": "{module} turned on for {company}",
+    "turnedOff": "{module} turned off for {company}",
+    "failed": "{module} couldn't be changed for {company}. Try again.",
+    "consequence": {
+      "CoreHR": {
+        "on": "Core HR comes with every company.",
+        "off": "Core HR comes with every company."
+      },
+      "Performance": {
+        "off": "Goals, 1:1s, feedback and reviews leave {company} for its {people, plural, one {# person} other {# people}}. Nothing is deleted; turning it back on brings them back.",
+        "on": "Performance appears in the sidebar for {people, plural, one {# person} other {# people}}. The company's administrator sets up the year."
+      },
+      "Assistant": {
+        "off": "The assistant leaves every page at {company}. Nothing is deleted.",
+        "on": "Everyone at {company} can ask Fusion about what they're allowed to see."
+      },
+      "Learning": {
+        "on": "Learning appears in the sidebar for {people, plural, one {# person} other {# people}}.",
+        "off": "Learning leaves {company}. Nothing is deleted."
+      },
+      "Recruitment": {
+        "on": "Recruitment appears for {company}'s administrators.",
+        "off": "Recruitment leaves {company}. Nothing is deleted."
+      },
+      "Interview": {
+        "on": "Interview appears for {company}'s administrators.",
+        "off": "Interview leaves {company}. Nothing is deleted."
+      }
+    }
+  },
+  "admins": {
+    "administrator": "Administrator",
+    "canSignIn": "Can sign in",
+    "lastSignedIn": "Last signed in",
+    "invited": "Invited, not accepted",
+    "first": "First administrator",
+    "turnedOff": "Turned off",
+    "none": "No administrator",
+    "never": "Never",
+    "today": "Today"
+  },
+  "look": {
+    "eyebrow": "Company",
+    "handover": "Handover",
+    "steps": {
+      "opened": "Opened",
+      "activated": "Activated",
+      "broughtIn": "Brought in",
+      "inUse": "In use"
+    },
+    "thisWeek": "{count} of {people} this week",
+    "modules": "Modules",
+    "administrators": "Administrators",
+    "invitedNotAccepted": "Invited, not accepted",
+    "lastSignedIn": "Last signed in {when}",
+    "neverSignedIn": "Hasn't signed in yet",
+    "cannotSignIn": "Can't sign in",
+    "noAdministrator": "No administrator",
+    "sees": "What Fusion sees",
+    "people": "People",
+    "signedInThisWeek": "Signed in this week",
+    "modulesOn": "Modules on",
+    "private": "Names, records, reviews",
+    "never": "Never",
+    "noneYet": "None yet",
+    "unknown": "Unknown for now",
+    "openPage": "Open {name}'s page",
+    "pause": "Pause",
+    "resume": "Resume",
+    "pauseConsequence": "Pausing stops {company}'s {people, plural, one {# person} other {# people}} signing in. Nothing is deleted; resuming brings everything back.",
+    "resumeConsequence": "Resuming lets {company}'s {people, plural, one {# person} other {# people}} sign in again, with everything as it was.",
+    "pauseConfirm": "Pause {name}",
+    "resumeConfirm": "Resume {name}",
+    "keepRunning": "Keep it running",
+    "keepPaused": "Keep it paused",
+    "paused": "{company} paused. Its people can't sign in until you resume it.",
+    "resumed": "{company} resumed. Its people can sign in again.",
+    "lifecycleFailed": "{company} couldn't be changed. Try again."
+  },
+  "activity": {
+    "title": "Activity",
+    "company": "Company",
+    "everyCompany": "Every company",
+    "kind": "Kind",
+    "kinds": {
+      "all": "All",
+      "Handover": "Handover",
+      "Modules": "Modules",
+      "Administrators": "Administrators",
+      "Standing": "Paused and resumed",
+      "Details": "Details"
+    },
+    "empty": "Nothing here yet.",
+    "older": "Show older"
+  }
+}

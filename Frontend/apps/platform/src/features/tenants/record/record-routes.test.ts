@@ -3,7 +3,6 @@ import { TENANT_ID } from "@/test/fixtures";
 import {
   RECORD_DESTINATIONS,
   destinationHref,
-  directoryHref,
   isActiveDestination,
   recordQuery,
 } from "./record-routes";
@@ -47,18 +46,6 @@ describe("recordQuery", () => {
     const parsed = new URLSearchParams(recordQuery(original));
 
     expect(parsed.get("from")).toBe(original);
-  });
-});
-
-describe("directoryHref", () => {
-  it("returns to the list the operator left", () => {
-    expect(directoryHref("filter=NeedsAttention")).toBe(
-      "/tenants?filter=NeedsAttention"
-    );
-  });
-
-  it("returns to the unfiltered list when there was no query", () => {
-    expect(directoryHref(null)).toBe("/tenants");
   });
 });
 

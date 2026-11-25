@@ -1,0 +1,218 @@
+{
+  "open": "Ouvrir une entreprise",
+  "title": {
+    "needs": "{count, plural, one {# entreprise a besoin de vous} other {# entreprises ont besoin de vous}}",
+    "calm": "Chaque entreprise avance"
+  },
+  "summary": "{people, plural, one {# personne} other {# personnes}} dans {companies, plural, one {# entreprise} other {# entreprises}}.",
+  "summaryMore": "{count} connectés cette semaine, {diff} de plus que la semaine dernière.",
+  "summaryFewer": "{count} connectés cette semaine, {diff} de moins que la semaine dernière.",
+  "find": "Trouver une entreprise",
+  "lens": {
+    "label": "Afficher",
+    "timeline": "Dans le temps",
+    "modules": "Modules",
+    "admins": "Administrateurs"
+  },
+  "range": {
+    "label": "Période",
+    "12": "12 semaines",
+    "4": "4 semaines"
+  },
+  "hover": "Survolez pour voir une semaine",
+  "thisWeek": "Cette semaine",
+  "weekOf": "Semaine du {date}",
+  "today": "Aujourd’hui",
+  "all": "Tout Fusion",
+  "people": "{count, plural, one {# personne} other {# personnes}}",
+  "groups": {
+    "needs": "Ont besoin de vous",
+    "running": "En marche",
+    "paused": "En pause",
+    "archived": "Archivées"
+  },
+  "noMatch": "Aucune entreprise ne correspond à « {query} »",
+  "clear": "Effacer",
+  "legend": {
+    "opened": "Ouverte",
+    "activated": "Activée",
+    "broughtIn": "Personnes ajoutées",
+    "share": "Part connectée chaque semaine"
+  },
+  "week": {
+    "notOpened": "Pas encore ouverte",
+    "invited": "Invitée",
+    "activated": "Activée",
+    "paused": "En pause"
+  },
+  "latest": "Récemment",
+  "allActivity": "Toute l’activité",
+  "comingUp": "À venir",
+  "resendNow": "Renvoyer maintenant",
+  "nothingYet": "Rien ne s’est encore passé.",
+  "nothingComing": "Rien de prévu cette semaine.",
+  "yesterday": "Hier",
+  "tomorrow": "Demain",
+  "empty": {
+    "title": "Aucune entreprise pour l’instant",
+    "description": "Ouvrez la première ; elle apparaît ici avec tout ce qui lui arrive."
+  },
+  "sub": {
+    "WaitingOnAdministrator": "Invitation non acceptée",
+    "NothingBroughtIn": "Personne n’a encore été ajouté",
+    "InvitationNotDelivered": "Invitation non distribuée",
+    "InvitationExpired": "Invitation expirée",
+    "InvitationRevoked": "Invitation retirée",
+    "NoAdministrator": "Aucun administrateur ne peut se connecter",
+    "archived": "Archivée",
+    "firstWeek": "{count, plural, one {# personne ajoutée} other {# personnes ajoutées}} cette semaine",
+    "activated": "Activée, personne n’a encore été ajouté",
+    "unknown": "Effectif inconnu pour l’instant",
+    "people": "{count, plural, one {# personne} other {# personnes}}"
+  },
+  "row": {
+    "recover": "Rétablir un administrateur",
+    "paused": "En pause",
+    "pausedSince": "depuis le {date}",
+    "resume": "Reprendre",
+    "resent": "Renvoyée",
+    "justNow": "à l’instant",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "waitingOn": "en attente de {name}",
+    "resend": "Renvoyer",
+    "reissue": "Envoyer un nouveau lien",
+    "resentToast": "Invitation renvoyée à {name}. Le nouveau lien est valable 7 jours.",
+    "reissuedToast": "Une nouvelle invitation a été envoyée à {name}.",
+    "resendFailed": "L’invitation n’a pas pu être envoyée. Réessayez.",
+    "sinceActivation": "depuis l’activation",
+    "copyEmail": "E-mail de {name}",
+    "emailCopied": "E-mail de {name} copié",
+    "of": "sur {people}",
+    "signedIn": "connectés",
+    "archived": "Archivée"
+  },
+  "recover": {
+    "email": "E-mail du nouveau premier administrateur",
+    "confirmed": "J’ai vérifié son identité auprès de {company}",
+    "send": "Inviter comme administrateur",
+    "notNow": "Pas maintenant",
+    "onlyWhile": "Seulement tant que personne chez {company} ne peut se connecter comme administrateur. {company} voit dans son historique que Fusion l’a fait.",
+    "sent": "Invitation envoyée à {email}. {company} voit dans son historique que Fusion l’a fait.",
+    "notDelivered": "L’invitation à {email} a été créée mais n’a pas pu être distribuée. Renvoyez-la depuis la page de {company}.",
+    "problem": {
+      "notEligible": "Cette entreprise a de nouveau un administrateur qui peut se connecter ; rien à rétablir.",
+      "alreadyPending": "Une invitation attend déjà d’être acceptée.",
+      "existingAccount": "Cet e-mail appartient déjà à un compte ailleurs dans Fusion.",
+      "invalid": "Vérifiez l’adresse e-mail.",
+      "unexpected": "L’invitation n’a pas pu être envoyée. Réessayez."
+    }
+  },
+  "resume": {
+    "consequence": "Reprendre permet aux {people, plural, one {# personne} other {# personnes}} de {company} de se reconnecter, avec tout tel que c’était le {date}.",
+    "confirm": "Reprendre {name}",
+    "keep": "Laisser en pause",
+    "done": "{company} a repris. Ses personnes peuvent se reconnecter.",
+    "failed": "{company} n’a pas pu reprendre. Réessayez."
+  },
+  "modules": {
+    "switch": "{module} pour {company}",
+    "turnOn": "Activer {module} pour {company}",
+    "turnOff": "Désactiver {module} pour {company}",
+    "keepOn": "Laisser activé",
+    "keepOff": "Laisser désactivé",
+    "turnedOn": "{module} activé pour {company}",
+    "turnedOff": "{module} désactivé pour {company}",
+    "failed": "{module} n’a pas pu être modifié pour {company}. Réessayez.",
+    "consequence": {
+      "CoreHR": {
+        "on": "Core HR est inclus avec chaque entreprise.",
+        "off": "Core HR est inclus avec chaque entreprise."
+      },
+      "Performance": {
+        "off": "Objectifs, 1:1, feedback et évaluations quittent {company} pour ses {people, plural, one {# personne} other {# personnes}}. Rien n’est supprimé ; le réactiver les ramène.",
+        "on": "Performance apparaît dans la barre latérale pour {people, plural, one {# personne} other {# personnes}}. L’administrateur de l’entreprise prépare l’année."
+      },
+      "Assistant": {
+        "off": "L’assistant quitte toutes les pages de {company}. Rien n’est supprimé.",
+        "on": "Chacun chez {company} peut interroger Fusion sur ce qu’il a le droit de voir."
+      },
+      "Learning": {
+        "on": "Learning apparaît dans la barre latérale pour {people, plural, one {# personne} other {# personnes}}.",
+        "off": "Learning quitte {company}. Rien n’est supprimé."
+      },
+      "Recruitment": {
+        "on": "Recruitment apparaît pour les administrateurs de {company}.",
+        "off": "Recruitment quitte {company}. Rien n’est supprimé."
+      },
+      "Interview": {
+        "on": "Interview apparaît pour les administrateurs de {company}.",
+        "off": "Interview quitte {company}. Rien n’est supprimé."
+      }
+    }
+  },
+  "admins": {
+    "administrator": "Administrateur",
+    "canSignIn": "Peuvent se connecter",
+    "lastSignedIn": "Dernière connexion",
+    "invited": "Invité, pas encore accepté",
+    "first": "Premier administrateur",
+    "turnedOff": "Désactivé",
+    "none": "Aucun administrateur",
+    "never": "Jamais",
+    "today": "Aujourd’hui"
+  },
+  "look": {
+    "eyebrow": "Entreprise",
+    "handover": "Mise en route",
+    "steps": {
+      "opened": "Ouverte",
+      "activated": "Activée",
+      "broughtIn": "Personnes ajoutées",
+      "inUse": "En usage"
+    },
+    "thisWeek": "{count} sur {people} cette semaine",
+    "modules": "Modules",
+    "administrators": "Administrateurs",
+    "invitedNotAccepted": "Invité, pas encore accepté",
+    "lastSignedIn": "Dernière connexion le {when}",
+    "neverSignedIn": "Ne s’est pas encore connecté",
+    "cannotSignIn": "Ne peut pas se connecter",
+    "noAdministrator": "Aucun administrateur",
+    "sees": "Ce que Fusion voit",
+    "people": "Personnes",
+    "signedInThisWeek": "Connectés cette semaine",
+    "modulesOn": "Modules activés",
+    "private": "Noms, dossiers, évaluations",
+    "never": "Jamais",
+    "noneYet": "Aucune pour l’instant",
+    "unknown": "Inconnu pour l’instant",
+    "openPage": "Ouvrir la page de {name}",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "pauseConsequence": "La pause empêche les {people, plural, one {# personne} other {# personnes}} de {company} de se connecter. Rien n’est supprimé ; reprendre ramène tout.",
+    "resumeConsequence": "Reprendre permet aux {people, plural, one {# personne} other {# personnes}} de {company} de se reconnecter, avec tout tel que c’était.",
+    "pauseConfirm": "Mettre {name} en pause",
+    "resumeConfirm": "Reprendre {name}",
+    "keepRunning": "Laisser en marche",
+    "keepPaused": "Laisser en pause",
+    "paused": "{company} est en pause. Ses personnes ne peuvent plus se connecter jusqu’à la reprise.",
+    "resumed": "{company} a repris. Ses personnes peuvent se reconnecter.",
+    "lifecycleFailed": "{company} n’a pas pu être modifiée. Réessayez."
+  },
+  "activity": {
+    "title": "Activité",
+    "company": "Entreprise",
+    "everyCompany": "Toutes les entreprises",
+    "kind": "Type",
+    "kinds": {
+      "all": "Tout",
+      "Handover": "Mise en route",
+      "Modules": "Modules",
+      "Administrators": "Administrateurs",
+      "Standing": "Pauses et reprises",
+      "Details": "Détails"
+    },
+    "empty": "Rien ici pour l’instant.",
+    "older": "Voir plus ancien"
+  }
+}

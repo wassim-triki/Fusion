@@ -142,6 +142,7 @@ import {
   PencilEdit02Icon,
   PercentIcon,
   PieChart02Icon,
+  PauseIcon,
   PlayIcon,
   PowerOffIcon,
   Progress02Icon,
@@ -315,6 +316,7 @@ export const Undo2 = icon(Undo02Icon, "Undo2");
 export const RefreshCw = icon(RefreshIcon, "RefreshCw");
 export const Save = icon(FloppyDiskIcon, "Save");
 export const Send = icon(SentIcon, "Send");
+export const Pause = icon(PauseIcon, "Pause");
 export const Play = icon(PlayIcon, "Play");
 export const Rocket = icon(Rocket01Icon, "Rocket");
 export const Share2 = icon(Share08Icon, "Share2");

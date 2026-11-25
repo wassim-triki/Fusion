@@ -10,7 +10,7 @@ import authEn from "@repo/auth/messages/en.json";
 import { englishMessages } from "@/i18n/messages";
 import { PlatformAccessBoundary } from "./platform-access-boundary";
 import { PageContainer } from "@repo/ds/shell";
-import { TenantsPageSkeleton } from "@/features/tenants/overview/tenants-page-skeleton";
+import { HomeSkeleton } from "@/features/home/home-page";
 import { RecordSkeleton } from "@/features/tenants/record/record-skeleton";
 function RecordPagePending() {
   return (
@@ -72,7 +72,7 @@ afterEach(async () => {
 
 describe("platform loading admission and hydration", () => {
   it.each<[string, ComponentType]>([
-    ["/platform/tenants", TenantsPageSkeleton],
+    ["/platform", HomeSkeleton],
     ["/platform/tenants/test-tenant", RecordPagePending],
   ])(
     "keeps one pending shape through admission at %s",
@@ -131,7 +131,7 @@ describe("platform loading admission and hydration", () => {
   it.each<Partial<AuthUser>>([{ roles: ["Employee"], tenantId: "tenant-1" }])(
     "never mounts protected queries for a denied session %j",
     async (changes) => {
-      route.pathname = "/platform/tenants";
+      route.pathname = "/platform";
       store({ ...viewer, ...changes });
       const reads = vi.fn();
       function ProtectedPage() {

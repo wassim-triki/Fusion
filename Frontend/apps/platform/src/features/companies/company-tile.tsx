@@ -7,6 +7,7 @@ const SIZES = {
   xs: { className: "size-6 rounded-detail", glyph: 11 },
   sm: { className: "size-9 rounded-control", glyph: 16 },
   md: { className: "size-12 rounded-control", glyph: 21 },
+  lg: { className: "size-[72px] rounded-surface", glyph: 32 },
 } as const;
 
 /** A company in its own colour with its initial: how Platform tells companies apart at a glance. */

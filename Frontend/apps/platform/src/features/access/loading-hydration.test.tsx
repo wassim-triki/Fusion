@@ -9,16 +9,8 @@ import dsEn from "@repo/ds/messages/en.json";
 import authEn from "@repo/auth/messages/en.json";
 import { englishMessages } from "@/i18n/messages";
 import { PlatformAccessBoundary } from "./platform-access-boundary";
-import { PageContainer } from "@repo/ds/shell";
 import { HomeSkeleton } from "@/features/home/home-page";
-import { RecordSkeleton } from "@/features/tenants/record/record-skeleton";
-function RecordPagePending() {
-  return (
-    <PageContainer>
-      <RecordSkeleton />
-    </PageContainer>
-  );
-}
+import { CompanySkeleton } from "@/features/company/company-page";
 
 const route = vi.hoisted(() => ({ pathname: "" }));
 vi.mock("next/navigation", () => ({
@@ -73,7 +65,7 @@ afterEach(async () => {
 describe("platform loading admission and hydration", () => {
   it.each<[string, ComponentType]>([
     ["/platform", HomeSkeleton],
-    ["/platform/tenants/test-tenant", RecordPagePending],
+    ["/platform/companies/test-company", CompanySkeleton],
   ])(
     "keeps one pending shape through admission at %s",
     async (pathname, Pending) => {

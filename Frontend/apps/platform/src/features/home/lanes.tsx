@@ -40,19 +40,27 @@ export function HatchPattern() {
   );
 }
 
-function Clipped({ children }: { children: ReactNode }) {
+function Clipped({
+  children,
+  width = LANE_W,
+  height = ROW_H,
+}: {
+  children: ReactNode;
+  width?: number;
+  height?: number;
+}) {
   const id = useId();
   return (
     <svg
-      width={LANE_W}
-      height={ROW_H}
-      viewBox={`0 0 ${LANE_W} ${ROW_H}`}
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
       className="block overflow-visible"
       aria-hidden="true"
     >
       <defs>
         <clipPath id={id}>
-          <rect x="-8" y="-4" width={LANE_W + 8} height={ROW_H + 8} />
+          <rect x="-8" y="-4" width={width + 8} height={height + 8} />
         </clipPath>
       </defs>
       <g clipPath={`url(#${id})`}>{children}</g>
@@ -60,29 +68,44 @@ function Clipped({ children }: { children: ReactNode }) {
   );
 }
 
+/** Home's row lane, and a company page's big one (explorer "company": the same drawing, grown). */
+const SIZES = {
+  row: { h: ROW_H, ribbon: 21, line: 2, dot: 4.5, ring: 1.8, diamond: 5.5, tall: 7, hatch: 9, hatchR: 4, drop: 5 },
+  big: { h: 132, ribbon: 52, line: 3, dot: 6, ring: 2.2, diamond: 7, tall: 9, hatch: 14, hatchR: 6, drop: 7 },
+} as const;
+
 /**
  * One company's life on the lane: a ring when it was opened, a dot when it was activated, a diamond when its people
  * came in, then a ribbon as wide as the share who signed in each week. Waiting is dashed, a pause hatched, losing every
- * administrator a red dot.
+ * administrator a red dot. `under` and `children` draw beneath and over it (the big lane's axis and Today line).
  */
 export function CompanyLane({
   company,
   lane,
+  size = "row",
+  under,
+  children,
 }: {
   company: CompanySummary;
   lane: Lane;
+  size?: keyof typeof SIZES;
+  under?: ReactNode;
+  children?: ReactNode;
 }) {
-  const cy = ROW_H / 2;
+  const d = SIZES[size];
+  const cy = d.h / 2;
   const c = colourOf(company);
   const now = lane.end;
   const opened = lane.x(company.openedAt);
   const activated = company.activatedAt ? lane.x(company.activatedAt) : null;
   const arrived = broughtInAt(company);
-  const points = ribbonPoints(company, lane);
+  const points = ribbonPoints(company, lane, d.ribbon);
   const ribbon = points ? ribbonPath(points, cy) : null;
+  const dash = size === "big" ? "4 5" : "3 4";
 
   return (
-    <Clipped>
+    <Clipped width={lane.width} height={d.h}>
+      {under}
       {activated === null ? (
         <line
           x1={opened}
@@ -90,8 +113,8 @@ export function CompanyLane({
           x2={lane.x(now)}
           y2={cy}
           stroke={c}
-          strokeWidth="2"
-          strokeDasharray="3 4"
+          strokeWidth={d.line}
+          strokeDasharray={dash}
           strokeLinecap="round"
         />
       ) : !arrived ? (
@@ -102,8 +125,8 @@ export function CompanyLane({
             x2={activated}
             y2={cy}
             stroke={c}
-            strokeWidth="2"
-            strokeDasharray="3 4"
+            strokeWidth={d.line}
+            strokeDasharray={dash}
           />
           <line
             x1={activated}
@@ -111,7 +134,7 @@ export function CompanyLane({
             x2={lane.x(now)}
             y2={cy}
             stroke={c}
-            strokeWidth="2"
+            strokeWidth={d.line}
             strokeLinecap="round"
           />
         </>
@@ -124,23 +147,23 @@ export function CompanyLane({
               x2={lane.x(arrived)}
               y2={cy}
               stroke={c}
-              strokeWidth="2"
+              strokeWidth={d.line}
             />
           ) : null}
           {ribbon ? <path d={ribbon} fill={c} fillOpacity=".9" /> : null}
           <path
-            d={`M${lane.x(arrived)},${cy - 7} l5.5,7 l-5.5,7 l-5.5,-7 Z`}
+            d={`M${lane.x(arrived)},${cy - d.tall} l${d.diamond},${d.tall} l-${d.diamond},${d.tall} l-${d.diamond},-${d.tall} Z`}
             fill="var(--color-card)"
             stroke={c}
-            strokeWidth="1.8"
+            strokeWidth={d.ring}
           />
           {company.pausedAt ? (
             <rect
               x={lane.x(company.pausedAt)}
-              y={cy - 9}
+              y={cy - d.hatch}
               width={Math.max(0, lane.x(now) - lane.x(company.pausedAt))}
-              height="18"
-              rx="4"
+              height={d.hatch * 2}
+              rx={d.hatchR}
               fill="url(#platform-hatch)"
             />
           ) : null}
@@ -148,7 +171,7 @@ export function CompanyLane({
             <circle
               cx={lane.x(company.noAdministratorSince)}
               cy={cy}
-              r="5"
+              r={d.drop}
               fill="var(--color-destructive)"
               stroke="var(--color-card)"
               strokeWidth="2"
@@ -159,14 +182,15 @@ export function CompanyLane({
       <circle
         cx={opened}
         cy={cy}
-        r="4.5"
+        r={d.dot}
         fill="var(--color-card)"
         stroke={c}
-        strokeWidth="1.8"
+        strokeWidth={d.ring}
       />
       {activated !== null && activated !== opened ? (
-        <circle cx={activated} cy={cy} r="4.5" fill={c} />
+        <circle cx={activated} cy={cy} r={d.dot} fill={c} />
       ) : null}
+      {children}
     </Clipped>
   );
 }

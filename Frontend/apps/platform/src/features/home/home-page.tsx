@@ -658,7 +658,7 @@ function AdminCells({ company, now }: { company: CompanySummary; now: Date }) {
 }
 
 /** "10:42" today, "Yesterday", then the date. */
-function useWhen() {
+export function useWhen() {
   const t = useTranslations("home");
   const fmt = useFormat();
   return (value: string, now: Date) => {
@@ -692,22 +692,27 @@ function emphasise(text: string, names: (string | null)[]): ReactNode[] {
   );
 }
 
+/** One line of the feed; on a company's own page (`own`) without its tile. */
 export function ActivityLine({
   entry,
   company,
   now,
+  own = false,
 }: {
   entry: CompanyActivity;
   company?: CompanySummary;
   now: Date;
+  own?: boolean;
 }) {
   const when = useWhen();
   return (
     <div className="flex items-center gap-3 border-t border-border py-2.5">
-      <CompanyTile
-        company={company ?? { name: entry.tenantName, brandColor: null }}
-        size="xs"
-      />
+      {own ? null : (
+        <CompanyTile
+          company={company ?? { name: entry.tenantName, brandColor: null }}
+          size="xs"
+        />
+      )}
       <p className={cn("flex-1 type-body", entry.warn && "text-destructive")}>
         {entry.warn ? (
           <AlertTriangle className="me-1 inline size-3.5 align-[-2px]" />

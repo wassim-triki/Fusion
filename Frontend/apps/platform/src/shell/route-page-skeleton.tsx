@@ -1,19 +1,17 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { PageContainer, PageSkeleton } from "@repo/ds/shell";
+import { PageSkeleton } from "@repo/ds/shell";
 import { HomeSkeleton } from "@/features/home/home-page";
-import { RecordSkeleton } from "@/features/tenants/record/record-skeleton";
+import { CompanySkeleton } from "@/features/company/company-page";
 
 export function PlatformRouteSkeleton({ label }: { label?: string }) {
   const path = usePathname().replace(/^\/platform(?=\/|$)/, "") || "/";
   const skeleton =
     path === "/" ? (
       <HomeSkeleton />
-    ) : /^\/tenants\/[^/]+(?:\/|$)/.test(path) && path !== "/tenants/new" ? (
-      <PageContainer>
-        <RecordSkeleton />
-      </PageContainer>
+    ) : /^\/companies\/[^/]+$/.test(path) ? (
+      <CompanySkeleton />
     ) : (
       <PageSkeleton rows={3} />
     );

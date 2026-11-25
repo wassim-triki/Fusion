@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CompanySummary } from "./api";
 import {
+  companyLaneFor,
   groupCompanies,
   laneFor,
   markOf,
@@ -159,5 +160,24 @@ describe("a week on the timeline", () => {
       true
     );
     expect(points[points.length - 1]![0]).toBeCloseTo(480, 0);
+  });
+});
+
+describe("a company page's lane", () => {
+  it("starts a few days before a recent opening and ends now", () => {
+    const lane = companyLaneFor(
+      company({ openedAt: "2026-11-18T09:00:00Z" }),
+      NOW,
+      760
+    );
+    expect(lane.width).toBe(760);
+    expect(lane.x(lane.end)).toBe(760);
+    expect(lane.x("2026-11-18T09:00:00Z")).toBeGreaterThan(0);
+  });
+
+  it("starts at the first counted week when the company is older than them", () => {
+    const lane = companyLaneFor(company({}), NOW, 760);
+    expect(lane.x(new Date(`${WEEKS[0]}T00:00:00`).getTime())).toBe(0);
+    expect(lane.x("2026-09-01T09:00:00Z")).toBeLessThan(0);
   });
 });

@@ -10,7 +10,6 @@ import {
   archiveTenant,
   deactivateTenant,
   getTenant,
-  getTenantContinuityHealth,
   initiateAdministratorRecovery,
   listProvisionableModules,
   provisionTenant,
@@ -31,22 +30,7 @@ export const tenantKeys = {
   detail: (tenantId: string) =>
     ["platform", "tenants", "detail", tenantId] as const,
   moduleCatalogue: ["platform", "tenants", "module-catalogue"] as const,
-  continuity: (tenantId: string) =>
-    ["platform", "tenants", "continuity", tenantId] as const,
 };
-
-/**
- * Recovery eligibility is decided on the server under the tenant lock, so this
- * is never served from cache: an operator must not be offered a recovery action
- * against a tenant that has since restored itself.
- */
-export function useTenantContinuityHealth(tenantId: string) {
-  return useApiQuery(
-    tenantKeys.continuity(tenantId),
-    (signal) => getTenantContinuityHealth(tenantId, signal),
-    { staleTime: 0 }
-  );
-}
 
 export function useInitiateAdministratorRecovery() {
   return useApiMutation(

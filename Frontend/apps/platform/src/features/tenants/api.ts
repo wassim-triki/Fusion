@@ -25,12 +25,6 @@ export type InvitationStateValue =
 
 export type DeliveryOutcomeValue = "Sent" | "Failed";
 
-export type AttentionReason =
-  | "None"
-  | "DeliveryFailed"
-  | "InvitationExpired"
-  | "InvitationRevoked";
-
 export type TenantModule = "CoreHR" | "Performance" | "Learning" | "Recruitment" | "Interview" | "Assistant";
 
 /** Recovery the backend will actually accept in the current invitation state. */
@@ -224,87 +218,13 @@ export function failureCode(error: unknown): string | null {
   return typeof details?.code === "string" ? details.code : error.code;
 }
 
-/**
- * How a failure should be recovered from, which is what the interface actually
- * needs to decide. A permission denial, a stale command and an unreachable
- * dependency all fail the same request but need different responses.
- */
-type FailureKind =
-  | "validation"
-  | "permission"
-  | "conflict"
-  | "not-found"
-  | "unavailable"
-  | "unexpected";
-
-export function failureKind(error: unknown): FailureKind {
-  if (!(error instanceof ApiError)) {
-    // A TypeError from fetch means the request never reached the service.
-    return error instanceof TypeError ? "unavailable" : "unexpected";
-  }
-
-  if (error.status === 400) return "validation";
-  if (error.status === 401 || error.status === 403) return "permission";
-  if (error.status === 404) return "not-found";
-  if (error.status === 409) return "conflict";
-  if (error.status === 502 || error.status === 503 || error.status === 504) {
-    return "unavailable";
-  }
-
-  return "unexpected";
-}
-
-export function failureMessage(error: unknown): string | null {
-  return error instanceof ApiError ? (error.errors[0] ?? null) : null;
-}
-
 // ── Administrative continuity and recovery ─────────────
-
-export type RecoveryStatusValue =
-  | "NotRequired"
-  | "AwaitingAdministratorActivation"
-  | "Required"
-  | "Pending"
-  | "Completed"
-  | "Failed";
-
-export interface RecoveryAttempt {
-  invitationId: string;
-  recipientEmail: string;
-  initiatedAt: string;
-  initiatedByUserId: string | null;
-  state: InvitationStateValue;
-  deliveryStatus: DeliveryOutcomeValue | null;
-}
-
-/**
- * What Platform can see about a tenant's administration.
- *
- * Counts and status only — deliberately no administrator identities beyond what
- * recovery itself requires, and no tenant business data.
- */
-export interface TenantContinuityHealth {
-  usableAdministrators: number;
-  activeAdministrators: number;
-  suspendedAdministrators: number;
-  recoveryStatus: RecoveryStatusValue;
-  latestRecoveryAttempt: RecoveryAttempt | null;
-}
 
 export interface InitiateRecoveryInput {
   tenantId: string;
   recipientEmail: string;
   verificationAcknowledged: boolean;
   verificationReference?: string;
-}
-
-export function getTenantContinuityHealth(
-  tenantId: string,
-  signal?: AbortSignal
-): Promise<TenantContinuityHealth> {
-  return client.get<TenantContinuityHealth>(`${BASE}/${tenantId}/access`, {
-    signal,
-  });
 }
 
 export function initiateAdministratorRecovery(

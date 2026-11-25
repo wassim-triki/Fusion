@@ -112,22 +112,39 @@ const RIBBON_H = 21;
 export interface Lane {
   start: number;
   end: number;
+  width: number;
   x: (at: string | number) => number;
+}
+
+function spanLane(start: number, end: number, width: number): Lane {
+  return {
+    start,
+    end,
+    width,
+    x: (at) => {
+      const time = typeof at === "number" ? at : new Date(at).getTime();
+      return Math.round(((time - start) / (end - start)) * width * 10) / 10;
+    },
+  };
 }
 
 /** The lane's window: the first of the shown weeks to now. */
 export function laneFor(weeks: string[], range: 12 | 4, now: Date): Lane {
   const first = weeks[Math.max(0, weeks.length - range)];
   const start = first ? localDay(first) : now.getTime() - range * 7 * DAY;
-  const end = now.getTime();
-  return {
-    start,
-    end,
-    x: (at) => {
-      const time = typeof at === "number" ? at : new Date(at).getTime();
-      return Math.round(((time - start) / (end - start)) * LANE_W * 10) / 10;
-    },
-  };
+  return spanLane(start, now.getTime(), LANE_W);
+}
+
+/** A company page's lane: from a few days before it was opened (or the first week Fusion counts) to now. */
+export function companyLaneFor(
+  company: CompanySummary,
+  now: Date,
+  width: number
+): Lane {
+  const first = company.weeks[0];
+  const opened = new Date(company.openedAt).getTime() - 4 * DAY;
+  const start = Math.max(opened, first ? localDay(first.weekStart) : opened);
+  return spanLane(Math.min(start, now.getTime() - 7 * DAY), now.getTime(), width);
 }
 
 function localDay(value: string): number {
@@ -138,7 +155,8 @@ function localDay(value: string): number {
 /** Ribbon points [x, half-height] for a company with people, from its arrival to now, a pause or losing its administrators. */
 export function ribbonPoints(
   company: CompanySummary,
-  lane: Lane
+  lane: Lane,
+  height = RIBBON_H
 ): [number, number][] | null {
   const arrived = broughtInAt(company);
   if (!arrived) return null;
@@ -150,7 +168,7 @@ export function ribbonPoints(
     const people =
       company.people ??
       Math.max(...company.weeks.map((week) => week.signedIn), 1);
-    return people > 0 ? Math.min(1, signedIn / people) * RIBBON_H : 0;
+    return people > 0 ? Math.min(1, signedIn / people) * height : 0;
   };
   const points: [number, number][] = [[lane.x(from), 0]];
   for (const week of company.weeks) {

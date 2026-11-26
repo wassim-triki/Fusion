@@ -1,46 +1,59 @@
-// B-331/B-350: the walkthrough's import files, written the way a customer would export them (the shape accepted in
-// B-186): an employee list with its own headers (Emp No, Full name, Email, Position, Grade, Dept, Reports to, Location,
-// Start, Salary, Status) and a department list (Code, Unit, Parent, Type). What the import has to work out: Grade only
-// half-recognised, one person's department missing from the department list, "QA Automation Eng." beside
-// "QA Automation Engineer", a Salary column to leave out, three people who have left. Emails use the company's own
-// domain, so Amira's row is the account she activated. Writes no application data.
+// B-566 (act 1 of the demo, from B-331/B-350): the company's workbook as its HR would export it from the spreadsheet they
+// run on: one .xlsx with two sheets, "Organigramme" (Code, Libellé, Rattachement, Niveau) and "Effectif" (Matricule, Nom,
+// Prénom, Email professionnel, Poste, Service, Responsable, Site, Date d'entrée, Salaire brut, Statut). French headers,
+// units by name, managers by full name, dates as dd/mm/yyyy text. What the import has to work out: French unit levels
+// (Société, Pôle, Département, Équipe), a salary column to leave out, three people who have left ("Sorti"), four people
+// with no site, one with no start date, and "Structural Eng." beside "Structural Engineer". The people are the
+// presets' company (demo-company.json), so act 1 brings in the company the other acts run on. Emails use the given
+// domain, so the HR administrator's row is the account they activated. Also writes the company's logo (the PNG Open a
+// company takes). Writes no application data.
 // Run: node .local-docs/agents/data/make-walkthrough-import-files.mjs <company email domain>
-//      e.g. walkthrough-202611082348.example.test   → data/demo-presets/.work/walkthrough/
+//      e.g. act1-202611261530.kairos-ingenierie.test   → data/demo-presets/.work/walkthrough/
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { organization, roster } from "./demo-presets/foundation.mjs";
+import { COMPANY } from "./demo-presets/company-data.mjs";
+import { workbook } from "./demo-presets/xlsx.mjs";
+import { companyMark } from "./demo-presets/company.mjs";
 
 const domain = process.argv[2];
-if (!domain) throw new Error("Give the company's email domain, e.g. walkthrough-202611082348.example.test");
+if (!domain) throw new Error(`Give the company's email domain, e.g. act1-202611261530.${COMPANY.domain}`);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "demo-presets", ".work", "walkthrough");
 await fs.mkdir(OUT, { recursive: true });
 
-const people = roster(domain, new Date().toISOString().slice(0, 10));
+const today = new Date().toISOString().slice(0, 10);
+const people = roster(domain, today);
 const { rows: units } = organization();
-const csv = (rows) => rows.map((cells) => cells.map((cell) => {
-  const text = String(cell ?? "");
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}).join(",")).join("\n");
+const unitName = new Map(units.map(([, code, name]) => [code, name]));
+const level = { Organization: "Société", "Business Unit": "Pôle", Department: "Département", Team: "Équipe" };
 const dmy = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-const grade = (title) => (/^Chief/.test(title) ? (title.includes("Executive") ? "E1" : "E2") : /^VP/.test(title) ? "M2" : /Manager$/.test(title) ? "M1" : /^Senior|Architect/.test(title) ? "L4" : "L3");
-const numberOf = new Map(people.map((p) => [p.workerReference, p.employeeNumber]));
-const qa = people.filter((p) => p.title === "QA Automation Engineer");
-const hiba = people.find((p) => p.firstName === "Hiba") ?? people[40];
-const staff = people.map((p) => [
-  p.employeeNumber, p.name, p.email, p === qa.at(-1) ? "QA Automation Eng." : p.title, grade(p.title),
-  p === hiba ? "PGC" : p.organization, numberOf.get(p.managerReference) ?? "", p.location, dmy(p.startDate),
-  String(2400 + ((p.index * 137) % 7000)), "Active",
-]);
-const leavers = [["CDG-201", "Walid Hamdi", `walid.hamdi@${domain}`, "Software Engineer", "L3", "CDG-TECH-2-D1-T1", "CDG-006", "Tunis", "03/02/2019", "3100", "Left"],
-  ["CDG-202", "Sarra Jlassi", `sarra.jlassi@${domain}`, "Product Analyst", "L3", "CDG-TECH-1-D1-T1", "CDG-005", "Sfax", "11/09/2020", "2900", "Left"],
-  ["CDG-203", "Karim Ayari", `karim.ayari@${domain}`, "Finance Analyst", "L3", "CDG-CORP-1-D1-T1", "CDG-009", "Tunis", "21/06/2018", "3000", "Left"]];
+const byIndex = new Map(people.map((p) => [p.index, p]));
 
-const peoplePath = path.join(OUT, "Carthage employees 2026.csv");
-const unitsPath = path.join(OUT, "Carthage departments.csv");
-await fs.writeFile(peoplePath, csv([["Emp No", "Full name", "Email", "Position", "Grade", "Dept", "Reports to", "Location", "Start", "Salary", "Status"], ...staff, ...leavers]));
-await fs.writeFile(unitsPath, csv([["Code", "Unit", "Parent", "Type"], ...units.map(([, code, name, type, parent]) => [code, name, parent, type === "Organization" ? "Company" : type])]));
-const cast = ["Amira", "Mariam", "Aicha"].map((first) => people.find((p) => p.firstName === first)).filter(Boolean);
-console.log(`${staff.length + leavers.length} people, ${units.length} units → ${OUT}`);
-for (const p of cast) console.log(`  ${p.name} · ${p.title} · ${p.email} · reports to ${numberOf.get(p.managerReference) ?? "nobody"}`);
+// The quirks fall on people outside the story's cast, so every act's people read clean.
+const plain = people.filter((p) => !p.role && p.index > 30);
+const noSite = new Set([plain[17], plain[64], plain[121], plain[180]].map((p) => p.index));
+const noStart = plain[95].index;
+const shortTitle = people.filter((p) => p.title === "Structural Engineer" && !p.role).at(-1).index;
+
+const effectif = people.map((p) => [
+  p.employeeNumber, p.lastName.toUpperCase(), p.firstName, p.email, p.index === shortTitle ? "Structural Eng." : p.title,
+  unitName.get(p.organization), p.managerIndex ? byIndex.get(p.managerIndex).name : "", noSite.has(p.index) ? "" : p.location,
+  p.index === noStart ? "" : dmy(p.startDate), String(1400 + ((p.index * 137) % 5200)), "Actif",
+]);
+const code = COMPANY.code;
+const left = [
+  [`${code}-301`, "KHADHRAOUI", "Mehdi", `mehdi.khadhraoui@${domain}`, "Site Engineer", "Site Supervision, North", byIndex.get(16).name, "Sousse", "03/02/2019", "2350", "Sorti"],
+  [`${code}-302`, "BEN NASR", "Ichraf", `ichraf.bennasr@${domain}`, "BIM Modeller", "BIM Modelling", byIndex.get(10).name, "Tunis", "11/09/2021", "1900", "Sorti"],
+  [`${code}-303`, "LAHIANI", "Sami", `sami.lahiani@${domain}`, "Accountant", "Finance and Accounting", byIndex.get(17).name, "Tunis", "21/06/2017", "2100", "Sorti"],
+];
+
+const file = path.join(OUT, `${COMPANY.name} - Effectif ${today.slice(0, 4)}.xlsx`);
+await fs.writeFile(file, workbook([
+  ["Effectif", [["Matricule", "Nom", "Prénom", "Email professionnel", "Poste", "Service", "Responsable", "Site", "Date d'entrée", "Salaire brut (TND)", "Statut"], ...effectif, ...left]],
+  ["Organigramme", [["Code", "Libellé", "Rattachement", "Niveau"], ...units.map(([, unit, name, type, parent]) => [unit, name, parent, level[type]])]],
+]));
+await fs.writeFile(path.join(OUT, `${COMPANY.name} logo.png`), companyMark());
+console.log(`${effectif.length + left.length} rows (${left.length} left), ${units.length} units → ${file}`);
+for (const p of people.filter((x) => x.role)) console.log(`  ${p.role.padEnd(9)} ${p.name} · ${p.title} · ${p.email}`);

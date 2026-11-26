@@ -5,7 +5,8 @@
 // Steps happen at their day of the story: before each one the company is moved so it was opened that many days ago,
 // then the step runs now; the last move puts the opening `age` days ago.
 // Re-running skips companies already built (platform-roster.local.json) and only refreshes their past, so run it again
-// on demo day to slide the weeks forward. `--tidy` also archives the journeys' leftover companies.
+// on demo day to slide the weeks forward. `--tidy` also archives the journeys' leftover companies (never the demo
+// presets' copies of the walkthrough company).
 // Run: node .local-docs/agents/data/seed-platform-roster.mjs [--tidy]   (needs the stack and Mailpit)
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -230,7 +231,9 @@ for (const company of companies) await refresh(company);
 
 if (process.argv.includes("--tidy")) {
   const ours = new Set(Object.values(manifest.companies).map((entry) => entry.tenantId));
-  const keep = (manifest.keep ?? []);
+  // The walkthrough company's preset copies (demo-preset.mjs) stay, and anything listed in `keep`.
+  const presets = await fs.readFile(path.join(here, "demo-presets.local.json"), "utf8").then((text) => JSON.parse(text).presets, () => ({}));
+  const keep = [...(manifest.keep ?? []), ...Object.values(presets).map((entry) => entry.tenantId)];
   for (const company of await platform.get("/api/identity/platform-admin/companies")) {
     if (ours.has(company.tenantId) || company.standing === "Archived" || keep.includes(company.tenantId)) continue;
     await platform.post(`/api/identity/platform-admin/tenants/${company.tenantId}/archive`);

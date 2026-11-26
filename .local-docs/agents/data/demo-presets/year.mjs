@@ -1,11 +1,12 @@
-// One Carthage performance year as dated steps (design D9–D11 of add-demo-presets-seeder). Every step is a product
+// One performance year of the company (demo-company.json) as dated steps (design D9–D11 of add-demo-presets-seeder). Every step is a product
 // API call made by the person who would act, at its own moment: the timeline runs steps in date order with the demo
 // clock set to that moment, and stops at `until` (the build's real now), so nothing is written in the future.
 // Choices that vary between people (who is late, who is at risk, who rates high) are deterministic by employee index.
 import crypto from "node:crypto";
 import { as, clock } from "./client.mjs";
+import { COMPANY as FIRM, P } from "./company-data.mjs";
 
-export const P = { AMIRA: 2, MARIAM: 5, OMAR: 6, LEILA: 21, KHALED: 22, RIM: 23, AICHA: 27 };
+export { P };
 
 // ── Dates ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 export const DAY = 86_400_000;
@@ -99,49 +100,49 @@ export class Timeline {
 const hash = (...parts) => crypto.createHash("md5").update(parts.join(":")).digest().readUInt32BE(0);
 
 const COMPANY = [
-  ["Build a resilient, secure cloud platform", "Improve platform resilience and secure delivery so teams can scale reliable digital products.", 99, "%"],
-  ["Improve customer delivery predictability", "Increase delivery reliability and customer confidence across consulting and implementation work.", 90, "%"],
-  ["Grow sustainable Tunisian digital capabilities", "Build the skills, collaboration and career pathways needed for lasting local technology growth.", 85, "%"],
+  ["Deliver every study and site milestone on time", "Hand clients their studies, permits and site milestones on the dates we committed to.", 90, "% on time"],
+  ["Make every site we supervise safer", "Audit every active site for safety each quarter and close what we find.", 100, "% of sites audited"],
+  ["Grow Tunisian engineering talent", "Give every engineer the skills, certifications and career path that keep them with us.", 85, "% with a growth plan"],
 ];
 const TEAM = {
-  [P.MARIAM]: { title: "Cut production incidents by 40%", parent: 0, measurement: { method: "NumericTarget", baseline: 25, target: 15, unit: "incidents a quarter", direction: "Decrease" } },
-  [P.OMAR]: { title: "Move every service to zero-downtime deploys", parent: 0, measurement: { method: "ManualPercentage" } },
-  [P.AMIRA]: { title: "Make every team's growth plan visible", parent: 2, measurement: { method: "ManualPercentage" } },
+  [P.MANAGER]: { title: "Cut design revisions after client review by 30%", parent: 0, measurement: { method: "NumericTarget", baseline: 20, target: 14, unit: "revisions a quarter", direction: "Decrease" } },
+  [P.GENEROUS]: { title: "Hand over every MEP design with its BIM model", parent: 0, measurement: { method: "ManualPercentage" } },
+  [P.ADMIN]: { title: "Give every engineer a growth plan", parent: 2, measurement: { method: "ManualPercentage" } },
 };
 const FIRST = [
-  ["Deliver a reliable, secure product capability", 0, 100, "%"], ["Cut release lead time", 10, 4, "days"],
-  ["Raise client satisfaction on delivered work", 70, 90, "CSAT"], ["Automate the regression suite", 20, 85, "% automated"],
-  ["Close the year's audit findings", 0, 12, "findings"], ["Grow recurring client revenue", 0, 15, "% growth"],
+  ["Deliver my project's studies on schedule", 0, 100, "%"], ["Cut design check turnaround", 10, 5, "days"],
+  ["Raise client satisfaction on delivered studies", 70, 90, "CSAT"], ["Model every new project in BIM", 30, 90, "% of projects"],
+  ["Close the year's site safety findings", 0, 12, "findings"], ["Grow fees from repeat clients", 0, 15, "% growth"],
 ];
-const SECOND = ["Improve delivery flow and quality", "Make on-call calmer", "Document the team's runbooks",
-  "Shorten code review turnaround", "Make estimates clients can rely on", "Share one practice with another team"];
-const THIRD = ["Ship the release dashboard", "Run the platform migration", "Build role-relevant technical capability",
-  "Stand up the analytics pipeline", "Roll out the new client onboarding"];
-const MILESTONES = [["Plan agreed", 30, 75], ["First release", 30, 180], ["Handover", 40, 300]];
+const SECOND = ["Improve the quality of design submissions", "Get site reports out the same week", "Document the team's calculation templates",
+  "Shorten internal design checks", "Give clients estimates they can rely on", "Share one method with another team"];
+const THIRD = ["Deliver the hospital extension's structural package", "Move the team to the new BIM standard", "Finish the Eurocode refresher",
+  "Set up the site inspection app", "Roll out the new bid templates"];
+const MILESTONES = [["Plan agreed", 30, 75], ["First submission", 30, 180], ["Handover", 40, 300]];
 const NOTES = {
-  AtRisk: ["Two dependencies slipped; recovering in the next sprint.", "Vendor API is late; the second half moves a month.",
-    "Waiting on the security review before the next release."],
-  OffTrack: ["The migration is blocked on the network change; replanning with the platform team.",
-    "Lost two people to the client escalation; this objective needs a new date."],
+  AtRisk: ["Two rounds of client comments came back late; recovering next month.", "The geotechnical survey is late; the design moves a month.",
+    "Waiting on the client's sign-off before the next submission."],
+  OffTrack: ["The permit is stuck at the municipality; replanning with the client.",
+    "Lost two engineers to the site emergency; this goal needs a new date."],
 };
 const PRAISE = [
-  "Kept two client releases on track while covering regression for another team.",
-  "The incident drill was the best we have run. Clear roles, and every follow-up has an owner.",
-  "Thank you for running the onboarding sessions. New joiners shipped in their first week.",
-  "Your data pipeline fix saved the client demo. Quick, quiet and thorough.",
-  "Moving three services to zero-downtime deploys in a month is real progress.",
+  "Kept two submissions on track while covering design checks for the Sfax team.",
+  "The site safety drill was the best we have run. Clear roles, and every finding has an owner.",
+  "Thank you for running the BIM sessions. New joiners modelled their first floor in a week.",
+  "Your load check caught the error before the client did. Quick, quiet and thorough.",
+  "Handing over three MEP packages with their models in a month is real progress.",
 ];
 const FEEDBACK = [
-  "Your incident write-up was clear and blameless. The on-call team now uses it as the template.",
+  "Your site report was clear and fair. The supervision team now uses it as the template.",
   "The milestone breakdown made the risk visible early. Keep flagging blockers this way.",
   "The client workshop ran long; a tighter agenda would have left time for decisions.",
-  "Thanks for pairing on the flaky tests. The suite has been green all week.",
+  "Thanks for pairing on the clash detection. The model has been clean all week.",
 ];
 
-// Per objective: how the year goes. Most on track; Aicha's first objective is at risk; one of Mariam's people is off
+// Per objective: how the year goes. Most on track; the employee's first objective is at risk; one of the manager's people is off
 // track on everything but is rated top (the rating that disagrees with its results).
 function profile(ctx, index, objective) {
-  if (index === P.AICHA && objective === 0) return "AtRisk";
+  if (index === P.EMPLOYEE && objective === 0) return "AtRisk";
   if (index === ctx.disagreeing) return "OffTrack";
   const h = hash("profile", index, objective) % 100;
   return h < 70 ? "OnTrack" : h < 88 ? "AtRisk" : h < 96 ? "OffTrack" : "Silent";
@@ -149,25 +150,25 @@ function profile(ctx, index, objective) {
 
 function rating(ctx, person) {
   if (person.index === ctx.disagreeing) return 5;
-  if (person.index === P.AICHA) return 4;
+  if (person.index === P.EMPLOYEE) return 4;
   // A believable spread (about 10% 5, 30% 4, 45% 3, 13% 2, 2% 1), held at 3 for anyone with an objective off track.
   const h = hash("rating", person.index) % 100;
   let r = h < 10 ? 5 : h < 40 ? 4 : h < 85 ? 3 : h < 98 ? 2 : 1;
   if ([0, 1, 2].some((o) => profile(ctx, person.index, o) === "OffTrack")) r = Math.min(r, 3);
-  if (person.managerIndex === P.OMAR) r = Math.min(5, r + 1); // the generous manager
+  if (person.managerIndex === P.GENEROUS) r = Math.min(5, r + 1); // the generous manager
   return r;
 }
 
 const POTENTIAL = ["Growing", "High", "Developing", "Growing", "Growing"];
 // What reviewers and people write, varied per person so a calibration page doesn't read one sentence fourteen times.
 const MANAGER_WORDS = [
-  "Keep owning releases end to end.", "Take the lead on next year's client roadmap.", "Mentor the two new joiners in the team.",
-  "Turn the incident write-ups into a team habit.", "Spend more time with clients early in a project.", "Pick one goal to stretch on, not three.",
-  "Share what you learn in the monthly demo.", "Plan the handovers before the deadline, not after.",
+  "Keep owning packages end to end.", "Take the lead on next year's client proposals.", "Mentor the two new joiners in the team.",
+  "Turn the site reports into a team habit.", "Spend more time with clients early in a project.", "Pick one goal to stretch on, not three.",
+  "Share what you learn in the monthly technical review.", "Plan the handovers before the deadline, not after.",
 ];
 const SELF_WORDS = [
-  "Taking a release from plan to production.", "The client workshop that turned a complaint into a renewal.", "Cutting our build time in half.",
-  "Covering for the team during the summer without dropping a deadline.", "The onboarding guide new joiners now use.", "Getting the audit closed a month early.",
+  "Taking a structural package from concept to permit.", "The client workshop that turned a complaint into a renewal.", "Cutting our design check time in half.",
+  "Covering for the team during the summer without missing a submission.", "The onboarding guide new joiners now use.", "Getting the safety audit closed a month early.",
 ];
 const MANAGER_SUMMARY_HIGH = ["A strong year: delivered what mattered and lifted the team around them.", "The team's anchor this year; clients ask for them by name.", "Raised the bar on quality and brought others with them."];
 const MANAGER_SUMMARY_MID = ["Met most of the role; the hardest objective is still open.", "Solid and dependable; next year is about owning more.", "Good delivery, uneven communication; both are fixable."];
@@ -178,15 +179,15 @@ const pickWords = (pool, key, index) => pool[hash(key, index) % pool.length];
 export function storyContext(people) {
   const byIndex = (i) => people[i - 1];
   const reportsOf = (i) => people.filter((p) => p.managerIndex === i);
-  const mariamsOthers = reportsOf(P.MARIAM).filter((p) => !Object.values(P).includes(p.index));
+  const managersOthers = reportsOf(P.MANAGER).filter((p) => !Object.values(P).includes(p.index));
   return {
     people,
     byIndex,
     reportsOf,
     participants: people.filter((p) => p.index !== 1),
     reviewerOf: (p) => byIndex(p.managerIndex),
-    disagreeing: mariamsOthers[0]?.index ?? null,
-    amira: () => as(byIndex(P.AMIRA).email),
+    disagreeing: managersOthers[0]?.index ?? null,
+    admin: () => as(byIndex(P.ADMIN).email),
     values: [],
     praiseValues: [],
     cycles: {},
@@ -196,17 +197,17 @@ export function storyContext(people) {
 /** Competencies the reviews rate (and growth goals and feedback name), and the company's values praise is tagged with; once per preset. */
 export function companySetup(t, ctx, when) {
   const competencies = [
-    ["Systems Thinking", "Connects product, platform and service decisions to wider business outcomes.", ["Identifies dependencies", "Balances near-term delivery with long-term sustainability"]],
-    ["Secure Engineering", "Builds and operates technology with security and privacy built in.", ["Applies secure-by-design practices", "Raises risks early and follows through on remediation"]],
-    ["Customer Partnership", "Works with clients and colleagues to shape useful, dependable digital outcomes.", ["Listens for underlying needs", "Sets clear expectations and closes feedback loops"]],
-    ["Data-Informed Decision Making", "Uses relevant evidence to prioritize work and evaluate results.", ["Chooses meaningful measures", "Explains trade-offs and revises decisions when evidence changes"]],
-    ["Inclusive Collaboration", "Creates conditions for diverse teams to contribute and deliver well together.", ["Shares context openly", "Invites and incorporates different perspectives"]],
+    ["Technical Rigour", "Gets the calculations, codes and checks right the first time.", ["Checks their own work against the codes", "Asks for a second check where the risk is high"]],
+    ["Safety First", "Puts the safety of people on site, and of those who will use the building, first.", ["Raises hazards early", "Follows through until a finding is closed"]],
+    ["Client Partnership", "Works with clients to shape designs that are useful, buildable and on budget.", ["Listens for the need behind the request", "Sets clear expectations and closes feedback loops"]],
+    ["Coordination", "Works across disciplines so structure, services and architecture fit together.", ["Shares models and changes early", "Resolves clashes with the other trades"]],
+    ["Growing Others", "Helps colleagues learn and take on more.", ["Explains the why behind a design choice", "Gives juniors real work with support"]],
   ];
-  t.add(moment(when, 9), "Amira sets up the competencies", async () => {
+  t.add(moment(when, 9), "HR sets up the competencies", async () => {
     for (const [name, description, behaviors] of competencies)
-      await ctx.amira().post("/api/performance/settings/competencies", { name, description, behaviors });
-    ctx.values = (await ctx.amira().get("/api/performance/settings/competencies")).filter((c) => c.state === "Active").map((c) => c.id);
-    ctx.praiseValues = (await ctx.amira().get("/api/performance/values")).map((v) => v.id);
+      await ctx.admin().post("/api/performance/settings/competencies", { name, description, behaviors });
+    ctx.values = (await ctx.admin().get("/api/performance/settings/competencies")).filter((c) => c.state === "Active").map((c) => c.id);
+    ctx.praiseValues = (await ctx.admin().get("/api/performance/values")).map((v) => v.id);
   });
 }
 
@@ -215,11 +216,11 @@ const cycleVersion = async (session, cycle) => (await session.get(`/api/performa
 
 /** Draft with its steps planned and company objectives: ready to launch (everyone in Core HR with a manager is in). */
 function prepareCycle(t, ctx, cycle, when) {
-  t.add(moment(when, 9), `Amira prepares ${cycle.name}`, async () => {
-    const amira = ctx.amira();
-    const created = await amira.post("/api/performance/cycles", {
+  t.add(moment(when, 9), `HR prepares ${cycle.name}`, async () => {
+    const hr = ctx.admin();
+    const created = await hr.post("/api/performance/cycles", {
       name: cycle.name, startDate: ymd(cycle.start), endDate: ymd(cycle.end), planningDeadline: ymd(cycle.deadline),
-      description: "Annual performance and growth cycle for Carthage Digital Group.",
+      description: `Annual performance and growth cycle for ${FIRM.name}.`,
       plan: {
         reviewOpensOn: ymd(cycle.round?.launch ?? addDays(cycle.end, -45)),
         resultsOutOn: ymd(cycle.round?.release ?? addDays(cycle.end, -14)),
@@ -231,9 +232,9 @@ function prepareCycle(t, ctx, cycle, when) {
     cycle.base = `/api/performance/cycles/${cycle.id}`;
     cycle.strategy = [];
     for (const [title, description, target, unit] of COMPANY) {
-      const objective = await amira.post(`${cycle.base}/strategy`, {
-        title, description, accountablePersonId: ctx.byIndex(P.AMIRA).employeeId,
-        startDate: ymd(cycle.start), endDate: ymd(cycle.end), publish: true, expectedVersion: await cycleVersion(amira, cycle),
+      const objective = await hr.post(`${cycle.base}/strategy`, {
+        title, description, accountablePersonId: ctx.byIndex(P.ADMIN).employeeId,
+        startDate: ymd(cycle.start), endDate: ymd(cycle.end), publish: true, expectedVersion: await cycleVersion(hr, cycle),
         measurement: { method: "NumericTarget", baseline: 0, target, unit, direction: "Increase", milestones: [] },
       });
       cycle.strategy.push(objective.id);
@@ -257,9 +258,9 @@ export function runCycle(t, ctx, cycle) {
   cycle.plans = {};
   prepareCycle(t, ctx, cycle, addDays(cycle.start, -10));
   // Launching ends the year before it (D-57), carrying its unfinished goals into their owners' drafts.
-  t.add(moment(cycle.start, 8), `Amira launches ${cycle.name}`, async () => {
-    const amira = ctx.amira();
-    await amira.post(`${cycle.base}/launch`, { expectedVersion: await cycleVersion(amira, cycle) });
+  t.add(moment(cycle.start, 8), `HR launches ${cycle.name}`, async () => {
+    const hr = ctx.admin();
+    await hr.post(`${cycle.base}/launch`, { expectedVersion: await cycleVersion(hr, cycle) });
   });
   teamObjectives(t, ctx, cycle, addDays(cycle.start, 1));
   for (const person of ctx.participants) planning(t, ctx, cycle, person);
@@ -271,17 +272,17 @@ export function runCycle(t, ctx, cycle) {
 
 function teamObjectives(t, ctx, cycle, when) {
   cycle.team = {};
-  t.add(moment(when, 11), "Amira publishes the team objectives", async () => {
-    const amira = ctx.amira();
+  t.add(moment(when, 11), "HR publishes the team objectives", async () => {
+    const hr = ctx.admin();
     for (const [ownerIndex, spec] of Object.entries(TEAM)) {
       const owner = ctx.byIndex(Number(ownerIndex));
       const me = (await as(owner.email).get("/api/corehr/workforce/me")).employee;
-      const created = await amira.post(`${cycle.base}/goals`, {
+      const created = await hr.post(`${cycle.base}/goals`, {
         orgUnitId: me.orgUnit.orgUnitId, orgUnitName: me.orgUnit.name, title: spec.title, description: null,
         accountablePersonId: owner.employeeId, parentObjectiveId: cycle.strategy[spec.parent], startDate: null, endDate: null,
-        progressSource: "Direct", measurement: spec.measurement, expectedVersion: await cycleVersion(amira, cycle),
+        progressSource: "Direct", measurement: spec.measurement, expectedVersion: await cycleVersion(hr, cycle),
       });
-      await amira.post(`${cycle.base}/goals/${created.node.id}/publish`, { expectedVersion: created.node.version });
+      await hr.post(`${cycle.base}/goals/${created.node.id}/publish`, { expectedVersion: created.node.version });
       cycle.team[ownerIndex] = created.node.id;
     }
   });
@@ -308,10 +309,10 @@ function planning(t, ctx, cycle, person) {
   const s = cycle.start;
   // Personas follow the planning preset's story; everyone else spreads over the window.
   const fixed = {
-    [P.AICHA]: { write: 3, submit: 10, decide: 14 },
-    [P.LEILA]: { write: 4, submit: 20, decide: 22 },
-    [P.RIM]: { write: 2, submit: 5, decide: 6 },
-    [P.KHALED]: { write: 3, submit: 7, decide: 9, returned: true, address: 16 },
+    [P.EMPLOYEE]: { write: 3, submit: 10, decide: 14 },
+    [P.PEER_A]: { write: 4, submit: 20, decide: 22 },
+    [P.PEER_C]: { write: 2, submit: 5, decide: 6 },
+    [P.PEER_B]: { write: 3, submit: 7, decide: 9, returned: true, address: 16 },
   }[i];
   const late = hash("late", i) % 10;
   const plan = fixed ?? {
@@ -421,12 +422,12 @@ function checkIns(t, ctx, cycle) {
       const owner = ctx.byIndex(Number(ownerIndex));
       add(moment(when, 17), `${owner.name} checks in on the team objective`, async () => {
         const route = `${cycle.base}/objectives/${cycle.team[ownerIndex]}/progress`;
-        const status = ownerIndex === String(P.OMAR) && offset > 120 ? "AtRisk" : "OnTrack";
+        const status = ownerIndex === String(P.GENEROUS) && offset > 120 ? "AtRisk" : "OnTrack";
         const pct = Math.min(100, Math.round((100 * offset) / daysBetween(cycle.start, cycle.end)));
         const m = TEAM[ownerIndex].measurement;
         await record(as(owner.email), route, (progress) => ({
           expectedVersion: progress.version, milestones: null, isCorrection: false, evidence: [], status,
-          contextNote: status === "AtRisk" ? "The load balancer migration slipped; three services still deploy with downtime." : null,
+          contextNote: status === "AtRisk" ? "The pump supplier slipped; three buildings still wait for their MEP drawings." : null,
           percentage: m.method === "ManualPercentage" ? pct : null,
           numericActual: m.method === "NumericTarget" ? Math.round(m.baseline + ((m.target - m.baseline) * pct) / 100) : null,
         }));
@@ -439,10 +440,10 @@ function checkIns(t, ctx, cycle) {
 /** A few development goals for the personas early in the year; one moves to in progress later. */
 function development(t, ctx, cycle) {
   const goals = {
-    [P.AICHA]: [["Lead a client release end to end", 2], ["Present the test automation approach at the guild", 1]],
-    [P.LEILA]: [["Coach two new product analysts", 4]],
-    [P.RIM]: [["Get the cloud security certification", 1]],
-    [P.KHALED]: [["Mentor two new platform engineers", 4]],
+    [P.EMPLOYEE]: [["Lead a client submission end to end", 2], ["Present the new calculation templates at the technical review", 1]],
+    [P.PEER_A]: [["Coach two junior structural engineers", 4]],
+    [P.PEER_C]: [["Get the LEED Green Associate certification", 1]],
+    [P.PEER_B]: [["Train two new BIM modellers", 4]],
   };
   for (const [index, list] of Object.entries(goals)) {
     const person = ctx.byIndex(Number(index));
@@ -469,19 +470,19 @@ function development(t, ctx, cycle) {
 }
 
 function askForUpdate(t, ctx, cycle, when) {
-  t.add(moment(when, 11), "Mariam asks Aicha for an update", async () => {
-    const mariam = as(ctx.byIndex(P.MARIAM).email);
-    const plan = await mariam.get(`${cycle.base}/plans/${cycle.plans[P.AICHA]}`);
-    await mariam.post(`${cycle.base}/plans/${plan.id}/update-requests`, { objectiveId: plan.objectives[1].id, note: "Where is this at after the client escalation?" });
+  t.add(moment(when, 11), "The manager asks the employee for an update", async () => {
+    const manager = as(ctx.byIndex(P.MANAGER).email);
+    const plan = await manager.get(`${cycle.base}/plans/${cycle.plans[P.EMPLOYEE]}`);
+    await manager.post(`${cycle.base}/plans/${plan.id}/update-requests`, { objectiveId: plan.objectives[1].id, note: "Where is this at after the client's design change?" });
   });
 }
 
 // ── The Year-end round ─────────────────────────────────────────────────────────────────────────────────────────────
-const PEERS = { [P.AICHA]: [P.LEILA, P.KHALED, P.RIM], [P.LEILA]: [P.RIM, P.AICHA, P.KHALED], [P.MARIAM]: [P.OMAR, P.LEILA, P.RIM] };
+const PEERS = { [P.EMPLOYEE]: [P.PEER_A, P.PEER_B, P.PEER_C], [P.PEER_A]: [P.PEER_C, P.EMPLOYEE, P.PEER_B], [P.MANAGER]: [P.GENEROUS, P.PEER_A, P.PEER_C] };
 const PEER_WORDS = [
-  "Turns vague bug reports into tests that fail for the right reason.",
-  "Share plans earlier; we found out about the vendor delay from the release notes.",
-  "Calm in release week. People go to her when the build is red.",
+  "Turns vague client comments into clear design changes.",
+  "Share plans earlier; we found out about the survey delay from the client.",
+  "Calm in submission week; the one people ask when the model breaks.",
 ];
 
 /**
@@ -493,14 +494,14 @@ const PEER_WORDS = [
  * the round opens by itself and its due dates follow from that day). Anyone without an active reviewer is left out.
  */
 async function setUpRound(ctx, cycle, r, periodEnd) {
-  const amira = ctx.amira();
-  const created = await amira.post(`${cycle.base}/review-rounds`, { name: "Year-end review", periodStart: ymd(cycle.start), periodEnd: ymd(periodEnd) });
+  const hr = ctx.admin();
+  const created = await hr.post(`${cycle.base}/review-rounds`, { name: "Year-end review", periodStart: ymd(cycle.start), periodEnd: ymd(periodEnd) });
   r.id = created.id;
-  const library = await amira.get("/api/performance/settings/review-questions");
+  const library = await hr.get("/api/performance/settings/review-questions");
   const pick = (audience, n) => library.filter((q) => q.audience === audience && q.state === "Active").slice(0, n).map((q) => q.id);
-  const competencies = (await amira.get("/api/performance/settings/competencies")).filter((c) => c.state === "Active").map((c) => c.id);
-  let round = await amira.get(`/api/performance/review-rounds/${r.id}`);
-  round = await amira.put(`/api/performance/review-rounds/${r.id}`, {
+  const competencies = (await hr.get("/api/performance/settings/competencies")).filter((c) => c.state === "Active").map((c) => c.id);
+  let round = await hr.get(`/api/performance/review-rounds/${r.id}`);
+  round = await hr.put(`/api/performance/review-rounds/${r.id}`, {
     expectedVersion: round.version, name: "Year-end review", periodStart: round.periodStart, periodEnd: round.periodEnd,
     selfAssessmentEnabled: true, objectiveRatingsEnabled: true, calibrationEnabled: true,
     selfAssessmentDueDate: r.selfDue ? ymd(r.selfDue) : null, managerAssessmentDueDate: r.managerDue ? ymd(r.managerDue) : null,
@@ -509,7 +510,7 @@ async function setUpRound(ctx, cycle, r, periodEnd) {
     questionIds: [...pick("Person", 3), ...pick("Manager", 2), ...pick("Peer", 3)],
   });
   const blocked = round.subjects.filter((s) => !s.isExcluded && s.readinessIssues?.length);
-  if (blocked.length) await amira.put(`/api/performance/review-rounds/${r.id}/population`, {
+  if (blocked.length) await hr.put(`/api/performance/review-rounds/${r.id}/population`, {
     expectedVersion: round.version,
     subjects: blocked.map((s) => ({ participantId: s.participantId, isExcluded: true, exclusionReason: "No active reviewer this cycle", reviewerEmployeeId: s.reviewerEmployeeId })),
   });
@@ -518,17 +519,17 @@ async function setUpRound(ctx, cycle, r, periodEnd) {
 /** A Year-end round drafted ahead, opening by itself on `opensOn` (or the day HR opens it): the one-sitting preset's. */
 export function draftRound(t, ctx, cycle, when, opensOn) {
   cycle.round = { opensOn };
-  t.add(moment(when, 10), `Amira drafts the Year-end review of ${cycle.name}`, () => setUpRound(ctx, cycle, cycle.round, opensOn));
+  t.add(moment(when, 10), `HR drafts the Year-end review of ${cycle.name}`, () => setUpRound(ctx, cycle, cycle.round, opensOn));
 }
 
 function reviewRound(t, ctx, cycle) {
   const r = cycle.round;
-  const amira = () => ctx.amira();
+  const hr = () => ctx.admin();
   r.reviews = {};
-  t.add(moment(addDays(r.launch, -2), 10), `Amira sets up the Year-end review of ${cycle.name}`, () => setUpRound(ctx, cycle, r, r.launch));
-  t.add(moment(r.launch, 9), "Amira launches the Year-end review", async () => {
-    const round = await amira().get(`/api/performance/review-rounds/${r.id}`);
-    await amira().post(`/api/performance/review-rounds/${r.id}/launch`, { expectedVersion: round.version });
+  t.add(moment(addDays(r.launch, -2), 10), `HR sets up the Year-end review of ${cycle.name}`, () => setUpRound(ctx, cycle, r, r.launch));
+  t.add(moment(r.launch, 9), "HR launches the Year-end review", async () => {
+    const round = await hr().get(`/api/performance/review-rounds/${r.id}`);
+    await hr().post(`/api/performance/review-rounds/${r.id}/launch`, { expectedVersion: round.version });
   });
 
   const reviewOf = async (person) => (r.reviews[person.index] ??= (await as(person.email).get(`/api/performance/reviews/workspace?cycle=${cycle.id}`)).own?.reviewId);
@@ -555,11 +556,11 @@ function reviewRound(t, ctx, cycle) {
     });
   }
 
-  // Self-assessments over the window; while the round is still running, about one in five is left to write, Aicha's
+  // Self-assessments over the window; while the round is still running, about one in five is left to write, the employee's
   // among them. Each reviewer writes the review the same afternoon.
   const window = Math.max(2, daysBetween(r.launch, r.selfDue) - 1);
   for (const person of ctx.participants) {
-    const holdBack = !r.release && (person.index === P.AICHA || hash("selfLate", person.index) % 100 < 19);
+    const holdBack = !r.release && (person.index === P.EMPLOYEE || hash("selfLate", person.index) % 100 < 19);
     const selfDay = holdBack ? addDays(r.selfDue, 1) : addDays(r.launch, 1 + (hash("self", person.index) % Math.min(window, 9)));
     const me = as(person.email);
     t.add(moment(selfDay, 10 + (person.index % 6)), `${person.name} self-assesses`, async () => {
@@ -595,25 +596,25 @@ function reviewRound(t, ctx, cycle) {
   }
   if (!r.release) return;
 
-  // Calibration by exception (D-35): Amira looks only at the flagged reviews, brings Omar's flagged top ratings down
+  // Calibration by exception (D-35): HR looks only at the flagged reviews, brings the generous manager's flagged top ratings down
   // with a reason and keeps the rest; then releases every review, people acknowledge over a week, and the round closes.
   const R = r.release;
   const calibration = () => `/api/performance/review-rounds/${r.id}/calibration`;
-  t.add(moment(addDays(R, -4), 14), "Amira looks at the flagged reviews", async () => {
-    const { flagged } = await amira().get(calibration());
+  t.add(moment(addDays(R, -4), 14), "HR looks at the flagged reviews", async () => {
+    const { flagged } = await hr().get(calibration());
     for (const card of flagged.filter((c) => !c.decision)) {
-      const generous = card.reviewerEmployeeId === ctx.byIndex(P.OMAR).employeeId && card.rating === 5;
-      await amira().put(`${calibration()}/subjects/${card.reviewId}/decision`, generous
+      const generous = card.reviewerEmployeeId === ctx.byIndex(P.GENEROUS).employeeId && card.rating === 5;
+      await hr().put(`${calibration()}/subjects/${card.reviewId}/decision`, generous
         ? { rating: 4, reason: "Strong delivery, but the year's main goal is behind; 4 reflects it.", expectedVersion: card.version }
         : { rating: card.rating, reason: null, expectedVersion: card.version });
     }
   });
-  t.add(moment(R, 9), "Amira releases the results", async () => {
-    const round = await amira().get(`/api/performance/review-rounds/${r.id}`);
-    await amira().post(`/api/performance/review-rounds/${r.id}/finalize`, { expectedVersion: round.version });
+  t.add(moment(R, 9), "HR releases the results", async () => {
+    const round = await hr().get(`/api/performance/review-rounds/${r.id}`);
+    await hr().post(`/api/performance/review-rounds/${r.id}/finalize`, { expectedVersion: round.version });
   });
   for (const person of ctx.participants) {
-    if (hash("noAck", person.index) % 10 === 0 && person.index !== P.AICHA) continue; // about one in ten never acknowledges
+    if (hash("noAck", person.index) % 10 === 0 && person.index !== P.EMPLOYEE) continue; // about one in ten never acknowledges
     t.add(moment(addDays(R, 1 + (hash("ack", person.index) % 6)), 11), `${person.name} acknowledges`, async () => {
       const id = await reviewOf(person);
       if (id) await as(person.email).post(`/api/performance/reviews/${id}/acknowledge`, { comment: hash("ackNote", person.index) % 3 ? null : "Thanks. Agreed on the focus for next year." });
@@ -624,13 +625,13 @@ function reviewRound(t, ctx, cycle) {
 
 // ── Meanwhile (B-395 act 2) ──────────────────────────────────────────────────────────────────────────────────────────
 /**
- * While the presenters write Aicha's, most of the company writes theirs, on today's real clock: about `share` of the
- * people (never Aicha, whose review is written live) self-assess and their reviewer writes the review, with the story's
- * ratings, so calibration has real flags (Omar's generous 5s, the 5 against off-track goals). Returns how many of each.
+ * While the presenters write the employee's, most of the company writes theirs, on today's real clock: about `share` of the
+ * people (never the employee, whose review is written live) self-assess and their reviewer writes the review, with the story's
+ * ratings, so calibration has real flags (the generous manager's generous 5s, the 5 against off-track goals). Returns how many of each.
  */
 export async function writeReviewsNow(ctx, cycleId, share = 0.8, width = 6) {
   const done = { self: 0, manager: 0, skipped: 0 };
-  const queue = ctx.participants.filter((p) => p.index !== P.AICHA && (hash("meanwhile", p.index) % 100) < share * 100);
+  const queue = ctx.participants.filter((p) => p.index !== P.EMPLOYEE && (hash("meanwhile", p.index) % 100) < share * 100);
   done.skipped = ctx.participants.length - 1 - queue.length;
   const worker = async () => {
     for (let person; (person = queue.shift());) {
@@ -671,7 +672,7 @@ export async function writeReviewsNow(ctx, cycleId, share = 0.8, width = 6) {
 // ── Conversations across the whole preset ──────────────────────────────────────────────────────────────────────────
 /** 1:1s, feedback, a feedback request and praise from `from` to `today`; the 1:1 that falls today stays upcoming. */
 export function conversations(t, ctx, from, today) {
-  const pairs = [[P.MARIAM, P.AICHA, "EveryTwoWeeks", 14], [P.MARIAM, P.AMIRA, "Weekly", 7], [P.AMIRA, P.OMAR, "Monthly", 28]];
+  const pairs = [[P.MANAGER, P.EMPLOYEE, "EveryTwoWeeks", 14], [P.DIRECTOR, P.MANAGER, "Weekly", 7], [P.DIRECTOR, P.GENEROUS, "Monthly", 28]];
   for (const [managerIndex, otherIndex, cadence, step] of pairs) {
     const manager = ctx.byIndex(managerIndex), other = ctx.byIndex(otherIndex);
     const meetings = Math.floor(daysBetween(from, today) / step);
@@ -690,15 +691,23 @@ export function conversations(t, ctx, from, today) {
       const at = new Date(upcoming.scheduledAt);
       const k = n++;
       const itemId = crypto.randomUUID();
+      let added = false;
       t.add(new Date(at.getTime() - 20 * 3_600_000).toISOString(), `${other.name} adds to the 1:1 agenda`, async () => {
-        await as(other.email).post(`/api/performance/one-on-ones/meetings/${upcoming.id}/agenda`,
-          { id: itemId, text: ["Release plan for next month", "Training budget", "Workload this sprint", "Feedback from the client"][k % 4] });
+        // Performance's own job, on the real clock, may have completed this past meeting already (a long build makes that
+        // likelier); the meeting then goes without its agenda line and its note.
+        try {
+          await as(other.email).post(`/api/performance/one-on-ones/meetings/${upcoming.id}/agenda`,
+            { id: itemId, text: ["Submission plan for next month", "Training budget", "Workload this month", "Feedback from the client"][k % 4] });
+          added = true;
+        } catch (error) {
+          if (!/WrongState/.test(error.message)) throw error;
+        }
       });
       // A 1:1 lasts 30 minutes and completes itself; its notes stay open until the next one (slice 6).
       t.add(new Date(at.getTime() + 45 * 60_000).toISOString(), `${manager.name} holds the 1:1 with ${other.name}`, async () => {
         const m = `/api/performance/one-on-ones/meetings/${upcoming.id}`;
-        await as(manager.email).put(`${m}/agenda/${itemId}/note`,
-          { text: ["Agreed the next two releases and who owns each.", "Talked through the estimate; Aicha brings the numbers next time.", "Good month. Two blockers raised, both with owners."][k % 3], expectedRevision: 0 });
+        if (added) await as(manager.email).put(`${m}/agenda/${itemId}/note`,
+          { text: ["Agreed the next two submissions and who owns each.", "Talked through the estimate; the numbers come next time.", "Good month. Two blockers raised, both with owners."][k % 3], expectedRevision: 0 });
         // Every action the report took at an earlier 1:1 is done by this one (B-476: one used to stay open for a year and a half).
         const before = await as(other.email).get(`/api/performance/one-on-ones/${series.id}`);
         const open = new Map([before.upcoming, ...(before.past ?? [])].flatMap((meeting) => meeting?.actions ?? [])
@@ -719,8 +728,8 @@ export function conversations(t, ctx, from, today) {
     };
   }
 
-  // Feedback and praise: a few each month among the personas and Mariam's team.
-  const circle = [P.AICHA, P.LEILA, P.KHALED, P.RIM, P.MARIAM, P.OMAR, P.AMIRA, ...ctx.reportsOf(P.MARIAM).map((p) => p.index)]
+  // Feedback and praise: a few each month among the cast and the manager's team.
+  const circle = [P.EMPLOYEE, P.PEER_A, P.PEER_B, P.PEER_C, P.MANAGER, P.GENEROUS, P.ADMIN, ...ctx.reportsOf(P.MANAGER).map((p) => p.index)]
     .filter((v, i, all) => all.indexOf(v) === i);
   for (let d = addDays(from, 10), k = 0; d < today; d = addDays(d, 9), k++) {
     const giver = ctx.byIndex(circle[hash("giver", k) % circle.length]);

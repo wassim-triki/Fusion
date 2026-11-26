@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-567.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-568.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -38,10 +38,12 @@ Open work only. Agents keep it current from the conversation; closed items leave
       User 2026-11-26: seed this now so Platform demos realistically; Carthage was testing, not a rule ("forget about this carthage thing"). Roster of 8–12 made-up companies (names, sizes, colours): running ones with weeks of sign-ins and uneven module use, one waiting on its first administrator, one with no administrator, one paused, one archived; journey leftovers tidied off the list. History: real companies through the API plus a small Development-only endpoint that backdates only sign-in and module-use counts (option C, my recommendation; the user said seed it as described).
       Names (user 2026-11-26): free to change any time, so nothing (scripts, ids, files) keyed to a company's name; names live in one data file. Realistic, not obvious demo data: real-sounding Tunisian businesses, people and sizes, no "Demo", "Test", "Acme".
 
-  - [ ] **B-566** Seed the official walkthrough's company: a new made-up company (not Carthage, which was testing) built for the demo's story, after B-557 · data · 2026-11-26
-      User 2026-11-26: "the seeding should wait for that ... Then we can focus on seeding an actual demo company for the official walkthrough". B-557 done; when this lands, archive the Carthage tenants kept in `data/platform-roster.local.json` `keep` (they show flat on Platform's Home). Same naming rule as B-557: realistic, renameable, nothing keyed to the name.
-
 ## In review
+- [ ] **B-566** (In review, 2026-11-26) Seed the official walkthrough's company: a new made-up company (not Carthage, which was testing) built for the demo's story, after B-557 · data · 2026-11-26
+    User 2026-11-26: "the seeding should wait for that ... Then we can focus on seeding an actual demo company for the official walkthrough". B-557 done; when this lands, archive the Carthage tenants kept in `data/platform-roster.local.json` `keep` (they show flat on Platform's Home). Same naming rule as B-557: realistic, renameable, nothing keyed to the name.
+    Taste picked 2026-11-26: engineering consultancy (working name Kairos Ingénierie), ~250 people, royal blue `#1D4ED8`, international mix of names; the rest is mine (`plans/B-548-demo-run.md` §7). Also in this slice: act 1's first beat rewritten for Open a company, the demo workbook for act 1, the presets rebuilt on this company.
+      Mine: Kairos Ingénierie kept (no Tunisian company of that name found), a bureau d'études of 250 in five poles, Tunis, Sfax, Sousse; cast in Buildings: Nadia Ferjani (HR administrator), Karim Belhadj (manager), Yasmine Hamdi (employee), Thomas Lefèvre (the generous manager), Mourad Chebbi (their director). All six presets rebuilt on it; Carthage archived. Copies are "Kairos Ingénierie · <Label>" (names are unique); `demo-preset.mjs front <preset|none>` gives one the plain name for its act.
+      Look at (stack up, sign in again after `front`): run `node .local-docs/agents/data/demo-preset.mjs front midyear`, then `http://localhost:3000` as `yasmine.hamdi@midyear-17.kairos-ingenierie.test` and `karim.belhadj@midyear-17.kairos-ingenierie.test` (password in `FUSION_LOCAL_PASSWORD`): the logo, the name, the people and the goals read as an engineering firm. Act 1 as rewritten in `plans/B-548-demo-run.md` §6, and the workbook in `data/demo-presets/.work/walkthrough/` (open it in Excel). `front none` after.
 - [ ] **B-557** Platform's demo roster, 11 made-up companies with weeks behind them (B-556) · Platform, Identity, CoreHR, data · 2026-11-26
       Look at (stack up): Home `http://localhost:3000/platform` as the platform admin (`admin@ey-hr.com`, password in `FUSION_LOCAL_PASSWORD`), then a few company pages. Running ones with uneven weeks (Medina Textiles steady, Cap Bon Conserves and Nour Pharma growing, Kerkennah Seafood fading), Byrsa Software in its first week, Djerba Hospitality Group with nothing brought in, Sahel Auto Parts waiting on its administrator, Zitouna Distribution with no administrator, Tabarka Cork Works paused, Tozeur Dates Export archived. Names, sizes, colours: `data/platform-roster.json`.
       Mine: the past comes from two Development-only endpoints (Identity moves a company's own dates together and writes counts; Core HR moves its imports), not only counts as planned: Home's lanes start at the opening, so the dates had to move with the weeks; "no administrator" can't happen through the product (the last administrator can't be removed), so the endpoint turns the account off. 51 journey leftovers archived; the 9 Carthage tenants (demo presets, Carthage, the 3,460 one) stay, with flat zero weeks, until B-566 replaces them. Domains are `.test`. Re-run the script on demo day to slide the weeks forward.
@@ -91,6 +93,7 @@ Each is a project of its own: a decision page first, then sessions.
 
 
 ### Polish
+- [ ] **B-567** The import reads a French unit sheet: act 1's workbook (B-566) has "Organigramme" (Code, Libellé, Rattachement, Niveau with Société, Pôle, Département, Équipe) and Fusion calls it Unknown and leaves its 39 rows out, so units come only from people's Service, without the poles and departments above them. The people sheet's French headers all read (Matricule, Prénom, Poste, Service, Responsable by name, Statut, Salaire left out); `CompanyImportFields` has no French unit synonyms, and the AI read didn't place the sheet either. Found 2026-11-26 with `data/rehearse-act1-import.mjs`; a step 3 fix before act 1 is rehearsed (B-548 §8 F4) · CoreHR · 2026-11-26
 
 
 ### Cleanup and tooling

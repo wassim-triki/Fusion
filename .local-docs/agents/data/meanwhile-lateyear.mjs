@@ -1,6 +1,6 @@
-// B-395 act 2's "meanwhile": once Amira has opened the Year-end round on the `lateyear` preset, most of the company
-// writes theirs (about 80%, never Aicha, whose review is written live), on today's clock, through the product API, with
-// the story's ratings, so calibration has real flags. Run it between "Aicha and Mariam write" and calibration.
+// B-395 act 2's "meanwhile": once HR has opened the Year-end round on the `lateyear` preset, most of the company
+// writes theirs (about 80%, never the employee, whose review is written live), on today's clock, through the product API, with
+// the story's ratings, so calibration has real flags. Run it between "the employee and the manager write" and calibration.
 //   node .local-docs/agents/data/meanwhile-lateyear.mjs [share]   (default 0.8)
 import fs from "node:fs/promises";
 import path from "node:path";

@@ -1,26 +1,20 @@
-// B-175: groups a Carthage tenant's jobs into families and levels through the catalogue API. The workforce import (and,
+import { COMPANY } from "./company-data.mjs";
+
+// B-175: groups a preset tenant's jobs into families and levels through the catalogue API. The workforce import (and,
 // for older tenants, the migration) makes one job per title; this gives each a family from the company's "Job families"
 // list (added when missing) and a level from its "Levels" list (the defaults). Safe to run again: it only sets what differs.
 
 /** Families in the order the catalogue shows them, each with the words that put a title in it (first match wins). */
-const FAMILIES = [
-  ["Leadership", [/^chief /i]],
-  ["Data and AI", [/\bdata\b/i, /machine learning/i, /\bai\b/i]],
-  ["Product and Design", [/product/i, /design/i, /\bux\b/i]],
-  ["Engineering", [/engineer/i, /cloud/i, /security/i, /architect/i, /\bqa\b/i]],
-  ["Consulting and Delivery", [/consult/i, /delivery/i, /project/i, /customer success/i, /business analyst/i, /client/i]],
-  ["Finance and Operations", [/finance/i, /operations analyst/i]],
-  ["People", [/people/i, /recruit/i]],
-  ["Marketing", [/marketing/i]],
-];
+const FAMILIES = COMPANY.families.map(([name, pattern]) => [name, [new RegExp(pattern, "i")]]);
 
 /** A title's level among the defaults (Junior, Mid-level, Senior, Lead, Manager, Director, Executive). */
 function levelOf(title) {
-  if (/^chief /i.test(title)) return "Executive";
-  if (/^vp\b/i.test(title)) return "Director";
-  if (/manager/i.test(title)) return "Manager";
-  if (/architect|lead\b/i.test(title)) return "Lead";
+  if (/^chief |^managing director/i.test(title)) return "Executive";
+  if (/^vp\b|^director\b/i.test(title)) return "Director";
+  if (/manager|^head of/i.test(title)) return "Manager";
+  if (/\blead\b/i.test(title)) return "Lead";
   if (/^senior /i.test(title)) return "Senior";
+  if (/^junior /i.test(title)) return "Junior";
   return "Mid-level";
 }
 

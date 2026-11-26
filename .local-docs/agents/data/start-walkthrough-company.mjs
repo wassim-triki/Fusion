@@ -1,11 +1,12 @@
-// Walkthrough start state: a new company provisioned by the platform admin through the product API, with Performance on,
-// and nothing else. Its administrator, Amira Khelifi (fictional), has only the invitation in Mailpit; accepting it is
-// the first step of the walkthrough. Prints the company, the address and the invitation link.
-// Run: node .local-docs/agents/data/start-walkthrough-company.mjs   (needs the stack and Mailpit)
+// Act 1 without its first beat: the company (demo-company.json) opened by the platform admin through the product API,
+// with Performance on, and nothing else. Its HR administrator has only the invitation in Mailpit; accepting it is the
+// next beat. Prints the company, its email domain (for make-walkthrough-import-files.mjs) and the invitation link.
+// Run: node .local-docs/agents/data/start-walkthrough-company.mjs [domain]   (needs the stack and Mailpit)
 //      node .local-docs/agents/data/start-walkthrough-company.mjs --link <admin email>   (reprints the invitation link)
 import crypto from "node:crypto";
 import { as, sleep } from "./demo-presets/client.mjs";
-import { PLATFORM_ADMIN } from "./demo-presets/foundation.mjs";
+import { PLATFORM_ADMIN, emailFor } from "./demo-presets/foundation.mjs";
+import { COMPANY } from "./demo-presets/company-data.mjs";
 
 async function invitationLink(email) {
   for (let i = 0; i < 20; i++) {
@@ -27,15 +28,17 @@ if (process.argv[2] === "--link") {
 }
 
 const stamp = new Date().toISOString().slice(0, 16).replace(/\D/g, "");
-const company = `Carthage Digital · Walkthrough ${stamp}`;
-const adminEmail = `amira.khelifi@walkthrough-${stamp}.example.test`;
+const domain = process.argv[2] ?? `act1-${stamp}.${COMPANY.domain}`;
+const admin = COMPANY.people.find((p) => p.role === "admin");
+const adminEmail = emailFor(admin.first, admin.last, domain);
 
+// The company's own name: names are unique, so `demo-preset.mjs front` must not have given it to a preset copy.
 const provisioned = await as(PLATFORM_ADMIN).post("/api/identity/platform-admin/tenants", {
-  name: company, locale: "en-US", timeZone: "Africa/Tunis", industry: "Technology", modules: ["Performance"],
-  administratorEmail: adminEmail, administratorFirstName: "Amira", administratorLastName: "Khelifi",
+  name: COMPANY.name, locale: "en-US", timeZone: "Africa/Tunis", industry: COMPANY.industry, modules: ["Performance"],
+  administratorEmail: adminEmail, administratorFirstName: admin.first, administratorLastName: admin.last,
   idempotencyKey: `walkthrough-${crypto.randomUUID()}`,
 });
 const tenantId = provisioned?.tenantId ?? provisioned?.id;
 if (!tenantId) throw new Error(`Provisioning failed: ${JSON.stringify(provisioned)}`);
 
-console.log(JSON.stringify({ company, tenantId, administrator: adminEmail, invitation: await invitationLink(adminEmail) }, null, 2));
+console.log(JSON.stringify({ company: COMPANY.name, tenantId, domain, administrator: adminEmail, invitation: await invitationLink(adminEmail) }, null, 2));

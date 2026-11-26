@@ -1,23 +1,30 @@
-// B-477: what an administrator does when setting the company up, so a preset's setup reads as finished (B-474): a logo
-// (Carthage's mark as today's letter tile, so every screen keeps its look; the colour stays Fusion's) and one real role
-// change (the Managers role says what it is for). Through the product API as Amira, on the real clock.
+// B-477: what an administrator does when setting the company up, so a preset's setup reads as finished (B-474): the
+// company's logo and colour (demo-company.json) and one real role change (the Managers role says what it is for).
+// Through the product API as the HR administrator, on the real clock.
 import zlib from "node:zlib";
+import { COMPANY } from "./company-data.mjs";
 
-/** A 128×128 PNG: Fusion's yellow tile with a dark "C", the mark the sidebar drew from the company's initial. */
-function carthageMark() {
+const hex = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+
+/** A 128×128 PNG: the company's colour as a rounded tile with a white "K", its stencilled initial. */
+export function companyMark() {
   const size = 128, c = size / 2;
   const rows = [];
   for (let y = 0; y < size; y++) {
     const row = [0];
     for (let x = 0; x < size; x++) {
       const dx = x - c + 0.5, dy = y - c + 0.5;
-      const r = Math.hypot(dx, dy);
-      const angle = Math.abs(Math.atan2(dy, dx)) * 180 / Math.PI;
       const corner = 26;
       const qx = Math.max(Math.abs(dx) - (c - corner), 0), qy = Math.max(Math.abs(dy) - (c - corner), 0);
       const inTile = Math.hypot(qx, qy) <= corner;
-      const inC = r >= 26 && r <= 40 && angle > 42;
-      const [red, green, blue, alpha] = !inTile ? [0, 0, 0, 0] : inC ? [33, 30, 24, 255] : [245, 184, 0, 255];
+      // The K: a stem, and two arms from its middle to the top and bottom right (distance to each segment).
+      const px = x + 0.5, py = y + 0.5;
+      const near = (ax, ay, bx, by, w) => {
+        const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+        return Math.hypot(px - (ax + t * (bx - ax)), py - (ay + t * (by - ay))) <= w;
+      };
+      const inK = (px >= 38 && px <= 52 && py >= 32 && py <= 96) || near(52, 66, 88, 32, 7.5) || near(60, 60, 90, 96, 7.5);
+      const [red, green, blue, alpha] = !inTile ? [0, 0, 0, 0] : inK ? [255, 255, 255, 255] : [...hex(COMPANY.color), 255];
       row.push(red, green, blue, alpha);
     }
     rows.push(Buffer.from(row));
@@ -40,19 +47,19 @@ function carthageMark() {
   ]);
 }
 
-export async function finishCompanySetup(amira, name, log) {
-  await amira.put("/api/identity/brand", {
-    name, color: null, language: "en", logo: "replace", logoPng: carthageMark().toString("base64"), welcomeLine: null,
+export async function finishCompanySetup(hr, name, log) {
+  await hr.put("/api/identity/brand", {
+    name, color: COMPANY.color, language: "en", logo: "replace", logoPng: companyMark().toString("base64"), welcomeLine: null,
   });
-  const { roles } = await amira.get("/api/identity/core-access/roles");
+  const { roles } = await hr.get("/api/identity/core-access/roles");
   const managers = roles.find((r) => !r.isLocked && !r.isAdministrators && /manager/i.test(r.name));
   if (!managers) throw new Error("The Managers role is missing.");
-  const detail = await amira.get(`/api/identity/core-access/roles/${managers.id}`);
+  const detail = await hr.get(`/api/identity/core-access/roles/${managers.id}`);
   const role = detail.role;
-  await amira.put(`/api/identity/core-access/roles/${role.id}`, {
-    name: role.name, description: "People who lead a team at Carthage: their plans, 1:1s and reviews.",
+  await hr.put(`/api/identity/core-access/roles/${role.id}`, {
+    name: role.name, description: `People who lead a team at ${COMPANY.name}: their plans, 1:1s and reviews.`,
     cells: role.cells, holderKind: role.holderKind, conditions: role.conditions,
     chosenUserIds: detail.holders.filter((h) => h.isChosen).map((h) => h.userId),
   }, { headers: { "If-Match": `"${role.version}"` } });
-  log("company set up: Carthage's logo, the Managers role described");
+  log("company set up: its logo and colour, the Managers role described");
 }

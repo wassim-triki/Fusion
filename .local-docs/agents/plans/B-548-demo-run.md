@@ -13,7 +13,7 @@ The one place for the demo: plan, story, acts, shots, open questions. The board 
 8. Findings — from rehearsals (step 2 on)
 
 ## 1. Status
-Step 1 (the demo itself). All acts drafted (1, 2, 3, 3b, 4, 5); the most inclusive run first, shaved later (user 2026-11-24). Prepared states drafted (§6). Next: step 2, rehearsal from the prologue and act 1; the stack is down and needs memory.
+Step 1 (the demo itself). All acts drafted (1, 2, 3, 3b, 4, 5); the most inclusive run first, shaved later (user 2026-11-24). Prepared states drafted (§6). The company is cast and seeded (B-566, 2026-11-26): presets rebuilt on Kairos Ingénierie, act 1 rewritten for Open a company with its workbook. Next: step 2, rehearsal from the prologue and act 1 (B-548).
 
 ## 2. Brief
 User 2026-11-23: a live demo on the hosted app in a couple of days, online, ≤10 min, supervisor and a technical jury who will ask questions. Local confirmation first, then hosting. "no half assing ... step by step with a good discussed plan, we discuss everything". One full run we're happy with regardless of time, timed, then carved.
@@ -30,7 +30,7 @@ User 2026-11-23: a live demo on the hosted app in a couple of days, online, ≤1
 ## 4. Story (agreed in principle)
 - Like an edited video: real use-case acts, an act card before each (number, title, the problem in one plain line, who), a journey strip. Live, each act starts from its own prepared state (tenant at the right moment, person signed in, own window), so a failed act doesn't spoil the next.
 - Thread: a company's year, each act opening on an HR problem; cards name the problem, never the feature.
-- Placeholders until cast: [Company], [HR admin], [Manager], [Employee].
+- Cast (B-566, `data/demo-company.json`): Kairos Ingénierie; [HR admin] Nadia Ferjani, Head of People; [Manager] Karim Belhadj, Structural Engineering Manager; [Employee] Yasmine Hamdi, Structural Engineer; the generous manager in act 4 Thomas Lefèvre (MEP); their director Mourad Chebbi. Acts 2–5 still read the placeholders; each act's preset copy takes the plain name with `demo-preset.mjs front <preset>`.
 - Acts: 1 Moving in · 2 People change · 3 The year starts · 4 The year ends · 5 The employee's side.
 - AI only where it does the act's job: 1 the import; 2 Ask Fusion inside and outside the manager's reach; 4 drafts from the year (plan coach in 3 only if it reads in seconds).
 - Builds on B-395's two acts and the presets (`data/README.md` › Demo presets).
@@ -42,15 +42,15 @@ A screen enters the report only if: (1) a sentence points at it; (2) it shows th
 Drafted from code and log; the rehearsal confirms each beat.
 
 ### Act 1 · Moving in (draft)
-Card: "[Company] runs its [N] people in spreadsheets." Who: Fusion's team, then [HR admin].
-Starts from: Fusion's admin on `/platform` (window A), Mailpit (B), the workbook on the desktop; no tenant of that name.
-1. Fusion's admin: Platform › New company (name, address, modules, first administrator's email); create. `shot` 3.7
-2. Mailpit: the invitation, linking to [Company]'s own address.
-3. [HR admin] opens it: [Company]'s sign-in, sets a password, "Do you work at [Company]?" yes. `shot` 3.7
-4. Home: "Set up [Company]".
-5. Drops the workbook; Fusion reads it (AI: CoreHR `CompanyImportAi`, Groq) and says what it understood. `shot` 4.7, the payoff.
-6. Reviews the chart from the file; brings it in.
-7. People and the org chart filled; the guide moves on.
+Card: "Kairos Ingénierie runs its 250 people in spreadsheets." Who: Fusion's team, then Nadia Ferjani, the Head of People.
+Starts from: Fusion's admin on `/platform` (window A), Mailpit (B), the workbook and the logo on the desktop (`make-walkthrough-import-files.mjs <domain>`: `Kairos Ingénierie - Effectif <year>.xlsx` and `Kairos Ingénierie logo.png`); no live company of that name (archive the last run's; no preset holds the plain name).
+1. Fusion's admin: Open a company in Platform's sidebar. One screen: the name (the address follows), the logo dropped in and the blue swatch (their sign-in previews beside it), modules as switches (Core HR always on), Nadia as first administrator (name and work email); "Open Kairos Ingénierie and invite Nadia". Home's timeline gets the new company at its first stage. `shot` 3.7
+2. Mailpit: the invitation in Kairos's colours, linking to the company's own address.
+3. Nadia opens it: Kairos's sign-in, sets a password, "Do you work at Kairos Ingénierie?" yes. `shot` 3.7
+4. Home: "Set up Kairos Ingénierie".
+5. Drops the workbook (two sheets, French headers: Matricule, Nom, Prénom, Poste, Service, Responsable by name, Date d'entrée as dd/mm/yyyy, a salary column); Fusion reads it (AI: CoreHR `CompanyImportAi`, Groq) and says what it understood: the levels (Société, Pôle, Département, Équipe), managers matched by name, the salary column left out, three people who left, four with no site, one with no start date, "Structural Eng." beside "Structural Engineer". `shot` 4.7, the payoff.
+6. Reviews the chart from the file; answers what's left; brings it in.
+7. People and the org chart filled; the guide moves on. Back on Platform (window A), the company's handover moves to "people in".
 
 ### Act 2 · People change (draft)
 Card: "[Employee] moves to another team on the 1st, and everything has to follow." Who: [Manager], [HR admin], then [Employee].
@@ -103,7 +103,7 @@ Each act on its own copy so no act changes another's; presets per `data/README.m
 | Act | Copy | Windows signed in | Also |
 |---|---|---|---|
 | Prologue | none | signed out, `localhost:3000/` | — |
-| 1 | a new company, made live (new name each run) | Fusion's admin on `/platform`; Mailpit | the demo workbook (to make) |
+| 1 | the company opened live (archived after each run) | Fusion's admin on `/platform`; Mailpit | the workbook and logo (`make-walkthrough-import-files.mjs`) |
 | 2 | `fresh` (Core HR only, nothing in Performance) | [Manager], [HR admin], [Employee] | check the setup guide doesn't distract |
 | 3 beat 1 | `nextcycle` (launch next year; unfinished goals carried) | [HR admin] | — |
 | 3 beats 2–5 | `planning` | [Employee], [HR admin], [Manager] | Mailpit for the nudge |
@@ -119,6 +119,9 @@ Decided (mine, 2026-11-24):
 - Prologue = the opening (user 2026-11-24: "opening is great, lets us explain fusion with a landing page as support"): the hosted landing page explains Fusion and proves it's live; the hero and the first scroll (import) carry it, then act 1. Its headline "Move your HR out of the spreadsheet" is act 1's problem.
 
 Decided with the user:
+- Data (user 2026-11-26): Carthage and its presets were testing, not the demo's company. First Platform's roster (B-557), then a new company seeded for this story (B-566).
+- The company, mine (2026-11-26, B-566): Kairos Ingénierie kept (no Tunisian company of that name found); a bureau d'études with five poles (Buildings, Infrastructure, Energy and Industry, Project Delivery, Corporate Services), sites in Tunis, Sfax and Sousse, a white "K" on the blue tile, eight foreign hires among 250. The cast above sits in Buildings so acts 2–4 share one team (Karim's structures team, Thomas's MEP team next door). Open a company's blue swatch is `#2563EB`, not `#1D4ED8`: act 1's company shows the slightly lighter blue until its HR changes it in Brand; the presets use `#1D4ED8` (step 3: add the swatch, or keep).
+- The demo company's taste (user 2026-11-26, picked from options; "i will keep the rest for you"): an engineering consultancy (working name Kairos Ingénierie, renameable), about 250 people, royal blue `#1D4ED8`, an international mix of names (mostly Tunisian, a few foreign hires). Left to me: the final name (checked against real Tunisian companies), logo, sites, departments, the cast for [HR admin], [Manager], [Employee], and the generous manager in act 4. Mine against my recommendations: they picked consultancy over a solar installer, 250 over 120, and blue over teal.
 - AI, free only (user 2026-11-24: "we cant afford a paid ai key right now, but we have to showcase ai"). Agreed 2026-11-24 ("okay"); layer 1 goes on step 3's fix list:
   1. Core HR and Performance take Ask Fusion's provider list (Gemini first, Groq behind) instead of Groq alone; a live probe of Gemini on their structured calls first. App work, before sign-off.
   2. Separate buckets: Groq's free caps are per model (8,000 tokens/min, 200,000/day), Gemini's apart; services spread so one act can't drain another's.
@@ -153,3 +156,6 @@ Rehearsal 1, 2026-11-24 (the user's notes, kept in their words where it matters)
     Architecture: Platform stays its own app on Identity's platform-admin API; C needs one internal summary per company (Identity: activation, sign-ins; Core HR: people, import done), counts only; B keeps time zone, language and industry as defaults the company's administrator changes.
   - Moved to its own item, B-556; scope page [published](https://claude.ai/artifact/Qf1Gqgekxb4zmx65xfBxKF) (`plans/B-556-platform-scope.html`, db doc `scope/main`). Picked 2026-11-24 (`plans/B-556-platform-scope.answers.json`): A3 B3 C3 D2 E2 F3 G2 H2 I1, "sounds good". Above my picks on B (logo and colour at opening), C (adoption counts), F (one feed across companies) and I (invite more Fusion staff). Variants drawn ([explorer](https://claude.ai/artifact/6My91SFYoy9omkk2qmKLn8)); user: rehearse act 1 on the new Platform, so act 1 waits for B-556's build. Home accepted 2026-11-24 (one timeline, three ways to look, quick look, actions in place), on condition of B-557: seed Platform's roster full before the demo.
   - Local list full of journey leftovers ("AI Import Check …", "SSO Journey …"): tidy before rehearsals; hosted starts clean.
+
+**Act 1 · the workbook (B-566, through the API, 2026-11-26)**
+- F4 The French org sheet reads as Unknown and is left out (B-567): units come only from people's Service, so the chart loses its poles and departments. Everything else in the workbook read as meant: 249 managers matched by name, the salary column and the three leavers left out, three sites; two questions asked (one person with no start date, "Structural Eng." beside "Structural Engineer"). Read in 8 s. Re-run with `data/rehearse-act1-import.mjs [--bring-in]`.

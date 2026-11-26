@@ -1,10 +1,13 @@
-// Demo presets (B-095, D-40/D-41): each preset is its own Carthage tenant at one point of the performance year,
-// relative to the day it is built, written through the product API (the gateway) with the Development-only demo clock.
+// Demo presets (B-095, D-40/D-41): each preset is its own copy of the company in demo-company.json (B-566) at one point
+// of the performance year, relative to the day it is built, written through the product API (the gateway) with the
+// Development-only demo clock.
 //   node .local-docs/agents/data/demo-preset.mjs list
 //   node .local-docs/agents/data/demo-preset.mjs build <fresh|planning|lateyear|midyear|yearend|nextcycle>   (no-op if built)
 //   node .local-docs/agents/data/demo-preset.mjs reset <preset>   (builds a new one, then retires the old one)
 //   node .local-docs/agents/data/demo-preset.mjs tidy   (archives every retired or failed preset tenant still listed)
-// Accounts use the local password (README) at <preset>-<n>.example.test; the manifest demo-presets.local.json records
+//   node .local-docs/agents/data/demo-preset.mjs front <preset|none>   (that copy takes the company's plain name; names are unique,
+//                                                                  so whichever copy had it goes back to "<name> · <Label>")
+// Accounts use the local password (README) at <preset>-<n>.<company domain>; the manifest demo-presets.local.json records
 // tenants, domains, run dates, cycles and personas. Nothing is deleted: a retired tenant is renamed and archived, which takes
 // it out of the platform list.
 import fs from "node:fs/promises";
@@ -15,7 +18,8 @@ import { buildFoundation, PLATFORM_ADMIN } from "./demo-presets/foundation.mjs";
 import { activateEveryone } from "./demo-presets/accounts.mjs";
 import { finishCompanySetup } from "./demo-presets/company.mjs";
 import { PRESETS } from "./demo-presets/presets.mjs";
-import { P, Timeline, storyContext, utcDay, ymd } from "./demo-presets/year.mjs";
+import { COMPANY, ROLE_ACCESS } from "./demo-presets/company-data.mjs";
+import { Timeline, storyContext, utcDay, ymd } from "./demo-presets/year.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.join(here, "demo-presets.local.json");
@@ -54,11 +58,14 @@ async function retire(tenantId, name) {
  * Leftovers of interrupted builds (a killed process never ran its cleanup) are retired as failed. Returns the highest
  * build number any tenant of this preset uses, so a new build never reuses a domain (emails are global).
  */
+const escaped = COMPANY.domain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const presetDomain = new RegExp(`@([a-z]+)-(\\d+)\\.${escaped}$`);
+
 async function sweep(key, name, today) {
   const { rows } = await as(PLATFORM_ADMIN).get("/api/identity/platform-admin/tenants?pageSize=200");
   let highest = 0;
   for (const row of rows) {
-    const used = (row.initialAdministratorEmail ?? "").match(/@([a-z]+)-(\d+)\.example\.test$/);
+    const used = (row.initialAdministratorEmail ?? "").match(presetDomain);
     if (used?.[1] === key) highest = Math.max(highest, Number(used[2]));
     // Retired before archival existed (renamed and deactivated): the list still shows them.
     if (row.name.startsWith(`${name} · retired `) || row.name.startsWith(`${name} · failed `)) {
@@ -78,23 +85,15 @@ async function sweep(key, name, today) {
   return highest;
 }
 
+/** The story's cast by role (demo-company.json), so scripts find "the employee" without knowing a name. */
 function personas(people) {
-  const pick = (index, access) => ({ name: people[index - 1].name, email: people[index - 1].email, access });
-  return [
-    pick(P.AMIRA, "Tenant administrator, HR, manager"),
-    pick(P.MARIAM, "Manager (reviews Aicha)"),
-    pick(P.OMAR, "Manager, rates generously"),
-    pick(P.AICHA, "Employee"),
-    pick(P.LEILA, "Employee"),
-    pick(P.KHALED, "Employee"),
-    pick(P.RIM, "Employee"),
-  ];
+  return people.filter((p) => p.role).map((p) => ({ role: p.role, name: p.name, email: p.email, access: ROLE_ACCESS[p.role] }));
 }
 
 function print(key, entry) {
   console.log(`\n${entry.name}  (${key}, built ${entry.runDate}, ${entry.domain})`);
   console.log(`  ${PRESETS[key].summary}`);
-  for (const p of entry.personas) console.log(`  ${p.name.padEnd(18)} ${p.email.padEnd(42)} ${p.access}`);
+  for (const p of entry.personas) console.log(`  ${(p.role ?? "").padEnd(9)} ${p.name.padEnd(18)} ${p.email.padEnd(48)} ${p.access}`);
   console.log("  Password: the local demo password in data/README.md");
 }
 
@@ -102,11 +101,11 @@ async function build(key) {
   const preset = PRESETS[key];
   await probe();
   const runDay = utcDay(new Date());
-  const name = `Carthage · ${preset.label}`;
+  const name = `${COMPANY.name} · ${preset.label}`;
   const highest = await sweep(key, name, ymd(runDay));
   let n;
   await updateManifest((m) => { n = Math.max(m.builds[key] ?? 0, highest) + 1; m.builds[key] = n; });
-  const domain = `${key}-${n}.example.test`;
+  const domain = `${key}-${n}.${COMPANY.domain}`;
   // Tenant names and slugs are unique; the build number keeps the in-progress name apart from every earlier one.
   const building = `${name} · build ${n}`;
   const { asOf, schedule } = preset.plan(runDay);
@@ -117,7 +116,7 @@ async function build(key) {
     const foundation = await buildFoundation({ name: building, domain, asOf: ymd(asOf), work: path.join(here, "demo-presets", ".work", `${key}-${n}`), log });
     tenantId = foundation.tenantId;
     await activateEveryone(foundation.people, log);
-    await finishCompanySetup(as(foundation.people[1].email), building, log);
+    await finishCompanySetup(as(foundation.people.find((p) => p.role === "admin").email), building, log);
     const ctx = storyContext(foundation.people);
     const timeline = new Timeline(new Date().toISOString(), log);
     schedule(timeline, ctx);
@@ -126,9 +125,9 @@ async function build(key) {
 
     const previous = (await readManifest()).presets[key];
     if (previous) {
-      await retire(previous.tenantId, `${name} · retired ${ymd(runDay)} #${previous.build}`);
+      await retire(previous.tenantId, `${previous.name} · retired ${ymd(runDay)} #${previous.build}`);
       await updateManifest((m) => m.retired.push({ preset: key, tenantId: previous.tenantId, build: previous.build, domain: previous.domain, retiredOn: ymd(runDay) }));
-      log(`retired the previous ${name} (build ${previous.build})`);
+      log(`retired the previous ${previous.name} (build ${previous.build})`);
     }
     await as(PLATFORM_ADMIN).post(`/api/identity/platform-admin/tenants/${tenantId}/rename`, { name });
     const entry = {
@@ -137,7 +136,7 @@ async function build(key) {
       employees: Object.fromEntries(foundation.people.map((p) => [p.employeeNumber, { id: p.employeeId, name: p.name, email: p.email }])),
       personas: personas(foundation.people),
     };
-    await updateManifest((m) => { m.presets[key] = entry; });
+    await updateManifest((m) => { m.presets[key] = entry; if (m.front === key) delete m.front; });
     print(key, entry);
   } catch (error) {
     if (tenantId) {
@@ -160,17 +159,26 @@ try {
     if (manifest.retired.length) console.log(`\n${manifest.retired.length} retired or failed tenant(s) in the manifest.`);
   } else if (command === "tidy") {
     const { rows } = await as(PLATFORM_ADMIN).get("/api/identity/platform-admin/tenants?pageSize=200");
-    const leftovers = rows.filter((row) => /^Carthage · .+ · (retired|failed) /.test(row.name));
+    const leftovers = rows.filter((row) => / · .+ · (retired|failed) /.test(row.name));
     for (const row of leftovers) {
       await as(PLATFORM_ADMIN).post(`/api/identity/platform-admin/tenants/${row.tenantId}/archive`, {});
       log(`archived ${row.name}`);
     }
     log(`${leftovers.length} tenant(s) archived`);
+  } else if (command === "front" && (manifest.presets[key] || key === "none")) {
+    // The act's copy shows the company's own name in the sidebar and on its sign-in; the copy that had it gives it back.
+    // `front none` frees the name (act 1 opens the company live under it).
+    const platform = as(PLATFORM_ADMIN);
+    const holder = manifest.front && manifest.front !== key ? manifest.presets[manifest.front] : null;
+    if (holder) await platform.post(`/api/identity/platform-admin/tenants/${holder.tenantId}/rename`, { name: holder.name });
+    if (key !== "none") await platform.post(`/api/identity/platform-admin/tenants/${manifest.presets[key].tenantId}/rename`, { name: COMPANY.name });
+    await updateManifest((m) => { if (key === "none") delete m.front; else m.front = key; });
+    log(`${key === "none" ? "no copy" : key} is ${COMPANY.name} now${holder ? `; ${manifest.front} is ${holder.name} again` : ""} (sign in again to see it)`);
   } else if ((command === "build" || command === "reset") && PRESETS[key]) {
     if (command === "build" && manifest.presets[key]) print(key, manifest.presets[key]);
     else await build(key);
   } else {
-    console.error(`usage: demo-preset.mjs list | build <preset> | reset <preset> | tidy\npresets: ${Object.keys(PRESETS).join(", ")}`);
+    console.error(`usage: demo-preset.mjs list | build <preset> | reset <preset> | front <preset|none> | tidy\npresets: ${Object.keys(PRESETS).join(", ")}`);
     process.exitCode = 2;
   }
 } catch (error) {

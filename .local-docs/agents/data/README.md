@@ -11,6 +11,10 @@ Reset completed 2026-10-16 (previously 2026-10-14). With the user's go-ahead, th
 
 Create future demo tenants and workforce records through the product workflows or supported API scripts. No prior tenant fixture scripts or account listings remain in this folder.
 
+## Platform's demo roster (B-557)
+
+`node .local-docs/agents/data/seed-platform-roster.mjs [--tidy]`: the companies Platform's Home shows, from [platform-roster.json](platform-roster.json), the one file with their names, domains (`.test`), colours, sizes, modules and story days (rename freely: the script keys on `key`). Each company is opened, activated from Mailpit (its administrator, the local password), given its people through Core HR's import and paused or archived through the product API; only its past is written by the Development-only endpoints: Identity's `PUT /api/identity/platform-admin/dev-history/companies/{id}` (operators: opened N days ago, every date of the company moved together; weekly sign-ins and module use as stand-in counts; `administratorsGone` turns its administrators' accounts off, which the product never allows) and Core HR's `PUT /api/corehr/dev-history/imports` (the company's administrator: first import N days ago). Re-running skips built companies and rewrites their past, so run it again on demo day to slide the weeks forward (paused, archived and administrator-less companies keep their import dates). `--tidy` archives every other company except `keep` in `platform-roster.local.json` (the demo presets', Carthage's and the large tenant's, until B-566 replaces them). The manifest `platform-roster.local.json` stays local.
+
 ## Carthage Digital Group — FY2027 Performance walkthrough
 
 The local Carthage Digital Group tenant is prepared for the next walkthrough. Its employee and organization data are fictional and use non-deliverable `@example.test` addresses. Six accounts are active (seven since 2026-10-16: Aicha Bouazizi, employee, via the slice 2a journey, re-run after the rebuild) and linked to their workforce records; use the local password for sign-in.

@@ -109,6 +109,10 @@ public sealed class LegacyPathContainmentTests
             // administrator to protect when the account does not exist yet.
             .Where(file => !EstablishesNewAccounts(file))
 
+            // B-557's Development-only demo history leaves a company without an administrator on
+            // purpose; it is mapped nowhere outside Development and Testing.
+            .Where(file => Path.GetFileName(file) != "DevCompanyHistory.cs")
+
             // The remaining files must reach the boundary themselves.
             .Where(file => !UsesContinuityBoundary(file))
             .ToList();

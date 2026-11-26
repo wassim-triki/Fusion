@@ -128,6 +128,8 @@ app.UseMiddleware<TenantResolutionMiddleware>(); // after auth (claims populated
 app.UseMiddleware<LogContextEnrichmentMiddleware>(); // enriches logs with correlation/user/tenant
 app.UseAuthorization();
 app.MapControllers();
+if (app.Environment.IsDevelopment())
+    EY.HRPlatform.CoreHR.Features.CompanyImport.DevImportHistory.Map(app);
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
 app.MapPrometheusScrapingEndpoint("/metrics").AllowAnonymous();

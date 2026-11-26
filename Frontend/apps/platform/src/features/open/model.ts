@@ -42,11 +42,13 @@ export type OpenProblem =
   | "emailInvalid"
   | "logoInvalid";
 
-/** Identity's own slug rule (Tenant.GenerateSlug): lowercase runs of letters and digits joined by hyphens. */
+/** Identity's own slug rule (Tenant.GenerateSlug): accents folded, then lowercase runs of letters and digits joined by hyphens. */
 export function slugOf(name: string): string {
   const slug = name
     .trim()
     .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Mn}/gu, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 100)

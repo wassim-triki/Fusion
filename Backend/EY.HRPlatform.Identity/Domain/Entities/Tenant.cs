@@ -134,8 +134,14 @@ public class Tenant
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Name is required to generate slug.", nameof(name));
 
+        // Accents fold to their letter ("Ingénierie" → "ingenierie") before the rest become dashes.
+        var folded = new string(name.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c)
+                != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .ToArray());
+
         var slug = System.Text.RegularExpressions.Regex.Replace(
-            name.Trim().ToLowerInvariant(),
+            folded,
             @"[^a-z0-9]+",
             "-").Trim('-');
 

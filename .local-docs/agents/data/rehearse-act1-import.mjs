@@ -2,7 +2,8 @@
 // opens the company (demo-company.json) with its HR administrator, activates them from Mailpit, writes the workbook and
 // logo for that domain (make-walkthrough-import-files.mjs), drops the workbook as the administrator would and prints
 // what Fusion understood: each sheet's kind, the facts, every check still asking, what is left out. With --bring-in it
-// leans on Fusion's suggestions and brings everyone in. Opens under a stamped name (an archived company keeps its address) and archives it after.
+// leans on Fusion's suggestions and brings everyone in. Opens under a stamped name and archives it after: a
+// company keeps its address for good, so a rehearsal under the plain name would take `kairos-ingenierie` from act 1 (B-568).
 //   node .local-docs/agents/data/rehearse-act1-import.mjs [--bring-in] [--keep]
 // Uses AI (CoreHR's CompanyImportAi) when the service has a key: one call per run.
 import fs from "node:fs/promises";

@@ -95,7 +95,6 @@ Each is a project of its own: a decision page first, then sessions.
 ### Polish
 
 
-- [ ] **B-568** Opening a company whose name another company once had fails (500, `IX_Tenants_Slug`): renaming keeps the old address, and opening doesn't check addresses, so an archived act 1 rehearsal (`kairos-ing-nierie`) blocks opening "Kairos Ingénierie" on demo day. Opening should say Taken (or pick a free address) instead of a 500; the address also drops accents to dashes (`ing-nierie`, not `ingenierie`). Found 2026-11-26 rehearsing act 1 (B-567); before the demo · Identity, Platform · 2026-11-26
 
 
 ### Cleanup and tooling

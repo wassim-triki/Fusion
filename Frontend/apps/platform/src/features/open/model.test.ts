@@ -63,7 +63,7 @@ const roster = [company({})];
 
 describe("the address", () => {
   it("follows Identity's slug rule", () => {
-    expect(slugOf("  Sfax Céramiques & Co. ")).toBe("sfax-c-ramiques-co");
+    expect(slugOf("  Sfax Céramiques & Co. ")).toBe("sfax-ceramiques-co");
     expect(slugOf("!!!")).toBe("tenant");
   });
 

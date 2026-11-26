@@ -1,5 +1,10 @@
 # LOG — the one history
 
+- ○ **B-568** Opening a company under a name another once had, 2026-11-26 (queue row 7d). Provisioning maps a clash on `IX_Tenants_Slug` to the same `provisioning.duplicate_name` as a name clash (the Open page says Taken and offers a free name); `Tenant.GenerateSlug` and the Open page's `slugOf` fold accents first (`kairos-ingenierie`, was `kairos-ing-nierie`). Existing addresses unchanged.
+  - Why not a free address picked automatically: the address is the company's sign-in link; Taken with a suggested name is what the Open page already says, and a silent `-2` would hide which company holds it.
+  - Deviated: the rehearsal still opens under a stamped name. An address is kept for good (renames and archives keep it), so a rehearsal under the plain name would take `kairos-ingenierie` from act 1; it is free today (the old rehearsal holds `kairos-ing-nierie`).
+  - Evidence: `test-backend.ps1 Identity` 686/0 (new test: an address kept by a renamed company → duplicate_name, nothing created, no mail; an accented name → folded address); `vitest run src/features/open/model.test.ts` 9/0. Live, through the shell: opening "Kairos Ing nierie" (address held by the archived act 1 rehearsal) → 409 `provisioning.duplicate_name`, was a 500.
+
 - ○ **B-567** French unit sheets in the import, 2026-11-26 (queue row 7c). `CompanyImportFields`: units read Libellé/Unité/Entité/Service/Département/Équipe as the name, Rattachement/Unité mère as the parent, Code unité as the code, Type d'unité as the type, Chef/Directeur as the head; Niveau leans to the type (a person confirms, like Level). Rattachement and a few others now mark a sheet as units.
   - Left out: Pôle and Direction as name synonyms (both also mean a parent level).
   - Found: opening a company under a name an archived one had 500s on its address → B-568; the rehearsal now opens under a stamped name.

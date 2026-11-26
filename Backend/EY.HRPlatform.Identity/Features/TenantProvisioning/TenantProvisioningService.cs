@@ -137,7 +137,10 @@ public sealed class TenantProvisioningService(
                         : Result.Failure<ProvisionTenantResult>(IdempotencyConflict);
                 }
 
-                if (constraint.Contains("Tenants_Name", StringComparison.OrdinalIgnoreCase))
+                // The address comes from the name, and a renamed or archived company keeps its own:
+                // either clash is the same "taken" the Open page shows.
+                if (constraint.Contains("Tenants_Name", StringComparison.OrdinalIgnoreCase)
+                    || constraint.Contains("Tenants_Slug", StringComparison.OrdinalIgnoreCase))
                 {
                     return Result.Failure<ProvisionTenantResult>(DuplicateTenantName);
                 }
@@ -180,7 +183,7 @@ public sealed class TenantProvisioningService(
 
     private static Error DuplicateTenantName => new(
         "provisioning.duplicate_name",
-        "Another tenant already uses this name.");
+        "Another company already uses this name or its address.");
 
     /// <summary>The domain's sentence without the parameter name .NET appends.</summary>
     private static string Message(ArgumentException exception) => exception.Message.Split(" (Parameter")[0];

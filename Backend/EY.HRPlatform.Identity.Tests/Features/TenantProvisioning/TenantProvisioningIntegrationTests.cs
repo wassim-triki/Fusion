@@ -183,6 +183,34 @@ public sealed class TenantProvisioningIntegrationTests : IAsyncLifetime
     }
 
     [SkippableFact]
+    public async Task A_name_whose_address_another_company_kept_is_taken_not_a_failure()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        await using var db = await CreateAsync();
+
+        // A company renamed (or archived) keeps the address its first name gave it.
+        await using (var seed = await OpenAsync(_scratchDatabases[^1]))
+        {
+            seed.Tenants.Add(Identity.Domain.Entities.Tenant.Create(Guid.NewGuid(), "Rehearsal 1", "kairos-ingenierie"));
+            await seed.SaveChangesAsync();
+        }
+
+        var service = CreateService(db, out var delivery);
+        var taken = await service.ProvisionAsync(Request(name: "Kairos Ingénierie"), Actor);
+
+        Assert.True(taken.IsFailure);
+        Assert.Equal("provisioning.duplicate_name", taken.Error.Code);
+        Assert.Single(await db.Tenants.IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.TenantProvisioningReceipts.ToListAsync());
+        Assert.Equal(0, delivery.Calls);
+
+        var opened = await service.ProvisionAsync(Request("key-2", "Kairos Ingénierie Sud"), Actor);
+        Assert.True(opened.IsSuccess);
+        Assert.Equal("kairos-ingenierie-sud", (await db.Tenants.IgnoreQueryFilters()
+            .SingleAsync(tenant => tenant.Id == opened.Value.TenantId)).Slug);
+    }
+
+    [SkippableFact]
     public async Task Retry_after_a_failed_transaction_succeeds_with_the_same_key()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");

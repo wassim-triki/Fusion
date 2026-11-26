@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-568.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-569.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -93,7 +93,9 @@ Each is a project of its own: a decision page first, then sessions.
 
 
 ### Polish
-- [ ] **B-567** The import reads a French unit sheet: act 1's workbook (B-566) has "Organigramme" (Code, Libellé, Rattachement, Niveau with Société, Pôle, Département, Équipe) and Fusion calls it Unknown and leaves its 39 rows out, so units come only from people's Service, without the poles and departments above them. The people sheet's French headers all read (Matricule, Prénom, Poste, Service, Responsable by name, Statut, Salaire left out); `CompanyImportFields` has no French unit synonyms, and the AI read didn't place the sheet either. Found 2026-11-26 with `data/rehearse-act1-import.mjs`; a step 3 fix before act 1 is rehearsed (B-548 §8 F4) · CoreHR · 2026-11-26
+
+
+- [ ] **B-568** Opening a company whose name another company once had fails (500, `IX_Tenants_Slug`): renaming keeps the old address, and opening doesn't check addresses, so an archived act 1 rehearsal (`kairos-ing-nierie`) blocks opening "Kairos Ingénierie" on demo day. Opening should say Taken (or pick a free address) instead of a 500; the address also drops accents to dashes (`ing-nierie`, not `ingenierie`). Found 2026-11-26 rehearsing act 1 (B-567); before the demo · Identity, Platform · 2026-11-26
 
 
 ### Cleanup and tooling

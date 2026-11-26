@@ -2,7 +2,7 @@
 // opens the company (demo-company.json) with its HR administrator, activates them from Mailpit, writes the workbook and
 // logo for that domain (make-walkthrough-import-files.mjs), drops the workbook as the administrator would and prints
 // what Fusion understood: each sheet's kind, the facts, every check still asking, what is left out. With --bring-in it
-// leans on Fusion's suggestions and brings everyone in. Ends by archiving the company, so the plain name is free again.
+// leans on Fusion's suggestions and brings everyone in. Opens under a stamped name (an archived company keeps its address) and archives it after.
 //   node .local-docs/agents/data/rehearse-act1-import.mjs [--bring-in] [--keep]
 // Uses AI (CoreHR's CompanyImportAi) when the service has a key: one call per run.
 import fs from "node:fs/promises";
@@ -33,7 +33,7 @@ async function versioned(token, route, version, body = {}) {
 }
 
 const opened = await platform.post("/api/identity/platform-admin/tenants", {
-  name: COMPANY.name, locale: "en-US", timeZone: "Africa/Tunis", industry: COMPANY.industry, modules: ["Performance"],
+  name: `${COMPANY.name} · act 1 ${stamp}`, locale: "en-US", timeZone: "Africa/Tunis", industry: COMPANY.industry, modules: ["Performance"],
   administratorEmail: adminEmail, administratorFirstName: admin.first, administratorLastName: admin.last,
   idempotencyKey: `act1-${crypto.randomUUID()}`,
 });
@@ -74,8 +74,7 @@ try {
   }
 } finally {
   if (!keep) {
-    await platform.post(`/api/identity/platform-admin/tenants/${tenantId}/rename`, { name: `${COMPANY.name} · act 1 ${stamp}` });
     await platform.post(`/api/identity/platform-admin/tenants/${tenantId}/archive`, {});
-    console.log("archived (the plain name is free again)");
+    console.log("archived");
   }
 }

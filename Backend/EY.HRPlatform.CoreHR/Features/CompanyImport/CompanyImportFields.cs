@@ -81,11 +81,11 @@ public static class CompanyImportFields
 
     private static readonly Dictionary<string, string> UnitStrong = Map(new()
     {
-        [UnitCode] = ["code", "businesscode", "unitcode", "departmentcode", "orgcode", "costcenter", "costcentre"],
-        [UnitName] = ["name", "unit", "unitname", "department", "departmentname", "team", "teamname", "orgunit", "orgunitname", "division"],
-        [ParentUnit] = ["parent", "parentcode", "parentbusinesscode", "parentunit", "parentname", "parentunitcode", "belongsto", "parentdepartment"],
-        [UnitType] = ["type", "unittype", "kind", "organizationtype", "orgtype"],
-        [UnitHead] = ["head", "lead", "leader", "headofunit", "owner", "responsable", "unithead", "manager", "heademployeenumber"],
+        [UnitCode] = ["code", "businesscode", "unitcode", "departmentcode", "orgcode", "costcenter", "costcentre", "codeunite", "codeservice", "codeentite", "centredecout"],
+        [UnitName] = ["name", "unit", "unitname", "department", "departmentname", "team", "teamname", "orgunit", "orgunitname", "division", "libelle", "unite", "nomunite", "libelleunite", "entite", "service", "departement", "equipe"],
+        [ParentUnit] = ["parent", "parentcode", "parentbusinesscode", "parentunit", "parentname", "parentunitcode", "belongsto", "parentdepartment", "rattachement", "unitemere", "entitemere", "parente", "coderattachement", "uniteparente"],
+        [UnitType] = ["type", "unittype", "kind", "organizationtype", "orgtype", "typeunite", "typedentite", "typeentite"],
+        [UnitHead] = ["head", "lead", "leader", "headofunit", "owner", "responsable", "unithead", "manager", "heademployeenumber", "chef", "chefdeservice", "directeur"],
         [Out] = ["budget", "costcode"],
     });
 
@@ -93,7 +93,7 @@ public static class CompanyImportFields
     {
         [UnitCode] = ["id", "reference", "ref"],
         [ParentUnit] = ["reportsto", "under", "within"],
-        [UnitType] = ["level", "tier"],
+        [UnitType] = ["level", "tier", "niveau"],
     });
 
     // Headers only one kind of sheet has, used to recognise a sheet before reading its columns.
@@ -107,7 +107,8 @@ public static class CompanyImportFields
     private static readonly HashSet<string> UnitSigns =
     [
         "parent", "parentcode", "parentbusinesscode", "parentunit", "parentname", "unitname", "unitcode", "departmentname", "head",
-        "headofunit", "unittype", "organizationtype", "belongsto", "costcenter",
+        "headofunit", "unittype", "organizationtype", "belongsto", "costcenter", "rattachement", "unitemere", "uniteparente", "coderattachement",
+        "typeunite", "libelleunite", "nomunite",
     ];
 
     /// <summary>Recognises a sheet from its headers: people if it names people, units if it names units and their parents.</summary>

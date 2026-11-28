@@ -304,6 +304,21 @@
       "nextTo": "Next: {step}",
       "finish": "Finish the tour",
       "skip": "Skip"
+    },
+    "logo": {
+      "placeLogo": "Place the logo",
+      "logoPosition": "Drag or use the arrow keys to place the logo",
+      "zoom": "Zoom",
+      "whereShows": "Where it shows",
+      "inSidebar": "The sidebar",
+      "inSignIn": "Sign-in and emails",
+      "logoHint": "SVG, PNG or JPEG, up to 10 MB",
+      "chooseAnother": "Choose another file",
+      "cancel": "Cancel",
+      "useLogo": "Use this logo",
+      "logoTooBig": "Choose an image up to 10 MB.",
+      "logoTooLarge": "That image is too detailed to store. Try a simpler file.",
+      "logoUnreadable": "That file isn't an image Fusion can read."
     }
   }
 }

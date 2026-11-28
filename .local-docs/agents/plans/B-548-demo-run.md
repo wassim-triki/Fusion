@@ -45,10 +45,10 @@ Drafted from code and log; the rehearsal confirms each beat.
 Card: "TMS Consult runs its 250 people in spreadsheets." Who: Fusion's team, then Nadia Ferjani, the Head of People.
 Starts from: Fusion's admin on `/platform` (window A), Mailpit (B), the workbook and the logo on the desktop (`make-walkthrough-import-files.mjs <domain>`: `TMS Consult - Headcount <year>.xlsx` and `TMS Consult logo.png`); no live company of that name (archive the last run's; no preset holds the plain name).
 1. Fusion's admin: Open a company in Platform's sidebar. One screen: the name (the address follows), the logo dropped in and the blue swatch (their sign-in previews beside it), modules as switches (Core HR always on), Nadia as first administrator (name and work email); "Open TMS Consult and invite Nadia". Home's timeline gets the new company at its first stage. `shot` 3.7
-2. Mailpit: the invitation in Kairos's colours, linking to the company's own address.
-3. Nadia opens it: Kairos's sign-in, sets a password, "Do you work at Kairos Ingénierie?" yes. `shot` 3.7
-4. Home: "Set up Kairos Ingénierie".
-5. Drops the workbook (two sheets, French headers: Matricule, Nom, Prénom, Poste, Service, Responsable by name, Date d'entrée as dd/mm/yyyy, a salary column); Fusion reads it (AI: CoreHR `CompanyImportAi`, Groq) and says what it understood: the levels (Société, Pôle, Département, Équipe), managers matched by name, the salary column left out, three people who left, four with no site, one with no start date, "Structural Eng." beside "Structural Engineer". `shot` 4.7, the payoff.
+2. Mailpit: the invitation in TMS Consult's colours, linking to the company's own address.
+3. Nadia opens it: TMS Consult's sign-in, sets a password, "Do you work at TMS Consult?" yes. `shot` 3.7
+4. Home: "Set up TMS Consult".
+5. Drops the workbook (two sheets, English headers: Headcount and Org structure, managers by full name, Joined as dd/mm/yyyy, a Gross salary column); Fusion reads it (AI: CoreHR `CompanyImportAi`, Groq) and says what it understood: the levels (Company, Division, Dept, Team), managers matched by name, the salary column left out, three people who left, four with no site, one with no start date, "Structural Eng." beside "Structural Engineer". `shot` 4.7, the payoff.
 6. Reviews the chart from the file; answers what's left; brings it in.
 7. People and the org chart filled; the guide moves on. Back on Platform (window A), the company's handover moves to "people in".
 
@@ -173,3 +173,6 @@ Rehearsal 2, 2026-11-27 (slow, one step at a time).
 - Rescue form: tiny checkbox, long label, faint disabled button, a caption under it.
 - Numbers unformatted in Home's line ("1912 … 1420 more"); "Hover to see any week" is a caption; Home shows ~5 s of skeleton on a cold load.
 - Zitouna's lane mixes periods ("38 of 72 people signed in last week" beside "Signed in this week 32").
+
+**Act 1 · step 1, Open a company (2026-11-28)**
+- The logo is a bare PNG-only input (512 KB, no crop), not the editor Brand and the profile photo use (user: "how come the logo picker doesnt share the profile picker/editor"). B-575.

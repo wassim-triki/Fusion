@@ -304,6 +304,21 @@
       "nextTo": "Suivant : {step}",
       "finish": "Terminer la visite",
       "skip": "Passer"
+    },
+    "logo": {
+      "placeLogo": "Placer le logo",
+      "logoPosition": "Faites glisser ou utilisez les flèches pour placer le logo",
+      "zoom": "Zoom",
+      "whereShows": "Où il apparaît",
+      "inSidebar": "La barre latérale",
+      "inSignIn": "Connexion et e-mails",
+      "logoHint": "SVG, PNG ou JPEG, jusqu’à 10 Mo",
+      "chooseAnother": "Choisir un autre fichier",
+      "cancel": "Annuler",
+      "useLogo": "Utiliser ce logo",
+      "logoTooBig": "Choisissez une image de 10 Mo maximum.",
+      "logoTooLarge": "Cette image est trop détaillée. Essayez un fichier plus simple.",
+      "logoUnreadable": "Fusion ne peut pas lire ce fichier comme une image."
     }
   }
 }

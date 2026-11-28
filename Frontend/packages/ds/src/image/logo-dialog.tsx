@@ -1,15 +1,17 @@
+"use client";
+
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "../components/ui/button";
 import {
-  Button,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Skeleton,
-} from "@repo/ds";
-import { ImageUp } from "@repo/ds/icons";
+} from "../components/ui/dialog";
+import { Skeleton } from "../components/ui/skeleton";
+import { ImageUp } from "../icons";
 import {
   CropWindow,
   Framed,
@@ -17,7 +19,7 @@ import {
   minZoom,
   renderCrop,
   type Crop,
-} from "@/components/image-crop";
+} from "./crop";
 import { prepareLogo } from "./prepare-logo";
 
 export const LOGO_TYPES =
@@ -48,7 +50,7 @@ export function LogoDialog({
   onClose: () => void;
   onUse: (logo: { dataUrl: string; colors: string[] }) => void;
 }) {
-  const t = useTranslations("settings.brand");
+  const t = useTranslations("ds.logo");
   const input = useRef<HTMLInputElement>(null);
   const [current, setCurrent] = useState<LogoSource | null>(source);
   const [image, setImage] = useState<HTMLImageElement | null>(null);

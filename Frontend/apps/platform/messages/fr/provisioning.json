@@ -28,7 +28,7 @@
     "adminLength": "Utilisez au plus 100 caractères par nom.",
     "emailRequired": "Saisissez l’e-mail de l’administrateur.",
     "emailInvalid": "Ce n’est pas une adresse e-mail.",
-    "logoInvalid": "Utilisez un PNG de 512 Ko au plus, de 16 à 1024 pixels de côté."
+    "logoInvalid": "Ce logo n’a pas pu être enregistré. Essayez un autre fichier."
   },
   "failed": "{name} n’a pas été ouverte",
   "failedDescription": "Rien n’a été créé. Réessayez.",

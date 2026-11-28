@@ -1,10 +1,10 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-28, B-574 Platform Home built from "Mix" and polished on review (✓). Before: B-573 Platform Home redrawn (✓).
+**Last finished:** 2026-11-28, B-575 Open a company places the logo with the shared editor (`@repo/ds/image`; In review). Before: B-574 Platform Home built from "Mix" (✓).
 
 ## Active work
 
-B-548, the demo run, discussed step by step with the user. Rehearsal 2 paused at act 1 step 2 (Open a company); the company is now TMS Consult (`data/demo-company.json`), presets still carry Kairos until `reset` before act 2.
+B-548, the demo run, discussed step by step with the user. Rehearsal 2 restarted at act 1 step 1 (Open a company, 2026-11-28; workbook and logo on the desktop for `tms-consult.test`; B-575 fixed on the way); the company is now TMS Consult (`data/demo-company.json`), presets still carry Kairos until `reset` before act 2.
 
 ## Next
 

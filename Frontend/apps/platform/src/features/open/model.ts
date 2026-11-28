@@ -14,9 +14,6 @@ export const SWATCHES = [
 ] as const;
 export const NO_COLOUR = "#2E2E38";
 
-/** Identity's logo rule (BrandLogo): a PNG up to 512 KB. */
-export const LOGO_MAX_BYTES = 512 * 1024;
-
 /** On at opening unless turned off; Core HR is always on. */
 export const DEFAULT_ON: TenantModule[] = ["CoreHR", "Performance", "Assistant"];
 

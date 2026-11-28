@@ -1,4 +1,4 @@
-import { logoColors } from "@repo/ds/brand";
+import { logoColors } from "../brand";
 
 /** The most a stored logo may weigh (Identity refuses more). */
 const MAX_BYTES = 512 * 1024;

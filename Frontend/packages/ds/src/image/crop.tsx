@@ -1,6 +1,8 @@
+"use client";
+
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { Slider } from "@repo/ds";
-import { ZoomIn, ZoomOut } from "@repo/ds/icons";
+import { Slider } from "../components/ui/slider";
+import { ZoomIn, ZoomOut } from "../icons";
 
 /** The crop window, in CSS pixels. */
 export const CROP_VIEW = 280;
@@ -88,7 +90,6 @@ export function Framed({
   const ratio = size / CROP_VIEW;
   const scale = scaleOf(image, crop.zoom) * ratio;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- a local object URL being cropped
     <img
       src={image.src}
       alt=""

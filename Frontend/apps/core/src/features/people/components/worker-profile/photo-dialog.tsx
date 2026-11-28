@@ -13,7 +13,7 @@ import {
 } from "@repo/ds";
 import { usePhoto } from "@repo/api/query";
 import { ImageUp } from "@repo/ds/icons";
-import { CropWindow, Framed, renderCrop, type Crop } from "@/components/image-crop";
+import { CropWindow, Framed, renderCrop, type Crop } from "@repo/ds/image";
 import { toast } from "sonner";
 import { useRefusal } from "@/i18n/words";
 import { tourStepDone } from "@repo/auth";

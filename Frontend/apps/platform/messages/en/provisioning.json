@@ -28,7 +28,7 @@
     "adminLength": "Use up to 100 characters for each name.",
     "emailRequired": "Type the administrator's email.",
     "emailInvalid": "This isn't an email address.",
-    "logoInvalid": "Use a PNG up to 512 KB, 16 to 1024 pixels a side."
+    "logoInvalid": "That logo couldn't be stored. Try another file."
   },
   "failed": "{name} wasn't opened",
   "failedDescription": "Nothing was created. Try again.",

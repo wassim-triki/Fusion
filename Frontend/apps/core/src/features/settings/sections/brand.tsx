@@ -21,8 +21,7 @@ import { FUSION_COLORS, applyCompanyColor, isBrandColor, readableText } from "@r
 import { cn } from "@repo/ds/lib/utils";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
 import { EmailPreview, HomePreview, SignInPreview, WelcomePreview, type BrandDraftView, type PartEditors } from "../brand/brand-previews";
-import { LOGO_TYPES, LogoDialog, type LogoSource } from "../brand/logo-dialog";
-import { storedLogoColors } from "../brand/prepare-logo";
+import { LOGO_TYPES, LogoDialog, storedLogoColors, type LogoSource } from "@repo/ds/image";
 import { useSaveFailure } from "../say";
 import { PageFailure, tourStepDone, useAuth } from "@repo/auth";
 import { SETUP_SPOTS } from "@/features/guide/setup-tours";

@@ -7,6 +7,7 @@ import { AlertTriangle, Check, Upload } from "@repo/ds/icons";
 import { Button } from "@repo/ds/components/ui/button";
 import { Input } from "@repo/ds/components/ui/input";
 import { Switch } from "@repo/ds/components/ui/switch";
+import { LOGO_TYPES, LogoDialog, type LogoSource } from "@repo/ds/image";
 import { cn } from "@repo/ds/lib/utils";
 import { MODULES } from "@/features/companies/model";
 import { useCompanies } from "@/features/companies/queries";
@@ -20,7 +21,6 @@ import {
   DEFAULT_ON,
   freeVariant,
   isTaken,
-  LOGO_MAX_BYTES,
   NO_COLOUR,
   slugOf,
   splitName,
@@ -86,6 +86,7 @@ function OpenForm({
   const [view, setView] = useState<PreviewView>("day");
   const [touched, setTouched] = useState<Partial<Record<keyof OpenErrors, true>>>({});
   const [refused, setRefused] = useState<OpenErrors>({});
+  const [placing, setPlacing] = useState<LogoSource | null>(null);
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
   const companies = useCompanies();
   const catalogue = useProvisionableModules();
@@ -125,17 +126,6 @@ function OpenForm({
       delete next[field];
       return next;
     });
-  }
-
-  function chooseLogo(file: File | undefined) {
-    if (!file) return;
-    if (file.type !== "image/png" || file.size > LOGO_MAX_BYTES) {
-      setRefused((current) => ({ ...current, logo: "logoInvalid" }));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => set("logo", String(reader.result));
-    reader.readAsDataURL(file);
   }
 
   function submit() {
@@ -239,10 +229,11 @@ function OpenForm({
                   {draft.logo ? t("changeLogo") : t("addLogo")}
                   <input
                     type="file"
-                    accept="image/png"
+                    accept={LOGO_TYPES}
                     hidden
                     onChange={(event) => {
-                      chooseLogo(event.target.files?.[0]);
+                      const file = event.target.files?.[0];
+                      if (file) setPlacing({ file });
                       event.target.value = "";
                     }}
                   />
@@ -272,6 +263,11 @@ function OpenForm({
               </div>
             </div>
             {problem("logo")}
+            <LogoDialog
+              source={placing}
+              onClose={() => setPlacing(null)}
+              onUse={(logo) => set("logo", logo.dataUrl)}
+            />
           </Group>
 
           <Group>

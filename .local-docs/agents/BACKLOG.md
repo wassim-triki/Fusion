@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-575.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-576.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -39,6 +39,9 @@ Open work only. Agents keep it current from the conversation; closed items leave
       Names (user 2026-11-26): free to change any time, so nothing (scripts, ids, files) keyed to a company's name; names live in one data file. Realistic, not obvious demo data: real-sounding Tunisian businesses, people and sizes, no "Demo", "Test", "Acme".
 
 ## In review
+- [ ] **B-575** (In review, 2026-11-28) Open a company places the logo with the same editor as Brand and the profile photo (any image, drag and zoom in the rounded square, saved as the PNG Identity takes) · Platform, shared · 2026-11-28
+      User 2026-11-28, rehearsal 2 act 1 step 1: "how come the logo picker doesnt share the profile picker/editor we have for the profile". Cause: the editor (`image-crop.tsx`, Brand's `logo-dialog.tsx` + `prepare-logo`, B-342) lives inside the core app, so Platform (B-562) got a bare PNG-only file input (≤512 KB, no crop). Fix: move the crop window and logo dialog into `@repo/ds`, use them in core and Platform, delete the copies.
+      Done 2026-11-28 (user: "do it now"): `@repo/ds/image` holds the crop window, `prepareLogo` and `LogoDialog` (strings under `ds.logo`, title "Place the logo"); Brand, the profile photo and Open a company use it. Look at: Platform > Open a company > Add a logo: any image, drag and zoom, then the mark and previews.
 - [ ] **B-571** (In review, 2026-11-28) Platform polish from the rehearsal 2 review (user 2026-11-28: "fix all") · Platform, Identity · 2026-11-28
       Look at (stack up): `http://localhost:3000/platform` as the platform admin (`admin@ey-hr.com`, password in `FUSION_LOCAL_PASSWORD`): only the 10 roster companies in the counts, curve and sidebar; "Sandboxes 105" and "Archived 1" folded at the end (click to open); the summary line with 1,234-style numbers; no hover caption. `/platform/activity`: no "bootstrap activation" lines, old delivery failures grey once the person got in, no practice copies. `/platform/open` with nothing typed: "Their first day", "Welcome", "Setting up your company"; the blue swatch is `#1D4ED8`. Zitouna Distribution's page: the rescue form stacked (email, checkbox, buttons), "32 of 72 people signed in this week".
       Mine: "sandbox" is a flag on a company set through `PUT platform-admin/tenants/{id}/sandbox` (no button in Platform; `data/mark-sandboxes.mjs` and the preset builder set it); sandboxes still have their own page and history. The rescue form's rule caption is gone (the toast already says the company sees it in its history).
@@ -100,6 +103,7 @@ Each is a project of its own: a decision page first, then sessions.
 
 
 ### Polish
+
 
 
 

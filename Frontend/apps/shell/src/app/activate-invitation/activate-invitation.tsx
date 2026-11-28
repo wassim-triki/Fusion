@@ -375,7 +375,7 @@ function AccountForm({
         <InvitationFacts
           facts={[
             { label: say("form.yourRole"), value: role },
-            ...(entry.invitedEmail ? [{ label: say("form.workEmail"), value: entry.invitedEmail }] : []),
+            ...(entry.invitedEmail ? [{ label: say("form.workEmail"), value: entry.invitedEmail, wide: true }] : []),
           ]}
         />
       </div>

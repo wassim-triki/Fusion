@@ -57,7 +57,7 @@
     "pausedBefore": "since {date}; {count} of {people} signed in the week before",
     "archived": "Archived",
     "archivedCaption": "Nobody there can sign in",
-    "noAdmin": "administrators who can sign in; {count} of {people} people signed in last week",
+    "noAdmin": "administrators who can sign in; {count} of {people} people signed in this week",
     "days": "{count, plural, one {# day} other {# days}}",
     "nobodyIn": "since activation, nobody brought in yet",
     "waitingOn": "waiting on {name}",

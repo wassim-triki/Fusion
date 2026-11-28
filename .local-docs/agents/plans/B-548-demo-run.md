@@ -30,7 +30,7 @@ User 2026-11-23: a live demo on the hosted app in a couple of days, online, ≤1
 ## 4. Story (agreed in principle)
 - Like an edited video: real use-case acts, an act card before each (number, title, the problem in one plain line, who), a journey strip. Live, each act starts from its own prepared state (tenant at the right moment, person signed in, own window), so a failed act doesn't spoil the next.
 - Thread: a company's year, each act opening on an HR problem; cards name the problem, never the feature.
-- Cast (B-566, `data/demo-company.json`): Kairos Ingénierie; [HR admin] Nadia Ferjani, Head of People; [Manager] Karim Belhadj, Structural Engineering Manager; [Employee] Yasmine Hamdi, Structural Engineer; the generous manager in act 4 Thomas Lefèvre (MEP); their director Mourad Chebbi. Acts 2–5 still read the placeholders; each act's preset copy takes the plain name with `demo-preset.mjs front <preset>`.
+- Cast (B-566, `data/demo-company.json`): TMS Consult (renamed 2026-11-27); [HR admin] Nadia Ferjani, Head of People; [Manager] Karim Belhadj, Structural Engineering Manager; [Employee] Yasmine Hamdi, Structural Engineer; the generous manager in act 4 Thomas Lefèvre (MEP); their director Mourad Chebbi. Acts 2–5 still read the placeholders; each act's preset copy takes the plain name with `demo-preset.mjs front <preset>`.
 - Acts: 1 Moving in · 2 People change · 3 The year starts · 4 The year ends · 5 The employee's side.
 - AI only where it does the act's job: 1 the import; 2 Ask Fusion inside and outside the manager's reach; 4 drafts from the year (plan coach in 3 only if it reads in seconds).
 - Builds on B-395's two acts and the presets (`data/README.md` › Demo presets).
@@ -42,9 +42,9 @@ A screen enters the report only if: (1) a sentence points at it; (2) it shows th
 Drafted from code and log; the rehearsal confirms each beat.
 
 ### Act 1 · Moving in (draft)
-Card: "Kairos Ingénierie runs its 250 people in spreadsheets." Who: Fusion's team, then Nadia Ferjani, the Head of People.
-Starts from: Fusion's admin on `/platform` (window A), Mailpit (B), the workbook and the logo on the desktop (`make-walkthrough-import-files.mjs <domain>`: `Kairos Ingénierie - Effectif <year>.xlsx` and `Kairos Ingénierie logo.png`); no live company of that name (archive the last run's; no preset holds the plain name).
-1. Fusion's admin: Open a company in Platform's sidebar. One screen: the name (the address follows), the logo dropped in and the blue swatch (their sign-in previews beside it), modules as switches (Core HR always on), Nadia as first administrator (name and work email); "Open Kairos Ingénierie and invite Nadia". Home's timeline gets the new company at its first stage. `shot` 3.7
+Card: "TMS Consult runs its 250 people in spreadsheets." Who: Fusion's team, then Nadia Ferjani, the Head of People.
+Starts from: Fusion's admin on `/platform` (window A), Mailpit (B), the workbook and the logo on the desktop (`make-walkthrough-import-files.mjs <domain>`: `TMS Consult - Headcount <year>.xlsx` and `TMS Consult logo.png`); no live company of that name (archive the last run's; no preset holds the plain name).
+1. Fusion's admin: Open a company in Platform's sidebar. One screen: the name (the address follows), the logo dropped in and the blue swatch (their sign-in previews beside it), modules as switches (Core HR always on), Nadia as first administrator (name and work email); "Open TMS Consult and invite Nadia". Home's timeline gets the new company at its first stage. `shot` 3.7
 2. Mailpit: the invitation in Kairos's colours, linking to the company's own address.
 3. Nadia opens it: Kairos's sign-in, sets a password, "Do you work at Kairos Ingénierie?" yes. `shot` 3.7
 4. Home: "Set up Kairos Ingénierie".
@@ -119,6 +119,7 @@ Decided (mine, 2026-11-24):
 - Prologue = the opening (user 2026-11-24: "opening is great, lets us explain fusion with a landing page as support"): the hosted landing page explains Fusion and proves it's live; the hero and the first scroll (import) carry it, then act 1. Its headline "Move your HR out of the spreadsheet" is act 1's problem.
 
 Decided with the user:
+- Renamed (user 2026-11-27, rehearsal 2): "Kairos Ingénierie" was mine alone ("that name is stupid af ... lose this french bullshit"); Stratum Engineering applied without asking was rejected too ("you should've suggested and waited for confirmation"). Picked from a longer list: TMS Consult, `tms-consult.test`, code TMS, logo a white "TMS" on the blue tile; "we don't care about real life" (real firms with the name are fine). The act 1 workbook is English now (Headcount: Emp ID, Surname, First name, Work email, Job title, Dept, Reports to, Office, Joined, Gross salary, Status; Org structure: Code, Unit, Parent, Level; levels Company, Division, Dept, Team). People's names kept. Presets keep the old name until `reset` (before act 2).
 - Data (user 2026-11-26): Carthage and its presets were testing, not the demo's company. First Platform's roster (B-557), then a new company seeded for this story (B-566).
 - The company, mine (2026-11-26, B-566): Kairos Ingénierie kept (no Tunisian company of that name found); a bureau d'études with five poles (Buildings, Infrastructure, Energy and Industry, Project Delivery, Corporate Services), sites in Tunis, Sfax and Sousse, a white "K" on the blue tile, eight foreign hires among 250. The cast above sits in Buildings so acts 2–4 share one team (Karim's structures team, Thomas's MEP team next door). Open a company's blue swatch is `#2563EB`, not `#1D4ED8`: act 1's company shows the slightly lighter blue until its HR changes it in Brand; the presets use `#1D4ED8` (step 3: add the swatch, or keep).
 - The demo company's taste (user 2026-11-26, picked from options; "i will keep the rest for you"): an engineering consultancy (working name Kairos Ingénierie, renameable), about 250 people, royal blue `#1D4ED8`, an international mix of names (mostly Tunisian, a few foreign hires). Left to me: the final name (checked against real Tunisian companies), logo, sites, departments, the cast for [HR admin], [Manager], [Employee], and the generous manager in act 4. Mine against my recommendations: they picked consultancy over a solar installer, 250 over 120, and blue over teal.
@@ -159,3 +160,16 @@ Rehearsal 1, 2026-11-24 (the user's notes, kept in their words where it matters)
 
 **Act 1 · the workbook (B-566, through the API, 2026-11-26)**
 - F4 The French org sheet reads as Unknown and is left out (B-567): units come only from people's Service, so the chart loses its poles and departments. Everything else in the workbook read as meant: 249 managers matched by name, the salary column and the three leavers left out, three sites; two questions asked (one person with no start date, "Structural Eng." beside "Structural Engineer"). Read in 8 s. Re-run with `data/rehearse-act1-import.mjs [--bring-in]`.
+
+Rehearsal 2, 2026-11-27 (slow, one step at a time).
+
+**Prologue · landing page**
+- Unchanged since rehearsal 1. User: the rework "can wait till we do the important stuff, of course it's needed though because the prologue as agreed will be what puts audience into context". On the board as B-569, after the demo-critical fixes, before sign-off.
+
+**Platform, my review (user 2026-11-28: "review how the current /platform looks and behaves and tell me where it sucks"; screens in the session's scratchpad, not kept)**
+- Data: the six preset copies sit on Platform as real companies (1,500 of 2,379 people, a spike on All of Fusion, "250 people brought in this week" six times); 100 archived leftovers (AI Import Check…, B486 mwhlcj6f, Carthage · … retired) listed one per row at the bottom of Home.
+- Engineer text leaks: "Initial administrator authority established through bootstrap activation." in Activity; an old delivery failure stays a red alarm after the person activated.
+- Open a company with nothing typed: "them's first day", "Welcome, them", "Setting up Your company"; no blue swatch matching the demo's.
+- Rescue form: tiny checkbox, long label, faint disabled button, a caption under it.
+- Numbers unformatted in Home's line ("1912 … 1420 more"); "Hover to see any week" is a caption; Home shows ~5 s of skeleton on a cold load.
+- Zitouna's lane mixes periods ("38 of 72 people signed in last week" beside "Signed in this week 32").

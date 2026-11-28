@@ -47,9 +47,20 @@ export function markOf(
   return hold ? { kind: hold.kind, tone: "warn" } : null;
 }
 
-export type GroupKey = "needs" | "running" | "paused" | "archived";
+export type GroupKey = "needs" | "running" | "paused" | "sandbox" | "archived";
+
+/** Groups Home folds to one line until opened. */
+export const FOLDED: GroupKey[] = ["sandbox", "archived"];
+
+/** The companies Fusion counts: customers that aren't archived. */
+export function counted(companies: CompanySummary[]): CompanySummary[] {
+  return companies.filter(
+    (company) => !company.sandbox && company.standing !== "Archived"
+  );
+}
 
 export function groupOf(company: CompanySummary): GroupKey {
+  if (company.sandbox) return "sandbox";
   if (company.standing === "Archived") return "archived";
   if (company.standing === "Paused") return "paused";
   return company.marks.length > 0 ? "needs" : "running";
@@ -68,7 +79,7 @@ const SEVERITY = (company: CompanySummary) => {
 export function groupCompanies(
   companies: CompanySummary[]
 ): { key: GroupKey; companies: CompanySummary[] }[] {
-  const order: GroupKey[] = ["needs", "running", "paused", "archived"];
+  const order: GroupKey[] = ["needs", "running", "paused", "sandbox", "archived"];
   return order
     .map((key) => ({
       key,

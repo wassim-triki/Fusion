@@ -5,8 +5,8 @@
     "calm": "كل الشركات تسير في طريقها"
   },
   "summary": "{people, plural, one {# شخص} other {# أشخاص}} في {companies, plural, one {# شركة} other {# شركات}}.",
-  "summaryMore": "{count} سجّلوا الدخول هذا الأسبوع، بزيادة {diff} عن الأسبوع الماضي.",
-  "summaryFewer": "{count} سجّلوا الدخول هذا الأسبوع، بنقص {diff} عن الأسبوع الماضي.",
+  "summaryMore": "{count, number} سجّلوا الدخول هذا الأسبوع، بزيادة {diff, number} عن الأسبوع الماضي.",
+  "summaryFewer": "{count, number} سجّلوا الدخول هذا الأسبوع، بنقص {diff, number} عن الأسبوع الماضي.",
   "find": "ابحث عن شركة",
   "lens": {
     "label": "عرض",
@@ -19,7 +19,6 @@
     "12": "12 أسبوعًا",
     "4": "4 أسابيع"
   },
-  "hover": "مرّر المؤشر لرؤية أي أسبوع",
   "thisWeek": "هذا الأسبوع",
   "weekOf": "أسبوع {date}",
   "today": "اليوم",
@@ -29,6 +28,7 @@
     "needs": "تحتاجك",
     "running": "تعمل",
     "paused": "متوقفة مؤقتًا",
+    "sandbox": "نسخ تجريبية",
     "archived": "مؤرشفة"
   },
   "noMatch": "لا توجد شركة تطابق «{query}»",
@@ -96,7 +96,6 @@
     "confirmed": "تحققت من هويته مع {company}",
     "send": "دعوة كمسؤول",
     "notNow": "ليس الآن",
-    "onlyWhile": "فقط ما دام لا أحد في {company} يمكنه تسجيل الدخول كمسؤول. سترى {company} في سجلها أن Fusion قامت بذلك.",
     "sent": "أُرسلت الدعوة إلى {email}. سترى {company} في سجلها أن Fusion قامت بذلك.",
     "notDelivered": "أُنشئت الدعوة إلى {email} لكن تعذّر تسليمها. أعد إرسالها من صفحة {company}.",
     "problem": {

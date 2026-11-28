@@ -75,6 +75,8 @@ public sealed record CompanySummaryDto
     public string? LogoVersion { get; init; }
     public string Stage { get; init; } = string.Empty;
     public string Standing { get; init; } = string.Empty;
+    /// <summary>A copy Fusion's team keeps for practice or demos (B-571); Platform folds it away.</summary>
+    public bool Sandbox { get; init; }
     public IReadOnlyList<CompanyMarkDto> Marks { get; init; } = [];
 
     public DateTime OpenedAt { get; init; }
@@ -206,6 +208,7 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
                 Stage = stage.ToString(),
                 Standing = (tenant.IsArchived ? CompanyStanding.Archived
                     : tenant.IsActive ? CompanyStanding.Active : CompanyStanding.Paused).ToString(),
+                Sandbox = tenant.IsSandbox,
                 Marks = marks,
                 OpenedAt = tenant.CreatedAt,
                 ActivatedAt = activatedAt,
@@ -242,8 +245,13 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
         var limit = Math.Clamp(query.Limit <= 0 ? DefaultActivityLimit : query.Limit, 1, MaxActivityLimit);
         var data = await LoadAsync(query.TenantId, cancellationToken);
         var kind = query.Kind?.ToString();
+        // Sandboxes speak only on their own page, never in the feed across companies.
+        var sandboxes = query.TenantId is null
+            ? data.Tenants.Where(tenant => tenant.IsSandbox).Select(tenant => tenant.Id).ToHashSet()
+            : [];
 
         return BuildActivity(data)
+            .Where(entry => !sandboxes.Contains(entry.TenantId))
             .Where(entry => kind is null || entry.Kind == kind)
             .Where(entry => query.Before is null || entry.OccurredAt < query.Before)
             .Take(limit)
@@ -267,6 +275,9 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
     private static List<CompanyActivityDto> BuildActivity(LoadedData data)
     {
         var names = data.Tenants.ToDictionary(tenant => tenant.Id, tenant => tenant.Name);
+        var activatedTenants = data.Tenants
+            .Where(tenant => tenant.AdministratorActivationStatus == TenantAdministratorActivationStatus.Active)
+            .Select(tenant => tenant.Id).ToHashSet();
         var entries = new List<CompanyActivityDto>();
 
         foreach (var item in data.Events)
@@ -286,7 +297,9 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
                     invitee is null ? $"{who} opened {opened}"
                     : $"{who} opened {opened}{(opened == company ? "" : ",")} and invited {invitee}", false),
                 TenantBootstrapAuditEventType.InvitationDeliveryAttempted when item.Outcome != "Succeeded" => (CompanyActivityKind.Handover,
-                    $"The invitation to {invitee ?? "the first administrator"} couldn't be delivered", true),
+                    $"The invitation to {invitee ?? "the first administrator"} couldn't be delivered",
+                    // A failure a later invitation got past is history, not an alarm.
+                    !activatedTenants.Contains(item.TenantId)),
                 TenantBootstrapAuditEventType.InvitationResent => (CompanyActivityKind.Handover,
                     $"{who} resent {Possessive(invitee)} invitation", false),
                 TenantBootstrapAuditEventType.InvitationRevoked => (CompanyActivityKind.Handover,
@@ -311,6 +324,8 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
         foreach (var item in data.AdminEvents)
         {
             if (!names.TryGetValue(item.TenantId, out var company)) continue;
+            // The first administrator's grant is the activation, already said by "activated".
+            if (item.Action == AccessAuditActions.AuthorityRecognized) continue;
             var actor = item.ActorUserId is { } actorId ? data.UserNames.GetValueOrDefault(actorId) : null;
             entries.Add(new(item.TenantId, company, item.OccurredAt, CompanyActivityKind.Administrators.ToString(),
                 item.Summary, actor ?? NullIfBlank(item.ActorName), false));
@@ -338,7 +353,7 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
             .OrderBy(tenant => tenant.Name)
             .Select(tenant => new TenantRow(
                 tenant.Id, tenant.Name, tenant.Slug, tenant.BrandColor, tenant.LogoVersion, tenant.IsActive, tenant.IsArchived,
-                tenant.AdministratorActivationStatus, tenant.CreatedAt, tenant.UpdatedAt))
+                tenant.IsSandbox, tenant.AdministratorActivationStatus, tenant.CreatedAt, tenant.UpdatedAt))
             .ToListAsync(cancellationToken);
         var ids = tenants.Select(tenant => tenant.Id).ToList();
 
@@ -358,7 +373,7 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
 
         var adminEvents = await dbContext.AccessAuditEvents.AsNoTracking().IgnoreQueryFilters()
             .Where(item => ids.Contains(item.TenantId) && item.ResourceType == AccessAuditActions.ResourceTypeAdministrator)
-            .Select(item => new AdminEventRow(item.TenantId, item.ActorUserId, item.ActorName, item.OccurredAt, item.Summary))
+            .Select(item => new AdminEventRow(item.TenantId, item.ActorUserId, item.ActorName, item.OccurredAt, item.Summary, item.Action))
             .ToListAsync(cancellationToken);
 
         var invitations = await dbContext.InviteTokens.AsNoTracking().IgnoreQueryFilters()
@@ -472,13 +487,13 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
 
     private sealed record TenantRow(
         Guid Id, string Name, string Slug, string? BrandColor, string? LogoVersion, bool IsActive, bool IsArchived,
-        TenantAdministratorActivationStatus AdministratorActivationStatus, DateTime CreatedAt, DateTime? UpdatedAt);
+        bool IsSandbox, TenantAdministratorActivationStatus AdministratorActivationStatus, DateTime CreatedAt, DateTime? UpdatedAt);
 
     private sealed record EventRow(
         Guid TenantId, TenantBootstrapAuditEventType EventType, Guid? InvitationId, Guid? ActorAccountId, DateTime OccurredAt,
         string Outcome, string? Reason, string? Metadata);
 
-    private sealed record AdminEventRow(Guid TenantId, Guid? ActorUserId, string ActorName, DateTime OccurredAt, string Summary);
+    private sealed record AdminEventRow(Guid TenantId, Guid? ActorUserId, string ActorName, DateTime OccurredAt, string Summary, string Action);
 
     private sealed record InvitationRow(
         Guid Id, string Name, string Email, InvitationState State, DateTime CreatedAt, DateTime ExpiresAt,

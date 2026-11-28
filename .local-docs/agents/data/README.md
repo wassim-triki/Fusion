@@ -17,7 +17,7 @@ Create future demo tenants and workforce records through the product workflows o
 
 ## The walkthrough's company (B-566)
 
-[demo-company.json](demo-company.json) is the one company the demo runs on: Kairos Ingénierie, a made-up Tunisian engineering consultancy (bureau d'études) of 250 people, founded 2014, royal blue `#1D4ED8` with a white "K" tile, sites in Tunis, Sfax and Sousse. Five poles (Buildings, Infrastructure, Energy and Industry, Project Delivery, Corporate Services), 13 departments, 20 teams; mostly Tunisian names with eight foreign hires. No Tunisian company of that name turned up (checked 2026-11-26). Rename anything there freely, keeping it realistic: scripts key on codes, indexes and roles, never on a name (memory `carthage-was-testing`).
+[demo-company.json](demo-company.json) is the one company the demo runs on: TMS Consult (Kairos Ingénierie until 2026-11-27), a made-up Tunisian engineering consultancy of 250 people, founded 2014, royal blue `#1D4ED8` with a white "K" tile, sites in Tunis, Sfax and Sousse. Five poles (Buildings, Infrastructure, Energy and Industry, Project Delivery, Corporate Services), 13 departments, 20 teams; mostly Tunisian names with eight foreign hires. No Tunisian company of that name turned up (checked 2026-11-26). Rename anything there freely, keeping it realistic: scripts key on codes, indexes and roles, never on a name (memory `carthage-was-testing`).
 
 The story's cast, by role (the manifest's `personas` carry the role; scripts look people up by it):
 

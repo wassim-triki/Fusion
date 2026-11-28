@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CompanySummary } from "./api";
 import {
   companyLaneFor,
+  counted,
   groupCompanies,
   laneFor,
   markOf,
@@ -26,6 +27,7 @@ function company(changes: Partial<CompanySummary>): CompanySummary {
     logoVersion: null,
     stage: "Running",
     standing: "Active",
+    sandbox: false,
     marks: [],
     openedAt: "2026-09-01T09:00:00Z",
     activatedAt: "2026-09-01T10:00:00Z",
@@ -93,6 +95,22 @@ describe("who needs Platform", () => {
     expect(needsCount([running, idle, paused, waiting, archived, nobody])).toBe(
       3
     );
+  });
+
+  it("folds sandboxes away from every count, even one that would need Platform", () => {
+    const practice = company({
+      name: "Practice",
+      sandbox: true,
+      marks: [{ kind: "NoAdministrator", since: "2026-11-24T00:00:00Z" }],
+    });
+    const groups = groupCompanies([running, practice, archived]);
+    expect(groups.map((group) => group.key)).toEqual([
+      "running",
+      "sandbox",
+      "archived",
+    ]);
+    expect(needsCount([running, practice])).toBe(0);
+    expect(counted([running, practice, archived])).toEqual([running]);
   });
 
   it("marks a lost administrator as bad, a wait as a hold and a pause as paused", () => {

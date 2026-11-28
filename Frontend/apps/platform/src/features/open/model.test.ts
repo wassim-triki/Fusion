@@ -19,6 +19,7 @@ function company(changes: Partial<CompanySummary>): CompanySummary {
     logoVersion: null,
     stage: "WaitingOnAdministrator",
     standing: "Active",
+    sandbox: false,
     marks: [],
     openedAt: "2026-11-25T09:42:00Z",
     activatedAt: null,

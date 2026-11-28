@@ -5,8 +5,8 @@
     "calm": "Every company is on its way"
   },
   "summary": "{people, plural, one {# person} other {# people}} across {companies, plural, one {# company} other {# companies}}.",
-  "summaryMore": "{count} signed in this week, {diff} more than last week.",
-  "summaryFewer": "{count} signed in this week, {diff} fewer than last week.",
+  "summaryMore": "{count, number} signed in this week, {diff, number} more than last week.",
+  "summaryFewer": "{count, number} signed in this week, {diff, number} fewer than last week.",
   "find": "Find a company",
   "lens": {
     "label": "Show",
@@ -19,7 +19,6 @@
     "12": "12 weeks",
     "4": "4 weeks"
   },
-  "hover": "Hover to see any week",
   "thisWeek": "This week",
   "weekOf": "Week of {date}",
   "today": "Today",
@@ -29,6 +28,7 @@
     "needs": "Needs you",
     "running": "Running",
     "paused": "Paused",
+    "sandbox": "Sandboxes",
     "archived": "Archived"
   },
   "noMatch": "No company matches “{query}”",
@@ -93,10 +93,9 @@
   },
   "recover": {
     "email": "New first administrator's email",
-    "confirmed": "I confirmed with {company} who this is",
+    "confirmed": "I checked with {company} who this is",
     "send": "Invite as administrator",
     "notNow": "Not now",
-    "onlyWhile": "Only while nobody at {company} can sign in as an administrator. {company} sees in its history that Fusion did it.",
     "sent": "Invitation sent to {email}. {company} sees in its history that Fusion did it.",
     "notDelivered": "The invitation to {email} was created but couldn't be delivered. Resend it from {company}'s page.",
     "problem": {

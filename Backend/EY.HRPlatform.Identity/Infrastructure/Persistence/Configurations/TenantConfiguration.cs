@@ -32,6 +32,10 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
             .IsRequired()
             .HasDefaultValue(false);
 
+        builder.Property(t => t.IsSandbox)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         builder.Property(t => t.InternalNotes)
             .HasMaxLength(4000);
 

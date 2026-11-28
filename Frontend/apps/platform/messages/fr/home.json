@@ -5,8 +5,8 @@
     "calm": "Chaque entreprise avance"
   },
   "summary": "{people, plural, one {# personne} other {# personnes}} dans {companies, plural, one {# entreprise} other {# entreprises}}.",
-  "summaryMore": "{count} connectés cette semaine, {diff} de plus que la semaine dernière.",
-  "summaryFewer": "{count} connectés cette semaine, {diff} de moins que la semaine dernière.",
+  "summaryMore": "{count, number} connectés cette semaine, {diff, number} de plus que la semaine dernière.",
+  "summaryFewer": "{count, number} connectés cette semaine, {diff, number} de moins que la semaine dernière.",
   "find": "Trouver une entreprise",
   "lens": {
     "label": "Afficher",
@@ -19,7 +19,6 @@
     "12": "12 semaines",
     "4": "4 semaines"
   },
-  "hover": "Survolez pour voir une semaine",
   "thisWeek": "Cette semaine",
   "weekOf": "Semaine du {date}",
   "today": "Aujourd’hui",
@@ -29,6 +28,7 @@
     "needs": "Ont besoin de vous",
     "running": "En marche",
     "paused": "En pause",
+    "sandbox": "Bacs à sable",
     "archived": "Archivées"
   },
   "noMatch": "Aucune entreprise ne correspond à « {query} »",
@@ -96,7 +96,6 @@
     "confirmed": "J’ai vérifié son identité auprès de {company}",
     "send": "Inviter comme administrateur",
     "notNow": "Pas maintenant",
-    "onlyWhile": "Seulement tant que personne chez {company} ne peut se connecter comme administrateur. {company} voit dans son historique que Fusion l’a fait.",
     "sent": "Invitation envoyée à {email}. {company} voit dans son historique que Fusion l’a fait.",
     "notDelivered": "L’invitation à {email} a été créée mais n’a pas pu être distribuée. Renvoyez-la depuis la page de {company}.",
     "problem": {

@@ -65,7 +65,8 @@ export function OpenPreview({
   onView: (view: PreviewView) => void;
 }) {
   const t = useTranslations("provisioning.preview");
-  const first = splitName(draft.admin).first || t("them");
+  // Empty until the administrator's name is typed; each line then reads without a name.
+  const first = splitName(draft.admin).first;
   return (
     <div className="sticky top-0 grid gap-3">
       <Segmented<PreviewView>
@@ -77,7 +78,7 @@ export function OpenPreview({
         options={[
           {
             value: "day",
-            label: t("day", { first }),
+            label: first ? t("day", { first }) : t("dayAnyone"),
             icon: <Home className="size-3.5" />,
           },
           {
@@ -166,11 +167,13 @@ function DayOne({ draft, first }: { draft: OpenDraft; first: string }) {
       <div className="relative grid content-start gap-2 bg-background px-[22px] py-5">
         <span className="type-meta text-muted-foreground">{t("dayOne")}</span>
         <div className="type-section-title text-[22px]">
-          {t("welcome", { first })}
+          {first ? t("welcome", { first }) : t("welcomeAnyone")}
         </div>
         <div className="mt-1.5 grid gap-2.5 rounded-control bg-card px-4 py-3.5">
           <div className="flex justify-between gap-3">
-            <b className="truncate">{t("settingUp", { name })}</b>
+            <b className="truncate">
+              {draft.name.trim() ? t("settingUp", { name }) : t("settingUpYours")}
+            </b>
             <span className="type-meta text-muted-foreground tabular-nums">
               {t("progress", { done: made ? 1 : 0 })}
             </span>
@@ -280,7 +283,9 @@ function Invitation({ draft, first }: { draft: OpenDraft; first: string }) {
         <b className="truncate">{name}</b>
         <span className="type-meta ms-auto text-muted-foreground">{t("via")}</span>
       </div>
-      <div className="type-section-title">{t("mailTitle", { first, name })}</div>
+      <div className="type-section-title">
+        {first ? t("mailTitle", { first, name }) : t("mailTitleAnyone", { name })}
+      </div>
       <p className="m-0 max-w-[56ch]">{t("mailBody", { name })}</p>
       <span
         className="inline-flex h-[38px] items-center justify-self-start rounded-control px-[18px] font-semibold transition-colors duration-300"

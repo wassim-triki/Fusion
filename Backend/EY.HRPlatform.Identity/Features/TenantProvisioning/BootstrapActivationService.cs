@@ -368,7 +368,7 @@ public sealed class BootstrapActivationService(
             action: AccessAuditActions.AuthorityRecognized,
             resourceType: AccessAuditActions.ResourceTypeAdministrator,
             resourceId: membership.Id.ToString(),
-            summary: "Initial administrator authority established through bootstrap activation.",
+            summary: "Became the first administrator.",
             beforeJson: null,
             afterJson: null,
             correlationId: correlationId.ToString()));

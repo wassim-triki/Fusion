@@ -63,6 +63,27 @@ public sealed class PlatformCompaniesTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await platform.GetAsync(path)).StatusCode);
     }
 
+    [Fact]
+    public async Task Only_a_platform_administrator_may_mark_a_sandbox()
+    {
+        await using var factory = new IdentityApiFactory();
+        var path = $"/api/identity/platform-admin/tenants/{Guid.NewGuid()}/sandbox";
+        HttpContent Body() => new StringContent("{\"sandbox\":true}", Encoding.UTF8, "application/json");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().PutAsync(path, Body())).StatusCode);
+        foreach (var roles in new[] { new[] { PlatformRole.OrgAdmin, PlatformRole.HRAdmin }, new[] { PlatformRole.Employee } })
+        {
+            var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token(roles));
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsync(path, Body())).StatusCode);
+        }
+
+        // Allowed through; the company doesn't exist.
+        var platform = factory.CreateClient();
+        platform.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token(PlatformRole.PlatformAdmin));
+        Assert.Equal(HttpStatusCode.NotFound, (await platform.PutAsync(path, Body())).StatusCode);
+    }
+
     private static readonly Guid Actor = Guid.NewGuid();
 
     private sealed class FakeCoreFacts : ICoreCompanyFacts
@@ -295,5 +316,49 @@ public sealed class PlatformCompaniesTests : IAsyncLifetime
 
         var rows = await db.TenantWeeklySignIns.Where(row => row.TenantId == tenant).OrderBy(row => row.WeekStart).ToListAsync();
         Assert.Equal([new DateOnly(2026, 11, 23), new DateOnly(2026, 11, 30)], rows.Select(row => row.WeekStart));
+    }
+
+    [SkippableFact]
+    public async Task A_sandbox_stays_out_of_the_feed_and_old_failures_stop_alarming()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var db = await _databases.CreateAsync("fusion_companies_sandbox");
+        var customer = await ProvisionAsync(db, "Sousse");
+        var practice = await ProvisionAsync(db, "Practice");
+        Assert.True((await new TenantProfileService(db).SetSandboxAsync(practice, true)).IsSuccess);
+        Assert.Equal("tenant.not_found", (await new TenantProfileService(db).SetSandboxAsync(Guid.NewGuid(), true)).Error.Code);
+
+        // Sousse's first invitation bounced; a later one got through and the administrator took over.
+        var tenant = await db.Tenants.IgnoreQueryFilters().SingleAsync(item => item.Id == customer);
+        tenant.CompleteAdministratorActivation();
+        db.TenantBootstrapAuditEvents.Add(TenantBootstrapAuditEvent.Create(
+            TenantBootstrapAuditEventType.InvitationDeliveryAttempted, customer, Guid.NewGuid(), "Failed",
+            occurredAt: DateTime.UtcNow.AddDays(-3)));
+        db.TenantBootstrapAuditEvents.Add(TenantBootstrapAuditEvent.Create(
+            TenantBootstrapAuditEventType.BootstrapCompleted, customer, Guid.NewGuid(), "Succeeded",
+            occurredAt: DateTime.UtcNow.AddDays(-2)));
+        db.AccessAuditEvents.Add(AccessAuditEvent.Create(
+            tenantId: customer, actorUserId: null, actorName: string.Empty, actorRole: "Administrator",
+            action: EY.HRPlatform.Identity.Features.TenantAdministration.AccessAuditActions.AuthorityRecognized,
+            resourceType: EY.HRPlatform.Identity.Features.TenantAdministration.AccessAuditActions.ResourceTypeAdministrator,
+            resourceId: Guid.NewGuid().ToString(), summary: "Became the first administrator.",
+            beforeJson: null, afterJson: null, correlationId: Guid.NewGuid().ToString()));
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var reader = new PlatformCompaniesReader(db, new FakeCoreFacts());
+        var companies = await reader.GetCompaniesAsync(default);
+        Assert.True(companies.Single(item => item.TenantId == practice).Sandbox);
+        Assert.False(companies.Single(item => item.TenantId == customer).Sandbox);
+
+        var feed = await reader.GetActivityAsync(new CompanyActivityQuery(null, null, null, 0), default);
+        Assert.DoesNotContain(feed, entry => entry.TenantId == practice);
+        Assert.DoesNotContain(feed, entry => entry.Text == "Became the first administrator.");
+        var bounced = feed.Single(entry => entry.Text.EndsWith("couldn't be delivered"));
+        Assert.False(bounced.Warn);
+
+        // On its own page a sandbox still tells its story.
+        var own = await reader.GetActivityAsync(new CompanyActivityQuery(practice, null, null, 0), default);
+        Assert.NotEmpty(own);
     }
 }

@@ -85,6 +85,8 @@ export interface CompanySummary {
   logoVersion: string | null;
   stage: CompanyStage;
   standing: CompanyStanding;
+  /** A copy Fusion's team keeps for practice or demos: folded away, left out of every count. */
+  sandbox: boolean;
   marks: CompanyMark[];
   openedAt: string;
   activatedAt: string | null;

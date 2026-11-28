@@ -128,6 +128,8 @@ export async function buildFoundation({ name, domain, asOf, work, log, people = 
   });
   const tenantId = provisioned.tenantId ?? provisioned.id;
   ensure(tenantId, "Provisioning returned no tenant id.");
+  // A practice copy: Platform folds it away from its counts and lists (B-571).
+  await platform.put(`/api/identity/platform-admin/tenants/${tenantId}/sandbox`, { sandbox: true });
   log(`tenant ${name} (${tenantId})`);
 
   await activateBootstrap(adminEmail, admin.firstName, admin.lastName);

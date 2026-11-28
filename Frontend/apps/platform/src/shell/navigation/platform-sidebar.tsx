@@ -35,7 +35,7 @@ export function PlatformSidebar() {
   const companies = useCompanies(allowed);
   const [open, setOpen] = useState(true);
   const listed = (companies.data ?? [])
-    .filter((company) => company.standing !== "Archived")
+    .filter((company) => company.standing !== "Archived" && !company.sandbox)
     .sort((a, b) => a.name.localeCompare(b.name));
   const needs = companies.data ? needsCount(companies.data) : undefined;
 

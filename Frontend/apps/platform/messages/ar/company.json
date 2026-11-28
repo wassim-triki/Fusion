@@ -57,7 +57,7 @@
     "pausedBefore": "منذ {date}؛ دخل {count} من {people} في الأسبوع السابق",
     "archived": "مؤرشفة",
     "archivedCaption": "لا يمكن لأحد الدخول",
-    "noAdmin": "مسؤولون يمكنهم الدخول؛ دخل {count} من {people} الأسبوع الماضي",
+    "noAdmin": "مسؤولون يمكنهم الدخول؛ دخل {count} من {people} هذا الأسبوع",
     "days": "{count, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
     "nobodyIn": "منذ التفعيل، لم يُستورد أحد",
     "waitingOn": "بانتظار {name}",

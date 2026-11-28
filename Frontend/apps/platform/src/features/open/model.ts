@@ -6,7 +6,7 @@ import type { TenantModule } from "@/features/tenants/api";
 export const SWATCHES = [
   "#C2410C",
   "#FFE600",
-  "#2563EB",
+  "#1D4ED8",
   "#0F766E",
   "#7C3AED",
   "#BE185D",

@@ -57,7 +57,7 @@
     "pausedBefore": "depuis le {date} ; {count} sur {people} connectés la semaine d'avant",
     "archived": "Archivée",
     "archivedCaption": "Personne ne peut s'y connecter",
-    "noAdmin": "administrateurs pouvant se connecter ; {count} sur {people} personnes connectées la semaine dernière",
+    "noAdmin": "administrateurs pouvant se connecter ; {count} sur {people} personnes connectées cette semaine",
     "days": "{count, plural, one {# jour} other {# jours}}",
     "nobodyIn": "depuis l'activation, personne n'a été importé",
     "waitingOn": "en attente de {name}",

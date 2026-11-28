@@ -3,7 +3,7 @@
 // logo for that domain (make-walkthrough-import-files.mjs), drops the workbook as the administrator would and prints
 // what Fusion understood: each sheet's kind, the facts, every check still asking, what is left out. With --bring-in it
 // leans on Fusion's suggestions and brings everyone in. Opens under a stamped name and archives it after: a
-// company keeps its address for good, so a rehearsal under the plain name would take `kairos-ingenierie` from act 1 (B-568).
+// company keeps its address for good, so a rehearsal under the plain name would take the plain name's address from act 1 (B-568).
 //   node .local-docs/agents/data/rehearse-act1-import.mjs [--bring-in] [--keep]
 // Uses AI (CoreHR's CompanyImportAi) when the service has a key: one call per run.
 import fs from "node:fs/promises";
@@ -39,13 +39,14 @@ const opened = await platform.post("/api/identity/platform-admin/tenants", {
   idempotencyKey: `act1-${crypto.randomUUID()}`,
 });
 const tenantId = opened.tenantId ?? opened.id;
+await platform.put(`/api/identity/platform-admin/tenants/${tenantId}/sandbox`, { sandbox: true }); // a practice copy (B-571)
 console.log(`opened ${COMPANY.name} (${tenantId}) for ${adminEmail}`);
 try {
   await activateBootstrap(adminEmail, admin.first, admin.last);
   const hr = as(adminEmail);
   const token = await hr.auth();
   execFileSync(process.execPath, [path.join(here, "make-walkthrough-import-files.mjs"), domain], { stdio: "ignore" });
-  const file = path.join(here, "demo-presets", ".work", "walkthrough", `${COMPANY.name} - Effectif ${stamp.slice(0, 4)}.xlsx`);
+  const file = path.join(here, "demo-presets", ".work", "walkthrough", `${COMPANY.name} - Headcount ${stamp.slice(0, 4)}.xlsx`);
 
   const form = new FormData();
   form.append("files", new Blob([await fs.readFile(file)]), path.basename(file));

@@ -6,7 +6,7 @@ import { COMPANY } from "./company-data.mjs";
 
 const hex = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 
-/** A 128×128 PNG: the company's colour as a rounded tile with a white "K", its stencilled initial. */
+/** A 128×128 PNG: the company's colour as a rounded tile with the white letters "TMS". */
 export function companyMark() {
   const size = 128, c = size / 2;
   const rows = [];
@@ -17,13 +17,18 @@ export function companyMark() {
       const corner = 26;
       const qx = Math.max(Math.abs(dx) - (c - corner), 0), qy = Math.max(Math.abs(dy) - (c - corner), 0);
       const inTile = Math.hypot(qx, qy) <= corner;
-      // The K: a stem, and two arms from its middle to the top and bottom right (distance to each segment).
-      const px = x + 0.5, py = y + 0.5;
+      // TMS in block letters, 7px strokes, 36px tall from y 46, letters 24 wide with 6 between.
+      const px = x + 0.5, py = y + 0.5, s = 7, top = 46, bot = 82;
+      const box = (x0, y0, x1, y1) => px >= x0 && px <= x1 && py >= y0 && py <= y1;
       const near = (ax, ay, bx, by, w) => {
         const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
         return Math.hypot(px - (ax + t * (bx - ax)), py - (ay + t * (by - ay))) <= w;
       };
-      const inK = (px >= 38 && px <= 52 && py >= 32 && py <= 96) || near(52, 66, 88, 32, 7.5) || near(60, 60, 90, 96, 7.5);
+      const mid = (top + bot) / 2;
+      const T = box(22, top, 46, top + s) || box(30.5, top, 37.5, bot);
+      const M = box(52, top, 52 + s, bot) || box(69, top, 76, bot) || near(55.5, top + 3, 64, mid + 4, 3.6) || near(72.5, top + 3, 64, mid + 4, 3.6);
+      const S = box(82, top, 106, top + s) || box(82, top, 82 + s, mid) || box(82, mid - s / 2, 106, mid + s / 2) || box(99, mid, 106, bot) || box(82, bot - s, 106, bot);
+      const inK = T || M || S;
       const [red, green, blue, alpha] = !inTile ? [0, 0, 0, 0] : inK ? [255, 255, 255, 255] : [...hex(COMPANY.color), 255];
       row.push(red, green, blue, alpha);
     }

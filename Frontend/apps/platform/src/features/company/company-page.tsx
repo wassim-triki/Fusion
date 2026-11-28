@@ -554,7 +554,7 @@ function BigFigure({ company, now }: { company: CompanySummary; now: Date }) {
       <div className={box}>
         <Big tone="bad">0</Big>
         <span className="type-meta text-muted-foreground">
-          {t("noAdmin", { count: lastWeek, people })}
+          {t("noAdmin", { count: thisWeek, people })}
         </span>
       </div>
     );

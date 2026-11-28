@@ -30,6 +30,8 @@ import { useInvitationRecovery } from "@/features/tenants/queries";
 import type { CompanyActivity, CompanySummary } from "@/features/companies/api";
 import { CompanyTile } from "@/features/companies/company-tile";
 import {
+  counted,
+  FOLDED,
   groupCompanies,
   laneFor,
   LANE_W,
@@ -96,11 +98,12 @@ function Home({ companies }: { companies: CompanySummary[] }) {
   const [lookAt, setLookAt] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Expanded | null>(null);
   const [hoverAt, setHoverAt] = useState<number | null>(null);
+  const [unfolded, setUnfolded] = useState<GroupKey[]>([]);
   const headLane = useRef<HTMLDivElement>(null);
 
   const weeks = companies[0]?.weeks.map((week) => week.weekStart) ?? [];
   const lane = laneFor(weeks, range === "12" ? 12 : 4, now);
-  const shown = companies.filter((company) => company.standing !== "Archived");
+  const shown = counted(companies);
   const sums = totals(shown);
   const thisWeek = sums[sums.length - 1]?.signedIn ?? 0;
   const lastWeek = sums[sums.length - 2]?.signedIn ?? 0;
@@ -318,9 +321,7 @@ function Home({ companies }: { companies: CompanySummary[] }) {
           ) : null}
 
           <div className={cn(ROW, "min-h-10 border-t border-border pt-2")}>
-            <span className="type-meta text-muted-foreground">
-              {lens === "timeline" ? t("hover") : ""}
-            </span>
+            <span />
             <div ref={headLane}>
               {lens === "timeline" ? (
                 <Axis weeks={weeks} lane={lane} labels={labels} />
@@ -390,17 +391,48 @@ function Home({ companies }: { companies: CompanySummary[] }) {
             </div>
           ) : null}
 
-          {groups.map((group) => (
-            <Fragment key={group.key}>
-              <div className="mt-1.5 flex items-baseline gap-2 border-t border-border px-6 pt-3.5 pb-0.5">
+          {groups.map((group) => {
+            const folds = FOLDED.includes(group.key);
+            const open = !folds || !!q || unfolded.includes(group.key);
+            const title = (
+              <>
                 <span className="font-semibold">
                   {t(`groups.${group.key}` as `groups.${GroupKey}`)}
                 </span>
                 <span className="type-meta tabular-nums text-muted-foreground">
                   {group.companies.length}
                 </span>
-              </div>
-              {group.companies.map((company) => (
+              </>
+            );
+            return (
+            <Fragment key={group.key}>
+              {folds && !q ? (
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() =>
+                    setUnfolded((current) =>
+                      current.includes(group.key)
+                        ? current.filter((key) => key !== group.key)
+                        : [...current, group.key]
+                    )
+                  }
+                  className="mt-1.5 flex w-full items-baseline gap-2 border-t border-border px-6 pt-3.5 pb-0.5 text-start hover:text-foreground"
+                >
+                  {title}
+                  <ChevronRight
+                    className={cn(
+                      "size-3.5 self-center text-muted-foreground transition-transform",
+                      open && "rotate-90"
+                    )}
+                  />
+                </button>
+              ) : (
+                <div className="mt-1.5 flex items-baseline gap-2 border-t border-border px-6 pt-3.5 pb-0.5">
+                  {title}
+                </div>
+              )}
+              {(open ? group.companies : []).map((company) => (
                 <Fragment key={company.tenantId}>
                   <div
                     className={cn(
@@ -444,7 +476,8 @@ function Home({ companies }: { companies: CompanySummary[] }) {
                 </Fragment>
               ))}
             </Fragment>
-          ))}
+            );
+          })}
           {q && groups.length === 0 ? (
             <div className="flex items-baseline gap-2 px-6 pt-3.5">
               <span className="type-meta text-muted-foreground">
@@ -501,7 +534,10 @@ function Home({ companies }: { companies: CompanySummary[] }) {
         ) : null}
       </section>
 
-      <LatestAndComingUp companies={companies} now={now} />
+      <LatestAndComingUp
+        companies={companies.filter((company) => !company.sandbox)}
+        now={now}
+      />
 
       <QuickLook
         company={

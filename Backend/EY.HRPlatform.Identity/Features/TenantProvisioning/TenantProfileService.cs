@@ -9,6 +9,7 @@ namespace EY.HRPlatform.Identity.Features.TenantProvisioning;
 public interface ITenantProfileService
 {
     Task<Result> RenameAsync(Guid tenantId, string name, Guid actorAccountId, CancellationToken ct = default);
+    Task<Result> SetSandboxAsync(Guid tenantId, bool sandbox, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -65,6 +66,21 @@ public sealed class TenantProfileService(AppIdentityDbContext dbContext) : ITena
             await active.CommitAsync(ct);
         }
 
+        return Result.Success();
+    }
+
+    public async Task<Result> SetSandboxAsync(Guid tenantId, bool sandbox, CancellationToken ct = default)
+    {
+        var tenant = await dbContext.Tenants
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(item => item.Id == tenantId, ct);
+        if (tenant is null)
+        {
+            return Result.Failure(new Error("tenant.not_found", "Tenant not found."));
+        }
+
+        tenant.SetSandbox(sandbox);
+        await dbContext.SaveChangesAsync(ct);
         return Result.Success();
     }
 }

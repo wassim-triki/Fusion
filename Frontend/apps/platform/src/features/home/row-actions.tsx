@@ -304,10 +304,7 @@ function RecoverRow({
 
   return (
     <Inlay>
-      <form
-        onSubmit={submit}
-        className="grid grid-cols-[1fr_1fr_auto] items-end gap-3"
-      >
+      <form onSubmit={submit} className="grid max-w-[460px] gap-3.5">
         <div className="grid gap-1.5">
           <Label htmlFor={`recover-${company.tenantId}`}>{t("email")}</Label>
           <Input
@@ -319,30 +316,27 @@ function RecoverRow({
             className="bg-card"
           />
         </div>
-        <label className="flex items-center gap-2 pb-2 type-body">
+        <label className="flex cursor-pointer items-center gap-2.5 type-body">
           <Checkbox
+            className="size-[18px] bg-card"
             checked={confirmed}
             onCheckedChange={(value) => setConfirmed(value === true)}
           />
           {t("confirmed", { company: company.name })}
         </label>
-        <div className="flex gap-2">
-          <Button size="sm" type="submit" disabled={!ready}>
+        <div className="flex items-center gap-2">
+          <Button type="submit" disabled={!ready}>
             {t("send")}
           </Button>
-          <Button size="sm" variant="outline" type="button" onClick={onClose}>
+          <Button variant="ghost" type="button" onClick={onClose}>
             {t("notNow")}
           </Button>
         </div>
-        <p
-          className={cn(
-            "col-span-full type-meta",
-            problem ? "text-destructive" : "text-muted-foreground"
-          )}
-          role={problem ? "alert" : undefined}
-        >
-          {problem ?? t("onlyWhile", { company: company.name })}
-        </p>
+        {problem ? (
+          <p className="type-meta text-destructive" role="alert">
+            {problem}
+          </p>
+        ) : null}
       </form>
     </Inlay>
   );

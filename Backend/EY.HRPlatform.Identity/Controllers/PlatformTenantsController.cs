@@ -163,6 +163,22 @@ public sealed class PlatformTenantsController(
         => RunLifecycleAsync(() => lifecycle.ArchiveAsync(tenantId, User.GetUserId(), ct));
 
     /// <summary>
+    /// Marks a company as a sandbox (a copy Fusion's team keeps for practice or demos), or a customer again (B-571).
+    /// Platform's Home and sidebar leave sandboxes out; the company itself sees no difference.
+    /// </summary>
+    [HttpPut("{tenantId:guid}/sandbox")]
+    public async Task<ActionResult<ApiResponse<object?>>> SetSandbox(
+        Guid tenantId,
+        [FromBody] SetSandboxRequest request,
+        CancellationToken ct = default)
+    {
+        var result = await profile.SetSandboxAsync(tenantId, request.Sandbox, ct);
+        return result.IsSuccess
+            ? Ok(ApiResponse<object?>.Success(null))
+            : NotFound(ApiResponse<object?>.Failure(result.Error.Message, new FailureCode(result.Error.Code)));
+    }
+
+    /// <summary>
     /// Renames the tenant's organization display name. The tenant key and other
     /// immutable provisioning facts are unaffected.
     /// </summary>
@@ -304,3 +320,5 @@ public sealed record RenameTenantRequest
 /// branch on a stable code rather than parse prose.
 /// </summary>
 public sealed record FailureCode(string Code);
+
+public sealed record SetSandboxRequest(bool Sandbox);

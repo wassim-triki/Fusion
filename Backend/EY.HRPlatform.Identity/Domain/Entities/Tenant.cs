@@ -16,6 +16,8 @@ public class Tenant
     public bool IsActive { get; private set; } = true;
     /// <summary>Soft-offboarded customer; distinct from suspended (governance pause).</summary>
     public bool IsArchived { get; private set; }
+    /// <summary>A copy Fusion's team keeps for practice or demos (B-571): Platform leaves it out of its counts and lists.</summary>
+    public bool IsSandbox { get; private set; }
     public string? InternalNotes { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
@@ -220,6 +222,13 @@ public class Tenant
 
         IsArchived = true;
         IsActive = false;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>Marks the tenant as a sandbox, or a customer again; nothing else about it changes.</summary>
+    public void SetSandbox(bool sandbox)
+    {
+        IsSandbox = sandbox;
         UpdatedAt = DateTime.UtcNow;
     }
 

@@ -4,13 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, ChevronRight, Clock, History, Home, Pause, Plus, Settings2, type IconComponent } from "@repo/ds/icons";
+import { AlertTriangle, ChevronRight, Clock, History, Home, Pause, Plus, type IconComponent } from "@repo/ds/icons";
 import { canAccessPlatform, useAuth } from "@repo/auth";
 import { FusionLockup } from "@repo/ds/brand";
-import { ShellUserPanel } from "@repo/ds/shell";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { cn } from "@repo/ds/lib/utils";
-import { buildShellUrl } from "@/lib/shell-url";
 import { CompanyTile } from "@/features/companies/company-tile";
 import { useCompanies } from "@/features/companies/queries";
 import { markOf, needsCount } from "@/features/companies/model";
@@ -28,9 +26,8 @@ const MARK_ICON: Record<"bad" | "warn" | "paused", { icon: IconComponent; classN
  */
 export function PlatformSidebar() {
   const t = useTranslations("frame");
-  const sidebar = useTranslations("ds.sidebar");
   const activePath = usePathname().replace(/^\/platform/, "") || "/";
-  const { user, logout, isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
   const allowed = canAccessPlatform(user);
   const companies = useCompanies(allowed);
   const [open, setOpen] = useState(true);
@@ -98,20 +95,6 @@ export function PlatformSidebar() {
         <div className="flex-1" />
       )}
 
-      <div className="mt-auto border-t border-sidebar-border pt-3">
-        <ShellUserPanel
-          collapsed={false}
-          pending={isLoading}
-          name={user?.fullName}
-          secondaryLabel={t("fusion")}
-          // Fusion Settings (Preferences only for a platform administrator) is served by the shell.
-          links={[{ label: sidebar("settings"), href: "/settings", icon: Settings2 }]}
-          onSignOut={async () => {
-            await logout();
-            window.location.assign(buildShellUrl("/auth/signin"));
-          }}
-        />
-      </div>
     </aside>
   );
 }

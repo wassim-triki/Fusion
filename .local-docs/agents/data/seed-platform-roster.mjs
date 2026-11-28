@@ -14,6 +14,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { BASE, MAILPIT, PASSWORD, as, send, sleep, Refused } from "./demo-presets/client.mjs";
 import { PLATFORM_ADMIN } from "./demo-presets/foundation.mjs";
+import { renderLogos } from "./roster-logos.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROSTER = path.join(here, "platform-roster.json");
@@ -195,7 +196,7 @@ async function build(company) {
   const provisioned = await platform.post("/api/identity/platform-admin/tenants", {
     name: company.name, locale: "en-US", timeZone: "Africa/Tunis", industry: company.industry, modules: company.modules,
     administratorEmail: adminEmail(company), administratorFirstName: company.admin[0], administratorLastName: company.admin[1],
-    brandColor: company.color, idempotencyKey: `platform-roster-${company.key}-${crypto.randomUUID()}`,
+    brandColor: company.color, logoPng: (await renderLogos([company]))[company.key], idempotencyKey: `platform-roster-${company.key}-${crypto.randomUUID()}`,
   });
   manifest.companies[company.key] = { tenantId: provisioned.tenantId ?? provisioned.id, built: false };
   await save();

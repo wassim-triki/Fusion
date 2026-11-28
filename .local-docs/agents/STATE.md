@@ -1,10 +1,10 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-28, B-571 Platform polish from the rehearsal 2 review: sandboxes folded out of Home, archived folded, Activity plain, Open's empty preview, the rescue form (In review). Before: B-568 opening under a name another once had (○).
+**Last finished:** 2026-11-28, B-574 Platform Home built from "Mix" and polished on review (✓). Before: B-573 Platform Home redrawn (✓).
 
 ## Active work
 
-B-548, the demo run, discussed step by step with the user. Rehearsal 2 paused at act 1 step 2 (Open a company); the company is now TMS Consult (`data/demo-company.json`), presets still carry Kairos until `reset` before act 2. Next decided by the user: B-572, Home's right column redrawn (explorer first). One file holds it all: `plans/B-548-demo-run.md` (read its §1 Status first).
+B-548, the demo run, discussed step by step with the user. Rehearsal 2 paused at act 1 step 2 (Open a company); the company is now TMS Consult (`data/demo-company.json`), presets still carry Kairos until `reset` before act 2.
 
 ## Next
 

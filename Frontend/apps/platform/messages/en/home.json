@@ -1,56 +1,11 @@
 {
   "open": "Open a company",
   "title": {
-    "needs": "{count, plural, one {# company needs you} other {# companies need you}}",
-    "calm": "Every company is on its way"
-  },
-  "summary": "{people, plural, one {# person} other {# people}} across {companies, plural, one {# company} other {# companies}}.",
-  "summaryMore": "{count, number} signed in this week, {diff, number} more than last week.",
-  "summaryFewer": "{count, number} signed in this week, {diff, number} fewer than last week.",
-  "find": "Find a company",
-  "lens": {
-    "label": "Show",
-    "timeline": "Over time",
-    "modules": "Modules",
-    "admins": "Administrators"
-  },
-  "range": {
-    "label": "Range",
-    "12": "12 weeks",
-    "4": "4 weeks"
-  },
-  "thisWeek": "This week",
-  "weekOf": "Week of {date}",
-  "today": "Today",
-  "all": "All of Fusion",
-  "people": "{count, plural, one {# person} other {# people}}",
-  "groups": {
     "needs": "Needs you",
-    "running": "Running",
-    "paused": "Paused",
-    "sandbox": "Sandboxes",
-    "archived": "Archived"
+    "calm": "Nothing needs you"
   },
-  "noMatch": "No company matches “{query}”",
-  "clear": "Clear",
-  "legend": {
-    "opened": "Opened",
-    "activated": "Activated",
-    "broughtIn": "Brought in",
-    "share": "Share signed in each week"
-  },
-  "week": {
-    "notOpened": "Not opened yet",
-    "invited": "Invited",
-    "activated": "Activated",
-    "paused": "Paused"
-  },
-  "latest": "Latest",
+  "today": "Today",
   "allActivity": "All activity",
-  "comingUp": "Coming up",
-  "resendNow": "Resend now",
-  "nothingYet": "Nothing has happened yet.",
-  "nothingComing": "Nothing due in the next week.",
   "yesterday": "Yesterday",
   "tomorrow": "Tomorrow",
   "empty": {
@@ -87,9 +42,8 @@
     "sinceActivation": "since activation",
     "copyEmail": "{name}'s email",
     "emailCopied": "{name}'s email copied",
-    "of": "of {people}",
-    "signedIn": "signed in",
-    "archived": "Archived"
+    "archived": "Archived",
+    "resendTo": "Resend to {name}"
   },
   "recover": {
     "email": "New first administrator's email",
@@ -149,55 +103,6 @@
       }
     }
   },
-  "admins": {
-    "administrator": "Administrator",
-    "canSignIn": "Can sign in",
-    "lastSignedIn": "Last signed in",
-    "invited": "Invited, not accepted",
-    "first": "First administrator",
-    "turnedOff": "Turned off",
-    "none": "No administrator",
-    "never": "Never",
-    "today": "Today"
-  },
-  "look": {
-    "eyebrow": "Company",
-    "handover": "Handover",
-    "steps": {
-      "opened": "Opened",
-      "activated": "Activated",
-      "broughtIn": "Brought in",
-      "inUse": "In use"
-    },
-    "thisWeek": "{count} of {people} this week",
-    "modules": "Modules",
-    "administrators": "Administrators",
-    "invitedNotAccepted": "Invited, not accepted",
-    "lastSignedIn": "Last signed in {when}",
-    "neverSignedIn": "Hasn't signed in yet",
-    "cannotSignIn": "Can't sign in",
-    "noAdministrator": "No administrator",
-    "sees": "What Fusion sees",
-    "people": "People",
-    "signedInThisWeek": "Signed in this week",
-    "modulesOn": "Modules on",
-    "private": "Names, records, reviews",
-    "never": "Never",
-    "noneYet": "None yet",
-    "unknown": "Unknown for now",
-    "openPage": "Open {name}'s page",
-    "pause": "Pause",
-    "resume": "Resume",
-    "pauseConsequence": "Pausing stops {company}'s {people, plural, one {# person} other {# people}} signing in. Nothing is deleted; resuming brings everything back.",
-    "resumeConsequence": "Resuming lets {company}'s {people, plural, one {# person} other {# people}} sign in again, with everything as it was.",
-    "pauseConfirm": "Pause {name}",
-    "resumeConfirm": "Resume {name}",
-    "keepRunning": "Keep it running",
-    "keepPaused": "Keep it paused",
-    "paused": "{company} paused. Its people can't sign in until you resume it.",
-    "resumed": "{company} resumed. Its people can sign in again.",
-    "lifecycleFailed": "{company} couldn't be changed. Try again."
-  },
   "activity": {
     "title": "Activity",
     "company": "Company",
@@ -213,5 +118,97 @@
     },
     "empty": "Nothing here yet.",
     "older": "Show older"
+  },
+  "head": {
+    "needs": "{count, plural, one {# company needs you} other {# companies need you}}",
+    "week": "{count} of {people} signed in",
+    "ring": "active"
+  },
+  "need": {
+    "blocked": "blocked",
+    "untilExpiry": "until the link expires",
+    "sinceExpiry": "since the link expired",
+    "open": "Open {company}",
+    "blockedChip": "Blocked",
+    "why": {
+      "NoAdministrator": "{count, plural, one {# person} other {# people}} still signed in this week, but nobody can change settings, invite or approve.",
+      "InvitationNotDelivered": "The email to {name} bounced. The link expires {when}.",
+      "InvitationExpired": "The link sent to {name} expired {when}.",
+      "InvitationRevoked": "The invitation to {name} was withdrawn.",
+      "WaitingOnAdministrator": "Sent to {name}, not accepted yet. The link expires {when}.",
+      "NothingBroughtIn": "{name} activated it on {when} and hasn’t brought anyone in."
+    }
+  },
+  "across": {
+    "title": "Across Fusion",
+    "of": "of {people} signed in this week",
+    "fewer": "{count, number} fewer than last week",
+    "more": "{count, number} more than last week",
+    "dropFrom": "Most of the drop",
+    "riseFrom": "Most of the rise",
+    "thisWeek": "This week",
+    "chartLabel": "People signed in each week for {weeks} weeks, {now} this week"
+  },
+  "itself": {
+    "title": "Fusion itself",
+    "activity": "See platform activity",
+    "signIn": "Sign-in",
+    "coreHr": "Core HR",
+    "email": "Email",
+    "running": "Running",
+    "unreachable": "Can't be reached",
+    "delivered": "Delivered",
+    "notDelivered": "{count, plural, one {# not delivered} other {# not delivered}}",
+    "allRunning": "Everything's running",
+    "troubled": "{count, plural, one {One thing needs a look} other {# things need a look}}"
+  },
+  "table": {
+    "title": "Companies",
+    "show": "Show",
+    "tabs": {
+      "all": "All",
+      "needs": "Needs you",
+      "running": "Running",
+      "paused": "Paused"
+    },
+    "find": "Find a company",
+    "company": "Company",
+    "stage": "Stage",
+    "signedIn": "Signed in this week",
+    "weeks": "12 weeks",
+    "modules": "Modules in use",
+    "administrators": "Administrators",
+    "paused": "Paused",
+    "firstWeek": "First week",
+    "running": "Running",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "opened": "opened {date}",
+    "moduleUsed": "{module}: on, used this week",
+    "moduleUnused": "{module}: on, not used this week",
+    "noAdmin": "None can sign in",
+    "noMatch": "No company matches “{query}”",
+    "none": "No company here.",
+    "hidden": "{sandboxes, plural, =0 {} one {# sandbox} other {# sandboxes}}{archived, plural, =0 {} other { and # archived}} hidden.",
+    "showHidden": "Show",
+    "hide": "Hide",
+    "invitedNote": "Invited, not accepted",
+    "seenNote": "Seen {when}",
+    "neverSeen": "Not signed in yet",
+    "moduleOff": "{module}: not on"
+  },
+  "modulesPanel": {
+    "title": "Modules",
+    "usedThisWeek": "{count, plural, =0 {Nobody used it this week} one {# company used it this week} other {# companies used it this week}}",
+    "ofCompanies": "of {total} on",
+    "offAll": "Not on anywhere: {list}"
+  },
+  "latest": "Latest",
+  "comingUp": "Coming up",
+  "nothingYet": "Nothing has happened yet.",
+  "nothingComing": "Nothing due in the next week.",
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
   }
 }

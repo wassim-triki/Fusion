@@ -1,56 +1,11 @@
 {
   "open": "Ouvrir une entreprise",
   "title": {
-    "needs": "{count, plural, one {# entreprise a besoin de vous} other {# entreprises ont besoin de vous}}",
-    "calm": "Chaque entreprise avance"
+    "needs": "À traiter",
+    "calm": "Rien à traiter"
   },
-  "summary": "{people, plural, one {# personne} other {# personnes}} dans {companies, plural, one {# entreprise} other {# entreprises}}.",
-  "summaryMore": "{count, number} connectés cette semaine, {diff, number} de plus que la semaine dernière.",
-  "summaryFewer": "{count, number} connectés cette semaine, {diff, number} de moins que la semaine dernière.",
-  "find": "Trouver une entreprise",
-  "lens": {
-    "label": "Afficher",
-    "timeline": "Dans le temps",
-    "modules": "Modules",
-    "admins": "Administrateurs"
-  },
-  "range": {
-    "label": "Période",
-    "12": "12 semaines",
-    "4": "4 semaines"
-  },
-  "thisWeek": "Cette semaine",
-  "weekOf": "Semaine du {date}",
   "today": "Aujourd’hui",
-  "all": "Tout Fusion",
-  "people": "{count, plural, one {# personne} other {# personnes}}",
-  "groups": {
-    "needs": "Ont besoin de vous",
-    "running": "En marche",
-    "paused": "En pause",
-    "sandbox": "Bacs à sable",
-    "archived": "Archivées"
-  },
-  "noMatch": "Aucune entreprise ne correspond à « {query} »",
-  "clear": "Effacer",
-  "legend": {
-    "opened": "Ouverte",
-    "activated": "Activée",
-    "broughtIn": "Personnes ajoutées",
-    "share": "Part connectée chaque semaine"
-  },
-  "week": {
-    "notOpened": "Pas encore ouverte",
-    "invited": "Invitée",
-    "activated": "Activée",
-    "paused": "En pause"
-  },
-  "latest": "Récemment",
   "allActivity": "Toute l’activité",
-  "comingUp": "À venir",
-  "resendNow": "Renvoyer maintenant",
-  "nothingYet": "Rien ne s’est encore passé.",
-  "nothingComing": "Rien de prévu cette semaine.",
   "yesterday": "Hier",
   "tomorrow": "Demain",
   "empty": {
@@ -87,9 +42,8 @@
     "sinceActivation": "depuis l’activation",
     "copyEmail": "E-mail de {name}",
     "emailCopied": "E-mail de {name} copié",
-    "of": "sur {people}",
-    "signedIn": "connectés",
-    "archived": "Archivée"
+    "archived": "Archivée",
+    "resendTo": "Renvoyer à {name}"
   },
   "recover": {
     "email": "E-mail du nouveau premier administrateur",
@@ -149,55 +103,6 @@
       }
     }
   },
-  "admins": {
-    "administrator": "Administrateur",
-    "canSignIn": "Peuvent se connecter",
-    "lastSignedIn": "Dernière connexion",
-    "invited": "Invité, pas encore accepté",
-    "first": "Premier administrateur",
-    "turnedOff": "Désactivé",
-    "none": "Aucun administrateur",
-    "never": "Jamais",
-    "today": "Aujourd’hui"
-  },
-  "look": {
-    "eyebrow": "Entreprise",
-    "handover": "Mise en route",
-    "steps": {
-      "opened": "Ouverte",
-      "activated": "Activée",
-      "broughtIn": "Personnes ajoutées",
-      "inUse": "En usage"
-    },
-    "thisWeek": "{count} sur {people} cette semaine",
-    "modules": "Modules",
-    "administrators": "Administrateurs",
-    "invitedNotAccepted": "Invité, pas encore accepté",
-    "lastSignedIn": "Dernière connexion le {when}",
-    "neverSignedIn": "Ne s’est pas encore connecté",
-    "cannotSignIn": "Ne peut pas se connecter",
-    "noAdministrator": "Aucun administrateur",
-    "sees": "Ce que Fusion voit",
-    "people": "Personnes",
-    "signedInThisWeek": "Connectés cette semaine",
-    "modulesOn": "Modules activés",
-    "private": "Noms, dossiers, évaluations",
-    "never": "Jamais",
-    "noneYet": "Aucune pour l’instant",
-    "unknown": "Inconnu pour l’instant",
-    "openPage": "Ouvrir la page de {name}",
-    "pause": "Mettre en pause",
-    "resume": "Reprendre",
-    "pauseConsequence": "La pause empêche les {people, plural, one {# personne} other {# personnes}} de {company} de se connecter. Rien n’est supprimé ; reprendre ramène tout.",
-    "resumeConsequence": "Reprendre permet aux {people, plural, one {# personne} other {# personnes}} de {company} de se reconnecter, avec tout tel que c’était.",
-    "pauseConfirm": "Mettre {name} en pause",
-    "resumeConfirm": "Reprendre {name}",
-    "keepRunning": "Laisser en marche",
-    "keepPaused": "Laisser en pause",
-    "paused": "{company} est en pause. Ses personnes ne peuvent plus se connecter jusqu’à la reprise.",
-    "resumed": "{company} a repris. Ses personnes peuvent se reconnecter.",
-    "lifecycleFailed": "{company} n’a pas pu être modifiée. Réessayez."
-  },
   "activity": {
     "title": "Activité",
     "company": "Entreprise",
@@ -213,5 +118,97 @@
     },
     "empty": "Rien ici pour l’instant.",
     "older": "Voir plus ancien"
+  },
+  "head": {
+    "needs": "{count, plural, one {# entreprise a besoin de vous} other {# entreprises ont besoin de vous}}",
+    "week": "{count} sur {people} connectés",
+    "ring": "actifs"
+  },
+  "need": {
+    "blocked": "bloquée",
+    "untilExpiry": "avant l'expiration du lien",
+    "sinceExpiry": "depuis l'expiration du lien",
+    "open": "Ouvrir {company}",
+    "blockedChip": "Bloquée",
+    "why": {
+      "NoAdministrator": "{count, plural, one {# personne s’est connectée} other {# personnes se sont connectées}} cette semaine, mais personne ne peut modifier les réglages, inviter ou valider.",
+      "InvitationNotDelivered": "L’e-mail à {name} n’a pas été livré. Le lien expire {when}.",
+      "InvitationExpired": "Le lien envoyé à {name} a expiré {when}.",
+      "InvitationRevoked": "L’invitation à {name} a été retirée.",
+      "WaitingOnAdministrator": "Envoyée à {name}, pas encore acceptée. Le lien expire {when}.",
+      "NothingBroughtIn": "{name} l’a activée le {when} et n’a encore fait entrer personne."
+    }
+  },
+  "across": {
+    "title": "Sur tout Fusion",
+    "of": "sur {people} personnes connectées cette semaine",
+    "fewer": "{count, number} de moins que la semaine dernière",
+    "more": "{count, number} de plus que la semaine dernière",
+    "dropFrom": "L’essentiel de la baisse",
+    "riseFrom": "L’essentiel de la hausse",
+    "thisWeek": "Cette semaine",
+    "chartLabel": "Personnes connectées chaque semaine sur {weeks} semaines, {now} cette semaine"
+  },
+  "itself": {
+    "title": "Fusion lui-même",
+    "activity": "Voir l’activité de la plateforme",
+    "signIn": "Connexion",
+    "coreHr": "Core HR",
+    "email": "E-mails",
+    "running": "En marche",
+    "unreachable": "Injoignable",
+    "delivered": "Livrées",
+    "notDelivered": "{count, plural, one {# non livrée} other {# non livrées}}",
+    "allRunning": "Tout fonctionne",
+    "troubled": "{count, plural, one {Un point à vérifier} other {# points à vérifier}}"
+  },
+  "table": {
+    "title": "Entreprises",
+    "show": "Afficher",
+    "tabs": {
+      "all": "Toutes",
+      "needs": "À traiter",
+      "running": "En marche",
+      "paused": "En pause"
+    },
+    "find": "Trouver une entreprise",
+    "company": "Entreprise",
+    "stage": "Étape",
+    "signedIn": "Connectés cette semaine",
+    "weeks": "12 semaines",
+    "modules": "Modules utilisés",
+    "administrators": "Administrateurs",
+    "paused": "En pause",
+    "firstWeek": "Première semaine",
+    "running": "En marche",
+    "people": "{count, plural, one {# personne} other {# personnes}}",
+    "opened": "ouverte le {date}",
+    "moduleUsed": "{module} : activé, utilisé cette semaine",
+    "moduleUnused": "{module} : activé, pas utilisé cette semaine",
+    "noAdmin": "Aucun ne peut se connecter",
+    "noMatch": "Aucune entreprise ne correspond à « {query} »",
+    "none": "Aucune entreprise ici.",
+    "hidden": "{sandboxes, plural, =0 {} one {# bac à sable} other {# bacs à sable}}{archived, plural, =0 {} other { et # archivées}} masquées.",
+    "showHidden": "Afficher",
+    "hide": "Masquer",
+    "invitedNote": "Invité·e, pas encore accepté",
+    "seenNote": "Vu·e {when}",
+    "neverSeen": "Pas encore connecté·e",
+    "moduleOff": "{module} : pas activé"
+  },
+  "modulesPanel": {
+    "title": "Modules",
+    "usedThisWeek": "{count, plural, =0 {Personne ne l’a utilisé cette semaine} one {# entreprise l’a utilisé cette semaine} other {# entreprises l’ont utilisé cette semaine}}",
+    "ofCompanies": "sur {total} activé",
+    "offAll": "Activé nulle part : {list}"
+  },
+  "latest": "Récemment",
+  "comingUp": "À venir",
+  "nothingYet": "Rien ne s’est encore passé.",
+  "nothingComing": "Rien de prévu la semaine prochaine.",
+  "greeting": {
+    "morning": "Bonjour",
+    "afternoon": "Bon après-midi",
+    "evening": "Bonsoir"
   }
 }

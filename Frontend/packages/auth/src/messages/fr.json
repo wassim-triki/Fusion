@@ -349,7 +349,8 @@
       "dark": "Sombre",
       "light": "Clair",
       "languageFailed": "Non enregistré, réessayez",
-      "signOut": "Se déconnecter"
+      "signOut": "Se déconnecter",
+      "settings": "Paramètres"
     },
     "setup": {
       "title": "Mise en place de {company}",

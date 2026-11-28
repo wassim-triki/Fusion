@@ -349,7 +349,8 @@
       "dark": "داكن",
       "light": "فاتح",
       "languageFailed": "لم يُحفظ، حاول مجددًا",
-      "signOut": "تسجيل الخروج"
+      "signOut": "تسجيل الخروج",
+      "settings": "الإعدادات"
     },
     "setup": {
       "title": "إعداد {company}",

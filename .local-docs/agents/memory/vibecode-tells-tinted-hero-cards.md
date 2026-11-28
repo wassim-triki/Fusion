@@ -10,3 +10,7 @@ B-166 Home, 2026-10-30, five drafts. v1 (a setup guide card with a vertical step
 **Why:** "could be nicer" was a polish note, not a rejection; each from-scratch redraw lost what worked. Horizontal steppers, tinted feature cards with coloured borders, decorative ghost illustrations and amber on many elements read as generated; so does a bare, low-content column.
 
 **How to apply:** when the user says a version is "not bad but could be nicer", keep its structure and refine; after a rejection, ask or infer which elements they liked and carry them, rather than starting over. Never use steppers or tinted hero cards in Fusion mocks. Real product references help with polish, not as a replacement for a structure the user already liked ([[person-pages-lively-not-document]], [[design-governance-antivibecode]], [[canvas-first-for-taste-rework]]).
+
+**2026-11-28 (B-573):** a kanban of stage columns with tinted lane backgrounds, mini bars and chips in cards was rejected outright for Platform ("a fuck no"); case cards with a short event trail plus a plain table with sparklines were liked.
+
+**2026-11-28 (B-573), second rejection:** turning cards into gadgets (dark graphite band with big figures and day-mark strips, donut rings, a 7-day calendar strip of chips) to cut text was rejected outright ("nah fuck no"). "Less text, more variety" means plainer structure, not dashboard ornaments.

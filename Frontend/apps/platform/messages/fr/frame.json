@@ -17,7 +17,6 @@
     "title": "Administration Platform | Fusion",
     "description": "Console d’administration de la plateforme Fusion"
   },
-  "fusion": "Fusion",
   "marks": {
     "WaitingOnAdministrator": "En attente du premier administrateur",
     "NothingBroughtIn": "Personne n’a encore été ajouté",
@@ -26,5 +25,16 @@
     "InvitationRevoked": "Invitation retirée",
     "NoAdministrator": "Aucun administrateur ne peut se connecter",
     "Paused": "En pause"
+  },
+  "search": {
+    "label": "Trouver une entreprise",
+    "placeholder": "Trouver une entreprise",
+    "none": "Aucune entreprise « {query} »"
+  },
+  "bell": {
+    "title": "À traiter",
+    "label": "Rien à traiter",
+    "labelSome": "{count, plural, one {# entreprise à traiter} other {# entreprises à traiter}}",
+    "none": "Rien à traiter pour l’instant."
   }
 }

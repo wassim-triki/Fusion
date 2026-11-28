@@ -17,7 +17,6 @@
     "title": "Platform administration | Fusion",
     "description": "Fusion platform control plane"
   },
-  "fusion": "Fusion",
   "marks": {
     "WaitingOnAdministrator": "Waiting on the first administrator",
     "NothingBroughtIn": "Nobody brought in yet",
@@ -26,5 +25,16 @@
     "InvitationRevoked": "Invitation withdrawn",
     "NoAdministrator": "No administrator can sign in",
     "Paused": "Paused"
+  },
+  "search": {
+    "label": "Find a company",
+    "placeholder": "Find a company",
+    "none": "No company called “{query}”"
+  },
+  "bell": {
+    "title": "Needs you",
+    "label": "Nothing needs you",
+    "labelSome": "{count, plural, one {# company needs you} other {# companies need you}}",
+    "none": "Nothing needs you right now."
   }
 }

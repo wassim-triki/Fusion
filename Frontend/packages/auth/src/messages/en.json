@@ -349,7 +349,8 @@
       "dark": "Dark",
       "light": "Light",
       "languageFailed": "Not saved, try again",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "settings": "Settings"
     },
     "setup": {
       "title": "Setting up {company}",

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Platform Home, desk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;family=Lora:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F6F9}
+a{color:#2E2E38}a:hover{color:#000}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;color:#C2C2CE;text-decoration:none;font-size:14px}
+.nav a:hover{background:#3C3C48;color:#fff}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:12px;font:500 14px Geist,sans-serif;border:1px solid #E2E2EA;background:#fff;color:#2E2E38;cursor:pointer;white-space:nowrap}
+.btn.primary{background:#FFE600;border-color:#FFE600;color:#2E2E38}
+.btn.ghost{border-color:transparent;background:transparent;color:#666675}
+.row:hover{background:#FAFAFC}
+</style>
+</helmet>
+<div style="min-height: 1180px; display: flex; flex-wrap: wrap; font-family: Geist, system-ui, sans-serif; color: #2E2E38; background: #F6F6F9">
+
+  <aside style="flex: 1 1 232px; max-width: 248px; background: #2E2E38; color: #fff; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="#fff" stroke-width="1.6"></circle><path d="M11 1a10 10 0 0 1 0 20z" fill="#FFE600"></path></svg>
+      <span style="font: 600 17px Geist, sans-serif; letter-spacing: -0.01em">Fusion</span>
+      <span style="font: 500 12px Geist, sans-serif; color: #9A9AA8; margin-left: 2px">Platform</span>
+    </div>
+    <nav class="nav" style="display: flex; flex-direction: column; gap: 2px">
+      <a href="#" style="background: #3C3C48; color: #fff">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+        <span style="flex: 1">Home</span><span style="font: 600 12px Geist; background: #FFE600; color: #2E2E38; border-radius: 99px; padding: 1px 7px">3</span></a>
+      <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg><span>Companies</span><span style="margin-left: auto; color: #9A9AA8; font-size: 12px">10</span></a>
+      <a href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span>Activity</span></a>
+    </nav>
+    <a href="#" class="btn primary" style="justify-content: center; text-decoration: none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Open a company</a>
+    <div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px">
+      <span style="width: 32px; height: 32px; border-radius: 99px; background: #4A4A58; display: grid; place-items: center; font: 600 12px Geist">PA</span>
+      <span style="display: flex; flex-direction: column; font-size: 13px">Platform Admin<span style="color: #9A9AA8; font-size: 12px">Fusion team</span></span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; padding: 40px 48px 64px; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+      <div style="flex: 1 1 320px">
+        <div style="font-size: 13px; color: #666675">Saturday 28 November</div>
+        <h1 style="margin: 6px 0 0; font: 600 34px/1.15 Lora, Georgia, serif; letter-spacing: -0.01em">Needs you</h1>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 28px; font-size: 13px; color: #666675">
+        <span><b style="font: 600 22px Geist; color: #2E2E38; font-variant-numeric: tabular-nums">10</b> companies</span>
+        <span><b style="font: 600 22px Geist; color: #2E2E38; font-variant-numeric: tabular-nums">879</b> people</span>
+        <span><b style="font: 600 22px Geist; color: #2E2E38; font-variant-numeric: tabular-nums">47%</b> signed in this week <span style="color: #B4232A">↓ 9 pts</span></span>
+      </div>
+    </header>
+
+    <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+      <sc-for list="{{cases}}" as="c" hint-placeholder-count="3">
+        <article style="background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 18px; min-height: 300px; box-sizing: border-box">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font: 600 13px Geist; background: {{c.color}}">{{c.mono}}</span>
+            <span style="display: flex; flex-direction: column; min-width: 0">
+              <span style="font: 600 15px Geist">{{c.name}}</span>
+              <span style="font-size: 12px; color: #666675">{{c.meta}}</span>
+            </span>
+            <span style="margin-left: auto; font: 600 12px Geist; color: {{c.toneInk}}; background: {{c.toneBg}}; border-radius: 99px; padding: 3px 9px; white-space: nowrap">{{c.age}}</span>
+          </div>
+          <div>
+            <div style="font: 600 19px/1.3 Geist; letter-spacing: -0.01em">{{c.head}}</div>
+            <div style="margin-top: 6px; font-size: 14px; line-height: 1.5; color: #666675">{{c.why}}</div>
+          </div>
+          <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #F0F0F5; padding-top: 14px">
+            <sc-for list="{{c.trail}}" as="t" hint-placeholder-count="3">
+              <li style="display: flex; gap: 10px; align-items: baseline; font-size: 13px">
+                <span style="width: 44px; flex: none; color: #8A8A99; font-variant-numeric: tabular-nums">{{t.d}}</span>
+                <span style="color: {{t.ink}}">{{t.w}}</span>
+              </li>
+            </sc-for>
+          </ol>
+          <div style="margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn primary" type="button">{{c.act}}</button>
+            <button class="btn ghost" type="button">{{c.alt}}</button>
+          </div>
+        </article>
+      </sc-for>
+    </section>
+
+    <section style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div style="flex: 999 1 560px; min-width: 0; background: #fff; border-radius: 24px; padding: 8px 0 8px">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 16px 24px 12px">
+          <h2 style="margin: 0; font: 600 20px Lora, Georgia, serif">Everyone else</h2>
+          <span style="font-size: 13px; color: #666675">7 companies</span>
+          <a href="#" style="margin-left: auto; font-size: 13px; color: #666675">All companies →</a>
+        </div>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px">
+            <thead>
+              <tr style="color: #8A8A99; font-size: 12px; text-align: left">
+                <th style="font-weight: 500; padding: 8px 24px">Company</th>
+                <th style="font-weight: 500; padding: 8px 12px">Last 12 weeks</th>
+                <th style="font-weight: 500; padding: 8px 12px; text-align: right">This week</th>
+                <th style="font-weight: 500; padding: 8px 24px 8px 12px; text-align: right">Trend</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{rest}}" as="r" hint-placeholder-count="7">
+                <tr class="row" style="border-top: 1px solid #F0F0F5">
+                  <td style="padding: 12px 24px">
+                    <span style="display: flex; align-items: center; gap: 12px">
+                      <span style="width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; font: 600 11px Geist; background: {{r.color}}">{{r.mono}}</span>
+                      <span style="display: flex; flex-direction: column"><span style="font-weight: 500">{{r.name}}</span><span style="font-size: 12px; color: #8A8A99">{{r.meta}}</span></span>
+                    </span>
+                  </td>
+                  <td style="padding: 12px">
+                    <svg width="180" height="32" viewBox="0 0 180 32" aria-hidden="true"><polyline points="{{r.pts}}" fill="none" stroke="{{r.line}}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></polyline><circle cx="176" cy="{{r.lastY}}" r="2.6" fill="{{r.line}}"></circle></svg>
+                  </td>
+                  <td style="padding: 12px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap"><b style="font-weight: 600">{{r.now}}</b><span style="color: #8A8A99"> / {{r.people}}</span></td>
+                  <td style="padding: 12px 24px 12px 12px; text-align: right; font-variant-numeric: tabular-nums; color: {{r.trendInk}}; white-space: nowrap">{{r.trend}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 16px">
+        <div style="background: #fff; border-radius: 24px; padding: 20px 22px">
+          <h2 style="margin: 0 0 14px; font: 600 17px Lora, Georgia, serif">Coming up</h2>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; font-size: 14px">
+            <li style="display: flex; gap: 12px"><span style="width: 64px; flex: none; color: #8A8A99; font-size: 13px">Tomorrow</span><span>Tabarka Cork Works, paused two weeks</span></li>
+            <li style="display: flex; gap: 12px"><span style="width: 64px; flex: none; color: #8A8A99; font-size: 13px">Monday</span><span>Nabil Gharsalli's invitation link expires</span></li>
+            <li style="display: flex; gap: 12px"><span style="width: 64px; flex: none; color: #8A8A99; font-size: 13px">Monday</span><span>Byrsa Software's first full week ends</span></li>
+          </ul>
+        </div>
+        <div style="background: #fff; border-radius: 24px; padding: 20px 22px">
+          <div style="display: flex; align-items: center"><h2 style="margin: 0; font: 600 17px Lora, Georgia, serif">Latest</h2><a href="#" style="margin-left: auto; font-size: 13px; color: #666675">Activity →</a></div>
+          <ul style="list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; font-size: 14px; line-height: 1.4">
+            <li><b style="font-weight: 600">Byrsa Software</b> brought in 61 people and 6 units<div style="font-size: 12px; color: #8A8A99">23 Nov</div></li>
+            <li>You opened <b style="font-weight: 600">Sahel Auto Parts</b> and invited Nabil Gharsalli<div style="font-size: 12px; color: #8A8A99">23 Nov</div></li>
+            <li><b style="font-weight: 600">Karim Masmoudi</b> activated Byrsa Software<div style="font-size: 12px; color: #8A8A99">17 Nov</div></li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const spark = (xs) => {
+      const pts = xs.map((v, i) => (4 + i * (172 / (xs.length - 1))).toFixed(1) + ',' + (28 - v * 24).toFixed(1));
+      return { pts: pts.join(' '), lastY: (28 - xs[xs.length - 1] * 24).toFixed(1) };
+    };
+    const red = { toneInk: '#9B1C22', toneBg: '#FDECEC' }, amber = { toneInk: '#7A4B00', toneBg: '#FFF4D6' };
+    const cases = [
+      { ...red, mono: 'ZD', color: '#9A6A12', name: 'Zitouna Distribution', meta: '72 people · Core HR, Performance', age: 'Blocked',
+        head: 'No administrator can sign in', why: '32 people still signed in this week, but nobody can change settings, invite or approve.',
+        trail: [{ d: '20 Nov', w: 'Last administrator account turned off', ink: '#9B1C22' }, { d: '12 Nov', w: '41 of 72 signed in', ink: '#2E2E38' }, { d: '9 Sept', w: 'Opened, 72 people brought in', ink: '#666675' }],
+        act: 'Get an administrator back', alt: 'Open company' },
+      { ...amber, mono: 'SA', color: '#3F7D20', name: 'Sahel Auto Parts', meta: 'Opened 23 Nov · Core HR, Performance', age: '5 days',
+        head: 'Nabil hasn’t accepted the invitation', why: 'The first email bounced. The link expires on Monday.',
+        trail: [{ d: '23 Nov', w: 'Invitation to Nabil Gharsalli couldn’t be delivered', ink: '#9B1C22' }, { d: '23 Nov', w: 'You opened Sahel Auto Parts', ink: '#666675' }],
+        act: 'Resend to Nabil', alt: 'Invite someone else' },
+      { ...amber, mono: 'DH', color: '#B3135A', name: 'Djerba Hospitality Group', meta: 'Activated 15 Nov · Core HR', age: '13 days',
+        head: 'Nobody brought in yet', why: 'Rania signed in twice and stopped at the import. Most companies finish it on day one.',
+        trail: [{ d: '19 Nov', w: 'Rania Ben Salah opened the import', ink: '#2E2E38' }, { d: '15 Nov', w: 'Rania Ben Salah activated the company', ink: '#666675' }],
+        act: 'Email Rania', alt: 'Open company' },
+    ];
+    const rest = [
+      ['CB', '#C2491D', 'Cap Bon Conserves', '238 people · 3 modules', 148, 238, [.44, .46, .5, .52, .55, .56, .58, .6, .6, .62, .64, .62]],
+      ['MT', '#B35B3A', 'Medina Textiles', '186 people · 2 modules', 96, 186, [.52, .53, .51, .54, .52, .53, .55, .52, .53, .54, .55, .52]],
+      ['NP', '#1F7A6E', 'Nour Pharma', '131 people · 3 modules', 78, 131, [.3, .34, .38, .42, .45, .48, .5, .53, .55, .57, .6, .6]],
+      ['AL', '#2D55D6', 'Atlas Logistique', '94 people · 1 module', 45, 94, [.6, .62, .58, .6, .61, .57, .6, .58, .6, .63, .67, .48]],
+      ['BS', '#6D35D9', 'Byrsa Software', '61 people · first week', 4, 61, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .07]],
+      ['KS', '#1C6FA3', 'Kerkennah Seafood', '42 people · 2 modules', 8, 42, [.55, .52, .5, .48, .45, .4, .36, .33, .3, .26, .22, .19]],
+      ['TC', '#A0806A', 'Tabarka Cork Works', '55 people · paused since 15 Nov', 0, 55, [.5, .52, .5, .49, .5, .48, .47, .46, 0, 0, 0, 0]],
+    ].map(([mono, color, name, meta, now, people, xs]) => {
+      const s = spark(xs);
+      const d = Math.round((xs[11] - xs[10]) * 100);
+      const paused = name.startsWith('Tabarka');
+      return { mono, color, name, meta, now, people, ...s,
+        line: paused ? '#C2C2CE' : (d <= -5 ? '#B4232A' : '#2E2E38'),
+        trend: paused ? 'Paused' : (d > 0 ? '+' + d + ' pts' : d + ' pts'),
+        trendInk: paused ? '#8A8A99' : (d <= -5 ? '#B4232A' : (d > 0 ? '#1B7A4C' : '#666675')) };
+    });
+    return { cases, rest };
+  }
+}
+</script>
+</body>
+</html>

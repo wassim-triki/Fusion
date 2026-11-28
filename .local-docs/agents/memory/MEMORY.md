@@ -86,8 +86,11 @@
 - [Fusion does the bookkeeping](fusion-does-the-bookkeeping.md) — nothing typed or ticked that Fusion can compute (D-35, D-40).
 - [No reduced-motion gating](no-reduced-motion-gating.md) — plain `animate-*`.
 - [Graduation demo and report](graduation-demo-and-report.md) — jury audience, real HRIS; report marks parity / improvement / new.
+- [PFE report](pfe-report.md) — LaTeX, English, ~40 pages, outside git; scope, framing, no AI mention; backups in `report-backups/`.
+- [Report prose: plain](report-prose-plain.md) — plain HR-terms explanation with a dated example; no slogan headings or contrasts.
 - [i18n speed mode](i18n-speed-mode.md) — FR+AR just working, no polish.
 - [App before demo](app-before-demo.md) — app and code first; demo fixes are a separate pass, never offered alongside (B-230 parked).
+- [Carthage was testing](carthage-was-testing.md) — seed data never tied to a name; names realistic, not demo-ish (B-557, B-566).
 - [Finish app before hosting](finish-app-before-hosting.md) — app done → local walkthrough (B-548) → hosting; don't queue hosting prep before.
 - [No disuse cleanup on thin window](no-disuse-cleanup-thin-window.md) — don't disable tools from low usage over short windows.
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFusionNavigation, useRefreshFusionAttention } from "@repo/api/query";
 import { useFusionViewer } from "@repo/api/react";
-import { Bell, Check, Globe, LogOut, Moon, Sun, User } from "@repo/ds/icons";
+import { Bell, Check, Globe, LogOut, Moon, Settings2, Sun, User } from "@repo/ds/icons";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
 import {
   DropdownMenu,
@@ -37,7 +37,9 @@ const LANGUAGES = [
  */
 export function YourMenu() {
   const t = useTranslations("auth.menu");
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  // A platform administrator belongs to no tenant: no notifications, only Settings › Preferences.
+  const tenantless = Boolean(user) && !user?.tenantId;
   const { viewer, isLoading } = useFusionViewer();
   const navigation = useFusionNavigation(null, []);
   const [language, setLanguage, saving] = useLanguage();
@@ -87,10 +89,17 @@ export function YourMenu() {
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem asChild>
-          <a href="/settings/notifications" className="flex items-center gap-2.5">
-            <Bell className="size-4 text-muted-foreground" />
-            {t("notifications")}
-          </a>
+          {tenantless ? (
+            <a href="/settings" className="flex items-center gap-2.5">
+              <Settings2 className="size-4 text-muted-foreground" />
+              {t("settings")}
+            </a>
+          ) : (
+            <a href="/settings/notifications" className="flex items-center gap-2.5">
+              <Bell className="size-4 text-muted-foreground" />
+              {t("notifications")}
+            </a>
+          )}
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger disabled={saving} className="gap-2.5">

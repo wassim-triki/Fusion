@@ -1,5 +1,15 @@
 # LOG — the one history
 
+- ✓ **B-574** Platform Home built from the accepted drawing "Mix", 2026-11-28, then polished section by section on the user's notes. User: "perfect time commit".
+  - Changed on review: Needs-you cards cut to name, chip, what's wrong, why, the action; every roster company has a logo (Zitouna and Sahel reopened as Vantix Distribution and Kova Auto Parts, `data/reopen-roster-companies.mjs`); Across Fusion as yellow bars; Fusion itself as a verdict and three rows; Companies one framed card with Stage pills, administrator avatars, module icons with tooltips (off ones stacked); top bar with company search (suggests on focus, Ctrl/⌘ K), Open a company, an attention bell and the shared menu; Modules beside Coming up / Latest.
+  - The header: "Band with faces" picked from four drawn options, then the faces dropped because they repeated the Needs-you cards; now one surface: a ring (share signed in this week), the greeting, two pills, and the Needs-you cards under them.
+  - Rejected: a greeting with a summary line ("still on the same familiy, and stil lterrible"); a band that wraps to a second row.
+  - Left: Tabarka (paused) and Tozeur (archived) have no logo.
+
+- ✓ **B-573** Platform Home redrawn on a canvas, 2026-11-28 ([canvas](https://claude.ai/artifact/N9T4JnsvnxKvJQFavZfVj8), copy `plans/B-573-platform-canvas/`). User: "/platform is bad, it just looks vibecoded slop". Accepted: "lets stick to mix 2 and close this", which the user then said meant the first mix ("Mix"); build → B-574. B-572 (Home's right column) folded in, closed with it.
+  - Rejected: C, companies as stage columns ("a lot of the bad designs we're running away from"); the redraw with a dark Needs-you band, big figures, day strips, module rings and a 7-day chip strip ("nah"); Mix2 with the header stripped (reverted on request); Mix3, Mix2 rebuilt on Linear's redesign posts and Refactoring UI (light sidebar, top bar, no panels, one yellow button): "terrible".
+  - Liked along the way: A's Needs-you cards and B's table with tabs ("a lot better"), the A+B mix ("a lot better"). Wanted and not yet met: the first and last sections more different, less text.
+
 - ○ **B-568** Opening a company under a name another once had, 2026-11-26 (queue row 7d). Provisioning maps a clash on `IX_Tenants_Slug` to the same `provisioning.duplicate_name` as a name clash (the Open page says Taken and offers a free name); `Tenant.GenerateSlug` and the Open page's `slugOf` fold accents first (`kairos-ingenierie`, was `kairos-ing-nierie`). Existing addresses unchanged.
   - Why not a free address picked automatically: the address is the company's sign-in link; Taken with a suggested name is what the Open page already says, and a silent `-2` would hide which company holds it.
   - Deviated: the rehearsal still opens under a stamped name. An address is kept for good (renames and archives keep it), so a rehearsal under the plain name would take `kairos-ingenierie` from act 1; it is free today (the old rehearsal holds `kairos-ing-nierie`).

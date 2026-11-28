@@ -17,7 +17,6 @@
     "title": "إدارة المنصة | Fusion",
     "description": "لوحة تحكم منصة Fusion"
   },
-  "fusion": "Fusion",
   "marks": {
     "WaitingOnAdministrator": "في انتظار المسؤول الأول",
     "NothingBroughtIn": "لم تتم إضافة أحد بعد",
@@ -26,5 +25,16 @@
     "InvitationRevoked": "سُحبت الدعوة",
     "NoAdministrator": "لا يوجد مسؤول يمكنه تسجيل الدخول",
     "Paused": "متوقفة مؤقتًا"
+  },
+  "search": {
+    "label": "ابحث عن شركة",
+    "placeholder": "ابحث عن شركة",
+    "none": "لا توجد شركة باسم «{query}»"
+  },
+  "bell": {
+    "title": "بانتظارك",
+    "label": "لا شيء بانتظارك",
+    "labelSome": "{count, plural, other {# شركات بانتظارك}}",
+    "none": "لا شيء بانتظارك الآن."
   }
 }

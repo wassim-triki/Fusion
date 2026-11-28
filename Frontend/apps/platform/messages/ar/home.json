@@ -1,56 +1,11 @@
 {
   "open": "فتح شركة",
   "title": {
-    "needs": "{count, plural, one {شركة واحدة تحتاجك} other {# شركات تحتاجك}}",
-    "calm": "كل الشركات تسير في طريقها"
+    "needs": "يحتاج إليك",
+    "calm": "لا شيء يحتاج إليك"
   },
-  "summary": "{people, plural, one {# شخص} other {# أشخاص}} في {companies, plural, one {# شركة} other {# شركات}}.",
-  "summaryMore": "{count, number} سجّلوا الدخول هذا الأسبوع، بزيادة {diff, number} عن الأسبوع الماضي.",
-  "summaryFewer": "{count, number} سجّلوا الدخول هذا الأسبوع، بنقص {diff, number} عن الأسبوع الماضي.",
-  "find": "ابحث عن شركة",
-  "lens": {
-    "label": "عرض",
-    "timeline": "عبر الزمن",
-    "modules": "الوحدات",
-    "admins": "المسؤولون"
-  },
-  "range": {
-    "label": "المدة",
-    "12": "12 أسبوعًا",
-    "4": "4 أسابيع"
-  },
-  "thisWeek": "هذا الأسبوع",
-  "weekOf": "أسبوع {date}",
   "today": "اليوم",
-  "all": "كل Fusion",
-  "people": "{count, plural, one {# شخص} other {# أشخاص}}",
-  "groups": {
-    "needs": "تحتاجك",
-    "running": "تعمل",
-    "paused": "متوقفة مؤقتًا",
-    "sandbox": "نسخ تجريبية",
-    "archived": "مؤرشفة"
-  },
-  "noMatch": "لا توجد شركة تطابق «{query}»",
-  "clear": "مسح",
-  "legend": {
-    "opened": "فُتحت",
-    "activated": "فُعّلت",
-    "broughtIn": "أُضيف الأشخاص",
-    "share": "نسبة من سجّلوا الدخول كل أسبوع"
-  },
-  "week": {
-    "notOpened": "لم تُفتح بعد",
-    "invited": "مدعوّة",
-    "activated": "مفعّلة",
-    "paused": "متوقفة مؤقتًا"
-  },
-  "latest": "الأحدث",
   "allActivity": "كل النشاط",
-  "comingUp": "قادم",
-  "resendNow": "أعد الإرسال الآن",
-  "nothingYet": "لم يحدث شيء بعد.",
-  "nothingComing": "لا شيء مستحق خلال الأسبوع القادم.",
   "yesterday": "أمس",
   "tomorrow": "غدًا",
   "empty": {
@@ -87,9 +42,8 @@
     "sinceActivation": "منذ التفعيل",
     "copyEmail": "بريد {name}",
     "emailCopied": "نُسخ بريد {name}",
-    "of": "من {people}",
-    "signedIn": "سجّلوا الدخول",
-    "archived": "مؤرشفة"
+    "archived": "مؤرشفة",
+    "resendTo": "إعادة الإرسال إلى {name}"
   },
   "recover": {
     "email": "بريد المسؤول الأول الجديد",
@@ -149,55 +103,6 @@
       }
     }
   },
-  "admins": {
-    "administrator": "المسؤول",
-    "canSignIn": "يمكنهم الدخول",
-    "lastSignedIn": "آخر دخول",
-    "invited": "مدعو، لم يقبل بعد",
-    "first": "المسؤول الأول",
-    "turnedOff": "معطّل",
-    "none": "لا يوجد مسؤول",
-    "never": "أبدًا",
-    "today": "اليوم"
-  },
-  "look": {
-    "eyebrow": "شركة",
-    "handover": "الانطلاق",
-    "steps": {
-      "opened": "فُتحت",
-      "activated": "فُعّلت",
-      "broughtIn": "أُضيف الأشخاص",
-      "inUse": "قيد الاستخدام"
-    },
-    "thisWeek": "{count} من {people} هذا الأسبوع",
-    "modules": "الوحدات",
-    "administrators": "المسؤولون",
-    "invitedNotAccepted": "مدعو، لم يقبل بعد",
-    "lastSignedIn": "آخر دخول {when}",
-    "neverSignedIn": "لم يسجّل الدخول بعد",
-    "cannotSignIn": "لا يمكنه تسجيل الدخول",
-    "noAdministrator": "لا يوجد مسؤول",
-    "sees": "ما تراه Fusion",
-    "people": "الأشخاص",
-    "signedInThisWeek": "سجّلوا الدخول هذا الأسبوع",
-    "modulesOn": "الوحدات المفعّلة",
-    "private": "الأسماء والسجلات والتقييمات",
-    "never": "أبدًا",
-    "noneYet": "لا أحد بعد",
-    "unknown": "غير معروف حاليًا",
-    "openPage": "فتح صفحة {name}",
-    "pause": "إيقاف مؤقت",
-    "resume": "استئناف",
-    "pauseConsequence": "الإيقاف المؤقت يمنع {people, plural, one {# شخص} other {# أشخاص}} في {company} من تسجيل الدخول. لا يُحذف شيء؛ الاستئناف يعيد كل شيء.",
-    "resumeConsequence": "الاستئناف يتيح لـ{people, plural, one {# شخص} other {# أشخاص}} في {company} تسجيل الدخول مجددًا، وكل شيء كما كان.",
-    "pauseConfirm": "إيقاف {name} مؤقتًا",
-    "resumeConfirm": "استئناف {name}",
-    "keepRunning": "إبقاؤها تعمل",
-    "keepPaused": "إبقاؤها متوقفة",
-    "paused": "أُوقفت {company} مؤقتًا. لا يمكن لأشخاصها الدخول حتى تستأنفها.",
-    "resumed": "استُؤنفت {company}. يمكن لأشخاصها تسجيل الدخول مجددًا.",
-    "lifecycleFailed": "تعذّر تغيير {company}. حاول مرة أخرى."
-  },
   "activity": {
     "title": "النشاط",
     "company": "الشركة",
@@ -213,5 +118,97 @@
     },
     "empty": "لا شيء هنا بعد.",
     "older": "عرض الأقدم"
+  },
+  "head": {
+    "needs": "{count, plural, one {شركة واحدة بحاجة إليك} other {# شركات بحاجة إليك}}",
+    "week": "{count} من {people} سجّلوا الدخول",
+    "ring": "نشطون"
+  },
+  "need": {
+    "blocked": "محظورة",
+    "untilExpiry": "حتى انتهاء الرابط",
+    "sinceExpiry": "منذ انتهاء الرابط",
+    "open": "فتح {company}",
+    "blockedChip": "محظورة",
+    "why": {
+      "NoAdministrator": "{count, plural, other {# أشخاص}} سجّلوا الدخول هذا الأسبوع، لكن لا أحد يمكنه تغيير الإعدادات أو الدعوة أو الموافقة.",
+      "InvitationNotDelivered": "لم يُسلَّم البريد إلى {name}. ينتهي الرابط {when}.",
+      "InvitationExpired": "انتهى الرابط المرسل إلى {name} {when}.",
+      "InvitationRevoked": "سُحبت الدعوة الموجهة إلى {name}.",
+      "WaitingOnAdministrator": "أُرسلت إلى {name} ولم تُقبل بعد. ينتهي الرابط {when}.",
+      "NothingBroughtIn": "فعّلها {name} في {when} ولم يُدخل أحدًا بعد."
+    }
+  },
+  "across": {
+    "title": "عبر Fusion",
+    "of": "من {people} سجّلوا الدخول هذا الأسبوع",
+    "fewer": "{count, number} أقل من الأسبوع الماضي",
+    "more": "{count, number} أكثر من الأسبوع الماضي",
+    "dropFrom": "معظم الانخفاض",
+    "riseFrom": "معظم الارتفاع",
+    "thisWeek": "هذا الأسبوع",
+    "chartLabel": "الأشخاص الذين سجّلوا الدخول كل أسبوع لمدة {weeks} أسبوعًا، {now} هذا الأسبوع"
+  },
+  "itself": {
+    "title": "Fusion نفسه",
+    "activity": "عرض نشاط المنصة",
+    "signIn": "تسجيل الدخول",
+    "coreHr": "Core HR",
+    "email": "البريد الإلكتروني",
+    "running": "يعمل",
+    "unreachable": "تعذّر الوصول",
+    "delivered": "تم التسليم",
+    "notDelivered": "{count, plural, other {# لم تُسلَّم}}",
+    "allRunning": "كل شيء يعمل",
+    "troubled": "{count, plural, one {أمر واحد يحتاج إلى نظرة} other {# أمور تحتاج إلى نظرة}}"
+  },
+  "table": {
+    "title": "الشركات",
+    "show": "عرض",
+    "tabs": {
+      "all": "الكل",
+      "needs": "يحتاج إليك",
+      "running": "تعمل",
+      "paused": "متوقفة"
+    },
+    "find": "ابحث عن شركة",
+    "company": "الشركة",
+    "stage": "المرحلة",
+    "signedIn": "سجّلوا الدخول هذا الأسبوع",
+    "weeks": "12 أسبوعًا",
+    "modules": "الوحدات المستخدمة",
+    "administrators": "المسؤولون",
+    "paused": "متوقفة",
+    "firstWeek": "الأسبوع الأول",
+    "running": "تعمل",
+    "people": "{count, plural, other {# أشخاص}}",
+    "opened": "فُتحت {date}",
+    "moduleUsed": "{module}: مفعّل، استُخدم هذا الأسبوع",
+    "moduleUnused": "{module}: مفعّل، لم يُستخدم هذا الأسبوع",
+    "noAdmin": "لا أحد يمكنه الدخول",
+    "noMatch": "لا توجد شركة تطابق «{query}»",
+    "none": "لا توجد شركات هنا.",
+    "hidden": "{sandboxes, plural, =0 {} other {# بيئات تجريبية}}{archived, plural, =0 {} other { و# مؤرشفة}} مخفية.",
+    "showHidden": "عرض",
+    "hide": "إخفاء",
+    "invitedNote": "مدعو، لم يقبل بعد",
+    "seenNote": "آخر ظهور {when}",
+    "neverSeen": "لم يسجّل الدخول بعد",
+    "moduleOff": "{module}: غير مفعّل"
+  },
+  "modulesPanel": {
+    "title": "الوحدات",
+    "usedThisWeek": "{count, plural, =0 {لم يستخدمه أحد هذا الأسبوع} other {# شركات استخدمته هذا الأسبوع}}",
+    "ofCompanies": "من {total} مفعّل",
+    "offAll": "غير مفعّل في أي مكان: {list}"
+  },
+  "latest": "الأحدث",
+  "comingUp": "قادم",
+  "nothingYet": "لم يحدث شيء بعد.",
+  "nothingComing": "لا شيء مستحق الأسبوع القادم.",
+  "greeting": {
+    "morning": "صباح الخير",
+    "afternoon": "طاب يومك",
+    "evening": "مساء الخير"
   }
 }

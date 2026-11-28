@@ -482,9 +482,11 @@ export interface PlatformApiClientConfig {
 export function createPlatformApiClient(
   config: PlatformApiClientConfig = {}
 ): ApiClient {
+  // The browser always calls its own address's /api (the shell proxies it): a company's address
+  // (tms-consult.localhost) is another origin than an absolute base, which the browser blocks (B-578).
   const baseUrl =
     config.baseUrl ??
-    (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API_BASE_URL
+    (!isBrowser() && typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API_BASE_URL
       ? process.env.NEXT_PUBLIC_API_BASE_URL!
       : "/api");
 

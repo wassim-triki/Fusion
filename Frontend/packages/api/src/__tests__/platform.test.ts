@@ -34,14 +34,21 @@ describe("createPlatformApiClient", () => {
     expect(url).toBe("/api/test");
   });
 
-  it("uses NEXT_PUBLIC_API_BASE_URL env var when set", async () => {
+  it("keeps the browser on its own address's /api even when NEXT_PUBLIC_API_BASE_URL is set", async () => {
+    // A company's address (tms-consult.localhost) is another origin than the absolute base (B-578).
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://gateway:5000/api");
+    vi.stubGlobal("window", globalThis.window ?? {});
+    vi.stubGlobal("document", globalThis.document ?? {});
 
-    const api = createPlatformApiClient({ getToken: () => null });
-    await api.get("/test");
+    try {
+      const api = createPlatformApiClient({ getToken: () => null });
+      await api.get("/test");
 
-    const [url] = fetchSpy.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("http://gateway:5000/api/test");
+      const [url] = fetchSpy.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe("/api/test");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("explicit baseUrl overrides env var", async () => {

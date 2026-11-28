@@ -23,6 +23,18 @@ export const HOME_PREVIEW_TEXT: Record<
     people: [string, string, string, string];
     comingUp: string;
     upcoming: [[string, string], [string, string], [string, string]];
+    search: string;
+    stats: [[string, string, string], [string, string, string], [string, string, string], [string, string, string]];
+    joinerRole: string;
+    seeProfile: string;
+    out: string;
+    outPeople: [[string, string], [string, string], [string, string]];
+    news: string;
+    newsTitle: string;
+    newsBody: string;
+    readMore: string;
+    reviews: string;
+    reviewsSteps: [string, string, string];
   }
 > = {
   en: {
@@ -42,6 +54,18 @@ export const HOME_PREVIEW_TEXT: Record<
     people: ["Sami Haddad", "Lina Masri", "Youssef Amri", "Nadia Ferchichi"],
     comingUp: "Coming up",
     upcoming: [["Youssef's leave starts", "Mon"], ["Quarterly check-ins open", "1 Dec"], ["Nadia's work anniversary", "9 Dec"]],
+    search: "Search people, teams, documents",
+    stats: [["People", "248", "+6 this month"], ["Joining", "4", "next 30 days"], ["Out today", "7", "3 on leave"], ["Check-ins", "82%", "done this quarter"]],
+    joinerRole: "Product designer · Design team",
+    seeProfile: "See her profile",
+    out: "Who's out",
+    outPeople: [["Youssef Amri", "Annual leave · back Fri"], ["Rania Saidi", "Sick day"], ["Karim Jaziri", "Training in Sfax"]],
+    news: "From People team",
+    newsTitle: "Year-end reviews open on 1 December",
+    newsBody: "Self-reviews first, then a talk with your manager. Most people need about 20 minutes.",
+    readMore: "Read more",
+    reviews: "Year-end review",
+    reviewsSteps: ["Self-review", "Manager talk", "Wrap-up"],
   },
   fr: {
     morning: (name) => `Bonjour, ${name}`,
@@ -60,6 +84,18 @@ export const HOME_PREVIEW_TEXT: Record<
     people: ["Sami Haddad", "Lina Masri", "Youssef Amri", "Nadia Ferchichi"],
     comingUp: "À venir",
     upcoming: [["Début du congé de Youssef", "lun."], ["Ouverture des entretiens trimestriels", "1 déc."], ["Anniversaire d'embauche de Nadia", "9 déc."]],
+    search: "Chercher des personnes, équipes, documents",
+    stats: [["Personnes", "248", "+6 ce mois-ci"], ["Arrivées", "4", "30 prochains jours"], ["Absents", "7", "3 en congé"], ["Entretiens", "82 %", "faits ce trimestre"]],
+    joinerRole: "Designer produit · Équipe design",
+    seeProfile: "Voir son profil",
+    out: "Absents",
+    outPeople: [["Youssef Amri", "Congé · retour ven."], ["Rania Saidi", "Arrêt maladie"], ["Karim Jaziri", "Formation à Sfax"]],
+    news: "De l'équipe RH",
+    newsTitle: "Les entretiens annuels ouvrent le 1er décembre",
+    newsBody: "D'abord l'auto-évaluation, puis l'échange avec votre manager. Comptez environ 20 minutes.",
+    readMore: "Lire la suite",
+    reviews: "Entretien annuel",
+    reviewsSteps: ["Auto-évaluation", "Échange", "Clôture"],
   },
   ar: {
     morning: (name) => `صباح الخير، ${name}`,
@@ -78,6 +114,18 @@ export const HOME_PREVIEW_TEXT: Record<
     people: ["سامي حداد", "لينا مصري", "يوسف عامري", "نادية فرشيشي"],
     comingUp: "قريبًا",
     upcoming: [["تبدأ إجازة يوسف", "الاثنين"], ["تُفتح المراجعات الفصلية", "1 ديسمبر"], ["ذكرى انضمام نادية", "9 ديسمبر"]],
+    search: "ابحث عن أشخاص أو فرق أو مستندات",
+    stats: [["الموظفون", "248", "+6 هذا الشهر"], ["المنضمون", "4", "خلال 30 يومًا"], ["غائبون اليوم", "7", "3 في إجازة"], ["اللقاءات", "82%", "هذا الربع"]],
+    joinerRole: "مصممة منتجات · فريق التصميم",
+    seeProfile: "عرض ملفها",
+    out: "الغائبون",
+    outPeople: [["يوسف العامري", "إجازة سنوية · يعود الجمعة"], ["رانيا السعيدي", "إجازة مرضية"], ["كريم الجزيري", "تدريب في صفاقس"]],
+    news: "من فريق الموارد البشرية",
+    newsTitle: "تبدأ مراجعات نهاية السنة في 1 ديسمبر",
+    newsBody: "التقييم الذاتي أولًا، ثم حديث مع مديرك. يستغرق ذلك نحو 20 دقيقة.",
+    readMore: "اقرأ المزيد",
+    reviews: "مراجعة نهاية السنة",
+    reviewsSteps: ["التقييم الذاتي", "حديث المدير", "الختام"],
   },
 };
 

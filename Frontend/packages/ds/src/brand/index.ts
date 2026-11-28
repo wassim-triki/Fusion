@@ -14,4 +14,5 @@ export {
 } from "./palette";
 export { BRAND_COOKIE, BRAND_STYLE_ID, BrandStyle, colorFromBrandCookie } from "./brand-style";
 export { applyCompanyColor, useCompanyColor } from "./use-company-color";
+export { BrandColorPicker, FUSION_AMBER } from "./color-picker";
 export { FUSION_BRAND, FusionLockup, FusionSeam, FusionSymbol, type FusionLogoTone } from "./fusion-logo";

@@ -319,6 +319,11 @@
       "logoTooBig": "Choisissez une image de 10 Mo maximum.",
       "logoTooLarge": "Cette image est trop détaillée. Essayez un fichier plus simple.",
       "logoUnreadable": "Fusion ne peut pas lire ce fichier comme une image."
+    },
+    "brandColor": {
+      "fromLogoColor": "{color}, tirée du logo",
+      "fusionAmber": "Ambre Fusion",
+      "anyColor": "Autre couleur"
     }
   }
 }

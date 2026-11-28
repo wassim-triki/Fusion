@@ -1,18 +1,10 @@
+import { FUSION_AMBER } from "@repo/ds/brand";
 import { isEmailAddress } from "@repo/ds/lib/email";
 import type { CompanySummary } from "@/features/companies/api";
 import type { TenantModule } from "@/features/tenants/api";
 
-/** The colours offered at opening (explorer B-556 "open"); the last is Fusion's own ink, sent as no colour. */
-export const SWATCHES = [
-  "#C2410C",
-  "#FFE600",
-  "#1D4ED8",
-  "#0F766E",
-  "#7C3AED",
-  "#BE185D",
-  "#2E2E38",
-] as const;
-export const NO_COLOUR = "#2E2E38";
+/** No colour picked: the company shows Fusion amber, and none is sent. */
+export const NO_COLOUR = FUSION_AMBER;
 
 /** On at opening unless turned off; Core HR is always on. */
 export const DEFAULT_ON: TenantModule[] = ["CoreHR", "Performance", "Assistant"];

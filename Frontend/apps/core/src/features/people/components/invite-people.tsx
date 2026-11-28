@@ -13,7 +13,7 @@ import { useTenantSummary } from "@repo/api/query";
 import type { InvitationAudience, PeopleDirectoryPersonDto } from "@repo/api";
 import { toast } from "sonner";
 import { ArrowRight, Bell, Check, ChevronDown, Plus, Search, UserRoundPlus } from "@repo/ds/icons";
-import { EmailPreview } from "@/features/settings/brand/brand-previews";
+import { EmailPreview } from "@/features/settings/brand/email-preview";
 import { useProvisioningSettings } from "@/features/settings/api/use-tenant-settings";
 import { useInvitationMutations, useInvitationPlan, usePeopleDirectory } from "../api/use-people-directory";
 import { Monogram } from "./workforce-ui";

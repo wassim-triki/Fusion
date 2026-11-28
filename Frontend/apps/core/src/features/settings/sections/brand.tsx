@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Crosshair, Mail, Lock, Home, Palette, Pencil, ScrollText, Upload } from "@repo/ds/icons";
+import { Crosshair, Mail, Lock, Home, Pencil, ScrollText, Upload } from "@repo/ds/icons";
 import {
   createCompanyBrandApi,
   createCompanyHomeApi,
@@ -17,10 +17,10 @@ import { useTenantSummary, useWelcomeMessage } from "@repo/api/query";
 import { useStagedSettings } from "@repo/api/react";
 import { Button, Input, Textarea } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
-import { FUSION_COLORS, applyCompanyColor, isBrandColor, readableText } from "@repo/ds/brand";
-import { cn } from "@repo/ds/lib/utils";
+import { BrandColorPicker, applyCompanyColor } from "@repo/ds/brand";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
-import { EmailPreview, HomePreview, SignInPreview, WelcomePreview, type BrandDraftView, type PartEditors } from "../brand/brand-previews";
+import { HomePreview, SignInPreview, WelcomePreview, type BrandDraftView, type PartEditors } from "@repo/auth/brand-previews";
+import { EmailPreview } from "../brand/email-preview";
 import { LOGO_TYPES, LogoDialog, storedLogoColors, type LogoSource } from "@repo/ds/image";
 import { useSaveFailure } from "../say";
 import { PageFailure, tourStepDone, useAuth } from "@repo/auth";
@@ -59,39 +59,6 @@ function toDraft(summary: FusionTenantSummaryDto, message: string): BrandDraft {
     welcomeLine: summary.welcomeLine ?? "",
     message,
   };
-}
-
-function Swatch({
-  color,
-  label,
-  selected,
-  disabled,
-  onSelect,
-}: {
-  color: string;
-  label: string;
-  selected: boolean;
-  disabled: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      // eslint-disable-next-line no-restricted-syntax -- Brand swatches carry their own colour meaning (DESIGN.md choices exception).
-      aria-pressed={selected}
-      title={label}
-      disabled={disabled}
-      onClick={onSelect}
-      className={cn(
-        "grid size-9 place-items-center rounded-full outline-none ring-offset-2 ring-offset-background transition-shadow focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default",
-        selected && "ring-2 ring-foreground",
-      )}
-      style={{ background: color, color: readableText(color).text }}
-    >
-      {selected ? <Check aria-hidden className="size-4" /> : null}
-    </button>
-  );
 }
 
 /**
@@ -194,47 +161,8 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
     : null;
   const languageName = LANGUAGES.find((language) => language.value === draft?.language)?.label ?? "";
   const nameValid = (draft?.name.trim().length ?? 0) >= 2;
-  const anyColor = draft?.color && !FUSION_COLORS.includes(draft.color as never) && !logoColors.includes(draft.color)
-    ? draft.color
-    : null;
   const swatches = draft ? (
-    <div className="grid gap-3">
-      {logoColors.length > 0 && draft.logo ? (
-        <div className="grid gap-2">
-          <p className="type-meta text-primary-ink">{t("fromLogo")}</p>
-          <div className="flex flex-wrap gap-2">
-            {logoColors.map((color) => (
-              <Swatch key={color} color={color} label={color} selected={draft.color === color} disabled={!editable} onSelect={() => pick(color)} />
-            ))}
-          </div>
-        </div>
-      ) : null}
-      <div className="grid gap-2">
-        <p className="type-meta text-muted-foreground">{t("fusion")}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Swatch color="#f4c414" label={t("fusionAmber")} selected={draft.color === null} disabled={!editable} onSelect={() => pick(null)} />
-          {FUSION_COLORS.map((color) => (
-            <Swatch key={color} color={color} label={color} selected={draft.color === color} disabled={!editable} onSelect={() => pick(color)} />
-          ))}
-          <label
-            title={t("anyColor")}
-            className={cn(
-              "relative grid size-9 cursor-pointer place-items-center rounded-full bg-[conic-gradient(from_0deg,#e5484d,#f5b800,#46a758,#0ea5a5,#3e63dd,#8e4ec6,#e5484d)] ring-offset-2 ring-offset-background focus-within:ring-2 focus-within:ring-ring",
-              anyColor && "ring-2 ring-foreground",
-            )}
-          >
-            <Palette aria-hidden className="size-4 text-white" />
-            <input
-              type="color"
-              aria-label={t("anyColor")}
-              value={draft.color ?? "#7c4dcc"}
-              onChange={(event) => isBrandColor(event.target.value) && pick(event.target.value.toLowerCase())}
-              className="absolute inset-0 cursor-pointer opacity-0"
-            />
-          </label>
-        </div>
-      </div>
-    </div>
+    <BrandColorPicker value={draft.color} logoColors={draft.logo ? logoColors : []} onPick={pick} disabled={!editable} />
   ) : null;
   const nameField = draft ? (
     <div className="grid gap-2">

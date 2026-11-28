@@ -3,12 +3,25 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Upload } from "@repo/ds/icons";
+import {
+  AlertTriangle,
+  BookOpen,
+  Briefcase,
+  Check,
+  Crosshair,
+  Lock,
+  Sparkles,
+  TrendingUp,
+  Upload,
+  Users,
+  Video,
+} from "@repo/ds/icons";
+import { cn } from "@repo/ds/lib/utils";
 import { Button } from "@repo/ds/components/ui/button";
 import { Input } from "@repo/ds/components/ui/input";
 import { Switch } from "@repo/ds/components/ui/switch";
+import { BrandColorPicker } from "@repo/ds/brand";
 import { LOGO_TYPES, LogoDialog, type LogoSource } from "@repo/ds/image";
-import { cn } from "@repo/ds/lib/utils";
 import { MODULES } from "@/features/companies/model";
 import { useCompanies } from "@/features/companies/queries";
 import { failureCode, type TenantModule } from "@/features/tenants/api";
@@ -24,12 +37,21 @@ import {
   NO_COLOUR,
   slugOf,
   splitName,
-  SWATCHES,
   validate,
   type OpenDraft,
   type OpenErrors,
 } from "./model";
 import { BrandMark, OpenPreview, type PreviewView } from "./preview";
+
+/** Each module as its own tile. */
+const MODULE_ICONS: Record<TenantModule, typeof Users> = {
+  CoreHR: Users,
+  Performance: TrendingUp,
+  Assistant: Sparkles,
+  Learning: BookOpen,
+  Recruitment: Briefcase,
+  Interview: Video,
+};
 
 /** Tunisia, where every company starts (the explorer's foot line); the company changes it later. */
 const TIME_ZONE = "Africa/Tunis";
@@ -87,6 +109,9 @@ function OpenForm({
   const [touched, setTouched] = useState<Partial<Record<keyof OpenErrors, true>>>({});
   const [refused, setRefused] = useState<OpenErrors>({});
   const [placing, setPlacing] = useState<LogoSource | null>(null);
+  const [logoColors, setLogoColors] = useState<string[]>([]);
+  const [colourPicked, setColourPicked] = useState(false);
+  const tLogo = useTranslations("ds.logo");
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
   const companies = useCompanies();
   const catalogue = useProvisionableModules();
@@ -126,6 +151,13 @@ function OpenForm({
       delete next[field];
       return next;
     });
+  }
+
+  function removeLogo() {
+    set("logo", null);
+    setLogoColors([]);
+    // A colour the logo chose goes with it; one the person picked stays.
+    if (!colourPicked) set("colour", NO_COLOUR);
   }
 
   function submit() {
@@ -215,89 +247,124 @@ function OpenForm({
 
           <Group>
             <span className="type-control-strong">{t("brand")}</span>
-            <div className="flex items-center gap-3.5">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+            <div className="flex items-center gap-4">
               <BrandMark
                 name={name || "?"}
                 colour={draft.colour}
                 logo={draft.logo}
-                size={56}
+                size={64}
                 className="rounded-control"
               />
-              <Button type="button" size="sm" variant="outline" asChild>
-                <label className="cursor-pointer">
-                  <Upload data-icon="inline-start" />
-                  {draft.logo ? t("changeLogo") : t("addLogo")}
-                  <input
-                    type="file"
-                    accept={LOGO_TYPES}
-                    hidden
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) setPlacing({ file });
-                      event.target.value = "";
-                    }}
-                  />
-                </label>
-              </Button>
-              {draft.logo ? (
-                <Button type="button" size="sm" variant="ghost" onClick={() => set("logo", null)}>
-                  {t("removeLogo")}
-                </Button>
-              ) : null}
-              <div className="ms-auto flex flex-wrap items-center gap-2">
-                {SWATCHES.map((swatch) => (
-                  <button
-                    key={swatch}
-                    type="button"
-                    aria-label={t("colour", { value: swatch })}
-                    aria-pressed={draft.colour === swatch}
-                    onClick={() => set("colour", swatch)}
-                    className={cn(
-                      "size-[26px] cursor-pointer rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]",
-                      draft.colour === swatch &&
-                        "shadow-[0_0_0_2px_var(--card),0_0_0_4px_var(--foreground)]"
-                    )}
-                    style={{ background: swatch }}
-                  />
-                ))}
+              <div className="grid gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" size="sm" variant="outline" asChild>
+                    <label className="cursor-pointer">
+                      <Upload data-icon="inline-start" />
+                      {draft.logo ? t("changeLogo") : t("addLogo")}
+                      <input
+                        type="file"
+                        accept={LOGO_TYPES}
+                        hidden
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) setPlacing({ file });
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </Button>
+                  {draft.logo ? (
+                    <>
+                      <Button type="button" size="sm" variant="outline" onClick={() => setPlacing({ src: draft.logo! })}>
+                        <Crosshair data-icon="inline-start" />
+                        {t("placeLogo")}
+                      </Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={removeLogo}>
+                        {t("removeLogo")}
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+                <p className="type-meta text-muted-foreground">{tLogo("logoHint")}</p>
               </div>
+            </div>
+            <BrandColorPicker
+              value={draft.colour === NO_COLOUR ? null : draft.colour}
+              logoColors={draft.logo ? logoColors : []}
+              onPick={(colour) => {
+                setColourPicked(true);
+                set("colour", colour ?? NO_COLOUR);
+              }}
+            />
             </div>
             {problem("logo")}
             <LogoDialog
               source={placing}
               onClose={() => setPlacing(null)}
-              onUse={(logo) => set("logo", logo.dataUrl)}
+              onUse={(logo) => {
+                set("logo", logo.dataUrl);
+                setLogoColors(logo.colors);
+                // The logo's main colour, until the person picks one themselves.
+                if (!colourPicked && logo.colors[0]) set("colour", logo.colors[0]);
+              }}
             />
           </Group>
 
           <Group>
-            <span className="type-control-strong">{t("modules")}</span>
-            <div className="grid">
+            <div className="flex items-baseline justify-between">
+              <span className="type-control-strong">{t("modules")}</span>
+              <span className="type-meta text-muted-foreground tabular-nums">
+                {t("modulesOn", {
+                  on: offered.filter((m) => mandatory(m.module) || draft.modules.includes(m.module)).length,
+                  all: offered.length,
+                })}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
               {offered.map((module) => {
                 const fixed = mandatory(module.module);
                 const on = fixed || draft.modules.includes(module.module);
+                const Icon = MODULE_ICONS[module.module];
                 return (
                   <label
                     key={module.module}
-                    className="flex items-center gap-3 border-t border-border py-2.5 first:border-t-0"
+                    className={cn(
+                      "flex cursor-pointer items-center gap-3 rounded-control p-3.5 transition-colors",
+                      on ? "bg-primary/10 ring-1 ring-primary/40" : "bg-inlay hover:bg-inlay/70",
+                      fixed && "cursor-default"
+                    )}
                   >
-                    <span className="flex-1">{module.name}</span>
+                    <span
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-detail transition-colors",
+                        on ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground"
+                      )}
+                    >
+                      <Icon className="size-[18px]" />
+                    </span>
+                    <span className="grid min-w-0 flex-1 gap-0.5">
+                      <span className="type-label">{module.name}</span>
+                      <span className="truncate type-meta text-muted-foreground">
+                        {t(`moduleLine.${module.module}`)}
+                      </span>
+                    </span>
                     {fixed ? (
-                      <span className="type-meta text-muted-foreground">{t("always")}</span>
-                    ) : null}
-                    <Switch
-                      checked={on}
-                      disabled={fixed}
-                      aria-label={module.name}
-                      onCheckedChange={(checked) =>
-                        set(
-                          "modules",
-                          checked
-                            ? [...draft.modules, module.module]
-                            : draft.modules.filter((entry) => entry !== module.module)
-                        )
-                      }
-                    />
+                      <Lock aria-label={t("always")} className="size-4 text-muted-foreground" />
+                    ) : (
+                      <Switch
+                        checked={on}
+                        aria-label={module.name}
+                        onCheckedChange={(checked) =>
+                          set(
+                            "modules",
+                            checked
+                              ? [...draft.modules, module.module]
+                              : draft.modules.filter((entry) => entry !== module.module)
+                          )
+                        }
+                      />
+                    )}
                   </label>
                 );
               })}

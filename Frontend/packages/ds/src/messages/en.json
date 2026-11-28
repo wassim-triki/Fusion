@@ -319,6 +319,11 @@
       "logoTooBig": "Choose an image up to 10 MB.",
       "logoTooLarge": "That image is too detailed to store. Try a simpler file.",
       "logoUnreadable": "That file isn't an image Fusion can read."
+    },
+    "brandColor": {
+      "fromLogoColor": "{color}, from the logo",
+      "fusionAmber": "Fusion amber",
+      "anyColor": "Any color"
     }
   }
 }

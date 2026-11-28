@@ -319,6 +319,11 @@
       "logoTooBig": "اختر صورة حتى 10 ميغابايت.",
       "logoTooLarge": "هذه الصورة كثيرة التفاصيل. جرّب ملفًا أبسط.",
       "logoUnreadable": "لا يستطيع Fusion قراءة هذا الملف كصورة."
+    },
+    "brandColor": {
+      "fromLogoColor": "{color}، من الشعار",
+      "fusionAmber": "كهرماني Fusion",
+      "anyColor": "أي لون"
     }
   }
 }

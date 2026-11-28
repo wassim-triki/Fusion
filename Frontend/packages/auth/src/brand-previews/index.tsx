@@ -3,15 +3,13 @@
 import Image from "next/image";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { useLocale } from "next-intl";
-import { ArrowRight, BookOpen, Camera, Clock, Home, MapPin, Settings, TrendingUp, Users } from "@repo/ds/icons";
-import { createCompanyBrandApi, createPlatformApiClient, type CompanyLanguage } from "@repo/api";
-import { useApiQuery } from "@repo/api/query";
-import { SignInFrame } from "@repo/auth";
-import authAr from "@repo/auth/messages/ar.json";
-import authEn from "@repo/auth/messages/en.json";
-import authFr from "@repo/auth/messages/fr.json";
-import { Button, PersonAvatar, Popover, PopoverContent, PopoverTrigger, Skeleton } from "@repo/ds";
+import { ArrowRight, Bell, BookOpen, Camera, Clock, Home, MapPin, Search, Sparkles, Settings, TrendingUp, Users } from "@repo/ds/icons";
+import type { CompanyLanguage } from "@repo/api";
+import { SignInFrame } from "../components/signin-page";
+import authAr from "../messages/ar.json";
+import authEn from "../messages/en.json";
+import authFr from "../messages/fr.json";
+import { Button, PersonAvatar, Popover, PopoverContent, PopoverTrigger } from "@repo/ds";
 import { brandCss, previewScope } from "@repo/ds/brand";
 import { cn } from "@repo/ds/lib/utils";
 import { HOME_PREVIEW_TEXT, WELCOME_PREVIEW_TEXT } from "./preview-text";
@@ -256,45 +254,110 @@ export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftVie
   );
 }
 
-/** Home as a person in the company sees it, filled with plainly sample people and work (B-341). */
+/** Home as a person in the company sees it, filled with plainly sample people and work (B-341): every part in the brand. */
 export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditors }) {
   const text = HOME_PREVIEW_TEXT[draft.language];
   const date = new Intl.DateTimeFormat(draft.language, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  const [me, joiner] = text.people;
   return (
     <ScaledScreen draft={draft} label={label} editors={editors}>
       <div className="flex h-full">
         <PreviewSidebar draft={draft} />
-        <main className="flex-1 px-14 pt-14">
-          <div className="mx-auto flex max-w-[980px] flex-col gap-7">
-            <div className="flex items-end gap-4">
-              <div className="flex flex-col gap-1.5">
-                <p className="type-meta text-muted-foreground">{date}</p>
-                <h1 className="font-editorial text-4xl font-medium tracking-tight">{text.morning(text.people[0].split(" ")[0]!)}</h1>
-              </div>
-              <span className="ms-auto rounded-full bg-inlay px-3 py-1 type-meta font-medium text-muted-foreground">{text.sample}</span>
+        <main className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border px-10">
+            <span className="flex h-10 w-[420px] items-center gap-2.5 rounded-control border border-input bg-card px-3.5 type-body text-muted-foreground">
+              <Search className="size-4" />
+              {text.search}
+            </span>
+            <span className="ms-auto rounded-full bg-inlay px-3 py-1 type-meta font-medium text-muted-foreground">{text.sample}</span>
+            <span className="relative grid size-10 place-items-center rounded-full bg-inlay">
+              <Bell className="size-4" />
+              <i className="absolute end-2 top-2 size-2 rounded-full bg-primary" />
+            </span>
+            <PersonAvatar name={me} photo={null} size="sm" />
+          </header>
+          <div className="flex flex-col gap-6 px-10 pt-8">
+            <div className="flex flex-col gap-1.5">
+              <p className="type-meta text-muted-foreground">{date}</p>
+              <h1 className="font-editorial text-4xl font-medium tracking-tight">{text.morning(me.split(" ")[0]!)}</h1>
             </div>
-            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-6">
-              <section className="flex flex-col items-start gap-3 rounded-surface bg-card p-6">
+            <div className="grid grid-cols-4 gap-4">
+              {text.stats.map(([name, value, note], index) => (
+                <section key={name} className={cn("flex flex-col gap-1 rounded-surface p-5", index === 0 ? "bg-primary text-primary-foreground" : "bg-card")}>
+                  <p className={cn("type-label", index === 0 ? "opacity-80" : "text-muted-foreground")}>{name}</p>
+                  <p className="font-editorial text-4xl font-medium tabular-nums">{value}</p>
+                  <p className={cn("type-meta", index === 0 ? "opacity-80" : "text-primary-ink")}>{note}</p>
+                </section>
+              ))}
+            </div>
+            <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)] gap-5">
+              <section className="relative flex flex-col gap-4 overflow-hidden rounded-surface bg-primary/12 p-6">
+                <i aria-hidden className="absolute -end-16 -top-16 size-56 rounded-full bg-primary/15" />
+                <i aria-hidden className="absolute end-20 -bottom-20 size-40 rounded-full bg-primary/10" />
                 <p className="type-eyebrow text-primary-ink">{text.today}</p>
-                <h2 className="font-editorial text-2xl font-medium">{text.joins}</h2>
-                <span data-brand-part="color" className="inline-flex">
-                  <Button>{text.welcome}</Button>
-                </span>
+                <div className="flex items-center gap-4">
+                  <PersonAvatar name={joiner} photo={null} size="lg" />
+                  <div>
+                    <h2 className="font-editorial text-2xl font-medium">{text.joins}</h2>
+                    <p className="type-meta text-muted-foreground">{text.joinerRole}</p>
+                  </div>
+                </div>
+                <div className="mt-auto flex gap-2">
+                  <span data-brand-part="color" className="inline-flex">
+                    <Button>{text.welcome}</Button>
+                  </span>
+                  <Button variant="outline" className="bg-card">{text.seeProfile}</Button>
+                </div>
+              </section>
+              <section className="flex flex-col gap-4 rounded-surface bg-card p-6">
+                <p className="type-label text-muted-foreground">{text.goals}</p>
+                <div className="flex items-center gap-5">
+                  <span className="relative grid size-24 place-items-center rounded-full" style={{ background: "conic-gradient(var(--primary) 0 75%, var(--inlay) 75% 100%)" }}>
+                    <span className="grid size-[76px] place-items-center rounded-full bg-card font-editorial text-2xl tabular-nums">3/4</span>
+                  </span>
+                  <p className="type-body">{text.goalsDone}</p>
+                </div>
+                <div className="mt-auto grid gap-2">
+                  <p className="type-label">{text.reviews}</p>
+                  <div className="flex gap-1.5">
+                    {text.reviewsSteps.map((step, index) => (
+                      <span key={step} className="flex flex-1 flex-col gap-1.5">
+                        <i className={cn("h-1.5 rounded-full", index === 0 ? "bg-primary" : "bg-inlay")} />
+                        <span className="type-meta text-muted-foreground">{step}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </section>
               <section className="flex flex-col gap-3 rounded-surface bg-card p-6">
-                <p className="type-label text-muted-foreground">{text.goals}</p>
-                <p className="font-editorial text-4xl font-medium tabular-nums">3 / 4</p>
-                <div className="flex h-2 gap-1">
-                  <span className="flex-[3] rounded-full bg-primary" />
-                  <span className="flex-1 rounded-full bg-inlay" />
-                </div>
-                <p className="type-meta text-muted-foreground">{text.goalsDone}</p>
+                <h2 className="type-section-title">{text.out}</h2>
+                {text.outPeople.map(([person, why]) => (
+                  <span key={person} className="flex items-center gap-3">
+                    <PersonAvatar name={person} photo={null} size="sm" />
+                    <span className="grid">
+                      <span className="type-label">{person}</span>
+                      <span className="type-meta text-muted-foreground">{why}</span>
+                    </span>
+                  </span>
+                ))}
               </section>
             </div>
-            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-6">
+            <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)] gap-5">
+              <section className="flex flex-col gap-3 rounded-surface bg-card p-6">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="size-4 text-primary-ink" />
+                  <p className="type-eyebrow text-primary-ink">{text.news}</p>
+                </div>
+                <h2 className="font-editorial text-xl font-medium">{text.newsTitle}</h2>
+                <p className="type-body text-muted-foreground">{text.newsBody}</p>
+                <span className="inline-flex items-center gap-1.5 type-label text-primary-ink">
+                  {text.readMore}
+                  <ArrowRight className="size-4 rtl:rotate-180" />
+                </span>
+              </section>
               <section className="flex flex-col gap-4 rounded-surface bg-card p-6">
                 <h2 className="type-section-title">{text.yourTeam}</h2>
-                <div className="flex flex-wrap gap-6">
+                <div className="grid grid-cols-2 gap-3">
                   {text.people.map((person) => (
                     <span key={person} className="flex items-center gap-2.5">
                       <PersonAvatar name={person} photo={null} size="sm" />
@@ -306,9 +369,11 @@ export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; 
               <section className="flex flex-col gap-3 rounded-surface bg-card p-6">
                 <h2 className="type-section-title">{text.comingUp}</h2>
                 {text.upcoming.map(([item, when]) => (
-                  <p key={item} className="flex items-center gap-3 border-b border-border pb-3 type-body last:border-0 last:pb-0">
+                  <p key={item} className="flex items-center gap-3 type-body">
+                    <span className="grid h-10 w-12 shrink-0 place-items-center rounded-detail bg-primary/12 type-meta font-semibold text-primary-ink tabular-nums">
+                      {when}
+                    </span>
                     {item}
-                    <span className="ms-auto type-meta text-muted-foreground tabular-nums">{when}</span>
                   </p>
                 ))}
               </section>
@@ -347,63 +412,5 @@ export function SignInPreview({ draft, label, editors }: { draft: BrandDraftView
         </div>
       </SignInFrame>
     </ScaledScreen>
-  );
-}
-
-/**
- * The invitation email exactly as Identity renders it for the draft, addressed to the viewer, with the draft logo
- * put where the email carries its own.
- */
-export function EmailPreview({
-  draft,
-  label,
-  failedLabel,
-}: {
-  draft: BrandDraftView;
-  label: string;
-  failedLabel: string;
-}) {
-  const locale = useLocale();
-  const [request, setRequest] = useState({ name: draft.name, color: draft.color, language: draft.language, hasLogo: Boolean(draft.logoSrc) });
-  useEffect(() => {
-    // Typing a name shouldn't send a request per key.
-    const timer = window.setTimeout(
-      () => setRequest({ name: draft.name, color: draft.color, language: draft.language, hasLogo: Boolean(draft.logoSrc) }),
-      300,
-    );
-    return () => window.clearTimeout(timer);
-  }, [draft.name, draft.color, draft.language, draft.logoSrc]);
-
-  const preview = useApiQuery(
-    ["company-brand", "email-preview", request, locale],
-    (signal) => createCompanyBrandApi(createPlatformApiClient()).emailPreview(request, signal),
-    { placeholderData: (previous) => previous },
-  );
-  const html = preview.data
-    ? preview.data.html.replaceAll(`cid:${preview.data.logoContentId}`, draft.logoSrc ?? "")
-    : null;
-
-  return (
-    <div className="flex flex-col gap-2">
-      {preview.data ? (
-        <p className="truncate type-label" dir={draft.language === "ar" ? "rtl" : "ltr"}>{preview.data.subject}</p>
-      ) : (
-        <Skeleton className="h-4 w-72" />
-      )}
-      {html ? (
-        <iframe
-          title={label}
-          srcDoc={html}
-          sandbox=""
-          className="h-[640px] w-full rounded-inset border border-border bg-white"
-        />
-      ) : preview.error ? (
-        <p role="alert" className="grid h-[640px] place-items-center rounded-inset border border-border type-body text-muted-foreground">
-          {failedLabel}
-        </p>
-      ) : (
-        <Skeleton className="h-[640px] w-full rounded-inset" />
-      )}
-    </div>
   );
 }

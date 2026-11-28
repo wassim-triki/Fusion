@@ -52,7 +52,7 @@ const invitation = (changes: Partial<CompanyInvitation>): CompanyInvitation => (
 
 const draft = (changes: Partial<OpenDraft>): OpenDraft => ({
   name: "Sfax Ceramics",
-  colour: "#2E2E38",
+  colour: "#f4c414",
   logo: null,
   modules: ["CoreHR"],
   admin: "Yasmine Trabelsi",

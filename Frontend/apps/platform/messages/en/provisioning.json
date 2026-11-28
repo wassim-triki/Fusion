@@ -78,7 +78,8 @@
     "linkUntil": "The link works until {date}",
     "loading": "Loading the handover…",
     "unavailable": "The handover can't be read right now.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "modules": "{count, plural, one {# module} other {# modules}}"
   },
   "industries": {
     "notSpecified": "Not specified",

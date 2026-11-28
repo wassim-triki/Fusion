@@ -10,10 +10,12 @@ import {
   Check,
   ChevronRight,
   Clock,
+  Globe,
   Plus,
   RefreshCw,
   UserPlus,
 } from "@repo/ds/icons";
+import { PersonAvatar } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
 import { Input } from "@repo/ds/components/ui/input";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
@@ -21,11 +23,13 @@ import { isEmailAddress } from "@repo/ds/lib/email";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { cn } from "@repo/ds/lib/utils";
 import { listCompanies, type CompanySummary } from "@/features/companies/api";
-import { colourOf } from "@/features/companies/model";
+import { colourOf, inkOn } from "@/features/companies/model";
+import type { TenantModule } from "@/features/tenants/api";
 import { companyKeys } from "@/features/companies/queries";
 import { companyHref } from "@/features/companies/routes";
 import { useInvitationRecovery } from "@/features/tenants/queries";
 import { handoverOf, splitName, type OpenDraft, type StepState } from "./model";
+import { MODULE_ICONS } from "./module-icons";
 import { BrandMark, OpenPreview, type PreviewView } from "./preview";
 
 /** How often the handover reads the company again while someone is still to act. */
@@ -60,60 +64,96 @@ export function Handover({
     splitName(company?.administrators[0]?.name ?? "").first;
   const short = name.split(" ")[0] ?? name;
   const activated = company?.activatedAt ?? null;
+  const colour = draft.logo || !company ? draft.colour : colourOf(company);
+  const modules = ["CoreHR", ...draft.modules.filter((module) => module !== "CoreHR")] as TenantModule[];
+  const adminName = company?.invitation?.name ?? company?.administrators[0]?.name ?? draft.admin.trim();
 
   return (
     <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14">
-      <div className="flex items-center gap-5">
-        {draft.logo || !company ? (
+      <section
+        className="relative overflow-hidden rounded-surface px-9 py-8"
+        style={{ background: `color-mix(in oklab, ${colour} 22%, var(--card))` }}
+      >
+        <i
+          aria-hidden
+          className="absolute -end-24 -top-28 size-80 rounded-full opacity-30"
+          style={{ background: colour }}
+        />
+        <i
+          aria-hidden
+          className="absolute end-56 -bottom-36 size-64 rounded-full opacity-15"
+          style={{ background: colour }}
+        />
+        <div className="relative flex items-center gap-6">
           <BrandMark
             name={name}
-            colour={draft.colour}
+            colour={colour}
             logo={draft.logo}
-            size={72}
-            className="rounded-surface"
+            size={96}
+            className="rounded-surface shadow-lg"
           />
-        ) : (
-          <BrandMark
-            name={name}
-            colour={colourOf(company)}
-            logo={null}
-            size={72}
-            className="rounded-surface"
-          />
-        )}
-        <div className="grid min-w-0 flex-1 gap-1">
-          <span className="type-body-secondary text-muted-foreground">
-            {activated
-              ? t("activatedAt", { time: fmt.time(activated) })
-              : t("openedNow")}
-          </span>
-          <h1 className="type-page-title truncate">
-            {activated ? t("inHands", { name, first }) : t("isOpen", { name })}
-          </h1>
-          <span className="type-code text-muted-foreground">
-            {company?.slug}
-          </span>
+          <div className="grid min-w-0 flex-1 gap-1.5">
+            <span className="type-body-secondary text-muted-foreground">
+              {activated ? t("activatedAt", { time: fmt.time(activated) }) : t("openedNow")}
+            </span>
+            <h1 className="type-display truncate">
+              {activated ? t("inHands", { name, first }) : t("isOpen", { name })}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {company?.slug ? (
+                <span className="inline-flex h-8 items-center gap-2 rounded-full bg-card px-3 type-meta">
+                  <Globe className="size-3.5 text-muted-foreground" />
+                  <span className="font-mono">{company.slug}</span>
+                </span>
+              ) : null}
+              <span className="inline-flex h-8 items-center gap-2 rounded-full bg-card ps-1.5 pe-3 type-meta">
+                <span className="flex -space-x-1">
+                  {modules.map((module) => {
+                    const Icon = MODULE_ICONS[module];
+                    return (
+                      <span
+                        key={module}
+                        className="grid size-6 place-items-center rounded-full ring-2 ring-card"
+                        style={{ background: colour, color: inkOn(colour) }}
+                      >
+                        <Icon className="size-3" />
+                      </span>
+                    );
+                  })}
+                </span>
+                {t("modules", { count: modules.length })}
+              </span>
+              {adminName ? (
+                <span className="inline-flex h-8 items-center gap-2 rounded-full bg-card ps-1 pe-3 type-meta">
+                  <PersonAvatar name={adminName} photo={null} size="xs" />
+                  {adminName}
+                </span>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-2 self-start">
+            <Button asChild>
+              <Link href={companyHref(tenantId)}>
+                {t("page", { name: short })}
+                <ChevronRight data-icon="inline-end" />
+              </Link>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={onAnother}>
+              <Plus data-icon="inline-start" />
+              {t("another")}
+            </Button>
+          </div>
         </div>
-        <Button variant="outline" onClick={onAnother}>
-          <Plus data-icon="inline-start" />
-          {t("another")}
-        </Button>
-        <Button asChild>
-          <Link href={companyHref(tenantId)}>
-            {t("page", { name: short })}
-            <ChevronRight data-icon="inline-end" />
-          </Link>
-        </Button>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_440px] items-start gap-8">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] items-stretch gap-6">
         <section className="rounded-surface bg-card">
           <div className="flex h-[60px] items-center gap-3 px-6">
             <h2 className="type-section-title me-auto">{t("title")}</h2>
             <span className="type-meta text-muted-foreground">{t("live")}</span>
           </div>
           {company ? (
-            <Steps company={company} first={first} name={name} />
+            <Steps company={company} first={first} name={name} colour={colour} />
           ) : companies.error ? (
             <div className="flex items-center gap-3 px-6 pb-5">
               <span className="type-body-secondary text-muted-foreground">
@@ -135,11 +175,8 @@ export function Handover({
               ))}
             </div>
           )}
-          {company && !activated && company.invitation ? (
-            <Recovery company={company} />
-          ) : null}
         </section>
-        <OpenPreview draft={draft} view={view} onView={setView} />
+        <OpenPreview draft={draft} view={view} onView={setView} fill />
       </div>
     </div>
   );
@@ -156,13 +193,16 @@ function Steps({
   company,
   first,
   name,
+  colour,
 }: {
   company: CompanySummary;
   first: string;
   name: string;
+  colour: string;
 }) {
   const t = useTranslations("provisioning.handover");
   const fmt = useFormat();
+  const waiting = !company.activatedAt && company.invitation ? company.invitation : null;
   const email = company.invitation?.email ?? company.administrators[0]?.email ?? "";
   const lines = handoverOf(company).map((step) => {
     switch (step.key) {
@@ -207,7 +247,7 @@ function Steps({
       {lines.map((line, index) => (
         <li
           key={line.key}
-          className="relative grid grid-cols-[30px_1fr_auto] items-center gap-3 py-[11px]"
+          className="relative grid grid-cols-[30px_1fr_auto] items-center gap-3 py-[11px] [&:has(>div)]:items-start"
         >
           {index < lines.length - 1 ? (
             <span
@@ -229,18 +269,41 @@ function Steps({
               <AlertTriangle className="size-[13px]" />
             ) : null}
           </span>
-          <span
-            className={cn(
-              line.state === "later" && "text-muted-foreground",
-              (line.state === "now" || line.state === "bad") && "font-semibold"
-            )}
-          >
-            {line.text}
-          </span>
-          <time className="type-meta text-muted-foreground tabular-nums">
-            {line.at ? fmt.time(line.at) : ""}
-            {line.who ? ` · ${line.who}` : ""}
-          </time>
+          {line.key === "activated" && line.state === "now" && waiting ? (
+            <div
+              className="col-span-2 grid gap-4 rounded-control p-5"
+              style={{ background: `color-mix(in oklab, ${colour} 12%, var(--inlay))` }}
+            >
+              <span className="type-subsection-title">{line.text}</span>
+              <div className="flex items-center gap-3">
+                <PersonAvatar name={waiting.name ?? waiting.email} photo={null} size="md" />
+                <span className="grid min-w-0">
+                  <span className="type-label truncate">{waiting.name ?? waiting.email}</span>
+                  <span className="type-meta truncate text-muted-foreground">{waiting.email}</span>
+                </span>
+                <span className="ms-auto inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 type-meta text-muted-foreground">
+                  <Clock className="size-3.5" />
+                  {t("linkUntil", { date: fmt.date(waiting.expiresAt) })}
+                </span>
+              </div>
+              <Recovery company={company} />
+            </div>
+          ) : (
+            <>
+              <span
+                className={cn(
+                  line.state === "later" && "text-muted-foreground",
+                  (line.state === "now" || line.state === "bad") && "font-semibold"
+                )}
+              >
+                {line.text}
+              </span>
+              <time className="type-meta text-muted-foreground tabular-nums">
+                {line.at ? fmt.time(line.at) : ""}
+                {line.who ? ` · ${line.who}` : ""}
+              </time>
+            </>
+          )}
         </li>
       ))}
     </ol>
@@ -250,7 +313,6 @@ function Steps({
 /** While the invitation waits: send it again, or send it to someone else. */
 function Recovery({ company }: { company: CompanySummary }) {
   const t = useTranslations("provisioning.handover");
-  const fmt = useFormat();
   const invitation = company.invitation!;
   const resend = useInvitationRecovery("resend");
   const reissue = useInvitationRecovery("reissue");
@@ -268,7 +330,7 @@ function Recovery({ company }: { company: CompanySummary }) {
   if (asking)
     return (
       <form
-        className="flex items-center gap-3 border-t border-border px-6 py-[18px]"
+        className="flex items-center gap-3"
         onSubmit={async (event) => {
           event.preventDefault();
           const next = email.trim();
@@ -306,7 +368,7 @@ function Recovery({ company }: { company: CompanySummary }) {
     );
 
   return (
-    <div className="flex items-center gap-3 border-t border-border px-6 py-[18px]">
+    <div className="flex items-center gap-2">
       {again ? (
         <Button
           size="sm"
@@ -331,9 +393,6 @@ function Recovery({ company }: { company: CompanySummary }) {
           {t("someoneElse")}
         </Button>
       ) : null}
-      <span className="type-meta ms-auto text-muted-foreground">
-        {t("linkUntil", { date: fmt.date(invitation.expiresAt) })}
-      </span>
     </div>
   );
 }

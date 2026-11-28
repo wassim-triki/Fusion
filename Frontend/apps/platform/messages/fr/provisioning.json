@@ -78,7 +78,8 @@
     "linkUntil": "Le lien est valable jusqu’au {date}",
     "loading": "Chargement de la passation…",
     "unavailable": "La passation ne peut pas être lue pour le moment.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "modules": "{count, plural, one {# module} other {# modules}}"
   },
   "industries": {
     "notSpecified": "Non précisé",

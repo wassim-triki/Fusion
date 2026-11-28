@@ -60,10 +60,13 @@ export function OpenPreview({
   draft,
   view,
   onView,
+  fill = false,
 }: {
   draft: OpenDraft;
   view: PreviewView;
   onView: (view: PreviewView) => void;
+  /** Stretch to the column's height (the handover), the screen centred in a framed well. */
+  fill?: boolean;
 }) {
   const t = useTranslations("provisioning.preview");
   // Empty until the administrator's name is typed; each line then reads without a name.
@@ -77,7 +80,7 @@ export function OpenPreview({
     welcomeLine: null,
   };
   return (
-    <div className="sticky top-0 grid gap-3">
+    <div className={fill ? "flex h-full flex-col gap-3 rounded-surface bg-card p-4" : "sticky top-0 grid gap-3"}>
       <Segmented<PreviewView>
         tone="quiet"
         size="sm"
@@ -102,7 +105,12 @@ export function OpenPreview({
           },
         ]}
       />
-      <div className={view === "mail" ? "overflow-hidden rounded-detail bg-card ring-1 ring-border" : undefined}>
+      <div
+        className={cn(
+          view === "mail" && "overflow-hidden rounded-detail bg-card ring-1 ring-border",
+          fill && "grid flex-1 content-center"
+        )}
+      >
         {view === "day" ? (
           <HomePreview draft={brand} label={t("home")} />
         ) : view === "signin" ? (

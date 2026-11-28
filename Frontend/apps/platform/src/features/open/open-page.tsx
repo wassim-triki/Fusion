@@ -5,16 +5,10 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   AlertTriangle,
-  BookOpen,
-  Briefcase,
   Check,
   Crosshair,
   Lock,
-  Sparkles,
-  TrendingUp,
   Upload,
-  Users,
-  Video,
 } from "@repo/ds/icons";
 import { cn } from "@repo/ds/lib/utils";
 import { Button } from "@repo/ds/components/ui/button";
@@ -41,17 +35,8 @@ import {
   type OpenDraft,
   type OpenErrors,
 } from "./model";
+import { MODULE_ICONS } from "./module-icons";
 import { BrandMark, OpenPreview, type PreviewView } from "./preview";
-
-/** Each module as its own tile. */
-const MODULE_ICONS: Record<TenantModule, typeof Users> = {
-  CoreHR: Users,
-  Performance: TrendingUp,
-  Assistant: Sparkles,
-  Learning: BookOpen,
-  Recruitment: Briefcase,
-  Interview: Video,
-};
 
 /** Tunisia, where every company starts (the explorer's foot line); the company changes it later. */
 const TIME_ZONE = "Africa/Tunis";

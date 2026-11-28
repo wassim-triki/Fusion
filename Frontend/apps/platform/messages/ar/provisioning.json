@@ -78,7 +78,8 @@
     "linkUntil": "الرابط صالح حتى {date}",
     "loading": "جارٍ تحميل التسليم…",
     "unavailable": "تعذّرت قراءة التسليم الآن.",
-    "retry": "حاول مرة أخرى"
+    "retry": "حاول مرة أخرى",
+    "modules": "{count, plural, one {وحدة واحدة} other {# وحدات}}"
   },
   "industries": {
     "notSpecified": "غير محدد",

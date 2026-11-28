@@ -172,9 +172,10 @@
   "GoalUpdateReminder.subject": "Le moment de mettre à jour vos objectifs",
   "GoalUpdateReminder.lead": "Certains de vos objectifs n'ont pas été mis à jour depuis un mois. Une minute maintenant tient votre manager et votre évaluation à jour.",
   "GoalUpdateReminder.action": "Mettre à jour vos objectifs",
-  "OneOnOneInvite.subject": "Tête-à-tête avec {subject}",
-  "OneOnOneInvite.lead": "{due}. L'invitation est jointe, et chaque changement arrivera de la même façon.",
-  "OneOnOneInvite.action": "Ouvrir le tête-à-tête",
-  "OneOnOneInvite.cancelled.subject": "Annulé : tête-à-tête avec {subject}",
-  "OneOnOneInvite.cancelled.lead": "Vos tête-à-tête avec {subject} ont pris fin, celui-ci quitte donc votre agenda."
+  "OneOnOneInvite.subject": "Votre 1:1 avec {subject}",
+  "OneOnOneInvite.lead": "Vous pouvez consulter l’ordre du jour avant la réunion.",
+  "OneOnOneInvite.action": "Ouvrir le 1:1",
+  "OneOnOneInvite.cancelled.subject": "Votre 1:1 avec {subject} a été annulé",
+  "OneOnOneInvite.cancelled.lead": "Cette réunion a été retirée de votre agenda.",
+  "OneOnOneInvite.reason": "Vous recevez cet e-mail parce que vous participez à la réunion."
 }

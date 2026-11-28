@@ -1,8 +1,8 @@
 {
   "action.open": "Ouvrir",
-  "footer.why": "Vous recevez ces e-mails pour : {group}. Vous pouvez les désactiver dans vos paramètres de notification.",
-  "footer.locked": "{group} : toujours envoyés par e-mail.",
-  "footer.sentBy": "Envoyé par {company} avec Fusion",
+  "footer.why": "Vous recevez cet e-mail pour la catégorie « {group} ».",
+  "footer.locked": "Vous recevez toujours par e-mail les notifications « {group} ».",
+  "footer.sentWith": "Envoyé avec Fusion",
   "footer.settings": "Paramètres de notification",
-  "footer.fallback": "Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :"
+  "footer.fallback": "Copiez ce lien"
 }

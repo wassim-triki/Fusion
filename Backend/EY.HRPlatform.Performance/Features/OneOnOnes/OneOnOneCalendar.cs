@@ -46,24 +46,26 @@ public static class OneOnOneCalendar
         var withName = other?.DisplayName ?? (otherId == series.ManagerEmployeeId ? series.ManagerName : series.ReportName);
         var e = EventFor(meeting, withName, reader.Address);
         var language = reader.LanguageOf(message.RecipientEmployeeId);
-        var values = new Dictionary<string, string> { ["subject"] = withName, ["due"] = When(meeting, language, reader.TimeZone) };
+        var values = new Dictionary<string, string> { ["subject"] = withName };
         var key = e.Cancelled ? "OneOnOneInvite.cancelled" : "OneOnOneInvite";
         var catalog = PerformanceNotificationRenderer.Catalog;
         var group = NotificationGroups.OneOnOnes;
         var content = FusionNotificationEmail.Render(language,
             new NotificationEmailText(catalog.Text(language, $"{key}.subject", values) ?? e.Title,
-                catalog.Text(language, $"{key}.lead", values) ?? e.Title,
-                catalog.Text(language, "OneOnOneInvite.action", values) ?? "Open"),
+                catalog.Text(language, $"{key}.lead", values),
+                catalog.Text(language, "OneOnOneInvite.action", values)!,
+                Detail: e.Cancelled ? null : When(meeting, language, reader.TimeZone)),
             e.Url,
             new NotificationEmailGroup(catalog.Text(language, $"group.{group}") ?? group,
                 NotificationDefaults.ModeOf(defaults, group) != NotificationEmailMode.Required),
-            reader.Company(), reader.Address);
+            reader.Company(), reader.Address,
+            reason: catalog.Text(language, "OneOnOneInvite.reason"));
         return new FusionOutgoingEmail(to, content, $"<{message.Id:N}@fusion-performance>",
             PerformanceNotificationRenderer.UnsubscribeUrl(message, reader.Address, config.UnsubscribeKey, defaults),
             new FusionCalendarPart(ICalendar.Invite(e, config.Smtp.From), e.Cancelled ? "CANCEL" : "REQUEST"));
     }
 
-    /// <summary>"Tuesday 10 November, 11:00 to 11:30" in the reader's language and the company's time zone.</summary>
+    /// <summary>The meeting time in the reader's language and the company's time zone.</summary>
     private static string When(OneOnOneMeeting meeting, string language, string timeZone)
     {
         TimeZoneInfo zone;
@@ -74,7 +76,7 @@ public static class OneOnOneCalendar
         catch (CultureNotFoundException) { culture = CultureInfo.InvariantCulture; }
         var start = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(meeting.ScheduledAt, DateTimeKind.Utc), zone);
         var end = start + OneOnOneSchedule.Length;
-        return $"{start.ToString("dddd d MMMM, HH:mm", culture)} – {end.ToString("HH:mm", culture)}";
+        return $"{start.ToString("d MMM, HH:mm", culture)}–{end.ToString("HH:mm", culture)}";
     }
 }
 

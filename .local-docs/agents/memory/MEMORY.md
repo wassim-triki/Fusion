@@ -6,6 +6,7 @@
 - [EF migration while running](ef-migration-while-running.md) — `UseArtifactsOutput`/`ArtifactsPath` + restore, then `dotnet ef migrations add` (B-202).
 - [Next dev/build output split](next-dev-build-output-split.md) — dev → `.next-dev`, build → `.next`.
 - [Build vs build:checked](next-build-checks-split.md) — our apps' `build` only compiles; `build:checked` before a commit, `build` after.
+- [Browser is Brave](browser-is-brave.md) — open pages in Brave, never Edge; say so in Codex briefs.
 - [Rendered verification via Playwright](rendered-verification-playwright.md) — only on request; repo Playwright, hydration-tolerant sign-in.
 - [Presentation diagrams](presentation-diagrams.md) — `.local-docs/diagrams/`, Mermaid + PlantUML, `-v0` versioning.
 - [Audit/history deferred](audit-history-deferred.md) — change-history UI waits for a unified Perf+Core audit.

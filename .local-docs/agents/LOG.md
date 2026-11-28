@@ -1,5 +1,15 @@
 # LOG — the one history
 
+- ○ **B-581** A new company signs in with a password only; Microsoft and Google wait for its administrator in Settings › Sign-in, 2026-11-28. User, unsure where sign-in fits ("who should enable it when"), took my model: the company decides, never Fusion's team; first administrators always use a password; administrators keep a password even when the company's own provider is required. "do it then".
+  - Migration `StartCompaniesOnPasswordSignIn` changes only the column defaults; existing companies keep theirs. Gotcha: with `HasDefaultValue(true)` EF sends nothing for `false`, so the entity default alone would still store true; a PostgreSQL test reads it back. Identity 687 passed.
+  - Demo: act 1 beat 8 in the B-548 plan.
+
+- ○ **B-579** An invitation's work email shows in full: the fact takes the row's width, 2026-11-28 (user: "address both now").
+- ○ **B-580** Microsoft and Google on TMS Consult's invitation are by design, 2026-11-28: Fusion-wide sign-in (B-191) is offered to every company unless it turns each off (`AllowMicrosoftSignIn`/`AllowGoogleSignIn`, default on); locally they come from Development's made-up provider, hosted only when Fusion's own Microsoft/Google apps are configured. Nothing changed.
+
+- ○ **B-578** A company's own pages read its brand again: the browser API client calls its own address's `/api`, 2026-11-28. Rehearsal 2 act 1 step 3: TMS Consult's invitation page showed Fusion yellow and a "T" (user: "this fails /brand/companies/tms-consult as cors").
+  - Root cause: `createPlatformApiClient` used `NEXT_PUBLIC_API_BASE_URL` in the browser too (Next inlines `NEXT_PUBLIC_*`), so a page on `tms-consult.localhost` called `localhost`'s API cross-origin. Now only server-side renders use it. `@repo/api` platform tests 17 passed.
+
 - ○ **B-576** A local company can be deleted so a rehearsal opens it again under the same name, address and email, 2026-11-28. User picked "a Development-only delete" over archiving with a new domain or a new name ("2").
   - `DELETE /api/identity/platform-admin/dev-history/companies/{id}`, Development and Testing only, platform admins only (security review: no findings). Removes every Identity row with the company's id, its invitations' delivery attempts and the accounts that belong to it alone; Core HR and Performance keep rows under the old id, which nothing reads.
   - Gotcha: the trigger `trg_prevent_core_hr_entitlement_removal` refuses to drop Core HR; the delete lifts it inside its own transaction only. Hosting must never run as Development (B-547).

@@ -61,17 +61,18 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
         var captured = CapturedBootstrapInvitationEmailSender.LastFor(InvitedEmail);
         Assert.NotNull(captured);
 
-        // The message the recipient reads names the tenant, the address it was
-        // sent to, and when it stops working.
-        Assert.Equal("Set up your Fusion administrator account for Atlas Group", captured!.Subject);
+        Assert.Equal("Set up Atlas Group on Fusion", captured!.Subject);
         Assert.Contains("Atlas Group", captured.Html);
-        Assert.Contains(InvitedEmail, captured.Text);
+        Assert.Equal(InvitedEmail, captured.Email);
+        Assert.Contains("Casey, you're Atlas Group's first administrator.", captured.Text);
+        Assert.Contains("cid:company-logo", captured.Html);
+        Assert.Contains("background:#3e63dd; color:#ffffff;", captured.Html);
         Assert.Contains("/activate-invitation?credential=", captured.ActivationLink);
         Assert.Matches(@"^https?://[a-z0-9-]+\.[^/]+/activate-invitation\?credential=[^&]+$", captured.ActivationLink);
 
         var invitation = await db.InviteTokens.IgnoreQueryFilters().SingleAsync(i => i.Id == invitationId);
-        Assert.Contains(
-            BootstrapInvitationTemplate.FormatExpiry(invitation.ExpiresAt), captured.Html);
+        var expiry = invitation.ExpiresAt.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Contains($"This link works until {expiry}", captured.Html);
 
         var attempt = Assert.Single(await db.InvitationDeliveryAttempts.IgnoreQueryFilters()
             .Where(a => a.InvitationId == invitationId).ToListAsync());
@@ -136,8 +137,8 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
 
         var captured = CapturedBootstrapInvitationEmailSender.LastFor(replacement);
         Assert.NotNull(captured);
-        Assert.Contains(replacement, captured!.Text);
-        Assert.Equal("Set up your Fusion administrator account for Atlas Group", captured.Subject);
+        Assert.Equal(replacement, captured!.Email);
+        Assert.Equal("Set up Atlas Group on Fusion", captured.Subject);
     }
 
     [SkippableFact]
@@ -222,6 +223,9 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
                 Locale = "en-US",
                 TimeZone = "Europe/Paris",
                 AdministratorEmail = email,
+                AdministratorFirstName = "Casey",
+                BrandColor = "#3e63dd",
+                LogoPng = Convert.ToBase64String(Controllers.BrandControllerTests.Png()),
                 IdempotencyKey = $"delivery-{Guid.NewGuid():N}",
             }, Actor);
 

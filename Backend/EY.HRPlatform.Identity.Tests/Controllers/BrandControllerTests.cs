@@ -311,7 +311,7 @@ public class BrandControllerTests
         Assert.Contains("background:#3e63dd", preview.Html);
         Assert.Contains($"cid:{preview.LogoContentId}", preview.Html);
         Assert.Contains("Carthage", preview.Subject);
-        Assert.Contains("أرسلتها Carthage عبر Fusion", preview.Html);
-        Assert.Contains("amira@example.test", preview.Html);
+        Assert.Contains("Carthage · أُرسل عبر Fusion", System.Net.WebUtility.HtmlDecode(preview.Html));
+        Assert.Contains("انسخ هذا الرابط", preview.Html);
     }
 }

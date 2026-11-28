@@ -1193,10 +1193,9 @@ public sealed class WorkforceAccountsController(
                         tenantName,
                         item.Invite.EmployeeId,
                         item.Invite.Email,
-                        BuildFullName(item.Invite.FirstName, item.Invite.LastName),
+                        item.Invite.FirstName,
                         BuildInviteLink(item.RawCredential, company.Slug),
                         item.Invite.ExpiresAt,
-                        [item.Creation.Profile.Name],
                         branding),
                     cancellationToken);
             }
@@ -1423,7 +1422,6 @@ public sealed class WorkforceAccountsController(
         string rawCredential,
         CancellationToken cancellationToken)
     {
-        var accessProfiles = await accessProfileService.GetInviteAccessProfilesAsync(invite.Id, cancellationToken);
         var branding = await CompanyBrandReader.ForInvitationAsync(dbContext, invite.TenantId, cancellationToken);
         var delivery = await workforceInvitationEmailSender.SendInviteAsync(
             new WorkforceInvitationEmailMessage(
@@ -1432,10 +1430,9 @@ public sealed class WorkforceAccountsController(
                 tenantName,
                 invite.EmployeeId,
                 invite.Email,
-                BuildFullName(invite.FirstName, invite.LastName),
+                invite.FirstName,
                 BuildInviteLink(rawCredential, tenantSlug),
                 invite.ExpiresAt,
-                accessProfiles.Select(profile => profile.Name).ToList(),
                 branding),
             cancellationToken);
 

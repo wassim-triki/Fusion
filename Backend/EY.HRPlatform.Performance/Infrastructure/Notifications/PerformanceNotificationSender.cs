@@ -46,7 +46,7 @@ public static class PerformanceNotificationRenderer
             : Catalog.Text(language, $"{notification.TitleKey}.{part}", values) ?? Catalog.Text(language, $"{notification.Kind}.{part}", values);
         var group = NotificationGroups.Of(notification.Kind);
         return FusionNotificationEmail.Render(language,
-            new NotificationEmailText(Part("subject") ?? title, Part("lead") ?? title,
+            new NotificationEmailText(Part("subject") ?? title, Part("lead"),
                 Part("action") ?? FusionNotificationEmail.Text.Text(language, "action.open")!),
             $"{address.TrimEnd('/')}{notification.Href}",
             new NotificationEmailGroup(Catalog.Text(language, $"group.{group}") ?? group,

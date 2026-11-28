@@ -1,5 +1,4 @@
 using System.Text.Json;
-using EY.HRPlatform.Identity.Features.Invitations;
 using EY.HRPlatform.Identity.Features.TenantProvisioning;
 using Microsoft.Extensions.Options;
 
@@ -66,7 +65,7 @@ public sealed class CapturedWorkforceInvitationEmailSender(
                 "Email failed. Manual link available."));
         }
 
-        RenderedInvitation rendered = WorkforceInvitationMailAssembly.Render(invitation);
+        var rendered = WorkforceInvitationMailAssembly.Render(invitation);
         var captured = new CapturedWorkforceInvitation(
             rendered.Subject,
             rendered.Html,

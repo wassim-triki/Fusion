@@ -50,7 +50,7 @@ public static class CoreNotificationRenderer
             => Catalog.Text(language, $"{notification.TitleKey}.{part}", values) ?? Catalog.Text(language, $"{about}.{part}", values);
         const string group = CoreNotificationPreference.TeamAndJobChanges;
         return FusionNotificationEmail.Render(language,
-            new NotificationEmailText(Part("subject") ?? title, context is null ? title : $"{title}. {context}.",
+            new NotificationEmailText(Part("subject") ?? title, Part("lead") ?? context,
                 Part("action") ?? FusionNotificationEmail.Text.Text(language, "action.open")!),
             $"{address.TrimEnd('/')}{notification.Href}",
             new NotificationEmailGroup(Catalog.Text(language, $"group.{group}") ?? group,

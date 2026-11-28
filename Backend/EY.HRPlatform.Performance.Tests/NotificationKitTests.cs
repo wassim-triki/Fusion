@@ -130,16 +130,16 @@ public sealed class NotificationKitTests
         Assert.Equal("Plan ready for your review", english.Subject);
         Assert.Contains("Nour <b>Trabelsi</b> submitted a plan for your review.", english.Text);
         Assert.Contains("Nour &lt;b&gt;Trabelsi&lt;/b&gt;", english.Html);
-        Assert.Contains("You get these emails for Plans and goals.", english.Text);
+        Assert.Contains("You’re receiving this for Plans and goals.", english.Text);
         Assert.Contains("http://localhost:3000/settings/notifications", english.Text);
-        Assert.Contains("Sent by Carthage Industries with Fusion", english.Text);
-        Assert.DoesNotContain("cid:" + FusionNotificationEmail.LogoContentId, english.Html);
+        Assert.Contains("Carthage Industries · Sent with Fusion", english.Text);
+        Assert.DoesNotContain("cid:" + FusionEmailLayout.LogoContentId, english.Html);
         Assert.Contains(FusionEmailLayout.FusionAccent, english.Html);
 
         var arabic = PerformanceNotificationRenderer.Email(notification, "ar", "http://localhost:3000",
             new NotificationCompany("Carthage", "#2f5fd0", [0x89, 0x50]));
         Assert.Contains("#2f5fd0", arabic.Html);
-        Assert.Contains("cid:" + FusionNotificationEmail.LogoContentId, arabic.Html);
+        Assert.Contains("cid:" + FusionEmailLayout.LogoContentId, arabic.Html);
         Assert.Contains("dir=\"rtl\"", arabic.Html);
         Assert.Equal("خطة بانتظار مراجعتك", arabic.Subject);
         Assert.Contains("الخطط والأهداف", arabic.Text);

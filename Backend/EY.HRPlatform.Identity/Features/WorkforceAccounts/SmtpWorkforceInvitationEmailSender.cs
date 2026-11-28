@@ -89,21 +89,17 @@ public sealed class SmtpWorkforceInvitationEmailSender(
 
 /// <summary>
 /// Renders and assembles a workforce invitation through the one canonical renderer,
-/// so SMTP delivery and Development capture produce the identical message. The friendly
-/// access summary is the assigned baseline names only — never permission keys, claims,
-/// or internal identifiers.
+/// so SMTP delivery and Development capture produce the identical message.
 /// </summary>
 public static class WorkforceInvitationMailAssembly
 {
-    public static RenderedInvitation Render(WorkforceInvitationEmailMessage invitation)
+    public static RenderedEmail Render(WorkforceInvitationEmailMessage invitation)
         => CanonicalInvitationRenderer.Render(new CanonicalInvitation(
             Purpose: InvitationPurpose.WorkforceAccount,
             TenantName: invitation.TenantName,
-            Email: invitation.Email,
             ActionUrl: invitation.InviteLink,
             ExpiresAtUtc: invitation.ExpiresAt,
             RecipientName: invitation.RecipientName,
-            AccessSummary: ResolveAccessSummary(invitation.AccessProfileNames),
             Language: invitation.Branding?.Language ?? FusionLanguages.English,
             Brand: invitation.Branding?.Brand));
 
@@ -132,9 +128,4 @@ public static class WorkforceInvitationMailAssembly
 
         return mail;
     }
-
-    private static string? ResolveAccessSummary(IReadOnlyList<string> accessProfileNames)
-        => accessProfileNames.Count == 0
-            ? null
-            : string.Join(", ", accessProfileNames);
 }

@@ -10,6 +10,7 @@ using EY.HRPlatform.Identity.Infrastructure.Services;
 using EY.HRPlatform.Identity.Models.Responses;
 using EY.HRPlatform.SharedKernel.Auth;
 using EY.HRPlatform.SharedKernel.Localization;
+using EY.HRPlatform.SharedKernel.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -145,22 +146,21 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
         var userId = User.GetUserId();
         var me = await dbContext.Users.AsNoTracking()
             .Where(user => user.Id == userId)
-            .Select(user => new { user.FirstName, user.LastName, user.Email })
+            .Select(user => user.FirstName)
             .FirstOrDefaultAsync(cancellationToken);
         var name = string.IsNullOrWhiteSpace(request.Name) ? "—" : request.Name.Trim();
 
         var rendered = CanonicalInvitationRenderer.Render(new CanonicalInvitation(
             InvitationPurpose.WorkforceAccount,
             name,
-            me?.Email ?? User.GetEmail(),
             InvitationLinkBuilder.Build(configuration, "preview"),
             DateTime.UtcNow.AddDays(7),
-            RecipientName: me is null ? null : $"{me.FirstName} {me.LastName}".Trim(),
+            RecipientName: me,
             Language: FusionLanguages.IsSupported(request.Language) ? request.Language : FusionLanguages.Default,
             Brand: new InvitationBrand(color, request.HasLogo ? [0] : null)));
 
         return Ok(ApiResponse<BrandEmailPreviewDto>.Success(
-            new BrandEmailPreviewDto(rendered.Subject, rendered.Html, CanonicalInvitationRenderer.LogoContentId)));
+            new BrandEmailPreviewDto(rendered.Subject, rendered.Html, FusionEmailLayout.LogoContentId)));
     }
 
     /// <summary>A company's brand by its workspace address, for its sign-in page. Unknown, suspended or archived: 404.</summary>

@@ -1,7 +1,6 @@
 using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Domain.Enums;
 using EY.HRPlatform.Identity.Features.Branding;
-using EY.HRPlatform.Identity.Features.Invitations;
 using EY.HRPlatform.Identity.Features.Notifications;
 using EY.HRPlatform.Identity.Features.SingleSignOn;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
@@ -189,21 +188,21 @@ public sealed class PasswordReset(
                 ? $"{shell}/auth/signin"
                 : $"{shell}/auth/reset-password?token={Uri.EscapeDataString(token)}";
 
-            var values = new Dictionary<string, string> { ["email"] = user.Email!, ["company"] = tenant?.Name ?? "Fusion" };
+            var values = new Dictionary<string, string> { ["email"] = user.Email! };
             string Say(string key) => Text.Text(language, key, values)!;
             var rendered = FusionEmailLayout.Render(new FusionEmailContent(
                 language,
                 Say($"{kind}.subject"),
                 Say($"{kind}.subject"),
-                [Say($"{kind}.lead")],
+                Say($"{kind}.lead"),
                 Say($"{kind}.action"),
                 actionUrl,
-                [Say($"{kind}.ignore")],
-                FallbackLinkNote: FusionNotificationEmail.Text.Text(language, "footer.fallback"),
+                Say($"{kind}.ignore"),
+                Detail: token is null ? null : Say("PasswordReset.detail"),
                 Brand: tenant is null || brand is null
                     ? null
-                    : new FusionEmailBrand(tenant.Name, brand.Color, Say("sentBy"),
-                        brand.LogoPng is { } logo ? new FusionEmailImage(CanonicalInvitationRenderer.LogoContentId, logo) : null)));
+                    : new FusionEmailBrand(tenant.Name, brand.Color,
+                        brand.LogoPng is { } logo ? new FusionEmailImage(FusionEmailLayout.LogoContentId, logo) : null)));
 
             await mail.SendAsync(new FusionOutgoingEmail(user.Email!, rendered, $"<{Guid.NewGuid():N}@fusion-identity>"), cancellationToken);
             logger.LogInformation("Audit Event: {Kind}MailSent | UserId={UserId}", kind, user.Id);

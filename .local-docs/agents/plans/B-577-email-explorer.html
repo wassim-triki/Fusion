@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en" data-brand="company" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Fusion email explorer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #24262d;
+      --paper: #2e3038;
+      --stage: #1e2026;
+      --ink: #f6f7fa;
+      --body: #dcdee6;
+      --muted: #b5b9c6;
+      --line: #474b56;
+      --selection: #ffe600;
+      --selection-ink: #22242b;
+      --tint: #232f49;
+      --stack: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --brand: #1d4ed8;
+      --on-brand: #fff;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --canvas: #f7f8fb;
+      --paper: #fff;
+      --stage: #eef1f6;
+      --ink: #1b2230;
+      --body: #374151;
+      --muted: #545e70;
+      --line: #dce1ea;
+      --selection: #222b3b;
+      --selection-ink: #fff;
+      --tint: #e1e9fb;
+    }
+    :root[data-brand="fusion"] {
+      --brand: #ffe600;
+      --on-brand: #22242b;
+      --tint: #333121;
+    }
+    :root[data-brand="fusion"][data-theme="light"] { --tint: #f8f2d2; }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.5 var(--stack); }
+    main { max-width: 1760px; margin: auto; padding: 32px clamp(16px, 3vw, 44px) 64px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 28px; line-height: 1.2; }
+    h2 { font-size: 18px; line-height: 1.3; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .page-title { margin-bottom: 24px; }
+    #inventory-heading { margin-bottom: 12px; }
+    .inventory-scroll { overflow-x: auto; border-radius: 10px; background: var(--paper); }
+    .inventory { width: 100%; min-width: 730px; border-collapse: collapse; font-size: 13px; text-align: left; }
+    .inventory th, .inventory td { padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .inventory thead th { color: var(--muted); font-size: 12px; }
+    .inventory tbody th { font-weight: 600; }
+    .inventory tbody td { width: 22%; }
+    .inventory tbody tr:last-child > * { border-bottom: 0; }
+    .inventory small, .note { color: var(--muted); font-size: 12px; }
+    .inventory small { display: block; font-weight: normal; }
+    .note { margin-top: 9px; }
+
+    .controls {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 28px;
+      padding-block: 10px;
+      background: var(--canvas);
+      border-block: 1px solid var(--line);
+    }
+    fieldset, .jumps { display: flex; flex-wrap: wrap; gap: 4px; }
+    fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .controls label, .jumps a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .controls label { position: relative; border: 1px solid var(--line); }
+    .controls label:has(input:checked) {
+      background: var(--selection);
+      color: var(--selection-ink);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .controls label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--swatch); border: 1px solid currentColor; }
+    .jumps { margin-left: auto; }
+    .jumps a { color: var(--muted); text-decoration: none; }
+    .jumps a:hover { color: var(--ink); text-decoration: underline; }
+
+    .option { padding-block: 28px 32px; border-bottom: 1px solid var(--line); scroll-margin-top: 155px; }
+    .option h2 { margin-bottom: 12px; }
+    .option-code { display: inline-block; width: 24px; color: var(--muted); font-size: 14px; }
+    .comparison {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 4px;
+      margin: -4px;
+    }
+    .sample { display: flex; flex-direction: column; min-width: 0; margin: 0; }
+    figcaption { margin: 0 0 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+    .email-stage {
+      display: grid;
+      align-items: start;
+      justify-items: center;
+      flex: 1;
+      padding: clamp(10px, 1.2vw, 18px);
+      border-radius: 12px;
+      background: var(--stage);
+    }
+    .email {
+      --inset: clamp(22px, 2.4vw, 36px);
+      width: 100%;
+      max-width: 540px;
+      padding: 28px var(--inset);
+      border-radius: 14px;
+      background: var(--paper);
+    }
+    .email-logo {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      background: #1d4ed8;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    :root[data-brand="fusion"] .email-logo { display: none; }
+    .email h3 { font-size: 22px; line-height: 1.23; font-weight: 700; }
+    .email-copy { margin-top: 10px; color: var(--body); font-size: 15px; line-height: 1.55; }
+    .email-action { margin-top: 22px; }
+    .email-button {
+      display: inline-block;
+      max-width: 100%;
+      padding: 12px 18px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: var(--on-brand);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 20px;
+      text-align: center;
+      text-decoration: none;
+    }
+    .email-button:hover { text-decoration: underline; }
+    .email-detail { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .email-footer { margin-top: 24px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .email-footer p + p { margin-top: 6px; }
+    .email-footer a { overflow-wrap: anywhere; text-underline-offset: 2px; }
+
+    .option-a .email-button, .option-d .email-button { display: block; }
+    .option-b .email { text-align: center; }
+    .option-b .email-logo { margin-inline: auto; }
+    .option-b .email-copy { max-width: 34ch; margin-inline: auto; }
+    .option-c .email { border-top: 3px solid var(--brand); }
+    .person, .person-name { display: inline-flex; align-items: center; gap: 6px; }
+    .person { margin-right: 5px; }
+    .person-name { color: var(--body); font-weight: 600; }
+    .initials {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--tint);
+      font-size: 10px;
+    }
+    .option-d .email-stage { padding: 0; }
+    .option-d .email { max-width: none; background: transparent; }
+    .option-d .email-action {
+      margin-inline: calc(-1 * var(--inset));
+      padding: 16px var(--inset);
+      background: var(--tint);
+    }
+    .option-d .email-detail { text-align: center; }
+
+    @media (max-width: 1030px) {
+      .comparison { grid-template-columns: repeat(3, minmax(320px, 1fr)); overflow-x: auto; }
+    }
+    @media (max-width: 540px) {
+      .jumps { margin-left: 0; }
+      .comparison { grid-template-columns: repeat(3, minmax(min(100%, 320px), 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="page-title">Fusion email explorer</h1>
+    <section aria-labelledby="inventory-heading">
+      <h2 id="inventory-heading">Shared layout inventory</h2>
+      <div class="inventory-scroll" role="region" aria-labelledby="inventory-heading" tabindex="0">
+        <table class="inventory">
+          <thead>
+            <tr><th scope="col">Email / subject</th><th scope="col">Recipient</th><th scope="col">Brand</th><th scope="col">Primary action</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">First administrator invitation<small>OrganizationBootstrap.subject</small></th><td>First company administrator</td><td>Fusion today → company in this proposal</td><td>Set up administrator account</td></tr>
+            <tr><th scope="row">Additional administrator invitation<small>Invitation purpose subject</small></th><td>Invited company administrator</td><td>Company when supplied</td><td>Accept administrator invitation</td></tr>
+            <tr><th scope="row">Administrator recovery invitation<small>Invitation purpose subject</small></th><td>Designated recovery administrator</td><td>Company when supplied</td><td>Recover administrator access</td></tr>
+            <tr><th scope="row">Workforce invitation<small>WorkforceAccount.subject</small></th><td>Invited employee</td><td>Company when supplied</td><td>Set up employee account</td></tr>
+            <tr><th scope="row">Password reset<small>PasswordReset.subject</small></th><td>Eligible account holder requesting a reset</td><td>Company with active membership and brand, otherwise Fusion</td><td>Reset password</td></tr>
+            <tr><th scope="row">Password changed<small>PasswordChanged.subject</small></th><td>Account holder after a successful reset</td><td>Company with active membership and brand, otherwise Fusion</td><td>Sign in</td></tr>
+            <tr><th scope="row">Administrator role granted<small>RoleGranted.subject</small></th><td>Person who gained the role</td><td>Company</td><td>Open company home</td></tr>
+            <tr><th scope="row">Administrator role removed<small>RoleRemoved.subject</small></th><td>Person who lost the role</td><td>Company</td><td>Open company home</td></tr>
+            <tr><th scope="row">Core HR notification<small>Event subject or notification title</small></th><td>Employee notified of a team or job change</td><td>Company</td><td>Open the relevant Core HR page</td></tr>
+            <tr><th scope="row">Performance notification<small>Event or kind subject, or notification title</small></th><td>Employee named as recipient of the notification</td><td>Company</td><td>Open the relevant Performance page</td></tr>
+            <tr><th scope="row">1:1 calendar invitation or update<small>OneOnOneInvite.subject</small></th><td>Meeting participant</td><td>Company</td><td>Open the 1:1</td></tr>
+            <tr><th scope="row">1:1 calendar cancellation<small>OneOnOneInvite.cancelled.subject</small></th><td>Meeting participant</td><td>Company</td><td>Open the 1:1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Subject keys are shown where the renderer loads localized copy. Brand settings renders a workforce invitation preview without sending mail.</p>
+    </section>
+
+    <div class="controls" role="group" aria-label="Preview controls">
+      <fieldset>
+        <legend class="sr-only">Email brand</legend>
+        <label><input class="sr-only" type="radio" name="brand" value="company" checked><span class="swatch" style="--swatch:#1d4ed8" aria-hidden="true"></span>TMS Consult</label>
+        <label><input class="sr-only" type="radio" name="brand" value="fusion"><span class="swatch" style="--swatch:#ffe600" aria-hidden="true"></span>Fusion, no logo</label>
+      </fieldset>
+      <fieldset>
+        <legend class="sr-only">Preview theme</legend>
+        <label><input class="sr-only" type="radio" name="theme" value="light">Light</label>
+        <label><input class="sr-only" type="radio" name="theme" value="dark" checked>Dark</label>
+      </fieldset>
+      <nav class="jumps" aria-label="Jump to an option">
+        <a href="#A">A</a><a href="#B">B</a><a href="#C">C</a><a href="#D">D</a>
+      </nav>
+    </div>
+    <div id="gallery"></div>
+    <noscript><p class="note">Enable JavaScript to compare the email designs.</p></noscript>
+  </main>
+
+  <script>
+    const workspace = 'https://tms-consult.test';
+    const inviteExpiry = 'This link works until 5 Dec';
+    const inviteReason = 'You received an invitation to join TMS Consult.';
+    const emails = [
+      {
+        label: 'First administrator invitation',
+        title: 'Set up TMS Consult on Fusion',
+        copy: 'Nadia, you’re TMS Consult’s first administrator. Set your password to get started.',
+        person: 'Nadia Ferjani',
+        initials: 'NF',
+        detail: inviteExpiry,
+        action: 'Set up your account',
+        path: '/invite/admin-demo',
+        reason: inviteReason
+      },
+      {
+        label: 'Employee invitation',
+        title: 'Welcome to TMS Consult',
+        copy: 'Yasmine, set a password to join your team on Fusion.',
+        person: 'Yasmine Hamdi',
+        initials: 'YH',
+        detail: inviteExpiry,
+        action: 'Set up your account',
+        path: '/invite/employee-demo',
+        reason: inviteReason
+      },
+      {
+        label: '1:1 reminder',
+        title: 'Your 1:1 with Karim Belhadj',
+        copy: 'Yasmine, you can review the agenda before you meet.',
+        detail: '2 Dec, 10:00–10:30 Tunis time',
+        action: 'Open the 1:1',
+        path: '/performance/one-on-ones/demo',
+        reason: 'You’re receiving this as a meeting participant.'
+      }
+    ];
+
+    const options = [
+      { id: 'A', name: 'Simple left-aligned card' },
+      { id: 'B', name: 'Centred card and button' },
+      { id: 'C', name: 'Accent edge and initials' },
+      { id: 'D', name: 'Edge-to-edge action area' }
+    ];
+
+    function renderEmail(email, option) {
+      const url = workspace + email.path;
+      const person = option === 'C' && email.person
+        ? `<span class="person"><span class="person-name"><span class="initials" aria-hidden="true">${email.initials}</span>${email.person}</span><span aria-hidden="true">·</span></span>`
+        : '';
+
+      return `
+        <figure class="sample">
+          <figcaption>${email.label}</figcaption>
+          <div class="email-stage">
+            <div class="email">
+              <div class="email-logo" aria-hidden="true">TMS</div>
+              <h3>${email.title}</h3>
+              <p class="email-copy">${email.copy}</p>
+              <div class="email-action">
+                <a class="email-button" href="${url}">${email.action}</a>
+                <p class="email-detail">${person}${email.detail}</p>
+              </div>
+              <footer class="email-footer">
+                <p>Copy this link <a href="${url}">${url}</a></p>
+                <p>${email.reason}</p>
+                <p>TMS Consult · Sent with Fusion</p>
+              </footer>
+            </div>
+          </div>
+        </figure>`;
+    }
+
+    const gallery = document.querySelector('#gallery');
+    gallery.innerHTML = options.map(option => `
+      <section class="option option-${option.id.toLowerCase()}" id="${option.id}" aria-labelledby="title-${option.id}">
+        <h2 id="title-${option.id}"><span class="option-code">${option.id}</span>${option.name}</h2>
+        <div class="comparison" role="region" aria-labelledby="title-${option.id}" tabindex="0">
+          ${emails.map(email => renderEmail(email, option.id)).join('')}
+        </div>
+      </section>`).join('');
+
+    function updatePreviews() {
+      const { dataset } = document.documentElement;
+      dataset.brand = document.querySelector('input[name="brand"]:checked').value;
+      dataset.theme = document.querySelector('input[name="theme"]:checked').value;
+    }
+
+    document.querySelector('.controls').addEventListener('change', updatePreviews);
+    gallery.addEventListener('click', event => {
+      if (event.target.closest('.email a')) event.preventDefault();
+    });
+    updatePreviews();
+  </script>
+</body>
+</html>

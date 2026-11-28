@@ -129,7 +129,8 @@ public sealed class AdministratorRoleMail(AppIdentityDbContext db, IAccountMailS
         return FusionNotificationEmail.Render(language,
             new NotificationEmailText(Text.Text(language, $"{key}.subject", values)!,
                 Text.Text(language, self && !change.Gained ? "RoleRemoved.self.lead" : $"{key}.lead", values)!,
-                Text.Text(language, "action")!),
+                Text.Text(language, "action")!,
+                Detail: self && !change.Gained ? null : Text.Text(language, "RoleChange.detail")),
             $"{shellBaseUrl.TrimEnd('/')}/",
             new NotificationEmailGroup(Text.Text(language, "group")!, CanTurnOff: false),
             company, shellBaseUrl);

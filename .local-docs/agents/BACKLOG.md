@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-577.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-582.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -39,6 +39,10 @@ Open work only. Agents keep it current from the conversation; closed items leave
       Names (user 2026-11-26): free to change any time, so nothing (scripts, ids, files) keyed to a company's name; names live in one data file. Realistic, not obvious demo data: real-sounding Tunisian businesses, people and sizes, no "Demo", "Test", "Acme".
 
 ## In review
+- [ ] **B-577** (In review, 2026-11-28) Fusion's emails reworked from the ground up: one new template and every email that uses it · Shared kernel, Identity, Core HR, Performance · 2026-11-28
+      User 2026-11-28: "time to rework the fusion email template from the ground up ... and all its uses"; Codex (gpt-6.2-sol, medium) draws directions with variations first, the user picks, then the build. Phase 1 explorer: `plans/B-577-email-explorer.html`.
+      Round 1 rejected 2026-11-28, all six (Signed note, Open letter, Details first, Two-column slip, Action first, Action bar): "straght outa news apaper fkn design ... needs ot be better, cleaner more userfriendly". Round 2 from shipped product mail (sans-serif, one card, one button), not letters. Picked 2026-11-28: **A**, a simple left-aligned card with a full-width button (over B centred, C accent edge + initials, D edge-to-edge). Build next, ported literally from option A in the explorer.
+      Built by Codex from option A (40 files: one layout, every email, en/fr/ar copy, the first administrator's invitation now in the company's colour and logo, the employee invitation no longer lists access profiles). Identity 686, CoreHR notifications 16, Performance notifications and 1:1s 108 passed. Look at: Mailpit, the next invitation after opening a company (option A card, TMS blue, logo); open: whether the access-profile list should stay out.
 - [ ] **B-575** (In review, 2026-11-28) Open a company places the logo with the same editor as Brand and the profile photo (any image, drag and zoom in the rounded square, saved as the PNG Identity takes) · Platform, shared · 2026-11-28
       User 2026-11-28, rehearsal 2 act 1 step 1: "how come the logo picker doesnt share the profile picker/editor we have for the profile". Cause: the editor (`image-crop.tsx`, Brand's `logo-dialog.tsx` + `prepare-logo`, B-342) lives inside the core app, so Platform (B-562) got a bare PNG-only file input (≤512 KB, no crop). Fix: move the crop window and logo dialog into `@repo/ds`, use them in core and Platform, delete the copies.
       Done 2026-11-28 (user: "do it now"): `@repo/ds/image` holds the crop window, `prepareLogo` and `LogoDialog` (strings under `ds.logo`, title "Place the logo"); Brand, the profile photo and Open a company use it. Look at: Platform > Open a company > Add a logo: any image, drag and zoom, then the mark and previews.
@@ -105,6 +109,7 @@ Each is a project of its own: a decision page first, then sessions.
 
 
 ### Polish
+
 
 
 

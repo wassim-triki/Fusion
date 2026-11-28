@@ -59,6 +59,7 @@ public sealed class AdministrativeInvitationDelivery(
                 {
                     item.ExpiresAt,
                     item.TenantId,
+                    item.FirstName,
                     TenantName = dbContext.Tenants.IgnoreQueryFilters()
                         .Where(tenant => tenant.Id == item.TenantId)
                         .Select(tenant => tenant.Name)
@@ -71,15 +72,13 @@ public sealed class AdministrativeInvitationDelivery(
                 .FirstOrDefaultAsync(cancellationToken);
             var link = AdministrativeAcceptanceLinkBuilder.Build(configuration, credential.RawValue, context?.TenantSlug);
 
-            // The purpose is carried into the message so the canonical renderer emits
-            // the additional-administrator or recovery variant — never bootstrap's
-            // first-administrator wording, which this path previously inherited.
             var message = new BootstrapInvitationMessage(
                 TenantName: context?.TenantName ?? string.Empty,
                 Email: email,
                 ActivationLink: link,
                 ExpiresAtUtc: context?.ExpiresAt ?? DateTime.UtcNow,
                 Purpose: purpose,
+                RecipientName: context?.FirstName,
                 Branding: context is null ? null : await CompanyBrandReader.ForInvitationAsync(dbContext, context.TenantId, cancellationToken));
 
             var outcome = await emailSender.SendAsync(message, cancellationToken);

@@ -22,8 +22,7 @@ public sealed class SmtpSenderStallTests
         Email: "casey@atlas.example",
         RecipientName: "Casey Rivera",
         InviteLink: "http://localhost:3000/activate-invitation?credential=sel.secret",
-        ExpiresAt: DateTime.UtcNow.AddDays(7),
-        AccessProfileNames: ["Employee"]);
+        ExpiresAt: DateTime.UtcNow.AddDays(7));
 
     private static SmtpWorkforceInvitationEmailSender Sender(int port) => new(
         Options.Create(new WorkforceInvitationEmailOptions

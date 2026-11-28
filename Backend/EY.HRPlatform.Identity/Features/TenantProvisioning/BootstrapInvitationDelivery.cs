@@ -1,9 +1,9 @@
 using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Domain.Enums;
+using EY.HRPlatform.Identity.Features.Branding;
 using EY.HRPlatform.Identity.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
-using EY.HRPlatform.Identity.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 
 namespace EY.HRPlatform.Identity.Features.TenantProvisioning;
@@ -56,6 +56,8 @@ public sealed class BootstrapInvitationDelivery(
                 .Select(item => new
                 {
                     item.ExpiresAt,
+                    item.TenantId,
+                    item.FirstName,
                     TenantName = dbContext.Tenants.IgnoreQueryFilters()
                         .Where(tenant => tenant.Id == item.TenantId)
                         .Select(tenant => tenant.Name)
@@ -72,7 +74,9 @@ public sealed class BootstrapInvitationDelivery(
                 TenantName: context?.TenantName ?? string.Empty,
                 Email: email,
                 ActivationLink: link,
-                ExpiresAtUtc: context?.ExpiresAt ?? DateTime.UtcNow);
+                ExpiresAtUtc: context?.ExpiresAt ?? DateTime.UtcNow,
+                RecipientName: context?.FirstName,
+                Branding: context is null ? null : await CompanyBrandReader.ForInvitationAsync(dbContext, context.TenantId, cancellationToken));
 
             var outcome = await emailSender.SendAsync(message, cancellationToken);
 

@@ -25,17 +25,15 @@ public sealed class BootstrapInvitationTemplateTests
     {
         var rendered = BootstrapInvitationTemplate.Render(AMessage());
 
-        Assert.Equal("Set up your Fusion administrator account for Atlas Group", rendered.Subject);
+        Assert.Equal("Set up Atlas Group on Fusion", rendered.Subject);
 
         foreach (var body in new[] { rendered.Html, rendered.Text })
         {
             Assert.Contains("Atlas Group", body);
-            Assert.Contains("admin@atlas.example", body);
             Assert.Contains("http://localhost:3000/activate-invitation?credential=sel.secret", body);
-            Assert.Contains("14 August 2026 at 09:30 UTC", body);
+            Assert.Contains("This link works until 14 Aug", body);
 
-            // `Fusion` is the visible identity, carried as text.
-            Assert.Contains("Fusion", body);
+            Assert.Contains("Atlas Group · Sent with Fusion", System.Net.WebUtility.HtmlDecode(body));
         }
     }
 
@@ -44,13 +42,11 @@ public sealed class BootstrapInvitationTemplateTests
     {
         var rendered = BootstrapInvitationTemplate.Render(AMessage());
 
-        // One anchor, and the copy of the address below it is plain text — an
-        // invitation with two competing buttons is an invitation with no clear
-        // action.
+        // The button and fallback link open the same destination.
         var anchors = rendered.Html.Split("<a ").Length - 1;
-        Assert.Equal(1, anchors);
-        Assert.Contains("Set up administrator account", rendered.Html);
-        Assert.Contains("Set up administrator account", rendered.Text);
+        Assert.Equal(2, anchors);
+        Assert.Contains("Set up your account", rendered.Html);
+        Assert.Contains("Set up your account", rendered.Text);
     }
 
     [Fact]
@@ -83,9 +79,7 @@ public sealed class BootstrapInvitationTemplateTests
     {
         var rendered = BootstrapInvitationTemplate.Render(AMessage());
 
-        // Images travel inside the email (cid:), and a blocked band still reads "Fusion" on graphite.
         Assert.DoesNotContain("src=\"http", rendered.Html, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("alt=\"Fusion\"", rendered.Html);
         Assert.DoesNotContain("background-image", rendered.Html, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -110,7 +104,7 @@ public sealed class BootstrapInvitationTemplateTests
         // only visible to someone reading the message as plain text — which is
         // exactly why it is asserted here rather than left to inspection.
         Assert.False(mail.IsBodyHtml);
-        Assert.StartsWith("Fusion", mail.Body);
+        Assert.StartsWith("Set up Atlas Group on Fusion", mail.Body);
         Assert.DoesNotContain("<html", mail.Body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<table", mail.Body, StringComparison.OrdinalIgnoreCase);
 
@@ -131,13 +125,6 @@ public sealed class BootstrapInvitationTemplateTests
 
         Assert.Equal("admin@atlas.example", Assert.Single(mail.To).Address);
         Assert.Equal("Fusion", mail.From!.DisplayName);
-        Assert.Equal("Set up your Fusion administrator account for Atlas Group", mail.Subject);
-    }
-
-    [Fact]
-    public void A_local_expiry_is_still_stated_as_utc()
-    {
-        var unspecified = new DateTime(2026, 8, 14, 9, 30, 0, DateTimeKind.Unspecified);
-        Assert.Equal("14 August 2026 at 09:30 UTC", BootstrapInvitationTemplate.FormatExpiry(unspecified));
+        Assert.Equal("Set up Atlas Group on Fusion", mail.Subject);
     }
 }

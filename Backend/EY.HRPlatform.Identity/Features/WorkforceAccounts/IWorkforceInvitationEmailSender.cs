@@ -11,7 +11,6 @@ public sealed record WorkforceInvitationEmailMessage(
     string? RecipientName,
     string InviteLink,
     DateTime ExpiresAt,
-    IReadOnlyList<string> AccessProfileNames,
     InvitationBranding? Branding = null);
 
 public sealed record WorkforceInvitationDeliveryResult(

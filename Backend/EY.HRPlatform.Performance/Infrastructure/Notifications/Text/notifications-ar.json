@@ -180,9 +180,10 @@
   "GoalUpdateReminder.subject": "حان وقت تحديث أهدافك",
   "GoalUpdateReminder.lead": "لم يتم تحديث بعض أهدافك منذ شهر. دقيقة الآن تُبقي مديرك وتقييمك على اطلاع.",
   "GoalUpdateReminder.action": "حدّث أهدافك",
-  "OneOnOneInvite.subject": "اجتماع فردي مع {subject}",
-  "OneOnOneInvite.lead": "{due}. الدعوة مرفقة، وكل تغيير عليها سيصلك بالطريقة نفسها.",
-  "OneOnOneInvite.action": "افتح الاجتماع",
-  "OneOnOneInvite.cancelled.subject": "أُلغي: اجتماع فردي مع {subject}",
-  "OneOnOneInvite.cancelled.lead": "انتهت اجتماعاتك الفردية مع {subject}، لذا أُزيل هذا الاجتماع من تقويمك."
+  "OneOnOneInvite.subject": "لقاؤك الفردي مع {subject}",
+  "OneOnOneInvite.lead": "يمكنك مراجعة جدول الأعمال قبل اللقاء.",
+  "OneOnOneInvite.action": "فتح اللقاء الفردي",
+  "OneOnOneInvite.cancelled.subject": "أُلغي لقاؤك الفردي مع {subject}",
+  "OneOnOneInvite.cancelled.lead": "أُزيل هذا اللقاء من تقويمك.",
+  "OneOnOneInvite.reason": "تصلك هذه الرسالة لأنك من المشاركين في اللقاء."
 }

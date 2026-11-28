@@ -1,8 +1,8 @@
 {
   "action.open": "فتح",
-  "footer.why": "تصلك هذه الرسائل من أجل: {group}. يمكنك إيقافها من إعدادات الإشعارات.",
-  "footer.locked": "{group}: تُرسل دائمًا بالبريد الإلكتروني.",
-  "footer.sentBy": "أرسلتها {company} عبر Fusion",
+  "footer.why": "تصلك هذه الرسالة ضمن «{group}».",
+  "footer.locked": "تصلك دائمًا إشعارات «{group}» بالبريد الإلكتروني.",
+  "footer.sentWith": "أُرسل عبر Fusion",
   "footer.settings": "إعدادات الإشعارات",
-  "footer.fallback": "إذا لم يعمل الزر، انسخ هذا العنوان في متصفحك:"
+  "footer.fallback": "انسخ هذا الرابط"
 }

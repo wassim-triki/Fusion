@@ -1,5 +1,10 @@
 # LOG — the one history
 
+- ○ **B-576** A local company can be deleted so a rehearsal opens it again under the same name, address and email, 2026-11-28. User picked "a Development-only delete" over archiving with a new domain or a new name ("2").
+  - `DELETE /api/identity/platform-admin/dev-history/companies/{id}`, Development and Testing only, platform admins only (security review: no findings). Removes every Identity row with the company's id, its invitations' delivery attempts and the accounts that belong to it alone; Core HR and Performance keep rows under the old id, which nothing reads.
+  - Gotcha: the trigger `trg_prevent_core_hr_entitlement_removal` refuses to drop Core HR; the delete lifts it inside its own transaction only. Hosting must never run as Development (B-547).
+  - Script `data/delete-company.mjs "<name>"`. Identity tests 6 passed (relational on).
+
 - ✓ **B-574** Platform Home built from the accepted drawing "Mix", 2026-11-28, then polished section by section on the user's notes. User: "perfect time commit".
   - Changed on review: Needs-you cards cut to name, chip, what's wrong, why, the action; every roster company has a logo (Zitouna and Sahel reopened as Vantix Distribution and Kova Auto Parts, `data/reopen-roster-companies.mjs`); Across Fusion as yellow bars; Fusion itself as a verdict and three rows; Companies one framed card with Stage pills, administrator avatars, module icons with tooltips (off ones stacked); top bar with company search (suggests on focus, Ctrl/⌘ K), Open a company, an attention bell and the shared menu; Modules beside Coming up / Latest.
   - The header: "Band with faces" picked from four drawn options, then the faces dropped because they repeated the Needs-you cards; now one surface: a ring (share signed in this week), the greeting, two pills, and the Needs-you cards under them.

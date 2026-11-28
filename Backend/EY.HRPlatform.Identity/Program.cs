@@ -105,6 +105,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
     EY.HRPlatform.Identity.Features.SingleSignOn.DevOidcProvider.Map(app);
     EY.HRPlatform.Identity.Features.SingleSignOn.DevDnsEndpoint.Map(app);
     EY.HRPlatform.Identity.Features.PlatformCompanies.DevCompanyHistory.Map(app);
+    EY.HRPlatform.Identity.Features.PlatformCompanies.DevCompanyDeletion.Map(app);
 }
 
 app.Run();

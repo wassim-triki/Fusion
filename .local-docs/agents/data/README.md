@@ -32,6 +32,8 @@ The story's cast, by role (the manifest's `personas` carry the role; scripts loo
 | `employee` | Yasmine Hamdi, Structural Engineer | The acts' employee |
 | `peerA`, `peerB`, `peerC` | Ines Mejri, Ahmed Ben Slimane, Clara Weber | The employee's peers |
 
+Act 1 again from the start: `node .local-docs/agents/data/delete-company.mjs "TMS Consult"` deletes the company opened in the last run from Identity (Development only, B-576), so the name, the address `tms-consult` and Nadia's email are free. Then `make-walkthrough-import-files.mjs tms-consult.test` for the workbook and logo.
+
 Carthage Digital Group and its presets were a test (user 2026-11-26) and are archived since B-566; their scripts (`prepare-carthage-demo.mjs`, `carthage-ids.cjs`, `brand-carthage.mjs`, …) stay as history. Scripts written before B-566 name Carthage's cast (Amira, Mariam, Aicha …); on presets built since, the same parts are played by the roles above.
 
 ## Demo presets (B-095)

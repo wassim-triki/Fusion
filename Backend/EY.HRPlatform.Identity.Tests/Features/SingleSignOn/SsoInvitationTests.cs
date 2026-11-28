@@ -77,6 +77,7 @@ public sealed class SsoInvitationTests(SsoFixture fixture)
         var fresh = await _sso.WithDbAsync(async db =>
         {
             var tenant = Tenant.Create($"New {Guid.NewGuid():N}"[..14]);
+            tenant.SetFusionSignIn(allowMicrosoft: true, allowGoogle: true);
             db.Tenants.Add(tenant);
             await db.SaveChangesAsync();
             return tenant.Id;

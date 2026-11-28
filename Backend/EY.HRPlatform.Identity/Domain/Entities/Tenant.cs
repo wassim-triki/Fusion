@@ -55,11 +55,11 @@ public class Tenant
 
     public const int WelcomeLineMaxLength = 160;
 
-    /// <summary>Whether people here may sign in with Microsoft work or school accounts (B-191); on by default.</summary>
-    public bool AllowMicrosoftSignIn { get; private set; } = true;
+    /// <summary>Whether people here may sign in with Microsoft work or school accounts (B-191); off until the company turns it on (B-581).</summary>
+    public bool AllowMicrosoftSignIn { get; private set; }
 
-    /// <summary>Whether people here may sign in with Google; on by default.</summary>
-    public bool AllowGoogleSignIn { get; private set; } = true;
+    /// <summary>Whether people here may sign in with Google; off until the company turns it on (B-581).</summary>
+    public bool AllowGoogleSignIn { get; private set; }
 
     public void SetFusionSignIn(bool allowMicrosoft, bool allowGoogle)
     {

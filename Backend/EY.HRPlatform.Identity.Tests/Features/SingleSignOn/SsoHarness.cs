@@ -145,6 +145,8 @@ public sealed class Sso(SsoFixture fixture)
         var db = Db(scope);
         var tenant = Tenant.Create(name ?? $"Co {Guid.NewGuid():N}"[..14]);
         tenant.CompleteAdministratorActivation();
+        // A company that has turned Fusion-wide sign-in on in Settings › Sign-in; new companies start without it (B-581).
+        tenant.SetFusionSignIn(allowMicrosoft: true, allowGoogle: true);
         db.Tenants.Add(tenant);
         db.TenantModuleEntitlements.Add(TenantModuleEntitlement.Create(tenant.Id, TenantModule.CoreHR));
         await db.SaveChangesAsync();

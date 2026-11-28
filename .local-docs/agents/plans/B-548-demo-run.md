@@ -52,6 +52,8 @@ Starts from: Fusion's admin on `/platform` (window A), Mailpit (B), the workbook
 6. Reviews the chart from the file; answers what's left; brings it in.
 7. People and the org chart filled; the guide moves on. Back on Platform (window A), the company's handover moves to "people in".
 
+8. (B-581, user 2026-11-28 "do it then") Nadia turns on Microsoft in Settings › Sign-in; the next person she invites sees "Continue with Microsoft" on their invitation and comes in through it (Development's made-up Microsoft provider locally; hosted needs Fusion's own Microsoft app or stays local-only, decided in step 4). A new company starts on password only, so before this beat nobody sees Microsoft or Google.
+
 ### Act 2 · People change (draft)
 Card: "[Employee] moves to another team on the 1st, and everything has to follow." Who: [Manager], [HR admin], then [Employee].
 Starts from: a running company (a preset), [Manager] (window C), [HR admin] (D), [Employee] (E).

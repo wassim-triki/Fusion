@@ -50,3 +50,11 @@ Per-language copies of the texts, fonts, dark-mode logo (offered, not picked).
 - Every save sends the whole `look`; texts trimmed, empty = Fusion's. The photo is kept in the draft while another cover is tried; save is blocked on a photo cover without one.
 - Photo: JPEG or PNG, scaled to 2400 px on its longest side and sent as a JPEG data URL; no crop (deviation, see B-590).
 - Preview parts added: `sidebar`, `cover`, `headline`. The sign-in preview now passes the cover to `SignInFrame` (slice 2 had left it out).
+
+## B-591 the preview is the editor (explorer accepted 2026-11-29)
+User on B-590's panel: "the editable things should be more clear, and the preview itself should be the editor, not this tall ass sidebar". Explorer `B-591-brand-editor-explorer.html` (artifact LDLmEgNwmkzddNgV2TK2jR), answers in `B-591-brand-editor-explorer.answers.json`; user: "perfect". Picks, to port literally:
+- Page: a short panel (logo, colour, name, language, then the four screens as live thumbnails that switch the preview) beside a large preview. Nothing else in the panel; B-590's group cards go.
+- Marks: every editable part has a dashed outline and a pencil; its name shows on hover and while selected.
+- Styles (sidebar, cover + beside/on top, email top): a small menu of drawn options opens beside the clicked part.
+- Words (sign-in heading and welcome line, sender, subject, email heading, message, button, footer, welcome message): typed on the page; a small bar beside it inserts First name / Company as pills and resets to Fusion's words. Enter ends one-line texts, Escape closes.
+- User notes: the Welcome preview mimics the real joiner Welcome (`apps/shell/src/features/home/home-welcome.tsx`), not a stand-in card. In every preview, parts that need real data (tiles, lists, people) are skeletons; only the brand's own parts are drawn real.

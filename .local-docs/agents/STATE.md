@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-29, B-590 the Brand panel grouped by where things show, with the new controls (B-585 slice 4; In review with B-588). Before: 2026-11-29, B-589 emails take sender, header, footer and invitation wording from the brand (B-585 slice 3, ○).
+**Last finished:** 2026-11-29, B-591 explorer accepted ("perfect"): the brand preview becomes the editor; picks and notes in `plans/B-585-brand-customizations.md` § B-591. Before: 2026-11-29, B-590 the Brand panel grouped by where things show (B-585 slice 4; In review with B-588).
 
 ## Active work
 
@@ -16,6 +16,7 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
+| 7 | Build the brand editor: the preview is the editor | B-591 | Port `plans/B-591-brand-editor-explorer.html` with its picks (plan B-585 § B-591): short panel + live screen thumbnails, outline + pencil marks, menu beside a part for styles, words typed on the page. Welcome preview = the real joiner Welcome; data parts as skeletons in every preview. Replaces B-590's group cards. |
 | 8 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 
 In review: B-585 with B-588 and B-590 (the brand panel and what it sets; Look at on the board), B-566 (the walkthrough's company; Look at on the board), B-557 (Platform's demo roster; Look at on the board), B-563 (a company's page; Look at on the board), B-562 (opening a company; Look at on the board), B-561 (Platform's sidebar and Home; Look at on the board), B-553 (the 1:1s right column; Look at on the board), B-552 (the old tagline retired; Look at on the board), B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

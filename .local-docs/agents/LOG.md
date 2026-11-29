@@ -1,5 +1,9 @@
 # LOG — the one history
 
+- ✓ **B-591 explorer** The brand preview as the editor, drawn as a working mock (artifact LDLmEgNwmkzddNgV2TK2jR), 2026-11-29. User: "perfect".
+  - Came from the B-590 review: "the editable things should be more clear, and the preview itself should be the editor, not this tall ass sidebar". Picked: short panel with live screen thumbnails; outline + pencil; a menu beside the part for styles; words typed on the page with token pills.
+  - Notes for the build: the Welcome preview mimics the real joiner Welcome; data parts are skeletons in every preview.
+
 - **B-590** (In review, with B-588 and the B-585 parent) Settings › Brand grouped by where things show, with every new control (B-585 slice 4), 2026-11-29. Look at on the board.
   - The panel was going to be one long column of 15 parts; it is four cards that scroll on their own beside the sticky preview. The sign-in preview never drew the cover (slice 2 missed passing it); fixed here.
   - User mid-slice: "stop excessivly tessint ... we dont need nothing beyond the main demo path cases": two edge-case tests dropped, one main-path test kept (memory `tests-main-demo-path-only`).

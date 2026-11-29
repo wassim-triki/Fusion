@@ -63,10 +63,11 @@ public sealed record BrandLookDto(
 /// <summary>The sign-in cover as anyone may see it: its kind, pattern, layout and photo address.</summary>
 public sealed record PublicCoverDto(string Kind, string? Pattern, string Layout, string? PhotoUrl);
 
-/// <summary>Draft values the email preview renders, before anything is saved.</summary>
-public sealed record BrandEmailPreviewRequest(string Name, string? Color, string Language, bool HasLogo);
+/// <summary>Draft values the email preview renders, before anything is saved. A look that wouldn't save renders as Fusion's.</summary>
+public sealed record BrandEmailPreviewRequest(string Name, string? Color, string Language, bool HasLogo, BrandLookRequest? Look = null);
 
-public sealed record BrandEmailPreviewDto(string Subject, string Html, string LogoContentId);
+/// <summary>The invitation as it would arrive: who it is from, its subject and its HTML.</summary>
+public sealed record BrandEmailPreviewDto(string Subject, string Html, string LogoContentId, string? Sender);
 
 /// <summary>
 /// A company's brand as anyone may see it before signing in: what its sign-in page shows. Nothing else about the

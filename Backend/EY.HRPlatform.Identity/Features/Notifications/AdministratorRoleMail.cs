@@ -69,7 +69,7 @@ public sealed class AdministratorRoleMail(AppIdentityDbContext db, IAccountMailS
                 .Select(user => (user.FirstName + " " + user.LastName).Trim()).FirstOrDefaultAsync(cancellationToken);
 
             var email = Render(change, FusionLanguages.Resolve(person.PreferredLanguage, tenant.Locale),
-                new NotificationCompany(tenant.Name, brand.Brand.Color, brand.Brand.LogoPng),
+                new NotificationCompany(tenant.Name, brand.Brand.Color, brand.Brand.LogoPng, brand.Brand.Look?.Email),
                 string.IsNullOrWhiteSpace(actor) ? null : actor, CompanyAddress.BaseUrl(configuration, tenant.Slug));
             await sender.SendAsync(new FusionOutgoingEmail(person.Email, email,
                 $"<{Guid.NewGuid():N}@fusion-identity>"), cancellationToken);

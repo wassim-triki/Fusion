@@ -18,7 +18,7 @@ public sealed class NotificationAudienceReader(AppIdentityDbContext db, IConfigu
     {
         var tenant = await db.Tenants.IgnoreQueryFilters().AsNoTracking()
             .Where(candidate => candidate.Id == request.TenantId)
-            .Select(candidate => new { candidate.Name, candidate.Slug, candidate.Locale, candidate.TimeZone, candidate.BrandColor, candidate.LogoVersion })
+            .Select(candidate => new { candidate.Name, candidate.Slug, candidate.Locale, candidate.TimeZone, candidate.BrandColor, candidate.LogoVersion, candidate.Look })
             .FirstOrDefaultAsync(cancellationToken);
         if (tenant is null) return null;
 
@@ -37,6 +37,6 @@ public sealed class NotificationAudienceReader(AppIdentityDbContext db, IConfigu
         var logo = tenant.LogoVersion is null ? null : await db.TenantLogos.IgnoreQueryFilters().AsNoTracking()
             .Where(item => item.TenantId == request.TenantId).Select(item => item.Content).FirstOrDefaultAsync(cancellationToken);
         return new NotificationAudience(tenant.Name, tenant.TimeZone, company, recipients,
-            CompanyAddress.BaseUrl(configuration, tenant.Slug), tenant.BrandColor, logo);
+            CompanyAddress.BaseUrl(configuration, tenant.Slug), tenant.BrandColor, logo, tenant.Look.Email);
     }
 }

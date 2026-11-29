@@ -46,7 +46,7 @@ public sealed class WorkforceInvitationMailAssemblyTests
         Assert.StartsWith("Welcome to Atlas Group", mail.Body);
         Assert.DoesNotContain("<html", mail.Body, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("casey@atlas.example", Assert.Single(mail.To).Address);
-        Assert.Equal("Fusion", mail.From!.DisplayName);
+        Assert.Equal("Atlas Group via Fusion", mail.From!.DisplayName);
 
         var alternate = Assert.Single(mail.AlternateViews);
         Assert.Equal("text/html", alternate.ContentType.MediaType);

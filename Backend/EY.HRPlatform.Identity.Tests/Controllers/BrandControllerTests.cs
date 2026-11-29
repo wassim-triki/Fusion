@@ -322,6 +322,25 @@ public class BrandControllerTests
     }
 
     [Fact]
+    public async Task The_email_preview_draws_the_draft_wording_and_says_who_it_is_from()
+    {
+        var arranged = await SeedAsync();
+        var controller = Controller(arranged.Db, arranged.Own, Manage);
+        var own = await controller.EmailPreview(new BrandEmailPreviewRequest("Carthage", null, "en", false,
+            new BrandLookRequest(EmailSender: "{company} HR", InvitationHeading: "Hi from {company}")), CancellationToken.None);
+        var fusions = await controller.EmailPreview(new BrandEmailPreviewRequest("Carthage", null, "en", false,
+            new BrandLookRequest(InvitationHeading: "Hi {name}")), CancellationToken.None);
+
+        var preview = Assert.IsType<ApiResponse<BrandEmailPreviewDto>>(Assert.IsType<OkObjectResult>(own.Result).Value).Data!;
+        Assert.Equal("Carthage HR", preview.Sender);
+        Assert.Contains(">Hi from Carthage</h1>", preview.Html);
+        // A draft that wouldn't save (an unknown token) is drawn in Fusion's words, not refused while typing.
+        var fallback = Assert.IsType<ApiResponse<BrandEmailPreviewDto>>(Assert.IsType<OkObjectResult>(fusions.Result).Value).Data!;
+        Assert.Equal("Carthage via Fusion", fallback.Sender);
+        Assert.Contains(">Welcome to Carthage</h1>", fallback.Html);
+    }
+
+    [Fact]
     public async Task The_look_is_saved_whole_and_tidied_and_sign_in_sees_only_its_own_part()
     {
         var arranged = await SeedAsync();

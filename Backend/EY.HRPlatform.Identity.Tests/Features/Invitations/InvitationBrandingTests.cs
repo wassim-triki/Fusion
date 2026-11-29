@@ -1,3 +1,4 @@
+using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Domain.Enums;
 using EY.HRPlatform.Identity.Features.Branding;
 using EY.HRPlatform.Identity.Features.Invitations;
@@ -108,5 +109,72 @@ public class InvitationBrandingTests
         var logo = Assert.Single(Assert.Single(mail.AlternateViews).LinkedResources);
         Assert.Equal(FusionEmailLayout.LogoContentId, logo.ContentId);
         Assert.Equal("image/png", logo.ContentType.MediaType);
+        Assert.Equal("Atlas Group via Fusion", mail.From!.DisplayName);
+        Assert.Equal("no-reply@fusion.test", mail.From.Address);
+    }
+
+    private static readonly BrandLook OwnWording = BrandLook.Of(
+        null, null, null, null, null, null,
+        emailSender: "{company} People", emailHeader: "band",
+        invitationSubject: "{first}, your place at {company}", invitationHeading: "Hello {first} <welcome>",
+        invitationIntro: "We're glad you're here.\nYour desk is ready.", invitationButton: "Come in",
+        emailFooter: "{company} · 12 Rue du Lac, Tunis\nhelp@atlas.test");
+
+    [Fact]
+    public void A_company_invites_in_its_own_words_sender_header_and_footer()
+    {
+        var rendered = CanonicalInvitationRenderer.Render(
+            Invitation(InvitationPurpose.WorkforceAccount, "en", new InvitationBrand("#3e63dd", Logo, OwnWording)));
+
+        Assert.Equal("Casey, your place at Atlas Group", rendered.Subject);
+        Assert.Equal("Atlas Group People", rendered.SenderName);
+        Assert.Contains("Hello Casey &lt;welcome&gt;", rendered.Html);
+        Assert.Contains("We&#39;re glad you&#39;re here.<br />Your desk is ready.", rendered.Html);
+        Assert.Contains(">Come in</a>", rendered.Html);
+        Assert.Contains("Atlas Group · 12 Rue du Lac, Tunis<br />help@atlas.test", System.Net.WebUtility.HtmlDecode(rendered.Html));
+        Assert.Contains("Atlas Group · 12 Rue du Lac, Tunis\nhelp@atlas.test", rendered.Text.ReplaceLineEndings("\n"));
+        // The band carries the logo and the name on the colour; the logo isn't drawn a second time above the heading.
+        Assert.Contains("bgcolor=\"#3e63dd\"", rendered.Html);
+        Assert.Contains("color:#ffffff; font-size:15px; line-height:20px; font-weight:700;\">Atlas Group</td>", rendered.Html);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(rendered.Html, "cid:company-logo"));
+    }
+
+    [Fact]
+    public void Recovery_keeps_fusions_words_but_the_companys_sender_and_footer()
+    {
+        var rendered = CanonicalInvitationRenderer.Render(
+            Invitation(InvitationPurpose.TenantAdministratorRecovery, "en", new InvitationBrand(null, null, OwnWording)));
+
+        Assert.Equal("Restore administrator access to Atlas Group", rendered.Subject);
+        Assert.Contains(">Restore access</a>", rendered.Html);
+        Assert.Equal("Atlas Group People", rendered.SenderName);
+        Assert.Contains("help@atlas.test", rendered.Text);
+    }
+
+    [Fact]
+    public void Without_a_first_name_the_greeting_closes_up_and_a_centred_header_centres_the_heading()
+    {
+        var look = BrandLook.Of(null, null, null, null, null, null, null, "center", null, "{first}, welcome to {company}", null, null, null);
+        var rendered = CanonicalInvitationRenderer.Render(
+            Invitation(InvitationPurpose.OrganizationBootstrap, "en", new InvitationBrand(null, Logo, look)) with { RecipientName = null });
+
+        Assert.Contains(">welcome to Atlas Group</h1>", rendered.Html);
+        Assert.Contains("text-align:center;", rendered.Html);
+        Assert.Contains("<table role=\"presentation\" align=\"center\"", rendered.Html);
+        Assert.Equal("Set up Atlas Group on Fusion", rendered.Subject);
+    }
+
+    [Fact]
+    public void The_first_administrators_invitation_comes_from_the_companys_sender()
+    {
+        var invitation = Invitation(InvitationPurpose.OrganizationBootstrap, "fr", new InvitationBrand(null, null, OwnWording));
+        using var mail = SmtpBootstrapInvitationEmailSender.BuildMessage(
+            new BootstrapInvitationMessage(invitation.TenantName, "casey@example.test", invitation.ActionUrl,
+                invitation.ExpiresAtUtc, RecipientName: invitation.RecipientName,
+                Branding: new InvitationBranding(invitation.Language, invitation.Brand!)),
+            new BootstrapInvitationEmailOptions { FromEmail = "no-reply@fusion.test" });
+
+        Assert.Equal("Atlas Group People", mail.From!.DisplayName);
+        Assert.Equal("Casey, your place at Atlas Group", mail.Subject);
     }
 }

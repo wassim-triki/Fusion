@@ -202,7 +202,8 @@ public sealed class PasswordReset(
                 Brand: tenant is null || brand is null
                     ? null
                     : new FusionEmailBrand(tenant.Name, brand.Color,
-                        brand.LogoPng is { } logo ? new FusionEmailImage(FusionEmailLayout.LogoContentId, logo) : null)));
+                        brand.LogoPng is { } logo ? new FusionEmailImage(FusionEmailLayout.LogoContentId, logo) : null,
+                        brand.Look?.Email)));
 
             await mail.SendAsync(new FusionOutgoingEmail(user.Email!, rendered, $"<{Guid.NewGuid():N}@fusion-identity>"), cancellationToken);
             logger.LogInformation("Audit Event: {Kind}MailSent | UserId={UserId}", kind, user.Id);

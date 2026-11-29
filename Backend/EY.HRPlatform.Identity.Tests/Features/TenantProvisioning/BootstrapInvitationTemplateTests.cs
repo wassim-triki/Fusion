@@ -124,7 +124,7 @@ public sealed class BootstrapInvitationTemplateTests
             AMessage(email: "admin@atlas.example"), new BootstrapInvitationEmailOptions());
 
         Assert.Equal("admin@atlas.example", Assert.Single(mail.To).Address);
-        Assert.Equal("Fusion", mail.From!.DisplayName);
+        Assert.Equal("Atlas Group via Fusion", mail.From!.DisplayName);
         Assert.Equal("Set up Atlas Group on Fusion", mail.Subject);
     }
 }

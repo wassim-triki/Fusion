@@ -4,5 +4,6 @@
   "footer.locked": "تصلك دائمًا إشعارات «{group}» بالبريد الإلكتروني.",
   "footer.sentWith": "أُرسل عبر Fusion",
   "footer.settings": "إعدادات الإشعارات",
-  "footer.fallback": "انسخ هذا الرابط"
+  "footer.fallback": "انسخ هذا الرابط",
+  "sender.default": "{company} عبر Fusion"
 }

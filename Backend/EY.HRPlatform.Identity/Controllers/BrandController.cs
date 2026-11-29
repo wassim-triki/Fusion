@@ -179,6 +179,9 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
             .Select(user => user.FirstName)
             .FirstOrDefaultAsync(cancellationToken);
         var name = string.IsNullOrWhiteSpace(request.Name) ? "—" : request.Name.Trim();
+        BrandLook? look;
+        try { look = request.Look?.ToLook(); }
+        catch (ArgumentException) { look = null; }
 
         var rendered = CanonicalInvitationRenderer.Render(new CanonicalInvitation(
             InvitationPurpose.WorkforceAccount,
@@ -187,10 +190,10 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
             DateTime.UtcNow.AddDays(7),
             RecipientName: me,
             Language: FusionLanguages.IsSupported(request.Language) ? request.Language : FusionLanguages.Default,
-            Brand: new InvitationBrand(color, request.HasLogo ? [0] : null)));
+            Brand: new InvitationBrand(color, request.HasLogo ? [0] : null, look)));
 
         return Ok(ApiResponse<BrandEmailPreviewDto>.Success(
-            new BrandEmailPreviewDto(rendered.Subject, rendered.Html, FusionEmailLayout.LogoContentId)));
+            new BrandEmailPreviewDto(rendered.Subject, rendered.Html, FusionEmailLayout.LogoContentId, rendered.SenderName)));
     }
 
     /// <summary>A company's brand by its workspace address, for its sign-in page. Unknown, suspended or archived: 404.</summary>

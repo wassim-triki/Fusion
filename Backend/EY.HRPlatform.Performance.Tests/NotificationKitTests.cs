@@ -146,6 +146,21 @@ public sealed class NotificationKitTests
     }
 
     [Fact]
+    public void A_companys_sender_band_and_footer_reach_its_notification_emails()
+    {
+        var email = PerformanceNotificationRenderer.Email(Notification(PlanSubmitted()), "en", "http://localhost:3000",
+            new NotificationCompany("Carthage", "#2f5fd0", null, new FusionEmailLook("{company} Talent", FusionEmailLook.Headers.Band, "{company}, Tunis")));
+
+        Assert.Contains("bgcolor=\"#2f5fd0\"", email.Html);
+        Assert.Contains("<p style=\"margin:6px 0 0;\">Carthage, Tunis</p>", email.Html);
+        Assert.Contains("Carthage, Tunis", email.Text);
+        using var mail = FusionMailer.Compose(new FusionSmtpOptions { From = "Fusion <performance@fusion.local>" },
+            new FusionOutgoingEmail("a@b.test", email, "<1@x>"));
+        Assert.Equal("Carthage Talent", mail.From!.DisplayName);
+        Assert.Equal("performance@fusion.local", mail.From.Address);
+    }
+
+    [Fact]
     public void Optional_groups_carry_a_one_click_unsubscribe_and_deadline_reminders_never_do()
     {
         var options = new FusionSmtpOptions { From = "performance@fusion.local" };

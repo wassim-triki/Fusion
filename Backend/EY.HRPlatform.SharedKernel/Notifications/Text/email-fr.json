@@ -4,5 +4,6 @@
   "footer.locked": "Vous recevez toujours par e-mail les notifications « {group} ».",
   "footer.sentWith": "Envoyé avec Fusion",
   "footer.settings": "Paramètres de notification",
-  "footer.fallback": "Copiez ce lien"
+  "footer.fallback": "Copiez ce lien",
+  "sender.default": "{company} via Fusion"
 }

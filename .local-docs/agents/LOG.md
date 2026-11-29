@@ -1,5 +1,10 @@
 # LOG — the one history
 
+- ○ **B-589** Emails take the company's sender, header and footer, and its invitations its own wording (B-585 slice 3), 2026-11-29. Shown once the panel (B-590) can set them.
+  - One `FusionEmailLook` (sender, header, footer) rides the email brand, `NotificationCompany` and the audience Identity hands Core HR and Performance, so every email gets it without per-module code. Default sender is now "{company} via Fusion" (was "Fusion") for every company email; the address stays Fusion's.
+  - Company wording replaces Fusion's in the workforce and first-administrator invitations, not recovery (same rule as the join heading). Without a first name, a leading "{first}, " closes up. The brand email preview takes the draft `look` (one that wouldn't save draws Fusion's words) and returns `sender`.
+  - Checks: Identity 703 passed, Performance 719 passed (2 Mailpit skips), Core HR 499 passed (relational on).
+
 - **B-588** (In review with B-590) Sign-in and join pages draw the company's cover and headings; the app's sidebar takes its style (B-585 slice 2), 2026-11-29. Look at once the panel can set them: tinted and filled sidebars in light and dark, each cover beside and behind, a headline and join heading with `{company}`.
   - Sidebar style was `light` in Identity, but the sidebar has been graphite since B-537: renamed `graphite` (no company stored `light`). The style rides the brand cookie so the first paint has it.
   - Checks: `@repo/ds` palette 10 passed, `@repo/auth` sign-in brand 10 passed, core Brand 5 passed, Identity brand 28 passed; Identity full suite 697 passed (relational on).

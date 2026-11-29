@@ -34,7 +34,7 @@ public static class FusionMailer
     {
         var mail = new MailMessage
         {
-            From = new MailAddress(smtp.From),
+            From = From(smtp.From, email.Content.SenderName),
             Subject = email.Content.Subject,
             SubjectEncoding = Encoding.UTF8,
             BodyEncoding = Encoding.UTF8,
@@ -57,6 +57,16 @@ public static class FusionMailer
             mail.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
         }
         return mail;
+    }
+
+    /// <summary>
+    /// The transport's address under the company's sender name when the email carries one. The name is one line (Identity
+    /// refuses line breaks in it) and is encoded as UTF-8.
+    /// </summary>
+    public static MailAddress From(string address, string? senderName)
+    {
+        var from = new MailAddress(address);
+        return string.IsNullOrWhiteSpace(senderName) ? from : new MailAddress(from.Address, senderName, Encoding.UTF8);
     }
 
     /// <summary>The HTML part, with the images it shows by <c>cid:</c> attached to it.</summary>

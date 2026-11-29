@@ -20,7 +20,7 @@ Sections grouped by where they show, each group heading a preview tab: **Everywh
 Board children: B-587 (1), B-588 (2), B-589 (3), B-590 (4).
 1. ✓ 2026-11-29. Identity: fields + migration + validation (lengths, token whitelist, image type/size) + public brand read + tests (authz: Brand manage only; cross-tenant negative). Re-run demo data scripts.
 2. ✓ 2026-11-29. Sign-in + activation page render cover and headline; sidebar style through `brandCss`; previews draw both.
-3. Emails: layout header/footer/sender from the brand; invitation copy overrides; Identity, Core HR, Performance notification tests.
+3. ✓ 2026-11-29. Emails: layout header/footer/sender from the brand; invitation copy overrides; Identity, Core HR, Performance notification tests.
 4. Brand panel groups and controls; Brand tests.
 
 ## Out
@@ -38,3 +38,9 @@ Per-language copies of the texts, fonts, dark-mode logo (offered, not picked).
 - Cover `none` = today's column (Fusion's dots and rings on the colour); `band` = the colour alone; `pattern` = dots, stripes or waves on it; `photo` = the photo under a wash of the colour rising from the foot. `behind` lays the cover under the whole page (fixed on screen) and the form card floats on it; the phone layout has no cover.
 - Join heading replaces only the "Join {company}" headings (workforce invitation and a new company's first administrator), not recovery. The Home and Welcome previews' sidebar now wears `graphite-panel` like the app's.
 - Slice 4: the preview already reads `BrandDraftView.look` (sidebar, cover, headline); feed it the draft instead of the saved look. `data-brand-part` "headline" (sign-in preview) and "cover" (frame) are marked, not yet in `BrandPart`.
+
+## Built in slice 3
+- `FusionEmailLook(Sender, Header, Footer)` (SharedKernel) on `FusionEmailBrand`, `NotificationCompany` and `NotificationAudience.EmailLook`; Identity builds it from `BrandLook.Email`. The layout fills `{company}`, HTML-encodes, keeps footer and intro line breaks, and sets `RenderedEmail.SenderName` ("{company} via Fusion" in the email's language by default); `FusionMailer.From` puts it on the transport's address.
+- Header `center` centres logo, heading and lead; `band` puts logo and name on the colour above the card's text (no logo repeated).
+- `POST /api/identity/brand/email-preview` takes `look` (same shape as the save; invalid = Fusion's words) and returns `sender`: slice 4 sends the draft look and shows the sender as the inbox line.
+

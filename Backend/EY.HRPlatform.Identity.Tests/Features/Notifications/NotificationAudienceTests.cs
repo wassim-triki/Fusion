@@ -73,6 +73,28 @@ public sealed class NotificationAudienceTests : IAsyncLifetime
     }
 
     [SkippableFact]
+    public async Task Modules_get_the_companys_email_sender_header_and_footer()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        await using var factory = await NewApiAsync();
+        var plain = await AddTenantAsync(factory, "en-US", "UTC");
+        var own = await AddTenantAsync(factory, "en-US", "UTC");
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>();
+            var tenant = await db.Tenants.IgnoreQueryFilters().SingleAsync(item => item.Id == own);
+            tenant.Rebrand(tenant.Name, null, "en", null, null,
+                BrandLook.Of(null, null, null, null, null, null, "{company} HR", "band", null, null, null, null, "Tunis"));
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(new FusionEmailLook(), (await ReadAsync(factory, new NotificationAudienceRequest(plain, [])))!.EmailLook);
+        var audience = await ReadAsync(factory, new NotificationAudienceRequest(own, []));
+        Assert.Equal(new FusionEmailLook("{company} HR", "band", "Tunis"), audience!.EmailLook);
+        Assert.Equal(audience.EmailLook, audience.Company().EmailLook);
+    }
+
+    [SkippableFact]
     public async Task Another_tenants_employee_is_not_read()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");

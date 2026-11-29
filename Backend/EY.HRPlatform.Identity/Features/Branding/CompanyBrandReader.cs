@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EY.HRPlatform.Identity.Features.Branding;
 
-/// <summary>What an invitation from a company needs of its brand: the language to write in and the colour and logo.</summary>
+/// <summary>What an invitation from a company needs of its brand: the language to write in, the colour, logo and look.</summary>
 public sealed record InvitationBranding(string Language, InvitationBrand Brand);
 
 /// <summary>Reads a company's brand for the emails it sends. Tenant rows are read by id, past the tenant filter.</summary>
@@ -18,7 +18,7 @@ public static class CompanyBrandReader
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(item => item.Id == tenantId)
-            .Select(item => new { item.Locale, item.BrandColor, item.LogoVersion })
+            .Select(item => new { item.Locale, item.BrandColor, item.LogoVersion, item.Look })
             .FirstOrDefaultAsync(cancellationToken);
         if (tenant is null)
             return new InvitationBranding(FusionLanguages.Default, new InvitationBrand(null, null));
@@ -33,6 +33,6 @@ public static class CompanyBrandReader
 
         return new InvitationBranding(
             FusionLanguages.FromLocale(tenant.Locale) ?? FusionLanguages.Default,
-            new InvitationBrand(tenant.BrandColor, logo));
+            new InvitationBrand(tenant.BrandColor, logo, tenant.Look));
     }
 }

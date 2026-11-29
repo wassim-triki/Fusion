@@ -1,4 +1,6 @@
 
+using EY.HRPlatform.SharedKernel.Notifications;
+
 namespace EY.HRPlatform.Identity.Domain.Entities;
 
 /// <summary>
@@ -74,6 +76,9 @@ public sealed record BrandLook(
 
     /// <summary>Fusion's own look: every choice at its default, every text Fusion's wording.</summary>
     public static readonly BrandLook Fusion = new();
+
+    /// <summary>What every email the company sends takes from it: sender, header and footer.</summary>
+    public FusionEmailLook Email => new(EmailSender, EmailHeader, EmailFooter);
 
     /// <summary>
     /// The look a save asks for, checked and tidied: choices from their lists, texts trimmed (empty is Fusion's

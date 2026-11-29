@@ -16,7 +16,21 @@ public sealed record FusionEmailContent(
     FusionEmailBrand? Brand = null);
 
 /// <summary>The company the email was sent for. Its colour is a #rrggbb value or null for Fusion yellow.</summary>
-public sealed record FusionEmailBrand(string CompanyName, string? Color, FusionEmailImage? Logo = null);
+public sealed record FusionEmailBrand(string CompanyName, string? Color, FusionEmailImage? Logo = null, FusionEmailLook? Look = null);
+
+/// <summary>
+/// How a company's emails present themselves (B-585): the sender's name, the header (logo on the left, centred, or on
+/// a band of the colour) and a footer of its own. Texts are raw and may name <c>{company}</c>; null is Fusion's.
+/// </summary>
+public sealed record FusionEmailLook(string? Sender = null, string Header = FusionEmailLook.Headers.Left, string? Footer = null)
+{
+    public static class Headers
+    {
+        public const string Left = "left";
+        public const string Center = "center";
+        public const string Band = "band";
+    }
+}
 
 /// <summary>An image carried inside the HTML part and referenced by its content ID.</summary>
 public sealed record FusionEmailImage(string ContentId, byte[] Content, string MediaType = "image/png");
@@ -26,6 +40,9 @@ public sealed record FusionEmailLink(string Label, string Url);
 public sealed record RenderedEmail(string Subject, string Html, string Text)
 {
     public IReadOnlyList<FusionEmailImage> Images { get; init; } = [];
+
+    /// <summary>The From name for an email sent for a company; null keeps the transport's own.</summary>
+    public string? SenderName { get; init; }
 }
 
 /// <summary>The shared email card and its plain-text equivalent.</summary>
@@ -46,13 +63,23 @@ public static class FusionEmailLayout
         var signature = string.IsNullOrEmpty(company) ? sentWith : $"{company} · {sentWith}";
         var fallback = Copy.Text(language, "footer.fallback")!;
         var logo = content.Brand?.Logo is { Content.Length: > 0 } image ? image : null;
+        var look = content.Brand?.Look ?? new FusionEmailLook();
+        var footer = string.IsNullOrEmpty(company) ? null : FillCompany(look.Footer, company);
+        var sender = string.IsNullOrEmpty(company) ? null
+            : FillCompany(look.Sender, company)
+                ?? Copy.Text(language, "sender.default", new Dictionary<string, string> { ["company"] = company });
         return new RenderedEmail(content.Subject,
-            BuildHtml(content, language, signature, fallback, logo),
-            BuildText(content, signature))
+            BuildHtml(content, language, signature, fallback, logo, look.Header, footer),
+            BuildText(content, signature, footer))
         {
             Images = logo is null ? [] : [logo],
+            SenderName = sender,
         };
     }
+
+    /// <summary>A company's own text with its name in place; null or blank stays null (Fusion's wording).</summary>
+    public static string? FillCompany(string? text, string company)
+        => string.IsNullOrWhiteSpace(text) ? null : text.Replace("{company}", company, StringComparison.Ordinal).Trim();
 
     /// <summary>Chooses readable white or dark button text based on contrast.</summary>
     public static string ReadableTextOn(string color)
@@ -76,7 +103,7 @@ public static class FusionEmailLayout
     private static bool IsHexColor(string? value)
         => value is { Length: 7 } && value[0] == '#' && value.Skip(1).All(Uri.IsHexDigit);
 
-    private static string BuildText(FusionEmailContent content, string signature)
+    private static string BuildText(FusionEmailContent content, string signature, string? footer)
     {
         var lines = new List<string> { content.Heading };
         if (!string.IsNullOrWhiteSpace(content.Lead)) lines.AddRange(["", content.Lead]);
@@ -84,13 +111,17 @@ public static class FusionEmailLayout
         if (!string.IsNullOrWhiteSpace(content.Detail)) lines.AddRange(["", content.Detail]);
         lines.AddRange(["", content.Reason]);
         if (content.FooterLink is { } link) lines.AddRange([link.Label, link.Url]);
+        if (footer is not null) lines.Add(footer);
         lines.Add(signature);
         return string.Join(Environment.NewLine, lines);
     }
 
-    private static string BuildHtml(FusionEmailContent content, string language, string signature, string fallback, FusionEmailImage? logo)
+    private static string BuildHtml(FusionEmailContent content, string language, string signature, string fallback,
+        FusionEmailImage? logo, string header, string? footer)
     {
         static string E(string value) => WebUtility.HtmlEncode(value);
+        // Paragraph texts (a company's intro or footer) keep their line breaks.
+        static string Lines(string value) => E(value).ReplaceLineEndings("<br />");
         var rtl = language == FusionLanguages.Arabic;
         var direction = rtl ? "rtl" : "ltr";
         var align = rtl ? "right" : "left";
@@ -98,13 +129,26 @@ public static class FusionEmailLayout
         var color = content.Brand?.Color;
         var accent = IsHexColor(color) ? color!.ToLowerInvariant() : FusionAccent;
         var accentText = ReadableTextOn(accent);
-        var logoMarkup = logo is null ? string.Empty : $"""
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-            <td style="padding:0 0 20px;"><img src="cid:{E(logo.ContentId)}" width="36" height="36" alt="{E(content.Brand!.CompanyName)}" style="display:block; width:36px; height:36px; border:0; border-radius:8px;" /></td>
+        var companyName = content.Brand?.CompanyName.Trim() ?? string.Empty;
+        var band = header == FusionEmailLook.Headers.Band && companyName.Length > 0;
+        var headAlign = header == FusionEmailLook.Headers.Center ? "center" : align;
+        var logoMarkup = logo is null || band ? string.Empty : $"""
+            <table role="presentation" align="{headAlign}" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td style="padding:0 0 20px;"><img src="cid:{E(logo.ContentId)}" width="36" height="36" alt="{E(companyName)}" style="display:block; width:36px; height:36px; border:0; border-radius:8px;" /></td>
             </tr></table>
             """;
+        var bandLogo = logo is null ? string.Empty
+            : $"""<td style="padding-{(rtl ? "left" : "right")}:12px;"><img src="cid:{E(logo.ContentId)}" width="32" height="32" alt="" style="display:block; width:32px; height:32px; border:0; border-radius:7px;" /></td>""";
+        var bandMarkup = !band ? string.Empty : $"""
+            <tr><td align="{align}" bgcolor="{accent}" class="email-inset" style="background:{accent}; padding:16px 36px; border-radius:14px 14px 0 0;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" dir="{direction}"><tr>
+            {bandLogo}<td style="color:{accentText}; font-size:15px; line-height:20px; font-weight:700;">{E(companyName)}</td>
+            </tr></table>
+            </td></tr>
+            """;
         var lead = string.IsNullOrWhiteSpace(content.Lead) ? string.Empty
-            : $"""<p class="email-copy" style="margin:10px 0 0; color:#374151; font-size:15px; line-height:1.55;">{E(content.Lead)}</p>""";
+            : $"""<p class="email-copy" style="margin:10px 0 0; color:#374151; font-size:15px; line-height:1.55; text-align:{headAlign};">{Lines(content.Lead)}</p>""";
+        var footerMarkup = footer is null ? string.Empty : $"""<p style="margin:6px 0 0;">{Lines(footer)}</p>""";
         var detail = string.IsNullOrWhiteSpace(content.Detail) ? string.Empty
             : $"""<p style="margin:12px 0 0; font-size:13px; line-height:1.5;">{E(content.Detail)}</p>""";
         var footerLink = content.FooterLink is { } link
@@ -145,9 +189,10 @@ public static class FusionEmailLayout
             <tr><td align="center" class="email-stage" style="padding:18px;">
             <!--[if mso]><table role="presentation" width="540" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-card" style="width:100%; max-width:540px; table-layout:fixed; background:#ffffff; border-radius:14px; font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-            <tr><td align="{{align}}" class="email-inset" style="padding:28px 36px 0;">
+            {{bandMarkup}}
+            <tr><td align="{{headAlign}}" class="email-inset" style="padding:28px 36px 0;">
             {{logoMarkup}}
-            <h1 class="email-heading" style="margin:0; color:#1b2230; font-size:22px; line-height:1.23; font-weight:700;">{{E(content.Heading)}}</h1>
+            <h1 class="email-heading" style="margin:0; color:#1b2230; font-size:22px; line-height:1.23; font-weight:700; text-align:{{headAlign}};">{{E(content.Heading)}}</h1>
             {{lead}}
             </td></tr>
             <tr><td align="{{align}}" class="email-inset email-muted" style="padding:22px 36px 0; color:#545e70;">
@@ -160,6 +205,7 @@ public static class FusionEmailLayout
             <tr><td align="{{align}}" class="email-inset email-muted" style="padding:24px 36px 28px; color:#545e70; font-size:12px; line-height:1.5;">
             <p style="margin:0;">{{E(fallback)}} <a class="email-muted" href="{{url}}" dir="ltr" style="color:#545e70; overflow-wrap:anywhere; word-break:break-all; text-decoration:underline; text-underline-offset:2px;">{{url}}</a></p>
             <p style="margin:6px 0 0;">{{E(content.Reason)}}{{footerLink}}</p>
+            {{footerMarkup}}
             <p style="margin:6px 0 0;">{{E(signature)}}</p>
             </td></tr>
             </table>

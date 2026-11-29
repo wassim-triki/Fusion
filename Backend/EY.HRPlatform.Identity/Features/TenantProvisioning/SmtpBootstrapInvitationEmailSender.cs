@@ -113,7 +113,7 @@ public sealed class SmtpBootstrapInvitationEmailSender(
             Subject = rendered.Subject,
             Body = rendered.Text,
             IsBodyHtml = false,
-            From = new MailAddress(options.FromEmail, options.FromName),
+            From = rendered.SenderName is { } sender ? FusionMailer.From(options.FromEmail, sender) : new MailAddress(options.FromEmail, options.FromName),
         };
 
         mail.AlternateViews.Add(FusionMailer.HtmlView(rendered.Html, rendered.Images));

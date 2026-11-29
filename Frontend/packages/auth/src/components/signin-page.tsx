@@ -520,12 +520,15 @@ export function SignInFrame({
   brand,
   pending = false,
   language,
+  welcome,
   className,
   children,
 }: {
   brand: SignInBrand | null;
   pending?: boolean;
   language?: React.ReactNode;
+  /** Brand's editor draws the welcome line itself, to type it where it shows (B-591). */
+  welcome?: React.ReactNode;
   /** The studio's preview sizes the frame to its own box instead of the screen. */
   className?: string;
   children: React.ReactNode;
@@ -582,8 +585,8 @@ export function SignInFrame({
                 <BrandLogo name={brand.name} logoUrl={brand.logoUrl} />
               </span>
               <h2 data-brand-part="name" className="max-w-[30rem] font-editorial text-5xl font-medium leading-[1.1] tracking-tight">{brand.name}</h2>
-              {brand.welcomeLine ? (
-                <p data-brand-part="welcome" className="max-w-[26rem] font-editorial text-xl leading-normal opacity-85">{brand.welcomeLine}</p>
+              {(welcome ?? brand.welcomeLine) ? (
+                <p data-brand-part="welcome" className="max-w-[26rem] font-editorial text-xl leading-normal opacity-85">{welcome ?? brand.welcomeLine}</p>
               ) : null}
             </>
           ) : null}

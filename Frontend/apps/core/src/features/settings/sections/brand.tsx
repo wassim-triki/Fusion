@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { Building, Crosshair, Globe, FileImage as ImageIcon, ImageUp, Inbox, LayoutDashboard, Mail, Lock, Home, Palette, Quote, RotateCcw, ScrollText, Send, Type, Upload } from "@repo/ds/icons";
+import { Crosshair, Upload } from "@repo/ds/icons";
 import {
   createCompanyBrandApi,
   createCompanyHomeApi,
@@ -23,12 +23,21 @@ import {
 } from "@repo/api";
 import { useTenantSummary, useWelcomeMessage } from "@repo/api/query";
 import { useStagedSettings } from "@repo/api/react";
-import { Button, Input, Textarea, cn } from "@repo/ds";
-import { Segmented } from "@repo/ds/choice";
+import { Button, Input } from "@repo/ds";
+import { OptionCards, Segmented } from "@repo/ds/choice";
 import { BrandColorPicker, applyCompanyColor } from "@repo/ds/brand";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
-import { HomePreview, SignInPreview, WelcomePreview, type BrandDraftView, type BrandPart, type PartPicker } from "@repo/auth/brand-previews";
-import { EmailPreview } from "../brand/email-preview";
+import {
+  HomePreview,
+  InvitationEmailPreview,
+  SignInPreview,
+  WelcomePreview,
+  type BrandDraftView,
+  type BrandPart,
+  type BrandToken,
+  type PartEditor,
+} from "@repo/auth/brand-previews";
+import { CoverMenu, HeaderMenu, SidebarMenu, coverChoice } from "../brand/part-menus";
 import { LOGO_TYPES, LogoDialog, storedLogoColors, type LogoSource } from "@repo/ds/image";
 import { useSaveFailure } from "../say";
 import { PageFailure, tourStepDone, useAuth } from "@repo/auth";
@@ -56,18 +65,15 @@ interface BrandDraft {
   coverPhoto: string | null;
 }
 
-/** Every text a company may write in place of Fusion's, with Identity's limits. */
-const TEXT_LIMITS = {
-  signInHeadline: 60,
-  joinHeading: 80,
-  emailSender: 60,
-  invitationSubject: 120,
-  invitationHeading: 80,
-  invitationIntro: 600,
-  invitationButton: 30,
-  emailFooter: 300,
-} as const;
-type TextKey = keyof typeof TEXT_LIMITS;
+type TextKey =
+  | "signInHeadline"
+  | "joinHeading"
+  | "emailSender"
+  | "invitationSubject"
+  | "invitationHeading"
+  | "invitationIntro"
+  | "invitationButton"
+  | "emailFooter";
 
 interface LookDraft extends Record<TextKey, string> {
   sidebarStyle: CompanySidebarStyle;
@@ -78,13 +84,38 @@ interface LookDraft extends Record<TextKey, string> {
   emailHeader: CompanyEmailHeader;
 }
 
-type PreviewKind = "home" | "welcome" | "signin" | "email";
-/** The panel's groups, by where their parts show; each but Everywhere brings up its own screen. */
-type Group = "everywhere" | "signin" | "email" | "welcome";
-const GROUP_SCREEN: Record<Group, PreviewKind | null> = { everywhere: null, signin: "signin", email: "email", welcome: "welcome" };
+/** The screens the preview shows; Sign-in also shows the page an invitation opens. */
+type Screen = "home" | "signin" | "email" | "welcome";
+const SCREENS: Screen[] = ["home", "signin", "email", "welcome"];
 
-/** As long as the welcome message may be (Core HR's limit). */
-const MESSAGE_MAX = 600;
+type TextPart = "headline" | "join" | "welcome" | "message" | "sender" | "subject" | "heading" | "intro" | "button" | "footer";
+
+/**
+ * Every text typed on the page (B-591), where the draft keeps it, and Identity's or Core HR's limits. The names a
+ * text may carry are the ones the server fills: the invitation's words take the first name too.
+ */
+const TEXTS: Record<TextPart, { key: TextKey | "welcomeLine" | "message"; max: number; tokens: BrandToken[]; multiline?: boolean }> = {
+  headline: { key: "signInHeadline", max: 60, tokens: ["company"] },
+  join: { key: "joinHeading", max: 80, tokens: ["company"] },
+  welcome: { key: "welcomeLine", max: 160, tokens: [] },
+  message: { key: "message", max: 600, tokens: [], multiline: true },
+  sender: { key: "emailSender", max: 60, tokens: ["company"] },
+  subject: { key: "invitationSubject", max: 120, tokens: ["first", "company"] },
+  heading: { key: "invitationHeading", max: 80, tokens: ["first", "company"] },
+  intro: { key: "invitationIntro", max: 600, tokens: ["first", "company"], multiline: true },
+  button: { key: "invitationButton", max: 30, tokens: ["first", "company"] },
+  footer: { key: "emailFooter", max: 300, tokens: ["company"], multiline: true },
+};
+
+/** What each screen lets you change where it shows. */
+const SCREEN_PARTS: Record<Screen | "join", BrandPart[]> = {
+  home: ["sidebar"],
+  welcome: ["sidebar", "message"],
+  signin: ["cover", "welcome", "headline"],
+  join: ["cover", "welcome", "join"],
+  email: ["sender", "subject", "header", "heading", "intro", "button", "footer"],
+};
+
 const COVER_TYPES = ["image/jpeg", "image/png"];
 /** The longest side a cover photo keeps: sharp on a large screen, far under Identity's 5 MB. */
 const COVER_EDGE = 2400;
@@ -172,12 +203,11 @@ async function prepareCover(file: File): Promise<string> {
 }
 
 /**
- * Settings › Brand (B-176, D-02; redrawn by D-143): the preview is the page. Home, sign-in or the invitation email
- * fills the page with sample content in the company's brand; you click a part where it shows and change it beside.
- * The panel groups its parts by where they show (B-585): Everywhere, Sign-in, Emails, Welcome; working on a part brings
- * up its screen. Welcome shows the welcome every joiner opens on, with the message HR writes (B-516). Nothing changes
- * for anyone until the save: the brand goes to Identity and the message to Core HR, each checking the same permission
- * the section shows.
+ * Settings › Brand (B-176, D-02; the preview became the editor in B-591): a short panel keeps what shows everywhere
+ * (logo, colour, name, language) and the four screens; the screen picked fills the page, and every part of it the
+ * company can make its own is outlined there. A style opens a small menu beside its part; words are typed where they
+ * show. Nothing changes for anyone until the save: the brand goes to Identity and the welcome message to Core HR,
+ * each checking the same permission the section shows.
  */
 export function BrandSettings({ section }: { section: FusionSettingsSection }) {
   const t = useTranslations("settings.brand");
@@ -228,11 +258,11 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
   );
   const draft = staged.draft;
 
-  const [preview, setPreview] = useState<PreviewKind>("home");
+  const [screen, setScreen] = useState<Screen>("home");
+  const [joining, setJoining] = useState(false);
+  const [active, setActive] = useState<BrandPart | null>(null);
   const [logoColors, setLogoColors] = useState<string[]>([]);
   const [placing, setPlacing] = useState<LogoSource | null>(null);
-  // A part of the panel being worked on; the preview's own parts are a few of these.
-  const [active, setActive] = useState<string | null>(null);
   const [coverUnread, setCoverUnread] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
@@ -263,6 +293,10 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
     set({ color });
     tourStepDone(SETUP_SPOTS.brandColor);
   };
+  const show = (next: Screen) => {
+    setActive(null);
+    setScreen(next);
+  };
 
   // The message is from whoever saved it; once changed, from whoever will save it.
   const messageAuthor = draft && draft.message.trim() === saved?.message && welcome.data?.authorName ? welcome.data.authorName : user?.fullName ?? "";
@@ -283,102 +317,125 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
             layout: draft.look.coverLayout,
             photoUrl: draft.look.cover === "photo" ? draft.coverPhoto : null,
           },
-          signInHeadline: draft.look.signInHeadline.trim() || null,
+          signInHeadline: draft.look.signInHeadline || null,
+          joinHeading: draft.look.joinHeading || null,
+          emailHeader: draft.look.emailHeader,
+          emailSender: draft.look.emailSender || null,
+          invitationSubject: draft.look.invitationSubject || null,
+          invitationHeading: draft.look.invitationHeading || null,
+          invitationIntro: draft.look.invitationIntro || null,
+          invitationButton: draft.look.invitationButton || null,
+          emailFooter: draft.look.emailFooter || null,
         },
       }
     : null;
   const photoMissing = draft?.look.cover === "photo" && !draft.coverPhoto;
-  const languageName = LANGUAGES.find((language) => language.value === draft?.language)?.label ?? "";
   const nameValid = (draft?.name.trim().length ?? 0) >= 2;
-  const picker: PartPicker | undefined = editable
-    ? {
-        labels: {
-          logo: t("logo"),
-          name: t("name"),
-          welcome: t("welcomeLine"),
-          color: t("color"),
-          sidebar: t("sidebar"),
-          cover: t("cover"),
-          headline: t("headings"),
-          ...(messageRead ? { message: t("message") } : {}),
-        },
-        active: active as BrandPart | null,
-        onPick: (part) => {
-          setActive(part);
-          const section = document.getElementById(`brand-part-${part}`);
-          section?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-          section?.querySelector<HTMLElement>("input:not([type=file]), textarea, button")?.focus({ preventScroll: true });
-        },
-      }
-    : undefined;
-  // Working on a part the current screen does not show brings up the screen that does. The sidebar shows on Home and
-  // Welcome; the rest of Everywhere shows on every screen.
-  const focusPart = (key: string, group: Group) => {
-    setActive(key);
-    const screen = key === "sidebar" ? (preview === "home" || preview === "welcome" ? null : "home") : GROUP_SCREEN[group];
-    if (screen && screen !== preview) setPreview(screen);
-  };
-  const group = (title: string, parts: ReactNode) => (
-    <section aria-label={title} className="grid rounded-surface bg-card">
-      <h3 className="px-5 pt-4 type-eyebrow text-muted-foreground">{title}</h3>
-      {parts}
-    </section>
-  );
-  const part = (key: string, inGroup: Group, icon: ReactNode, title: string, body: ReactNode, tour?: string) => (
-    <div
-      id={`brand-part-${key}`}
-      data-tour={tour}
-      onFocusCapture={() => focusPart(key, inGroup)}
-      className={cn(
-        "grid gap-3 border-t border-border px-5 py-5 transition-colors last:rounded-b-surface [h3+&]:border-t-0",
-        active === key && "bg-inlay"
-      )}
-    >
-      <p className="flex items-center gap-2 type-control-strong">
-        <span className="grid size-7 place-items-center rounded-full bg-primary/15 text-primary-ink [&_svg]:size-4">{icon}</span>
-        {title}
-      </p>
-      {body}
-    </div>
-  );
 
-  // A text in place of Fusion's: its own label above it, or the part's title as its only label.
-  const textField = (key: TextKey, label: string, options: { bare?: boolean; rows?: number } = {}) => {
-    if (!draft) return null;
-    const shared = {
-      id: `brand-${key}`,
-      "aria-label": label,
-      value: draft.look[key],
-      maxLength: TEXT_LIMITS[key],
-      disabled: !editable,
-      placeholder: t("fusionWording"),
-    };
-    const control = options.rows ? (
-      <Textarea {...shared} rows={options.rows} onChange={(event) => setLook({ [key]: event.target.value })} />
-    ) : (
-      <Input {...shared} onChange={(event) => setLook({ [key]: event.target.value.replace(/[\r\n]/g, " ") })} />
-    );
-    return options.bare ? control : (
-      <label className="grid gap-1.5">
-        <span className="type-label">{label}</span>
-        {control}
-      </label>
-    );
+  const labels: Record<BrandPart, string> = {
+    sidebar: t("sidebar"),
+    cover: t("cover"),
+    headline: t("signInHeadline"),
+    join: t("joinHeading"),
+    welcome: t("welcomeLine"),
+    message: t("message"),
+    sender: t("sender"),
+    subject: t("invitationSubject"),
+    header: t("emailHeader"),
+    heading: t("invitationHeading"),
+    intro: t("invitationIntro"),
+    button: t("invitationButton"),
+    footer: t("footer"),
   };
-  // Which names a text may carry, and the way back to Fusion's words once any of them is written.
-  const wording = (keys: TextKey[], tokens: "company" | "both") => (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <p className="type-meta text-muted-foreground">
-        {tokens === "both" ? t("tokensBoth", { first: "{first}", company: "{company}" }) : t("tokensCompany", { company: "{company}" })}
-      </p>
-      {editable && keys.some((key) => draft?.look[key]) ? (
-        <Button type="button" variant="ghost" size="sm" onClick={() => setLook(Object.fromEntries(keys.map((key) => [key, ""])))}>
-          <RotateCcw />
-          {t("resetWording")}
-        </Button>
-      ) : null}
-    </div>
-  );
+  const placeholders: Partial<Record<TextPart, string>> = {
+    welcome: t("welcomeLinePlaceholder"),
+    message: t("messagePlaceholder"),
+    footer: t("footerPlaceholder"),
+  };
+  const shown = SCREEN_PARTS[screen === "signin" && joining ? "join" : screen].filter((part) => part !== "message" || messageRead);
+  const done = { done: t("done"), onDone: () => setActive(null) };
+  const menu =
+    !draft ? undefined
+    : active === "sidebar" ? (
+      <SidebarMenu
+        {...done}
+        title={labels.sidebar}
+        value={draft.look.sidebarStyle}
+        onChange={(sidebarStyle) => setLook({ sidebarStyle })}
+        labels={{ graphite: t("sidebarGraphite"), tinted: t("sidebarTinted"), filled: t("sidebarFilled") }}
+      />
+    ) : active === "cover" ? (
+      <CoverMenu
+        {...done}
+        title={labels.cover}
+        value={coverChoice(draft.look.cover, draft.look.coverPattern)}
+        onChange={(choice) =>
+          setLook(choice === "dots" || choice === "lines" || choice === "waves" ? { cover: "pattern", coverPattern: choice } : { cover: choice })
+        }
+        layout={draft.look.coverLayout}
+        onLayout={(coverLayout) => setLook({ coverLayout })}
+        photo={draft.coverPhoto}
+        photoState={
+          coverUnread ? { text: t("coverNotRead"), wrong: true }
+          : photoMissing ? { text: t("coverNeeded"), wrong: true }
+          : { text: t("coverHint"), wrong: false }
+        }
+        onUpload={() => coverInput.current?.click()}
+        labels={{
+          none: t("coverNone"),
+          band: t("coverBand"),
+          dots: t("patternDots"),
+          lines: t("patternLines"),
+          waves: t("patternWaves"),
+          photo: t("coverPhoto"),
+          form: t("coverForm"),
+          beside: t("layoutBeside"),
+          behind: t("layoutBehind"),
+          upload: t("coverUpload"),
+          replace: t("coverReplace"),
+        }}
+      />
+    ) : active === "header" ? (
+      <HeaderMenu
+        {...done}
+        title={labels.header}
+        value={draft.look.emailHeader}
+        onChange={(emailHeader) => setLook({ emailHeader })}
+        labels={{ left: t("headerLeft"), center: t("headerCenter"), band: t("headerBand") }}
+      />
+    ) : undefined;
+  const editor: PartEditor | undefined =
+    editable && draft
+      ? {
+          labels: Object.fromEntries(shown.map((part) => [part, labels[part]])),
+          active,
+          onPick: setActive,
+          texts: Object.fromEntries(
+            Object.entries(TEXTS).map(([part, text]) => [part, { ...text, placeholder: placeholders[part as TextPart] }]),
+          ),
+          onText: (part, value) => {
+            const key = TEXTS[part as TextPart]?.key;
+            if (key === "welcomeLine" || key === "message") set({ [key]: value });
+            else if (key) setLook({ [key]: value });
+          },
+          menu,
+          bar: { first: t("tokenFirst"), company: t("tokenCompany"), reset: t("resetWording") },
+        }
+      : undefined;
+
+  const screenName: Record<Screen, string> = {
+    home: t("previewHome"),
+    signin: t("previewSignIn"),
+    email: t("previewEmail"),
+    welcome: t("previewWelcome"),
+  };
+  const draw = (kind: Screen, parts?: PartEditor) =>
+    !view ? null
+    : kind === "home" ? <HomePreview draft={view} label={screenName.home} editors={parts} />
+    : kind === "welcome" ? <WelcomePreview draft={view} label={screenName.welcome} editors={parts} />
+    : kind === "signin" ? <SignInPreview draft={view} label={screenName.signin} editors={parts} join={parts ? joining : false} />
+    : <InvitationEmailPreview draft={view} label={screenName.email} editors={parts} />;
+  const eyebrow = "type-eyebrow text-muted-foreground";
 
   return (
     <SettingsPage
@@ -396,7 +453,10 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
               type="button"
               variant="ghost"
               disabled={!staged.dirty || staged.saving}
-              onClick={() => staged.discard()}
+              onClick={() => {
+                setActive(null);
+                staged.discard();
+              }}
             >
               {t("discard")}
             </Button>
@@ -404,7 +464,10 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
               type="button"
               data-tour={SETUP_SPOTS.brandSave}
               disabled={!staged.dirty || staged.saving || !nameValid || photoMissing}
-              onClick={() => void staged.submit()}
+              onClick={() => {
+                setActive(null);
+                void staged.submit();
+              }}
             >
               {staged.saving ? t("saving") : t("save")}
             </Button>
@@ -417,308 +480,93 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
           {staged.error ? (
             <p role="alert" className="-mt-4 type-body text-destructive">{failure(staged.error, t("notSaved"))}</p>
           ) : null}
-          <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-            <aside
-              aria-label={t("customize")}
-              className="grid gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:overscroll-contain"
-            >
-              {group(
-                t("groupEverywhere"),
-                <>
-                  {part(
-                    "logo",
-                    "everywhere",
-                    <ImageIcon />,
-                    t("logo"),
-                    <div className="flex items-center gap-4">
-                      <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-control bg-inlay">
-                        {draft.logo ? (
-                          <Image src={draft.logo} alt="" width={64} height={64} unoptimized className="size-full bg-card object-contain" />
-                        ) : (
-                          <span className="text-2xl font-bold text-primary-ink">{draft.name.trim().charAt(0).toUpperCase() || "F"}</span>
-                        )}
+          <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+            <aside aria-label={t("customize")} className="grid gap-5 rounded-surface bg-card p-5 lg:sticky lg:top-6">
+              <div data-tour={SETUP_SPOTS.brandLogo} className="flex items-center gap-3">
+                <span className="grid size-[52px] shrink-0 place-items-center overflow-hidden rounded-control bg-inlay">
+                  {draft.logo ? (
+                    <Image src={draft.logo} alt="" width={52} height={52} unoptimized className="size-full bg-card object-contain" />
+                  ) : (
+                    <span className="text-xl font-bold text-primary-ink">{draft.name.trim().charAt(0).toUpperCase() || "F"}</span>
+                  )}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button type="button" variant="outline" size="sm" disabled={!editable} onClick={() => fileInput.current?.click()}>
+                    <Upload />
+                    {draft.logo ? t("replace") : t("upload")}
+                  </Button>
+                  {draft.logo ? (
+                    <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => setPlacing({ src: draft.logo! })}>
+                      <Crosshair />
+                      {t("placeIt")}
+                    </Button>
+                  ) : null}
+                  {draft.logo ? (
+                    <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => set({ logo: null })}>
+                      {t("remove")}
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+              <div data-tour={SETUP_SPOTS.brandColor} className="grid gap-2">
+                <p className={eyebrow}>{t("color")}</p>
+                <BrandColorPicker value={draft.color} logoColors={draft.logo ? logoColors : []} onPick={pick} disabled={!editable} />
+              </div>
+              <label className="grid gap-2">
+                <span className={eyebrow}>{t("name")}</span>
+                <Input value={draft.name} maxLength={100} disabled={!editable} aria-invalid={!nameValid} onChange={(event) => set({ name: event.target.value })} />
+                {nameValid ? null : <span className="type-meta text-destructive">{t("nameTooShort")}</span>}
+              </label>
+              <div className="grid gap-2">
+                <p className={eyebrow}>{t("language")}</p>
+                <Segmented
+                  label={t("language")}
+                  value={draft.language}
+                  disabled={!editable}
+                  fill
+                  onChange={(language) => set({ language })}
+                  options={LANGUAGES.map((language) => ({
+                    value: language.value,
+                    label: <span lang={language.value}>{language.label}</span>,
+                  }))}
+                />
+              </div>
+              <div className="grid gap-2.5">
+                <p className={eyebrow}>{t("screens")}</p>
+                <OptionCards
+                  label={t("screens")}
+                  value={screen}
+                  onChange={show}
+                  columns={2}
+                  className="grid-cols-2 gap-2"
+                  options={SCREENS.map((kind) => ({
+                    value: kind,
+                    label: screenName[kind],
+                    preview: (
+                      <span aria-hidden className="pointer-events-none block">
+                        {draw(kind)}
                       </span>
-                      <div className="grid gap-2">
-                        <div className="flex flex-wrap gap-2">
-                          <Button type="button" variant="outline" size="sm" disabled={!editable} onClick={() => fileInput.current?.click()}>
-                            <Upload />
-                            {draft.logo ? t("replace") : t("upload")}
-                          </Button>
-                          {draft.logo ? (
-                            <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => setPlacing({ src: draft.logo! })}>
-                              <Crosshair />
-                              {t("placeIt")}
-                            </Button>
-                          ) : null}
-                          {draft.logo ? (
-                            <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => set({ logo: null })}>
-                              {t("remove")}
-                            </Button>
-                          ) : null}
-                        </div>
-                        <p className="type-meta text-muted-foreground">{t("logoHint")}</p>
-                      </div>
-                    </div>,
-                    SETUP_SPOTS.brandLogo
-                  )}
-                  {part(
-                    "color",
-                    "everywhere",
-                    <Palette />,
-                    t("color"),
-                    <BrandColorPicker value={draft.color} logoColors={draft.logo ? logoColors : []} onPick={pick} disabled={!editable} />,
-                    SETUP_SPOTS.brandColor
-                  )}
-                  {part(
-                    "name",
-                    "everywhere",
-                    <Building />,
-                    t("name"),
-                    <>
-                      <Input id="brand-name" aria-label={t("name")} value={draft.name} maxLength={100} disabled={!editable} aria-invalid={!nameValid} onChange={(event) => set({ name: event.target.value })} />
-                      {nameValid ? null : <p className="type-meta text-destructive">{t("nameTooShort")}</p>}
-                    </>
-                  )}
-                  {part(
-                    "sidebar",
-                    "everywhere",
-                    <LayoutDashboard />,
-                    t("sidebar"),
-                    <Segmented
-                      label={t("sidebar")}
-                      value={draft.look.sidebarStyle}
-                      disabled={!editable}
-                      fill
-                      onChange={(sidebarStyle) => setLook({ sidebarStyle })}
-                      options={[
-                        { value: "graphite", label: t("sidebarGraphite") },
-                        { value: "tinted", label: t("sidebarTinted") },
-                        { value: "filled", label: t("sidebarFilled") },
-                      ]}
-                    />
-                  )}
-                  {part(
-                    "language",
-                    "everywhere",
-                    <Globe />,
-                    t("language"),
-                    <>
-                      <Segmented
-                        label={t("language")}
-                        value={draft.language}
-                        disabled={!editable}
-                        onChange={(language) => set({ language })}
-                        options={LANGUAGES.map((language) => ({
-                          value: language.value,
-                          label: <span lang={language.value}>{language.label}</span>,
-                        }))}
-                      />
-                      <p className="type-meta text-muted-foreground">{t("languageHint")}</p>
-                    </>
-                  )}
-                </>
-              )}
-              {group(
-                t("groupSignIn"),
-                <>
-                  {part(
-                    "cover",
-                    "signin",
-                    <ImageUp />,
-                    t("cover"),
-                    <>
-                      <Segmented
-                        label={t("cover")}
-                        value={draft.look.cover}
-                        disabled={!editable}
-                        fill
-                        onChange={(cover) => setLook({ cover })}
-                        options={[
-                          { value: "none", label: t("coverNone") },
-                          { value: "band", label: t("coverBand") },
-                          { value: "pattern", label: t("coverPattern") },
-                          { value: "photo", label: t("coverPhoto") },
-                        ]}
-                      />
-                      {draft.look.cover === "pattern" ? (
-                        <Segmented
-                          label={t("coverPattern")}
-                          value={draft.look.coverPattern}
-                          disabled={!editable}
-                          fill
-                          onChange={(coverPattern) => setLook({ coverPattern })}
-                          options={[
-                            { value: "dots", label: t("patternDots") },
-                            { value: "lines", label: t("patternLines") },
-                            { value: "waves", label: t("patternWaves") },
-                          ]}
-                        />
-                      ) : null}
-                      {draft.look.cover === "photo" ? (
-                        <div className="flex items-center gap-3">
-                          {draft.coverPhoto ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- a data URL or the API's own address
-                            <img src={draft.coverPhoto} alt="" className="h-12 w-20 shrink-0 rounded-detail bg-inlay object-cover" />
-                          ) : null}
-                          <div className="grid gap-1">
-                            <Button type="button" variant="outline" size="sm" className="justify-self-start" disabled={!editable} onClick={() => coverInput.current?.click()}>
-                              <Upload />
-                              {draft.coverPhoto ? t("coverReplace") : t("coverUpload")}
-                            </Button>
-                            <p className={cn("type-meta", photoMissing || coverUnread ? "text-destructive" : "text-muted-foreground")}>
-                              {coverUnread ? t("coverNotRead") : photoMissing ? t("coverNeeded") : t("coverHint")}
-                            </p>
-                          </div>
-                        </div>
-                      ) : null}
-                      <Segmented
-                        label={t("coverLayout")}
-                        value={draft.look.coverLayout}
-                        disabled={!editable}
-                        fill
-                        onChange={(coverLayout) => setLook({ coverLayout })}
-                        options={[
-                          { value: "beside", label: t("layoutBeside") },
-                          { value: "behind", label: t("layoutBehind") },
-                        ]}
-                      />
-                    </>
-                  )}
-                  {part(
-                    "headline",
-                    "signin",
-                    <Type />,
-                    t("headings"),
-                    <>
-                      {textField("signInHeadline", t("signInHeadline"))}
-                      {textField("joinHeading", t("joinHeading"))}
-                      {wording(["signInHeadline", "joinHeading"], "company")}
-                    </>
-                  )}
-                  {part(
-                    "welcome",
-                    "signin",
-                    <Lock />,
-                    t("welcomeLine"),
-                    <>
-                      <Input
-                        id="brand-welcome"
-                        aria-label={t("welcomeLine")}
-                        value={draft.welcomeLine}
-                        maxLength={160}
-                        disabled={!editable}
-                        placeholder={t("welcomeLinePlaceholder")}
-                        onChange={(event) => set({ welcomeLine: event.target.value })}
-                      />
-                      <p className="type-meta text-muted-foreground">{t("welcomeLineHint")}</p>
-                    </>
-                  )}
-                </>
-              )}
-              {group(
-                t("groupEmails"),
-                <>
-                  {part(
-                    "sender",
-                    "email",
-                    <Send />,
-                    t("sender"),
-                    <>
-                      {textField("emailSender", t("sender"), { bare: true })}
-                      {wording(["emailSender"], "company")}
-                    </>
-                  )}
-                  {part(
-                    "header",
-                    "email",
-                    <Mail />,
-                    t("emailHeader"),
-                    <Segmented
-                      label={t("emailHeader")}
-                      value={draft.look.emailHeader}
-                      disabled={!editable}
-                      fill
-                      onChange={(emailHeader) => setLook({ emailHeader })}
-                      options={[
-                        { value: "left", label: t("headerLeft") },
-                        { value: "center", label: t("headerCenter") },
-                        { value: "band", label: t("headerBand") },
-                      ]}
-                    />
-                  )}
-                  {part(
-                    "invitation",
-                    "email",
-                    <Inbox />,
-                    t("invitation"),
-                    <>
-                      {textField("invitationSubject", t("invitationSubject"))}
-                      {textField("invitationHeading", t("invitationHeading"))}
-                      {textField("invitationIntro", t("invitationIntro"), { rows: 4 })}
-                      {textField("invitationButton", t("invitationButton"))}
-                      {wording(["invitationSubject", "invitationHeading", "invitationIntro", "invitationButton"], "both")}
-                    </>
-                  )}
-                  {part(
-                    "footer",
-                    "email",
-                    <Quote />,
-                    t("footer"),
-                    <>
-                      {textField("emailFooter", t("footer"), { bare: true, rows: 3 })}
-                      {wording(["emailFooter"], "company")}
-                    </>
-                  )}
-                </>
-              )}
-              {messageRead
-                ? group(
-                    t("groupWelcome"),
-                    part(
-                      "message",
-                      "welcome",
-                      <ScrollText />,
-                      t("message"),
-                      <>
-                        <Textarea
-                          id="brand-message"
-                          aria-label={t("message")}
-                          value={draft.message}
-                          maxLength={MESSAGE_MAX}
-                          rows={5}
-                          disabled={!editable}
-                          placeholder={t("messagePlaceholder")}
-                          onChange={(event) => set({ message: event.target.value })}
-                        />
-                        <p className="type-meta tabular-nums text-muted-foreground">
-                          {t("messageCount", { count: draft.message.length, max: MESSAGE_MAX, language: languageName })}
-                        </p>
-                      </>
-                    )
-                  )
-                : null}
+                    ),
+                  }))}
+                />
+              </div>
             </aside>
             <section className="grid gap-3 rounded-surface bg-card p-3.5">
-              <Segmented
-                label={t("preview")}
-                value={preview}
-                onChange={setPreview}
-                options={[
-                  { value: "home", label: t("previewHome"), icon: <Home /> },
-                  { value: "signin", label: t("previewSignIn"), icon: <Lock /> },
-                  { value: "email", label: t("previewEmail"), icon: <Mail /> },
-                  { value: "welcome", label: t("previewWelcome"), icon: <ScrollText /> },
-                ]}
-              />
-              {preview === "home" ? (
-                <HomePreview draft={view} label={t("previewHome")} editors={picker} />
-              ) : preview === "welcome" ? (
-                <WelcomePreview draft={view} label={t("previewWelcome")} editors={picker} />
-              ) : preview === "signin" ? (
-                <SignInPreview draft={view} label={t("previewSignIn")} editors={picker} />
-              ) : (
-                <EmailPreview draft={view} look={lookRequest(draft.look)} label={t("previewEmail")} failedLabel={t("emailDidNotLoad")} />
-              )}
+              {screen === "signin" ? (
+                <Segmented
+                  label={screenName.signin}
+                  value={joining ? "join" : "signin"}
+                  onChange={(next) => {
+                    setActive(null);
+                    setJoining(next === "join");
+                  }}
+                  options={[
+                    { value: "signin", label: t("signInPage") },
+                    { value: "join", label: t("joinPage") },
+                  ]}
+                />
+              ) : null}
+              {draw(screen, editor)}
             </section>
           </div>
           <input

@@ -58,3 +58,8 @@ User on B-590's panel: "the editable things should be more clear, and the previe
 - Styles (sidebar, cover + beside/on top, email top): a small menu of drawn options opens beside the clicked part.
 - Words (sign-in heading and welcome line, sender, subject, email heading, message, button, footer, welcome message): typed on the page; a small bar beside it inserts First name / Company as pills and resets to Fusion's words. Enter ends one-line texts, Escape closes.
 - User notes: the Welcome preview mimics the real joiner Welcome (`apps/shell/src/features/home/home-welcome.tsx`), not a stand-in card. In every preview, parts that need real data (tiles, lists, people) are skeletons; only the brand's own parts are drawn real.
+
+## Built in B-591
+- `PartEditor` (@repo/auth brand-previews): `labels` marks parts, `texts` makes a part typeable (max, tokens, multiline, placeholder), `onText` gets the raw text ("" = Fusion's), `menu` is what opens beside a style part. `Words` is the typeable text: display fills names; picked, it becomes contentEditable keyed fresh so React never fights the typing.
+- Fusion's default words for the editable texts live in `BRAND_WORDS` (preview-text.ts): keep them in step with Identity's `invitation-*.json` and the join pages when those change.
+- `SignInFrame` takes `welcome` (a node) so the editor can type the welcome line in the cover column.

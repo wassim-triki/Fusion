@@ -1,5 +1,10 @@
 # LOG — the one history
 
+- **B-591** (In review, child of B-585) Settings › Brand: the preview is the editor, ported from the accepted explorer, 2026-11-29. Look at on the board.
+  - Panel down to logo, colour, name, language and four live thumbnails; B-590's group cards and every panel text field are gone. Texts are contentEditable in the preview itself (pills for `{first}`/`{company}`, limits held while typing, paste as plain text); styles are drawn `OptionCards` in a menu placed beside the part.
+  - The invitation email is now drawn client-side (`InvitationEmailPreview`, Fusion's words copied from Identity's `invitation-*.json`): a sandboxed iframe can't be typed in. Home and Welcome draw data as shapes (user's note); the Welcome follows `home-welcome.tsx`. Unused sample strings and Brand messages deleted.
+  - Checks: core Brand tests 4 passed; @repo/auth sign-in brand tests 10 passed; core, auth and platform type-check passed; eslint on the changed files passed. Not rendered in a browser (only on request).
+
 - ✓ **B-591 explorer** The brand preview as the editor, drawn as a working mock (artifact LDLmEgNwmkzddNgV2TK2jR), 2026-11-29. User: "perfect".
   - Came from the B-590 review: "the editable things should be more clear, and the preview itself should be the editor, not this tall ass sidebar". Picked: short panel with live screen thumbnails; outline + pencil; a menu beside the part for styles; words typed on the page with token pills.
   - Notes for the build: the Welcome preview mimics the real joiner Welcome; data parts are skeletons in every preview.

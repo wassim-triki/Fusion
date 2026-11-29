@@ -10,7 +10,6 @@ import type * as ApiQuery from "@repo/api/query";
 const mocks = vi.hoisted(() => ({
   summary: undefined as FusionTenantSummaryDto | undefined,
   save: vi.fn(),
-  emailPreview: vi.fn(),
   message: { text: null as string | null, authorName: null as string | null, at: null as string | null },
   saveMessage: vi.fn(),
 }));
@@ -33,7 +32,7 @@ vi.mock("@repo/api", async (importOriginal) => {
   const actual = await importOriginal<typeof Api>();
   return {
     ...actual,
-    createCompanyBrandApi: () => ({ save: mocks.save, emailPreview: mocks.emailPreview, company: vi.fn() }),
+    createCompanyBrandApi: () => ({ save: mocks.save, company: vi.fn() }),
     createCompanyHomeApi: () => ({ saveWelcomeMessage: mocks.saveMessage }),
   };
 });
@@ -96,8 +95,6 @@ beforeEach(() => {
   mocks.save.mockReset();
   mocks.saveMessage.mockReset();
   mocks.message = { text: null, authorName: null, at: null };
-  mocks.emailPreview.mockReset();
-  mocks.emailPreview.mockResolvedValue({ subject: "s", html: "<p>mail</p>", logoContentId: "company-logo", sender: "Carthage via Fusion" });
 });
 
 afterEach(() => {
@@ -105,28 +102,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Brand studio", () => {
-  it("changes nothing until the save, then sends name, colour, language, the logo and the welcome line together", async () => {
+describe("Brand editor", () => {
+  it("saves the panel's name, colour and language with the welcome line typed on the sign-in page", async () => {
     mocks.save.mockResolvedValue({ ...SUMMARY, name: "Carthage", brandColor: "#2f5fd0", language: "ar" });
     const user = userEvent.setup();
     renderStudio("manage");
 
-    // The preview is the page (D-143): each part opens its own editor where it shows.
-    await user.click(screen.getByRole("button", { name: "Company name" }));
-    const name = await screen.findByRole("textbox", { name: "Company name" });
+    const name = screen.getByRole("textbox", { name: "Company name" });
     await user.clear(name);
     await user.type(name, "Carthage");
-    await user.type(screen.getByRole("textbox", { name: "Welcome line" }), "  Good to see you. ");
+    await user.click(screen.getByRole("button", { name: "#2f5fd0" }));
+
+    // The preview is the editor (B-591): the welcome line is typed where it shows.
+    await user.click(screen.getByRole("radio", { name: "Sign-in" }));
+    await user.click(screen.getByRole("button", { name: "Welcome line" }));
+    await user.type(screen.getByRole("textbox", { name: "Welcome line" }), "Good to see you. ");
     await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Color" }));
-    await user.click(await screen.findByRole("button", { name: "#2f5fd0" }));
-    await user.keyboard("{Escape}");
+    expect(screen.getByRole("img", { name: "Sign-in" })).toHaveTextContent("Good to see you.");
+
     await user.click(screen.getByRole("radio", { name: "العربية" }));
+    expect(screen.getByRole("img", { name: "Sign-in" })).toHaveAttribute("dir", "rtl");
     expect(mocks.save).not.toHaveBeenCalled();
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-
     await waitFor(() =>
       expect(mocks.save).toHaveBeenCalledWith({
         name: "Carthage",
@@ -142,31 +141,36 @@ describe("Brand studio", () => {
     );
   }, 20_000);
 
-  it("saves the sidebar, the cover and the invitation's own words with the rest of the brand", async () => {
+  it("picks styles in the menu beside each part and types the invitation's words on the email, names as pills", async () => {
     mocks.save.mockResolvedValue(SUMMARY);
     const user = userEvent.setup();
     renderStudio("manage");
 
-    await user.click(screen.getByRole("radio", { name: "Sign-in" }));
+    await user.click(screen.getByRole("button", { name: "Sidebar" }));
     await user.click(screen.getByRole("radio", { name: "Tinted" }));
-    // The sidebar shows on Home, so working on it brings Home back.
-    expect(screen.getByRole("img", { name: "Home" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Done" }));
 
-    await user.click(screen.getByRole("radio", { name: "Pattern" }));
-    expect(screen.getByRole("img", { name: "Sign-in" })).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Sign-in" }));
+    await user.click(screen.getByRole("button", { name: "Cover" }));
     await user.click(screen.getByRole("radio", { name: "Waves" }));
-    await user.click(screen.getByRole("radio", { name: "Behind the form" }));
-    await user.type(screen.getByRole("textbox", { name: "Sign-in heading" }), "Hello, {{company}");
+    await user.click(screen.getByRole("radio", { name: "On top" }));
+    await user.click(screen.getByRole("button", { name: "Sign-in heading" }));
+    const heading = screen.getByRole("textbox", { name: "Sign-in heading" });
+    await user.clear(heading);
+    await user.type(heading, "Hello, ");
+    await user.click(screen.getByRole("button", { name: "Company" }));
+    await user.keyboard("{Escape}");
 
-    await user.type(screen.getByRole("textbox", { name: "Subject" }), " Join {{company}, {{first} ");
-    expect(screen.getByRole("radio", { name: "Invitation email" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Invitation email" }));
+    await user.click(screen.getByRole("button", { name: "Subject" }));
+    const subject = screen.getByRole("textbox", { name: "Subject" });
+    await user.clear(subject);
+    await user.type(subject, "Join us, ");
+    await user.click(screen.getByRole("button", { name: "First name" }));
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("img", { name: "Invitation email" })).toHaveTextContent("Join us, Lina");
+    await user.click(screen.getByRole("button", { name: "Email top" }));
     await user.click(screen.getByRole("radio", { name: "Colour band" }));
-    await waitFor(() =>
-      expect(mocks.emailPreview).toHaveBeenLastCalledWith(
-        expect.objectContaining({ look: expect.objectContaining({ emailHeader: "band", invitationSubject: "Join {company}, {first}" }) }),
-        expect.anything(),
-      ),
-    );
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
@@ -180,31 +184,13 @@ describe("Brand studio", () => {
             coverLayout: "behind",
             signInHeadline: "Hello, {company}",
             emailHeader: "band",
-            invitationSubject: "Join {company}, {first}",
+            invitationSubject: "Join us, {first}",
           },
           coverPhoto: "keep",
         }),
       ),
     );
   }, 20_000);
-
-  it("previews Home with sample people in the draft language, right to left in Arabic", async () => {
-    const user = userEvent.setup();
-    renderStudio("manage");
-    expect(screen.getByRole("img", { name: "Home" })).toHaveTextContent("Sample");
-    await user.click(screen.getByRole("radio", { name: "العربية" }));
-    const home = screen.getByRole("img", { name: "Home" });
-    expect(home).toHaveAttribute("dir", "rtl");
-    expect(home).toHaveTextContent("صباح الخير، سامي");
-  });
-
-  it("offers the logo through the photo editor from the logo itself", async () => {
-    const user = userEvent.setup();
-    renderStudio("manage");
-    await user.click(screen.getByRole("button", { name: "Logo" }));
-    expect(await screen.findByRole("button", { name: "Upload" })).toBeInTheDocument();
-    expect(screen.getByText("SVG, PNG or JPEG, up to 10 MB")).toBeInTheDocument();
-  });
 
   it("writes the welcome message on the welcome itself and saves only the message to Core HR", async () => {
     mocks.message = { text: "Start with your photo.", authorName: "Amira Khelifi", at: "2026-11-17T08:00:00Z" };
@@ -213,12 +199,10 @@ describe("Brand studio", () => {
     renderStudio("manage");
     await user.click(screen.getByRole("radio", { name: "Welcome" }));
     const welcome = screen.getByRole("img", { name: "Welcome" });
-    expect(welcome).toHaveTextContent("Welcome to Fusion, Sami");
     expect(welcome).toHaveTextContent("“Start with your photo.”");
     expect(welcome).toHaveTextContent("Amira Khelifi");
     await user.click(screen.getByRole("button", { name: "Welcome message" }));
-    await user.type(await screen.findByRole("textbox", { name: "Welcome message" }), " Ask me anything.");
-    expect(screen.getByText("39 of 600 · English")).toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Welcome message" }), " Ask me anything.");
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(mocks.saveMessage).toHaveBeenCalledWith("Start with your photo. Ask me anything."));
@@ -229,8 +213,7 @@ describe("Brand studio", () => {
     renderStudio("view");
     expect(screen.getByText("View only")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Home" })).toHaveTextContent("Carthage Digital Group");
-    expect(screen.queryByRole("button", { name: "Company name" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Logo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sidebar" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   });
 });

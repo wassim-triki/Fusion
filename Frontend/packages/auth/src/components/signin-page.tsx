@@ -468,7 +468,13 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
       <div className="flex flex-col gap-1">
         {expired ? <PageStateDrawing kind="refused" size="small" className="mb-2.5 -ms-[15px]" /> : null}
         <h1 className="type-page-title text-foreground">
-          {expired ? t("expiredTitle") : brand.value || brand.pending ? t("title") : t("titleFusion")}
+          {expired
+            ? t("expiredTitle")
+            : brand.value?.signInHeadline
+              ? fillCompany(brand.value.signInHeadline, brand.value.name)
+              : brand.value || brand.pending
+                ? t("title")
+                : t("titleFusion")}
         </h1>
         <p className="type-body text-muted-foreground">
           {expired ? t("expiredBody") : brand.value ? t("to", { company: brand.value.name }) : t("subtitle")}
@@ -479,6 +485,19 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
   );
 }
 
+/** A company's text with `{company}` filled in. */
+export function fillCompany(text: string, company: string): string {
+  return text.replaceAll("{company}", company);
+}
+
+/** Sign-in's cover (B-585): none keeps Fusion's drawing in the colour; layout puts it beside the card or behind the page. */
+export interface SignInCover {
+  kind: "none" | "band" | "pattern" | "photo";
+  pattern: "dots" | "lines" | "waves" | null;
+  layout: "beside" | "behind";
+  photoUrl: string | null;
+}
+
 /** The company a sign-in page carries, as far as it is known. */
 export interface SignInBrand {
   name: string;
@@ -487,6 +506,8 @@ export interface SignInBrand {
   welcomeLine?: string | null;
   /** Its colour; null when it kept Fusion's, so its column is Fusion's graphite. Unknown reads the page's colour. */
   color?: string | null;
+  /** Absent reads as Fusion's: no cover, beside. */
+  cover?: SignInCover | null;
 }
 
 /**
@@ -535,12 +556,19 @@ export function SignInFrame({
       </div>
     );
   }
+  const cover = pending ? null : (brand?.cover ?? null);
+  const behind = cover?.layout === "behind";
+  const columnClass = `company-column ${brand && brand.color === null ? "fusion-kept" : ""}`;
+  // Behind: the cover fills the page and both columns sit on it, the form on its card (B-585).
   return (
-    <div className={`grid bg-background text-foreground lg:grid-cols-2 ${screen ? "min-h-dvh lg:items-start" : className}`}>
+    <div
+      className={`relative grid bg-background text-foreground lg:grid-cols-2 ${behind ? `${columnClass} isolate` : ""} ${screen ? "min-h-dvh lg:items-start" : className}`}
+    >
+      {behind ? <CoverLayer cover={cover} className={`hidden lg:block ${screen ? "fixed" : "absolute"}`} /> : null}
       <aside
-        className={`company-column ${brand && brand.color === null ? "fusion-kept" : ""} relative hidden flex-col justify-between overflow-hidden bg-linear-160 from-(--column) to-(--column-end) px-16 py-14 text-(--column-fg) lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
+        className={`${behind ? "" : columnClass} relative hidden flex-col justify-between overflow-hidden px-16 py-14 text-(--column-fg) lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
       >
-        {pending ? null : <BrandMark />}
+        {pending ? <span className="absolute inset-0 bg-linear-160 from-(--column) to-(--column-end)" /> : behind ? null : <CoverLayer cover={cover} className="absolute" />}
         <div className="relative flex flex-col items-start gap-7">
           {pending ? (
             <>
@@ -567,6 +595,53 @@ export function SignInFrame({
         {children}
       </SignInFormColumn>
     </div>
+  );
+}
+
+/**
+ * What the cover draws, filling its box: Fusion's dots and rings on the colour (none), the colour alone (band), one of
+ * three patterns on it, or the photo under a wash of the colour so the name stays readable on it.
+ */
+function CoverLayer({ cover, className }: { cover: SignInCover | null; className: string }) {
+  const kind = cover?.kind ?? "none";
+  return (
+    <div data-brand-part="cover" aria-hidden className={`pointer-events-none inset-0 overflow-hidden bg-linear-160 from-(--column) to-(--column-end) text-(--column-fg) ${className}`}>
+      {kind === "photo" && cover?.photoUrl ? (
+        <>
+          <img src={cover.photoUrl} alt="" className="absolute inset-0 size-full object-cover" />
+          <span className="absolute inset-0 bg-linear-to-t from-(--column) via-(--column)/55 to-(--column)/10" />
+        </>
+      ) : kind === "pattern" ? (
+        <CoverPattern pattern={cover?.pattern ?? "dots"} />
+      ) : kind === "none" ? (
+        <BrandMark />
+      ) : null}
+    </div>
+  );
+}
+
+/** Three patterns drawn in the column's text colour, faint enough to sit under the company's name. */
+function CoverPattern({ pattern }: { pattern: "dots" | "lines" | "waves" }) {
+  const id = `signin-${pattern}`;
+  return (
+    <svg className="absolute inset-0 size-full">
+      <defs>
+        {pattern === "dots" ? (
+          <pattern id={id} width="28" height="28" patternUnits="userSpaceOnUse">
+            <circle cx="14" cy="14" r="3" fill="currentColor" fillOpacity={0.2} />
+          </pattern>
+        ) : pattern === "lines" ? (
+          <pattern id={id} width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+            <rect width="9" height="26" fill="currentColor" fillOpacity={0.12} />
+          </pattern>
+        ) : (
+          <pattern id={id} width="120" height="44" patternUnits="userSpaceOnUse">
+            <path d="M0 22 C 30 0, 60 0, 60 22 S 90 44, 120 22" fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth="3" />
+          </pattern>
+        )}
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
+    </svg>
   );
 }
 

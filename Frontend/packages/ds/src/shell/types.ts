@@ -1,3 +1,4 @@
+import type { SidebarStyle } from "../brand/palette";
 import type { IconComponent } from "../icons";
 import type { ReactNode } from "react";
 
@@ -129,6 +130,8 @@ export interface FusionSidebarProps {
   tenantLogoUrl?: string | null;
   /** The company's colour, applied to every screen; undefined leaves the page's colour as it is. */
   brandColor?: string | null;
+  /** How the sidebar wears the company (B-585); undefined while it loads keeps what the page rendered. */
+  sidebarStyle?: SidebarStyle;
   /** All of the person's waiting work; absent until a module answers. */
   homeCount?: number;
   /** Insights (D-88), Fusion's one dashboard, as a row under Home: shown to who has one of its tabs. */

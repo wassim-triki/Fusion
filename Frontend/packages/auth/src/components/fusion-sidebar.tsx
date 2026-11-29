@@ -53,6 +53,7 @@ export function FusionSidebar({
       tenantName={navigation.tenantName}
       tenantLogoUrl={navigation.tenantLogoUrl}
       brandColor={navigation.brandColor}
+      sidebarStyle={navigation.sidebarStyle}
       homeCount={navigation.homeCount}
       insights={canSeeInsights(user)}
       modules={modules}

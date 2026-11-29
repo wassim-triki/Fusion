@@ -173,17 +173,62 @@ function declarations(color: string | null, mode: BrandMode): string {
   ].join(";");
 }
 
+/** How the app's sidebar wears the company (B-585): Fusion's graphite, graphite tinted by the colour, or the colour itself. */
+export type SidebarStyle = "graphite" | "tinted" | "filled";
+
+export function isSidebarStyle(value: unknown): value is SidebarStyle {
+  return value === "graphite" || value === "tinted" || value === "filled";
+}
+
+/** Graphite in each theme, as `.graphite-panel` sets it in `tokens.css`. */
+const GRAPHITE: Record<BrandMode, string> = { light: "#2E2E38", dark: "#111117" };
+
+/**
+ * The sidebar's tones for a style in one theme; none for graphite, which `tokens.css` already draws. Tinted keeps the
+ * light text and mixes the colour into graphite. Filled is the colour, its text whatever reads on it, and the active
+ * page's mark in that text so it doesn't vanish into the colour; dark mode deepens it, like sign-in's column.
+ */
+function sidebarDeclarations(color: string | null, sidebar: SidebarStyle, mode: BrandMode): string {
+  if (sidebar === "graphite") return "";
+  const { primary } = brandTokens(color, mode);
+  const panel =
+    sidebar === "tinted"
+      ? `color-mix(in oklab, ${primary} ${mode === "dark" ? 16 : 24}%, ${GRAPHITE[mode]})`
+      : mode === "dark"
+        ? `color-mix(in oklab, ${primary} 42%, ${GRAPHITE.dark})`
+        : primary;
+  const ink = sidebar === "filled" && mode === "light" ? readableText(primary).text : WHITE;
+  const tones = [
+    `--sidebar:${panel}`,
+    `--sidebar-border:${panel}`,
+    `--sidebar-foreground:${ink}`,
+    `--foreground:${ink}`,
+    `--muted-foreground:color-mix(in oklab, ${ink} 74%, ${panel})`,
+    `--card:color-mix(in oklab, ${ink} 12%, ${panel})`,
+    `--inlay:color-mix(in oklab, ${ink} 12%, ${panel})`,
+    `--border:color-mix(in oklab, ${ink} 16%, transparent)`,
+  ];
+  if (sidebar === "filled") tones.push(`--primary:${ink}`, `--primary-foreground:${primary}`, `--primary-ink:${ink}`);
+  return tones.join(";");
+}
+
 /**
  * The stylesheet that puts a company colour on everything under `scope`. The global sheet (`:root`) outranks the
  * tokens' `:root` and `.dark` rules, forced-dark parts included (the sidebar, sign-in). A preview passes its own
  * scope, stronger still, so a draft shows over the saved brand; there a null colour writes Fusion's own tokens.
- * Without a colour the global sheet is empty: the tokens already are Fusion's.
+ * Without a colour or a sidebar style the global sheet is empty: the tokens already are Fusion's. The sidebar's
+ * rules outrank `.graphite-panel`'s in both themes.
  */
-export function brandCss(color: string | null, scope?: string): string {
-  if (!scope && !isBrandColor(color)) return "";
+export function brandCss(color: string | null, scope?: string, sidebar: SidebarStyle = "graphite"): string {
+  const colored = Boolean(scope) || isBrandColor(color);
+  if (!colored && sidebar === "graphite") return "";
   const root = scope ?? ":root:root";
   const dark = scope ? `${root}.dark,${root} .dark,.dark ${root}` : `${root}.dark,${root} .dark`;
-  return `${root}{${declarations(color, "light")}}${dark}{${declarations(color, "dark")}}`;
+  const tokens = colored ? `${root}{${declarations(color, "light")}}${dark}{${declarations(color, "dark")}}` : "";
+  if (sidebar === "graphite") return tokens;
+  const panel = ".graphite-panel.graphite-panel.dark";
+  const darkPanel = scope ? `:root.dark ${scope} ${panel}` : `:root:root.dark ${panel}`;
+  return `${tokens}${root} ${panel}{${sidebarDeclarations(color, sidebar, "light")}}${darkPanel}{${sidebarDeclarations(color, sidebar, "dark")}}`;
 }
 
 /** The scope selector for a preview frame, strong enough to sit over the saved brand. */

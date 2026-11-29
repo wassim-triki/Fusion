@@ -26,7 +26,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 - [ ] **B-585** Brand: many more things a company makes its own, each shown in a preview: sidebar style, sign-in cover, welcoming text, the email in its entirety · Identity, shell sign-in, notifications, Core settings · 2026-11-29 · plan `plans/B-585-brand-customizations.md`
   - [x] **B-587** Identity keeps the new brand parts: one `Look` (jsonb) on the company and a cover photo beside the logo; validation, public read, tests · Identity · 2026-11-29
-  - [ ] **B-588** Sign-in and join pages draw the cover and headings; the sidebar takes its style through `brandCss`; previews draw both · shell, @repo/auth · 2026-11-29
+  - [x] **B-588** (In review with B-590: nothing sets these until the panel's controls) Sign-in and join pages draw the cover and headings; the sidebar takes its style through `brandCss`; previews draw both · shell, @repo/auth · 2026-11-29
   - [ ] **B-589** Emails take sender, header and footer from the brand; the invitation takes its own wording · Identity, CoreHR, Performance notifications · 2026-11-29
   - [ ] **B-590** Brand panel grouped by where things show (Everywhere, Sign-in, Emails, Welcome), with the new controls · Core settings · 2026-11-29
 - [ ] **B-548** The app is finished and confirmed locally: a walkthrough of every surface on the demo data, signed off before any hosting work starts · All our modules · 2026-11-19

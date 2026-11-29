@@ -5,12 +5,12 @@ import Image from "next/image";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Bell, BookOpen, Camera, Clock, Home, MapPin, Search, Sparkles, Settings, TrendingUp, Users } from "@repo/ds/icons";
 import type { CompanyLanguage } from "@repo/api";
-import { SignInFrame } from "../components/signin-page";
+import { SignInFrame, fillCompany, type SignInCover } from "../components/signin-page";
 import authAr from "../messages/ar.json";
 import authEn from "../messages/en.json";
 import authFr from "../messages/fr.json";
 import { Button, PersonAvatar } from "@repo/ds";
-import { brandCss, previewScope } from "@repo/ds/brand";
+import { brandCss, previewScope, type SidebarStyle } from "@repo/ds/brand";
 import { cn } from "@repo/ds/lib/utils";
 import { HOME_PREVIEW_TEXT, WELCOME_PREVIEW_TEXT } from "./preview-text";
 
@@ -25,6 +25,15 @@ export interface BrandDraftView {
   /** The welcome message every joiner opens on (B-516), and who it's from. */
   message?: string;
   messageAuthor?: string;
+  /** The rest of the brand the previews draw (B-585); absent is Fusion's. */
+  look?: BrandLookView;
+}
+
+export interface BrandLookView {
+  sidebarStyle: SidebarStyle;
+  cover: SignInCover;
+  /** Sign-in's heading with `{company}` still to fill; null keeps Fusion's. */
+  signInHeadline: string | null;
 }
 
 /** What Brand's preview lets an administrator click to change (D-143); the screens mark each with data-brand-part. */
@@ -60,6 +69,7 @@ function ScaledScreen({ draft, label, editors, children }: { draft: BrandDraftVi
   const [spots, setSpots] = useState<Spot[]>([]);
   const id = useId().replace(/[^a-z0-9]/gi, "");
   const parts = Object.keys(editors?.labels ?? {}).join();
+  const look = JSON.stringify(draft.look ?? null);
 
   useEffect(() => {
     const element = outer.current;
@@ -87,11 +97,11 @@ function ScaledScreen({ draft, label, editors, children }: { draft: BrandDraftVi
           return { part: element.dataset.brandPart as BrandPart, left: rect.left - box.left, top: rect.top - box.top, width: rect.width, height: rect.height };
         })
     );
-  }, [scale, parts, draft.name, draft.welcomeLine, draft.logoSrc, draft.language, draft.message]);
+  }, [scale, parts, draft.name, draft.welcomeLine, draft.logoSrc, draft.language, draft.message, look]);
 
   return (
     <div ref={outer} className="relative w-full overflow-hidden rounded-inset border border-border bg-background" style={{ height: HEIGHT * scale }}>
-      <style>{brandCss(draft.color, previewScope(id))}</style>
+      <style>{brandCss(draft.color, previewScope(id), draft.look?.sidebarStyle)}</style>
       <div
         ref={inner}
         role="img"
@@ -149,7 +159,7 @@ function Mark({ draft, className }: { draft: BrandDraftView; className?: string 
   );
 }
 
-/** The sidebar every preview of Home shares: the company's mark and name, and its modules. */
+/** The sidebar every preview of Home shares, graphite like the app's and in the company's sidebar style: its mark and name, and its modules. */
 function PreviewSidebar({ draft }: { draft: BrandDraftView }) {
   const text = HOME_PREVIEW_TEXT[draft.language];
   const nav = [
@@ -159,7 +169,7 @@ function PreviewSidebar({ draft }: { draft: BrandDraftView }) {
     { icon: BookOpen, label: text.learning },
   ];
   return (
-    <aside className="flex w-[264px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar px-3 pt-4 text-sidebar-foreground">
+    <aside className="graphite-panel dark flex w-[264px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar px-3 pt-4 text-sidebar-foreground">
       <div className="flex items-center gap-2.5 px-1 pb-4">
         <span data-brand-part="logo" className="inline-flex shrink-0">
           <Mark draft={draft} className="size-9 rounded-detail text-base" />
@@ -407,7 +417,9 @@ export function SignInPreview({ draft, label, editors }: { draft: BrandDraftView
       >
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
-            <h1 className="type-page-title">{text.title}</h1>
+            <h1 data-brand-part="headline" className="type-page-title">
+              {draft.look?.signInHeadline ? fillCompany(draft.look.signInHeadline, draft.name) : text.title}
+            </h1>
             <p className="type-body text-muted-foreground">{text.to.replace("{company}", draft.name)}</p>
           </div>
           {field(text.email)}

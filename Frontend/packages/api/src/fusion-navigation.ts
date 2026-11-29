@@ -1,5 +1,6 @@
 import type { FusionAttentionModuleKey, FusionWorkItem } from "./fusion-attention";
 import type { ApiClient } from "./types";
+import type { CompanyBrandLookDto } from "./company-brand";
 
 // ── The Fusion sidebar's navigation model (fusion-navigation) ──
 //
@@ -218,6 +219,8 @@ export interface FusionTenantSummaryDto {
   language?: string;
   /** The sign-in page's welcome line; null shows none. */
   welcomeLine?: string | null;
+  /** The rest of the brand (B-585). */
+  look?: CompanyBrandLookDto;
 }
 
 export const fusionNavigationPaths = {

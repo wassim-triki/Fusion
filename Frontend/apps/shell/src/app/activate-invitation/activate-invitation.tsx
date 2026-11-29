@@ -368,6 +368,7 @@ function AccountForm({
   return (
     <form onSubmit={submit} noValidate>
       <InvitationHeading
+        join={journey.key === BOOTSTRAP_JOURNEY.key}
         title={say(`journeys.${journey.key}.heading`, { tenant: tenantName })}
         lead={journey.key === BOOTSTRAP_JOURNEY.key ? undefined : say(`journeys.${journey.key}.lead`, { tenant: tenantName })}
       />

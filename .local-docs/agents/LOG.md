@@ -1,5 +1,9 @@
 # LOG — the one history
 
+- **B-588** (In review with B-590) Sign-in and join pages draw the company's cover and headings; the app's sidebar takes its style (B-585 slice 2), 2026-11-29. Look at once the panel can set them: tinted and filled sidebars in light and dark, each cover beside and behind, a headline and join heading with `{company}`.
+  - Sidebar style was `light` in Identity, but the sidebar has been graphite since B-537: renamed `graphite` (no company stored `light`). The style rides the brand cookie so the first paint has it.
+  - Checks: `@repo/ds` palette 10 passed, `@repo/auth` sign-in brand 10 passed, core Brand 5 passed, Identity brand 28 passed; Identity full suite 697 passed (relational on).
+
 - ○ **B-587** Identity keeps the new brand parts (B-585 slice 1), 2026-11-29: sidebar style, sign-in cover (band, pattern or photo; beside or behind), sign-in and join headings, email sender, header, invitation wording and footer, saved with the rest of the brand; what's built is in the plan.
   - One jsonb `Look` instead of 13 columns: saved whole, never queried into, and Change history compares it as one record. The photo has its own table like the logo, so reading a company never loads it.
   - Migration `LetCompaniesMakeMoreTheirOwn` (column defaults to `'{}'`, read as Fusion's look); applied locally, no demo data to re-run (brand scripts send no look, which keeps it). Identity 697 passed (relational on).

@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-29, B-587 Identity keeps the new brand parts (B-585 slice 1, ○). Before: 2026-11-29, B-584 Brand edits from a panel beside the preview (In review) and B-586 rehearsal 2 act 1 fixes (○).
+**Last finished:** 2026-11-29, B-588 sign-in cover and headings, sidebar style (B-585 slice 2; In review with B-590). Before: 2026-11-29, B-587 Identity keeps the new brand parts (B-585 slice 1, ○).
 
 ## Active work
 
@@ -16,7 +16,7 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 7 | Brand customizations, slice 2: sign-in and join pages draw the cover and headings, the sidebar takes its style; then slices 3 (emails, B-589) and 4 (panel, B-590), one session each | B-588 | Plan `plans/B-585-brand-customizations.md` (its "Built in slice 1" says what Identity now returns). |
+| 7 | Brand customizations, slice 3: emails take sender, header and footer from the brand, the invitation its own wording; then slice 4 (panel, B-590) in its own session | B-589 | Plan `plans/B-585-brand-customizations.md` ("Built in slice 1" and "Built in slice 2"). |
 | 8 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 
 In review: B-566 (the walkthrough's company; Look at on the board), B-557 (Platform's demo roster; Look at on the board), B-563 (a company's page; Look at on the board), B-562 (opening a company; Look at on the board), B-561 (Platform's sidebar and Home; Look at on the board), B-553 (the 1:1s right column; Look at on the board), B-552 (the old tagline retired; Look at on the board), B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

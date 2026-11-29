@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import type { CompanySidebarStyle } from "../company-brand";
 import type { FusionAttentionApi } from "../fusion-attention";
 import {
   countByModule,
@@ -114,6 +115,8 @@ export interface FusionNavigationState {
   tenantLogoUrl: string | null;
   /** The company's colour (`#rrggbb`), null for Fusion's own; undefined until the company is known. */
   brandColor: string | null | undefined;
+  /** How the sidebar wears the company (B-585); undefined until the company is known. */
+  sidebarStyle: CompanySidebarStyle | undefined;
   /** Absent until at least one module answered. */
   homeCount?: number;
   modules: FusionNavigationModule[];
@@ -165,6 +168,7 @@ export function useFusionNavigation(
     tenantName: tenant.data?.name ?? null,
     tenantLogoUrl: tenant.data?.logoUrl ?? null,
     brandColor: tenant.data ? (tenant.data.brandColor ?? null) : undefined,
+    sidebarStyle: tenant.data ? (tenant.data.look?.sidebarStyle ?? "graphite") : undefined,
     homeCount: answered.length > 0 ? countHome(answeredItems) : undefined,
     modules: modules.map((module) => ({
       ...module,

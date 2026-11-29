@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colorFromBrandCookie } from "./brand-style";
+import { brandCookieValue, brandFromCookie } from "./brand-style";
 import {
   CONTROL_CONTRAST,
   TEXT_CONTRAST,
@@ -55,10 +55,30 @@ describe("brand palette", () => {
     expect(previewScope('x"]{}*{')).toBe('[data-brand-preview="x"]'.repeat(4));
   });
 
-  it("reads only a colour from the cookie", () => {
-    expect(colorFromBrandCookie("2F5FD0")).toBe("#2f5fd0");
-    expect(colorFromBrandCookie("2f5fd0;}body{display:none")).toBeNull();
-    expect(colorFromBrandCookie(undefined)).toBeNull();
+  it("reads only a colour and a sidebar style from the cookie", () => {
+    expect(brandFromCookie("2F5FD0")).toEqual({ color: "#2f5fd0", sidebar: "graphite" });
+    expect(brandFromCookie("2f5fd0.filled")).toEqual({ color: "#2f5fd0", sidebar: "filled" });
+    expect(brandFromCookie(".tinted")).toEqual({ color: null, sidebar: "tinted" });
+    expect(brandFromCookie("2f5fd0;}body{display:none")).toEqual({ color: null, sidebar: "graphite" });
+    expect(brandFromCookie("2f5fd0.}body{")).toEqual({ color: "#2f5fd0", sidebar: "graphite" });
+    expect(brandFromCookie(undefined)).toEqual({ color: null, sidebar: "graphite" });
+    expect(brandCookieValue({ color: "#2F5FD0", sidebar: "graphite" })).toBe("2f5fd0");
+    expect(brandCookieValue({ color: null, sidebar: "filled" })).toBe(".filled");
+    expect(brandCookieValue({ color: null, sidebar: "graphite" })).toBe("");
+  });
+
+  it("dresses the sidebar in the colour, its text and active mark readable on it", () => {
+    expect(brandCss("#2f5fd0", undefined, "graphite")).not.toContain("graphite-panel");
+    const filled = brandCss("#ffe600", undefined, "filled");
+    expect(filled).toContain(":root:root .graphite-panel.graphite-panel.dark{--sidebar:#ffe600");
+    expect(filled).toContain("--sidebar-foreground:#09090b");
+    expect(filled).toContain("--primary:#09090b;--primary-foreground:#ffe600");
+    expect(filled).toContain(":root:root.dark .graphite-panel.graphite-panel.dark{");
+    expect(brandCss("#2f5fd0", undefined, "filled")).toContain("--sidebar-foreground:#ffffff");
+    const tinted = brandCss(null, undefined, "tinted");
+    expect(tinted).not.toContain(":root:root{");
+    expect(tinted).toContain("--sidebar:color-mix(in oklab, #FFE600 24%, #2E2E38)");
+    expect(brandCss("#2f5fd0", previewScope("home"), "tinted")).toContain(`:root.dark ${previewScope("home")} .graphite-panel`);
   });
 
   it("finds a logo's colours, most used first, skipping white, black, grey and transparent", () => {

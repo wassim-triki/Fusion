@@ -1,32 +1,44 @@
 "use client";
 
 import { useEffect } from "react";
-import { BRAND_COOKIE, BRAND_STYLE_ID } from "./brand-style";
-import { brandCss, isBrandColor } from "./palette";
+import { BRAND_COOKIE, BRAND_STYLE_ID, brandCookieValue, brandFromCookie } from "./brand-style";
+import { brandCss, isBrandColor, type SidebarStyle } from "./palette";
 
-/** Puts the colour on the page now and in the cookie the next page renders from. */
-export function applyCompanyColor(color: string | null): void {
-  const value = isBrandColor(color) ? color.toLowerCase() : "";
+function cookieSidebar(): SidebarStyle {
+  const value = document.cookie
+    .split("; ")
+    .find((part) => part.startsWith(`${BRAND_COOKIE}=`))
+    ?.slice(BRAND_COOKIE.length + 1);
+  return brandFromCookie(value).sidebar;
+}
+
+/**
+ * Puts the colour and sidebar style on the page now and in the cookie the next page renders from. Sign-in knows only
+ * the colour: without a style the one the cookie has stays.
+ */
+export function applyCompanyColor(color: string | null, sidebar?: SidebarStyle): void {
+  const brand = { color: isBrandColor(color) ? color.toLowerCase() : null, sidebar: sidebar ?? cookieSidebar() };
   let style = document.getElementById(BRAND_STYLE_ID);
   if (!style) {
     style = document.createElement("style");
     style.id = BRAND_STYLE_ID;
     document.body.appendChild(style);
   }
-  const css = value ? brandCss(value) : "";
+  const css = brandCss(brand.color, undefined, brand.sidebar);
   if (style.textContent !== css) style.textContent = css;
+  const value = brandCookieValue(brand);
   document.cookie = value
-    ? `${BRAND_COOKIE}=${value.slice(1)}; path=/; max-age=31536000; samesite=lax`
+    ? `${BRAND_COOKIE}=${value}; path=/; max-age=31536000; samesite=lax`
     : `${BRAND_COOKIE}=; path=/; max-age=0; samesite=lax`;
 }
 
 /**
- * Keeps the page in the company's colour once it is known (`undefined` while it loads leaves the page as the server
- * rendered it, from the cookie).
+ * Keeps the page in the company's colour and sidebar style once they are known (`undefined` while they load leaves
+ * the page as the server rendered it, from the cookie).
  */
-export function useCompanyColor(color: string | null | undefined): void {
+export function useCompanyColor(color: string | null | undefined, sidebar?: SidebarStyle): void {
   useEffect(() => {
     if (color === undefined) return;
-    applyCompanyColor(color);
-  }, [color]);
+    applyCompanyColor(color, sidebar);
+  }, [color, sidebar]);
 }

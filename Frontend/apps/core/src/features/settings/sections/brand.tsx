@@ -104,7 +104,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
         });
         queryClient.setQueryData(fusionNavigationQueryKeys.tenant(result.tenantId), result);
         await queryClient.invalidateQueries({ queryKey: fusionNavigationQueryKeys.tenant(result.tenantId) });
-        applyCompanyColor(result.brandColor ?? null);
+        applyCompanyColor(result.brandColor ?? null, result.look?.sidebarStyle ?? "graphite");
       }
       if (draft.message.trim() !== (saved?.message ?? "")) {
         await homeApi.saveWelcomeMessage(draft.message.trim());
@@ -159,6 +159,19 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
         welcomeLine: draft.welcomeLine.trim() || null,
         message: draft.message,
         messageAuthor,
+        // The panel's controls for these come in slice 4 (B-590); until then the previews draw what's saved.
+        look: summary.data?.look
+          ? {
+              sidebarStyle: summary.data.look.sidebarStyle,
+              cover: {
+                kind: summary.data.look.cover,
+                pattern: summary.data.look.coverPattern,
+                layout: summary.data.look.coverLayout,
+                photoUrl: summary.data.look.coverPhotoUrl,
+              },
+              signInHeadline: summary.data.look.signInHeadline,
+            }
+          : undefined,
       }
     : null;
   const languageName = LANGUAGES.find((language) => language.value === draft?.language)?.label ?? "";

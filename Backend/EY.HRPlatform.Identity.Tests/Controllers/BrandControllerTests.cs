@@ -354,7 +354,7 @@ public class BrandControllerTests
     }
 
     [Theory]
-    [InlineData("sidebar", "Choose a light, tinted or filled sidebar.")]
+    [InlineData("sidebar", "Choose a graphite, tinted or filled sidebar.")]
     [InlineData("pattern", "Choose one of the three patterns.")]
     [InlineData("token", "The invitation text can only use {first} and {company}.")]
     [InlineData("first-on-sign-in", "The sign-in headline can only use {company}.")]

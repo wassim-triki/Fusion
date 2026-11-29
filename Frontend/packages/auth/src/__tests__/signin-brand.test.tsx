@@ -4,12 +4,24 @@ import userEvent from "@testing-library/user-event";
 import React from "react";
 import { SignInPage } from "../components/signin-page";
 import { AuthProvider } from "../auth-context";
+import { InvitationFrame, InvitationHeading } from "../components/invitation-frame";
 
 const mockSearchParamGet = vi.fn<(key: string) => string | null>();
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: mockSearchParamGet }) }));
 const fetchMock = vi.fn();
 
-const BRAND = { name: "Carthage Digital Group", slug: "carthage", color: "#2f5fd0", logoUrl: null, language: "en", welcomeLine: "Good to see you." };
+const BRAND = {
+  name: "Carthage Digital Group",
+  slug: "carthage",
+  color: "#2f5fd0",
+  logoUrl: null,
+  language: "en",
+  welcomeLine: "Good to see you.",
+  signInHeadline: null as string | null,
+  joinHeading: null as string | null,
+  cover: { kind: "none", pattern: null, layout: "beside", photoUrl: null } as Record<string, string | null>,
+};
+let brand = BRAND;
 const COMPANY_WAYS = {
   password: true,
   passwordForAdministratorsOnly: false,
@@ -32,7 +44,7 @@ function envelope(status: number, data: unknown) {
 function answer(ways: unknown, byEmail: unknown = ways) {
   fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/identity/brand/companies/carthage")) return envelope(200, BRAND);
+    if (url.includes("/identity/brand/companies/carthage")) return envelope(200, brand);
     if (url.includes("/identity/brand/companies/")) return envelope(404, null);
     if (url.includes("/identity/sso/discover")) return envelope(200, url.includes("email=") ? byEmail : ways);
     return envelope(404, null);
@@ -41,6 +53,7 @@ function answer(ways: unknown, byEmail: unknown = ways) {
 
 beforeEach(() => {
   fetchMock.mockReset();
+  brand = BRAND;
   vi.stubGlobal("fetch", fetchMock);
   mockSearchParamGet.mockReturnValue(null);
   window.sessionStorage.clear();
@@ -106,6 +119,28 @@ describe("a company's own address (B-542)", () => {
     expect(await screen.findByLabelText("Email")).toHaveValue("aicha@carthage.example");
   });
 
+  it("heads the form with the company's own headline and draws its photo cover (B-585)", async () => {
+    brand = {
+      ...BRAND,
+      signInHeadline: "Welcome to {company}",
+      cover: { kind: "photo", pattern: null, layout: "behind", photoUrl: "/api/identity/brand/covers/t/1" },
+    };
+    answer(COMPANY_WAYS);
+
+    const { container } = renderPage("carthage");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to Carthage Digital Group" })).toBeInTheDocument();
+    expect(container.querySelector('img[src="/api/identity/brand/covers/t/1"]')).not.toBeNull();
+  });
+
+  it("keeps Fusion's heading when the company wrote none", async () => {
+    answer(COMPANY_WAYS);
+
+    renderPage("carthage");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
+  });
+
   it("shows Fusion's own side for a company that doesn't sign in", async () => {
     answer(FUSION_WAYS);
 
@@ -136,5 +171,22 @@ describe("Fusion's own address (B-542)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith(address));
+  });
+});
+
+describe("the company's invitation pages (B-585)", () => {
+  it("head the join form with the company's own heading, and only the join form", async () => {
+    brand = { ...BRAND, joinHeading: "Come build {company} with us" };
+    answer(COMPANY_WAYS);
+
+    render(
+      <InvitationFrame company="carthage">
+        <InvitationHeading join title="Join Carthage Digital Group" />
+        <InvitationHeading title="Restore access to Carthage Digital Group" />
+      </InvitationFrame>,
+    );
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Come build Carthage Digital Group with us" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Restore access to Carthage Digital Group" })).toBeInTheDocument();
   });
 });

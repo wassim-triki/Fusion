@@ -342,6 +342,7 @@ function AcceptanceForm({
     <InvitationFrame company={company} companyName={invite.tenantName || null}>
       <form onSubmit={submit} noValidate>
         <InvitationHeading
+          join
           title={t("workforce.heading", { tenant: tenantName })}
           lead={passwordOffered ? undefined : t("workforce.formLeadProvider")}
         />

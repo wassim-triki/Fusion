@@ -225,6 +225,7 @@ export function FusionSidebar({
   tenantName,
   tenantLogoUrl,
   brandColor,
+  sidebarStyle,
   homeCount,
   insights = false,
   modules,
@@ -242,7 +243,7 @@ export function FusionSidebar({
   const [folded, setFolded] = useState<string[]>([]);
   // The width animates only for a click, not when a page opens already collapsed.
   const [animate, setAnimate] = useState(false);
-  useCompanyColor(brandColor);
+  useCompanyColor(brandColor, sidebarStyle);
   const inSettings = mode === "settings" && settings !== undefined;
   // Insights (D-88) is Fusion's one dashboard, beside Home rather than inside a module, though Core HR serves it.
   const onInsights = !inSettings && absolutePath(basePath, activePath).startsWith(INSIGHTS_HREF);

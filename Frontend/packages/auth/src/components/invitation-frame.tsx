@@ -1,11 +1,15 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { persistLanguageCookie } from "@repo/api";
 import { LanguageMenu } from "@repo/ds/shell";
 import { isLocale } from "@repo/i18n/config";
 import { useSignInBrand } from "../sign-in-brand";
-import { SignInFrame } from "./signin-page";
+import { SignInFrame, fillCompany } from "./signin-page";
+
+/** The heading the company wrote for its invitation pages (B-585), its name filled in; null keeps Fusion's. */
+const JoinHeadingContext = createContext<string | null>(null);
 
 /**
  * Every invitation page on sign-in's frame (B-205): the company the address names (B-542) in its logo, name and
@@ -28,25 +32,28 @@ export function InvitationFrame({
 }) {
   const locale = useLocale();
   const brand = useSignInBrand(company, locale);
+  const joinHeading = brand.value?.joinHeading ? fillCompany(brand.value.joinHeading, brand.value.name) : null;
   return (
-    <SignInFrame
-      brand={
-        brand.value ??
-        (companyName ? { name: companyName, logoUrl: null } : null)
-      }
-      pending={brand.pending || (pending && Boolean(company))}
-      language={
-        <LanguageMenu
-          value={isLocale(locale) ? locale : "en"}
-          onChange={(next) => {
-            persistLanguageCookie(next);
-            window.location.reload();
-          }}
-        />
-      }
-    >
-      {children}
-    </SignInFrame>
+    <JoinHeadingContext.Provider value={joinHeading}>
+      <SignInFrame
+        brand={
+          brand.value ??
+          (companyName ? { name: companyName, logoUrl: null } : null)
+        }
+        pending={brand.pending || (pending && Boolean(company))}
+        language={
+          <LanguageMenu
+            value={isLocale(locale) ? locale : "en"}
+            onChange={(next) => {
+              persistLanguageCookie(next);
+              window.location.reload();
+            }}
+          />
+        }
+      >
+        {children}
+      </SignInFrame>
+    </JoinHeadingContext.Provider>
   );
 }
 
@@ -102,17 +109,23 @@ export function InvitationFacts({
   );
 }
 
-/** "Join Carthage Digital" and what follows, as the drawing heads the form. */
+/**
+ * "Join Carthage Digital" and what follows, as the drawing heads the form. A `join` heading gives way to the one the
+ * company wrote, when it wrote one.
+ */
 export function InvitationHeading({
   title,
   lead,
+  join = false,
 }: {
   title: string;
   lead?: string;
+  join?: boolean;
 }) {
+  const companyHeading = useContext(JoinHeadingContext);
   return (
     <header className="flex flex-col gap-1.5">
-      <h1 className="type-page-title text-foreground">{title}</h1>
+      <h1 className="type-page-title text-foreground">{(join && companyHeading) || title}</h1>
       {lead ? (
         <p className="type-body text-pretty text-muted-foreground">{lead}</p>
       ) : null}

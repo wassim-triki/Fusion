@@ -34,6 +34,45 @@ export interface BrandEmailPreviewDto {
   logoContentId: string;
 }
 
+/** How the app's sidebar wears the company (B-585). */
+export type CompanySidebarStyle = "graphite" | "tinted" | "filled";
+/** Sign-in's cover: none keeps Fusion's drawing in the company colour. */
+export type CompanyCoverKind = "none" | "band" | "pattern" | "photo";
+export type CompanyCoverPattern = "dots" | "lines" | "waves";
+/** Beside the sign-in card, or behind the whole page. */
+export type CompanyCoverLayout = "beside" | "behind";
+export type CompanyEmailHeader = "left" | "center" | "band";
+
+/**
+ * Everything else a company makes its own (B-585); a null text is Fusion's wording. Sign-in and join texts take
+ * `{company}`; the invitation's take `{first}` and `{company}`.
+ */
+export interface CompanyBrandLookDto {
+  sidebarStyle: CompanySidebarStyle;
+  cover: CompanyCoverKind;
+  coverPattern: CompanyCoverPattern | null;
+  coverLayout: CompanyCoverLayout;
+  /** API-relative photo address with its version; null without a photo cover. */
+  coverPhotoUrl: string | null;
+  signInHeadline: string | null;
+  joinHeading: string | null;
+  emailSender: string | null;
+  emailHeader: CompanyEmailHeader;
+  invitationSubject: string | null;
+  invitationHeading: string | null;
+  invitationIntro: string | null;
+  invitationButton: string | null;
+  emailFooter: string | null;
+}
+
+/** Sign-in's cover as anyone may see it. */
+export interface PublicCompanyCoverDto {
+  kind: CompanyCoverKind;
+  pattern: CompanyCoverPattern | null;
+  layout: CompanyCoverLayout;
+  photoUrl: string | null;
+}
+
 /** A company's brand as its sign-in page shows it, before anyone signs in. */
 export interface PublicCompanyBrandDto {
   name: string;
@@ -43,6 +82,11 @@ export interface PublicCompanyBrandDto {
   language: CompanyLanguage;
   /** One sentence the company wrote for its sign-in page; null shows none. */
   welcomeLine: string | null;
+  /** Sign-in's heading in place of Fusion's, with `{company}` still to fill; null keeps Fusion's. */
+  signInHeadline: string | null;
+  /** The invitation page's heading, with `{company}` still to fill; null keeps Fusion's. */
+  joinHeading: string | null;
+  cover: PublicCompanyCoverDto;
 }
 
 export const companyBrandPaths = {

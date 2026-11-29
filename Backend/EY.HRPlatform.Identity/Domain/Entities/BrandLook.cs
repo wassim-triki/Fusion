@@ -8,7 +8,7 @@ namespace EY.HRPlatform.Identity.Domain.Entities;
 /// apart, like the logo, and named here by its version.
 /// </summary>
 public sealed record BrandLook(
-    string SidebarStyle = BrandLook.Sidebar.Light,
+    string SidebarStyle = BrandLook.Sidebar.Graphite,
     string Cover = BrandLook.Covers.None,
     string? CoverPattern = null,
     string CoverLayout = BrandLook.Layouts.Beside,
@@ -25,10 +25,10 @@ public sealed record BrandLook(
 {
     public static class Sidebar
     {
-        public const string Light = "light";
+        public const string Graphite = "graphite";
         public const string Tinted = "tinted";
         public const string Filled = "filled";
-        public static readonly string[] All = [Light, Tinted, Filled];
+        public static readonly string[] All = [Graphite, Tinted, Filled];
     }
 
     public static class Covers
@@ -89,7 +89,7 @@ public sealed record BrandLook(
     {
         var chosenCover = Choice(cover, Covers.All, Covers.None, "Choose no cover, a colour band, a pattern or a photo.");
         return new BrandLook(
-            Choice(sidebarStyle, Sidebar.All, Sidebar.Light, "Choose a light, tinted or filled sidebar."),
+            Choice(sidebarStyle, Sidebar.All, Sidebar.Graphite, "Choose a graphite, tinted or filled sidebar."),
             chosenCover,
             chosenCover == Covers.Pattern
                 ? Choice(coverPattern, Patterns.All, null, "Choose one of the three patterns.")

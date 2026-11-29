@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@repo/ds/components/ui/button";
+import { AsyncButton } from "@repo/ds/shell";
 import { Checkbox } from "@repo/ds/components/ui/checkbox";
 import { Input } from "@repo/ds/components/ui/input";
 import { Label } from "@repo/ds/components/ui/label";
@@ -134,9 +135,9 @@ function RecoverRow({
           {t("confirmed", { company: company.name })}
         </label>
         <div className="flex items-center gap-2">
-          <Button type="submit" disabled={!ready}>
+          <AsyncButton type="submit" pending={recover.isLoading} disabled={!ready}>
             {t("send")}
-          </Button>
+          </AsyncButton>
           <Button variant="ghost" type="button" onClick={onClose}>
             {t("notNow")}
           </Button>
@@ -170,9 +171,9 @@ function ResumeRow({
           date: fmt.date(company.pausedAt),
         })}
       </p>
-      <Button
+      <AsyncButton
         size="sm"
-        disabled={resume.isLoading}
+        pending={resume.isLoading}
         onClick={async () => {
           try {
             await resume.mutateAsync(company.tenantId);
@@ -184,7 +185,7 @@ function ResumeRow({
         }}
       >
         {t("confirm", { name: firstWord(company.name) })}
-      </Button>
+      </AsyncButton>
       <Button size="sm" variant="outline" onClick={onClose}>
         {t("keep")}
       </Button>
@@ -217,9 +218,9 @@ function ModuleRow({
           }
         )}
       </p>
-      <Button
+      <AsyncButton
         size="sm"
-        disabled={set.isLoading}
+        pending={set.isLoading}
         onClick={async () => {
           try {
             await set.mutateAsync({
@@ -240,7 +241,7 @@ function ModuleRow({
         }}
       >
         {t(on ? "turnOff" : "turnOn", { module: name, company: short })}
-      </Button>
+      </AsyncButton>
       <Button size="sm" variant="outline" onClick={onClose}>
         {t(on ? "keepOn" : "keepOff")}
       </Button>

@@ -39,6 +39,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
       Names (user 2026-11-26): free to change any time, so nothing (scripts, ids, files) keyed to a company's name; names live in one data file. Realistic, not obvious demo data: real-sounding Tunisian businesses, people and sizes, no "Demo", "Test", "Acme".
 
 ## In review
+- [ ] **B-584** (In review, 2026-11-29) Settings › Brand edits from a panel beside the preview: every option always visible (logo, colour, name, welcome line, welcome message, language), the preview's dashed parts jump to their section, a section brings up the screen that shows it · Core settings, @repo/auth brand-previews · 2026-11-29
+      User 2026-11-29: "the customizability should be alot more predomnant ad obvious ... we offer littel to no 'Click what you'd change' options that it appears useelss". Replaces D-143's preview-only popovers; the setup tour's logo and colour spots now ring the panel's sections. Look at: /core/settings/brand as TMS Consult's administrator.
 - [ ] **B-577** (In review, 2026-11-28) Fusion's emails reworked from the ground up: one new template and every email that uses it · Shared kernel, Identity, Core HR, Performance · 2026-11-28
       User 2026-11-28: "time to rework the fusion email template from the ground up ... and all its uses"; Codex (gpt-6.2-sol, medium) draws directions with variations first, the user picks, then the build. Phase 1 explorer: `plans/B-577-email-explorer.html`.
       Round 1 rejected 2026-11-28, all six (Signed note, Open letter, Details first, Two-column slip, Action first, Action bar): "straght outa news apaper fkn design ... needs ot be better, cleaner more userfriendly". Round 2 from shipped product mail (sans-serif, one card, one button), not letters. Picked 2026-11-28: **A**, a simple left-aligned card with a full-width button (over B centred, C accent edge + initials, D edge-to-edge). Build next, ported literally from option A in the explorer.
@@ -99,6 +101,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ### Big features
 
+- [ ] **B-585** Brand: many more things a company makes its own, each shown in a preview: sidebar style, sign-in cover, welcoming text, the email in its entirety · Identity, shell sign-in, notifications, Core settings · 2026-11-29 · plan `plans/B-585-brand-customizations.md`
+
 - [ ] **B-564** A company sees in its own Change history what Fusion did to it (opened, modules on/off, renamed, paused, resumed): the build plan's line, left out of B-560 because the history UI keys on access-audit actions and needs new kinds drawn · Identity, Core HR settings · 2026-11-25
 
 Each is a project of its own: a decision page first, then sessions.
@@ -109,6 +113,8 @@ Each is a project of its own: a decision page first, then sessions.
 
 
 ### Polish
+
+- [ ] **B-583** Guided tour never seen in rehearsal 2: Nadia landed on Home after activation and saw no spotlight. Nothing starts a tour on its own by design (setup step buttons, Show me around, help menu); the user expected one. Check that Make it yours starts the Brand tour now that its spots moved to the editing panel, and decide whether an administrator's first Home visit should start one · shell Home, @repo/auth tours · 2026-11-29
 
 
 

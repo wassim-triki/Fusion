@@ -17,6 +17,7 @@ import {
 } from "@repo/ds/icons";
 import { PersonAvatar } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
+import { AsyncButton } from "@repo/ds/shell";
 import { Input } from "@repo/ds/components/ui/input";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { isEmailAddress } from "@repo/ds/lib/email";
@@ -168,11 +169,19 @@ export function Handover({
               </Button>
             </div>
           ) : (
-            <div aria-busy className="grid gap-3 px-6 pb-5">
+            <div aria-busy className="grid px-6 pt-1 pb-[18px]">
               <span className="sr-only">{t("loading")}</span>
-              {[0, 1, 2, 3].map((row) => (
-                <Skeleton key={row} className="h-7 w-2/3" />
+              {[0, 1].map((row) => (
+                <div key={row} className="grid grid-cols-[30px_1fr] items-center gap-3 py-[11px]">
+                  <Skeleton className="size-[26px] rounded-full" />
+                  <Skeleton className="h-5 w-1/2" />
+                </div>
               ))}
+              <Skeleton className="my-[11px] h-[132px] rounded-control" />
+              <div className="grid grid-cols-[30px_1fr] items-center gap-3 py-[11px]">
+                <Skeleton className="size-[26px] rounded-full" />
+                <Skeleton className="h-5 w-2/5" />
+              </div>
             </div>
           )}
         </section>
@@ -354,13 +363,13 @@ function Recovery({ company }: { company: CompanySummary }) {
           onChange={(event) => setEmail(event.target.value)}
           className="h-9 max-w-80"
         />
-        <Button
+        <AsyncButton
           size="sm"
           type="submit"
-          disabled={!isEmailAddress(email.trim()) || replace.isLoading}
+          pending={replace.isLoading} disabled={!isEmailAddress(email.trim())}
         >
           {t("replace")}
-        </Button>
+        </AsyncButton>
         <Button size="sm" variant="ghost" type="button" onClick={() => setAsking(false)}>
           {t("cancel")}
         </Button>
@@ -370,10 +379,10 @@ function Recovery({ company }: { company: CompanySummary }) {
   return (
     <div className="flex items-center gap-2">
       {again ? (
-        <Button
+        <AsyncButton
           size="sm"
           variant="outline"
-          disabled={again.isLoading}
+          pending={again.isLoading}
           onClick={async () => {
             try {
               await again.mutateAsync(ids);
@@ -385,7 +394,7 @@ function Recovery({ company }: { company: CompanySummary }) {
         >
           <RefreshCw data-icon="inline-start" />
           {t(again === reissue ? "reissue" : "resend")}
-        </Button>
+        </AsyncButton>
       ) : null}
       {canReplace ? (
         <Button size="sm" variant="outline" onClick={() => setAsking(true)}>

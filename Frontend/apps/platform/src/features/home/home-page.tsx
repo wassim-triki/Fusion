@@ -26,6 +26,7 @@ import {
 import { PageFailure } from "@repo/auth";
 import { Segmented } from "@repo/ds/choice";
 import { Button } from "@repo/ds/components/ui/button";
+import { AsyncButton } from "@repo/ds/shell";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { EmptyPage, FUSION_MODULE_ICONS, StatusBadge, type StatusTone } from "@repo/ds/shell";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
@@ -70,13 +71,32 @@ export function HomePage() {
 export function HomeSkeleton() {
   return (
     <div aria-busy className="grid gap-7 px-11 pt-9 pb-16">
-      <div className="grid gap-2">
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-10 w-72" />
+      <section className="grid gap-6 rounded-surface bg-card p-6">
+        <div className="flex items-center gap-6 ps-2">
+          <Skeleton className="size-[88px] shrink-0 rounded-full" />
+          <div className="grid gap-2">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-10 w-72" />
+            <div className="flex gap-2">
+              <Skeleton className="h-8 w-32 rounded-full" />
+              <Skeleton className="h-8 w-28 rounded-full" />
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(290px,1fr))] gap-4">
+          <Skeleton className="h-36 rounded-control" />
+          <Skeleton className="h-36 rounded-control" />
+        </div>
+      </section>
+      <div className="flex gap-4">
+        <Skeleton className="h-64 flex-1 rounded-surface" />
+        <Skeleton className="h-64 flex-1 rounded-surface" />
       </div>
-      <Skeleton className="h-56 rounded-surface" />
-      <Skeleton className="h-64 rounded-surface" />
       <Skeleton className="h-[420px] rounded-surface" />
+      <div className="flex gap-4">
+        <Skeleton className="h-60 flex-1 rounded-surface" />
+        <Skeleton className="h-60 flex-1 rounded-surface" />
+      </div>
     </div>
   );
 }
@@ -396,9 +416,9 @@ function NeedAction({
     if (!action) return null;
     const fresh = action === reissue;
     return (
-      <Button
+      <AsyncButton
         size={size}
-        disabled={action.isLoading}
+        pending={action.isLoading}
         onClick={async () => {
           try {
             await action.mutateAsync({
@@ -420,7 +440,7 @@ function NeedAction({
         {fresh
           ? t("reissue")
           : t("resendTo", { name: firstWord(invitation.name) })}
-      </Button>
+      </AsyncButton>
     );
   }
 

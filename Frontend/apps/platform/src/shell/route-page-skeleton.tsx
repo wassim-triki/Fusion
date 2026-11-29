@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { PageSkeleton } from "@repo/ds/shell";
 import { HomeSkeleton } from "@/features/home/home-page";
 import { CompanySkeleton } from "@/features/company/company-page";
+import { OpenSkeleton } from "@/features/open/open-page";
 
 export function PlatformRouteSkeleton({ label }: { label?: string }) {
   const path = usePathname().replace(/^\/platform(?=\/|$)/, "") || "/";
@@ -12,6 +13,8 @@ export function PlatformRouteSkeleton({ label }: { label?: string }) {
       <HomeSkeleton />
     ) : /^\/companies\/[^/]+$/.test(path) ? (
       <CompanySkeleton />
+    ) : path === "/open" ? (
+      <OpenSkeleton />
     ) : (
       <PageSkeleton rows={3} />
     );

@@ -81,17 +81,17 @@ export function InvitationFacts({
   facts: { label: string; value: string; wide?: boolean }[];
 }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-[18px] gap-y-3.5">
+    <dl className="divide-y divide-border rounded-inset bg-inlay px-4">
       {facts.map((fact) => (
         <div
           key={fact.label}
-          className={fact.wide ? "col-span-2 min-w-0" : "min-w-0"}
+          className="flex min-w-0 items-center justify-between gap-4 py-3"
         >
-          <dt className="mb-0.5 type-meta text-muted-foreground">
+          <dt className="shrink-0 type-meta text-muted-foreground">
             {fact.label}
           </dt>
           <dd
-            className="truncate type-label text-foreground"
+            className="min-w-0 truncate text-end type-label text-foreground"
             title={fact.value}
           >
             {fact.value}

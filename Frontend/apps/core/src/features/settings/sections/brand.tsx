@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { Crosshair, Mail, Lock, Home, Pencil, ScrollText, Upload } from "@repo/ds/icons";
+import { Building, Crosshair, Globe, FileImage as ImageIcon, Mail, Lock, Home, Palette, ScrollText, Upload } from "@repo/ds/icons";
 import {
   createCompanyBrandApi,
   createCompanyHomeApi,
@@ -15,11 +16,11 @@ import {
 } from "@repo/api";
 import { useTenantSummary, useWelcomeMessage } from "@repo/api/query";
 import { useStagedSettings } from "@repo/api/react";
-import { Button, Input, Textarea } from "@repo/ds";
+import { Button, Input, Textarea, cn } from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
 import { BrandColorPicker, applyCompanyColor } from "@repo/ds/brand";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
-import { HomePreview, SignInPreview, WelcomePreview, type BrandDraftView, type PartEditors } from "@repo/auth/brand-previews";
+import { HomePreview, SignInPreview, WelcomePreview, type BrandDraftView, type BrandPart, type PartPicker } from "@repo/auth/brand-previews";
 import { EmailPreview } from "../brand/email-preview";
 import { LOGO_TYPES, LogoDialog, storedLogoColors, type LogoSource } from "@repo/ds/image";
 import { useSaveFailure } from "../say";
@@ -118,6 +119,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
   const [preview, setPreview] = useState<PreviewKind>("home");
   const [logoColors, setLogoColors] = useState<string[]>([]);
   const [placing, setPlacing] = useState<LogoSource | null>(null);
+  const [active, setActive] = useState<BrandPart | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   // The saved logo's colours, so "From your logo" is there before anything is uploaded.
@@ -161,87 +163,41 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
     : null;
   const languageName = LANGUAGES.find((language) => language.value === draft?.language)?.label ?? "";
   const nameValid = (draft?.name.trim().length ?? 0) >= 2;
-  const swatches = draft ? (
-    <BrandColorPicker value={draft.color} logoColors={draft.logo ? logoColors : []} onPick={pick} disabled={!editable} />
-  ) : null;
-  const nameField = draft ? (
-    <div className="grid gap-2">
-      <label htmlFor="brand-name" className="type-label">{t("name")}</label>
-      <Input id="brand-name" value={draft.name} maxLength={100} aria-invalid={!nameValid} onChange={(event) => set({ name: event.target.value })} />
-      {nameValid ? null : <p className="type-meta text-destructive">{t("nameTooShort")}</p>}
+  const picker: PartPicker | undefined = editable
+    ? {
+        labels: { logo: t("logo"), name: t("name"), welcome: t("welcomeLine"), color: t("color"), ...(messageRead ? { message: t("message") } : {}) },
+        active,
+        onPick: (part) => {
+          setActive(part);
+          const section = document.getElementById(`brand-part-${part}`);
+          section?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          section?.querySelector<HTMLElement>("input:not([type=file]), textarea, button")?.focus({ preventScroll: true });
+        },
+      }
+    : undefined;
+  // Working on a part the current screen does not show brings up the screen that does.
+  const focusPart = (part: BrandPart) => {
+    setActive(part);
+    if (part === "message" && preview !== "welcome") setPreview("welcome");
+    if (part === "welcome" && preview !== "signin") setPreview("signin");
+  };
+  const part = (key: BrandPart, icon: ReactNode, title: string, body: ReactNode, tour?: string) => (
+    <div
+      id={`brand-part-${key}`}
+      data-tour={tour}
+      onFocusCapture={() => focusPart(key)}
+      className={cn(
+        "grid gap-3 border-t border-border px-5 py-5 transition-colors first:rounded-t-surface first:border-t-0",
+        active === key && "bg-inlay"
+      )}
+    >
+      <p className="flex items-center gap-2 type-control-strong">
+        <span className="grid size-7 place-items-center rounded-full bg-primary/15 text-primary-ink [&_svg]:size-4">{icon}</span>
+        {title}
+      </p>
+      {body}
     </div>
-  ) : null;
-  const welcomeField = draft ? (
-    <div className="grid gap-2">
-      <label htmlFor="brand-welcome" className="type-label">{t("welcomeLine")}</label>
-      <Input
-        id="brand-welcome"
-        value={draft.welcomeLine}
-        maxLength={160}
-        placeholder={t("welcomeLinePlaceholder")}
-        onChange={(event) => set({ welcomeLine: event.target.value })}
-      />
-      <p className="type-meta text-muted-foreground">{t("welcomeLineHint")}</p>
-    </div>
-  ) : null;
-  const editors: PartEditors | undefined =
-    editable && draft
-      ? {
-          logo: {
-            label: t("logo"),
-            content: (
-              <div className="grid gap-3">
-                <p className="type-label">{t("logo")}</p>
-                <div className="flex flex-wrap gap-2">
-                  {draft.logo ? (
-                    <Button type="button" variant="outline" size="sm" onClick={() => setPlacing({ src: draft.logo! })}>
-                      <Crosshair />
-                      {t("placeIt")}
-                    </Button>
-                  ) : null}
-                  <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-                    <Upload />
-                    {draft.logo ? t("replace") : t("upload")}
-                  </Button>
-                  {draft.logo ? (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => set({ logo: null })}>
-                      {t("remove")}
-                    </Button>
-                  ) : null}
-                </div>
-                <p className="type-meta text-muted-foreground">{t("logoHint")}</p>
-              </div>
-            ),
-          },
-          name: { label: t("name"), content: <>{nameField}{welcomeField}</> },
-          welcome: { label: t("welcomeLine"), content: welcomeField },
-          color: { label: t("color"), content: swatches },
-          ...(messageRead
-            ? {
-                message: {
-                  label: t("message"),
-                  content: (
-                    <div className="grid w-[26rem] max-w-full gap-2">
-                      <label htmlFor="brand-message" className="type-label">{t("message")}</label>
-                      <Textarea
-                        id="brand-message"
-                        value={draft.message}
-                        maxLength={MESSAGE_MAX}
-                        rows={6}
-                        autoFocus
-                        placeholder={t("messagePlaceholder")}
-                        onChange={(event) => set({ message: event.target.value })}
-                      />
-                      <p className="type-meta tabular-nums text-muted-foreground">
-                        {t("messageCount", { count: draft.message.length, max: MESSAGE_MAX, language: languageName })}
-                      </p>
-                    </div>
-                  ),
-                },
-              }
-            : {}),
-        }
-      : undefined;
+  );
 
   return (
     <SettingsPage
@@ -280,49 +236,139 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
           {staged.error ? (
             <p role="alert" className="-mt-4 type-body text-destructive">{failure(staged.error, t("notSaved"))}</p>
           ) : null}
-          <div className="flex flex-wrap items-center gap-3">
-            <Segmented
-              label={t("preview")}
-              value={preview}
-              onChange={setPreview}
-              options={[
-                { value: "home", label: t("previewHome"), icon: <Home /> },
-                { value: "signin", label: t("previewSignIn"), icon: <Lock /> },
-                { value: "email", label: t("previewEmail"), icon: <Mail /> },
-                { value: "welcome", label: t("previewWelcome"), icon: <ScrollText /> },
-              ]}
-            />
-            <div className="ms-auto flex items-center gap-3">
-              <span className="type-label text-muted-foreground">{t("language")}</span>
+          <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+            <aside aria-label={t("customize")} className="grid rounded-surface bg-card lg:sticky lg:top-6">
+              {part(
+                "logo",
+                <ImageIcon />,
+                t("logo"),
+                <div className="flex items-center gap-4">
+                  <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-control bg-inlay">
+                    {draft.logo ? (
+                      <Image src={draft.logo} alt="" width={64} height={64} unoptimized className="size-full bg-card object-contain" />
+                    ) : (
+                      <span className="text-2xl font-bold text-primary-ink">{draft.name.trim().charAt(0).toUpperCase() || "F"}</span>
+                    )}
+                  </span>
+                  <div className="grid gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" variant="outline" size="sm" disabled={!editable} onClick={() => fileInput.current?.click()}>
+                        <Upload />
+                        {draft.logo ? t("replace") : t("upload")}
+                      </Button>
+                      {draft.logo ? (
+                        <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => setPlacing({ src: draft.logo! })}>
+                          <Crosshair />
+                          {t("placeIt")}
+                        </Button>
+                      ) : null}
+                      {draft.logo ? (
+                        <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => set({ logo: null })}>
+                          {t("remove")}
+                        </Button>
+                      ) : null}
+                    </div>
+                    <p className="type-meta text-muted-foreground">{t("logoHint")}</p>
+                  </div>
+                </div>,
+                SETUP_SPOTS.brandLogo
+              )}
+              {part(
+                "color",
+                <Palette />,
+                t("color"),
+                <BrandColorPicker value={draft.color} logoColors={draft.logo ? logoColors : []} onPick={pick} disabled={!editable} />,
+                SETUP_SPOTS.brandColor
+              )}
+              {part(
+                "name",
+                <Building />,
+                t("name"),
+                <>
+                  <Input id="brand-name" aria-label={t("name")} value={draft.name} maxLength={100} disabled={!editable} aria-invalid={!nameValid} onChange={(event) => set({ name: event.target.value })} />
+                  {nameValid ? null : <p className="type-meta text-destructive">{t("nameTooShort")}</p>}
+                </>
+              )}
+              {part(
+                "welcome",
+                <Lock />,
+                t("welcomeLine"),
+                <>
+                  <Input
+                    id="brand-welcome"
+                    aria-label={t("welcomeLine")}
+                    value={draft.welcomeLine}
+                    maxLength={160}
+                    disabled={!editable}
+                    placeholder={t("welcomeLinePlaceholder")}
+                    onChange={(event) => set({ welcomeLine: event.target.value })}
+                  />
+                  <p className="type-meta text-muted-foreground">{t("welcomeLineHint")}</p>
+                </>
+              )}
+              {messageRead
+                ? part(
+                    "message",
+                    <ScrollText />,
+                    t("message"),
+                    <>
+                      <Textarea
+                        id="brand-message"
+                        aria-label={t("message")}
+                        value={draft.message}
+                        maxLength={MESSAGE_MAX}
+                        rows={5}
+                        disabled={!editable}
+                        placeholder={t("messagePlaceholder")}
+                        onChange={(event) => set({ message: event.target.value })}
+                      />
+                      <p className="type-meta tabular-nums text-muted-foreground">
+                        {t("messageCount", { count: draft.message.length, max: MESSAGE_MAX, language: languageName })}
+                      </p>
+                    </>
+                  )
+                : null}
+              <div className="grid gap-3 border-t border-border px-5 py-5">
+                <p className="flex items-center gap-2 type-control-strong">
+                  <span className="grid size-7 place-items-center rounded-full bg-primary/15 text-primary-ink [&_svg]:size-4"><Globe /></span>
+                  {t("language")}
+                </p>
+                <Segmented
+                  label={t("language")}
+                  value={draft.language}
+                  disabled={!editable}
+                  onChange={(language) => set({ language })}
+                  options={LANGUAGES.map((language) => ({
+                    value: language.value,
+                    label: <span lang={language.value}>{language.label}</span>,
+                  }))}
+                />
+                <p className="type-meta text-muted-foreground">{t("languageHint")}</p>
+              </div>
+            </aside>
+            <section className="grid gap-3 rounded-surface bg-card p-3.5">
               <Segmented
-                label={t("language")}
-                value={draft.language}
-                disabled={!editable}
-                onChange={(language) => set({ language })}
-                options={LANGUAGES.map((language) => ({
-                  value: language.value,
-                  label: <span lang={language.value}>{language.label}</span>,
-                }))}
+                label={t("preview")}
+                value={preview}
+                onChange={setPreview}
+                options={[
+                  { value: "home", label: t("previewHome"), icon: <Home /> },
+                  { value: "signin", label: t("previewSignIn"), icon: <Lock /> },
+                  { value: "email", label: t("previewEmail"), icon: <Mail /> },
+                  { value: "welcome", label: t("previewWelcome"), icon: <ScrollText /> },
+                ]}
               />
-            </div>
+              {preview === "home" ? (
+                <HomePreview draft={view} label={t("previewHome")} editors={picker} />
+              ) : preview === "welcome" ? (
+                <WelcomePreview draft={view} label={t("previewWelcome")} editors={picker} />
+              ) : preview === "signin" ? (
+                <SignInPreview draft={view} label={t("previewSignIn")} editors={picker} />
+              ) : (
+                <EmailPreview draft={view} label={t("previewEmail")} failedLabel={t("emailDidNotLoad")} />
+              )}
+            </section>
           </div>
-          <section className="relative grid gap-3 rounded-surface bg-card p-3.5">
-            {editable && preview !== "email" ? (
-              <p className="flex items-center gap-2 px-1 type-meta text-muted-foreground">
-                <Pencil aria-hidden className="size-4 text-primary-ink" />
-                {t("clickToChange")}
-              </p>
-            ) : null}
-            {preview === "home" ? (
-              <HomePreview draft={view} label={t("previewHome")} editors={editors} />
-            ) : preview === "welcome" ? (
-              <WelcomePreview draft={view} label={t("previewWelcome")} editors={editors} />
-            ) : preview === "signin" ? (
-              <SignInPreview draft={view} label={t("previewSignIn")} editors={editors} />
-            ) : (
-              <EmailPreview draft={view} label={t("previewEmail")} failedLabel={t("emailDidNotLoad")} />
-            )}
-          </section>
           <input
             ref={fileInput}
             type="file"

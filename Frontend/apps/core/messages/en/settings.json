@@ -27,8 +27,8 @@
     "discard": "Discard",
     "unsaved": "Unsaved changes",
     "placeIt": "Place it",
-    "clickToChange": "Click what you’d change",
     "previewWelcome": "Welcome",
+    "customize": "Make it yours",
     "message": "Welcome message",
     "messagePlaceholder": "What every new person reads first: what Fusion is for here, and where to start.",
     "messageCount": "{count} of {max} · {language}"

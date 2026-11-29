@@ -21,6 +21,7 @@ import {
 import { PageFailure } from "@repo/auth";
 import { Segmented } from "@repo/ds/choice";
 import { Button } from "@repo/ds/components/ui/button";
+import { AsyncButton } from "@repo/ds/shell";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -342,9 +343,9 @@ function PreviewStrip({
         <p className="flex-1 type-body">
           {t("renameConsequence", { key: company.slug })}
         </p>
-        <Button size="sm" type="submit" disabled={!ready}>
+        <AsyncButton size="sm" type="submit" pending={rename.isLoading} disabled={!ready}>
           {t("renameConfirm", { name: next || company.name })}
-        </Button>
+        </AsyncButton>
         <Button size="sm" variant="outline" type="button" onClick={onClose}>
           {t("keepName")}
         </Button>
@@ -359,10 +360,10 @@ function PreviewStrip({
         <p className="flex-1 type-body">
           {t("archiveConsequence", { company: company.name })}
         </p>
-        <Button
+        <AsyncButton
           size="sm"
           variant="destructive"
-          disabled={lifecycle.isLoading}
+          pending={lifecycle.isLoading}
           onClick={() =>
             run(
               t("archived", { company: company.name }),
@@ -371,7 +372,7 @@ function PreviewStrip({
           }
         >
           {t("archiveConfirm", { name: short })}
-        </Button>
+        </AsyncButton>
         <Button size="sm" variant="outline" onClick={onClose}>
           {t("keepIt")}
         </Button>
@@ -390,9 +391,9 @@ function PreviewStrip({
             })
           : t("pauseConsequence", { company: company.name, people })}
       </p>
-      <Button
+      <AsyncButton
         size="sm"
-        disabled={lifecycle.isLoading}
+        pending={lifecycle.isLoading}
         onClick={() =>
           paused
             ? run(
@@ -406,7 +407,7 @@ function PreviewStrip({
         }
       >
         {t(paused ? "resumeConfirm" : "pauseConfirm", { name: short })}
-      </Button>
+      </AsyncButton>
       <Button size="sm" variant="outline" onClick={onClose}>
         {t(paused ? "keepPaused" : "keepOpen")}
       </Button>
@@ -649,13 +650,13 @@ function Waiting({ company, now }: { company: CompanySummary; now: Date }) {
             className="h-9"
           />
           <div className="flex gap-2">
-            <Button
+            <AsyncButton
               size="sm"
               type="submit"
-              disabled={!isEmailAddress(email.trim()) || replace.isLoading}
+              pending={replace.isLoading} disabled={!isEmailAddress(email.trim())}
             >
               {t("inviteInstead")}
-            </Button>
+            </AsyncButton>
             <Button
               size="sm"
               variant="ghost"
@@ -669,10 +670,10 @@ function Waiting({ company, now }: { company: CompanySummary; now: Date }) {
       ) : (
         <>
           {again ? (
-            <Button
+            <AsyncButton
               size="sm"
               className="mt-2"
-              disabled={again.isLoading}
+              pending={again.isLoading}
               onClick={async () => {
                 try {
                   await again.mutateAsync(ids);
@@ -688,7 +689,7 @@ function Waiting({ company, now }: { company: CompanySummary; now: Date }) {
             >
               <RefreshCw data-icon="inline-start" />
               {t(again === reissue ? "reissue" : "resend")}
-            </Button>
+            </AsyncButton>
           ) : null}
           {invitation.allowedActions.includes("replace") ? (
             <Button size="sm" variant="outline" onClick={() => setAsking(true)}>
@@ -927,10 +928,10 @@ function Invited({ company }: { company: CompanySummary }) {
           <span className="truncate type-meta text-warning">{status}</span>
         </div>
         {again ? (
-          <Button
+          <AsyncButton
             size="sm"
             variant="outline"
-            disabled={again.isLoading}
+            pending={again.isLoading}
             onClick={async () => {
               try {
                 await again.mutateAsync(ids);
@@ -942,7 +943,7 @@ function Invited({ company }: { company: CompanySummary }) {
           >
             <RefreshCw data-icon="inline-start" />
             {t(again === reissue ? "reissue" : "resend")}
-          </Button>
+          </AsyncButton>
         ) : null}
         {invitation.allowedActions.includes("revoke") ? (
           <Button
@@ -963,10 +964,10 @@ function Invited({ company }: { company: CompanySummary }) {
               company: company.name,
             })}
           </p>
-          <Button
+          <AsyncButton
             size="sm"
             variant="destructive"
-            disabled={revoke.isLoading}
+            pending={revoke.isLoading}
             onClick={async () => {
               try {
                 await revoke.mutateAsync(ids);
@@ -978,7 +979,7 @@ function Invited({ company }: { company: CompanySummary }) {
             }}
           >
             {t("withdrawConfirm")}
-          </Button>
+          </AsyncButton>
           <Button
             size="sm"
             variant="outline"

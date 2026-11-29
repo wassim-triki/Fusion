@@ -12,6 +12,8 @@ import {
 } from "@repo/ds/icons";
 import { cn } from "@repo/ds/lib/utils";
 import { Button } from "@repo/ds/components/ui/button";
+import { AsyncButton } from "@repo/ds/shell";
+import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { Input } from "@repo/ds/components/ui/input";
 import { Switch } from "@repo/ds/components/ui/switch";
 import { BrandColorPicker } from "@repo/ds/brand";
@@ -385,16 +387,16 @@ function OpenForm({
           </Group>
 
           <div className="flex items-center gap-3 border-t border-border px-6 py-[18px]">
-            <Button
+            <AsyncButton
               type="submit"
-              disabled={taken || provision.isLoading || !catalogue.data}
+              pending={provision.isLoading} disabled={taken || !catalogue.data}
             >
               {provision.isLoading
                 ? t("opening", { name })
                 : name && first
                   ? t("open", { name, first })
                   : t("openPlain")}
-            </Button>
+            </AsyncButton>
             <span className="type-meta text-muted-foreground">{t("startsFrom")}</span>
           </div>
         </form>
@@ -408,6 +410,49 @@ function Group({ children }: { children: ReactNode }) {
   return (
     <div className="grid gap-3 border-t border-border px-6 py-5 first:border-t-0">
       {children}
+    </div>
+  );
+}
+
+/** The route's pending shape: the form's groups on the left, the preview on the right. */
+export function OpenSkeleton() {
+  return (
+    <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14">
+      <Skeleton className="h-10 w-64" />
+      <div className="grid grid-cols-[560px_minmax(0,1fr)] items-start gap-8">
+        <div className="grid rounded-surface bg-card">
+          <Group>
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-[52px] rounded-control" />
+          </Group>
+          <Group>
+            <Skeleton className="h-4 w-32" />
+            <div className="flex items-center gap-4">
+              <Skeleton className="size-16 rounded-control" />
+              <Skeleton className="h-9 w-56 rounded-control" />
+            </div>
+          </Group>
+          <Group>
+            <Skeleton className="h-4 w-24" />
+            <div className="grid grid-cols-2 gap-2.5">
+              {[0, 1, 2, 3, 4, 5].map((tile) => (
+                <Skeleton key={tile} className="h-[60px] rounded-control" />
+              ))}
+            </div>
+          </Group>
+          <Group>
+            <Skeleton className="h-4 w-36" />
+            <div className="grid grid-cols-[1fr_1.4fr] gap-2.5">
+              <Skeleton className="h-10 rounded-control" />
+              <Skeleton className="h-10 rounded-control" />
+            </div>
+          </Group>
+          <div className="flex items-center gap-3 border-t border-border px-6 py-[18px]">
+            <Skeleton className="h-10 w-48 rounded-control" />
+          </div>
+        </div>
+        <Skeleton className="h-[640px] rounded-surface" />
+      </div>
     </div>
   );
 }

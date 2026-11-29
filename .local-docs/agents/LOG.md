@@ -1,5 +1,7 @@
 # LOG — the one history
 
+- ○ **B-586** Rehearsal 2 act 1 fixes, 2026-11-29: the invitation's role and work email sit in one inset panel, label left and value right (user: "this seciton of the login form looks bad"); Platform's async buttons use the shared `AsyncButton` spinner like Core and Performance (14 buttons, 5 screens; user asked); the setup guide's logo-and-colour Edit carries the palette icon; skeletons for the act 1 Platform pages follow the real layouts (Home's card, panels and table; Open's own form-and-preview; the handover's step rows and waiting card). Platform type-check, lint, feature tests 27 passed.
+
 - ○ **B-581** A new company signs in with a password only; Microsoft and Google wait for its administrator in Settings › Sign-in, 2026-11-28. User, unsure where sign-in fits ("who should enable it when"), took my model: the company decides, never Fusion's team; first administrators always use a password; administrators keep a password even when the company's own provider is required. "do it then".
   - Migration `StartCompaniesOnPasswordSignIn` changes only the column defaults; existing companies keep theirs. Gotcha: with `HasDefaultValue(true)` EF sends nothing for `false`, so the entity default alone would still store true; a PostgreSQL test reads it back. Identity 687 passed.
   - Demo: act 1 beat 8 in the B-548 plan.

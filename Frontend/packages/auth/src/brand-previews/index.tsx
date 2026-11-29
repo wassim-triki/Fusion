@@ -9,7 +9,7 @@ import { SignInFrame } from "../components/signin-page";
 import authAr from "../messages/ar.json";
 import authEn from "../messages/en.json";
 import authFr from "../messages/fr.json";
-import { Button, PersonAvatar, Popover, PopoverContent, PopoverTrigger } from "@repo/ds";
+import { Button, PersonAvatar } from "@repo/ds";
 import { brandCss, previewScope } from "@repo/ds/brand";
 import { cn } from "@repo/ds/lib/utils";
 import { HOME_PREVIEW_TEXT, WELCOME_PREVIEW_TEXT } from "./preview-text";
@@ -29,7 +29,12 @@ export interface BrandDraftView {
 
 /** What Brand's preview lets an administrator click to change (D-143); the screens mark each with data-brand-part. */
 export type BrandPart = "logo" | "name" | "welcome" | "color" | "message";
-export type PartEditors = Partial<Record<BrandPart, { label: string; content: ReactNode }>>;
+/** Brand's preview marks each part it can change; a click picks that part's control beside the preview. */
+export interface PartPicker {
+  labels: Partial<Record<BrandPart, string>>;
+  active: BrandPart | null;
+  onPick: (part: BrandPart) => void;
+}
 
 interface Spot {
   part: BrandPart;
@@ -48,13 +53,13 @@ const HEIGHT = 900;
  * scoped to this frame, so the rest of the page keeps the saved brand until the save. With editors, each part the
  * screen marks gets a dashed outline you click to change it right there: the preview is the page (D-143).
  */
-function ScaledScreen({ draft, label, editors, children }: { draft: BrandDraftView; label: string; editors?: PartEditors; children: ReactNode }) {
+function ScaledScreen({ draft, label, editors, children }: { draft: BrandDraftView; label: string; editors?: PartPicker; children: ReactNode }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
   const [spots, setSpots] = useState<Spot[]>([]);
   const id = useId().replace(/[^a-z0-9]/gi, "");
-  const parts = Object.keys(editors ?? {}).join();
+  const parts = Object.keys(editors?.labels ?? {}).join();
 
   useEffect(() => {
     const element = outer.current;
@@ -101,33 +106,33 @@ function ScaledScreen({ draft, label, editors, children }: { draft: BrandDraftVi
         {children}
       </div>
       {spots.map((spot) => {
-        const editor = editors?.[spot.part];
-        if (!editor) return null;
+        const name = editors?.labels[spot.part];
+        if (!name) return null;
+        const active = editors?.active === spot.part;
         return (
-          <Popover key={spot.part}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                aria-label={editor.label}
-                data-tour={`brand.${spot.part}`}
-                className="group/part absolute rounded-control outline-dashed outline-[1.5px] outline-offset-4 outline-primary transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 data-[state=open]:bg-primary/10 data-[state=open]:outline-solid"
-                style={{ left: spot.left, top: spot.top, width: spot.width, height: spot.height }}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "pointer-events-none absolute -start-1.5 rounded-full opacity-0 transition-opacity group-hover/part:opacity-100 group-focus-visible/part:opacity-100 group-data-[state=open]/part:opacity-100 bg-primary px-2 text-[11px] leading-5 font-semibold whitespace-nowrap text-primary-foreground",
-                    spot.top < 28 ? "top-full mt-2" : "-top-7"
-                  )}
-                >
-                  {editor.label}
-                </span>
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="grid w-80 gap-3">
-              {editor.content}
-            </PopoverContent>
-          </Popover>
+          <button
+            key={spot.part}
+            type="button"
+            aria-label={name}
+            aria-current={active || undefined}
+            onClick={() => editors?.onPick(spot.part)}
+            className={cn(
+              "group/part absolute rounded-control outline-dashed outline-[1.5px] outline-offset-4 outline-primary transition-colors hover:bg-primary/10 focus-visible:bg-primary/10",
+              active && "bg-primary/10 outline-2 outline-solid"
+            )}
+            style={{ left: spot.left, top: spot.top, width: spot.width, height: spot.height }}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute -start-1.5 rounded-full bg-primary px-2 text-[11px] leading-5 font-semibold whitespace-nowrap text-primary-foreground transition-opacity",
+                active ? "opacity-100" : "opacity-0 group-hover/part:opacity-100 group-focus-visible/part:opacity-100",
+                spot.top < 28 ? "top-full mt-2" : "-top-7"
+              )}
+            >
+              {name}
+            </span>
+          </button>
         );
       })}
     </div>
@@ -185,7 +190,7 @@ function PreviewSidebar({ draft }: { draft: BrandDraftView }) {
  * The welcome as a joiner opens on it (B-516): the company's mark, their name, HR's message and who it's from, beside
  * a plainly sample person. The message is the part you click to write.
  */
-export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditors }) {
+export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartPicker }) {
   const text = WELCOME_PREVIEW_TEXT[draft.language];
   const [name, job, unit, place, since] = text.person;
   const message = draft.message?.trim() ?? "";
@@ -255,7 +260,7 @@ export function WelcomePreview({ draft, label, editors }: { draft: BrandDraftVie
 }
 
 /** Home as a person in the company sees it, filled with plainly sample people and work (B-341): every part in the brand. */
-export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditors }) {
+export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartPicker }) {
   const text = HOME_PREVIEW_TEXT[draft.language];
   const date = new Intl.DateTimeFormat(draft.language, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const [me, joiner] = text.people;
@@ -386,7 +391,7 @@ export function HomePreview({ draft, label, editors }: { draft: BrandDraftView; 
 }
 
 /** The company's sign-in page: the real frame, with the form drawn still. */
-export function SignInPreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartEditors }) {
+export function SignInPreview({ draft, label, editors }: { draft: BrandDraftView; label: string; editors?: PartPicker }) {
   const text = SIGN_IN_TEXT[draft.language];
   const field = (name: string) => (
     <div className="flex flex-col gap-2">

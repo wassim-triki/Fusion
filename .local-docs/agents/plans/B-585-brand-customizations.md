@@ -1,0 +1,26 @@
+# B-585 Brand: many more things a company can make its own, each shown in a preview
+
+User 2026-11-29, on Settings › Brand after the panel (B-584): "i really think we should have abundance of usefull customizations we can do apart from thses, where the previews show it clearly". Picked from a list: **sidebar style**, **sign-in cover**, and in their words "the welcoming text, the sign in bg, the emial in its entirety etc etc". Not picked (offered): logo variants, heading font, help contact, welcome values and photo, Home cover. "etc etc" leaves room: add what fits the same screens, but no second pattern.
+
+## What gets added (each with its preview)
+
+| Part | Choices | Shows on | Lives in |
+|---|---|---|---|
+| Sidebar style | Light (today) · Tinted (colour at ~8%) · Filled (company colour, ink from `readableText`) | Home preview; the real app's sidebar after save | Identity tenant brand; `brandCss` emits sidebar tokens |
+| Sign-in cover | None · Colour band · Pattern (3 drawn, in the company colour) · Photo (upload, JPEG/PNG ≤ 5 MB, cropped 16:9 with the shared image editor); layout: beside the card or behind it | Sign-in preview; the real sign-in and the invitation activation page | Identity: stored like the logo; returned by the public `/brand/companies/{slug}` |
+| Welcoming text | Sign-in headline (today fixed "Welcome back") + the existing welcome line; the invitation activation heading ("Join {company}") lead line | Sign-in preview | Identity tenant brand, one text in the company's default language (no per-language copies: i18n speed mode) |
+| Email, in its entirety | Sender name (default "{company} via Fusion"), header (logo left / centred / colour band), the invitation's subject, heading, intro and button label with `{first}` `{company}` tokens, footer line (address, help contact) | Invitation preview (rendered by the server, as today) | Identity tenant brand; `FusionEmailLayout` (B-577) reads header and footer for every email; invitation copy overrides only the invitation |
+
+Each text has a "Back to Fusion's wording" reset; empty = Fusion's default, never a blank email.
+
+## Panel (B-584 grows, not redrawn)
+Sections grouped by where they show, each group heading a preview tab: **Everywhere** (logo, colour, name, language, sidebar style) · **Sign-in** (cover, headline, welcome line) · **Emails** (sender, header, invitation text, footer) · **Welcome** (message). Picking a section switches the preview to its screen (already done for welcome line and message); clicking a part of the preview still jumps to its section.
+
+## Slices
+1. Identity: fields + migration + validation (lengths, token whitelist, image type/size) + public brand read + tests (authz: Brand manage only; cross-tenant negative). Re-run demo data scripts.
+2. Sign-in + activation page render cover and headline; sidebar style through `brandCss`; previews draw both.
+3. Emails: layout header/footer/sender from the brand; invitation copy overrides; Identity, Core HR, Performance notification tests.
+4. Brand panel groups and controls; Brand tests.
+
+## Out
+Per-language copies of the texts, fonts, dark-mode logo (offered, not picked).

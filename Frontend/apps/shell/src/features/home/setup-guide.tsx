@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronRight, Download, FileSpreadsheet, Upload } from "@repo/ds/icons";
+import { Check, ChevronRight, Download, FileSpreadsheet, Palette, Upload } from "@repo/ds/icons";
 import { formatWorkWeek, ApiError, checkImportFiles, CORE_IMPORT_MAX_FILES, createCoreImportApi, createPlatformApiClient, coreImportQueryKeys } from "@repo/api";
 import { useCompanyWorkWeek, useApiQuery, useMyCard, usePhoto, useTenantSummary, type SetupGuide, type SetupStepKey } from "@repo/api/query";
 import { SETUP_STEP_HREF, setupStepTourHref, canImportCoreEmployees, canManageCoreOrganization, useAuth, PageFailure } from "@repo/auth";
@@ -93,7 +93,7 @@ function Step({ index, stepKey, done, open, justNow }: { index: number; stepKey:
         <span className="flex items-center gap-3">
           {justNow ? <span className="type-meta font-medium text-success">{t("justNow")}</span> : null}
           <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-            <a href={SETUP_STEP_HREF[stepKey]}>{t(stepKey === "company" ? "edit" : "open")}</a>
+            <a href={SETUP_STEP_HREF[stepKey]}>{stepKey === "company" ? <><Palette aria-hidden className="size-4" />{t("edit")}</> : t("open")}</a>
           </Button>
         </span>
       ) : open && stepKey !== "organization" ? (

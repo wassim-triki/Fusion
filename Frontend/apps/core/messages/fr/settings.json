@@ -27,8 +27,8 @@
     "discard": "Annuler",
     "unsaved": "Modifications non enregistrées",
     "placeIt": "Le placer",
-    "clickToChange": "Cliquez sur ce que vous voulez changer",
     "previewWelcome": "Bienvenue",
+    "customize": "Personnaliser",
     "message": "Message de bienvenue",
     "messagePlaceholder": "Ce que chaque nouvelle personne lit en premier : à quoi sert Fusion ici, et par où commencer.",
     "messageCount": "{count} sur {max} · {language}"

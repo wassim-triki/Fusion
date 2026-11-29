@@ -27,8 +27,8 @@
     "discard": "تجاهل",
     "unsaved": "تغييرات غير محفوظة",
     "placeIt": "ضعه",
-    "clickToChange": "انقر على ما تريد تغييره",
     "previewWelcome": "الترحيب",
+    "customize": "خصّصها",
     "message": "رسالة الترحيب",
     "messagePlaceholder": "أول ما يقرؤه كل شخص جديد: ما فائدة Fusion هنا، ومن أين يبدأ.",
     "messageCount": "{count} من {max} · {language}"

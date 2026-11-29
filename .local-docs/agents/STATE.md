@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-11-29, B-594 glass top bar and no single-crumb breadcrumb (In review). Before: 2026-11-29, B-593 light mode layering accepted.
+**Last finished:** 2026-11-29, B-595 Platform's sidebar on the shared fold-able frame (In review). Before: 2026-11-29, B-594 glass top bar and no single-crumb breadcrumb (In review).
 
 ## Active work
 
@@ -18,4 +18,4 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 |---|---|---|---|
 | 8 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 
-In review: B-594 (glass top bar, breadcrumb), B-592 (the scrollbar), B-585 with B-588 (what the brand editor sets; Look at on the board), B-566 (the walkthrough's company; Look at on the board), B-557 (Platform's demo roster; Look at on the board), B-563 (a company's page; Look at on the board), B-562 (opening a company; Look at on the board), B-561 (Platform's sidebar and Home; Look at on the board), B-553 (the 1:1s right column; Look at on the board), B-552 (the old tagline retired; Look at on the board), B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.
+In review: B-595 (Platform sidebar folds), B-594 (glass top bar, breadcrumb), B-592 (the scrollbar), B-585 with B-588 (what the brand editor sets; Look at on the board), B-566 (the walkthrough's company; Look at on the board), B-557 (Platform's demo roster; Look at on the board), B-563 (a company's page; Look at on the board), B-562 (opening a company; Look at on the board), B-561 (Platform's sidebar and Home; Look at on the board), B-553 (the 1:1s right column; Look at on the board), B-552 (the old tagline retired; Look at on the board), B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

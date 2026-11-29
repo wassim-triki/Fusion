@@ -1,5 +1,6 @@
 # LOG — the one history
 
+- **B-595** (In review) Shared `SidebarFrame` in `@repo/ds/shell`; FusionSidebar and Platform's sidebar both on it, 2026-11-29. Checks: ds and platform type-check passed; fusion-sidebar + breadcrumb tests 12 passed; eslint on the changed files passed. Not rendered.
 - **B-594** (In review) Glass top bar over the scroller, `top-bar-*` sticky offsets, no single-crumb trail; breadcrumb test 2 passed, 2026-11-29. Not rendered.
 - ✓ **B-593** Light mode tone ladder deepened in `tokens.css` (page #EDEDF2, inlay #F3F3F7, muted family #E6E6EC); white controls moved to `bg-card`, 2026-11-29. User: "i think the layers are good now".
 - ✓ **B-591** Brand editor polished from the user's review, 2026-11-29. User: "alright, perfect".

@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-595.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-596.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -40,6 +40,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-595** Platform's sidebar folds like Core HR's and Performance's: one shared sidebar frame (fold tab, Ctrl+B, the rail below 1024px, the choice remembered across apps), Platform keeping its own rows · @repo/ds, Platform · 2026-11-29
+      User 2026-11-29: "why does the platform sidebar doesn't have the collapse button and stuff as the core and performance?", then "should we reuse the already reusable sidebar and curate to platform instead?". Picked: share the frame, not FusionSidebar itself (tenant brand, modules, Recent and Settings don't apply to Platform). `SidebarFrame` + row helpers in `ds/shell/sidebar-frame.tsx`; FusionSidebar runs on it unchanged. Platform now wears the graphite panel and the shared row look (was a theme-following panel with its own rows); folded, a company is its tile with its mark as a dot. Look at: Platform's sidebar open and folded, beside Core HR's.
 - [ ] **B-594** The top bar is glass and the breadcrumb only shows a real trail: a lone "Platform" or "Home" crumb is gone, and pages scroll under a blurred bar · @repo/ds, all our apps · 2026-11-29
       User 2026-11-29: "get rid of the single word breadcrumb when it's 1 thing like 'platform' ... make the header have that glassy/blurry backdrop". The bar already had a blur but nothing scrolled under it; it now overlays the scroller (`--top-bar`), and sticky rails clear it with the new `top-bar-*` utility (people directory, brand, employee fields, company rail, open preview, 1:1s, plan, review letter/year, round setup). Banners (past-year band) now scroll with the page. Look at: scroll any long page in light and dark; a sticky rail (a review letter, the brand panel) stopping under the bar.
 - [ ] **B-592** One scrollbar across Core HR, Platform and Performance: thin, no track, thumb tinted from the surface's own text colour so it fits light, dark and brand-coloured surfaces · @repo/ds · 2026-11-29

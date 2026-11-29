@@ -1,28 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, ChevronRight, Clock, History, Home, Pause, Plus, type IconComponent } from "@repo/ds/icons";
+import { AlertTriangle, ChevronDown, Clock, History, Home, Pause, Plus, type IconComponent } from "@repo/ds/icons";
 import { canAccessPlatform, useAuth } from "@repo/auth";
-import { FusionLockup } from "@repo/ds/brand";
+import { FusionSymbol } from "@repo/ds/brand";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
+import {
+  SidebarActiveMark,
+  SidebarCount,
+  SidebarDivider,
+  SidebarFrame,
+  sidebarRowClass,
+  withSidebarTooltip,
+} from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { CompanyTile } from "@/features/companies/company-tile";
 import { useCompanies } from "@/features/companies/queries";
 import { markOf, needsCount } from "@/features/companies/model";
 import { companyHref, OPEN_COMPANY_HREF } from "@/features/companies/routes";
 
-const MARK_ICON: Record<"bad" | "warn" | "paused", { icon: IconComponent; className: string }> = {
-  bad: { icon: AlertTriangle, className: "text-destructive" },
-  warn: { icon: Clock, className: "text-warning" },
-  paused: { icon: Pause, className: "text-sidebar-foreground/60" },
+const MARK_ICON: Record<"bad" | "warn" | "paused", { icon: IconComponent; className: string; dot: string }> = {
+  bad: { icon: AlertTriangle, className: "text-destructive", dot: "bg-destructive" },
+  warn: { icon: Clock, className: "text-warning", dot: "bg-warning" },
+  paused: { icon: Pause, className: "text-muted-foreground", dot: "bg-muted-foreground" },
 };
 
 /**
- * Platform's sidebar (B-556): Home and Activity, then the companies themselves with what needs looking at,
- * and opening a new one at the end. Archived companies leave the list; Home still shows them.
+ * Platform's sidebar (B-556) on the frame every app shares (B-595): Home and Activity, then the companies themselves
+ * with what needs looking at, and opening a new one at the end. Folded, each company is its tile with its mark as a
+ * dot. Archived companies leave the list; Home still shows them.
  */
 export function PlatformSidebar() {
   const t = useTranslations("frame");
@@ -37,116 +46,137 @@ export function PlatformSidebar() {
   const needs = companies.data ? needsCount(companies.data) : undefined;
 
   return (
-    <aside className="flex h-screen w-[264px] shrink-0 flex-col gap-0.5 border-e border-sidebar-border bg-sidebar px-3 pt-[18px] pb-3.5 text-sidebar-foreground">
-      <div className="mb-[18px] flex flex-col items-start gap-1.5 px-2.5">
-        <FusionLockup tone="full" className="h-[22px] w-auto dark:hidden" />
-        <FusionLockup className="hidden h-[22px] w-auto dark:block" />
-        <span className="type-meta text-sidebar-foreground/60">{t("platform")}</span>
-      </div>
+    <SidebarFrame
+      mark={<FusionSymbol className="h-5 w-auto" />}
+      markClassName="bg-inlay"
+      title="Fusion"
+      subtitle={t("platform")}
+      label={t("platform")}
+    >
+      {(collapsed) =>
+        isLoading ? (
+          <div aria-busy aria-label={t("loading")} className="flex flex-col gap-2 px-2.5">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <Skeleton key={index} className="h-6 w-full" />
+            ))}
+          </div>
+        ) : allowed ? (
+          <>
+            <Row href="/" active={activePath === "/"} collapsed={collapsed} label={t("nav.home")} count={needs}>
+              <Home className="size-4 shrink-0" />
+            </Row>
+            <Row href="/activity" active={activePath === "/activity"} collapsed={collapsed} label={t("nav.activity")} className="mt-0.5">
+              <History className="size-4 shrink-0" />
+            </Row>
 
-      {isLoading ? (
-        <div aria-busy aria-label={t("loading")} className="flex flex-col gap-2 px-2.5">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <Skeleton key={index} className="h-6 w-full" />
-          ))}
-        </div>
-      ) : allowed ? (
-        <nav aria-label={t("platform")} className="-mx-3 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3">
-          <NavRow href="/" active={activePath === "/"} icon={Home} label={t("nav.home")} count={needs || undefined} />
-          <NavRow href="/activity" active={activePath === "/activity"} icon={History} label={t("nav.activity")} />
+            <SidebarDivider />
 
-          <button
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-            className="mt-2.5 flex items-center gap-2 border-t border-sidebar-border px-3 pt-[18px] pb-1.5 text-start type-label"
-          >
-            <span>{t("nav.companies")}</span>
-            {companies.data ? <span className="type-meta tabular-nums text-sidebar-foreground/60">{listed.length}</span> : null}
-            <ChevronRight className={cn("ms-auto size-3.5 text-sidebar-foreground/60 transition-transform", open && "rotate-90")} />
-          </button>
+            {!collapsed ? (
+              <button
+                type="button"
+                onClick={() => setOpen((value) => !value)}
+                aria-expanded={open}
+                className="flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-start text-sm font-semibold text-foreground transition-colors hover:bg-inlay/60"
+              >
+                <span className="flex-1 truncate">{t("nav.companies")}</span>
+                {companies.data ? <span className="text-xs font-medium tabular-nums text-muted-foreground">{listed.length}</span> : null}
+                <ChevronDown
+                  aria-hidden
+                  className={cn("size-3.5 text-muted-foreground transition-transform duration-150", !open && "-rotate-90 rtl:rotate-90")}
+                />
+              </button>
+            ) : null}
 
-          {open ? (
-            <>
-              {companies.isLoading
-                ? Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="mx-3 my-1.5 h-5" />)
-                : listed.map((company) => {
-                    const href = companyHref(company.tenantId);
-                    const mark = markOf(company);
-                    const Mark = mark?.tone ? MARK_ICON[mark.tone] : null;
-                    return (
-                      <SubRow key={company.tenantId} href={href} active={activePath.startsWith(href)}>
-                        <CompanyTile company={company} size="xs" className={cn(company.standing === "Paused" && "opacity-50")} />
-                        <span className="min-w-0 truncate">{company.name}</span>
-                        {Mark ? <Mark.icon aria-label={t(`marks.${mark!.kind}`)} className={cn("ms-auto size-3.5 shrink-0", Mark.className)} /> : null}
-                      </SubRow>
-                    );
-                  })}
-              <SubRow href={OPEN_COMPANY_HREF} active={activePath === OPEN_COMPANY_HREF}>
-                <span className="grid size-6 shrink-0 place-items-center rounded-detail border border-dashed border-sidebar-foreground/25">
-                  <Plus className="size-3.5" />
-                </span>
-                <span>{t("nav.open")}</span>
-              </SubRow>
-            </>
-          ) : null}
-        </nav>
-      ) : (
-        <div className="flex-1" />
-      )}
-
-    </aside>
+            {open || collapsed ? (
+              <ul className={cn("flex flex-col gap-0.5", !collapsed && "ps-3")}>
+                {companies.isLoading
+                  ? Array.from({ length: 4 }).map((_, index) => (
+                      <li key={index} className={cn("flex items-center gap-3 px-2.5 py-2", collapsed && "justify-center")}>
+                        <Skeleton className="size-5 shrink-0 rounded-detail" />
+                        {!collapsed ? <Skeleton className="h-4 flex-1" /> : null}
+                      </li>
+                    ))
+                  : listed.map((company) => {
+                      const href = companyHref(company.tenantId);
+                      const mark = markOf(company);
+                      const Mark = mark?.tone ? MARK_ICON[mark.tone] : null;
+                      const markLabel = mark ? t(`marks.${mark.kind}`) : null;
+                      return (
+                        <li key={company.tenantId}>
+                          <Row
+                            href={href}
+                            active={activePath.startsWith(href)}
+                            collapsed={collapsed}
+                            label={markLabel ? `${company.name}: ${markLabel}` : company.name}
+                            text={company.name}
+                            end={
+                              Mark && !collapsed ? (
+                                <Mark.icon aria-label={markLabel ?? undefined} className={cn("size-3.5 shrink-0", Mark.className)} />
+                              ) : null
+                            }
+                          >
+                            <CompanyTile company={company} size="xs" className={cn(company.standing === "Paused" && "opacity-50")} />
+                            {Mark && collapsed ? (
+                              <span aria-hidden className={cn("absolute top-1 inset-e-1 size-1.5 rounded-full", Mark.dot)} />
+                            ) : null}
+                          </Row>
+                        </li>
+                      );
+                    })}
+                <li>
+                  <Row href={OPEN_COMPANY_HREF} active={activePath === OPEN_COMPANY_HREF} collapsed={collapsed} label={t("nav.open")}>
+                    <span className="grid size-5 shrink-0 place-items-center rounded-detail border border-dashed border-muted-foreground/40">
+                      <Plus className="size-3" />
+                    </span>
+                  </Row>
+                </li>
+              </ul>
+            ) : null}
+          </>
+        ) : null
+      }
+    </SidebarFrame>
   );
 }
 
-function NavRow({
+/** One row in the shared sidebar's look: its icon, its name (a tooltip once folded), and a count or mark at the end. */
+function Row({
   href,
   active,
-  icon: Icon,
+  collapsed,
   label,
+  text = label,
   count,
+  end,
+  className,
+  children,
 }: {
   href: string;
   active: boolean;
-  icon: IconComponent;
+  collapsed: boolean;
+  /** The row's full name: the tooltip and accessible name once folded. */
   label: string;
+  /** What the open row reads, when shorter than the label. */
+  text?: string;
   count?: number;
+  end?: ReactNode;
+  className?: string;
+  children: ReactNode;
 }) {
-  return (
+  return withSidebarTooltip(
+    collapsed,
+    count ? `${label} ${count}` : label,
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn(
-        "relative flex items-center gap-3 rounded-control px-3 py-[9px] type-label outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-        active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-sidebar-accent"
-      )}
+      aria-label={collapsed ? label : undefined}
+      className={cn(sidebarRowClass(active, collapsed), "outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}
     >
-      {active ? <span className="absolute -start-3 top-2.5 bottom-2.5 w-[3px] rounded-e-full bg-sidebar-primary" /> : null}
-      <Icon className="size-[18px] shrink-0" />
-      <span className="flex-1 truncate">{label}</span>
-      {count !== undefined ? (
-        <span className="grid h-5 min-w-[22px] place-items-center rounded-detail bg-sidebar-accent px-1 type-meta-strong tabular-nums">
-          {count}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
-
-function SubRow({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "relative flex items-center gap-2.5 rounded-control px-3 py-1.5 type-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-        active
-          ? "bg-sidebar-accent text-sidebar-accent-foreground"
-          : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-      )}
-    >
-      {active ? <span className="absolute -start-3 top-1.5 bottom-1.5 w-[3px] rounded-e-full bg-sidebar-primary" /> : null}
+      <SidebarActiveMark active={active} />
       {children}
-    </Link>
+      {!collapsed ? <span className="min-w-0 flex-1 truncate">{text}</span> : null}
+      {end}
+      <SidebarCount value={count} collapsed={collapsed} />
+    </Link>,
   );
 }

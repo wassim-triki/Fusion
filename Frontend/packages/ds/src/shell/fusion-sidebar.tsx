@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -11,7 +11,6 @@ import {
   Briefcase,
   Building2,
   ChevronDown,
-  ChevronLeft,
   Eye,
   FileCheck2,
   History,
@@ -35,9 +34,16 @@ import {
 } from "../icons";
 import { useCompanyColor } from "../brand/use-company-color";
 import { cn } from "../lib/utils";
-import { Kbd } from "../components/ui/kbd";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../components/ui/tooltip";
 import { Skeleton } from "../components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../components/ui/tooltip";
+import {
+  SidebarActiveMark as ActiveMark,
+  SidebarCount as Count,
+  SidebarDivider,
+  SidebarFrame,
+  sidebarRowClass as rowClass,
+  withSidebarTooltip as withTooltip,
+} from "./sidebar-frame";
 import { FUSION_MODULE_ICONS } from "./modules";
 import type {
   FusionSidebarModule,
@@ -60,16 +66,6 @@ const INSIGHTS_HREF = "/core/insights";
  */
 const SETTINGS_RETURN_KEY = "fusion.settings.back";
 const SETTINGS_PATH = /^(\/core|\/performance)?\/settings(\/|$|\?)/;
-
-const COLLAPSED_KEY = "fusion.nav.collapsed";
-
-function readCollapsed(): boolean {
-  try {
-    return window.localStorage.getItem(COLLAPSED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 
 function rememberReturn() {
   try {
@@ -117,83 +113,12 @@ function absolutePath(basePath: string, href: string): string {
   return href === "/" ? basePath || "/" : `${basePath}${href}`;
 }
 
-/** A count of waiting work: a number when expanded, a dot on the rail, nothing at zero. */
-function Count({ value, collapsed }: { value?: number; collapsed: boolean }) {
-  if (!value) return null;
-  if (collapsed) {
-    return <span aria-hidden className="absolute top-1 inset-e-1 size-1.5 rounded-full bg-foreground" />;
-  }
-  return (
-    <span className="ms-auto inline-grid h-5 min-w-[22px] place-items-center rounded-detail bg-inlay px-1.5 text-[11.5px] font-semibold tabular-nums text-foreground ring-1 ring-inset ring-border">
-      {value}
-    </span>
-  );
-}
-
-function withTooltip(collapsed: boolean, label: string, node: ReactNode) {
-  if (!collapsed) return node;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{node}</TooltipTrigger>
-      <TooltipContent side="right">{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-function rowClass(active: boolean, collapsed: boolean, disabled = false) {
-  return cn(
-    "relative flex items-center gap-3 rounded-control px-2.5 py-2 text-sm font-medium transition-colors",
-    active ? "bg-inlay text-foreground" : "text-muted-foreground hover:bg-inlay/60 hover:text-foreground",
-    disabled && "cursor-not-allowed opacity-40 hover:bg-transparent",
-    collapsed && "justify-center",
-  );
-}
-
-const BRAND_MARK =
-  "grid size-9 shrink-0 place-items-center overflow-hidden rounded-detail bg-primary text-base font-bold text-primary-foreground";
-
 /** The company's logo, else its initial on its colour; Fusion's F before the company is known. */
 function CompanyMark({ name, logoUrl }: { name?: string | null; logoUrl?: string | null }) {
   if (logoUrl) {
     return <img src={logoUrl} alt="" className="size-full bg-card object-contain" />;
   }
   return <>{name?.trim().charAt(0).toUpperCase() || "F"}</>;
-}
-
-/**
- * A small sidebar: on the folded rail the company mark turns into it on hover, and its pane slides open to say what
- * the click does (B-250).
- */
-function PaneIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden className="size-5">
-      <rect x="1.5" y="2.5" width="17" height="15" rx="4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <rect
-        x="4.2"
-        y="5.2"
-        height="9.6"
-        rx="1.3"
-        fill="currentColor"
-        className="w-[1.6px] transition-[width] duration-200 group-hover/mark:w-[6.5px] group-focus-visible/mark:w-[6.5px]"
-      />
-    </svg>
-  );
-}
-
-/** The fold's name with its shortcut, for both tooltips. */
-function FoldHint({ label }: { label: string }) {
-  const [mac, setMac] = useState(false);
-  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
-  return (
-    <span className="flex items-center gap-2">
-      {label}
-      <Kbd>{mac ? "⌘" : "Ctrl"} B</Kbd>
-    </span>
-  );
-}
-
-function ActiveMark({ active }: { active: boolean }) {
-  return active ? <span className="absolute top-1/2 -inset-s-3 h-[22px] w-1 -translate-y-1/2 rounded-full bg-primary" /> : null;
 }
 
 function moduleIcon(module: Pick<FusionSidebarModule, "key" | "icon">) {
@@ -238,61 +163,19 @@ export function FusionSidebar({
   foot,
 }: FusionSidebarProps) {
   const t = useTranslations("ds.sidebar");
-  const locale = useLocale();
-  const [collapsed, setCollapsed] = useState(false);
   const [folded, setFolded] = useState<string[]>([]);
-  // The width animates only for a click, not when a page opens already collapsed.
-  const [animate, setAnimate] = useState(false);
   useCompanyColor(brandColor, sidebarStyle);
   const inSettings = mode === "settings" && settings !== undefined;
   // Insights (D-88) is Fusion's one dashboard, beside Home rather than inside a module, though Core HR serves it.
   const onInsights = !inSettings && absolutePath(basePath, activePath).startsWith(INSIGHTS_HREF);
   const onHome = !currentModuleKey && !inSettings && !onInsights;
 
-  // Ctrl+B (⌘B) folds or opens it from anywhere but a text field, where the keys belong to the writing.
-  const collapsedRef = useRef(collapsed);
-  const chooseRef = useRef<(next: boolean) => void>(() => undefined);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "b") return;
-      if ((event.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
-      event.preventDefault();
-      chooseRef.current(!collapsedRef.current);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   useEffect(() => {
     // Every page outside Settings is where "Back to …" may need to return.
     if (!inSettings) rememberReturn();
   }, [inSettings, activePath]);
 
-  useEffect(() => {
-    // At tablet widths a full navigation column turns a record into a narrow reading pane; the rail keeps
-    // every destination with a dedicated expand control.
-    const query = window.matchMedia("(max-width: 1023px)");
-    if (query.matches || readCollapsed()) setCollapsed(true);
-    setFolded(readFolded());
-    const handleChange = (event: MediaQueryListEvent) => setCollapsed(event.matches || readCollapsed());
-    query.addEventListener("change", handleChange);
-    return () => query.removeEventListener("change", handleChange);
-  }, []);
-
-  // Anyone can keep the navigation as icons (D-04); the choice follows them from page to page and module to module.
-  const choose = (next: boolean) => {
-    setAnimate(true);
-    setCollapsed(next);
-    try {
-      window.localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
-    } catch {
-      // Storage off: the choice lasts for this page.
-    }
-  };
-  useEffect(() => {
-    collapsedRef.current = collapsed;
-    chooseRef.current = choose;
-  });
+  useEffect(() => setFolded(readFolded()), []);
 
   const fold = (key: string, open: boolean) => {
     const next = open ? folded.filter((k) => k !== key) : [...folded.filter((k) => k !== key), key];
@@ -305,77 +188,15 @@ export function FusionSidebar({
   };
 
   return (
-    <TooltipProvider delayDuration={300}>
-      <aside
-        data-collapsed={collapsed}
-        lang={locale}
-        aria-label={t("navigation")}
-        className={cn(
-          "graphite-panel dark relative flex h-screen shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground",
-          animate && "transition-[width] duration-200",
-          collapsed ? "w-[68px]" : "w-[264px]",
-        )}
-      >
-        {/* Brand: the company's logo and name. Open, a tab on the sidebar's edge folds it; folded, the mark opens it (B-250). */}
-        <div className={cn("flex items-center gap-2.5 pt-4 pb-3", collapsed ? "justify-center" : "ps-4")}>
-          {collapsed ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={() => choose(false)}
-                  aria-label={t("expand")}
-                  aria-expanded={false}
-                  className={cn(BRAND_MARK, "group/mark relative outline-none focus-visible:ring-2 focus-visible:ring-ring")}
-                >
-                  <CompanyMark name={tenantName} logoUrl={tenantLogoUrl} />
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 grid place-items-center bg-inlay text-foreground opacity-0 transition-opacity duration-150 group-hover/mark:opacity-100 group-focus-visible/mark:opacity-100"
-                  >
-                    <PaneIcon />
-                  </span>
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right">
-                <FoldHint label={t("expand")} />
-              </TooltipContent>
-            </Tooltip>
-          ) : (
-            <>
-              <span aria-hidden className={BRAND_MARK}>
-                <CompanyMark name={tenantName} logoUrl={tenantLogoUrl} />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                {tenantName ? (
-                  <span className="truncate text-sm font-semibold leading-tight">{tenantName}</span>
-                ) : (
-                  <Skeleton className="h-3 w-28" />
-                )}
-                <span className="truncate text-xs text-muted-foreground">Fusion</span>
-              </span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => choose(true)}
-                    aria-label={t("collapse")}
-                    aria-expanded
-                    className="group/tab grid h-[30px] w-[22px] shrink-0 place-items-center rounded-s-control border border-e-0 border-border bg-inlay text-muted-foreground transition-[width,color] duration-150 hover:w-[26px] hover:text-foreground focus-visible:w-[26px] focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <ChevronLeft aria-hidden className="size-3.5 transition-transform duration-150 group-hover/tab:-translate-x-px rtl:rotate-180" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  <FoldHint label={t("collapse")} />
-                </TooltipContent>
-              </Tooltip>
-            </>
-          )}
-        </div>
-
-        <nav className="flex-1 overflow-y-auto px-3 pb-3">
-          {inSettings ? (
+    <SidebarFrame
+      mark={<CompanyMark name={tenantName} logoUrl={tenantLogoUrl} />}
+      title={tenantName ?? <Skeleton className="h-3 w-28" />}
+      subtitle="Fusion"
+      label={t("navigation")}
+      foot={foot}
+    >
+      {(collapsed) =>
+          inSettings ? (
             <SettingsNavigation
               settings={settings}
               activePath={absolutePath(basePath, activePath)}
@@ -413,7 +234,7 @@ export function FusionSidebar({
                   )
                 : null}
 
-              <div className="mx-1 my-2.5 h-px bg-border" />
+              <SidebarDivider />
 
               {/* Every module as a group that folds, open by default (D-45) */}
               <ul className="flex flex-col gap-0.5">
@@ -436,7 +257,7 @@ export function FusionSidebar({
 
               {showSettings ? (
                 <>
-                  <div className="mx-1 my-2.5 h-px bg-border" />
+                  <SidebarDivider />
                   {withTooltip(
                     collapsed,
                     t("settings"),
@@ -448,11 +269,9 @@ export function FusionSidebar({
                 </>
               ) : null}
             </>
-          )}
-        </nav>
-        {foot ? <div className="shrink-0 px-3 pt-1 pb-3 empty:hidden">{foot(collapsed)}</div> : null}
-      </aside>
-    </TooltipProvider>
+          )
+      }
+    </SidebarFrame>
   );
 }
 

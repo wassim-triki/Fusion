@@ -3,6 +3,15 @@
 
 export { ModuleSidebar } from "./module-sidebar";
 export { FusionSidebar, pagePaths, useSettingsSectionName } from "./fusion-sidebar";
+export {
+  SidebarActiveMark,
+  SidebarCount,
+  SidebarDivider,
+  SidebarFrame,
+  sidebarRowClass,
+  withSidebarTooltip,
+  type SidebarFrameProps,
+} from "./sidebar-frame";
 export { FUSION_MODULE_ICONS, FUSION_MODULES } from "./modules";
 export { ShellUserPanel } from "./shell-user-panel";
 export type {

@@ -318,7 +318,7 @@ function Preview({ people, employeeKey, onEmployee, name, photoUrl, about, field
     return [];
   };
   return (
-    <aside className="grid gap-3 xl:sticky xl:top-5">
+    <aside className="grid gap-3 xl:sticky xl:top-bar-5">
       <div className="flex items-center justify-between gap-3">
         <p className="type-meta text-muted-foreground">{t("onPersonPage")}</p>
         <Select value={employeeKey} onValueChange={onEmployee}>

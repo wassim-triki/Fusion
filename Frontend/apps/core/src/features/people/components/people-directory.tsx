@@ -312,7 +312,7 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
               </section>
             ))}
           </div>
-          <nav aria-label={t("alphabet")} className="sticky top-5 grid justify-items-center gap-px">
+          <nav aria-label={t("alphabet")} className="sticky top-bar-5 grid justify-items-center gap-px">
             {LETTERS.map((letter) => (
               <a
                 key={letter}

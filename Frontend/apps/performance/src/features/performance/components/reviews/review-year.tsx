@@ -53,7 +53,7 @@ export function ReviewYear({ record, items, loading, cite, title, since, pending
   const pending = filter === "all" || filter === "peers" ? pendingPeers : [];
 
   return (
-    <aside aria-label={title} className="grid content-start gap-3 rounded-surface bg-section px-[22px] pb-10 pt-[18px] lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-auto">
+    <aside aria-label={title} className="grid content-start gap-3 rounded-surface bg-section px-[22px] pb-10 pt-[18px] lg:sticky lg:top-bar-4 lg:max-h-[calc(100vh-9rem)] lg:overflow-auto">
       <div className="flex items-center gap-3">
         <h2 className="type-section-title text-foreground">{title}</h2>
         <span className="ms-auto text-[13px] text-muted-foreground">{since}</span>

@@ -149,7 +149,7 @@ function Workspace({ data }: { data: OneOnOnesDto }) {
         {data.startWithManager && !hasTeam && !data.withManager ? main : (
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-10">
             <div className="min-w-0">{main}</div>
-            <aside className="grid gap-4 lg:sticky lg:top-6">{sidebar}</aside>
+            <aside className="grid gap-4 lg:sticky lg:top-bar-6">{sidebar}</aside>
           </div>
         )}
       </div>

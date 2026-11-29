@@ -393,6 +393,11 @@
     text-wrap: balance;
 }
 /* An empty bar is striped, not a flat track (D-83). */
+/* Sticky offsets clear of the shell's glass top bar, which content scrolls under (AppShell sets --top-bar on its
+   scroller): `sticky lg:top-bar-6` sticks 1.5rem below the bar. */
+@utility top-bar-* {
+    top: calc(var(--top-bar, 0px) + --spacing(--value(integer)));
+}
 @utility bar-stripes {
     background: repeating-linear-gradient(135deg, var(--inlay) 0 8px, color-mix(in oklab, var(--inlay) 60%, var(--card)) 8px 16px);
 }

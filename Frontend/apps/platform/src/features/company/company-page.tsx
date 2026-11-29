@@ -1118,7 +1118,7 @@ function Rail({ company }: { company: CompanySummary }) {
   const detail = tenant.data;
 
   return (
-    <aside className="sticky top-0 grid content-start type-body">
+    <aside className="sticky top-bar-0 grid content-start type-body">
       <Group title={t("sees")}>
         <div className="grid gap-[7px]">
           <Line

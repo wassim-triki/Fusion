@@ -193,7 +193,7 @@ function AcknowledgeBar({ record }: { record: PerformanceReviewDto }) {
 
   if (!record.acknowledgement) {
     return (
-      <div className="sticky top-0 z-[2] flex flex-wrap items-center gap-3 rounded-surface bg-card py-3.5 pe-4 ps-5 shadow-[0_10px_24px_-18px_oklch(0_0_0/0.6)]">
+      <div className="sticky top-bar-0 z-[2] flex flex-wrap items-center gap-3 rounded-surface bg-card py-3.5 pe-4 ps-5 shadow-[0_10px_24px_-18px_oklch(0_0_0/0.6)]">
         <PersonInitials name={record.reviewerDisplayName} id={record.reviewerEmployeeId} size="sm" />
         <span className="text-sm text-foreground">{t("seesWhenRead", { name: reviewer })}</span>
         {talk}
@@ -211,7 +211,7 @@ function AcknowledgeBar({ record }: { record: PerformanceReviewDto }) {
     );
   }
   return (
-    <div className="sticky top-0 z-[2] grid gap-3 rounded-surface bg-card py-3.5 pe-4 ps-5 shadow-[0_10px_24px_-18px_oklch(0_0_0/0.6)] animate-in fade-in-0 slide-in-from-bottom-1">
+    <div className="sticky top-bar-0 z-[2] grid gap-3 rounded-surface bg-card py-3.5 pe-4 ps-5 shadow-[0_10px_24px_-18px_oklch(0_0_0/0.6)] animate-in fade-in-0 slide-in-from-bottom-1">
       <div className="flex flex-wrap items-center gap-3">
         <StateWord tone="ok">{t("acknowledgedOn", { day: dayMonth(record.acknowledgement.at, locale) })}</StateWord>
         <span className="text-[13px] text-muted-foreground">{t("told", { name: reviewer })}</span>

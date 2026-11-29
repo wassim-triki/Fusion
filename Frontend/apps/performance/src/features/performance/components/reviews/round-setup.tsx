@@ -203,7 +203,7 @@ export function RoundSetup({ round }: { round: ReviewRoundDto }) {
         </SetupSection>
       </div>
 
-      <aside className="lg:sticky lg:top-6 lg:self-start">
+      <aside className="lg:sticky lg:top-bar-6 lg:self-start">
         <div className="rounded-surface bg-card p-5">
           <p className="type-meta text-muted-foreground">{readiness?.ready ? t("readyToLaunch") : t("launch")}</p>
           <ul className="mt-3 space-y-2.5">

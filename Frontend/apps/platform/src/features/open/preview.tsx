@@ -80,7 +80,7 @@ export function OpenPreview({
     welcomeLine: null,
   };
   return (
-    <div className={fill ? "flex h-full flex-col gap-3 rounded-surface bg-card p-4" : "sticky top-0 grid gap-3"}>
+    <div className={fill ? "flex h-full flex-col gap-3 rounded-surface bg-card p-4" : "sticky top-bar-0 grid gap-3"}>
       <Segmented<PreviewView>
         tone="quiet"
         size="sm"

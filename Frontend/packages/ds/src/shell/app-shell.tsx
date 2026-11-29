@@ -25,21 +25,29 @@ export function AppShell({ sidebar, header, banner, notice, children, contentCla
       {sidebar}
       <div className="flex min-w-0 flex-1 flex-col">
         {notice}
-        {header ? (
-          // eslint-disable-next-line no-restricted-syntax -- the sticky header blurs what scrolls under it, so it is translucent at rest
-          <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-            {header}
-          </header>
-        ) : null}
-        {banner}
-        {/* `relative` makes this the containing block for its own descendants.
-            Without it an absolutely-positioned child — including anything using
-            Tailwind's `sr-only` — resolves against the page instead, escapes
-            this scroll container, and stretches the document so the whole shell
-            scrolls. */}
-        <main className={cn("relative flex-1 overflow-y-auto", contentClassName)}>
-          {children}
-        </main>
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {header ? (
+            // Glass: the page scrolls under the bar, which blurs it. The bar is 3rem plus its hairline (--top-bar).
+            // eslint-disable-next-line no-restricted-syntax -- the glass bar blurs what scrolls under it, so it is translucent at rest
+            <header className="absolute inset-x-0 top-0 z-20 border-b border-border/60 bg-background/65 backdrop-blur-xl backdrop-saturate-150">
+              {header}
+            </header>
+          ) : null}
+          {/* `relative` makes this the containing block for its own descendants.
+              Without it an absolutely-positioned child — including anything using
+              Tailwind's `sr-only` — resolves against the page instead, escapes
+              this scroll container, and stretches the document so the whole shell
+              scrolls. Sticky children clear the bar with `top-bar-*`. */}
+          <main
+            className={cn(
+              "relative flex-1 overflow-y-auto",
+              header && "pt-(--top-bar) [--top-bar:calc(3rem+1px)]",
+              contentClassName
+            )}>
+            {banner}
+            {children}
+          </main>
+        </div>
       </div>
     </div>
   );

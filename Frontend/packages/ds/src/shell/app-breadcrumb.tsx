@@ -95,44 +95,39 @@ export function AppBreadcrumb({
   const link = (href: string) =>
     buildHref ? buildHref(href) : href;
 
+  // A trail of one ("Platform" alone) says nothing the sidebar doesn't: show none.
+  if (all.every((segment, index) => hidden?.(segment, index, all))) return null;
+
   return (
     <Breadcrumb>
       <BreadcrumbList>
-        {all.length === 0 ? (
-          <BreadcrumbItem>
-            <BreadcrumbPage>{appName}</BreadcrumbPage>
-          </BreadcrumbItem>
-        ) : (
-          <>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link href={link("/")}>{appName}</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            {all.map((segment, index) => {
-              if (hidden?.(segment, index, all)) return null;
-              const isLast = index === all.length - 1;
-              const href = "/" + all.slice(0, index + 1).join("/");
-              const label = resolveLabel(segment, navItems, overrides, t("details"), routeSegments);
-              return (
-                <React.Fragment key={href}>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    {isLast ? (
-                      <BreadcrumbPage>{label}</BreadcrumbPage>
-                    ) : unlinked?.has(segment) ? (
-                      <span className="text-muted-foreground">{label}</span>
-                    ) : (
-                      <BreadcrumbLink asChild>
-                        <Link href={link(href)}>{label}</Link>
-                      </BreadcrumbLink>
-                    )}
-                  </BreadcrumbItem>
-                </React.Fragment>
-              );
-            })}
-          </>
-        )}
+        <BreadcrumbItem>
+          <BreadcrumbLink asChild>
+            <Link href={link("/")}>{appName}</Link>
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        {all.map((segment, index) => {
+          if (hidden?.(segment, index, all)) return null;
+          const isLast = index === all.length - 1;
+          const href = "/" + all.slice(0, index + 1).join("/");
+          const label = resolveLabel(segment, navItems, overrides, t("details"), routeSegments);
+          return (
+            <React.Fragment key={href}>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                {isLast ? (
+                  <BreadcrumbPage>{label}</BreadcrumbPage>
+                ) : unlinked?.has(segment) ? (
+                  <span className="text-muted-foreground">{label}</span>
+                ) : (
+                  <BreadcrumbLink asChild>
+                    <Link href={link(href)}>{label}</Link>
+                  </BreadcrumbLink>
+                )}
+              </BreadcrumbItem>
+            </React.Fragment>
+          );
+        })}
       </BreadcrumbList>
     </Breadcrumb>
   );

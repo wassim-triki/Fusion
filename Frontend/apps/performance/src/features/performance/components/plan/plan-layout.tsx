@@ -12,7 +12,7 @@ export function PlanDocument({ main, sidebar }: { main: ReactNode; sidebar?: Rea
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-10">
       <div className="min-w-0">{main}</div>
-      <aside className="border-t border-border pt-6 lg:sticky lg:top-6 lg:border-t-0 lg:pt-0">{sidebar}</aside>
+      <aside className="border-t border-border pt-6 lg:sticky lg:top-bar-6 lg:border-t-0 lg:pt-0">{sidebar}</aside>
     </div>
   );
 }

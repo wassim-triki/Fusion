@@ -24,6 +24,11 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In progress
 
+- [ ] **B-585** Brand: many more things a company makes its own, each shown in a preview: sidebar style, sign-in cover, welcoming text, the email in its entirety · Identity, shell sign-in, notifications, Core settings · 2026-11-29 · plan `plans/B-585-brand-customizations.md`
+  - [x] **B-587** Identity keeps the new brand parts: one `Look` (jsonb) on the company and a cover photo beside the logo; validation, public read, tests · Identity · 2026-11-29
+  - [ ] **B-588** Sign-in and join pages draw the cover and headings; the sidebar takes its style through `brandCss`; previews draw both · shell, @repo/auth · 2026-11-29
+  - [ ] **B-589** Emails take sender, header and footer from the brand; the invitation takes its own wording · Identity, CoreHR, Performance notifications · 2026-11-29
+  - [ ] **B-590** Brand panel grouped by where things show (Everywhere, Sign-in, Emails, Welcome), with the new controls · Core settings · 2026-11-29
 - [ ] **B-548** The app is finished and confirmed locally: a walkthrough of every surface on the demo data, signed off before any hosting work starts · All our modules · 2026-11-19
       User 2026-11-19: "We think about the actual app now, what it needs fixing, what it needs doing ... Once we ... finish our tasks ... we make sure the app is demoable locally. Not because we're going to demo it locally, just to know that we can stop messing around with the actual code. We do our walkthrough, we confirm everything, and then we know we can start hosting with trust". Hosting (B-547) and its children wait for this.
       User 2026-11-23: a live demo on the hosted app; this walkthrough rehearses it locally first. Everything lives in [plans/B-548-demo-run.md](plans/B-548-demo-run.md).
@@ -101,7 +106,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ### Big features
 
-- [ ] **B-585** Brand: many more things a company makes its own, each shown in a preview: sidebar style, sign-in cover, welcoming text, the email in its entirety · Identity, shell sign-in, notifications, Core settings · 2026-11-29 · plan `plans/B-585-brand-customizations.md`
 
 - [ ] **B-564** A company sees in its own Change history what Fusion did to it (opened, modules on/off, renamed, paused, resumed): the build plan's line, left out of B-560 because the history UI keys on access-audit actions and needs new kinds drawn · Identity, Core HR settings · 2026-11-25
 

@@ -1005,6 +1005,12 @@ namespace EY.HRPlatform.Identity.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<string>("Look")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'{}'::jsonb");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1158,6 +1164,33 @@ namespace EY.HRPlatform.Identity.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_TenantBootstrapAuditEvents_TenantId_OccurredAt");
 
                     b.ToTable("TenantBootstrapAuditEvents", "identity");
+                });
+
+            modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.TenantCoverPhoto", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("TenantId");
+
+                    b.ToTable("TenantCoverPhotos", "identity");
                 });
 
             modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.TenantLogo", b =>
@@ -1744,6 +1777,15 @@ namespace EY.HRPlatform.Identity.Infrastructure.Persistence.Migrations
                     b.Navigation("TenantMembership");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.TenantCoverPhoto", b =>
+                {
+                    b.HasOne("EY.HRPlatform.Identity.Domain.Entities.Tenant", null)
+                        .WithOne()
+                        .HasForeignKey("EY.HRPlatform.Identity.Domain.Entities.TenantCoverPhoto", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EY.HRPlatform.Identity.Domain.Entities.TenantLogo", b =>

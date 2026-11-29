@@ -1,5 +1,9 @@
 # LOG — the one history
 
+- ○ **B-587** Identity keeps the new brand parts (B-585 slice 1), 2026-11-29: sidebar style, sign-in cover (band, pattern or photo; beside or behind), sign-in and join headings, email sender, header, invitation wording and footer, saved with the rest of the brand; what's built is in the plan.
+  - One jsonb `Look` instead of 13 columns: saved whole, never queried into, and Change history compares it as one record. The photo has its own table like the logo, so reading a company never loads it.
+  - Migration `LetCompaniesMakeMoreTheirOwn` (column defaults to `'{}'`, read as Fusion's look); applied locally, no demo data to re-run (brand scripts send no look, which keeps it). Identity 697 passed (relational on).
+
 - ○ **B-586** Rehearsal 2 act 1 fixes, 2026-11-29: the invitation's role and work email sit in one inset panel, label left and value right (user: "this seciton of the login form looks bad"); Platform's async buttons use the shared `AsyncButton` spinner like Core and Performance (14 buttons, 5 screens; user asked); the setup guide's logo-and-colour Edit carries the palette icon; skeletons for the act 1 Platform pages follow the real layouts (Home's card, panels and table; Open's own form-and-preview; the handover's step rows and waiting card). Platform type-check, lint, feature tests 27 passed.
 
 - ○ **B-581** A new company signs in with a password only; Microsoft and Google wait for its administrator in Settings › Sign-in, 2026-11-28. User, unsure where sign-in fits ("who should enable it when"), took my model: the company decides, never Fusion's team; first administrators always use a password; administrators keep a password even when the company's own provider is required. "do it then".

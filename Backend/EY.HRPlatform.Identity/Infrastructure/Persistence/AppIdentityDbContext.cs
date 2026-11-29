@@ -20,6 +20,7 @@ public class AppIdentityDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<TenantLogo> TenantLogos => Set<TenantLogo>();
+    public DbSet<TenantCoverPhoto> TenantCoverPhotos => Set<TenantCoverPhoto>();
     public DbSet<InviteToken> InviteTokens => Set<InviteToken>();
     public DbSet<AccessProfile> AccessProfiles => Set<AccessProfile>();
     public DbSet<AccessProfileGrant> AccessProfileGrants => Set<AccessProfileGrant>();
@@ -153,6 +154,7 @@ public class AppIdentityDbContext : IdentityDbContext<ApplicationUser, IdentityR
         // Tenant table configuration
         builder.ApplyConfiguration(new TenantConfiguration());
         builder.ApplyConfiguration(new TenantLogoConfiguration());
+        builder.ApplyConfiguration(new TenantCoverPhotoConfiguration());
 
         // InviteToken table configuration
         builder.ApplyConfiguration(new InviteTokenConfiguration());

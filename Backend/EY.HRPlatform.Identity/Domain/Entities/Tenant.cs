@@ -55,6 +55,9 @@ public class Tenant
 
     public const int WelcomeLineMaxLength = 160;
 
+    /// <summary>Sidebar, sign-in cover, headings and emails as the company made them its own (B-585).</summary>
+    public BrandLook Look { get; private set; } = BrandLook.Fusion;
+
     /// <summary>Whether people here may sign in with Microsoft work or school accounts (B-191); off until the company turns it on (B-581).</summary>
     public bool AllowMicrosoftSignIn { get; private set; }
 
@@ -288,8 +291,11 @@ public class Tenant
     /// half a brand. The language becomes the locale unless the locale already speaks it (<c>fr-FR</c> stays for
     /// French); people who chose their own language keep it.
     /// </summary>
-    public void Rebrand(string name, string? brandColor, string language, string? logoVersion, string? welcomeLine)
+    public void Rebrand(string name, string? brandColor, string language, string? logoVersion, string? welcomeLine, BrandLook look)
     {
+        ArgumentNullException.ThrowIfNull(look);
+        if (look.Cover == BrandLook.Covers.Photo && look.CoverPhotoVersion is null)
+            throw new ArgumentException("Upload a photo for the sign-in cover.", nameof(look));
         ValidateName(name);
         if (!FusionLanguages.IsSupported(language))
             throw new ArgumentException("Choose English, French or Arabic.", nameof(language));
@@ -303,6 +309,7 @@ public class Tenant
             Locale = language;
         LogoVersion = string.IsNullOrWhiteSpace(logoVersion) ? null : logoVersion.Trim();
         WelcomeLine = welcome;
+        Look = look.Cover == BrandLook.Covers.Photo ? look : look with { CoverPhotoVersion = null };
         UpdatedAt = DateTime.UtcNow;
     }
 

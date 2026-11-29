@@ -1,3 +1,5 @@
+using EY.HRPlatform.Identity.Features.Branding;
+
 namespace EY.HRPlatform.Identity.Features.TenantContext.Dtos;
 
 public sealed record TenantSummaryDto(
@@ -13,4 +15,5 @@ public sealed record TenantSummaryDto(
     string? BrandColor = null,
     string? LogoUrl = null,
     string? Language = null,
-    string? WelcomeLine = null);
+    string? WelcomeLine = null,
+    BrandLookDto? Look = null);

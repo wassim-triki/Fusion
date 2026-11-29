@@ -69,8 +69,14 @@ public class BrandControllerTests
     }
 
     private static SaveBrandRequest Request(string name = "Carthage", string? color = "#3e63dd", string language = "ar",
-        string logo = LogoChange.Keep, string? png = null, string? welcome = null)
-        => new(name, color, language, logo, png, welcome);
+        string logo = ImageChange.Keep, string? png = null, string? welcome = null,
+        BrandLookRequest? look = null, string coverPhoto = ImageChange.Keep, string? photo = null)
+        => new(name, color, language, logo, png, welcome, look, coverPhoto, photo);
+
+    private static readonly string Jpeg = Convert.ToBase64String(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 16, (byte)'J', (byte)'F', (byte)'I', (byte)'F' });
+
+    private static string RefusalOf(ActionResult<ApiResponse<TenantSummaryDto>> result)
+        => Assert.Single(Assert.IsType<ApiResponse>(Assert.IsType<BadRequestObjectResult>(result.Result).Value).Errors);
 
     private static async Task<Tenant> ReadAsync(string db, Guid id)
     {
@@ -84,7 +90,7 @@ public class BrandControllerTests
         var arranged = await SeedAsync();
         var controller = Controller(arranged.Db, arranged.Own, Manage);
 
-        var result = await controller.Save(Request(png: Convert.ToBase64String(Png()), logo: LogoChange.Replace), CancellationToken.None);
+        var result = await controller.Save(Request(png: Convert.ToBase64String(Png()), logo: ImageChange.Replace), CancellationToken.None);
 
         var body = Assert.IsType<ApiResponse<TenantSummaryDto>>(Assert.IsType<OkObjectResult>(result.Result).Value).Data!;
         Assert.Equal("Carthage", body.Name);
@@ -102,7 +108,7 @@ public class BrandControllerTests
     {
         var arranged = await SeedAsync();
         await Controller(arranged.Db, arranged.Own, Manage)
-            .Save(Request(png: Convert.ToBase64String(Png()), logo: LogoChange.Replace), CancellationToken.None);
+            .Save(Request(png: Convert.ToBase64String(Png()), logo: ImageChange.Replace), CancellationToken.None);
         var version = (await ReadAsync(arranged.Db, arranged.Own)).LogoVersion;
 
         await Controller(arranged.Db, arranged.Own, Manage).Save(Request(color: null, language: "fr"), CancellationToken.None);
@@ -111,7 +117,7 @@ public class BrandControllerTests
         Assert.Null(kept.BrandColor);
         Assert.Equal("fr", kept.Locale);
 
-        await Controller(arranged.Db, arranged.Own, Manage).Save(Request(logo: LogoChange.Remove), CancellationToken.None);
+        await Controller(arranged.Db, arranged.Own, Manage).Save(Request(logo: ImageChange.Remove), CancellationToken.None);
         Assert.Null((await ReadAsync(arranged.Db, arranged.Own)).LogoVersion);
         await using var read = TestDbContextFactory.CreateWithoutTenant(arranged.Db);
         Assert.Empty(await read.TenantLogos.ToListAsync());
@@ -252,7 +258,7 @@ public class BrandControllerTests
         foreach (var png in new[] { svg, tooWide, tooHeavy, "not base64" })
         {
             var result = await Controller(arranged.Db, arranged.Own, Manage)
-                .Save(Request(logo: LogoChange.Replace, png: png), CancellationToken.None);
+                .Save(Request(logo: ImageChange.Replace, png: png), CancellationToken.None);
             Assert.IsType<BadRequestObjectResult>(result.Result);
         }
         Assert.Null((await ReadAsync(arranged.Db, arranged.Own)).LogoVersion);
@@ -263,7 +269,7 @@ public class BrandControllerTests
     {
         var arranged = await SeedAsync();
         await Controller(arranged.Db, arranged.Own, Manage)
-            .Save(Request(png: Convert.ToBase64String(Png()), logo: LogoChange.Replace), CancellationToken.None);
+            .Save(Request(png: Convert.ToBase64String(Png()), logo: ImageChange.Replace), CancellationToken.None);
         var tenant = await ReadAsync(arranged.Db, arranged.Own);
         var anonymous = Controller(arranged.Db, null);
 
@@ -271,7 +277,7 @@ public class BrandControllerTests
             Assert.IsType<OkObjectResult>((await anonymous.GetPublicBrand(tenant.Slug.ToUpperInvariant(), CancellationToken.None)).Result).Value).Data!;
         Assert.Equal(("Carthage", "#3e63dd", "ar"), (brand.Name, brand.Color, brand.Language));
         Assert.Equal(typeof(PublicBrandDto).GetProperties().Select(p => p.Name).Order(),
-            new[] { "Color", "Language", "LogoUrl", "Name", "Slug", "WelcomeLine" });
+            new[] { "Color", "Cover", "JoinHeading", "Language", "LogoUrl", "Name", "SignInHeadline", "Slug", "WelcomeLine" });
         Assert.IsType<NotFoundObjectResult>((await anonymous.GetPublicBrand("nobody", CancellationToken.None)).Result);
 
         var logo = Assert.IsType<FileContentResult>(await anonymous.GetLogo(arranged.Own, tenant.LogoVersion!, CancellationToken.None));
@@ -313,5 +319,112 @@ public class BrandControllerTests
         Assert.Contains("Carthage", preview.Subject);
         Assert.Contains("Carthage · أُرسل عبر Fusion", System.Net.WebUtility.HtmlDecode(preview.Html));
         Assert.Contains("انسخ هذا الرابط", preview.Html);
+    }
+
+    [Fact]
+    public async Task The_look_is_saved_whole_and_tidied_and_sign_in_sees_only_its_own_part()
+    {
+        var arranged = await SeedAsync();
+        var look = new BrandLookRequest(
+            SidebarStyle: "Filled", Cover: "pattern", CoverPattern: "waves", CoverLayout: "behind",
+            SignInHeadline: "  Hello again  ", JoinHeading: "Join {company}", EmailSender: "{company} people",
+            EmailHeader: "band", InvitationSubject: "{first}, your {company} account", InvitationHeading: "Welcome, {first}",
+            InvitationIntro: "Line one.\r\nLine two.", InvitationButton: "Set my password", EmailFooter: " ");
+
+        var body = Assert.IsType<ApiResponse<TenantSummaryDto>>(Assert.IsType<OkObjectResult>((await Controller(arranged.Db, arranged.Own, Manage)
+            .Save(Request(look: look), CancellationToken.None)).Result).Value).Data!;
+
+        Assert.Equal(new BrandLookDto("filled", "pattern", "waves", "behind", null, "Hello again", "Join {company}", "{company} people",
+            "band", "{first}, your {company} account", "Welcome, {first}", "Line one.\nLine two.", "Set my password", null), body.Look);
+        var tenant = await ReadAsync(arranged.Db, arranged.Own);
+        Assert.Equal("waves", tenant.Look.CoverPattern);
+
+        var brand = Assert.IsType<ApiResponse<PublicBrandDto>>(Assert.IsType<OkObjectResult>(
+            (await Controller(arranged.Db, null).GetPublicBrand(tenant.Slug, CancellationToken.None)).Result).Value).Data!;
+        Assert.Equal(("Hello again", "Join {company}"), (brand.SignInHeadline, brand.JoinHeading));
+        Assert.Equal(new PublicCoverDto("pattern", "waves", "behind", null), brand.Cover);
+
+        // A save without a look leaves it as it is; a look-only change is in Change history.
+        await Controller(arranged.Db, arranged.Own, Manage).Save(Request(), CancellationToken.None);
+        Assert.Equal(tenant.Look, (await ReadAsync(arranged.Db, arranged.Own)).Look);
+        await Controller(arranged.Db, arranged.Own, Manage).Save(Request(look: new BrandLookRequest()), CancellationToken.None);
+        Assert.Equal(BrandLook.Fusion, (await ReadAsync(arranged.Db, arranged.Own)).Look);
+        await using var read = TestDbContextFactory.CreateWithoutTenant(arranged.Db);
+        Assert.Equal(2, await read.AccessAuditEvents.CountAsync());
+    }
+
+    [Theory]
+    [InlineData("sidebar", "Choose a light, tinted or filled sidebar.")]
+    [InlineData("pattern", "Choose one of the three patterns.")]
+    [InlineData("token", "The invitation text can only use {first} and {company}.")]
+    [InlineData("first-on-sign-in", "The sign-in headline can only use {company}.")]
+    [InlineData("long", "Keep the button label to 30 characters.")]
+    [InlineData("two-lines", "Write the sender name on one line.")]
+    [InlineData("header", "Choose a header with the logo on the left, centred, or on a colour band.")]
+    public async Task An_invalid_look_is_refused_in_words_and_changes_nothing(string what, string message)
+    {
+        var arranged = await SeedAsync();
+        var look = what switch
+        {
+            "sidebar" => new BrandLookRequest(SidebarStyle: "dark"),
+            "pattern" => new BrandLookRequest(Cover: "pattern", CoverPattern: "stripes"),
+            "token" => new BrandLookRequest(InvitationIntro: "Hi {name}"),
+            "first-on-sign-in" => new BrandLookRequest(SignInHeadline: "Hi {first}"),
+            "long" => new BrandLookRequest(InvitationButton: new string('a', 31)),
+            "two-lines" => new BrandLookRequest(EmailSender: "Carthage\r\nBcc: someone@example.test"),
+            _ => new BrandLookRequest(EmailHeader: "right"),
+        };
+        var result = await Controller(arranged.Db, arranged.Own, Manage).Save(Request(look: look), CancellationToken.None);
+        Assert.Equal(message, RefusalOf(result));
+        var tenant = await ReadAsync(arranged.Db, arranged.Own);
+        Assert.Equal(("Carthage Digital Group", BrandLook.Fusion), (tenant.Name, tenant.Look));
+    }
+
+    [Fact]
+    public async Task A_photo_cover_keeps_its_photo_serves_it_to_anyone_and_lets_it_go_with_another_cover()
+    {
+        var arranged = await SeedAsync();
+        var photoCover = new BrandLookRequest(Cover: "photo");
+        Assert.Equal("Upload a photo for the sign-in cover.", RefusalOf(await Controller(arranged.Db, arranged.Own, Manage)
+            .Save(Request(look: photoCover), CancellationToken.None)));
+        foreach (var notAPhoto in new[] { Convert.ToBase64String("<svg/>"u8.ToArray()), "not base64",
+                     Convert.ToBase64String(Png(extra: BrandCoverPhoto.MaxBytes)) })
+            Assert.IsType<BadRequestObjectResult>((await Controller(arranged.Db, arranged.Own, Manage)
+                .Save(Request(look: photoCover, coverPhoto: ImageChange.Replace, photo: notAPhoto), CancellationToken.None)).Result);
+
+        var saved = Assert.IsType<ApiResponse<TenantSummaryDto>>(Assert.IsType<OkObjectResult>((await Controller(arranged.Db, arranged.Own, Manage)
+            .Save(Request(look: photoCover, coverPhoto: ImageChange.Replace, photo: $"data:image/jpeg;base64,{Jpeg}"), CancellationToken.None)).Result).Value).Data!;
+        var version = (await ReadAsync(arranged.Db, arranged.Own)).Look.CoverPhotoVersion!;
+        Assert.Equal($"/api/identity/brand/covers/{arranged.Own}/{version}", saved.Look!.CoverPhotoUrl);
+
+        var anonymous = Controller(arranged.Db, null);
+        var file = Assert.IsType<FileContentResult>(await anonymous.GetCoverPhoto(arranged.Own, version, CancellationToken.None));
+        Assert.Equal("image/jpeg", file.ContentType);
+        Assert.Equal("nosniff", anonymous.Response.Headers.XContentTypeOptions.ToString());
+        Assert.IsType<NotFoundResult>(await anonymous.GetCoverPhoto(arranged.Other, version, CancellationToken.None));
+
+        // Kept through a save that keeps it; gone when the cover becomes a colour band.
+        await Controller(arranged.Db, arranged.Own, Manage).Save(Request(look: photoCover), CancellationToken.None);
+        Assert.Equal(version, (await ReadAsync(arranged.Db, arranged.Own)).Look.CoverPhotoVersion);
+        await Controller(arranged.Db, arranged.Own, Manage).Save(Request(look: new BrandLookRequest(Cover: "band")), CancellationToken.None);
+        Assert.Null((await ReadAsync(arranged.Db, arranged.Own)).Look.CoverPhotoVersion);
+        await using var read = TestDbContextFactory.CreateWithoutTenant(arranged.Db);
+        Assert.False(await read.TenantCoverPhotos.AnyAsync());
+    }
+
+    [Fact]
+    public async Task Without_the_manage_permission_the_look_stays_and_another_company_is_never_touched()
+    {
+        var arranged = await SeedAsync();
+        var look = new BrandLookRequest(SidebarStyle: "filled", Cover: "photo");
+        Assert.IsType<ForbidResult>((await Controller(arranged.Db, arranged.Own)
+            .Save(Request(look: look, coverPhoto: ImageChange.Replace, photo: Jpeg), CancellationToken.None)).Result);
+        Assert.Equal(BrandLook.Fusion, (await ReadAsync(arranged.Db, arranged.Own)).Look);
+        Assert.IsType<OkObjectResult>((await Controller(arranged.Db, arranged.Own, Manage)
+            .Save(Request(look: look, coverPhoto: ImageChange.Replace, photo: Jpeg), CancellationToken.None)).Result);
+
+        Assert.Equal(BrandLook.Fusion, (await ReadAsync(arranged.Db, arranged.Other)).Look);
+        await using var read = TestDbContextFactory.CreateWithoutTenant(arranged.Db);
+        Assert.Equal(arranged.Own, (await read.TenantCoverPhotos.SingleAsync()).TenantId);
     }
 }

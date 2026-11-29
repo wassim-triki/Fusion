@@ -17,10 +17,18 @@ Each text has a "Back to Fusion's wording" reset; empty = Fusion's default, neve
 Sections grouped by where they show, each group heading a preview tab: **Everywhere** (logo, colour, name, language, sidebar style) · **Sign-in** (cover, headline, welcome line) · **Emails** (sender, header, invitation text, footer) · **Welcome** (message). Picking a section switches the preview to its screen (already done for welcome line and message); clicking a part of the preview still jumps to its section.
 
 ## Slices
-1. Identity: fields + migration + validation (lengths, token whitelist, image type/size) + public brand read + tests (authz: Brand manage only; cross-tenant negative). Re-run demo data scripts.
+Board children: B-587 (1), B-588 (2), B-589 (3), B-590 (4).
+1. ✓ 2026-11-29. Identity: fields + migration + validation (lengths, token whitelist, image type/size) + public brand read + tests (authz: Brand manage only; cross-tenant negative). Re-run demo data scripts.
 2. Sign-in + activation page render cover and headline; sidebar style through `brandCss`; previews draw both.
 3. Emails: layout header/footer/sender from the brand; invitation copy overrides; Identity, Core HR, Performance notification tests.
 4. Brand panel groups and controls; Brand tests.
 
 ## Out
 Per-language copies of the texts, fonts, dark-mode logo (offered, not picked).
+
+## Built in slice 1 (what the next slices read)
+- `Tenant.Look` (`BrandLook`, jsonb `Look`, `'{}'` reads as Fusion's defaults). Values: sidebar `light|tinted|filled`; cover `none|band|pattern|photo`; pattern `dots|lines|waves` (only with pattern); layout `beside|behind`; email header `left|center|band`. Texts null = Fusion's wording.
+- Tokens: sign-in headline, join heading, sender and footer take `{company}`; invitation subject, heading, intro and button take `{first}` and `{company}`. Intro and footer may hold line breaks (`\n`); the rest are one line (no CR/LF, so the sender can't inject headers).
+- Save: `PUT /api/identity/brand` takes `look` (absent = unchanged), `coverPhoto` (`keep|replace|remove`, was `LogoChange`, now `ImageChange`) and `coverPhotoData` (base64 JPEG/PNG ≤ 5 MB). A photo cover without a photo is refused; any other cover drops the stored photo.
+- Reads: tenant context and the save return `look` (photo as `coverPhotoUrl`); public `/brand/companies/{slug}` adds `signInHeadline`, `joinHeading`, `cover {kind, pattern, layout, photoUrl}` and never the email texts. Photo at `/api/identity/brand/covers/{tenantId}/{version}`, cached for good.
+- Slice 3 must HTML-encode every text it puts in an email and fill tokens itself; slice 4 sends `look` on every save. A 5 MB photo is ~6.7 MB of base64: check the gateway's body limit when slice 4 uploads one.

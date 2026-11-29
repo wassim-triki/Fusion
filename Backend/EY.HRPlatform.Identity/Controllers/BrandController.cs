@@ -47,17 +47,34 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
 
         var before = BrandRecord.Of(tenant);
         BrandLogo? newLogo = null;
+        BrandCoverPhoto? newPhoto = null;
         try
         {
-            switch (request.Logo)
+            newLogo = request.Logo switch
             {
-                case LogoChange.Keep or LogoChange.Remove:
-                    break;
-                case LogoChange.Replace:
-                    newLogo = BrandLogo.FromBase64(request.LogoPng);
-                    break;
-                default:
-                    return BadRequest(ApiResponse.Failure("Say whether to keep, replace or remove the logo."));
+                ImageChange.Keep or ImageChange.Remove => null,
+                ImageChange.Replace => BrandLogo.FromBase64(request.LogoPng),
+                _ => throw new ArgumentException("Say whether to keep, replace or remove the logo."),
+            };
+
+            var look = tenant.Look;
+            if (request.Look is not null)
+            {
+                newPhoto = request.CoverPhoto switch
+                {
+                    ImageChange.Keep or ImageChange.Remove => null,
+                    ImageChange.Replace => BrandCoverPhoto.FromBase64(request.CoverPhotoData),
+                    _ => throw new ArgumentException("Say whether to keep, replace or remove the cover photo."),
+                };
+                look = request.Look.ToLook() with
+                {
+                    CoverPhotoVersion = request.CoverPhoto switch
+                    {
+                        ImageChange.Replace => newPhoto!.Version,
+                        ImageChange.Remove => null,
+                        _ => tenant.Look.CoverPhotoVersion,
+                    },
+                };
             }
 
             var name = request.Name?.Trim() ?? string.Empty;
@@ -67,11 +84,11 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
 
             var logoVersion = request.Logo switch
             {
-                LogoChange.Replace => newLogo!.Version,
-                LogoChange.Remove => null,
+                ImageChange.Replace => newLogo!.Version,
+                ImageChange.Remove => null,
                 _ => tenant.LogoVersion,
             };
-            tenant.Rebrand(name, request.Color, request.Language ?? string.Empty, logoVersion, request.WelcomeLine);
+            tenant.Rebrand(name, request.Color, request.Language ?? string.Empty, logoVersion, request.WelcomeLine, look);
         }
         catch (ArgumentException exception)
         {
@@ -84,9 +101,21 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
             if (stored is null) dbContext.TenantLogos.Add(TenantLogo.Create(tenantId, newLogo));
             else stored.Replace(newLogo);
         }
-        else if (request.Logo == LogoChange.Remove && stored is not null)
+        else if (request.Logo == ImageChange.Remove && stored is not null)
         {
             dbContext.TenantLogos.Remove(stored);
+        }
+
+        // The tenant names the photo it shows; a stored one it no longer names goes (a cover that isn't a photo).
+        var storedPhoto = await dbContext.TenantCoverPhotos.FirstOrDefaultAsync(item => item.TenantId == tenantId, cancellationToken);
+        if (tenant.Look.CoverPhotoVersion is null)
+        {
+            if (storedPhoto is not null) dbContext.TenantCoverPhotos.Remove(storedPhoto);
+        }
+        else if (newPhoto is not null)
+        {
+            if (storedPhoto is null) dbContext.TenantCoverPhotos.Add(TenantCoverPhoto.Create(tenantId, newPhoto));
+            else storedPhoto.Replace(newPhoto);
         }
 
         // Recorded in the same save, so a refused save leaves no line in Change history (B-203).
@@ -121,7 +150,8 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
             tenant.BrandColor,
             BrandAddresses.LogoUrl(tenant.Id, tenant.LogoVersion),
             BrandAddresses.LanguageOf(tenant),
-            tenant.WelcomeLine)));
+            tenant.WelcomeLine,
+            BrandAddresses.LookOf(tenant))));
     }
 
     /// <summary>
@@ -176,13 +206,7 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
         if (tenant is null)
             return NotFound(ApiResponse.Failure("Company not found."));
 
-        return Ok(ApiResponse<PublicBrandDto>.Success(new PublicBrandDto(
-            tenant.Name,
-            tenant.Slug,
-            tenant.BrandColor,
-            BrandAddresses.LogoUrl(tenant.Id, tenant.LogoVersion),
-            BrandAddresses.LanguageOf(tenant),
-            tenant.WelcomeLine)));
+        return Ok(ApiResponse<PublicBrandDto>.Success(BrandAddresses.PublicOf(tenant)));
     }
 
     /// <summary>The logo at its versioned address, cached for good; another version of it is not served.</summary>
@@ -204,14 +228,33 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
         return File(logo, "image/png");
     }
 
-    /// <summary>The brand as Change history compares it; the logo by its version, which a new image changes.</summary>
-    private sealed record BrandRecord(string Name, string? Color, string Language, string? WelcomeLine, string? Logo)
+    /// <summary>The cover photo at its versioned address, cached for good; another version of it is not served.</summary>
+    [HttpGet("covers/{tenantId:guid}/{version}")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetCoverPhoto(Guid tenantId, string version, CancellationToken cancellationToken)
+    {
+        var photo = await dbContext.TenantCoverPhotos.AsNoTracking()
+            .Where(item => item.TenantId == tenantId && item.Version == version)
+            .Select(item => new { item.Content, item.ContentType })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (photo is null)
+            return NotFound();
+
+        Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(photo.Content, photo.ContentType);
+    }
+
+    /// <summary>The brand as Change history compares it; logo and photo by their versions, which a new image changes.</summary>
+    private sealed record BrandRecord(string Name, string? Color, string Language, string? WelcomeLine, string? Logo, BrandLook Look)
     {
         public const string Saved = "brand.saved";
         public const string ResourceType = "Brand";
 
         public static BrandRecord Of(Tenant tenant)
-            => new(tenant.Name, tenant.BrandColor, BrandAddresses.LanguageOf(tenant), tenant.WelcomeLine, tenant.LogoVersion);
+            => new(tenant.Name, tenant.BrandColor, BrandAddresses.LanguageOf(tenant), tenant.WelcomeLine, tenant.LogoVersion, tenant.Look);
     }
 
     private bool CanManage()

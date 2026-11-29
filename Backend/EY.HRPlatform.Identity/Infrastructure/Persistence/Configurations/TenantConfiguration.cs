@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EY.HRPlatform.Identity.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -68,6 +69,15 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
 
         builder.Property(t => t.WelcomeLine)
             .HasMaxLength(Tenant.WelcomeLineMaxLength);
+
+        // One value saved whole and never queried into, so one jsonb document; a missing key reads as its default.
+        builder.Property(t => t.Look)
+            .HasColumnType("jsonb")
+            .HasConversion(
+                look => JsonSerializer.Serialize(look, JsonSerializerOptions.Web),
+                json => JsonSerializer.Deserialize<BrandLook>(json, JsonSerializerOptions.Web) ?? BrandLook.Fusion)
+            .HasDefaultValueSql("'{}'::jsonb")
+            .IsRequired();
 
         builder.HasIndex(t => t.AdministratorActivationStatus);
 

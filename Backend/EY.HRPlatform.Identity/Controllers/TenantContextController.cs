@@ -139,6 +139,7 @@ public class TenantContextController(
             tenant.BrandColor,
             BrandAddresses.LogoUrl(tenant.Id, tenant.LogoVersion),
             BrandAddresses.LanguageOf(tenant),
-            tenant.WelcomeLine)));
+            tenant.WelcomeLine,
+            BrandAddresses.LookOf(tenant))));
     }
 }

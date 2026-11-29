@@ -2,34 +2,36 @@
 
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
-import { createCompanyBrandApi, createPlatformApiClient } from "@repo/api";
+import { createCompanyBrandApi, createPlatformApiClient, type BrandEmailPreviewRequest, type CompanyBrandLookRequest } from "@repo/api";
 import { useApiQuery } from "@repo/api/query";
 import { Skeleton } from "@repo/ds";
 import type { BrandDraftView } from "@repo/auth/brand-previews";
 
 /**
  * The invitation email exactly as Identity renders it for the draft, addressed to the viewer, with the draft logo
- * put where the email carries its own.
+ * put where the email carries its own, under the inbox line: who it's from and its subject.
  */
 export function EmailPreview({
   draft,
+  look,
   label,
   failedLabel,
 }: {
   draft: BrandDraftView;
+  /** The draft look; without one, the saved look renders. */
+  look?: CompanyBrandLookRequest;
   label: string;
   failedLabel: string;
 }) {
   const locale = useLocale();
-  const [request, setRequest] = useState({ name: draft.name, color: draft.color, language: draft.language, hasLogo: Boolean(draft.logoSrc) });
+  const wanted: BrandEmailPreviewRequest = { name: draft.name, color: draft.color, language: draft.language, hasLogo: Boolean(draft.logoSrc), look };
+  const key = JSON.stringify(wanted);
+  const [request, setRequest] = useState(wanted);
   useEffect(() => {
-    // Typing a name shouldn't send a request per key.
-    const timer = window.setTimeout(
-      () => setRequest({ name: draft.name, color: draft.color, language: draft.language, hasLogo: Boolean(draft.logoSrc) }),
-      300,
-    );
+    // Typing shouldn't send a request per key.
+    const timer = window.setTimeout(() => setRequest(JSON.parse(key) as BrandEmailPreviewRequest), 300);
     return () => window.clearTimeout(timer);
-  }, [draft.name, draft.color, draft.language, draft.logoSrc]);
+  }, [key]);
 
   const preview = useApiQuery(
     ["company-brand", "email-preview", request, locale],
@@ -43,9 +45,12 @@ export function EmailPreview({
   return (
     <div className="flex flex-col gap-2">
       {preview.data ? (
-        <p className="truncate type-label" dir={draft.language === "ar" ? "rtl" : "ltr"}>{preview.data.subject}</p>
+        <div className="grid min-w-0 gap-0.5" dir={draft.language === "ar" ? "rtl" : "ltr"}>
+          {preview.data.sender ? <p className="truncate type-control-strong">{preview.data.sender}</p> : null}
+          <p className="truncate type-body text-muted-foreground">{preview.data.subject}</p>
+        </div>
       ) : (
-        <Skeleton className="h-4 w-72" />
+        <Skeleton className="h-10 w-72" />
       )}
       {html ? (
         <iframe

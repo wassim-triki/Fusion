@@ -37,7 +37,7 @@ export interface BrandLookView {
 }
 
 /** What Brand's preview lets an administrator click to change (D-143); the screens mark each with data-brand-part. */
-export type BrandPart = "logo" | "name" | "welcome" | "color" | "message";
+export type BrandPart = "logo" | "name" | "welcome" | "color" | "message" | "sidebar" | "cover" | "headline";
 /** Brand's preview marks each part it can change; a click picks that part's control beside the preview. */
 export interface PartPicker {
   labels: Partial<Record<BrandPart, string>>;
@@ -169,7 +169,7 @@ function PreviewSidebar({ draft }: { draft: BrandDraftView }) {
     { icon: BookOpen, label: text.learning },
   ];
   return (
-    <aside className="graphite-panel dark flex w-[264px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar px-3 pt-4 text-sidebar-foreground">
+    <aside data-brand-part="sidebar" className="graphite-panel dark flex w-[264px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar px-3 pt-4 text-sidebar-foreground">
       <div className="flex items-center gap-2.5 px-1 pb-4">
         <span data-brand-part="logo" className="inline-flex shrink-0">
           <Mark draft={draft} className="size-9 rounded-detail text-base" />
@@ -412,7 +412,7 @@ export function SignInPreview({ draft, label, editors }: { draft: BrandDraftView
   return (
     <ScaledScreen draft={draft} label={label} editors={editors}>
       <SignInFrame
-        brand={{ name: draft.name || "–", logoUrl: draft.logoSrc, welcomeLine: draft.welcomeLine, color: draft.color }}
+        brand={{ name: draft.name || "–", logoUrl: draft.logoSrc, welcomeLine: draft.welcomeLine, color: draft.color, cover: draft.look?.cover }}
         className="h-full"
       >
         <div className="flex flex-col gap-5">

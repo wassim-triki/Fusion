@@ -18,6 +18,29 @@ export interface SaveCompanyBrandRequest {
   logoPng?: string | null;
   /** The sign-in page's optional sentence (B-210); empty clears it. */
   welcomeLine: string | null;
+  /** The rest of the brand (B-585), sent whole on every save. */
+  look: CompanyBrandLookRequest;
+  /** What the save does with the cover photo; any cover but a photo lets the stored one go. */
+  coverPhoto: LogoChange;
+  /** A JPEG or PNG as base64 (a data URL is fine), read only when `coverPhoto` is "replace". */
+  coverPhotoData?: string | null;
+}
+
+/** The look as the brand panel sends it; a null text is Fusion's wording, a pattern only goes with a pattern cover. */
+export interface CompanyBrandLookRequest {
+  sidebarStyle: CompanySidebarStyle;
+  cover: CompanyCoverKind;
+  coverPattern: CompanyCoverPattern | null;
+  coverLayout: CompanyCoverLayout;
+  signInHeadline: string | null;
+  joinHeading: string | null;
+  emailSender: string | null;
+  emailHeader: CompanyEmailHeader;
+  invitationSubject: string | null;
+  invitationHeading: string | null;
+  invitationIntro: string | null;
+  invitationButton: string | null;
+  emailFooter: string | null;
 }
 
 export interface BrandEmailPreviewRequest {
@@ -25,6 +48,8 @@ export interface BrandEmailPreviewRequest {
   color: string | null;
   language: CompanyLanguage;
   hasLogo: boolean;
+  /** The draft look; one that wouldn't save renders in Fusion's words. */
+  look?: CompanyBrandLookRequest;
 }
 
 /** The real invitation email in the draft brand; the logo shows as `cid:<logoContentId>`. */
@@ -32,6 +57,8 @@ export interface BrandEmailPreviewDto {
   subject: string;
   html: string;
   logoContentId: string;
+  /** Who the inbox says it's from. */
+  sender: string | null;
 }
 
 /** How the app's sidebar wears the company (B-585). */

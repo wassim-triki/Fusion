@@ -56,6 +56,7 @@
 - ["Proceed" is not "next"](proceed-is-not-next.md) — accepting a review item never starts the next row; one big feature per decision page.
 - [Fresh session for applies](fresh-session-for-applies.md) — each coding task in a new session; cold-pickup recipe in STATE first.
 - [Minimize ETA, no fluff](minimize-eta-no-fluff.md) — shortest path, checks in background, few screenshots.
+- [Tests: main demo path only](tests-main-demo-path-only.md) — one test per real flow; no edge-case extras or repeat runs.
 - [Commit hook + message shape](commit-hook-and-message-shape.md) — hook = lint + type-check of our apps (minutes, background it); blank line after the subject.
 - [Prettier reflows whole files](prettier-reflows-whole-files.md) — prettier only new files.
 - [No cosmetic history rewrites](no-cosmetic-history-rewrites.md) — leave commits as they are.

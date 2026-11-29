@@ -21,7 +21,7 @@ Board children: B-587 (1), B-588 (2), B-589 (3), B-590 (4).
 1. ✓ 2026-11-29. Identity: fields + migration + validation (lengths, token whitelist, image type/size) + public brand read + tests (authz: Brand manage only; cross-tenant negative). Re-run demo data scripts.
 2. ✓ 2026-11-29. Sign-in + activation page render cover and headline; sidebar style through `brandCss`; previews draw both.
 3. ✓ 2026-11-29. Emails: layout header/footer/sender from the brand; invitation copy overrides; Identity, Core HR, Performance notification tests.
-4. Brand panel groups and controls; Brand tests.
+4. ✓ 2026-11-29. Brand panel groups and controls; Brand tests.
 
 ## Out
 Per-language copies of the texts, fonts, dark-mode logo (offered, not picked).
@@ -44,3 +44,9 @@ Per-language copies of the texts, fonts, dark-mode logo (offered, not picked).
 - Header `center` centres logo, heading and lead; `band` puts logo and name on the colour above the card's text (no logo repeated).
 - `POST /api/identity/brand/email-preview` takes `look` (same shape as the save; invalid = Fusion's words) and returns `sender`: slice 4 sends the draft look and shows the sender as the inbox line.
 
+
+## Built in slice 4
+- Panel: four cards (Everywhere: logo, colour, name, sidebar, language · Sign-in: cover, headings, welcome line · Emails: sender, header, invitation, footer · Welcome: message), the column scrolls on its own beside the sticky preview. Working on a part brings up its group's screen; the sidebar brings Home unless Home or Welcome is up.
+- Every save sends the whole `look`; texts trimmed, empty = Fusion's. The photo is kept in the draft while another cover is tried; save is blocked on a photo cover without one.
+- Photo: JPEG or PNG, scaled to 2400 px on its longest side and sent as a JPEG data URL; no crop (deviation, see B-590).
+- Preview parts added: `sidebar`, `cover`, `headline`. The sign-in preview now passes the cover to `SignInFrame` (slice 2 had left it out).

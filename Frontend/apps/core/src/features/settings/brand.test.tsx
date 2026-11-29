@@ -59,6 +59,23 @@ const SUMMARY: FusionTenantSummaryDto = {
   language: "en",
 };
 
+/** What a company that changed nothing sends: Fusion's look, every text Fusion's. */
+const FUSION_LOOK = {
+  sidebarStyle: "graphite",
+  cover: "none",
+  coverPattern: null,
+  coverLayout: "beside",
+  emailHeader: "left",
+  signInHeadline: null,
+  joinHeading: null,
+  emailSender: null,
+  invitationSubject: null,
+  invitationHeading: null,
+  invitationIntro: null,
+  invitationButton: null,
+  emailFooter: null,
+};
+
 function section(access: "view" | "manage"): FusionSettingsSection {
   return { id: "brand", label: "Brand", order: 1, path: "/core/settings/brand", access, lastChange: null };
 }
@@ -80,7 +97,7 @@ beforeEach(() => {
   mocks.saveMessage.mockReset();
   mocks.message = { text: null, authorName: null, at: null };
   mocks.emailPreview.mockReset();
-  mocks.emailPreview.mockResolvedValue({ subject: "s", html: "<p>mail</p>", logoContentId: "company-logo" });
+  mocks.emailPreview.mockResolvedValue({ subject: "s", html: "<p>mail</p>", logoContentId: "company-logo", sender: "Carthage via Fusion" });
 });
 
 afterEach(() => {
@@ -118,9 +135,58 @@ describe("Brand studio", () => {
         logo: "keep",
         logoPng: null,
         welcomeLine: "Good to see you.",
+        look: FUSION_LOOK,
+        coverPhoto: "keep",
+        coverPhotoData: null,
       }),
     );
-  });
+  }, 20_000);
+
+  it("saves the sidebar, the cover and the invitation's own words with the rest of the brand", async () => {
+    mocks.save.mockResolvedValue(SUMMARY);
+    const user = userEvent.setup();
+    renderStudio("manage");
+
+    await user.click(screen.getByRole("radio", { name: "Sign-in" }));
+    await user.click(screen.getByRole("radio", { name: "Tinted" }));
+    // The sidebar shows on Home, so working on it brings Home back.
+    expect(screen.getByRole("img", { name: "Home" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "Pattern" }));
+    expect(screen.getByRole("img", { name: "Sign-in" })).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Waves" }));
+    await user.click(screen.getByRole("radio", { name: "Behind the form" }));
+    await user.type(screen.getByRole("textbox", { name: "Sign-in heading" }), "Hello, {{company}");
+
+    await user.type(screen.getByRole("textbox", { name: "Subject" }), " Join {{company}, {{first} ");
+    expect(screen.getByRole("radio", { name: "Invitation email" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Colour band" }));
+    await waitFor(() =>
+      expect(mocks.emailPreview).toHaveBeenLastCalledWith(
+        expect.objectContaining({ look: expect.objectContaining({ emailHeader: "band", invitationSubject: "Join {company}, {first}" }) }),
+        expect.anything(),
+      ),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(mocks.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          look: {
+            ...FUSION_LOOK,
+            sidebarStyle: "tinted",
+            cover: "pattern",
+            coverPattern: "waves",
+            coverLayout: "behind",
+            signInHeadline: "Hello, {company}",
+            emailHeader: "band",
+            invitationSubject: "Join {company}, {first}",
+          },
+          coverPhoto: "keep",
+        }),
+      ),
+    );
+  }, 20_000);
 
   it("previews Home with sample people in the draft language, right to left in Arabic", async () => {
     const user = userEvent.setup();

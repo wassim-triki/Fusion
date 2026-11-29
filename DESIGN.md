@@ -133,7 +133,7 @@ Rule: **sans for the system, serif for the human,** visible but scarce. If unsur
 
 ## 5. Elevation & Depth
 
-**Depth is tone** (D-32). The page and its bands share one soft tone; cards step up from it. Dark mode is graphite, never near-black, and each nested level is a step lighter. Light mode has no stark white: cards a step above the page, inlays set into a card a step below it.
+**Depth is tone** (D-32). The page and its bands share one soft tone; cards step up from it. Dark mode is graphite, never near-black, and each nested level is a step lighter. Light mode: white cards a full step above a mist page (`#EDEDF2`), inlays set into a card a step below it; light steps must look as large as dark ones (B-593).
 
 | Tone | Utility | For |
 |---|---|---|

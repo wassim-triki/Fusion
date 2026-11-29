@@ -21,7 +21,7 @@
     /* D-32: frames have no border (DESIGN.md §5), so tone carries every step. Fusion's graphite and mist (B-537,
        round 4 S2 b): the page and its bands (heroes) one mist tone, cards white on it; the inlay, set into a card,
        drops below it. */
-    --background: #F6F6F9;
+    --background: #EDEDF2; /* B-593: a full step under the white card, as deep as dark mode's steps read */
     --foreground: #2E2E38;
     --card: #FFFFFF;
     --card-foreground: #2E2E38;
@@ -29,7 +29,7 @@
     --popover-foreground: #2E2E38;
     /* Surface tone ladder (DESIGN.md §5): page = band (section) → card → inlay. */
     --section: var(--background);
-    --inlay: #F0F0F5;
+    --inlay: #F3F3F7;
     /* Round 4 S4 (B-537): Fusion's yellow in both themes, graphite text on it. */
     --primary: #FFE600;
     /* D-95: ink on the yellow, never brown. */
@@ -38,11 +38,11 @@
     --primary-tint: color-mix(in oklab, var(--primary) 22%, transparent);
     --primary-ring: color-mix(in oklab, var(--primary) 42%, transparent);
     --primary-ink: #2E2E38; /* round 4 S4: yellow text never sits on white */
-    --secondary: #EDEDF2;
+    --secondary: #E6E6EC;
     --secondary-foreground: #2E2E38;
-    --muted: #EDEDF2;
+    --muted: #E6E6EC;
     --muted-foreground: #666675;
-    --accent: #EDEDF2;
+    --accent: #E6E6EC;
     --accent-foreground: #2E2E38;
     --destructive: oklch(0.577 0.245 27.325);
     /* Semantic state families — normalized from Fusion's existing state colors.

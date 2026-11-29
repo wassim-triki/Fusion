@@ -44,7 +44,7 @@ export function ThemeSwitch({ dark, onChange, label, className }: {
         className,
       )}
     >
-      <span ref={thumb} className="grid size-6 place-items-center rounded-full bg-background text-foreground shadow-sm">
+      <span ref={thumb} className="grid size-6 place-items-center rounded-full bg-card text-foreground shadow-sm dark:bg-background">
         <Icon aria-hidden className="size-3.5" />
       </span>
     </button>

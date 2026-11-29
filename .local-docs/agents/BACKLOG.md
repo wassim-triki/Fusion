@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-593.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-594.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -40,6 +40,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In review
 
+- [ ] **B-593** Light mode layers as clearly as dark: page, band, card and inlay each a visible step in every app · @repo/ds · 2026-11-29
+      User 2026-11-29: "the layering in dark mode is mostly alot better than it is in light mode ... prompting me to not wanna use light mode ... i want this solved accross our apps". Cause: light page #F6F6F9 under white cards was a ~3 L* step vs dark's ~4.5, and light steps read weaker. Now page #EDEDF2, inlay #F3F3F7, muted/secondary/accent #E6E6EC (they sat at the old page tone); outline button, switch, slider and theme-switch thumbs take `bg-card` so they stay white on cards. Look at: Home, a person page and a table in light, beside the same in dark.
 - [ ] **B-592** One scrollbar across Core HR, Platform and Performance: thin, no track, thumb tinted from the surface's own text colour so it fits light, dark and brand-coloured surfaces · @repo/ds · 2026-11-29
       User 2026-11-29: "this default ugly ass scroll bar ... a scrollbar that can adapt to multiple themes and components". One rule in `packages/ds/src/styles/tokens.css` base layer; Ask Fusion's own thin utility removed. Look at: the brand-dressed sidebar, a long page in light and dark, a dialog list.
 - [ ] **B-585** (In review, 2026-11-29; all four slices built) Brand: many more things a company makes its own, each shown in a preview: sidebar style, sign-in cover, welcoming text, the email in its entirety · Identity, shell sign-in, notifications, Core settings · 2026-11-29 · plan `plans/B-585-brand-customizations.md`

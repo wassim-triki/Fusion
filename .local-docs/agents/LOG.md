@@ -1,5 +1,6 @@
 # LOG — the one history
 
+- **B-593** (In review) Light mode tone ladder deepened in `tokens.css` (page #EDEDF2, inlay #F3F3F7, muted family #E6E6EC); white controls moved to `bg-card`, 2026-11-29. Not rendered.
 - ✓ **B-591** Brand editor polished from the user's review, 2026-11-29. User: "alright, perfect".
   - Radio dots off the picture cards (part menus and the screen list: `OptionCards indicator={false}`); editable parts marked by the pencil badge alone at rest, tint and outline on hover (a tint-only and a hover-only try were "overwhelming" and "not intuitive").
   - Logo row: the tile replaces on hover, Place it and Remove as icon buttons; the cover photo replaces the same way. The logo crop window is a squircle concentric with its frame.

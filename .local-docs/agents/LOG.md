@@ -1,5 +1,11 @@
 # LOG — the one history
 
+- ✓ **B-591** Brand editor polished from the user's review, 2026-11-29. User: "alright, perfect".
+  - Radio dots off the picture cards (part menus and the screen list: `OptionCards indicator={false}`); editable parts marked by the pencil badge alone at rest, tint and outline on hover (a tint-only and a hover-only try were "overwhelming" and "not intuitive").
+  - Logo row: the tile replaces on hover, Place it and Remove as icon buttons; the cover photo replaces the same way. The logo crop window is a squircle concentric with its frame.
+  - Fixed: Graphite didn't change the preview over a saved tinted or filled sidebar (scoped preview now writes graphite's tones). "Choose a light, tinted or filled sidebar" was a stale Identity build; restarted.
+- **B-592** (In review) One scrollbar for our apps: thin, no track, the thumb a tint of the scroller's text colour (`tokens.css` base layer), 2026-11-29. Not rendered.
+
 - **B-591** (In review, child of B-585) Settings › Brand: the preview is the editor, ported from the accepted explorer, 2026-11-29. Look at on the board.
   - Panel down to logo, colour, name, language and four live thumbnails; B-590's group cards and every panel text field are gone. Texts are contentEditable in the preview itself (pills for `{first}`/`{company}`, limits held while typing, paste as plain text); styles are drawn `OptionCards` in a menu placed beside the part.
   - The invitation email is now drawn client-side (`InvitationEmailPreview`, Fusion's words copied from Identity's `invitation-*.json`): a sandboxed iframe can't be typed in. Home and Welcome draw data as shapes (user's note); the Welcome follows `home-welcome.tsx`. Unused sample strings and Brand messages deleted.

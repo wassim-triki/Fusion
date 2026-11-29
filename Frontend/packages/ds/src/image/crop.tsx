@@ -44,6 +44,27 @@ export function clampCrop(
   };
 }
 
+/**
+ * A square from (at, at) with `size` sides and squircle corners of radius `r`, matching the app's
+ * `corner-shape: squircle`: each corner a cubic fitted to the quartic superellipse (handles at 0.909 r).
+ */
+function squircle(at: number, size: number, r: number): string {
+  const end = at + size;
+  const h = r * (1 - 0.909);
+  return [
+    `M ${at + r} ${at}`,
+    `H ${end - r}`,
+    `C ${end - h} ${at} ${end} ${at + h} ${end} ${at + r}`,
+    `V ${end - r}`,
+    `C ${end} ${end - h} ${end - h} ${end} ${end - r} ${end}`,
+    `H ${at + r}`,
+    `C ${at + h} ${end} ${at} ${end - h} ${at} ${end - r}`,
+    `V ${at + r}`,
+    `C ${at} ${at + h} ${at + h} ${at} ${at + r} ${at}`,
+    "Z",
+  ].join(" ");
+}
+
 /** Draws the window onto a square canvas of `output` pixels and encodes it; what the window leaves empty stays clear. */
 export function renderCrop(
   image: HTMLImageElement,
@@ -162,7 +183,8 @@ export function CropWindow({
     move({ ...crop, x: crop.x + step[0]!, y: crop.y + step[1]! });
   };
   const inset = 4;
-  const corner = 44;
+  // Concentric with the frame's `rounded-surface` (36px in the squircle tier), drawn 1:1 at 280px.
+  const corner = 36 - inset;
   return (
     <div className="grid justify-items-center gap-4">
       <div
@@ -196,14 +218,7 @@ export function CropWindow({
             <mask id={`crop-window-${shape}`}>
               <rect width={CROP_VIEW} height={CROP_VIEW} fill="white" />
               {fit ? (
-                <rect
-                  x={inset}
-                  y={inset}
-                  width={CROP_VIEW - inset * 2}
-                  height={CROP_VIEW - inset * 2}
-                  rx={corner}
-                  fill="black"
-                />
+                <path d={squircle(inset, CROP_VIEW - inset * 2, corner)} fill="black" />
               ) : (
                 <circle
                   cx={CROP_VIEW / 2}
@@ -222,12 +237,8 @@ export function CropWindow({
           />
           {fit ? (
             <>
-              <rect
-                x={inset}
-                y={inset}
-                width={CROP_VIEW - inset * 2}
-                height={CROP_VIEW - inset * 2}
-                rx={corner}
+              <path
+                d={squircle(inset, CROP_VIEW - inset * 2, corner)}
                 fill="none"
                 className="stroke-foreground/50"
                 strokeWidth={1.5}

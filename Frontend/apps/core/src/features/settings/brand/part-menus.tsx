@@ -40,6 +40,7 @@ function Swatches<T extends string>({
       label={label}
       value={value}
       onChange={onChange}
+      indicator={false}
       className="grid-cols-3 sm:grid-cols-3"
       options={options.map((option) => ({
         value: option.value,
@@ -175,10 +176,26 @@ export function CoverMenu({
       />
       {value === "photo" ? (
         <div className="flex items-center gap-3">
-          <Button type="button" variant="outline" size="sm" onClick={onUpload}>
-            <Upload />
-            {photo ? labels.replace : labels.upload}
-          </Button>
+          {photo ? (
+            // The photo itself replaces it, like the logo: a click picks a new file, hover shows how.
+            <button
+              type="button"
+              aria-label={labels.replace}
+              onClick={onUpload}
+              className="group/photo relative h-12 w-20 shrink-0 overflow-hidden rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- a data URL or the API's own address */}
+              <img src={photo} alt="" className="size-full object-cover" />
+              <span aria-hidden className="absolute inset-0 grid place-items-center bg-black/55 text-white opacity-0 transition-opacity group-hover/photo:opacity-100 group-focus-visible/photo:opacity-100">
+                <Upload className="size-4" />
+              </span>
+            </button>
+          ) : (
+            <Button type="button" variant="outline" size="sm" onClick={onUpload}>
+              <Upload />
+              {labels.upload}
+            </Button>
+          )}
           <p className={cn("type-meta", photoState.wrong ? "text-destructive" : "text-muted-foreground")}>{photoState.text}</p>
         </div>
       ) : null}

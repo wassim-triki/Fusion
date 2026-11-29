@@ -413,7 +413,7 @@ function AskFusionWindow({
         </Button>
       </header>
 
-      <div ref={bodyRef} className="grid min-h-0 flex-1 content-start gap-4 overflow-auto px-[1.125rem] pb-[1.125rem] pt-4 [scrollbar-width:thin]">
+      <div ref={bodyRef} className="grid min-h-0 flex-1 content-start gap-4 overflow-auto px-[1.125rem] pb-[1.125rem] pt-4">
         {start.isLoading ? (
           <div className="grid gap-2" aria-busy>
             {[0.7, 0.55, 0.62].map((w) => <div key={w} className="h-11 rounded-inset bg-foreground/[0.06]" style={{ width: `${w * 100}%` }} />)}

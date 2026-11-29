@@ -438,6 +438,8 @@ export interface OptionCardsProps<T extends string> {
   columns?: 1 | 2 | 3 | 4;
   disabled?: boolean;
   className?: string;
+  /** The radio dot beside the label; off where the picture and the card's ring already say what's chosen. */
+  indicator?: boolean;
 }
 
 const CARD_COLUMNS = {
@@ -456,6 +458,7 @@ export function OptionCards<T extends string>({
   columns = 3,
   disabled,
   className,
+  indicator = true,
 }: OptionCardsProps<T>) {
   return (
     <RadioGroupPrimitive.Root
@@ -478,12 +481,12 @@ export function OptionCards<T extends string>({
         >
           {option.preview}
           <span className="flex items-start gap-2.5">
-            <span
+            {indicator ? <span
               aria-hidden
               className="mt-px grid size-4 shrink-0 place-items-center rounded-full border border-input group-data-[state=checked]/card:border-primary group-data-[state=checked]/card:bg-primary"
             >
               <span className="hidden size-1.5 rounded-full bg-primary-foreground group-data-[state=checked]/card:block" />
-            </span>
+            </span> : null}
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex items-center gap-2 type-label text-foreground">
                 <span className="flex-1">{option.label}</span>

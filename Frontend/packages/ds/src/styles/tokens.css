@@ -319,8 +319,12 @@
   [dir="rtl"] :is(.cn-rtl-flip, [data-rtl-flip], .lucide-chevron-right, .lucide-chevron-left, .lucide-chevrons-right, .lucide-chevrons-left, .lucide-arrow-right, .lucide-arrow-left):not([class*="rotate"]) {
     scale: -1 1;
   }
+  /* One scrollbar everywhere: thin, no track, the thumb a tint of the scroller's own text colour, so it
+     follows light, dark and any coloured surface (a brand-dressed sidebar) without per-component rules. */
   * {
     @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, currentColor 28%, transparent) transparent;
     }
   body {
     @apply bg-background text-foreground;

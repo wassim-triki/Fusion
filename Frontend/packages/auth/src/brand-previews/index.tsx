@@ -250,8 +250,9 @@ function ScaledScreen({ draft, label, editors, children }: { draft: BrandDraftVi
                 aria-expanded={picked}
                 onClick={() => editors.onPick(picked ? null : spot.part)}
                 className={cn(
-                  "group/part absolute rounded-control outline-[1.5px] outline-offset-4 outline-primary/70 outline-dashed transition-colors hover:bg-primary/10 focus-visible:bg-primary/10",
-                  picked && "outline-2 outline-primary outline-solid",
+                  // At rest the pencil badge alone says "editable"; hover tints and outlines the part, picked keeps the outline.
+                  "group/part absolute rounded-control outline-2 outline-offset-2 outline-transparent transition-[background-color,outline-color] hover:bg-primary/15 hover:outline-primary focus-visible:outline-primary",
+                  picked && "bg-transparent outline-primary hover:bg-transparent",
                   editedSpot && contains(spot, editedSpot) && "pointer-events-none"
                 )}
                 style={{ left: spot.left, top: spot.top, width: spot.width, height: spot.height }}

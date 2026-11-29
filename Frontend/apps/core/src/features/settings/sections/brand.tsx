@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { Crosshair, Upload } from "@repo/ds/icons";
+import { Crosshair, Trash2, Upload } from "@repo/ds/icons";
 import {
   createCompanyBrandApi,
   createCompanyHomeApi,
@@ -483,28 +483,39 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
           <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
             <aside aria-label={t("customize")} className="grid gap-5 rounded-surface bg-card p-5 lg:sticky lg:top-6">
               <div data-tour={SETUP_SPOTS.brandLogo} className="flex items-center gap-3">
-                <span className="grid size-[52px] shrink-0 place-items-center overflow-hidden rounded-control bg-inlay">
+                <button
+                  type="button"
+                  aria-label={draft.logo ? t("replace") : t("upload")}
+                  disabled={!editable}
+                  onClick={() => fileInput.current?.click()}
+                  className="group/logo relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-control bg-inlay outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+                >
                   {draft.logo ? (
-                    <Image src={draft.logo} alt="" width={52} height={52} unoptimized className="size-full bg-card object-contain" />
+                    <>
+                      <Image src={draft.logo} alt="" width={56} height={56} unoptimized className="size-full bg-card object-contain" />
+                      <span aria-hidden className="absolute inset-0 grid place-items-center bg-black/55 text-white opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100">
+                        <Upload className="size-5" />
+                      </span>
+                    </>
                   ) : (
-                    <span className="text-xl font-bold text-primary-ink">{draft.name.trim().charAt(0).toUpperCase() || "F"}</span>
+                    <Upload className="size-5 text-muted-foreground" />
                   )}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  <Button type="button" variant="outline" size="sm" disabled={!editable} onClick={() => fileInput.current?.click()}>
-                    <Upload />
-                    {draft.logo ? t("replace") : t("upload")}
-                  </Button>
-                  {draft.logo ? (
-                    <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => setPlacing({ src: draft.logo! })}>
-                      <Crosshair />
-                      {t("placeIt")}
+                </button>
+                <div className="flex min-w-0 flex-1 items-center gap-1">
+                  {draft.logo ? null : (
+                    <Button type="button" variant="outline" size="sm" disabled={!editable} onClick={() => fileInput.current?.click()}>
+                      {t("upload")}
                     </Button>
-                  ) : null}
+                  )}
                   {draft.logo ? (
-                    <Button type="button" variant="ghost" size="sm" disabled={!editable} onClick={() => set({ logo: null })}>
-                      {t("remove")}
-                    </Button>
+                    <>
+                      <Button type="button" variant="ghost" size="icon-sm" className="ms-auto text-muted-foreground" aria-label={t("placeIt")} title={t("placeIt")} disabled={!editable} onClick={() => setPlacing({ src: draft.logo! })}>
+                        <Crosshair />
+                      </Button>
+                      <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={t("remove")} title={t("remove")} disabled={!editable} onClick={() => set({ logo: null })}>
+                        <Trash2 />
+                      </Button>
+                    </>
                   ) : null}
                 </div>
               </div>
@@ -534,6 +545,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
               <div className="grid gap-2.5">
                 <p className={eyebrow}>{t("screens")}</p>
                 <OptionCards
+                  indicator={false}
                   label={t("screens")}
                   value={screen}
                   onChange={show}

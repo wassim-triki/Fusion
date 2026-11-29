@@ -183,6 +183,13 @@ export function isSidebarStyle(value: unknown): value is SidebarStyle {
 /** Graphite in each theme, as `.graphite-panel` sets it in `tokens.css`. */
 const GRAPHITE: Record<BrandMode, string> = { light: "#2E2E38", dark: "#111117" };
 
+/** `.graphite-panel`'s tones from `tokens.css`, for a preview that must draw graphite over a saved sidebar style. */
+const GRAPHITE_TONES: Record<BrandMode, string> = {
+  light:
+    "--sidebar:#2E2E38;--sidebar-foreground:#FFFFFF;--sidebar-border:#2E2E38;--foreground:#FFFFFF;--muted-foreground:#C2C2CE;--card:#3C3C48;--inlay:#3C3C48;--border:oklch(1 0 0 / 10%)",
+  dark: "--sidebar:#111117;--sidebar-foreground:#FFFFFF;--sidebar-border:#22222A;--foreground:#FFFFFF;--muted-foreground:#9A9AA8;--card:#25252F;--inlay:#25252F;--border:oklch(1 0 0 / 10%)",
+};
+
 /**
  * The sidebar's tones for a style in one theme; none for graphite, which `tokens.css` already draws. Tinted keeps the
  * light text and mixes the colour into graphite. Filled is the colour, its text whatever reads on it, and the active
@@ -225,10 +232,13 @@ export function brandCss(color: string | null, scope?: string, sidebar: SidebarS
   const root = scope ?? ":root:root";
   const dark = scope ? `${root}.dark,${root} .dark,.dark ${root}` : `${root}.dark,${root} .dark`;
   const tokens = colored ? `${root}{${declarations(color, "light")}}${dark}{${declarations(color, "dark")}}` : "";
-  if (sidebar === "graphite") return tokens;
+  if (sidebar === "graphite" && !scope) return tokens;
   const panel = ".graphite-panel.graphite-panel.dark";
   const darkPanel = scope ? `:root.dark ${scope} ${panel}` : `:root:root.dark ${panel}`;
-  return `${tokens}${root} ${panel}{${sidebarDeclarations(color, sidebar, "light")}}${darkPanel}{${sidebarDeclarations(color, sidebar, "dark")}}`;
+  // A preview's graphite writes graphite outright, so a saved tinted or filled sidebar doesn't show through it.
+  const panelTones = (mode: BrandMode) =>
+    sidebar === "graphite" ? `${declarations(color, mode)};${GRAPHITE_TONES[mode]}` : sidebarDeclarations(color, sidebar, mode);
+  return `${tokens}${root} ${panel}{${panelTones("light")}}${darkPanel}{${panelTones("dark")}}`;
 }
 
 /** The scope selector for a preview frame, strong enough to sit over the saved brand. */

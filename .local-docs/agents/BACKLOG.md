@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-582.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-593.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -39,13 +39,14 @@ Open work only. Agents keep it current from the conversation; closed items leave
       Names (user 2026-11-26): free to change any time, so nothing (scripts, ids, files) keyed to a company's name; names live in one data file. Realistic, not obvious demo data: real-sounding Tunisian businesses, people and sizes, no "Demo", "Test", "Acme".
 
 ## In review
+
+- [ ] **B-592** One scrollbar across Core HR, Platform and Performance: thin, no track, thumb tinted from the surface's own text colour so it fits light, dark and brand-coloured surfaces · @repo/ds · 2026-11-29
+      User 2026-11-29: "this default ugly ass scroll bar ... a scrollbar that can adapt to multiple themes and components". One rule in `packages/ds/src/styles/tokens.css` base layer; Ask Fusion's own thin utility removed. Look at: the brand-dressed sidebar, a long page in light and dark, a dialog list.
 - [ ] **B-585** (In review, 2026-11-29; all four slices built) Brand: many more things a company makes its own, each shown in a preview: sidebar style, sign-in cover, welcoming text, the email in its entirety · Identity, shell sign-in, notifications, Core settings · 2026-11-29 · plan `plans/B-585-brand-customizations.md`
   - [x] **B-587** Identity keeps the new brand parts: one `Look` (jsonb) on the company and a cover photo beside the logo; validation, public read, tests · Identity · 2026-11-29
   - [x] **B-588** (In review with B-590: nothing sets these until the panel's controls) Sign-in and join pages draw the cover and headings; the sidebar takes its style through `brandCss`; previews draw both · shell, @repo/auth · 2026-11-29
   - [x] **B-589** Emails take sender, header and footer from the brand; the invitation takes its own wording · Identity, CoreHR, Performance notifications · 2026-11-29
   - [x] **B-590** (replaced by B-591: its group cards are gone) Brand panel grouped by where things show (Everywhere, Sign-in, Emails, Welcome), with the new controls · Core settings · 2026-11-29
-  - [x] **B-591** (In review, 2026-11-29) The preview is the editor: a short panel (logo, colour, name, language, four live screen thumbnails) beside the screen; every part outlined with a pencil; sidebar, cover and email top pick from a drawn menu beside the part; every word typed where it shows, names as pills · Core settings, @repo/auth brand-previews · 2026-11-29
-      Look at, as TMS Consult's administrator on /core/settings/brand (dark, 1440×900): the outlines, pencils and names on hover on each screen; the menus' placement beside sidebar, cover and email top; typing on the page (caret, Enter and Escape, + First name / + Company pills, Fusion's words); the Home and Welcome skeletons. Deviations to judge: Sign-in has a Signing in / Joining switch above it, so the invitation page heading has a place (the explorer had none); the welcome line and welcome message take no name pills (the server doesn't fill them); the email is drawn in the browser after Identity's layout instead of rendered by Identity (Invite people still shows Identity's own).
 - [ ] **B-584** (In review, 2026-11-29) Settings › Brand edits from a panel beside the preview: every option always visible (logo, colour, name, welcome line, welcome message, language), the preview's dashed parts jump to their section, a section brings up the screen that shows it · Core settings, @repo/auth brand-previews · 2026-11-29
       User 2026-11-29: "the customizability should be alot more predomnant ad obvious ... we offer littel to no 'Click what you'd change' options that it appears useelss". Replaces D-143's preview-only popovers; the setup tour's logo and colour spots now ring the panel's sections. Look at: /core/settings/brand as TMS Consult's administrator.
 - [ ] **B-577** (In review, 2026-11-28) Fusion's emails reworked from the ground up: one new template and every email that uses it · Shared kernel, Identity, Core HR, Performance · 2026-11-28

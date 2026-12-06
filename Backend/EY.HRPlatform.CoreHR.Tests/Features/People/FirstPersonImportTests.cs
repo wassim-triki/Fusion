@@ -44,7 +44,7 @@ public sealed partial class FirstPersonTests
     }
 
     [RelationalDatabaseFact]
-    public async Task Earlier_start_is_explicit_kept_by_default_and_corrects_tenure_work_and_dated_reports_once()
+    public async Task Earlier_start_is_explicit_taken_from_the_file_by_default_and_corrects_tenure_work_and_dated_reports_once()
     {
         await WithDatabaseAsync(async (cs, tenant, other) =>
         {
@@ -54,9 +54,8 @@ public sealed partial class FirstPersonTests
             {
                 read = await FirstImport(db, tenant);
                 var offer = Assert.Single(read.Checks, check => check.Kind == "firstPersonStart");
-                Assert.Equal("keep", offer.Answer);
-                Assert.True(offer.Options.Single(option => option.Key == "keep").Lean);
-                Assert.DoesNotContain(read.Again!.Changed, person => person.Changes.Any(change => change.Field == "startDate"));
+                Assert.Equal("file", offer.Answer);
+                Assert.True(offer.Options.Single(option => option.Key == "file").Lean);
                 read = await ChooseFile(db, tenant, read);
                 Assert.Contains(Assert.Single(read.Again!.Changed).Changes, change => change.Field == "startDate" && change.To == HistoricalStart);
                 Assert.True(read.CanBringIn);

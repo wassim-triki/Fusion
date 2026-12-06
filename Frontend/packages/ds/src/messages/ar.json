@@ -2,11 +2,6 @@
   "ds": {
     "settings": {
       "title": "الإعدادات",
-      "back": "العودة إلى {place}",
-      "place": {
-        "home": "الرئيسية",
-        "platformConsole": "وحدة تحكم المنصة"
-      },
       "you": "أنت",
       "preferences": "التفضيلات",
       "notifications": "الإشعارات",

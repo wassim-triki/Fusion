@@ -2,11 +2,6 @@
   "ds": {
     "settings": {
       "title": "Settings",
-      "back": "Back to {place}",
-      "place": {
-        "home": "Home",
-        "platformConsole": "Platform console"
-      },
       "you": "You",
       "preferences": "Preferences",
       "notifications": "Notifications",

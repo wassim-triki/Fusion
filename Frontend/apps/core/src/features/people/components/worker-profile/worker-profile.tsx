@@ -69,23 +69,23 @@ export function WorkerProfile({
   const t = useTranslations("profile");
   const photo = usePhoto(view.photoUrl);
   const parent = parentUnit(view.orgUnitPath);
-  const unit = view.orgUnitName ? (parent ? t("band.unitIn", { unit: view.orgUnitName, parent }) : view.orgUnitName) : null;
+  const unit = view.orgUnitName;
 
   return (
     <PageContainer width="wide" className="max-w-6xl pb-16">
       {backLink ? <div className="mb-4">{backLink}</div> : null}
 
-      <section aria-labelledby="profile-name" className="relative z-10 rounded-surface bg-section px-6 pt-6 sm:px-8 sm:pt-7">
+      <section aria-labelledby="profile-name" className="relative z-10 rounded-surface bg-card px-6 pt-6 sm:px-8 sm:pt-7">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
           <div data-tour={FIRST_WEEK_SPOTS.photo} className="relative shrink-0 rounded-full">
             <PersonAvatar
               name={view.displayName}
               photo={photo}
               size="profile"
-              className="size-24 font-editorial text-3xl font-medium ring-[3px] ring-primary ring-offset-4 ring-offset-section sm:size-28 sm:text-[2.5rem]"
+              className="size-24 font-editorial text-3xl font-medium ring-[3px] ring-primary ring-offset-4 ring-offset-card sm:size-28 sm:text-[2.5rem]"
             />
             {photoAction ? <div className="absolute -end-1 -bottom-1">{photoAction}</div> : null}
-            {view.leave?.now ? <LeaveMark className="absolute -start-1 -bottom-1 size-9 ring-4 ring-section" /> : null}
+            {view.leave?.now ? <LeaveMark className="absolute -start-1 -bottom-1 size-9 ring-4 ring-card" /> : null}
           </div>
 
           <div className="min-w-0 flex-1">
@@ -104,7 +104,7 @@ export function WorkerProfile({
                   {nameBadge}
                 </div>
                 {view.jobTitle || unit ? (
-                  <p className="mt-1 text-[15px] text-muted-foreground">
+                  <p className="mt-1 text-[15px] text-muted-foreground" title={unit && parent ? t("band.unitIn", { unit, parent }) : undefined}>
                     {[view.jobTitle, unit].filter(Boolean).join(" · ")}
                   </p>
                 ) : view.workUnavailable ? (
@@ -120,7 +120,7 @@ export function WorkerProfile({
         </div>
 
         {tabs?.length ? (
-          <div data-tour={CORE_SPOTS.personTabs} className="mt-6 pb-5">
+          <div data-tour={CORE_SPOTS.personTabs} className="mt-6 -mx-6 border-t border-border px-6 py-3 sm:-mx-8 sm:px-8">
             <LinkTabs label={t("tabs.label")} tabs={tabs} current={currentTab ?? tabs[0]!.key} />
           </div>
         ) : (
@@ -128,7 +128,7 @@ export function WorkerProfile({
         )}
       </section>
 
-      <div className="mt-6 min-w-0">{children}</div>
+      <div className="mt-4.5 min-w-0">{children}</div>
     </PageContainer>
   );
 }
@@ -172,7 +172,6 @@ function Facts({ view, teammates, workEmailAction }: { view: WorkerProfileView; 
       {view.workEmail ? (
         <Fact icon={Mail}>
           <a href={`mailto:${view.workEmail}`} className="truncate underline-offset-4 hover:underline">{view.workEmail}</a>
-          {workEmailAction}
         </Fact>
       ) : workEmailAction ? <Fact icon={Mail}>{workEmailAction}</Fact> : null}
       {view.phone ? <Fact icon={Phone}>{view.phone}</Fact> : null}
@@ -181,7 +180,7 @@ function Facts({ view, teammates, workEmailAction }: { view: WorkerProfileView; 
         <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {view.manager ? (
             <span className="inline-flex items-center gap-2">
-              <span className="type-meta text-muted-foreground">{t("reportsTo")}</span>
+              <span className="type-body text-muted-foreground">{t("reportsTo")}</span>
               <Link href={view.manager.href} title={view.manager.name} aria-label={t("reportsToName", { name: view.manager.name })}
                 className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <Monogram name={view.manager.name} photoUrl={view.manager.photoUrl} size="sm" />
@@ -190,14 +189,14 @@ function Facts({ view, teammates, workEmailAction }: { view: WorkerProfileView; 
           ) : null}
           {teamSize > 0 ? (
             <span className="inline-flex items-center gap-2">
-              <span className="type-meta text-muted-foreground">
+              <span className="type-body text-muted-foreground">
                 {leads ? t("theirPeople") : view.manager ? t("managersTeam", { name: view.manager.name.split(" ")[0] ?? view.manager.name }) : t("team")}
               </span>
               <ul className="flex" aria-label={faces.map((mate) => mate.name).join(", ")}>
                 {faces.slice(0, BAND_FACES).map((mate) => (
                   <li key={mate.href} className="-ms-1.5 first:ms-0">
                     <Link href={mate.href} title={mate.name} className="block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <Monogram name={mate.name} photoUrl={mate.photoUrl} size="sm" className="border-2 border-section" />
+                      <Monogram name={mate.name} photoUrl={mate.photoUrl} size="sm" className="border-2 border-card" />
                     </Link>
                   </li>
                 ))}

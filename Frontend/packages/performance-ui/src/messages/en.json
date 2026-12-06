@@ -44,7 +44,9 @@
       "plan2": "Plan",
       "review": "Review",
       "results": "Results",
-      "atAGlance": "At a glance"
+      "atAGlance": "At a glance",
+      "startsTitle": "Performance starts with the first cycle",
+      "startsBody": "Their plan, review and results land here."
     },
     "SummaryObjectives": {
       "objectives": "Objectives",
@@ -133,7 +135,7 @@
       "allPraise": "All {count}",
       "byOn": "{name}, {day}",
       "aColleague": "A colleague",
-      "nothingSaidYet": "Nothing said yet."
+      "nothingSaidFor": "No praise or feedback for {name} yet. What colleagues say lands here."
     }
   }
 }

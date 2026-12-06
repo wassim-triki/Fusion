@@ -1,0 +1,77 @@
+<title>Review checks explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Lora:wght@500;600&display=swap">
+<style>
+/* Layout: explorer bar over the review page's "to settle" area; each variant redraws only that box, dark first like the user's screen. */
+:root{--canvas:#1A1A21;--card:#23232C;--inlay:#2B2B35;--fg:#F2F2F6;--muted:#AAAAB9;--faint:#77778A;--border:#33333F;--brand:#3B6EF0;--brand-ink:#8FAEFF;--brand-soft:#26304A;--ok:#4ADE80;--ok-soft:#1E3326;--warn:#FBBF24;--sans:"Geist",system-ui,sans-serif;--voice:"Lora",Georgia,serif;--bar:#111116;color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--canvas:#EDEDF2;--card:#FFFFFF;--inlay:#F3F3F7;--fg:#2E2E38;--muted:#666675;--faint:#9A9AAA;--border:#E2E2EA;--brand:#1D4ED8;--brand-ink:#1D4ED8;--brand-soft:#E8EEFC;--ok:#15803D;--ok-soft:#E7F6EC;--warn:#B45309;--bar:#23232C;color-scheme:light}}
+:root[data-theme="light"]{--canvas:#EDEDF2;--card:#FFFFFF;--inlay:#F3F3F7;--fg:#2E2E38;--muted:#666675;--faint:#9A9AAA;--border:#E2E2EA;--brand:#1D4ED8;--brand-ink:#1D4ED8;--brand-soft:#E8EEFC;--ok:#15803D;--ok-soft:#E7F6EC;--warn:#B45309;--bar:#23232C;color-scheme:light}
+*{box-sizing:border-box}body{background:var(--canvas);color:var(--fg);font-family:var(--sans);font-size:14px;margin:0}
+button{font:inherit;cursor:pointer}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);color:#F2F2F6;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bar)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{background:transparent;border:1px solid #44444F;color:#C8C8D4;border-radius:12px;padding:6px 12px}.seg button[aria-pressed="true"]{background:#F2F2F6;color:#1A1A21;border-color:#F2F2F6}
+.wrap{max-width:1150px;margin:0 auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+.label{color:var(--muted);font-size:13px}.label b{color:var(--fg)}
+.card{background:var(--card);border-radius:28px;padding:22px 24px}
+.h{font-family:var(--voice);font-weight:500;font-size:20px;margin:0}
+.meta{color:var(--muted);font-size:12.5px}
+.btn{border:0;border-radius:14px;padding:9px 14px;font-weight:600;background:var(--brand);color:#fff;display:inline-flex;gap:8px;align-items:center}
+.btn.o{background:transparent;color:var(--fg);border:1px solid var(--border);font-weight:500}
+.btn.g{background:transparent;color:var(--muted);font-weight:500;padding:6px 8px}
+.av{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.ico{width:36px;height:36px;border-radius:50%;background:var(--inlay);display:inline-grid;place-items:center;color:var(--muted);flex:none}
+.ok{width:20px;height:20px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:inline-grid;place-items:center;flex:none}
+.ring{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--warn);flex:none}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.opt{border:1px solid var(--border);border-radius:16px;padding:12px 14px;display:grid;gap:4px;text-align:start;background:transparent;color:var(--fg)}
+.opt:hover{border-color:var(--brand)}.opt.pick{border-color:var(--brand);background:var(--brand-soft)}
+.opt small{color:var(--muted);font-size:12px}.opt b{font-size:16px;font-weight:600}
+.or{align-self:center;color:var(--faint);font-size:12px}
+.prog{display:flex;gap:4px;align-items:center}.prog i{width:28px;height:4px;border-radius:2px;background:var(--border)}.prog i.d{background:var(--ok)}
+.list{display:grid}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--border)}
+.item:first-child{border-top:0}
+.t{font-weight:600}.done .t{color:var(--muted);font-weight:500}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--inlay);border-radius:999px;padding:4px 10px;font-size:12.5px}.chip i{font-style:normal;color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{display:flex;gap:10px;align-items:center;border-radius:16px;padding:10px 14px;background:var(--inlay);border:1px solid transparent;color:var(--fg);text-align:start}
+.tab.on{border-color:var(--brand);background:var(--brand-soft)}
+.tab small{display:block;color:var(--muted);font-size:12px}
+@media (max-width:700px){.vs{grid-template-columns:1fr}.or{justify-self:center}.item{grid-template-columns:auto 1fr}.item>:last-child{grid-column:1/-1}}
+</style>
+<div class="bar" role="toolbar" aria-label="Explorer"><b>B-601 · Before bringing them in</b>
+<div class="seg" id="v"><button data-v="a" aria-pressed="true">A · One checklist</button><button data-v="b" aria-pressed="false">B · Choose a side</button><button data-v="c" aria-pressed="false">C · Three cards</button></div></div>
+<div class="wrap" id="out"></div>
+<script>
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+const av=(n,px=36)=>{const [f,l]=n.split(' ');const h=hue(n);return `<span class="av" style="width:${px}px;height:${px}px;font-size:${Math.round(px/3)}px;background:hsl(${h} 45% 88%);color:hsl(${h} 45% 28%)">${f[0]}${l[0]}</span>`};
+const OK='<span class="ok"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg></span>';
+const BAG='<span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></span>';
+const V={
+a:{label:'<b>A · One checklist.</b> Every check is a row of the same kind, done or not: the person or job, the question in plain words, the answer as buttons. Done rows go quiet with Change.',
+ html:()=>`<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 class="h">Before they come in</h2><span style="display:flex;gap:10px;align-items:center"><span class="meta">1 of 3 done</span><span class="prog"><i class="d"></i><i></i><i></i></span></span></div>
+ <div class="list" style="margin-top:8px">
+ <div class="item">${av('Khalil Sellami')}<div><div class="t">Khalil Sellami has no start date</div><div class="meta">Structural Engineer · Buildings</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn o">Pick a date</button><button class="btn o">Starts today</button><button class="btn g">Leave him out</button></div></div>
+ <div class="item">${BAG}<div><div class="t">One job or two?</div><div class="chips" style="margin-top:4px"><span class="chip">Structural Engineer <i>6</i></span><span class="chip">Structural Eng. <i>1</i></span></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">✦ Same job</button><button class="btn o">Keep both</button></div></div>
+ <div class="item done">${av('Nadia Ferjani')}<div><div class="t">Your start date: 26 Sep 2023, from the file</div></div><button class="btn g">Change</button></div>
+ </div></section>`},
+b:{label:'<b>B · Choose a side.</b> Each question shows its answers as two cards to pick from, so the difference is visible, not described. One question open at a time, the others as a row above.',
+ html:()=>`<section class="card" style="display:grid;gap:16px"><div class="tabs">
+ <button class="tab">${OK}<span>Your start date<small>26 Sep 2023</small></span></button>
+ <button class="tab on">${av('Khalil Sellami',24)}<span>Khalil Sellami<small>No start date</small></span></button>
+ <button class="tab">${BAG.replace('36px;height:36px','24px;height:24px')}<span>Structural Eng.<small>One job or two?</small></span></button></div>
+ <h2 class="h">When did Khalil Sellami start?</h2>
+ <div class="vs"><button class="opt pick"><small>Today</small><b>29 Nov 2026</b><small>He's new</small></button><span class="or">or</span><button class="opt"><small>Pick a date</small><b>dd / mm / yyyy</b><small>He's been here a while</small></button></div>
+ <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><button class="btn g">Leave him out of the import</button><button class="btn">Next: Structural Eng.</button></div></section>`},
+c:{label:'<b>C · Three cards.</b> Each check is its own small card in a row, answered in place; answered ones turn green and shrink to their answer.',
+ html:()=>`<section class="card" style="display:grid;gap:14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h2 class="h">2 things to settle</h2><span class="meta">Then you can bring them in</span></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:10px">
+ <div style="background:var(--inlay);border-radius:18px;padding:16px;display:grid;gap:12px">${av('Khalil Sellami')}<div><div class="t">Khalil Sellami has no start date</div><div class="meta">Structural Engineer · Buildings</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn o">Pick a date</button><button class="btn o">Today</button></div><button class="btn g" style="justify-self:start;padding:0">Leave him out</button></div>
+ <div style="background:var(--inlay);border-radius:18px;padding:16px;display:grid;gap:12px">${BAG}<div><div class="t">One job or two?</div><div class="chips" style="margin-top:6px"><span class="chip">Structural Engineer <i>6</i></span><span class="chip">Structural Eng. <i>1</i></span></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">✦ Same job</button><button class="btn o">Keep both</button></div></div>
+ <div style="border:1px solid var(--border);border-radius:18px;padding:16px;display:grid;gap:10px;align-content:start">${OK}<div><div class="t" style="color:var(--muted);font-weight:500">Your start date</div><div style="font-weight:600">26 Sep 2023 <span class="meta">from the file</span></div></div><button class="btn g" style="justify-self:start;padding:0">Change</button></div>
+ </div></section>`}};
+let v='a';function render(){document.getElementById('out').innerHTML=`<p class="label">${V[v].label}</p>${V[v].html()}`;document.querySelectorAll('#v button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+document.getElementById('v').onclick=e=>{const b=e.target.closest('button');if(b){v=b.dataset.v;render()}};
+document.getElementById('out').addEventListener('click',e=>{const o=e.target.closest('.opt');if(o){o.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.toggle('pick',x===o))}});render();
+</script>

@@ -164,7 +164,7 @@ import {
   SidebarLeftIcon,
   SigmaIcon,
   SlidersHorizontalIcon,
-  SparklesIcon,
+  SparkleIcon,
   SquareArrowRightEnterIcon,
   SquareIcon,
   SquareLock02Icon,
@@ -485,7 +485,14 @@ export const Scale = icon(BalanceScaleIcon, "Scale");
 export const Growth = icon(ChartIncreaseIcon, "Growth");
 
 // AI only (D-50): drafts and the coach's suggestions, never "new" or "smart".
-export const Sparkles = icon(SparklesIcon, "Sparkles");
+/** Fusion's mark for anything AI does: one filled four-point twinkle (user, 2026-12-04), crisp at 14px. */
+export const Sparkles: Icon = (() => {
+  const Component = forwardRef<SVGSVGElement, IconProps>(function FusionSparkle({ strokeWidth: _strokeWidth, ...props }, ref) {
+    return <HugeiconsIcon ref={ref} icon={SparkleIcon} strokeWidth={1} fill="currentColor" {...props} />;
+  });
+  Component.displayName = "Sparkles";
+  return Component;
+})();
 /** Ask Fusion's mark (B-147): a question in a bubble, on its launcher, its window and in search. */
 export const AskFusionMark = icon(BubbleChatQuestionIcon, "AskFusionMark");
 

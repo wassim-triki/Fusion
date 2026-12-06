@@ -116,7 +116,7 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
   const [errors, setErrors] = useState<string[]>([]);
   const [refusal, setRefusal] = useState<SsoRefusalDto | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  const [leaving, setLeaving] = useState<SsoProviderKey | null>(null);
   const [expired, setExpired] = useState(false);
 
   // Read once the session has settled: restoring it is what finds out that it ended.
@@ -213,10 +213,10 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
 
   const continueWith = async (provider: SsoProviderKey, address?: string) => {
     clearMessages();
-    setLeaving(true);
+    setLeaving(provider);
     const refused = await startSsoFlow({ purpose: "signIn", provider, email: address }, { next: intended });
     if (refused) {
-      setLeaving(false);
+      setLeaving(null);
       setRefusal({ code: refused as SsoRefusalDto["code"], provider, company: null, email: address ?? null });
     }
   };
@@ -257,10 +257,10 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
     return (
       <div className="grid gap-2.5">
         {companyWay ? (
-          <ProviderButton way={companyWay} primary disabled={leaving} onClick={() => void continueWith("company", address)} />
+          <ProviderButton way={companyWay} primary disabled={Boolean(leaving)} pending={leaving === "company"} onClick={() => void continueWith("company", address)} />
         ) : null}
         {otherWays.map((way) => (
-          <ProviderButton key={way.key} way={way} disabled={leaving} onClick={() => void continueWith(way.key, address)} />
+          <ProviderButton key={way.key} way={way} disabled={Boolean(leaving)} pending={leaving === way.key} onClick={() => void continueWith(way.key, address)} />
         ))}
       </div>
     );
@@ -361,7 +361,7 @@ export function SignInPage({ onSuccess, company = null }: SignInPageProps) {
   );
 
   const separator = (
-    <FieldSeparator className="[&_[data-slot=field-separator-content]]:bg-background">{t("or")}</FieldSeparator>
+    <FieldSeparator>{t("or")}</FieldSeparator>
   );
 
   const agreement = (

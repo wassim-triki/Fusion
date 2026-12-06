@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useFusionNavigation, useFusionSettings, useSettingsReturn } from "@repo/api/query";
+import { useFusionNavigation, useFusionSettings } from "@repo/api/query";
 import { useFusionViewer } from "@repo/api/react";
 import { visibleFusionModules, type FusionModuleKey } from "@repo/api";
 import { FusionSidebar as FusionSidebarFrame, pagePaths, type FusionSidebarModule } from "@repo/ds/shell";
@@ -12,8 +12,8 @@ import { SidebarFoot } from "./tour-offer-foot";
 
 /**
  * The one Fusion sidebar (D-45), the same from the shell, Core HR and Performance: every module the person can enter
- * as a group with its pages, counts of waiting work, Recent for the module in view, Settings at the end. Inside
- * Settings it switches to settings mode (fusion-settings).
+ * as a group with its pages, counts of waiting work, Recent for the module in view, and Settings as the last group
+ * with its sections (B-605).
  */
 export function FusionSidebar({
   current = null,
@@ -32,8 +32,8 @@ export function FusionSidebar({
   const performance = usePerformancePages(cycleId);
   const pages: Partial<Record<FusionModuleKey, typeof core>> = useMemo(() => ({ core, performance }), [core, performance]);
   const inSettings = activePath === "/settings" || activePath.startsWith("/settings/");
-  const settings = useFusionSettings({ enabled: inSettings });
-  const back = useSettingsReturn();
+  const offered = Object.values(pages).some((module) => module?.settings);
+  const settings = useFusionSettings({ enabled: offered });
 
   const { viewer } = useFusionViewer();
   const paths = useMemo(
@@ -49,7 +49,7 @@ export function FusionSidebar({
   return (
     <FusionSidebarFrame
       mode={inSettings ? "settings" : "module"}
-      settings={inSettings ? { back, groups: settings.groups } : undefined}
+      settings={{ groups: settings.groups }}
       tenantName={navigation.tenantName}
       tenantLogoUrl={navigation.tenantLogoUrl}
       brandColor={navigation.brandColor}
@@ -62,7 +62,7 @@ export function FusionSidebar({
       activePath={activePath}
       sectionCounts={navigation.sectionCounts}
       recent={navigation.recent}
-      showSettings={Object.values(pages).some((module) => module?.settings)}
+      showSettings={offered}
       foot={(collapsed) => <SidebarFoot collapsed={collapsed} setup={!inSettings} />}
     />
   );

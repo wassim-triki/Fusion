@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "@repo/ds/icons";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { createPlatformApiClient, ssoPaths } from "@repo/api";
@@ -30,10 +31,12 @@ export function PersonSignInLinks({ userId }: { userId: string | null | undefine
   };
 
   return (
-    <div className="min-w-0">
-      <dt className="type-label text-muted-foreground">{t("signsInWith")}</dt>
+    <div className="flex min-w-0 items-start gap-3.5">
+      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-control bg-primary-tint text-primary-ink"><Lock className="size-4" /></span>
+      <div className="min-w-0 flex-1">
+      <dt className="type-meta text-muted-foreground">{t("signsInWith")}</dt>
       <dd className="mt-1 grid gap-2">
-        {links.data.length === 0 ? <p className="type-body text-muted-foreground">{t("passwordOnly")}</p> : null}
+        {links.data.length === 0 ? <p className="type-label text-foreground">{t("passwordOnly")}</p> : null}
         {links.data.map((link) => (
           <div key={link.id} className="flex items-center gap-2.5">
             <ProviderMark provider={link.provider} label={link.label} />
@@ -49,6 +52,7 @@ export function PersonSignInLinks({ userId }: { userId: string | null | undefine
           </div>
         ))}
       </dd>
+      </div>
     </div>
   );
 }

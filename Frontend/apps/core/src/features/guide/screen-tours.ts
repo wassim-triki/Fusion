@@ -83,7 +83,6 @@ export function useScreenTours(): Tour[] {
       tour("settings", /^\/core\/settings(?:\/.*)?$/, [
         step("settings", "sections", "settings.sections"),
         step("settings", "page", "settings.page"),
-        step("settings", "back", "settings.back"),
       ]),
     ];
   }, [typed]);

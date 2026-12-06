@@ -8,6 +8,7 @@ import {
   Check,
   Crosshair,
   Lock,
+  Trash2,
   Upload,
 } from "@repo/ds/icons";
 import { cn } from "@repo/ds/lib/utils";
@@ -263,12 +264,18 @@ function OpenForm({
                   </Button>
                   {draft.logo ? (
                     <>
-                      <Button type="button" size="sm" variant="outline" onClick={() => setPlacing({ src: draft.logo! })}>
-                        <Crosshair data-icon="inline-start" />
-                        {t("placeLogo")}
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="outline"
+                        onClick={() => setPlacing({ src: draft.logo! })}
+                        aria-label={t("placeLogo")}
+                        title={t("placeLogo")}
+                      >
+                        <Crosshair />
                       </Button>
-                      <Button type="button" size="sm" variant="ghost" onClick={removeLogo}>
-                        {t("removeLogo")}
+                      <Button type="button" size="icon-sm" variant="ghost" onClick={removeLogo} aria-label={t("removeLogo")} title={t("removeLogo")}>
+                        <Trash2 />
                       </Button>
                     </>
                   ) : null}

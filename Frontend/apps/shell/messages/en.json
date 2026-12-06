@@ -241,7 +241,6 @@
       "loading": "Loading the setup guide",
       "title": "Set up {company}",
       "progress": "{done} of {total} done",
-      "hide": "Hide the guide",
       "done": "Done",
       "justNow": "Done just now",
       "edit": "Edit",
@@ -250,44 +249,49 @@
         "company": {
           "title": "Your logo and colour",
           "meta": "How Fusion looks for everyone",
-          "action": "Make it yours"
+          "action": "Make it yours",
+          "short": "Logo and colour"
         },
         "organization": {
           "title": "Your organization and your people",
           "meta": "Units, people and who reports to whom",
-          "action": "Bring them in"
+          "action": "Bring them in",
+          "short": "Your people"
         },
         "invite": {
           "title": "Invite your people",
           "meta": "Who signs in, and from when",
-          "action": "Invite people"
+          "action": "Invite people",
+          "short": "Invite",
+          "ready": "{count, plural, one {# person is in. Invite them} other {# people are in. Invite them}}"
         },
         "roles": {
           "title": "Choose who does what",
           "meta": "HR, managers and administrators",
-          "action": "Choose roles"
+          "action": "Choose roles",
+          "short": "Who does what"
         },
         "performance": {
           "title": "Your first year",
           "meta": "When goals, check-ins and reviews happen",
-          "action": "Set up the year"
+          "action": "Set up the year",
+          "short": "Your first year"
         }
       },
       "drop": {
-        "title": "Drop your spreadsheets here",
-        "meta": "Excel or CSV, any layout",
-        "choose": "Choose files",
+        "choose": "Choose the spreadsheet",
         "reading": "{count, plural, one {Reading # spreadsheet} other {Reading # spreadsheets}}",
         "underWay": "An import is under way",
-        "underWayMeta": "Pick it up where you left it",
         "continue": "Continue the import",
         "tooMany": "Choose up to {max} files.",
         "tooBig": "{name} is over 10 MB.",
         "failed": "The files couldn't be sent. Try again.",
-        "byHand": "Or build it by hand: <units>add your units</units>, then <people>add your people</people>",
+        "byHand": "Build by hand",
         "you": "You",
-        "template": "or start from the template",
-        "templateFailed": "The template couldn't be downloaded. Try again."
+        "template": "Template",
+        "templateFailed": "The template couldn't be downloaded. Try again.",
+        "bring": "Bring your people in",
+        "types": "Excel or CSV"
       },
       "company": {
         "label": "Your company",
@@ -296,6 +300,26 @@
         "retry": "Try again",
         "people": "{count, plural, one {# person} other {# people}}",
         "openPeople": "Open People"
+      },
+      "welcome": "Welcome to {company}, {name}",
+      "recap": {
+        "brand": "Logo and colour",
+        "openBrand": "Open the brand",
+        "signIn": "Sign-in",
+        "emails": "Emails",
+        "sidebar": "Sidebar",
+        "people": "Your people",
+        "openChart": "Open the org chart",
+        "units": "{count, plural, one {# unit} other {# units}}",
+        "jobs": "{count, plural, one {# job} other {# jobs}}",
+        "noSite": "No site",
+        "invite": "Invite",
+        "openInvited": "See who is invited",
+        "live": "Live",
+        "onTheirWay": "on their way",
+        "sent": "Sent {count}",
+        "joined": "joined",
+        "until": "until {date}"
       }
     },
     "team": {
@@ -488,7 +512,6 @@
       "notNow": "Not now",
       "back": "Back",
       "next": {
-        "team": "Meet your team",
         "week": "See your first week",
         "photo": "Start with your photo",
         "about": "Write a few words about you",
@@ -496,7 +519,6 @@
       },
       "defaultMessage": "Your goals, 1:1s and feedback live here. Start with your photo and a few words about you, so your team knows who they work with.",
       "forEveryone": "For everyone at {company}",
-      "unitIn": "{unit}, in {parent}",
       "addPhoto": "Add your photo",
       "years": "{count, plural, one {# year here} other {# years here}}",
       "months": "{count, plural, one {# month here} other {# months here}}",
@@ -552,6 +574,11 @@
       "open": "{name}'s page",
       "talk": "Talk it over",
       "close": "Close"
+    },
+    "firstOneOnOnes": {
+      "title": "{count, plural, other {No 1:1s yet with # of your team}}",
+      "names": "{names}{count, plural, =0 {} other { and # more}}",
+      "book": "Book them"
     }
   },
   "app": {

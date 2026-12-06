@@ -12,8 +12,8 @@ export function HomeSkeleton({ setup = false }: { setup?: boolean }) {
     return (
       <PageContainer className="max-w-[1150px] space-y-[22px]" aria-busy aria-label={t("loadingPage")}>
         <div className="grid gap-2 pt-2.5" aria-hidden="true">
-          <Skeleton className="h-10 w-80 max-w-full" />
-          <Skeleton className="h-5 w-64 max-w-full" />
+          <Skeleton className="h-10 w-[30rem] max-w-full" />
+          <Skeleton className="h-5 w-40 max-w-full" />
         </div>
         <SetupGuideSkeleton />
       </PageContainer>

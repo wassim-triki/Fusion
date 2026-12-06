@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { useTranslations } from "next-intl";
 import { cn } from "@repo/ds";
 import { Maximize, Minus, Plus } from "@repo/ds/icons";
-import { MAX_ZOOM, MIN_ZOOM, zoomTier, type Camera, type Viewport } from "../model/org-chart-model";
+import { MAX_ZOOM, MIN_ZOOM, type Camera, type Viewport } from "../model/org-chart-model";
 
 /**
  * The Organization's one chart canvas (B-183): a stage that pans on drag and zooms around the pointer, and a world
@@ -16,7 +16,6 @@ export function useChartCamera(panelWidth: number) {
   const worldRef = useRef<HTMLDivElement>(null);
   const cam = useRef<Camera>({ x: 0, y: 0, s: 1 });
   const flight = useRef(0);
-  const [tier, setTier] = useState<"near" | "mid" | "far">("near");
   const [zoomLabel, setZoomLabel] = useState("100%");
   const [panning, setPanning] = useState(false);
   /** Set once a pointer moves past the click threshold: a drag never counts as a click on what it started on. */
@@ -26,7 +25,6 @@ export function useChartCamera(panelWidth: number) {
     const world = worldRef.current;
     if (!world) return;
     world.style.transform = `translate(${cam.current.x}px, ${cam.current.y}px) scale(${cam.current.s})`;
-    setTier(zoomTier(cam.current.s));
     setZoomLabel(`${Math.round(cam.current.s * 100)}%`);
   }, []);
 
@@ -106,7 +104,7 @@ export function useChartCamera(panelWidth: number) {
     window.addEventListener("pointerup", up);
   }, [applyCam]);
 
-  return { stageRef, worldRef, cam, tier, zoomLabel, panning, dragged, flyTo, jumpTo, zoomBy, viewport, startPan };
+  return { stageRef, worldRef, cam, zoomLabel, panning, dragged, flyTo, jumpTo, zoomBy, viewport, startPan };
 }
 
 /** Zoom in, out and fit, with the zoom read beside them: the same corner on every chart. */
@@ -121,8 +119,8 @@ export function ChartZoomControls({ label, onZoom, onFit, placement = "bottom" }
   const top = placement === "top";
   return (
     <>
-      <span className={cn("pointer-events-none absolute end-[58px] text-xs text-muted-foreground tabular-nums", top ? "top-[18px]" : "bottom-[18px]")}>{label}</span>
-      <div data-oc-overlay className={cn("absolute end-3.5 grid overflow-hidden rounded-control border bg-popover shadow-overlay", top ? "top-3.5" : "bottom-3.5")}>
+      <span className={cn("pointer-events-none absolute end-[58px] text-xs text-muted-foreground tabular-nums", top ? "top-[18px] in-data-[lens-bar]:top-[70px]" : "bottom-[18px]")}>{label}</span>
+      <div data-oc-overlay className={cn("absolute end-3.5 grid overflow-hidden rounded-control border bg-popover shadow-overlay", top ? "top-3.5 in-data-[lens-bar]:top-[66px]" : "bottom-3.5")}>
         <button type="button" aria-label={t("in")} onClick={() => onZoom(1.25)} className="grid h-8 w-[34px] place-items-center text-muted-foreground hover:bg-inlay hover:text-foreground"><Plus className="size-4" /></button>
         <button type="button" aria-label={t("out")} onClick={() => onZoom(0.8)} className="grid h-8 w-[34px] place-items-center border-t text-muted-foreground hover:bg-inlay hover:text-foreground"><Minus className="size-4" /></button>
         <button type="button" aria-label={t("fit")} onClick={onFit} className="grid h-8 w-[34px] place-items-center border-t text-muted-foreground hover:bg-inlay hover:text-foreground"><Maximize className="size-4" /></button>

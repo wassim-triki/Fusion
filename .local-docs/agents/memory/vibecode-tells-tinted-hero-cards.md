@@ -14,3 +14,5 @@ B-166 Home, 2026-10-30, five drafts. v1 (a setup guide card with a vertical step
 **2026-11-28 (B-573):** a kanban of stage columns with tinted lane backgrounds, mini bars and chips in cards was rejected outright for Platform ("a fuck no"); case cards with a short event trail plus a plain table with sparklines were liked.
 
 **2026-11-28 (B-573), second rejection:** turning cards into gadgets (dark graphite band with big figures and day-mark strips, donut rings, a 7-day calendar strip of chips) to cut text was rejected outright ("nah fuck no"). "Less text, more variety" means plainer structure, not dashboard ornaments.
+
+**2026-12-06 (B-648 unit cards):** round 1 (head face with a colour dot, chip rows with amber "open roles" pills, icon wells, faces + tinted footer, a hatched composition bar, caption lines under each board) got "too vibecoded and sloppy, we need something with taste". Round 2 took the accepted people chart's card grammar (`org-chart.css`) instead of inventing parts.

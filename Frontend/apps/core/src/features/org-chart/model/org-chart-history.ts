@@ -48,41 +48,79 @@ function card(person: OrgChartHistoryPersonDto, stretch: OrgChartStretchDto, day
   };
 }
 
-/** Everyone on the chart that day, with their whole-company counts. */
-function peopleOn(history: OrgChartHistoryDto, day: string): OrgChartPersonDto[] {
+/**
+ * A manager who joins after the people who will report to them (an imported company's history often reads so): until
+ * they arrive their seat is on the chart, dashed and dated, with those people under it, so the structure shows from the
+ * start and fills in, rather than people floating alone until their manager comes (B-654).
+ */
+export type ManagerSeat = OrgChartPersonDto & { joins: string };
+export type DatedChart = OrgChartDto & { seats?: ManagerSeat[] };
+
+/** The manager someone has next: their first stretch with one that is still running after the day. */
+function nextManager(person: OrgChartHistoryPersonDto, day: string): string | null {
+  return person.stretches.find((stretch) => stretch.managerKey && (stretch.until === null || day < stretch.until))?.managerKey ?? null;
+}
+
+/** Everyone on the chart that day, the seats of managers still to come, and the whole-company counts. */
+function peopleOn(history: OrgChartHistoryDto, day: string): { people: OrgChartPersonDto[]; seats: ManagerSeat[] } {
   const people = history.people.flatMap((person) => {
     const stretch = stretchOn(person, day);
     return stretch ? [card(person, stretch, day)] : [];
   });
   const byKey = new Map(people.map((person) => [person.employeeKey, person]));
-  const reports = new Map<string, string[]>();
-  for (const person of people) {
-    if (person.managerKey && byKey.has(person.managerKey)) reports.set(person.managerKey, [...(reports.get(person.managerKey) ?? []), person.employeeKey]);
+  const records = new Map(history.people.map((person) => [person.employeeKey, person]));
+  const seats = new Map<string, ManagerSeat>();
+  // Someone without a manager that day hangs under the one they get next; a manager not there yet takes a seat, and
+  // the seat hangs under their own next manager in turn, up to someone on the chart.
+  const pending = people.filter((person) => !person.managerKey);
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const record = records.get(next.employeeKey);
+    const manager = record ? nextManager(record, day) : null;
+    if (!manager || manager === next.employeeKey) continue;
+    next.managerKey = manager;
+    if (byKey.has(manager) || seats.has(manager)) continue;
+    const future = records.get(manager);
+    const first = future?.stretches.find((stretch) => stretch.from > day);
+    if (!future || !first) {
+      next.managerKey = null;
+      continue;
+    }
+    const seat: ManagerSeat = { ...card(future, first, day), isNew: false, leave: null, managerKey: null, joins: first.from };
+    seats.set(manager, seat);
+    pending.push(seat);
   }
+  const all = [...people, ...seats.values()];
+  const known = new Map(all.map((person) => [person.employeeKey, person]));
+  const reports = new Map<string, string[]>();
+  for (const person of all) {
+    if (person.managerKey && known.has(person.managerKey)) reports.set(person.managerKey, [...(reports.get(person.managerKey) ?? []), person.employeeKey]);
+  }
+  // Seats are places, not people: they count nobody, themselves included.
+  const weight = (key: string) => (seats.has(key) ? 0 : 1);
   const totals = new Map<string, number>();
   const total = (key: string, path: Set<string>): number => {
-    const known = totals.get(key);
-    if (known !== undefined) return known;
+    const counted = totals.get(key);
+    if (counted !== undefined) return counted;
     if (path.has(key)) return 0; // a cycle in bad data counts once, never loops
     path.add(key);
-    const sum = (reports.get(key) ?? []).reduce((count, child) => count + 1 + total(child, path), 0);
+    const sum = (reports.get(key) ?? []).reduce((count, child) => count + weight(child) + total(child, path), 0);
     path.delete(key);
     totals.set(key, sum);
     return sum;
   };
-  for (const person of people) {
-    person.directCount = reports.get(person.employeeKey)?.length ?? 0;
+  for (const person of all) {
+    person.directCount = (reports.get(person.employeeKey) ?? []).reduce((count, child) => count + weight(child), 0);
     person.totalCount = total(person.employeeKey, new Set());
   }
-  return people;
+  return { people, seats: [...seats.values()] };
 }
 
 /**
  * The chart on a day, from the history and today's chart (its scope, the company's unit level and today's open roles,
  * which are a plan: they show from today on, under managers on the chart that day).
  */
-export function chartOn(history: OrgChartHistoryDto, current: OrgChartDto, day: string, today: string): OrgChartDto {
-  const people = peopleOn(history, day);
+export function chartOn(history: OrgChartHistoryDto, current: OrgChartDto, day: string, today: string): DatedChart {
+  const { people, seats } = peopleOn(history, day);
   const keys = new Set(people.map((person) => person.employeeKey));
   return {
     ...current,
@@ -92,6 +130,7 @@ export function chartOn(history: OrgChartHistoryDto, current: OrgChartDto, day: 
     folded: [],
     openRoles: day >= today ? current.openRoles.filter((role) => keys.has(role.managerKey)) : [],
     window: null,
+    seats,
   };
 }
 
@@ -104,7 +143,7 @@ export function changesBetween(history: OrgChartHistoryDto, from: string, to: st
   const cards = new Map<string, Map<string, OrgChartPersonDto>>();
   const cardOn = (key: string, day: string) => {
     let people = cards.get(day);
-    if (!people) cards.set(day, (people = new Map(peopleOn(history, day).map((person) => [person.employeeKey, person]))));
+    if (!people) cards.set(day, (people = new Map(peopleOn(history, day).people.map((person) => [person.employeeKey, person]))));
     return people.get(key) ?? null;
   };
   const within = (day: string) => from <= day && day <= to;

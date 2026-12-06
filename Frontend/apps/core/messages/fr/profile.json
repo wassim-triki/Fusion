@@ -120,17 +120,17 @@
     "teammates": "Coéquipiers",
     "more": "+{count} de plus",
     "orgChart": "Voir dans l’organigramme",
-    "viewAll": "Voir les {count}"
+    "viewAll": "Voir les {count}",
+    "dates": "Dates",
+    "anniversary": "Anniversaire d'embauche",
+    "anniversaryYears": "{count, plural, one {1 an} other {# ans}} le {date}"
   },
   "colleague": {
     "reportingLine": "Ligne hiérarchique"
   },
   "job": {
-    "employment": "Emploi",
     "started": "Arrivée",
     "withCompany": "Dans l’entreprise",
-    "inJob": "À ce poste",
-    "inUnit": "Dans {unit}",
     "information": "Historique du poste",
     "records": "{count, plural, one {# ligne} other {# lignes}}",
     "record": "ligne",
@@ -153,7 +153,10 @@
     "family": "Famille",
     "level": "Niveau",
     "type": "Type",
-    "employeeNumber": "Matricule"
+    "employeeNumber": "Matricule",
+    "company": "Entreprise",
+    "thisJob": "Ce poste",
+    "thisUnit": "Cette unité"
   },
   "personal": {
     "legalName": "Nom légal",
@@ -199,7 +202,9 @@
       "yourManagers": "vos responsables",
       "theirManagers": "les responsables de {name}"
     },
-    "moreDetails": "Autres informations"
+    "moreDetails": "Autres informations",
+    "addValue": "Ajouter : {field}",
+    "addContactPrompt": "Une personne à appeler en cas d'urgence"
   },
   "photo": {
     "titleSelf": "Votre photo",
@@ -272,7 +277,10 @@
     "today": "Aujourd'hui",
     "fromPerformance": "Performance",
     "fromCoreHr": "Core HR",
-    "removeTag": "Retirer {tag}"
+    "removeTag": "Retirer {tag}",
+    "whereTheySit": "La place de {name}",
+    "openOrgChart": "Organigramme",
+    "moreReportTo": "{count} autres rattachés à {name}"
   },
   "documents": {
     "title": "Documents",

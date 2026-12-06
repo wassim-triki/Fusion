@@ -17,7 +17,7 @@ import { ProgressSegments } from "@repo/ds/shell";
 import { firstName, firstWeekHref, tenure } from "./welcome-model";
 import { useMyYear } from "./your-year";
 
-type Stop = "hello" | "team" | "week";
+type Stop = "hello" | "week";
 
 /**
  * The welcome on a person's Home (B-516, drawn in B-090's explorer as "In Home"): right after they accept, Home opens
@@ -39,11 +39,8 @@ export function HomeWelcome({
 }) {
   const t = useTranslations("home.welcome");
   const tenant = useTenantSummary().data;
-  // Someone with no manager and nobody reporting to them has no team stop.
-  const stops: Stop[] =
-    welcome.manager || welcome.reportCount
-      ? ["hello", "team", "week"]
-      : ["hello", "week"];
+  // Two stops: the team is on the page under the welcome (B-637), not a stop of it.
+  const stops: Stop[] = ["hello", "week"];
   const [index, setIndex] = useState(0);
   const stop = stops[index]!;
   const last = index === stops.length - 1;
@@ -52,12 +49,7 @@ export function HomeWelcome({
     : !welcome.me.hasAbout
       ? "about"
       : null;
-  const nextKey =
-    stop === "week"
-      ? (lead ?? "done")
-      : stops[index + 1] === "team"
-        ? "team"
-        : "week";
+  const nextKey = stop === "week" ? (lead ?? "done") : "week";
   const next = t(`next.${nextKey}`);
   const company = (
     <div className="flex items-center gap-3">
@@ -85,7 +77,7 @@ export function HomeWelcome({
   return (
     <section
       aria-labelledby="home-welcome-title"
-      className="grid min-h-[404px] gap-8 rounded-surface bg-card p-[30px] ps-[36px] lg:grid-cols-[minmax(0,1fr)_346px]"
+      className="grid min-h-[320px] gap-8 rounded-surface bg-card p-[30px] ps-[36px] lg:grid-cols-[minmax(0,1fr)_346px]"
     >
       <div className="flex min-w-0 flex-col gap-6">
         {company}
@@ -95,19 +87,10 @@ export function HomeWelcome({
         >
           {stop === "hello"
             ? t("hello", { name: firstName(welcome.me.displayName) })
-            : stop === "team"
-              ? t("team.title")
-              : t("week.title")}
+            : t("week.title")}
         </h1>
         {stop === "hello" ? (
           <Hello welcome={welcome} company={tenant?.name ?? ""} />
-        ) : null}
-        {stop === "team" ? (
-          welcome.reportCount ? (
-            <ManagerTeam welcome={welcome} />
-          ) : (
-            <Team welcome={welcome} />
-          )
         ) : null}
         {stop === "week" ? (
           <Week welcome={welcome} performance={performance} />
@@ -168,7 +151,6 @@ export function HomeWelcome({
       </div>
       <div className="grid min-w-0 place-items-center rounded-inset bg-inlay p-6">
         {stop === "hello" ? <MeCard welcome={welcome} /> : null}
-        {stop === "team" ? <MiniOrg welcome={welcome} /> : null}
         {stop === "week" ? (
           performance ? (
             <YourPlan employeeId={employeeId} />
@@ -176,6 +158,27 @@ export function HomeWelcome({
             <MeCard welcome={welcome} />
           )
         ) : null}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Your team under the welcome (B-637): what the welcome's team stop said, beside its corner of the org chart, as a
+ * section of the page, so a first visit opens on the person's Home and not on a lone card. None without a manager or a
+ * team.
+ */
+export function WelcomeTeam({ welcome }: { welcome: MyWelcomeDto }) {
+  const t = useTranslations("home.welcome");
+  if (!welcome.manager && !welcome.reportCount) return null;
+  return (
+    <section aria-labelledby="home-welcome-team" className="grid items-center gap-8 rounded-surface bg-card p-[30px] ps-[36px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="flex min-w-0 flex-col justify-center gap-5">
+        <h2 id="home-welcome-team" className="type-section-title">{t("team.title")}</h2>
+        {welcome.reportCount ? <ManagerTeam welcome={welcome} /> : <Team welcome={welcome} />}
+      </div>
+      <div className="grid min-w-0 place-items-center rounded-inset bg-inlay p-6">
+        <MiniOrg welcome={welcome} />
       </div>
     </section>
   );
@@ -224,12 +227,8 @@ function MeCard({ welcome }: { welcome: MyWelcomeDto }) {
   const t = useTranslations("home.welcome");
   const me = welcome.me;
   const since = tenure(me.startedOn, new Date());
-  const where = [
-    me.jobTitle,
-    me.unit && me.parentUnit
-      ? t("unitIn", { unit: me.unit, parent: me.parentUnit })
-      : me.unit,
-  ]
+  // "Job · Unit", as the profile band says it (B-626): the parent unit only repeated the unit's own name.
+  const where = [me.jobTitle, me.unit]
     .filter(Boolean)
     .join(" · ");
   return (

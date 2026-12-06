@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
 import type * as AuthModule from "@repo/auth";
 import { renderWithIntl } from "@/test/intl";
-import SsoCompletePage from "./page";
+import { SsoComplete } from "./complete";
+
+const SsoCompletePage = () => <SsoComplete company={null} />;
 
 const persistAuth = vi.fn();
 vi.mock("@repo/auth", async () => {

@@ -53,10 +53,6 @@
     "questionsLeft": "{count, plural, one {# question left} other {# questions left}}",
     "review": "Review {people, plural, =0 {} one {# person} other {# people}}{both, select, yes { and } other {}}{units, plural, =0 {} one {# unit} other {# units}}",
     "files": "Files",
-    "comeIn": {
-      "People": "{count, plural, one {# person comes in.} other {# people come in.}}",
-      "Units": "{count, plural, one {# unit comes in.} other {# units come in.}}"
-    },
     "stayOut": {
       "left": "{count, plural, one {# has left {company}, so they stay out.} other {# have left {company}, so they stay out.}}",
       "oneName": "{count, plural, one {# row has only one name, so it stays out.} other {# rows have only one name, so they stay out.}}",
@@ -65,8 +61,16 @@
       "already": "{count, plural, one {# who left is already in Fusion.} other {# who left are already in Fusion.}}",
       "decided": "{count, plural, one {You left # out.} other {You left # out.}}"
     },
-    "seeThem": "See them",
-    "andMore": "and {count} more"
+    "andMore": "and {count} more",
+    "outShort": {
+      "left": "{count} who left stay out",
+      "oneName": "{count} with one name stay out",
+      "noName": "{count} without a name stay out",
+      "unitNoName": "{count} unnamed units stay out",
+      "already": "{count} who left are already in Fusion",
+      "decided": "You left {count} out",
+      "many": "{count} stay out"
+    }
   },
   "question": {
     "title": "Is {header} {field}?",
@@ -189,24 +193,26 @@
   },
   "across": {
     "title": "How the files fit together",
-    "managers": "{count} of {of, plural, one {# person has} other {# people have}} a manager",
-    "top": "{name} is at the top",
-    "tops": "{count, plural, one {# person has} other {# people have}} no manager",
-    "unitsAll": "Everyone's unit is in {file}",
-    "unitsBut": "Everyone's unit is in {file}, but {count, plural, one {# person's} other {# people's}}",
-    "unitsFromPeople": "{count, plural, one {# unit} other {# units}}, from the people's unit column",
-    "unitsFromPeopleDetail": "Under {company}",
-    "rootAdded": "{count} units have nothing above them: Fusion puts them under {company}",
-    "jobs": "{titles, plural, one {# title} other {# titles}} become {count, plural, one {# job} other {# jobs}}",
-    "jobsFamilies": "{titles, plural, one {# title} other {# titles}} become {count, plural, one {# job} other {# jobs}} in {families, plural, one {# family} other {# families}}",
-    "you": "{name}, row {row}, is you",
+    "managers": "Managers",
+    "jobs": "Jobs",
+    "you": "Row {row} is you",
     "youDetail": "Same work email as your account",
-    "places": "{count, plural, one {# place} other {# places}}",
-    "inReview": "Settled in Review"
+    "places": "Places",
+    "answered": "What you answered",
+    "summary": "{columns} columns · {used} used · {out} left out",
+    "yourFile": "Your file",
+    "leftOut": "Left out",
+    "inFusion": "In Fusion",
+    "people": "People",
+    "units": "Units",
+    "under": "{count, plural, one {# under {name}} other {# under {name}}}",
+    "atTop": "{name} at the top",
+    "without": "{count} without",
+    "more": "+{count}"
   },
   "chart": {
-    "back": "Back to the files",
-    "title": "Review {company}",
+    "back": "The file",
+    "title": "{company}, before it comes in",
     "bringIn": "Bring in {what}",
     "failure": {
       "changed": "The company or the files changed since the chart was shown. Look again, then bring it in.",
@@ -217,11 +223,9 @@
       "people": "People",
       "units": "Units",
       "jobs": "Jobs",
-      "changed": "Changed",
-      "new": "{count} new"
+      "changed": "Changed"
     },
-    "find": "Find someone",
-    "noPeople": "Nobody new to bring in",
+    "find": "Find someone you know",
     "noUnits": "No units",
     "new": "New",
     "inFusion": "Already in Fusion",
@@ -238,33 +242,47 @@
       "units": "{count, plural, one {# unit} other {# units}}",
       "changes": "{count, plural, one {# change} other {# changes}}"
     },
-    "settleFirst": "{count} to settle first",
+    "settleFirst": "Answer {count, plural, one {# question} other {# questions}} first",
     "applyFrom": "Changes apply from",
-    "peopleView": "View",
-    "byTeam": "By team",
-    "asTable": "Table",
     "noneFound": "Nobody called {name}",
-    "starts": "Starts {date}",
-    "since": "Since {date}",
-    "showAll": "Show all {count}",
     "toSettle": "To settle",
-    "column": {
-      "person": "Person",
-      "job": "Job",
-      "unit": "Unit",
-      "manager": "Manager",
-      "start": "Start"
-    },
-    "range": "{from} to {to} of {count}",
-    "previous": "Previous page",
-    "next": "Next page",
     "familyName": "Family name",
     "moveThere": "Move {title} there",
     "cancel": "Cancel",
     "changeFamily": "Change the family of {title}",
     "familyOf": "{title} is in",
     "newFamily": "A new family",
-    "fusionsFamily": "Back to what Fusion read"
+    "fusionsFamily": "Back to what Fusion read",
+    "ask": {
+      "noStart": "No start date",
+      "firstPersonStart": "Start date",
+      "sameJob": "One job or two?",
+      "noTitle": "No job title",
+      "notInFile": "Not in the file",
+      "unitMissing": "Unit missing",
+      "unitParent": "Where the unit goes",
+      "managerMissing": "Manager unknown",
+      "twice": "In twice",
+      "managerLoop": "Reports in a loop"
+    },
+    "inside": "{count} inside",
+    "answered": "Answered",
+    "changed": "Changed",
+    "onlyChanges": "Only what changes",
+    "toAnswer": "to answer",
+    "allAnswered": "All answered",
+    "all": "All {count}",
+    "hide": "Hide",
+    "close": "Close",
+    "change": "Change",
+    "whatChanges": "What changes",
+    "manager": "Manager",
+    "topOfCompany": "Top of the company",
+    "team": "Team",
+    "teamAll": "{direct} direct, {total} in all",
+    "teamDirect": "{direct} direct",
+    "startsOn": "Starts",
+    "noDate": "No date yet"
   },
   "check": {
     "theFiles": "the files",
@@ -283,7 +301,7 @@
       "place": "{name} has two places",
       "startDate": "{name} has two start dates"
     },
-    "sameJob": "Are these one job? {titles}",
+    "sameJob": "One job or two?",
     "managerLoop": "{names} report to each other",
     "noStart": {
       "one": "{name} has no start date",
@@ -303,8 +321,8 @@
       "leaveOut": "Leave them out",
       "startOn": "Start them on {date}",
       "giveJob": "Give them the job {title}",
-      "keepStart": "Keep {date}",
-      "fileStart": "Use {date}",
+      "keepStart": "{date}, from the account",
+      "fileStart": "{date}, from the file",
       "putIn": "Put {name} in {unit}",
       "putThemIn": "Put them in {unit}",
       "under": "Put it under {unit}",
@@ -315,8 +333,8 @@
     },
     "notInFile": "{name} isn't in these files",
     "firstStart": {
-      "you": "Your start date: Fusion has {current}, the file says {file}",
-      "other": "{name}'s start date: Fusion has {current}, the file says {file}"
+      "you": "Your start date",
+      "other": "{name}'s start date"
     }
   },
   "say": {
@@ -350,9 +368,9 @@
     "invite": "{count, plural, one {Invite # person} other {Invite your # people}}",
     "fullChart": "Open the full chart",
     "chart": "The top of the company",
-    "moreUnits": "{count} more units",
-    "changed": "{count, plural, one {# change} other {# changes}}",
-    "ended": "{count, plural, one {# leaver} other {# leavers}}"
+    "changed": "{count, plural, one {# record updated from the file} other {# records updated from the file}}",
+    "ended": "{count, plural, one {# leaver recorded} other {# leavers recorded}}",
+    "from": "From {files}"
   },
   "badFile": {
     "format": "Fusion reads Excel and CSV files",
@@ -400,9 +418,8 @@
     "nobodyInvited": "Nobody has been invited."
   },
   "settle": {
-    "label": "To settle",
-    "left": "{count} to settle",
-    "settled": "{done} of {total} settled",
+    "title": "Before they come in",
+    "done": "{done} of {total} done",
     "change": "Change",
     "changeOne": "Change: {what}"
   }

@@ -44,11 +44,12 @@ export function RecordPanelHeader({
   closeLabel?: string;
 }) {
   return (
-    <header className="flex items-start gap-3.5 border-b border-border px-[22px] pt-5 pb-4">
+    <header className="flex items-center gap-3.5 border-b border-border px-[22px] pt-5 pb-4">
       <span className="shrink-0">{mark}</span>
       <div className="min-w-0 flex-1">
         {eyebrow ? <p className="type-meta text-muted-foreground">{eyebrow}</p> : null}
-        <h2 className="truncate text-lg font-semibold leading-snug">{title}</h2>
+        {/* The drawer's title in the editorial face, as drawn for the change drawer (B-640). */}
+        <h2 className="truncate font-editorial text-xl leading-snug text-foreground">{title}</h2>
         {meta ? <div className="truncate type-meta text-muted-foreground">{meta}</div> : null}
       </div>
       {onClose ? (

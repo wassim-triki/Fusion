@@ -1,4 +1,3 @@
-import { FUSION_MODULE_REGISTRY } from "./fusion-navigation";
 import type { OrgChartSettingsDto, SelfServiceSettingsDto } from "./tenant-settings";
 import type { ApiClient } from "./types";
 
@@ -89,52 +88,6 @@ export const FUSION_SETTINGS_MODULES: readonly { key: FusionSettingsModuleKey; l
 /** Whether a path is a settings page, of any module. */
 export function isSettingsPath(path: string): boolean {
   return /^(\/core|\/performance)?\/settings(\/|$|\?)/.test(path);
-}
-
-// ── "Back to <module>": the page the person came from, kept for the browser session ──
-
-export const SETTINGS_RETURN_KEY = "fusion.settings.back";
-
-function isInAppPath(href: unknown): href is string {
-  return typeof href === "string" && href.startsWith("/") && !href.startsWith("//") && !href.startsWith("/\\");
-}
-
-/** Remembers where Settings returns to. Settings pages themselves are never remembered. Never throws. */
-export function rememberSettingsReturn(storage: Pick<Storage, "setItem"> | null | undefined, path: string): void {
-  if (!isInAppPath(path) || isSettingsPath(path)) return;
-  try {
-    storage?.setItem(SETTINGS_RETURN_KEY, path);
-  } catch {
-    // A convenience only: without it, Back goes Home.
-  }
-}
-
-export interface SettingsReturn {
-  href: string;
-  /** What "Back to …" names: the module of the path, or a `@repo/ds` message key for Home or the Platform console. */
-  label: string;
-}
-
-/** Where "Back to …" leads: the remembered page, else Home (the Platform console for a platform administrator). */
-export function readSettingsReturn(
-  storage: Pick<Storage, "getItem"> | null | undefined,
-  options: { platformAdministrator?: boolean } = {},
-): SettingsReturn {
-  let stored: string | null = null;
-  try {
-    stored = storage?.getItem(SETTINGS_RETURN_KEY) ?? null;
-  } catch {
-    stored = null;
-  }
-  const fallback = options.platformAdministrator ? "/platform" : "/";
-  const href = isInAppPath(stored) && !isSettingsPath(stored) ? stored : fallback;
-  return { href, label: settingsReturnLabel(href) };
-}
-
-export function settingsReturnLabel(path: string): string {
-  const zone = path.split(/[/?#]/)[1] ?? "";
-  if (zone === "platform") return "settings.place.platformConsole";
-  return FUSION_MODULE_REGISTRY.find((entry) => entry.href === `/${zone}`)?.label ?? "settings.place.home";
 }
 
 // ── Notifications (each module's groups, the caller's own email choices) ──

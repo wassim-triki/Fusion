@@ -51,6 +51,7 @@
   "group.team-and-job-changes": "Team and job changes",
   "Request.job": "{name} becomes {summary}",
   "Request.manager": "{name} reports to {manager}",
+  "Request.unit": "{name} moves to {summary}",
   "Request.noManager": "{name} stops reporting to a manager",
   "Request.place": "{name} works from {summary}",
   "Request.leaving": "{name}'s last day on {date:date}",

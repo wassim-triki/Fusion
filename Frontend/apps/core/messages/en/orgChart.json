@@ -49,7 +49,7 @@
     "teamAll": "<b>{direct}</b> direct, <b>{total}</b> in all",
     "copyEmail": "Copy work email",
     "copied": "Work email copied",
-    "centre": "Centre here",
+    "drag": "Drag onto a new manager",
     "showTeam": "Show team",
     "foldTeam": "Fold team",
     "more": "{count, plural, one {# more person} other {# more people}}",

@@ -2,7 +2,7 @@ import type { PersonSummaryCycleDto, PersonSummaryReviewsDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import { percent, reviewSteps } from "./summary-lib";
 import { useTranslations } from "next-intl";
-import { EmptyPart } from "@repo/ds/shell";
+import { Award, ClipboardCheck, Target } from "@repo/ds/icons";
 import { usePerformanceWords } from "./use-words";
 
 const RING = 88;
@@ -66,8 +66,20 @@ export function PlanDial({ cycle }: { cycle: PersonSummaryCycleDto }) {
 function PlanFact({ cycle }: { cycle: PersonSummaryCycleDto | null }) {
   const t = useTranslations("performanceUi.PlanFact");
   const words = usePerformanceWords();
-  if (!cycle) return <EmptyPart title={t("noCycleYet")} />;
-  if (!cycle.isParticipant) return <EmptyPart title={t("notPartOf", { cycleName: cycle.cycleName })} />;
+  // Nothing to plan yet: the dial's own empty track beside the reason, the shape the plan will fill (D-120 E2).
+  if (!cycle || !cycle.isParticipant) {
+    return (
+      <div className="flex items-center gap-4">
+        <div aria-hidden className="relative shrink-0" style={{ width: RING, height: RING }}>
+          <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`}>
+            <circle cx={RING / 2} cy={RING / 2} r={(RING - STROKE) / 2} fill="none" strokeWidth={STROKE} strokeDasharray="4 5" className="stroke-muted" />
+          </svg>
+          <span className="absolute inset-0 grid place-items-center type-metric text-muted-foreground">–</span>
+        </div>
+        <p className="type-meta text-muted-foreground">{cycle ? t("notPartOf", { cycleName: cycle.cycleName }) : t("noCycleYet")}</p>
+      </div>
+    );
+  }
   return (
     <div className="flex items-center gap-4">
       <PlanDial cycle={cycle} />
@@ -129,7 +141,22 @@ export function ReviewStepTrack({ reviews }: { reviews: PersonSummaryReviewsDto 
 /** Released results over time, oldest to newest, so the latest sits at the end of the line. */
 export function ResultsOverTime({ reviews }: { reviews: PersonSummaryReviewsDto }) {
   const t = useTranslations("performanceUi.ResultsOverTime");
-  if (reviews.history.length === 0) return <EmptyPart title={t("noReleasedResultsYet")} />;
+  // No results yet: where the ratings will line up, striped, then the reason, like the review track.
+  if (reviews.history.length === 0) {
+    return (
+      <div className="space-y-2.5">
+        <div aria-hidden className="flex items-end gap-3 overflow-hidden">
+          {[0, 1, 2].map((slot) => (
+            <span key={slot} className="grid gap-1.5">
+              <span className="h-3.5 w-12 rounded-full bar-stripes" />
+              <span className="h-2 w-8 rounded-full bar-stripes" />
+            </span>
+          ))}
+        </div>
+        <p className="type-meta text-muted-foreground">{t("noReleasedResultsYet")}</p>
+      </div>
+    );
+  }
   const ordered = [...reviews.history].reverse().slice(-4);
   return (
     <ol className="flex flex-wrap items-end gap-x-5 gap-y-2">
@@ -150,6 +177,34 @@ function atRisk(cycle: PersonSummaryCycleDto): number {
   return cycle.objectives.filter((objective) => objective.status === "AtRisk" || objective.status === "OffTrack").length;
 }
 
+/** Before any cycle: what performance will hold, as one row with its three stages (B-620). */
+export function PerformanceStarts() {
+  const t = useTranslations("performanceUi.SummaryGlance");
+  const stages = [
+    { key: "plan", icon: <Target aria-hidden />, label: t("plan2") },
+    { key: "review", icon: <ClipboardCheck aria-hidden />, label: t("review") },
+    { key: "results", icon: <Award aria-hidden />, label: t("results") },
+  ];
+  return (
+    <section aria-label={t("atAGlance")} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-surface bg-card p-5">
+      <div className="min-w-0">
+        <p className="type-label font-semibold text-foreground">{t("startsTitle")}</p>
+        <p className="mt-0.5 type-body text-foreground">{t("startsBody")}</p>
+      </div>
+      <ol className="flex items-center">
+        {stages.map((stage, index) => (
+          <li key={stage.key} className="flex items-center">
+            {index > 0 ? <span aria-hidden className="mx-1.5 h-0.5 w-6 rounded-full bg-border" /> : null}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-inlay px-3 py-1.5 type-label text-foreground [&_svg]:size-4 [&_svg]:text-primary-ink">
+              {stage.icon}{stage.label}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /** The three facts that answer "how is this person doing": plan, review, results. */
 export function SummaryGlance({
   cycle,
@@ -159,6 +214,8 @@ export function SummaryGlance({
   reviews: PersonSummaryReviewsDto | null;
 }) {
   const t = useTranslations("performanceUi.SummaryGlance");
+  // Nothing yet anywhere: one row saying what comes, the three stages it will fill, no empty columns.
+  if (!cycle && reviews && !reviews.current && reviews.history.length === 0) return <PerformanceStarts />;
   return (
     <section
       aria-label={t("atAGlance")}

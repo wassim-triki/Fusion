@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { QuickPicks } from "@repo/ds/choice";
-import { Button, DatePicker, DateRangePicker, Skeleton, Textarea, cn } from "@repo/ds";
+import { Button, DatePicker, DateRangePicker, PersonAvatar, Skeleton, Spinner, Textarea, cn } from "@repo/ds";
 import { RecordPanelHeader, StatusBadge } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import type {
@@ -16,7 +16,7 @@ import type {
   PeopleProfileDto,
   WorkforceChangeDto,
 } from "@repo/api";
-import { ArrowRight, Check, ChevronDown, Sparkles, Undo2 } from "@repo/ds/icons";
+import { ArrowRight, Sparkles, Undo2 } from "@repo/ds/icons";
 import { useCompanyWorkWeek } from "@repo/api/query";
 import { useRefusal } from "@/i18n/words";
 import { JobPicker, PlacePicker } from "@/features/catalog/components/catalog-pickers";
@@ -76,19 +76,15 @@ export function ChangePanel({
   const rights = useChangeRights();
   const person = profile.data;
   const title = kind === "end" ? t("kind.end") : kind === "start" ? t("kind.start") : kind === "leave" ? t("kind.leave")
-    : rights.people || rights.propose ? t("kind.change") : t("kind.manager");
+    : rights.people ? t("kind.change") : rights.propose ? t("kind.propose") : t("kind.manager");
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <RecordPanelHeader
         mark={person ? <Monogram name={person.identity.displayName} photoUrl={person.identity.photoUrl} size="lg" /> : <Skeleton className="size-11 rounded-full" />}
-        eyebrow={title}
-        title={person?.identity.displayName ?? <Skeleton className="h-5 w-40" />}
-        meta={person
-          ? kind === "start"
-            ? t("start.former", { title: person.work?.jobTitle ?? "" })
-            : [person.work?.jobTitle, person.work?.organizationName].filter(Boolean).join(", ")
-          : null}
+        // One line, as drawn (B-640 A): "Propose a change for Yasmine".
+        title={person ? t("lean.titleFor", { action: title, name: person.identity.displayName.split(" ")[0] ?? person.identity.displayName }) : <Skeleton className="h-5 w-48" />}
+        meta={person && kind === "start" ? t("start.former", { title: person.work?.jobTitle ?? "" }) : null}
         onClose={onClose}
         closeLabel={t("close")}
       />
@@ -110,10 +106,10 @@ export function ChangePanel({
 
 // --- Job change -----------------------------------------------------------------------------------
 
-type Fact = "unit" | "title" | "location" | "employmentType" | "reason";
+type Fact = "unit" | "title" | "location" | "employmentType" | "reason" | "manager" | "date";
 type Picked = { id: string; name: string };
 /** A part of the change the sentence can fill. */
-type Part = "job" | "unit" | "place" | "employmentType" | "reason" | "date";
+type Part = "job" | "unit" | "place" | "employmentType" | "reason" | "date" | "manager";
 
 /** How long typing pauses before Fusion drafts the sentence. */
 const DRAFT_PAUSE_MS = 900;
@@ -282,6 +278,13 @@ function JobForm({
       fill("unit", newUnit, () => setUnit(newUnit ? { id: result.orgUnitId!, name: result.orgUnitName ?? "" } : null));
       fill("place", newPlace, () => setPlace(newPlace ? { id: result.placeId!, name: result.placeName ?? "" } : undefined));
       fill("reason", Boolean(result.reasonId), () => setReasonId(result.reasonId ?? null));
+      // "Joins Thomas's team": the sentence names who they'll report to.
+      const newManager = Boolean(result.managerEmployeeId && result.managerEmployeeKey && result.managerEmployeeKey !== current?.employeeKey);
+      fill("manager", newManager, () => {
+        if (!newManager) return;
+        setChosen({ employeeId: result.managerEmployeeId!, employeeKey: result.managerEmployeeKey!, displayName: result.managerName ?? "" });
+        setNoManager(false);
+      });
       setByAi(ai);
     } catch (caught) {
       if (seq === readSeq.current) setError(refusal(caught, t("describe.failed")));
@@ -359,45 +362,79 @@ function JobForm({
     <>
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px] pb-4 pt-1.5">
         {describes ? (
-          <section className="grid gap-2 py-3.5">
-            <div className="rounded-inset border border-input bg-field p-3.5 focus-within:ring-2 focus-within:ring-ring">
+          <section className="grid gap-2.5 py-3.5">
+            {/* B-641 B: a serif title with Fusion's badge beside it; the badge says when Fusion reads. */}
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="change-say" className="font-editorial text-[17px] leading-snug text-foreground">{t("lean.what")}</label>
+              <span role="status" aria-live="polite"
+                className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 type-meta font-medium",
+                  read ? "bg-warning-subtle text-warning" : "bg-[color-mix(in_oklab,var(--identity-4)_14%,var(--card))] text-(--identity-4)")}>
+                {draft.isLoading ? <><Spinner className="size-3" />{t("lean.readingShort")}</>
+                  : read ? t(`describe.read.${read}`)
+                  : <><Sparkles className="size-3" aria-hidden />{t("lean.badge")}</>}
+              </span>
+            </div>
+            <div className={cn("rounded-inset border bg-field p-3.5 transition-[border-color,box-shadow] focus-within:ring-2 focus-within:ring-ring dark:bg-inlay",
+              draft.isLoading ? "border-(--identity-4) shadow-[0_0_0_3px_color-mix(in_oklab,var(--identity-4)_15%,transparent)]" : "border-input")}>
               <Textarea
                 id="change-say"
-                aria-label={t("describe.label")}
                 value={said}
                 onChange={(event) => { setSaid(event.target.value); setRead(null); }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void readIt(said); }
                 }}
-                placeholder={t("describe.label")}
+                placeholder={t("lean.placeholder", { name: firstName(person.identity.displayName) })}
                 rows={2}
                 maxLength={400}
                 className="min-h-[44px] resize-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
               />
             </div>
-            <div role="status" aria-live="polite" className="grid gap-1 px-0.5 type-meta">
-              {draft.isLoading ? (
-                <Reading />
-              ) : read ? (
-                <span className="text-warning">{t(`describe.read.${read}`)}</span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <Sparkles className="size-3.5 text-primary" aria-hidden />
-                  {t("describe.hint")}
-                </span>
-              )}
-            </div>
           </section>
         ) : null}
 
         {reportingOnly ? null : (
-          <Block title={describes ? t("describe.theChange") : t("facts.title")}>
-            <div className="grid">
-              <FactRow label={describes ? t("facts.title") : t("facts.jobTitle")} current={work?.jobTitle ?? t("facts.none")} next={titleChanged ? job!.name : null}
+          <Block title={anything ? t("lean.changes") : describes ? t("describe.theChange") : t("facts.title")}>
+            <div className="grid [&:has([data-open])>[data-row]:not([data-open])]:opacity-45">
+              {draft.isLoading && !anything ? (
+                <div aria-hidden className="grid gap-2.5 py-1">
+                  {[0, 1, 2].map((row) => (
+                    <div key={row} className="grid grid-cols-[92px_minmax(0,1fr)] items-center gap-2.5">
+                      <Skeleton className="h-3 w-16" />
+                      <Skeleton className="h-4 animate-pulse bg-[color-mix(in_oklab,var(--identity-4)_18%,var(--card))]" style={{ width: `${70 - row * 15}%` }} />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              {/* The move first (B-640 A): who they leave, who they join, from when. */}
+              {managerChanged && chosen && current && !noManager ? (
+                <MovePicture from={current.displayName} fromUnit={work?.organizationName ?? null} to={chosen.displayName} toUnit={unitChanged ? unit!.name : null}
+                  who={person.identity.displayName} date={date} drafted={byAi.has("manager")} />
+              ) : null}
+
+              {managerChanged || open === "manager" ? (
+                <FactRow label={t("reportsTo")} question={t("lean.ask.manager", { name: firstName(person.identity.displayName) })} current={current?.displayName ?? t("facts.none")}
+                  next={managerChanged ? (noManager ? t("noManager") : chosen?.displayName ?? null) : null}
+                  drafted={byAi.has("manager")}
+                  open={open === "manager"} onOpen={() => setOpen("manager")}
+                  onUndo={() => { setByHand("manager"); setChosen(null); setNoManager(false); setOpen(null); }} onDone={() => setOpen(null)}>
+                  <div className="grid gap-1.5">
+                    <PersonPicker date={date} forEmployee={employeeId} value={managerValue} onChange={(next) => { setChosen(next); setNoManager(false); setByHand("manager"); setOpen(null); }} />
+                    {current ? (
+                      <button type="button" className="justify-self-start type-meta text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                        onClick={() => { setByHand("manager"); setNoManager(true); setChosen(null); setOpen(null); }}>
+                        {t("noManager")}
+                      </button>
+                    ) : null}
+                  </div>
+                </FactRow>
+              ) : null}
+              {titleChanged || open === "title" ? (
+              <FactRow label={describes ? t("facts.title") : t("facts.jobTitle")} question={t("lean.ask.job", { name: firstName(person.identity.displayName) })} current={work?.jobTitle ?? t("facts.none")} next={titleChanged ? job!.name : null}
                 drafted={byAi.has("job")}
                 open={open === "title"} onOpen={() => setOpen("title")} onUndo={() => { setByHand("job"); setJob(null); setOpen(null); }} onDone={() => setOpen(null)}>
                 <JobPicker value={job?.id ?? work?.jobId ?? null} onChange={(next) => { setByHand("job"); setJob({ id: next.id, name: next.title, level: next.level?.label ?? null }); setOpen(null); }} />
               </FactRow>
+              ) : null}
               {missingJob && !titleChanged ? (
                 <div className="grid min-h-[34px] grid-cols-[84px_minmax(0,1fr)] items-center gap-2.5 py-1 animate-in fade-in-0 duration-300">
                   <span aria-hidden />
@@ -416,18 +453,23 @@ function JobForm({
                   {null}
                 </FactRow>
               ) : null}
-              <FactRow label={t("facts.unit")} current={work?.organizationName ?? t("facts.none")} next={unitChanged ? unit!.name : null}
+              {unitChanged || open === "unit" ? (
+              <FactRow label={t("facts.unit")} question={t("lean.ask.unit")} current={work?.organizationName ?? t("facts.none")} next={unitChanged ? unit!.name : null}
                 drafted={byAi.has("unit")}
-                open={open === "unit"} onOpen={() => setOpen("unit")} onUndo={() => { setByHand("unit"); setUnit(null); setOpen(null); }}>
+                open={open === "unit"} onOpen={() => setOpen("unit")} onUndo={() => { setByHand("unit"); setUnit(null); setOpen(null); }} onDone={() => setOpen(null)}>
                 <UnitEditor date={date} value={unit?.id ?? work?.orgUnitId ?? ""} onChange={(next) => { setByHand("unit"); setUnit(next); setOpen(null); }} />
               </FactRow>
-              <FactRow label={t("facts.location")} current={work?.location ?? t("facts.none")} next={locationChanged ? (place?.name ?? t("facts.none")) : null}
+              ) : null}
+              {locationChanged || open === "location" ? (
+              <FactRow label={t("facts.location")} question={t("lean.ask.place", { name: firstName(person.identity.displayName) })} current={work?.location ?? t("facts.none")} next={locationChanged ? (place?.name ?? t("facts.none")) : null}
                 drafted={byAi.has("place")}
                 open={open === "location"} onOpen={() => setOpen("location")} onUndo={() => { setByHand("place"); setPlace(undefined); setOpen(null); }} onDone={() => setOpen(null)}>
                 <PlacePicker value={place === undefined ? work?.placeId ?? null : place?.id ?? null}
                   onChange={(next) => { setByHand("place"); setPlace(next ? { id: next.id, name: next.name } : null); setOpen(null); }} />
               </FactRow>
-              <FactRow label={t("facts.employmentType")} current={person.employment.employmentType ?? t("facts.none")} next={employmentTypeChanged ? employmentType!.name : null}
+              ) : null}
+              {employmentTypeChanged || open === "employmentType" ? (
+              <FactRow label={t("facts.employmentType")} question={t("lean.ask.type")} current={person.employment.employmentType ?? t("facts.none")} next={employmentTypeChanged ? employmentType!.name : null}
                 drafted={byAi.has("employmentType")}
                 open={open === "employmentType"} onOpen={() => setOpen("employmentType")}
                 onUndo={() => { setByHand("employmentType"); setEmploymentType(null); setOpen(null); }} onDone={() => setOpen(null)}>
@@ -443,8 +485,9 @@ function JobForm({
                   options={employmentTypes.map((value) => ({ value: value.id, label: value.label }))}
                 />
               </FactRow>
-              {describes && reasons.length > 0 ? (
-                <FactRow label={t("facts.reason")} current={reasons.find((value) => value.id === reasonId)?.label ?? t("facts.none")} next={null}
+              ) : null}
+              {describes && reasons.length > 0 && (reasonId || open === "reason") ? (
+                <FactRow label={t("facts.reason")} question={t("lean.ask.reason")} current={reasons.find((value) => value.id === reasonId)?.label ?? t("facts.none")} next={null}
                   drafted={byAi.has("reason")}
                   open={open === "reason"} onOpen={() => setOpen("reason")} onUndo={() => undefined} onDone={() => setOpen(null)}>
                   <QuickPicks
@@ -455,17 +498,55 @@ function JobForm({
                   />
                 </FactRow>
               ) : null}
-              {describes ? (
-                <div className="grid min-h-[34px] grid-cols-[84px_minmax(0,1fr)] items-center gap-2.5 py-1">
-                  <FactLabel label={t("when.from")} drafted={byAi.has("date")} />
+              {describes && (anything || open === "date") ? (
+                <FactRow label={t("when.from")} question={t("lean.ask.date")} current="" next={format.date(date, { weekday: true, year: "always" })} keepNext
+                  drafted={byAi.has("date")}
+                  open={open === "date"} onOpen={() => setOpen("date")} onUndo={() => setOpen(null)} onDone={() => setOpen(null)}>
                   <DateChoice label={t("when.from")} value={date} onChange={(next) => { setByHand("date"); setDate(next); }} options={[todayIso(), firstOfNextMonth()]} />
-                </div>
+                </FactRow>
               ) : null}
               {describes && clash ? <Clash person={person} change={clash} onOpen={onOpenChange} /> : null}
+              {(() => {
+                // What stays as it is, one chip each; a chip opens that part to change it (B-640).
+                const same: { fact: Fact; label: string }[] = [
+                  ...(!managerChanged && open !== "manager" ? [{ fact: "manager" as const, label: current ? t("lean.reportsTo", { name: current.displayName }) : t("reportsTo") }] : []),
+                  ...(!titleChanged && open !== "title" ? [{ fact: "title" as const, label: work?.jobTitle ?? t("facts.jobTitle") }] : []),
+                  ...(!unitChanged && open !== "unit" ? [{ fact: "unit" as const, label: work?.organizationName ?? t("facts.unit") }] : []),
+                  ...(!locationChanged && open !== "location" ? [{ fact: "location" as const, label: work?.location ?? t("facts.location") }] : []),
+                  ...(!employmentTypeChanged && open !== "employmentType" ? [{ fact: "employmentType" as const, label: person.employment.employmentType ?? t("facts.employmentType") }] : []),
+                  ...(describes && reasons.length > 0 && !reasonId && open !== "reason" ? [{ fact: "reason" as const, label: t("facts.reason") }] : []),
+                ];
+                const chips = (
+                  <div className={cn("flex flex-wrap gap-1.5", !anything && !open && "justify-center")}>
+                    {same.map((item) => (
+                      <button key={item.fact} type="button" onClick={() => setOpen(item.fact)}
+                        className="max-w-full truncate rounded-full bg-inlay px-3 py-1 [[data-empty]_&]:bg-card type-meta text-foreground outline-none transition-colors hover:bg-primary-tint hover:text-primary-ink focus-visible:ring-2 focus-visible:ring-ring">
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                );
+                // Nothing yet: one dashed box saying so, the parts inside it to start from (B-640 A).
+                if (!anything && !open && draft.isLoading) return null;
+                if (!anything && !open) return (
+                  <div data-empty className="grid justify-items-center gap-1 rounded-inset border-[1.5px] border-dashed border-muted-foreground/40 bg-field px-4 py-5 text-center dark:bg-inlay">
+                    <span className="font-editorial text-[17px] text-foreground">{t("lean.nothing")}</span>
+                    <span className="type-meta text-muted-foreground">{describes ? t("lean.nothingSay") : t("lean.nothingHand")}</span>
+                    <div className="mt-2.5">{chips}</div>
+                  </div>
+                );
+                return same.length ? (
+                  <div className="mt-3 grid gap-1.5">
+                    <span className="font-editorial text-[15px] text-muted-foreground">{t("lean.stays")}</span>
+                    {chips}
+                  </div>
+                ) : null;
+              })()}
             </div>
           </Block>
         )}
 
+        {reportingOnly ? (
         <Block
           title={t("reportsTo")}
           aside={current && !noManager ? (
@@ -481,7 +562,7 @@ function JobForm({
             </div>
           ) : (
             <div className="grid gap-1.5">
-              <PersonPicker date={date} forEmployee={employeeId} value={managerValue} onChange={(next) => { setChosen(next); setNoManager(false); }} />
+              <PersonPicker date={date} forEmployee={employeeId} value={managerValue} onChange={(next) => { setChosen(next); setNoManager(false); setByHand("manager"); }} />
               <p className="flex items-center gap-2 type-meta text-muted-foreground">
                 {managerChanged && current ? (
                   <>
@@ -493,6 +574,7 @@ function JobForm({
             </div>
           )}
         </Block>
+        ) : null}
 
         {teamShown ? (
           <Block title={t("team.title", { name: firstName(person.identity.displayName) })} aside={t("team.count", { count: person.directReportCount })}>
@@ -535,11 +617,11 @@ function JobForm({
 
         {describes ? (
           <Block>
-            <label htmlFor="change-note" className="type-label font-semibold">
+            <label htmlFor="change-note" className="font-editorial text-[17px] leading-snug">
               {waits && approvers[0] ? t("request.noteFor", { name: firstName(approvers[0].displayName) }) : t("request.note")}{" "}
               <span className="font-normal text-muted-foreground">{t("request.optional")}</span>
             </label>
-            <Textarea id="change-note" value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={1000} className="resize-none" />
+            <Textarea id="change-note" value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={1000} className="resize-none dark:bg-inlay" />
           </Block>
         ) : null}
 
@@ -552,7 +634,7 @@ function JobForm({
         nobody={proposes && !rights.people && !waits}
         team={teamShown && teamStays ? person.directReportCount : 0}
       >
-        <Button writes type="button" disabled={blocked !== null || busy} onClick={() => void save()}>
+        <Button writes type="button" pending={busy} disabled={blocked !== null} onClick={() => void save()}>
           {waits ? t("request.send") : isToday ? t("action.save") : t("action.schedule", { date: format.date(date) })}
         </Button>
       </ApplyFooter>
@@ -576,23 +658,6 @@ function Clash({ person, change, onOpen }: { person: PeopleProfileDto; change: W
   );
 }
 
-const READING = ["job", "unit", "place", "date"] as const;
-
-/** While Fusion drafts, it says which part it is reading, in turn (D-145). */
-function Reading() {
-  const t = useTranslations("changes.describe.reading");
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const timer = window.setInterval(() => setStep((value) => (value + 1) % READING.length), 700);
-    return () => window.clearInterval(timer);
-  }, []);
-  return (
-    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-      <Sparkles className="size-3.5 animate-pulse text-primary" aria-hidden />
-      {t(READING[step]!)}
-    </span>
-  );
-}
 
 // --- End of employment ----------------------------------------------------------------------------
 
@@ -937,7 +1002,7 @@ function LeaveForm({ person, editing, onClose }: { person: PeopleProfileDto; edi
         {error ? <p role="alert" className="pt-2 type-body text-destructive">{error}</p> : null}
       </div>
       <ApplyFooter blocked={null} date={from} waits={waits ? approvers : null} nobody={describes && !rights.people && !waits} leave>
-        <Button writes type="button" disabled={!valid || busy} onClick={() => void save()}>
+        <Button writes type="button" pending={busy} disabled={!valid} onClick={() => void save()}>
           {waits ? t("request.send") : editing ? t("leave.save") : from === today ? t("action.save") : t("action.schedule", { date: format.date(from) })}
         </Button>
       </ApplyFooter>
@@ -958,7 +1023,7 @@ export function Block({ title, aside, children }: { title?: string; aside?: Reac
     <section className="grid gap-2.5 border-t py-3.5 first:border-t-0">
       {title ? (
         <div className="flex items-center justify-between gap-2.5">
-          <h3 className="type-label font-semibold">{title}</h3>
+          <h3 className="font-editorial text-[17px] leading-snug text-foreground">{title}</h3>
           {typeof aside === "string" ? <span className="type-meta text-muted-foreground">{aside}</span> : aside}
         </div>
       ) : null}
@@ -998,19 +1063,48 @@ function Stack({ names }: { names: string[] }) {
 }
 
 /** A fact's label; a sparkle when AI filled it from the sentence. */
-function FactLabel({ label, changed = false, drafted = false }: { label: string; changed?: boolean; drafted?: boolean }) {
-  const t = useTranslations("changes.facts");
+function FactLabel({ label, changed = false }: { label: string; changed?: boolean; drafted?: boolean }) {
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-1 type-meta text-muted-foreground", changed && "text-primary-ink")}>
       <span className="truncate">{label}</span>
-      {drafted ? <Sparkles role="img" aria-label={t("drafted")} className="size-3 shrink-0 text-primary animate-in fade-in-0 zoom-in-50 duration-300" /> : null}
     </span>
+  );
+}
+
+/** The move (B-640 A): the manager they leave, them, the manager they join, and from when. */
+function MovePicture({ from, fromUnit, to, toUnit, who, date, drafted }: {
+  from: string; fromUnit: string | null; to: string; toUnit: string | null; who: string; date: string; drafted: boolean;
+}) {
+  const t = useTranslations("changes.lean");
+  const format = useFormat();
+  const side = (name: string, unit: string | null) => (
+    <span className="grid min-w-0 justify-items-center gap-1.5 text-center">
+      <PersonAvatar name={name} size="lg" />
+      <span className="max-w-full truncate type-label font-semibold">{name}</span>
+      {unit ? <span className="max-w-full truncate type-meta text-muted-foreground">{unit}</span> : null}
+    </span>
+  );
+  return (
+    <div className="mb-2 grid gap-3 rounded-inset bg-inlay p-4 animate-in fade-in-0 duration-300">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+        {side(from, fromUnit)}
+        <span className="grid justify-items-center gap-1 text-primary-ink" aria-hidden>
+          <PersonAvatar name={who} size="sm" />
+          <ArrowRight className="size-5 rtl:rotate-180" />
+        </span>
+        {side(to, toUnit)}
+      </div>
+      <span className={cn("justify-self-center rounded-full px-3 py-1 type-meta font-medium",
+        drafted ? "bg-[color-mix(in_oklab,var(--identity-4)_16%,var(--card))] text-(--identity-4)" : "bg-card text-foreground")}>
+        {t("from", { date: format.date(date, { weekday: true }) })}
+      </span>
+    </div>
   );
 }
 
 /** One job fact: as it is, or struck through with the new value in bold; the chevron opens its editor in place. */
 function FactRow({
-  label, current, next, open, onOpen, onUndo, onDone, fixed = false, drafted = false, children,
+  label, current, next, open, onOpen, onUndo, onDone, fixed = false, drafted = false, keepNext = false, question, children,
 }: {
   label: string;
   current: string;
@@ -1023,27 +1117,52 @@ function FactRow({
   fixed?: boolean;
   /** AI filled it from the sentence. */
   drafted?: boolean;
+  /** A value with no "before" (the day it applies): shown plain, never struck. */
+  keepNext?: boolean;
+  /** What the open panel asks ("Who will Clara report to?"). */
+  question?: string;
   children: ReactNode;
 }) {
   const t = useTranslations("changes.facts");
-  const icon = (name: string, glyph: ReactNode, onClick: () => void) => (
-    <Button type="button" size="icon-sm" variant="ghost" aria-label={`${name}: ${label}`} title={name} onClick={onClick}>{glyph}</Button>
+  const value = (
+    <span className="min-w-0 text-[13.5px] leading-snug">
+      {next && !keepNext ? <s className="me-1.5 text-muted-foreground">{current}</s> : null}
+      <span className={next ? "font-semibold" : undefined}>{next ?? current}</span>
+      {/* Filled from the sentence: Fusion's twinkle beside the value (user, 2026-12-04). */}
+      {drafted && next ? <Sparkles role="img" aria-label={t("filledFromSentence")} className="ms-1.5 inline size-3.5 -translate-y-px text-(--identity-4)"><title>{t("filledFromSentence")}</title></Sparkles> : null}
+    </span>
   );
+  // One row of the change (B-640 A). Change opens it into a panel under it (B-642 A): the question, today's value, the
+  // editor, then Keep (when it changed) and Done; the other rows dim meanwhile.
   return (
-    <div className="grid min-h-[34px] grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-2.5 py-0.5">
-      <FactLabel label={label} changed={Boolean(next)} drafted={drafted} />
-      {open ? <div className="min-w-0">{children}</div> : (
-        <span className="min-w-0 truncate text-[13.5px]">
-          {next ? <><s className="me-1.5 text-muted-foreground">{current}</s><span className="font-semibold">{next}</span></> : current}
-        </span>
-      )}
-      {fixed ? <span /> : open && onDone ? (
-        icon(t("done"), <Check className="size-4" />, onDone)
-      ) : next ? (
-        icon(t("undo"), <Undo2 className="size-4" />, onUndo)
-      ) : open ? <span /> : (
-        icon(t("change"), <ChevronDown className="size-4" />, onOpen)
-      )}
+    <div data-row="" data-open={open || undefined} className="border-t border-border py-2 transition-opacity first:border-t-0">
+      <div className="grid min-h-[40px] grid-cols-[92px_minmax(0,1fr)_auto] items-center gap-2.5">
+        <FactLabel label={label} />
+        {value}
+        {fixed || open ? <span /> : (
+          <button type="button" onClick={onOpen}
+            className="type-meta font-semibold text-primary-ink underline-offset-4 outline-none hover:underline focus-visible:rounded-control focus-visible:ring-2 focus-visible:ring-ring">
+            {t("change")}
+          </button>
+        )}
+      </div>
+      {open ? (
+        <div className="mt-1.5 mb-1 grid gap-3 rounded-inset bg-inlay p-3.5 animate-in fade-in-0 slide-in-from-top-1 duration-200">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <span className="font-editorial text-[15px] leading-snug text-foreground">{question ?? label}</span>
+            {!keepNext && current ? <span className="type-meta text-muted-foreground">{t("today", { value: current })}</span> : null}
+          </div>
+          <div className="min-w-0">{children}</div>
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+            {next && !keepNext ? (
+              <button type="button" onClick={onUndo} className="type-meta text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:rounded-control focus-visible:ring-2 focus-visible:ring-ring">
+                {t("keep", { value: current })}
+              </button>
+            ) : <span />}
+            {onDone ? <Button type="button" size="sm" onClick={onDone}>{t("done")}</Button> : null}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

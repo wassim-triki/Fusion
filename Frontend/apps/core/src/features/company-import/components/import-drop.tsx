@@ -115,9 +115,10 @@ export function DropZone({ onFiles, disabled, slim }: { onFiles: (files: File[])
   if (slim)
     return (
       <>
-        <Button variant="outline" size="icon-lg" onClick={() => input.current?.click()} disabled={disabled} aria-label={t("add")} title={t("add")}>
-              <Plus className="size-4" aria-hidden />
-            </Button>
+        <Button variant="ghost" size="lg" className="text-muted-foreground" onClick={() => input.current?.click()} disabled={disabled}>
+          <Plus className="size-4" aria-hidden />
+          {t("add")}
+        </Button>
         {picker}
       </>
     );

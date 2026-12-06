@@ -11,7 +11,7 @@ import {
   type SsoWayInDto,
   type StartSsoFlowRequest,
 } from "@repo/api";
-import { Button } from "@repo/ds";
+import { Button, Spinner } from "@repo/ds";
 
 const client = createPlatformApiClient();
 
@@ -154,12 +154,15 @@ export function ProviderButton({
   way,
   primary = false,
   disabled,
+  pending = false,
   onClick,
   verb = "continue",
 }: {
   way: SsoWayInDto;
   primary?: boolean;
   disabled?: boolean;
+  /** This is the way chosen and Fusion is handing over to the provider: its mark turns into a spinner. */
+  pending?: boolean;
   onClick: () => void;
   verb?: "continue" | "confirm";
 }) {
@@ -169,11 +172,12 @@ export function ProviderButton({
       type="button"
       variant={primary ? "default" : "outline"}
       size="lg"
-      className="h-11 w-full text-sm"
       disabled={disabled}
+      aria-busy={pending || undefined}
       onClick={onClick}
+      className={pending ? "h-11 w-full text-sm disabled:opacity-100" : "h-11 w-full text-sm"}
     >
-      <ProviderMark provider={way.key} label={way.label} />
+      {pending ? <Spinner className="size-4" /> : <ProviderMark provider={way.key} label={way.label} />}
       {verb === "confirm" ? t("confirmWith", { provider: way.label }) : t("continueWith", { provider: way.label })}
     </Button>
   );

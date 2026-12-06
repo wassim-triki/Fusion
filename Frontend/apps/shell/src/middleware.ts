@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { companyFromHost } from "@repo/api";
 
 // Routes that don't require authentication
 const AUTH_PATHS = ["/auth/signin", "/auth/signup"] as const;
@@ -35,8 +36,10 @@ const PUBLIC_ROUTES = [
 const SITE_URL = process.env.SITE_URL || "http://localhost:3008";
 const SITE_PAGES = ["/privacy", "/terms", "/fr", "/fr/privacy", "/fr/terms", "/ar", "/ar/privacy", "/ar/terms"];
 
-export function sitePage(pathname: string, signedIn: boolean): boolean {
-  return pathname === "/" ? !signedIn : SITE_PAGES.includes(pathname);
+/** The landing page is Fusion's own: on a company's address (`tms-consult.…`) a signed-out `/` is that company's
+ *  sign-in, never Fusion's marketing (user, 2026-12-02). */
+export function sitePage(pathname: string, signedIn: boolean, onCompanyAddress = false): boolean {
+  return pathname === "/" ? !signedIn && !onCompanyAddress : SITE_PAGES.includes(pathname);
 }
 
 export function matchesRouteSegment(pathname: string, route: string): boolean {
@@ -57,7 +60,8 @@ export function middleware(request: NextRequest) {
   // real session and authority before rendering or serving protected data.
   const sessionHint = request.cookies.get("ey_hr_authenticated")?.value === "true";
 
-  if (sitePage(pathname, sessionHint)) {
+  const onCompanyAddress = companyFromHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host"), process.env.FUSION_HOST || "localhost") !== null;
+  if (sitePage(pathname, sessionHint, onCompanyAddress)) {
     return NextResponse.rewrite(new URL(`${pathname}${request.nextUrl.search}`, SITE_URL));
   }
 

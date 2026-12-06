@@ -20,7 +20,6 @@ afterEach(() => {
 });
 
 const settings: FusionSidebarSettings = {
-  back: { href: "/core/people", label: "Core HR" },
   groups: [
     {
       key: "you",
@@ -51,6 +50,7 @@ function renderSettings(props: Partial<FusionSidebarProps> = {}, locale: "en" | 
   return renderWithIntl(
     <FusionSidebar
       mode="settings"
+      showSettings
       settings={settings}
       tenantName="Carthage Digital Group"
       modules={[{ key: "core", label: "Core HR", href: "/core" }]}
@@ -63,19 +63,18 @@ function renderSettings(props: Partial<FusionSidebarProps> = {}, locale: "en" | 
   );
 }
 
-describe("FusionSidebar in settings mode", () => {
-  it("shows the way back and the groups in order, without the modules or Recent", () => {
-    renderSettings({ recent: [{ label: "Omar Mansour", kind: "Person", href: "/core/people/o" }] });
+describe("FusionSidebar's Settings group (B-605)", () => {
+  it("lists Settings' groups under the modules, in order, the modules still there", () => {
+    renderSettings();
     const nav = screen.getByRole("complementary", { name: "Fusion navigation" });
-    expect(within(nav).getByRole("link", { name: "Back to Core HR" })).toHaveAttribute("href", "/core/people");
     expect(within(nav).getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual([
       "You",
       "Core HR, view only",
       "Performance",
     ]);
-    expect(within(nav).queryByRole("link", { name: /^Core HR/ })).not.toBeInTheDocument();
-    expect(within(nav).queryByText("Recent")).not.toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: /^Home/ })).not.toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: /^Home/ })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+    expect(within(nav).queryByRole("link", { name: /^Back to/ })).not.toBeInTheDocument();
   });
 
   it("marks the open section, links within the app by path and across apps by document", () => {
@@ -84,6 +83,13 @@ describe("FusionSidebar in settings mode", () => {
     expect(fields).toHaveAttribute("aria-current", "page");
     expect(fields).toHaveAttribute("href", "/settings/employee-fields");
     expect(screen.getByRole("link", { name: "Preferences" })).toHaveAttribute("href", "/settings");
+  });
+
+  it("is folded outside Settings and opens with its chevron", () => {
+    renderSettings({ mode: "module", activePath: "/people" });
+    expect(screen.queryByRole("link", { name: "Preferences" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
+    expect(screen.getByRole("link", { name: "Preferences" })).toBeInTheDocument();
   });
 
   it("shows a module that didn't load with Try again, keeping the others", () => {
@@ -95,9 +101,8 @@ describe("FusionSidebar in settings mode", () => {
   });
 
   it("speaks French when the person's language is French, naming known sections from the catalogue", () => {
-    renderSettings({ settings: { ...settings, back: { href: "/", label: "settings.place.home" } } }, "fr");
+    renderSettings({}, "fr");
     const nav = screen.getByRole("complementary", { name: "Navigation Fusion" });
-    expect(within(nav).getByRole("link", { name: "Retour à l’accueil" })).toHaveAttribute("href", "/");
     expect(within(nav).getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual([
       "Vous",
       "Core HR, lecture seule",
@@ -109,19 +114,6 @@ describe("FusionSidebar in settings mode", () => {
     expect(screen.getByText("Échec du chargement")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
     expect(screen.getByText("Vous").closest("[lang]")).toHaveAttribute("lang", "fr");
-  });
-
-  it("outside settings, remembers the page so Back can return to it", () => {
-    window.history.replaceState(null, "", "/core/people?tab=all");
-    render(
-      <FusionSidebar
-        modules={[{ key: "core", label: "Core HR", href: "/core" }]}
-        currentModuleKey="core"
-        basePath="/core"
-        activePath="/people"
-      />,
-    );
-    expect(window.sessionStorage.getItem("fusion.settings.back")).toBe("/core/people?tab=all");
   });
 });
 

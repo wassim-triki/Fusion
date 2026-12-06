@@ -124,7 +124,7 @@ export function EntityPicker({
             ref={triggerRef}
             variant="outline"
             className={cn(
-              "h-auto min-h-8 w-full justify-between gap-2 py-1 font-normal",
+              "h-10 w-full justify-between gap-2 px-3 font-normal",
               triggerClassName
             )}
           />
@@ -148,7 +148,7 @@ export function EntityPicker({
       <ComboboxContent
         container={container ?? undefined}
         className={cn(
-          "max-w-(--anchor-width) min-w-(--anchor-width)",
+          "w-(--anchor-width) min-w-[18rem] max-w-[calc(100vw-2rem)]",
           contentClassName
         )}
       >

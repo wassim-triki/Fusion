@@ -135,3 +135,5 @@ export { useCorePages, usePerformancePages, useOrgChartAccess } from "./module-n
 export type { ModulePages } from "./module-navigation";
 export { FusionSidebar } from "./components/fusion-sidebar";
 export { SETUP_STEP_HREF, SETUP_STEP_TOUR, setupStepTourHref, useCompanySetup } from "./company-setup";
+
+export { useSignInBrand } from "./sign-in-brand";

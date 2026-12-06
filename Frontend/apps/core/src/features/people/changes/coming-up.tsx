@@ -22,7 +22,8 @@ import {
 import { StatusBadge } from "@repo/ds/shell";
 import { useFormat } from "@repo/ds/lib/use-format";
 import type { WorkforceChangeDto } from "@repo/api";
-import { ArrowRight, MoreHorizontal, Pencil, X } from "@repo/ds/icons";
+import { cn, PersonAvatar } from "@repo/ds";
+import { ArrowRight, Briefcase, MapPin, MoreHorizontal, Network, Pencil, X } from "@repo/ds/icons";
 import { useRefusal } from "@/i18n/words";
 import { useCancelChange } from "./use-changes";
 
@@ -119,10 +120,10 @@ function useChangeMap() {
       return rows;
     }
     const join = change.kind === "Join";
-    if (d.managerChanged || (join && d.managerTo)) rows.push({ key: "manager", label: tf("reportsTo"), from: join ? undefined : d.managerFrom?.displayName ?? tf("none"), to: d.managerTo?.displayName ?? tf("none") });
+    if (d.managerChanged && !join) rows.push({ key: "manager", label: tf("reportsTo"), from: join ? undefined : d.managerFrom?.displayName ?? tf("none"), to: d.managerTo?.displayName ?? tf("none") });
     if (d.titleChanged || (join && d.titleTo)) rows.push({ key: "title", label: tf("title"), from: join ? undefined : d.titleFrom, to: d.titleTo ?? tf("none") });
     if (d.unitChanged || (join && d.unitTo)) rows.push({ key: "unit", label: tf("unit"), from: join ? undefined : d.unitFrom, to: d.unitTo ?? tf("none") });
-    if (d.locationChanged) rows.push({ key: "place", label: tf("location"), from: d.locationFrom ?? tf("none"), to: d.locationTo ?? tf("none") });
+    if (d.locationChanged || (join && d.locationTo)) rows.push({ key: "place", label: tf("location"), from: join ? undefined : d.locationFrom ?? tf("none"), to: d.locationTo ?? tf("none") });
     if (d.teamOutcome && d.teamCount > 0) {
       rows.push({
         key: "team",
@@ -194,14 +195,10 @@ export function ComingUpCard({
   }
 
   const rows = map(change);
+  const settled = appliedToday(change) && !leave;
   const first = change.person.displayName.split(" ")[0] ?? change.person.displayName;
-  return (
-    <section className="grid gap-3 rounded-surface bg-card p-5 shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_45%,transparent)]">
-      <div className="flex items-center gap-3">
-        <span className="type-eyebrow text-primary-ink">{appliedToday(change) && !leave ? t("inEffect") : t("title")}</span>
-        <span className="min-w-0 truncate font-editorial text-lg text-foreground">{format.date(day, { weekday: true })}</span>
-        <span className="ms-auto">
-          {action ?? (canEditIt || canCancelIt ? (
+  const d = change.details;
+  const menu = action ?? (canEditIt || canCancelIt ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button writes type="button" size="icon-sm" variant="ghost" aria-label={t("more")}>
@@ -217,7 +214,56 @@ export function ComingUpCard({
                 ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : null)}
+          ) : null);
+
+  // A joining in effect today is a welcome, not a pending change: who they joined, and the job, unit and place.
+  if (settled && change.kind === "Join") {
+    const facts = [
+      d.titleTo ? { key: "title", icon: <Briefcase aria-hidden />, text: d.titleTo } : null,
+      d.unitTo ? { key: "unit", icon: <Network aria-hidden />, text: d.unitTo } : null,
+      d.locationTo ? { key: "place", icon: <MapPin aria-hidden />, text: d.locationTo } : null,
+    ].filter((fact) => fact !== null);
+    return (
+      <section className="grid gap-4 rounded-surface bg-card p-5">
+        <div className="flex items-center gap-2">
+          <StatusBadge tone="success">{t("inEffect")}</StatusBadge>
+          <span className="type-meta text-muted-foreground">{format.date(day, { weekday: true })}</span>
+          <span className="ms-auto">{menu}</span>
+        </div>
+        <div className="flex items-center gap-3.5">
+          <span className="flex shrink-0 items-center">
+            {d.managerTo ? <PersonAvatar name={d.managerTo.displayName} size="md" className="ring-2 ring-card" /> : null}
+            <span aria-hidden className="h-0.5 w-4 bg-success" />
+            <PersonAvatar name={change.person.displayName} size="md" className="ring-2 ring-success" />
+          </span>
+          <h4 className="min-w-0 font-editorial text-lg leading-snug text-foreground">{d.managerTo && d.isHire ? t("joined", { manager: d.managerTo.displayName }) : describe(change)}</h4>
+        </div>
+        {facts.length ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {facts.map((fact) => (
+              <li key={fact.key} className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-inlay px-2.5 py-1 type-meta text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground">
+                {fact.icon}<span className="truncate">{fact.text}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {change.createdBy ? (
+          <p className="type-meta text-muted-foreground">
+            {t("by", { name: change.createdBy, date: format.date(change.createdAt) })}
+            {change.throughAssistant ? ` · ${t("throughAssistant")}` : null}
+          </p>
+        ) : null}
+      </section>
+    );
+  }
+
+  return (
+    <section className={cn("grid gap-3 rounded-surface bg-card p-5", !settled && "shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_45%,transparent)]")}>
+      <div className="flex items-center gap-3">
+        {settled ? <StatusBadge tone="success">{t("inEffect")}</StatusBadge> : <span className="type-eyebrow text-primary-ink">{t("title")}</span>}
+        <span className="min-w-0 truncate font-editorial text-lg text-foreground">{format.date(day, { weekday: true })}</span>
+        <span className="ms-auto">
+          {menu}
         </span>
       </div>
       <h4 className="type-label font-semibold">{describe(change)}</h4>
@@ -242,11 +288,11 @@ export function ComingUpCard({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-meta">
         {change.createdBy ? (
           <span className="text-muted-foreground">
-            {t("planned", { name: change.createdBy })}
+            {settled ? t("by", { name: change.createdBy, date: format.date(change.createdAt) }) : t("planned", { name: change.createdBy })}
             {change.throughAssistant ? ` · ${t("throughAssistant")}` : null}
           </span>
         ) : null}
-        {seeHref ? (
+        {seeHref && !settled ? (
           <Link href={seeHref} className="ms-auto inline-flex items-center gap-1 font-semibold text-primary-ink underline-offset-4 hover:underline">
             {t("see", { name: first, date: format.date(day) })}
             <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />

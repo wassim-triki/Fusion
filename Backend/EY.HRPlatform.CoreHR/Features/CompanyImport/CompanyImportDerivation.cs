@@ -531,16 +531,17 @@ public static class CompanyImportDerivation
 
                 person.Values.TryGetValue(F.StartDate, out var startValue);
                 var start = had is not null ? had.EmployedFrom ?? had.AssignedFrom ?? snapshot.Today : ParseDate(startValue.Value, person.Sheet.DateOrder);
-                // This is a bounded, server-proven offer. An unanswered offer keeps the established start;
-                // Take leans also keeps it. The file date is never an ordinary matched-person update.
+                // This is a bounded, server-proven offer. An unanswered offer takes the file's earlier date (B-601: the
+                // account's date is only when they signed up); Take leans takes it too. The file date is never an
+                // ordinary matched-person update.
                 var fileStart = ParseDate(startValue.Value, person.Sheet.DateOrder);
                 if (had is { UntouchedFirstPerson: true } && fileStart is { } earlier && earlier < start)
                 {
                     var key = $"firstStart|{person.Key}";
-                    var answer = decisions.Answers.GetValueOrDefault(key) ?? "keep";
+                    var answer = decisions.Answers.GetValueOrDefault(key) ?? "file";
                     checks.Add(new ProposedCheck(key, "firstPersonStart", person.Key, person.FullName, null,
-                        [new("keep", start!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "current", true),
-                         new("file", earlier.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "file", false)], answer));
+                        [new("file", earlier.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "file", true),
+                         new("keep", start!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "current", false)], answer));
                     if (answer == "file") start = earlier;
                 }
                 if (start is null) noStart.Add(person);

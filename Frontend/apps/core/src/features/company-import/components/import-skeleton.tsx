@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageContainer } from "@repo/ds/shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import "./import-chart.css";
 import { useBreadcrumbLabel } from "@repo/ds/shell";
 
 // Presentation only: the route loading boundary renders this before the import is fetched,
@@ -60,52 +61,105 @@ export function ImportSkeleton({ step }: { step: ImportStep }) {
   if (step === "bring") {
     return (
       <PageContainer width="wide" className="pb-8">
-        <div role="status" aria-label={t("loading")} className="grid min-h-[calc(100dvh-10.5rem)] items-center gap-[2.125rem] lg:grid-cols-[20.625rem_minmax(0,1fr)]">
-          <div className="grid gap-[1.375rem]">
-            <Skeleton className="h-24 w-72" />
-            <div className="grid gap-3.5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-7 w-48" />)}</div>
-            <Skeleton className="h-[2.875rem] w-52 rounded-control" />
+        {/* Bringing in and done share one frame (B-604): the title, the middle, the line at the foot. */}
+        <div role="status" aria-label={t("loading")} className="imp-dots grid min-h-[calc(100dvh-10.5rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-surface bg-section px-7 pt-7 pb-6">
+          <div className="grid gap-2.5"><Skeleton className="h-10 w-[26rem] max-w-full" /><Skeleton className="h-4 w-64" /></div>
+          <div className="flex items-center justify-center gap-10">
+            {[9, 13, 7].map((size, i) => <Skeleton key={i} className="rounded-full" style={{ width: `${size}rem`, height: `${size}rem` }} />)}
           </div>
-          <Skeleton className="h-[32.5rem] w-full rounded-surface" />
+          <div className="h-[2.875rem]" />
         </div>
       </PageContainer>
     );
   }
 
-  const review = step === "review";
+  if (step === "review") {
+    // The chart before it comes in (B-602): the title and its line, then the chart's canvas with its tools, the top
+    // card and its leaders, and the questions' dock.
+    return (
+      <PageContainer width="wide" className="pb-8">
+        <div role="status" aria-label={t("loading")}>
+          <Head />
+          <div className="imp-dots relative h-[calc(100dvh-13.5rem)] min-h-[34rem] overflow-hidden rounded-surface bg-section">
+            <div className="absolute start-3.5 top-3.5 flex gap-2">
+              <Skeleton className="h-10 w-72 rounded-control" />
+              <Skeleton className="h-10 w-80 rounded-control" />
+            </div>
+            <Skeleton className="absolute end-3.5 top-3.5 h-24 w-[2.125rem] rounded-control" />
+            <div className="absolute inset-x-0 top-[22%] grid justify-items-center gap-14">
+              <div className="grid w-56 justify-items-center gap-2.5 rounded-surface border border-border bg-card px-4 pt-3 pb-4">
+                <Skeleton className="-mt-10 size-[4.5rem] rounded-full" />
+                <Skeleton className="h-5 w-36" />
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="mt-2 h-10 w-full rounded-control" />
+              </div>
+              <div className="flex max-w-full justify-center gap-6 overflow-hidden px-6 pt-6">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="grid w-40 shrink-0 justify-items-center gap-2 rounded-surface border border-border bg-card px-3 pt-3 pb-3.5">
+                    <Skeleton className="-mt-9 size-14 rounded-full" />
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="mt-1.5 h-9 w-full rounded-control" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <Skeleton className="absolute bottom-4 start-1/2 h-12 w-[32rem] max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-surface rtl:translate-x-1/2" />
+          </div>
+        </div>
+      </PageContainer>
+    );
+  }
+
+  // What Fusion understood (B-603): the title, then the file's table with its tab strip and foot, then how it fits.
   return (
     <PageContainer width="wide" className="pb-12">
       <div role="status" aria-label={t("loading")}>
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-5">
-          <Skeleton className="h-9 w-72 max-w-full" />
-          <div className="flex gap-2">
-            {review ? <Skeleton className="h-9 w-32 rounded-control" /> : <><Skeleton className="size-9 rounded-control" /><Skeleton className="size-9 rounded-control" /></>}
-            <Skeleton className={review ? "h-11 w-64 rounded-control" : "h-9 w-56 rounded-control"} />
-          </div>
-        </div>
+        <Head />
         <div className="grid gap-5">
-          {review ? <Skeleton className="h-36 w-full rounded-surface" /> : null}
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-56 rounded-control" />
-            <Skeleton className="h-8 w-56 rounded-control" />
-            <Skeleton className="ms-auto h-4 w-72 max-w-full" />
-          </div>
-          <div className="rounded-surface bg-card px-[1.125rem] pb-3 pt-4">
-            <div className="flex h-12 items-center gap-6">{[5, 9, 11, 9, 4, 4, 5].map((width, j) => <Skeleton key={j} className="h-7" style={{ width: `${width}rem` }} />)}</div>
-            <Rows count={review ? 6 : 8} />
-          </div>
-          {review ? null : (
-            <div className="rounded-surface bg-card px-[1.375rem] py-1.5">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="flex h-[2.875rem] items-center gap-2.5 border-b border-border last:border-b-0">
-                  <Skeleton className="h-5 w-44" /><Skeleton className="ms-12 h-4 w-80 max-w-full" />
-                </div>
-              ))}
+          <div className="rounded-surface bg-card px-[1.125rem] pb-1.5 pt-3">
+            <div className="mb-1 flex items-center gap-2 border-b border-border pb-3">
+              <Skeleton className="size-7 rounded-detail" />
+              <Skeleton className="h-4 w-60" />
+              <Skeleton className="ms-2 h-[2.125rem] w-28 rounded-control-sm" />
+              <Skeleton className="h-[2.125rem] w-24 rounded-control-sm" />
+              <Skeleton className="ms-auto h-9 w-28 rounded-control" />
             </div>
-          )}
+            <div className="flex h-12 items-center gap-6">{[9, 9, 9, 10, 8, 6].map((width, j) => <Skeleton key={j} className="h-7" style={{ width: `${width}rem` }} />)}</div>
+            <Rows count={8} />
+            <div className="flex h-[2.625rem] items-center gap-3 border-t border-border">
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-[1.875rem] w-40 rounded-full" />
+              <Skeleton className="ms-auto h-3.5 w-52" />
+            </div>
+          </div>
+          <div className="rounded-surface bg-card px-[1.375rem] pt-5 pb-6">
+            <div className="mb-5 flex items-center justify-between"><Skeleton className="h-6 w-56" /><Skeleton className="h-3.5 w-40" /></div>
+            <div className="flex justify-between gap-10">
+              <div className="grid w-60 gap-2">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-8 rounded-control-sm" />)}</div>
+              <div className="grid w-[22rem] gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-control" />)}</div>
+            </div>
+          </div>
         </div>
       </div>
     </PageContainer>
+  );
+}
+
+/** A step's title with its actions; the review's has its line of counts under it. */
+function Head({ under }: { under?: boolean }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-5">
+      <div className="grid gap-2.5">
+        <Skeleton className="h-9 w-80 max-w-full" />
+        {under ? <Skeleton className="h-4 w-96 max-w-full" /> : null}
+      </div>
+      <div className="flex gap-2">
+        <Skeleton className="h-11 w-32 rounded-control" />
+        <Skeleton className="h-11 w-64 rounded-control" />
+      </div>
+    </div>
   );
 }
 

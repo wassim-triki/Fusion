@@ -80,10 +80,13 @@ vi.mock("@repo/api/query", () => ({
   useTenantSummary: () => ({ data: { name: "Lumera" } }),
   useReactToPraise: () => ({ mutate: vi.fn(), isLoading: false }),
   useCompanyValues: () => ({ data: [] }),
+  keepPreviousData: undefined,
 }));
 
+const mockDirectory = vi.fn(() => ({ data: undefined as unknown }));
 vi.mock("../api/use-people-directory", () => ({
   useInvitationMutations: () => ({ send: { isLoading: false, mutateAsync: vi.fn() } }),
+  usePeopleDirectory: () => mockDirectory(),
 }));
 vi.mock("../changes/use-changes", () => ({
   useChangeRights: () => ({ people: true, lines: true, seeComing: true }),
@@ -275,13 +278,13 @@ describe("PeopleProfileWorkspace", () => {
     expect(screen.getByRole("menuitem", { name: "Show in org chart" })).toHaveAttribute("href", "/organization?focus=E-KEY-1");
   });
 
-  it("shows the job, employment figures and Job information on the Job tab", () => {
+  it("shows the job with its figures and its records in one card on the Job tab", () => {
     tab("job");
     mockProfile.mockReturnValue(q({ data: profile() }));
     render(<PeopleProfileWorkspace employeeKey="E-KEY-1" />);
     expect(screen.getByRole("heading", { name: "The job" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Employment" })).toBeInTheDocument();
-    expect(screen.getByText("With the company")).toBeInTheDocument();
+    // Time there as figures: one ("With the company") when it is the same everywhere, else Company / This job / This unit.
+    expect(screen.getByText(/^(With the company|Company)$/)).toBeInTheDocument();
     expect(screen.getByText("E000123")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Job information" })).toBeInTheDocument();
     expect(screen.getByText("Senior Engineer")).toBeInTheDocument();
@@ -384,6 +387,20 @@ describe("PeopleProfileWorkspace", () => {
     expect(screen.queryByRole("heading", { name: "Job information" })).not.toBeInTheDocument();
   });
 
+  it("shows a colleague the person's team from the directory, and only names and jobs", () => {
+    mockProfile.mockReturnValue(q({ data: { ...profile(), directReportCount: 0, directReports: [] } }));
+    mockPersonal.mockReturnValue(q({ data: personal({ access: "Directory", mobile: null }) }));
+    mockDirectory.mockReturnValue({ data: { people: [
+      { employeeKey: "E-KEY-1", displayName: "Ada Lovelace", jobTitle: "Engineer", photoUrl: null, manager: { employeeKey: "E-KEY-9" } },
+      { employeeKey: "E-KEY-5", displayName: "Alan Turing", jobTitle: "Analyst", photoUrl: null, manager: { employeeKey: "E-KEY-9" } },
+      { employeeKey: "E-KEY-6", displayName: "Someone Else", jobTitle: "Other", photoUrl: null, manager: { employeeKey: "E-KEY-2" } },
+    ] } });
+    render(<PeopleProfileWorkspace employeeKey="E-KEY-1" />);
+    expect(screen.getAllByText("Alan Turing").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Someone Else")).not.toBeInTheDocument();
+    mockDirectory.mockReturnValue({ data: undefined });
+  });
+
   it("leaves Documents to whoever sees all personal details", () => {
     mockProfile.mockReturnValue(q({ data: profile() }));
     render(<PeopleProfileWorkspace employeeKey="E-KEY-1" />);
@@ -467,7 +484,7 @@ describe("PeopleProfileWorkspace", () => {
       mockProfile.mockReturnValue(q({ data: profile({ identity: { ...profile().identity, workEmail: null } }) }));
       mockAccess.mockReturnValue(q({ data: access({ state: "NoAccess", label: "No Fusion access", detail: null }) }));
       render(<PeopleProfileWorkspace employeeKey="E-KEY-1" />);
-      expect(screen.getByText("Not set")).toBeInTheDocument();
+      expect(screen.getByText("–")).toBeInTheDocument();
       await userEvent.click(screen.getAllByRole("button", { name: /Add work email/i })[0]!);
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       expect(screen.getByRole("textbox", { name: "Work email" })).toHaveValue("");

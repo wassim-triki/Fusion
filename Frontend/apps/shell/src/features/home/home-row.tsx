@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   createPlatformApiClient,
   fusionAttentionQueryKeys,
@@ -15,7 +16,7 @@ import {
 import { Button, cn } from "@repo/ds";
 import { usePhoto } from "@repo/api/query";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
-import { Check, CircleCheck, MessagesSquare } from "@repo/ds/icons";
+import { Check, MessagesSquare } from "@repo/ds/icons";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import {
   FUSION_MODULE_ICONS,
@@ -45,6 +46,7 @@ type Answer = { done: FusionWorkDone; path: string; body: object };
  * straight away, so an answer given is never lost; a refusal brings the row back with the reason.
  */
 function useAnswer(item: FusionWorkItem) {
+  const t = useTranslations("home.row");
   const client = useMemo(() => createPlatformApiClient(), []);
   const cache = useQueryClient();
   const base = getFusionAttentionModule(
@@ -100,11 +102,19 @@ function useAnswer(item: FusionWorkItem) {
         answer,
         timer: setTimeout(() => void send(answer), UNDO_MS),
       };
-    },
-    undo() {
-      if (waiting.current) clearTimeout(waiting.current.timer);
-      waiting.current = null;
-      setGiven(null);
+      // The row goes at once; the toast says what happened and holds Undo while the answer waits to be sent.
+      toast.success(answer.done.title, {
+        description: answer.done.detail ?? undefined,
+        duration: UNDO_MS,
+        action: {
+          label: t("undo"),
+          onClick: () => {
+            if (waiting.current) clearTimeout(waiting.current.timer);
+            waiting.current = null;
+            setGiven(null);
+          },
+        },
+      });
     },
   };
 }
@@ -225,35 +235,8 @@ export function HomeRow({ item, stacked = false }: { item: WorkListItem; stacked
     work.decision || work.actions?.length || slots.length
   );
 
-  if (answer.given) {
-    return (
-      <div
-        role="status"
-        className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-x-3.5 bg-[color:color-mix(in_oklab,var(--success)_9%,var(--card))] px-6 py-4 animate-in fade-in-0 duration-300"
-      >
-        <Mark item={work} />
-        <div className="grid min-w-0 gap-1">
-          <span className="flex items-center gap-2 type-label font-semibold text-foreground">
-            <CircleCheck
-              aria-hidden
-              className="size-[18px] shrink-0 text-success"
-            />
-            {answer.given.title}
-          </span>
-          {answer.given.detail ? (
-            <span className="type-meta text-muted-foreground">
-              {answer.given.detail}
-            </span>
-          ) : null}
-        </div>
-        {answer.sent ? null : (
-          <Button variant="ghost" size="sm" onClick={answer.undo}>
-            {t("undo")}
-          </Button>
-        )}
-      </div>
-    );
-  }
+  // Answered: the row steps aside while the toast holds Undo; the list refetches once it is sent.
+  if (answer.given) return null;
 
   return (
     <div className={cn("grid grid-cols-[36px_minmax(0,1fr)] items-start gap-x-3.5 gap-y-1 px-6 py-4", !stacked && "sm:grid-cols-[36px_minmax(0,1fr)_auto]")}>

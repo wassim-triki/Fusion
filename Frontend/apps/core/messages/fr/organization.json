@@ -303,7 +303,9 @@
     "cantDrop": "Impossible de déposer ici",
     "dropOnto": "Déposez sur une nouvelle unité parente",
     "nobody": "Personne pour l'instant",
-    "people": "{count, plural, one {# personne} other {# personnes}}"
+    "people": "{count, plural, one {# personne} other {# personnes}}",
+    "headcount": "{count, plural, one {<b>#</b> personne} other {<b>#</b> personnes}}",
+    "units": "{count, plural, one {# unité} other {# unités}}"
   },
   "accessible": {
     "under": "{name}, {type}, code {code}, sous {path}",
@@ -379,7 +381,7 @@
     "today": "Aujourd'hui, {date}",
     "when": "{day}, dans {count, plural, one {# jour} other {# jours}}",
     "nobody": "Personne",
-    "plannedBy": "Prévu par {name}",
+    "plannedBy": "Prévu par <b>{name}</b>",
     "cancel": "Annuler",
     "seeChart": "Voir l'organigramme au {date}",
     "none": "Rien de prévu",

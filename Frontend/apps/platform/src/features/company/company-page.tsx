@@ -7,10 +7,15 @@ import { toast } from "sonner";
 import {
   AlertTriangle,
   Archive,
+  Blocks,
+  Briefcase,
+  Languages,
+  Lock,
+  LogIn,
+  ShieldCheck,
+  Users,
   Check,
   Clock,
-  Eye,
-  EyeOff,
   MoreHorizontal,
   Pause,
   Pencil,
@@ -63,10 +68,13 @@ import { useCompanies, useCompanyActivity } from "@/features/companies/queries";
 import { ActivityLine, useWhen } from "@/features/home/home-page";
 import { CompanyLane, HatchPattern } from "@/features/home/lanes";
 import { ExpandedRow } from "@/features/home/row-actions";
+import { Passport } from "./passport";
 
 /** The big lane's width, the explorer's 760. */
 const BIG_W = 760;
 const BIG_H = 132;
+/** How long a company shows its passport before its weeks of use. */
+const MOVING_IN_DAYS = 28;
 
 type Strip = "pause" | "archive" | "rename" | null;
 
@@ -109,20 +117,30 @@ export function CompanyPage({ tenantId }: { tenantId: string }) {
 export function CompanySkeleton() {
   return (
     <div aria-busy className="grid gap-[22px] px-10 pt-[30px] pb-14">
-      <div className="flex items-center gap-5">
-        <Skeleton className="size-[72px] rounded-surface" />
-        <div className="grid gap-2">
-          <Skeleton className="h-10 w-80" />
-          <Skeleton className="h-4 w-64" />
-        </div>
+      <div className="flex items-center justify-between gap-5">
+        <Skeleton className="h-5 w-64" />
+        <div className="flex gap-2"><Skeleton className="h-9 w-24 rounded-control" /><Skeleton className="size-9 rounded-control" /></div>
       </div>
-      <Skeleton className="h-[176px] rounded-surface" />
+      {/* The passport: identity, then its stamps (B-611). */}
+      <div className="grid gap-6 rounded-surface bg-card px-7 pt-6 pb-7">
+        <div className="flex gap-6">
+          <Skeleton className="size-24 rounded-surface" />
+          <div className="grid content-start gap-2.5"><Skeleton className="h-3 w-32" /><Skeleton className="h-8 w-64" />{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-3.5 w-56" />)}</div>
+        </div>
+        <div className="flex flex-wrap gap-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-[8.5rem] rounded-control" />)}</div>
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-7">
         <div className="grid gap-[22px]">
-          <Skeleton className="h-72 rounded-surface" />
+          <div className="grid gap-3 rounded-surface bg-card p-6">
+            <Skeleton className="h-6 w-32" />
+            <div className="grid gap-2.5 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-24 rounded-inset" />)}</div>
+          </div>
           <Skeleton className="h-48 rounded-surface" />
         </div>
-        <Skeleton className="h-64" />
+        <div className="grid content-start gap-4">
+          <Skeleton className="h-52 rounded-surface" />
+          <Skeleton className="h-36 rounded-surface" />
+        </div>
       </div>
     </div>
   );
@@ -138,13 +156,15 @@ function Company({ company }: { company: CompanySummary }) {
   const trouble =
     mark?.tone === "bad" || (mark?.tone === "warn" && !!company.invitation);
   const lane = companyLaneFor(company, now, BIG_W);
+  const movingIn = daysSince(company.openedAt, now) < MOVING_IN_DAYS;
 
   return (
     <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14">
       <div className="flex items-center gap-5">
-        <CompanyTile company={company} size="lg" />
+        {movingIn ? null : <CompanyTile company={company} size="lg" />}
         <div className="grid min-w-0 flex-1 gap-1">
-          <h1 className="type-moment truncate">{company.name}</h1>
+          {/* Moving in, the passport carries the name and the logo; the header keeps the state and the actions. */}
+          <h1 className={movingIn ? "sr-only" : "type-moment truncate"}>{company.name}</h1>
           <div className="flex flex-wrap items-center gap-3.5">
             <span className="type-code text-muted-foreground">
               {company.slug}
@@ -210,13 +230,16 @@ function Company({ company }: { company: CompanySummary }) {
         />
       ) : null}
 
-      <section className="grid grid-cols-[760px_minmax(0,1fr)] items-center gap-7 rounded-surface bg-card px-7 py-[22px]">
-        <HatchPattern />
-        <div className="overflow-hidden">
-          <BigLane company={company} lane={lane} />
-        </div>
-        <BigFigure company={company} now={now} />
-      </section>
+      {/* Its first month, a company is moving in: its passport; after, its weeks of use (B-611). */}
+      {movingIn ? <Passport company={company} /> : (
+        <section className="grid grid-cols-[760px_minmax(0,1fr)] items-center gap-7 rounded-surface bg-card px-7 py-[22px]">
+          <HatchPattern />
+          <div className="overflow-hidden">
+            <BigLane company={company} lane={lane} />
+          </div>
+          <BigFigure company={company} now={now} />
+        </section>
+      )}
 
       <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-7">
         <div className="grid gap-[22px]">
@@ -233,7 +256,7 @@ function Company({ company }: { company: CompanySummary }) {
           )}
           <Activity company={company} now={now} />
         </div>
-        <Rail company={company} />
+        <Rail company={company} movingIn={movingIn} />
       </div>
     </div>
   );
@@ -745,74 +768,51 @@ function Modules({ company }: { company: CompanySummary }) {
         all: MODULES.length,
       })}
     >
-      {MODULES.map((entry) => {
-        const on = company.modules.includes(entry.module);
-        const use =
-          company.moduleUse
-            .find((item) => item.module === entry.module)
-            ?.weeks.at(-1)?.signedIn ?? 0;
-        const share =
-          company.people && company.people > 0
-            ? Math.min(100, Math.round((use / company.people) * 100))
-            : 0;
-        return (
-          <div key={entry.module}>
-            <div className="flex items-center gap-3 border-t border-border px-6 py-[11px]">
-              <span className="flex-1 type-body">{entry.name}</span>
-              {!on ? (
-                <span className="type-meta text-muted-foreground">
-                  {t("off")}
-                </span>
-              ) : waiting ? (
-                <span className="type-meta text-muted-foreground">
-                  {t("nobodyYet")}
-                </span>
-              ) : paused || archived ? (
-                <span className="type-meta text-muted-foreground">
-                  {t(paused ? "paused" : "archived")}
-                </span>
-              ) : (
-                <>
-                  <span className="h-1.5 w-[120px] overflow-hidden rounded-full bg-inlay">
-                    <i
-                      className="block h-full rounded-full bg-foreground/55"
-                      style={{ width: `${share}%` }}
-                    />
-                  </span>
-                  <span className="me-2.5 min-w-[120px] type-meta text-muted-foreground tabular-nums">
-                    {t("used", { count: use, n: fmt.number(use) })}
-                  </span>
-                </>
-              )}
-              <Switch
-                checked={on}
-                disabled={entry.fixed || archived}
-                aria-label={tm("switch", {
-                  module: entry.name,
-                  company: company.name,
-                })}
-                // The switch only asks; the line under it says what changes and confirms it.
-                onCheckedChange={() =>
-                  setOpen((current) =>
-                    current === entry.module ? null : entry.module
-                  )
-                }
-              />
+      <div className="grid gap-2.5 px-6 pb-4 sm:grid-cols-3">
+        {MODULES.map((entry) => {
+          const on = company.modules.includes(entry.module);
+          const weeks = company.moduleUse.find((item) => item.module === entry.module)?.weeks ?? [];
+          const use = weeks.at(-1)?.signedIn ?? 0;
+          const top = Math.max(1, ...weeks.map((week) => week.signedIn));
+          return (
+            <div key={entry.module} className={cn("grid content-start gap-2.5 rounded-inset p-3.5",
+              on ? "bg-warning/10 shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--warning)_45%,transparent)]" : "bg-inlay",
+              open === entry.module && "ring-2 ring-primary")}>
+              <div className="flex items-center gap-2">
+                <b className="type-label font-semibold">{entry.name}</b>
+                {entry.fixed ? (
+                  <span className="ms-auto type-meta text-muted-foreground">{t("always")}</span>
+                ) : (
+                  <Switch
+                    className="ms-auto"
+                    checked={on}
+                    disabled={archived}
+                    aria-label={tm("switch", { module: entry.name, company: company.name })}
+                    // The switch only asks; the line under the cards says what changes and confirms it.
+                    onCheckedChange={() => setOpen((current) => (current === entry.module ? null : entry.module))}
+                  />
+                )}
+              </div>
+              {on && !waiting && !paused && !archived && weeks.length ? (
+                <svg viewBox="0 0 70 24" preserveAspectRatio="none" className="h-6 w-full" aria-hidden>
+                  <polyline fill="none" stroke="var(--warning)" strokeWidth="2" vectorEffect="non-scaling-stroke"
+                    points={weeks.slice(-8).map((week, i, all) => `${(i / Math.max(1, all.length - 1)) * 70},${22 - (week.signedIn / top) * 20}`).join(" ")} />
+                </svg>
+              ) : null}
+              <span className="type-meta text-muted-foreground">
+                {!on ? t("off") : waiting ? t("nobodyYet") : paused || archived ? t(paused ? "paused" : "archived") : t("used", { count: use, n: fmt.number(use) })}
+              </span>
             </div>
-            {open === entry.module ? (
-              <ExpandedRow
-                company={company}
-                expanded={{
-                  tenantId: company.tenantId,
-                  kind: "module",
-                  module: entry.module,
-                }}
-                onClose={() => setOpen(null)}
-              />
-            ) : null}
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+      {open ? (
+        <ExpandedRow
+          company={company}
+          expanded={{ tenantId: company.tenantId, kind: "module", module: open }}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
     </Card>
   );
 }
@@ -1012,7 +1012,11 @@ function Activity({ company, now }: { company: CompanySummary; now: Date }) {
   const present = KINDS.filter((value) =>
     activity.data?.some((entry) => entry.kind === value)
   );
-  const shown = (activity.data ?? []).filter(
+
+  const settled = (activity.data ?? []).filter(
+    (entry) => !(entry.warn && company.activatedAt && entry.occurredAt <= company.activatedAt)
+  );
+  const shown = settled.filter(
     (entry) => kind === "all" || entry.kind === kind
   );
 
@@ -1065,49 +1069,12 @@ function Activity({ company, now }: { company: CompanySummary; now: Date }) {
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="grid gap-2.5 border-t border-border py-4 first:border-t-0 first:pt-1">
-      <h3 className="type-control-label text-muted-foreground">{title}</h3>
-      {children}
-    </div>
-  );
-}
-
-function Line({
-  icon,
-  label,
-  value,
-  muted,
-}: {
-  icon?: ReactNode;
-  label: string;
-  value: ReactNode;
-  muted?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-center gap-2 [&_svg]:size-[15px]",
-        muted && "text-muted-foreground"
-      )}
-    >
-      {icon}
-      <span>{label}</span>
-      <span
-        className={cn(
-          "ms-auto tabular-nums",
-          muted ? "font-medium" : "font-semibold"
-        )}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
 /** What Fusion sees (counts only, never names or records) and what the company set for itself. */
-function Rail({ company }: { company: CompanySummary }) {
+/**
+ * The rail (B-611): what Fusion sees as its promise, the counts it may read beside what it never reads, then what the
+ * company set as tiles, its time zone with the time there now. The rest is on the passport or the cards.
+ */
+function Rail({ company, movingIn }: { company: CompanySummary; movingIn: boolean }) {
   const t = useTranslations("company.rail");
   const fmt = useFormat();
   const reader = useLocale();
@@ -1116,72 +1083,57 @@ function Rail({ company }: { company: CompanySummary }) {
   const arrived = broughtInAt(company);
   const thisWeek = company.weeks.at(-1)?.signedIn ?? 0;
   const detail = tenant.data;
+  const there = detail ? new Intl.DateTimeFormat(reader, { hour: "2-digit", minute: "2-digit", timeZone: detail.timeZone }).format(new Date()) : null;
+  const counts = [
+    { icon: <Users />, value: company.people === null ? t("unknown") : fmt.number(company.people), label: t("people") },
+    { icon: <LogIn />, value: arrived ? fmt.number(thisWeek) : t("noneYet"), label: t("signedInThisWeek") },
+    { icon: <Blocks />, value: fmt.number(company.modules.length), label: t("modulesOn") },
+  ];
 
   return (
-    <aside className="sticky top-bar-0 grid content-start type-body">
-      <Group title={t("sees")}>
-        <div className="grid gap-[7px]">
-          <Line
-            icon={<Eye />}
-            label={t("people")}
-            value={
-              company.people === null
-                ? t("unknown")
-                : company.people || t("noneYet")
-            }
-          />
-          <Line
-            icon={<Eye />}
-            label={t("signedInThisWeek")}
-            value={arrived ? fmt.number(thisWeek) : t("noneYet")}
-          />
-          <Line
-            icon={<Eye />}
-            label={t("modulesOn")}
-            value={company.modules.length}
-          />
-          <Line
-            icon={<EyeOff />}
-            label={t("private")}
-            value={t("never")}
-            muted
-          />
+    <aside className="sticky top-bar-0 grid content-start gap-4">
+      <section className="grid gap-3 rounded-surface bg-card p-5">
+        <h2 className="flex items-center gap-2 type-label font-semibold"><ShieldCheck className="size-4 text-success" aria-hidden />{t("sees")}</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {counts.map((item) => (
+            <div key={item.label} className="grid justify-items-start gap-1 rounded-inset bg-inlay p-2.5 [&_svg]:size-3.5 [&_svg]:text-muted-foreground">
+              {item.icon}
+              <b className="font-editorial text-xl font-medium leading-none tabular-nums">{item.value}</b>
+              <span className="text-[0.6875rem] leading-tight text-muted-foreground">{item.label}</span>
+            </div>
+          ))}
         </div>
-      </Group>
-      <Group title={t("setByCompany")}>
-        {tenant.error ? (
-          <span className="type-meta text-muted-foreground">
-            {t("unavailable")}
+        <div className="flex items-center gap-3 rounded-inset bg-[repeating-linear-gradient(135deg,var(--inlay)_0_6px,transparent_6px_12px)] p-3 shadow-[inset_0_0_0_1px_var(--border)]">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card text-muted-foreground"><Lock className="size-4" aria-hidden /></span>
+          <span className="grid gap-0.5">
+            <b className="type-label font-semibold">{t("never")}</b>
+            <span className="type-meta text-muted-foreground">{t("private")}</span>
           </span>
+        </div>
+      </section>
+      <section className="grid gap-3 rounded-surface bg-card p-5">
+        <h2 className="type-label font-semibold">{t("setByCompany")}</h2>
+        {tenant.error ? (
+          <span className="type-meta text-muted-foreground">{t("unavailable")}</span>
         ) : !detail ? (
-          <div className="grid gap-2">
-            <Skeleton className="h-4" />
-            <Skeleton className="h-4" />
-            <Skeleton className="h-4" />
-          </div>
+          <Skeleton className="h-20 rounded-inset" />
         ) : (
-          <div className="grid gap-[7px]">
-            <Line label={t("timeZone")} value={detail.timeZone} muted />
-            <Line
-              label={t("language")}
-              value={languageName(detail.locale, reader)}
-              muted
-            />
-            <Line
-              label={t("industry")}
-              value={
-                detail.industry
-                  ? industryLabel(detail.industry, sayProvisioning)
-                  : t("notGiven")
-              }
-              muted
-            />
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { icon: <Clock />, value: there ?? "", label: detail.timeZone.split("/").at(-1)?.replace(/_/g, " ") ?? detail.timeZone },
+              { icon: <Languages />, value: languageName(detail.locale, reader), label: t("language") },
+              { icon: <Briefcase />, value: detail.industry ? industryLabel(detail.industry, sayProvisioning) : t("notGiven"), label: t("industry") },
+            ].map((item) => (
+              <div key={item.label} className="grid min-w-0 justify-items-start gap-1 rounded-inset bg-inlay p-2.5 [&_svg]:size-3.5 [&_svg]:text-muted-foreground">
+                {item.icon}
+                <b className="max-w-full break-words type-label font-semibold leading-tight [overflow-wrap:anywhere]">{item.value}</b>
+                <span className="max-w-full truncate text-[0.6875rem] text-muted-foreground">{item.label}</span>
+              </div>
+            ))}
           </div>
         )}
-      </Group>
-      <Group title={t("opened")}>
-        <span>{fmt.date(company.openedAt, { year: "always" })}</span>
-      </Group>
+        {movingIn ? null : <span className="type-meta text-muted-foreground">{t("openedOn", { date: fmt.date(company.openedAt, { year: "always" }) })}</span>}
+      </section>
     </aside>
   );
 }

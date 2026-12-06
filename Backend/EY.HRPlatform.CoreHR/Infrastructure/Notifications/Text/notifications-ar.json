@@ -51,6 +51,7 @@
   "group.team-and-job-changes": "الفريق وتغييرات الوظيفة",
   "Request.job": "{name} يصبح {summary}",
   "Request.manager": "{name} يتبع {manager}",
+  "Request.unit": "{name} ينتقل إلى {summary}",
   "Request.noManager": "{name} بلا مدير",
   "Request.place": "{name} يعمل في {summary}",
   "Request.leaving": "آخر يوم لـ{name} في {date:date}",

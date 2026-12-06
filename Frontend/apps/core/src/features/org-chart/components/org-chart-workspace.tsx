@@ -1,12 +1,14 @@
 "use client";
 
+import { PeopleChartSkeleton } from "@/features/organization/components/organization-skeletons";
+import { SearchMark } from "@repo/ds";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeftRight, Briefcase, Crosshair, Network, Search, UserRoundPlus } from "@repo/ds/icons";
+import { AlertTriangle, ArrowLeftRight, Briefcase, Building2, Crosshair, Network, Palette, UserRoundPlus } from "@repo/ds/icons";
 import type { ChangePersonRef, OrgChartDto, OrgChartHistoryDto, OrgChartOpenRoleDto, OrgChartPersonDto, WorkforceChangeDto } from "@repo/api";
 import { canAccessCorePeople, canEnterPerformance, canAccessCoreTeam, canManageCoreEmployees, canManageCoreReporting, canViewCoreOrganization, canViewWorkforceAccess, useAuth, PageRefusal } from "@repo/auth";
 import {
@@ -20,7 +22,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Skeleton,
   Spinner,
   cn,
 } from "@repo/ds";
@@ -167,21 +168,8 @@ function Frame({ children }: { children: React.ReactNode }) {
 }
 
 function StageSkeleton() {
-  return (
-    <>
-      {/* The chart's own shape: its controls float over the stage, there is no toolbar row (D-121). */}
-      <div className="relative grid flex-1 place-items-center bg-section">
-        <Skeleton className="absolute top-3.5 start-3.5 h-9 w-[22rem] rounded-control" />
-        <div className="grid justify-items-center gap-10">
-          <Skeleton className="h-52 w-64 rounded-surface" />
-          <div className="flex gap-12">
-            <Skeleton className="h-20 w-64 rounded-surface" />
-            <Skeleton className="h-20 w-64 rounded-surface" />
-          </div>
-        </div>
-      </div>
-    </>
-  );
+  // The chart's own shape: its controls float over the stage, there is no toolbar row (D-121).
+  return <PeopleChartSkeleton />;
 }
 
 function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searchTarget }: {
@@ -290,12 +278,14 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   const wholeFirst = params.get("chart") === "company" || (!(requested && tree.people.has(requested)) && (hr || alone));
   const [view, setView] = useState<OrgView>(wholeFirst || !initialFocus ? "company" : "focus");
   const [focus, setFocus] = useState<string | null>(initialFocus);
-  // A large company opens on its top: the leader and their reports, each report's team folded under its count.
+  // A large company opens on its top three levels: the leader, their reports and those reports' own reports, each
+  // team below that folded under its count.
   const [folded, setFolded] = useState<Set<string>>(() => {
     if (view !== "company" || tree.people.size <= FOLD_ABOVE) return new Set();
     const leaders = new Set([...tree.people.values()].filter((person) => !person.managerKey).map((person) => person.employeeKey));
+    const second = new Set([...tree.people.values()].filter((person) => person.managerKey && leaders.has(person.managerKey)).map((person) => person.employeeKey));
     return new Set([...tree.people.values()]
-      .filter((person) => person.managerKey && leaders.has(person.managerKey) && (tree.kids.get(person.employeeKey)?.length ?? 0) > 0)
+      .filter((person) => person.managerKey && second.has(person.managerKey) && (tree.kids.get(person.employeeKey)?.length ?? 0) > 0)
       .map((person) => person.employeeKey));
   });
   const [unfolded, setUnfolded] = useState<Set<string>>(() => new Set());
@@ -323,7 +313,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   const litIds = useMemo(() => litLine(tree, lit), [tree, lit]);
 
   // ── Camera: the Organization's shared chart canvas ──
-  const { stageRef, worldRef, cam, tier, zoomLabel, panning, dragged, flyTo, zoomBy, viewport, startPan } =
+  const { stageRef, worldRef, cam, zoomLabel, panning, dragged, flyTo, zoomBy, viewport, startPan } =
     useChartCamera(change || roleEdit ? CHANGE_PANEL_WIDTH : selected ? PANEL_WIDTH : 0);
 
   useLayoutEffect(() => {
@@ -529,7 +519,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
 
   const ctx: CardContext = {
     tree, lensKey, lensOf, folded: layout.folded, loading,
-    onCopyEmail: copyEmail, onCentre: centreOn, onToggleFold: toggleFold,
+    onCopyEmail: copyEmail, movable, onToggleFold: toggleFold,
   };
 
   // ── Keyboard: Enter selects; arrows move to the manager, reports and peers ──
@@ -688,7 +678,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
   const unitHits = findsUnits && term.length >= 2 ? (units.data ?? []).slice(0, 5) : [];
   const searchField = (
         <div className="relative w-[320px] max-w-full">
-          <Search className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <SearchMark busy={searching || units.isFetching} className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
             aria-label={t("search.label")}
@@ -696,7 +686,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
             value={query}
             onChange={(event) => { setQuery(event.target.value); setHit(0); }}
             onKeyDown={onSearchKey}
-            className="ps-9"
+            className="h-9 border-border bg-card ps-9"
             autoComplete="off"
           />
           {query.trim() ? (
@@ -764,7 +754,7 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
           }
         }}
       >
-        <div ref={worldRef} className={cn("oc-world", !animate && "oc-still", tier === "mid" && "oc-z-mid", tier === "far" && "oc-z-far")}>
+        <div ref={worldRef} className={cn("oc-world", !animate && "oc-still")}>
           <svg className={cn("oc-edges", !edgesShown && "oc-hide")} width={Math.max(1, bounds.x1 + 80)} height={Math.max(1, bounds.y1 + 80)} aria-hidden>
             {edgesShown ? <Edges tree={tree} layout={layout} lit={litIds} /> : null}
           </svg>
@@ -824,20 +814,25 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
         <div data-oc-overlay className="absolute top-3.5 start-3.5 z-10 grid max-w-[calc(100%-7rem)] justify-items-start gap-2">
           <div className="flex items-center gap-2">
             {searchTarget ? null : searchField}
-            <Segmented
-              label={t("views.label")}
-              value={view}
-              onChange={switchView}
-              options={[
-                ...(tree.viewerKey || focus ? [{ value: "focus" as const, label: aroundLabel }] : []),
-                { value: "company" as const, label: t("views.company") },
-              ]}
-            />
-            <Select value={lensKey} onValueChange={(value) => { setLensKey(value as LensKey); setFilter(null); setAnimate(false); }}>
-              <SelectTrigger aria-label={t("lens.label")} className="w-auto gap-2">
-                <span className="text-muted-foreground">{t("lens.label")}</span>
-                <SelectValue />
-              </SelectTrigger>
+            {/* One floating bar on the canvas, the zoom's material: what the chart shows, then what colours it. */}
+            <div className="inline-flex items-center gap-1 rounded-control border bg-popover p-1 shadow-overlay">
+              <Segmented
+                label={t("views.label")}
+                value={view}
+                onChange={switchView}
+                className="border-0 bg-transparent p-0"
+                options={[
+                  ...(tree.viewerKey || focus ? [{ value: "focus" as const, label: aroundLabel, icon: <Crosshair aria-hidden /> }] : []),
+                  { value: "company" as const, label: t("views.company"), icon: <Building2 aria-hidden /> },
+                ]}
+              />
+              <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+              <Select value={lensKey} onValueChange={(value) => { setLensKey(value as LensKey); setFilter(null); setAnimate(false); }}>
+                <SelectTrigger aria-label={t("lens.label")} className="h-7 w-auto gap-2 border-0 bg-transparent ps-2 shadow-none hover:bg-inlay dark:bg-transparent">
+                  <Palette aria-hidden className="size-4 text-muted-foreground" />
+                  <span className="text-muted-foreground">{t("lens.label")}</span>
+                  <span className="font-medium text-foreground"><SelectValue /></span>
+                </SelectTrigger>
               <SelectContent>
                 <SelectItem value="division">{t(`lens.${data.unitLevel.toLowerCase() as "division"}`)}</SelectItem>
                 <SelectItem value="location">{t("lens.location")}</SelectItem>
@@ -845,7 +840,8 @@ function OrgChart({ data, history, historyWaiting, asOf, replaying, still, searc
                 {reviewLens ? <SelectItem value="review">{t("lens.review")}</SelectItem> : null}
                 <SelectItem value="none">{t("lens.none")}</SelectItem>
               </SelectContent>
-            </Select>
+              </Select>
+            </div>
           </div>
           {legend.length ? (
             <FilterChips

@@ -12,7 +12,7 @@ import {
   type UpdatePersonalRequest,
 } from "@repo/api";
 import { Button, DatePicker, Input, Label, Skeleton, cn } from "@repo/ds";
-import { Clock3, Eye, Lock, Plus, RefreshCw, X } from "@repo/ds/icons";
+import { Cake, Clock3, Eye, Heart, Home, IdCard, Lock, Mail, Phone, Plus, RefreshCw, UserRound, X, type IconComponent } from "@repo/ds/icons";
 import { toast } from "sonner";
 import { useRefusal } from "@/i18n/words";
 import { useFormat } from "@repo/ds/lib/use-format";
@@ -234,10 +234,15 @@ function SectionFrame({
   );
 }
 
+/** The way to fill a missing value, for whoever may edit that section, while no other section is open. */
+function addTo(props: SectionProps, id: Section, may: boolean) {
+  return props.canEdit && may && props.editing === null ? () => props.setEditing(id) : undefined;
+}
+
 function SeenBy({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 type-meta text-muted-foreground">
-      <Eye className="size-3.5" aria-hidden /> {children}
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-inlay px-2.5 py-1 type-meta text-foreground">
+      <Eye className="size-3.5 text-muted-foreground" aria-hidden /> {children}
     </span>
   );
 }
@@ -246,13 +251,35 @@ function SeenBy({ children }: { children: ReactNode }) {
  * One fact as a row: its label, its value, and at the end a lock when only HR changes it, or who sees it when that
  * differs from the section.
  */
-function Fact({ label, children, empty, locked, seenBy }: { label: string; children?: ReactNode; empty?: boolean; locked?: boolean; seenBy?: string }) {
+function Fact({ label, icon: Icon, children, empty, locked, seenBy, onAdd }: {
+  label: string;
+  icon: IconComponent;
+  children?: ReactNode;
+  empty?: boolean;
+  locked?: boolean;
+  seenBy?: string;
+  /** Opens the section's form; offered on a missing value to whoever can fill it. */
+  onAdd?: () => void;
+}) {
   const t = useTranslations("profile.personal");
   return (
-    <div className="grid min-h-12 min-w-0 grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-center gap-4 py-2.5">
-      <p className="type-meta text-muted-foreground">{label}</p>
-      <div className={cn("type-body break-words", empty ? "text-muted-foreground" : "text-foreground")}>
-        {empty ? t("notSet") : children}
+    <div className="grid min-h-14 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 py-2.5">
+      <span className={cn("grid size-9 place-items-center rounded-control", empty ? "border-[1.5px] border-dashed border-border text-muted-foreground" : "bg-primary-tint text-primary-ink")}>
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <p className="type-meta text-muted-foreground">{label}</p>
+        {empty ? (
+          onAdd ? (
+            <button type="button" onClick={onAdd} className="type-label font-semibold text-primary-ink outline-none hover:underline focus-visible:rounded-control focus-visible:ring-2 focus-visible:ring-ring">
+              {t("addValue", { field: label.toLocaleLowerCase() })}
+            </button>
+          ) : (
+            <p className="type-label text-foreground">–</p>
+          )
+        ) : (
+          <div className="break-words type-label text-foreground">{children}</div>
+        )}
       </div>
       {locked ? (
         <span title={t("lockedHint")} className="text-muted-foreground">
@@ -326,12 +353,12 @@ function IdentitySection(props: SectionProps & { locked: boolean; hr: boolean })
   const editable = !props.locked || props.hr;
   return (
     <SectionFrame id="identity" title={t("identity")} props={props} editable={editable} form={<IdentityForm {...props} />}>
-      <Fact label={t("legalName")} locked>{`${data.firstName} ${data.lastName}`}</Fact>
-      <Fact label={t("preferredName")} empty={!data.preferredName} locked={props.locked && !props.hr}>
+      <Fact label={t("legalName")} icon={IdCard} locked>{`${data.firstName} ${data.lastName}`}</Fact>
+      <Fact label={t("preferredName")} icon={UserRound} empty={!data.preferredName} locked={props.locked && !props.hr} onAdd={addTo(props, "identity", !props.locked || props.hr)}>
         {data.preferredName}
       </Fact>
       {full ? (
-        <Fact label={t("dateOfBirth")} empty={!data.dateOfBirth} locked={!props.hr}>
+        <Fact label={t("dateOfBirth")} icon={Cake} empty={!data.dateOfBirth} locked={!props.hr} onAdd={addTo(props, "identity", props.hr)}>
           {data.dateOfBirth ? workforceDate(data.dateOfBirth, { month: "long" }) : null}
         </Fact>
       ) : null}
@@ -359,9 +386,9 @@ function IdentityForm(props: SectionProps & { locked: boolean; hr: boolean }) {
         });
       }}
     >
-      <Fact label={t("legalName")} locked>{`${data.firstName} ${data.lastName}`}</Fact>
+      <Fact label={t("legalName")} icon={IdCard} locked>{`${data.firstName} ${data.lastName}`}</Fact>
       {nameLocked ? (
-        <Fact label={t("preferredName")} empty={!data.preferredName} locked>{data.preferredName}</Fact>
+        <Fact label={t("preferredName")} icon={UserRound} empty={!data.preferredName} locked>{data.preferredName}</Fact>
       ) : (
         <Field label={t("preferredName")}>
           {(id) => <Input id={id} value={preferredName} maxLength={100} autoFocus onChange={(event) => setPreferredName(event.target.value)} />}
@@ -372,7 +399,7 @@ function IdentityForm(props: SectionProps & { locked: boolean; hr: boolean }) {
           {(id) => <DatePicker id={id} min="1900-01-01" max={today} value={dateOfBirth} onChange={setDateOfBirth} captionLayout="dropdown" />}
         </Field>
       ) : data.access === "Full" ? (
-        <Fact label={t("dateOfBirth")} empty={!data.dateOfBirth} locked>
+        <Fact label={t("dateOfBirth")} icon={Cake} empty={!data.dateOfBirth} locked>
           {data.dateOfBirth ? workforceDate(data.dateOfBirth, { month: "long" }) : null}
         </Fact>
       ) : null}
@@ -388,17 +415,17 @@ function ContactSection(props: SectionProps & { workEmail: string | null; locked
   return (
     <SectionFrame id="contact" title={t("contact")} props={props} form={<ContactForm {...props} />}>
       {workEmail ? (
-        <Fact label={t("workEmail")} locked>
+        <Fact label={t("workEmail")} icon={Mail} locked>
           {workEmail}
         </Fact>
       ) : null}
       {data.access !== "Directory" ? (
-        <Fact label={t("mobile")} empty={!data.mobile} locked={props.locked && props.canEdit}>
+        <Fact label={t("mobile")} icon={Phone} empty={!data.mobile} locked={props.locked && props.canEdit} onAdd={addTo(props, "contact", !props.locked)}>
           {data.mobile}
         </Fact>
       ) : null}
       {full ? (
-        <Fact label={t("personalEmail")} empty={!data.personalEmail} seenBy={props.fullSeenBy}>
+        <Fact label={t("personalEmail")} icon={Mail} empty={!data.personalEmail} seenBy={props.fullSeenBy} onAdd={addTo(props, "contact", true)}>
           {data.personalEmail}
         </Fact>
       ) : null}
@@ -431,7 +458,7 @@ function ContactForm(props: SectionProps & { workEmail: string | null; locked: b
         )}
       </Field>
       {props.workEmail ? (
-        <Fact label={t("workEmail")} locked>
+        <Fact label={t("workEmail")} icon={Mail} locked>
           {props.workEmail}
         </Fact>
       ) : null}
@@ -452,7 +479,7 @@ function AddressSection(props: SectionProps) {
   return (
     <SectionFrame id="address" title={t("address")} props={props} form={<AddressForm {...props} />}>
       {props.data.pendingHomeAddress ? <PendingAddress pending={props.data.pendingHomeAddress} /> : null}
-      <Fact label={t("current")} empty={lines.length === 0}>
+      <Fact label={t("current")} icon={Home} empty={lines.length === 0} onAdd={addTo(props, "address", true)}>
         <address className="not-italic">{lines.join(", ")}</address>
       </Fact>
     </SectionFrame>
@@ -539,7 +566,16 @@ function EmergencySection(props: SectionProps & { displayName: string }) {
           ))}
         </ul>
       ) : (
-        <p className="py-3 type-body text-muted-foreground">{t("noContacts")}</p>
+        props.canEdit ? (
+          <button type="button" disabled={props.editing !== null} onClick={() => props.setEditing("emergency")}
+            className="my-1 flex w-full items-center gap-3.5 rounded-inset border-[1.5px] border-dashed border-border px-3 py-2.5 text-start outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="grid size-9 place-items-center rounded-full bg-primary-tint text-primary-ink"><Heart className="size-4" aria-hidden /></span>
+            <span className="min-w-0 flex-1 type-label text-foreground">{t("addContactPrompt")}</span>
+            <span className="type-label font-semibold text-primary-ink">{t("add")}</span>
+          </button>
+        ) : (
+          <p className="py-3 type-label text-foreground">{t("noContacts")}</p>
+        )
       )}
     </SectionFrame>
   );
@@ -606,10 +642,14 @@ function PersonalSkeleton() {
   return (
     <div className="grid gap-5">
       {[0, 1, 2, 3].map((index) => (
-        <div key={index} className="space-y-3 rounded-surface bg-card p-5">
-          <Skeleton className="h-5 w-32" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-2/3" />
+        <div key={index} className="rounded-surface bg-card px-5 pt-4 pb-4">
+          <div className="flex h-9 items-center justify-between"><Skeleton className="h-5 w-32" /><Skeleton className="h-6 w-24 rounded-full" /></div>
+          {[0, 1].map((row) => (
+            <div key={row} className="flex items-center gap-3.5 border-t border-border py-3 first-of-type:border-t-0">
+              <Skeleton className="size-9 rounded-control" />
+              <div className="grid flex-1 gap-1.5"><Skeleton className="h-3 w-24" /><Skeleton className="h-4 w-48 max-w-full" /></div>
+            </div>
+          ))}
         </div>
       ))}
     </div>

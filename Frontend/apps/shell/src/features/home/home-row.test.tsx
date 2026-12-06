@@ -12,7 +12,10 @@ import { IntlTestProvider } from "@repo/ds/testing";
 import { shellMessages } from "@/test/intl";
 import { HomeRow, UNDO_MS } from "./home-row";
 
-const m = vi.hoisted(() => ({ post: vi.fn(), invalidate: vi.fn() }));
+const m = vi.hoisted(() => ({ post: vi.fn(), invalidate: vi.fn(), toast: vi.fn() }));
+vi.mock("sonner", () => ({ toast: { success: m.toast } }));
+/** The Undo the answer's toast offers. */
+const undo = () => (m.toast.mock.calls.at(-1)?.[1] as { action: { label: string; onClick: () => void } }).action;
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: m.invalidate }),
 }));
@@ -69,7 +72,7 @@ afterEach(() => {
 });
 
 describe("A Needs you row answered in place (D-111)", () => {
-  it("shows a plan as its weights, says the approval in the row and sends it once Undo has passed", async () => {
+  it("shows a plan as its weights, says the approval in a toast with Undo and sends it once Undo has passed", async () => {
     view(plan);
     expect(screen.getByText("40%")).toBeTruthy();
     expect(screen.getByText("35% of the plan")).toBeTruthy();
@@ -78,12 +81,12 @@ describe("A Needs you row answered in place (D-111)", () => {
     ).toBe("/performance/cycles/c/plans/p");
 
     fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
-    expect(screen.getByRole("status").textContent).toContain(
-      "Tarek's plan is approved"
-    );
-    expect(
-      screen.getByText("Tarek is told; the 3 goals are now live on Goals")
-    ).toBeTruthy();
+    expect(m.toast).toHaveBeenCalledWith("Tarek's plan is approved", expect.objectContaining({
+      description: "Tarek is told; the 3 goals are now live on Goals",
+      duration: UNDO_MS,
+    }));
+    expect(undo().label).toBe("Undo");
+    expect(screen.queryByRole("button", { name: "Approve the plan" })).toBeNull();
     expect(m.post).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -94,13 +97,12 @@ describe("A Needs you row answered in place (D-111)", () => {
       {}
     );
     expect(m.invalidate).toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   it("takes the answer back with Undo: nothing is sent and the row is as it was", async () => {
     view(plan);
     fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    act(() => undo().onClick());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(UNDO_MS * 2);
     });
@@ -155,10 +157,9 @@ describe("A Needs you row answered in place (D-111)", () => {
       },
     });
     fireEvent.click(screen.getByRole("button", { name: /16 Mar/ }));
-    expect(screen.getByRole("status").textContent).toContain(
-      "Your 1:1 with Fares is booked"
-    );
-    expect(screen.getByText(/16 Mar.* · It's in both calendars$/)).toBeTruthy();
+    expect(m.toast).toHaveBeenCalledWith("Your 1:1 with Fares is booked", expect.objectContaining({
+      description: expect.stringMatching(/16 Mar.* · It's in both calendars$/),
+    }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(UNDO_MS);
     });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -12,7 +12,7 @@ import {
   type ColumnQuestionDto, type CompanyImportDto, type CompanyImportField, type CompanyImportSheetDto, type ReadColumnDto, type SheetRowDto,
 } from "@repo/api";
 import { useApiQuery } from "@repo/api/query";
-import { Check, ChevronDown, Pencil } from "@repo/ds/icons";
+import { ArrowRight, Check, ChevronDown, FileSpreadsheet, Pencil } from "@repo/ds/icons";
 import { useImportApi, type useImportChange } from "../api/use-company-import";
 import { Spark, useFieldLabel } from "./import-parts";
 
@@ -31,8 +31,10 @@ function nameOf(sheet: CompanyImportSheetDto, row: SheetRowDto): string | null {
  * The file read in place (D-126): the person's own table, each column headed by what Fusion reads it as over the
  * file's header. A question sits on its column; left-out columns are dimmed; any heading opens the meanings to pick.
  */
-export function SheetView({ data, fileId, sheet, change, asked, onAsked }: {
+export function SheetView({ data, fileId, sheet, change, asked, onAsked, head, foot }: {
   data: CompanyImportDto; fileId: string; sheet: CompanyImportSheetDto; change: Change;
+  /** The files and sheets as the card's tab strip; who stays out at its foot (B-603). */
+  head?: ReactNode; foot?: ReactNode;
   /** The question open on this sheet, if the person is looking at one. */
   asked: string | null; onAsked: (key: string | null) => void;
 }) {
@@ -57,7 +59,8 @@ export function SheetView({ data, fileId, sheet, change, asked, onAsked }: {
     void change.run("column", (client, version) => client.setColumn(data.id, version, { fileId, sheet: sheet.name, index: column.index, field }));
 
   return (
-    <section className="rounded-surface bg-card px-[1.125rem] pb-1.5 pt-4" aria-label={sheet.name}>
+    <section className="rounded-surface bg-card px-[1.125rem] pb-1.5 pt-3" aria-label={sheet.name}>
+      {head}
       <div className={cn("overflow-x-auto", all && "max-h-[34rem] overflow-y-auto")}>
         <table className="w-full min-w-max border-separate border-spacing-0 text-[0.8125rem]">
           <thead>
@@ -70,9 +73,9 @@ export function SheetView({ data, fileId, sheet, change, asked, onAsked }: {
                       <Popover open={asked === question.key} onOpenChange={(open) => onAsked(open ? question.key : null)}>
                         <PopoverAnchor asChild>
                           <button type="button" onClick={() => onAsked(asked === question.key ? null : question.key)}
-                            className="grid w-full rounded-detail bg-primary-tint px-1.5 py-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            <b className="truncate font-semibold text-foreground">{t("ask", { field: label(question.lean) })}</b>
-                            <span className="type-code truncate text-xs text-muted-foreground">{column.header ?? t("noHeader")}</span>
+                            className="flex w-full min-w-0 items-center gap-1.5 whitespace-nowrap rounded-detail bg-primary-tint px-1.5 py-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <FileColumn header={column.header ?? t("noHeader")} />
+                            <Becomes><span className="truncate">{t("ask", { field: label(question.lean) })}</span></Becomes>
                           </button>
                         </PopoverAnchor>
                         <PopoverContent align="center" sideOffset={10} className="grid w-[25rem] gap-3 rounded-inset p-[1.125rem]" onOpenAutoFocus={(event) => event.preventDefault()}>
@@ -83,12 +86,12 @@ export function SheetView({ data, fileId, sheet, change, asked, onAsked }: {
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild disabled={change.pending !== null}>
                           <button type="button" aria-label={t("change", { header: column.header ?? "" })}
-                            className="grid w-full rounded-detail px-1.5 py-1 text-start transition-colors hover:bg-inlay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            <b className="flex min-w-0 items-center gap-1 font-semibold text-foreground">
+                            className="flex w-full min-w-0 items-center gap-1.5 whitespace-nowrap rounded-detail px-1.5 py-1 text-start transition-colors hover:bg-inlay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <FileColumn header={column.header ?? t("noHeader")} />
+                            <Becomes>
                               <span className="truncate">{column.state === "empty" ? t("empty") : label(column.field ?? "out")}</span>
                               {column.state === "ai" ? <Spark className="size-3" /> : null}
-                            </b>
-                            <span className="type-code truncate text-xs text-muted-foreground">{column.header ?? t("noHeader")}</span>
+                            </Becomes>
                           </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto">
@@ -138,13 +141,14 @@ export function SheetView({ data, fileId, sheet, change, asked, onAsked }: {
           </tbody>
         </table>
       </div>
-      <div className="flex h-[2.625rem] items-center gap-3 type-meta text-muted-foreground">
+      <div className="flex min-h-[2.625rem] flex-wrap items-center gap-3 py-1 type-meta text-muted-foreground">
         <span className="tabular-nums">{t("rows", { shown: rows.length, count: sheet.rows })}</span>
         {sheet.rows > sheet.preview.length ? (
           <Button variant="ghost" size="sm" onClick={() => setAll(!all)} disabled={all && everyRow.isLoading} className="text-foreground">
             {all ? t("fewer") : t("all")} <ChevronDown className={cn("size-3.5 transition-transform", all && "rotate-180")} aria-hidden />
           </Button>
         ) : null}
+        {foot}
         <span className="ms-auto inline-flex items-center gap-1.5"><Pencil className="size-3.5" aria-hidden />{t("hint")}</span>
       </div>
     </section>
@@ -186,5 +190,25 @@ function ColumnQuestion({ question, sheet, count, change, id }: { question: Colu
         </Button>
       </div>
     </>
+  );
+}
+
+/** The column as it reads in their file: a spreadsheet cell, so it never reads as Fusion's; Fusion's field follows on the same line. */
+function FileColumn({ header }: { header: string }) {
+  return (
+    <span className="flex min-w-0 shrink items-center gap-1.5 rounded-detail border border-border bg-inlay px-1.5 py-0.5 text-muted-foreground">
+      <FileSpreadsheet aria-hidden className="size-3.5 shrink-0" />
+      <span className="type-code truncate text-xs">{header}</span>
+    </span>
+  );
+}
+
+/** What Fusion makes of that column, after the arrow. */
+function Becomes({ children }: { children: ReactNode }) {
+  return (
+    <b className="flex min-w-0 shrink-0 items-center gap-1 font-semibold text-foreground">
+      <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" />
+      {children}
+    </b>
   );
 }

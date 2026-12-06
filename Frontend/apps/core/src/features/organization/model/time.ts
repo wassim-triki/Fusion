@@ -1,3 +1,4 @@
+import type { OrgChartHistoryDto } from "@repo/api";
 import { addDays, dayAt, dayIndex } from "@/features/org-chart/model/org-chart-model";
 
 /** The slider's reach: the company's first day, today, and the last planned day with a margin. */
@@ -62,8 +63,35 @@ export function timeTicks(span: TimeSpan): string[] {
   }
 }
 
-/** Replay: from the company's first day to today, a quarter at a time (at most 40 steps). */
-export function replayDays(span: TimeSpan): string[] {
+/** Every change in a history, one day per change: someone joins, moves or leaves, or the structure changes. */
+export function changeEvents(history: OrgChartHistoryDto): string[] {
+  const days = [...history.unitDays];
+  for (const person of history.people) {
+    for (const stretch of person.stretches) {
+      days.push(stretch.from);
+      if (stretch.until) days.push(stretch.until);
+    }
+  }
+  return days.sort();
+}
+
+const MAX_STEPS = 40;
+
+/**
+ * Replay, from the company's first day to today, in at most 40 steps. With the history's changes, each step brings
+ * about the same number of them, so the company grows at an even pace: quiet years pass in one step, busy months take
+ * several. Without them, a quarter at a time.
+ */
+export function replayDays(span: TimeSpan, changes?: string[]): string[] {
+  const events = (changes ?? []).filter((day) => day >= span.lo && day < span.today);
+  const steps = events.length ? evenSteps(events) : quarters(span);
+  steps.push(span.today);
+  if (steps.length <= MAX_STEPS) return steps;
+  const every = Math.ceil(steps.length / MAX_STEPS);
+  return steps.filter((_, index) => index % every === 0 || index === steps.length - 1);
+}
+
+function quarters(span: TimeSpan): string[] {
   const steps: string[] = [span.lo];
   const [y, m] = span.lo.split("-").map(Number) as [number, number];
   for (let q = Math.floor((m - 1) / 3) * 3 + 3; ; q += 3) {
@@ -71,8 +99,16 @@ export function replayDays(span: TimeSpan): string[] {
     if (day >= span.today) break;
     steps.push(day);
   }
-  steps.push(span.today);
-  if (steps.length <= 40) return steps;
-  const every = Math.ceil(steps.length / 40);
-  return steps.filter((_, index) => index % every === 0 || index === steps.length - 1);
+  return steps;
+}
+
+/** The first change, then the day by which each further share of the changes has happened. */
+function evenSteps(events: string[]): string[] {
+  const count = Math.min(MAX_STEPS - 1, events.length);
+  const steps = [events[0]!];
+  for (let i = 1; i <= count; i++) {
+    const day = events[Math.ceil((i * events.length) / count) - 1]!;
+    if (day !== steps[steps.length - 1]) steps.push(day);
+  }
+  return steps;
 }

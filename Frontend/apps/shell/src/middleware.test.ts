@@ -49,6 +49,12 @@ describe("Shell middleware", () => {
     expect(signedIn.headers.get("location")).toBeNull();
   });
 
+  it("sends a signed-out / on a company's address to that company's sign-in, not the landing page", () => {
+    const atCompany = middleware(new NextRequest("http://tms-consult.localhost:3000/", { headers: { host: "tms-consult.localhost:3000" } }));
+    expect(atCompany.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(atCompany.headers.get("location")).toContain("/auth/signin");
+  });
+
   it.each(["/fr", "/ar/terms", "/privacy"])("serves the landing page's %s signed in or out", (path) => {
     expect(middleware(request(path)).headers.get("x-middleware-rewrite")).toBe(`http://localhost:3008${path}`);
     expect(middleware(request(path, true)).headers.get("x-middleware-rewrite")).toBe(`http://localhost:3008${path}`);

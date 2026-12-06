@@ -35,7 +35,7 @@ export function ChecklistsSettings({ section }: { section: FusionSettingsSection
   if (query.error && !query.data) {
     return <SettingsPage title={title}><PageFailure error={query.error} onRetry={() => void query.refetch()} headingLevel={2} /></SettingsPage>;
   }
-  if (!query.data) return <SettingsPage title={title} loading />;
+  if (!query.data) return <SettingsPage title={title} wide loading />;
 
   const saved: Drafts = {
     joining: query.data.joining.map(({ title, owner, offsetDays }) => ({ title, owner, offsetDays })),

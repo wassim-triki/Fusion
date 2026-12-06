@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
-import { Button, PersonAvatar } from "@repo/ds";
+import { Button } from "@repo/ds";
 import { PageContainer } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
-import type { CompanyImportDto, WallGroupDto } from "@repo/api";
-import { Maximize, RefreshCw, UserPlus } from "@repo/ds/icons";
+import type { CompanyImportDto } from "@repo/api";
+import { ArrowRight, RefreshCw, UserPlus } from "@repo/ds/icons";
 import { useImportChange } from "../api/use-company-import";
-import { Faces } from "./import-parts";
+import { LandedChart } from "./landed-chart";
 
 type Count = { key: "people" | "units" | "lines" | "jobs" | "places"; value: number; of?: number };
 
@@ -45,26 +45,29 @@ function Rolling({ value }: { value: number }) {
 
 const FLOAT = "@keyframes import-float{from{transform:translate(0,0)}50%{transform:translate(var(--drift),-14px)}to{transform:translate(calc(var(--drift)*-1),10px)}}";
 
-/** The counts as bubbles that float (D-129): big while bringing in, compact beside the title once done. */
-function Bubbles({ counts, compact }: { counts: Count[]; compact?: boolean }) {
+/**
+ * The counts as bubbles that float (D-129). Each fills from the bottom as its part is done (B-604): people and
+ * reporting lines by how many are in, the rest once Fusion has them.
+ */
+function Bubbles({ counts }: { counts: Count[] }) {
   const t = useTranslations("companyImport.bring");
-  const scale = compact ? 0.52 : 1;
   return (
-    <div className={cn("relative w-full", compact ? "h-[15.5rem]" : "h-[32.5rem]")} aria-live="polite">
+    <div className="relative h-[32.5rem] w-full" aria-live="polite">
       <style>{FLOAT}</style>
       {counts.map((count) => {
         const at = SKY[count.key];
-        const size = at.size * scale;
+        const filled = count.of === undefined ? (count.value > 0 ? 1 : 0) : count.of > 0 ? Math.min(1, count.value / count.of) : 0;
         return (
-          <div key={count.key}
-            className="absolute grid place-content-center rounded-full border-[1.5px] border-[color:color-mix(in_oklab,var(--hue)_55%,transparent)] bg-[color:color-mix(in_oklab,var(--hue)_16%,var(--card))] text-center"
+          <div key={count.key} data-bubble={count.key}
+            className="absolute grid place-content-center overflow-hidden rounded-full border-[1.5px] border-[color:color-mix(in_oklab,var(--hue)_55%,transparent)] bg-[color:color-mix(in_oklab,var(--hue)_8%,var(--card))] text-center"
             style={{
-              "--hue": `var(--identity-${at.hue})`, "--drift": `${at.drift * scale}px`, width: `${size}rem`, height: `${size}rem`,
-              insetInlineStart: `${compact ? at.left * 0.92 : at.left}%`, top: `${at.top * (compact ? 0.48 : 1)}rem`,
-              animation: `import-float ${at.seconds}s ease-in-out infinite alternate`, transition: "width 700ms ease, height 700ms ease",
+              "--hue": `var(--identity-${at.hue})`, "--drift": `${at.drift}px`, width: `${at.size}rem`, height: `${at.size}rem`,
+              insetInlineStart: `${at.left}%`, top: `${at.top}rem`, animation: `import-float ${at.seconds}s ease-in-out infinite alternate`,
             } as CSSProperties}>
-            <b className="font-editorial font-medium leading-none tabular-nums text-foreground" style={{ fontSize: `${size * 0.34}rem` }}><Rolling value={count.value} /></b>
-            <small className={cn("text-muted-foreground", compact ? "text-[0.6875rem]" : "text-[0.8125rem]")}>
+            <span aria-hidden data-fill className="absolute inset-x-0 bottom-0 bg-[color:color-mix(in_oklab,var(--hue)_26%,var(--card))] transition-[height] duration-700 ease-out"
+              style={{ height: `${filled * 100}%` }} />
+            <b data-num className="relative font-editorial font-medium leading-none tabular-nums text-foreground" style={{ fontSize: `${at.size * 0.34}rem` }}><Rolling value={count.value} /></b>
+            <small data-label className="relative text-[0.8125rem] text-muted-foreground">
               {count.of === undefined ? t(`counts.${count.key}`, { count: count.value }) : t(`of.${count.key}` as "of.people", { count: count.of })}
             </small>
           </div>
@@ -91,38 +94,70 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
   const lines = data.counts.reportingLines;
   const created = past("lines", "saving") ? people : (progress?.people ?? 0);
 
-  // Seen bringing in, then done: the big bubbles glide into their place beside the title (FLIP), the rest fades in.
-  // Opened once already done, the page simply shows the result.
+  // Seen bringing in, then done (B-604): each bubble flies down into its number under the chart, shrinking and losing
+  // its circle on the way; the chart's cards land meanwhile. Opened once already done, the page simply shows the result.
   const sawRunning = useRef(!done);
   if (!done) sawRunning.current = true;
   const morph = done && sawRunning.current;
   const big = useRef<HTMLDivElement>(null);
-  const small = useRef<HTMLDivElement>(null);
-  const bigRect = useRef<DOMRect | null>(null);
+  const line = useRef<HTMLDivElement>(null);
+  const bubbles = useRef<Map<string, { rect: DOMRect; num: DOMRect; html: string }>>(new Map());
   useLayoutEffect(() => {
     if (!done) {
-      bigRect.current = big.current?.getBoundingClientRect() ?? null;
+      bubbles.current = new Map([...(big.current?.querySelectorAll<HTMLElement>("[data-bubble]") ?? [])].map((node) =>
+        [node.dataset.bubble!, { rect: node.getBoundingClientRect(), num: node.querySelector("[data-num]")!.getBoundingClientRect(), html: node.outerHTML }]));
       return;
     }
-    const target = small.current;
-    const from = bigRect.current;
-    if (!morph || !target || !from) return;
-    bigRect.current = null;
-    const to = target.getBoundingClientRect();
-    const scale = from.width / to.width;
-    target.style.transformOrigin = "0 0";
-    target.style.transition = "none";
-    target.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scale})`;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      target.style.transition = "transform 1100ms cubic-bezier(0.65, 0, 0.35, 1)";
-      target.style.transform = "none";
-    }));
+    const seen = bubbles.current;
+    if (!morph || !line.current || seen.size === 0) return;
+    bubbles.current = new Map();
+    const stats = new Map([...line.current.querySelectorAll<HTMLElement>("[data-stat]")].map((node) => [node.dataset.stat!, node]));
+    const ease = "cubic-bezier(0.65, 0, 0.35, 1)";
+    for (const [key, from] of seen) {
+      const holder = document.createElement("div");
+      holder.innerHTML = from.html;
+      const bubble = holder.firstElementChild as HTMLElement;
+      // Pinned exactly where it floated: the copy keeps its colours and size, not its place in the old layout.
+      Object.assign(bubble.style, {
+        position: "fixed", left: `${from.rect.left}px`, top: `${from.rect.top}px`, insetInlineStart: "", right: "", width: `${from.rect.width}px`,
+        height: `${from.rect.height}px`, margin: "0", animation: "none", zIndex: "60", pointerEvents: "none",
+      });
+      document.body.appendChild(bubble);
+      const stat = stats.get(key);
+      const target = stat?.querySelector<HTMLElement>("[data-num]");
+      if (!stat || !target) {
+        bubble.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.8)" }], { duration: 600, easing: "ease-out", fill: "forwards" })
+          .finished.then(() => bubble.remove(), () => bubble.remove());
+        continue;
+      }
+      const to = target.getBoundingClientRect();
+      const k = to.height / from.num.height;
+      // Scale around the number, so the number is what lands.
+      const ox = from.num.left + from.num.width / 2 - from.rect.left;
+      const oy = from.num.top + from.num.height / 2 - from.rect.top;
+      const dx = to.left + to.width / 2 - (from.num.left + from.num.width / 2);
+      const dy = to.top + to.height / 2 - (from.num.top + from.num.height / 2);
+      bubble.style.transformOrigin = `${ox}px ${oy}px`;
+      const fly = bubble.animate(
+        [{ transform: "translate(0,0) scale(1)" }, { transform: `translate(${dx}px,${dy}px) scale(${k})` }],
+        { duration: 1100, easing: ease, fill: "forwards" },
+      );
+      bubble.animate(
+        [{ backgroundColor: getComputedStyle(bubble).backgroundColor, borderColor: getComputedStyle(bubble).borderColor }, { backgroundColor: "transparent", borderColor: "transparent" }],
+        { duration: 800, delay: 250, easing: "ease-out", fill: "forwards" },
+      );
+      for (const part of bubble.querySelectorAll<HTMLElement>("[data-fill], [data-label]"))
+        part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: 150, easing: "ease-out", fill: "forwards" });
+      stat.animate([{ opacity: 0 }, { opacity: 0, offset: 0.88 }, { opacity: 1 }], { duration: 1250, easing: "linear" });
+      fly.finished.then(() => bubble.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" }).finished)
+        .then(() => bubble.remove(), () => bubble.remove());
+    }
   });
   const enter = (delay: number) => (morph ? { className: "animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both duration-700", style: { animationDelay: `${delay}ms` } } : { className: "", style: undefined });
 
   const counts: Count[] = done && result
     ? [
-        { key: "people", value: result.people }, { key: "units", value: result.units }, { key: "lines", value: result.reportingLines },
+        { key: "people", value: result.people }, { key: "units", value: result.units },
         { key: "jobs", value: result.jobs }, { key: "places", value: result.places },
       ]
     : [
@@ -137,49 +172,59 @@ export function BringFrame({ data }: { data: CompanyImportDto }) {
     : stopped ? (stopped.row ? tStop("title", { row: stopped.row }) : tStop("titleLines"))
     : t("title", { company: data.companyName });
 
+  if (done && result) {
+    const stats: { key: Count["key"]; value: number }[] = [
+      { key: "people", value: result.people }, { key: "units", value: result.units }, { key: "jobs", value: result.jobs }, { key: "places", value: result.places },
+    ];
+    return (
+      <PageContainer width="wide" className="pb-8">
+        <section className="imp-dots grid min-h-[calc(100dvh-10.5rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-surface bg-section px-7 pt-7 pb-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className={enter(0).className} style={enter(0).style}>
+              <h1 className="text-balance font-editorial text-[2.5rem] font-medium leading-[1.1] tracking-[-0.015em] text-foreground">{title}</h1>
+              {result.fileNames.length ? <p className="mt-2 type-body text-muted-foreground">{t("from", { files: result.fileNames.join(", ") })}</p> : null}
+            </div>
+            <Button variant="ghost" className="text-muted-foreground" asChild>
+              <Link href="/organization/org-chart">{t("fullChart")} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link>
+            </Button>
+          </div>
+          <LandedChart enter={morph} />
+          <div ref={line} className="flex flex-wrap items-center gap-x-7 gap-y-3">
+            {stats.map((stat) => (
+              <span key={stat.key} data-stat={stat.key} className="inline-flex items-baseline gap-1.5">
+                <b data-num className="font-editorial text-[1.75rem] font-medium leading-none tabular-nums text-foreground">{stat.value}</b>
+                <span className="text-muted-foreground">{t(`counts.${stat.key}`, { count: stat.value })}</span>
+              </span>
+            ))}
+            {result.changed + result.ended > 0 ? (
+              <span className={cn("type-meta text-muted-foreground", enter(1100).className)} style={enter(1100).style}>
+                {[result.changed > 0 ? t("changed", { count: result.changed }) : null, result.ended > 0 ? t("ended", { count: result.ended }) : null].filter(Boolean).join(" · ")}
+              </span>
+            ) : null}
+            <span className="flex-1" />
+            <Button size="lg" className={cn("h-[2.875rem] px-[1.375rem] text-[0.9375rem]", enter(1200).className)} style={enter(1200).style} asChild>
+              {result.people > 0
+                ? <Link href="/people/invite"><UserPlus className="size-4" aria-hidden /> {t("invite", { count: result.people })}</Link>
+                : <Link href="/organization/org-chart">{t("fullChart")}</Link>}
+            </Button>
+          </div>
+        </section>
+      </PageContainer>
+    );
+  }
+
+  // Bringing in (B-604): the done page's own frame, so nothing moves but the bubbles, which carry the counts and fill as
+  // their part is done; the foot keeps the line's height, where the numbers land once it's in.
   return (
     <PageContainer width="wide" className="pb-8">
-      <div className="grid min-h-[calc(100dvh-10.5rem)] items-center gap-[2.125rem] lg:grid-cols-[20.625rem_minmax(0,1fr)]" aria-busy={!done && !stopped}>
-        <div className="grid gap-[1.375rem]">
-          <h1 key={done ? "done" : "running"} className={cn("text-balance font-editorial text-[2.625rem] font-medium leading-[1.1] tracking-[-0.015em] text-foreground", enter(0).className)}>{title}</h1>
-          {done && result ? (
-            <>
-              <div ref={small} className="relative z-10"><Bubbles counts={counts} compact /></div>
-              <div className={cn("grid gap-[1.375rem]", enter(900).className)} style={enter(900).style}>
-              {result.changed + result.ended > 0 ? (
-                <p className="type-body text-muted-foreground">
-                  {[result.changed > 0 ? t("changed", { count: result.changed }) : null, result.ended > 0 ? t("ended", { count: result.ended }) : null].filter(Boolean).join(" · ")}
-                </p>
-              ) : null}
-              {result.people > 0 ? (
-                <Button size="lg" className="h-[2.875rem] justify-self-start px-[1.375rem] text-[0.9375rem]" asChild>
-                  <Link href="/people/invite"><UserPlus className="size-4" aria-hidden /> {t("invite", { count: result.people })}</Link>
-                </Button>
-              ) : (
-                <Button size="lg" className="h-[2.875rem] justify-self-start px-[1.375rem] text-[0.9375rem]" asChild>
-                  <Link href="/organization">{t("fullChart")}</Link>
-                </Button>
-              )}
-              </div>
-            </>
-          ) : (
-            <>
-              <dl className="grid gap-2.5">
-                {counts.map((count) => (
-                  <div key={count.key} className="flex items-baseline gap-3">
-                    <dd className="w-[4.625rem] text-end font-editorial text-3xl font-medium tabular-nums text-foreground"><Rolling value={count.value} /></dd>
-                    <dt className="text-muted-foreground">
-                      {count.of === undefined ? t(`counts.${count.key}`, { count: count.value }) : t(`of.${count.key}` as "of.people", { count: count.of })}
-                    </dt>
-                  </div>
-                ))}
-              </dl>
-              {stopped ? <Stopped data={data} stopped={stopped} /> : <p className="text-muted-foreground">{t("leave")}</p>}
-            </>
-          )}
+      <section className="imp-dots grid min-h-[calc(100dvh-10.5rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 rounded-surface bg-section px-7 pt-7 pb-6" aria-busy={!stopped}>
+        <div>
+          <h1 className="text-balance font-editorial text-[2.5rem] font-medium leading-[1.1] tracking-[-0.015em] text-foreground">{title}</h1>
+          {stopped ? <div className="mt-3"><Stopped data={data} stopped={stopped} /></div> : <p className="mt-2 type-body text-muted-foreground">{t("leave")}</p>}
         </div>
-        {done ? <div className={enter(500).className} style={enter(500).style}><TopOfChart data={data} /></div> : <div ref={big}><Bubbles counts={counts} /></div>}
-      </div>
+        <div ref={big} className="mx-auto grid w-full max-w-[56rem] content-center"><Bubbles counts={counts} /></div>
+        <div className="h-[2.875rem]" aria-hidden />
+      </section>
     </PageContainer>
   );
 }
@@ -195,69 +240,6 @@ function Stopped({ data, stopped }: { data: CompanyImportDto; stopped: NonNullab
         <RefreshCw className="size-4" aria-hidden /> {stopped.row ? t("retry", { row: stopped.row }) : t("retryLines")}
       </Button>
       {change.error ? <p className="type-meta text-destructive">{change.error}</p> : null}
-    </div>
-  );
-}
-
-const TOP_UNITS = 6;
-
-/** The proof: the company at the top, the units under it with who leads them and their people's faces. */
-function TopOfChart({ data }: { data: CompanyImportDto }) {
-  const t = useTranslations("companyImport.bring");
-  const root = data.wall.find((group) => group.root);
-  const under = data.wall.filter((group) => !group.root);
-  const shown = under.length > TOP_UNITS ? under.slice(0, TOP_UNITS - 1) : under;
-  const rest = under.slice(shown.length);
-  const head = root?.head ?? root?.people[0] ?? null;
-
-  return (
-    <section aria-label={t("chart")}
-      className="relative grid min-h-[32.5rem] content-center justify-items-center overflow-hidden rounded-surface px-5 py-12 shadow-[inset_0_0_0_1px_var(--border)] [background-image:radial-gradient(circle,var(--border)_1.2px,transparent_1.4px)] [background-size:22px_22px]">
-      <Button variant="ghost" size="sm" className="absolute end-2.5 top-2" asChild>
-        <Link href="/organization"><Maximize className="size-3.5" aria-hidden /> {t("fullChart")}</Link>
-      </Button>
-      <div className="flex w-[15rem] items-center gap-2.5 rounded-inset bg-card px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--border)]">
-        {head ? <PersonAvatar name={head} size="md" /> : null}
-        <span className="grid min-w-0">
-          <b className="truncate font-editorial text-[0.9375rem] font-medium text-foreground">{data.companyName}</b>
-          {head ? <small className="truncate text-xs text-muted-foreground">{head}</small> : null}
-        </span>
-      </div>
-      {shown.length > 0 ? (
-        <>
-          <span className="h-6 w-[1.5px] bg-input" aria-hidden />
-          <div className="flex w-full items-start justify-center gap-3">
-            {shown.map((group, i) => <UnitColumn key={group.name} group={group} first={i === 0} last={i === shown.length - 1 && rest.length === 0} />)}
-            {rest.length > 0 ? (
-              <UnitColumn first={false} last group={{ name: t("moreUnits", { count: rest.length }), count: rest.reduce((sum, group) => sum + group.count, 0), people: rest.flatMap((group) => group.people.slice(0, 3)), head: null, root: false }} />
-            ) : null}
-          </div>
-        </>
-      ) : null}
-    </section>
-  );
-}
-
-function UnitColumn({ group, first, last }: { group: WallGroupDto; first: boolean; last: boolean }) {
-  return (
-    <div className="relative grid min-w-0 max-w-[12.5rem] flex-1 justify-items-center pt-5">
-      {/* The line down from the company: across to the neighbours, then down to this unit. */}
-      <span aria-hidden className={cn("absolute top-0 h-[1.5px] bg-input", first ? "start-1/2 end-[-0.375rem]" : last ? "start-[-0.375rem] end-1/2" : "inset-x-[-0.375rem]", first && last && "hidden")} />
-      <span aria-hidden className="absolute start-1/2 top-0 h-5 w-[1.5px] bg-input" />
-      <div className="grid w-full gap-2 rounded-inset bg-card px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--border)]">
-        <b className="truncate font-editorial text-sm font-medium text-foreground">{group.name}</b>
-        <span className="flex items-center gap-1.5">
-          <Faces names={group.people.slice(0, 3)} />
-          <span className="ms-auto type-meta tabular-nums text-muted-foreground">{group.count}</span>
-        </span>
-        {group.head ? <small className="truncate text-[0.71875rem] text-muted-foreground">{group.head}</small> : null}
-      </div>
-      {group.people.length > 3 ? (
-        <div className="mt-3 flex flex-wrap justify-center gap-1.5" aria-hidden>
-          {group.people.slice(3, 15).map((name, i) => <PersonAvatar key={`${name}-${i}`} name={name} size="xs" />)}
-          {group.count > 15 ? <span className="grid h-6 place-items-center rounded-full bg-card px-2 type-meta tabular-nums text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">+{group.count - 15}</span> : null}
-        </div>
-      ) : null}
     </div>
   );
 }

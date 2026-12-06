@@ -19,6 +19,7 @@ import type { PersonPerformanceSummaryState } from "./person-performance-summary
 import { SummaryDevelopment } from "./summary-development";
 import { percent, weightPercent, type RenderSummaryLink } from "./summary-lib";
 import { usePerformanceWords } from "./use-words";
+import { PerformanceStarts } from "./summary-glance";
 
 const TONE: Record<ObjectiveStatus, StateTone> = { OnTrack: "ok", AtRisk: "warn", OffTrack: "bad" };
 const LANE = "grid grid-cols-[minmax(0,220px)_minmax(0,1fr)_120px] items-center gap-6";
@@ -72,11 +73,15 @@ export function PersonPerformanceTab({ state, renderLink, onBook }: PersonPerfor
     ...(summary.feedback?.items ?? []).map((item) => ({ id: item.id, text: item.message, by: item.author.name, byId: item.author.id, at: item.sentAt })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 2);
   const nothing = !cycle && !summary.reviews && !summary.praise && !summary.feedback && !summary.oneOnOne && !summary.oneOnOneBooking;
-  if (nothing) return <EmptyPart title={t("nothingToSee")} />;
+  if (nothing) return <PerformanceStarts />;
 
   return (
     <div className="grid gap-[18px]">
-      <Rail summary={summary} />
+      {/* No cycle, no review yet: what the tab will hold, on top, instead of a near-empty strip. */}
+      {!cycle?.isParticipant && !summary.reviews?.current && !summary.reviews?.history.length ? <PerformanceStarts /> : null}
+      {cycle?.isParticipant || summary.reviews?.current || summary.reviews?.history.length || summary.oneOnOne || summary.oneOnOneBooking || (summary.praise?.total ?? 0) > 0
+        ? <Rail summary={summary} />
+        : null}
       <div className="grid gap-[18px]">
         {cycle?.isParticipant ? <Goals cycle={cycle} renderLink={renderLink} /> : null}
         {summary.oneOnOne || summary.oneOnOneBooking ? (
@@ -103,7 +108,11 @@ export function PersonPerformanceTab({ state, renderLink, onBook }: PersonPerfor
                 ))}
               </div>
             ) : (
-              <EmptyPart title={t("nothingSaidYet")} />
+              // Where the words will land: a quote waiting, said plainly (D-120 E2), like an empty About.
+              <p className="flex items-center gap-4 rounded-inset border-[1.5px] border-dashed border-border px-4 py-3.5">
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-tint pt-3 font-editorial text-[2rem] leading-none text-primary-ink">“</span>
+                <span className="type-body text-foreground">{t("nothingSaidFor", { name: first(summary.displayName) || t("aColleague") })}</span>
+              </p>
             )}
           </Section>
         ) : null}

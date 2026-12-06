@@ -50,6 +50,24 @@ describe("the chart's history", () => {
     expect([before.viewerKey, before.openRoles.length]).toEqual([null, 0]);
   });
 
+  it("seats a manager who joins after their people, dashed and dated, with nobody counted twice", () => {
+    // Nour leads; Hana joins in January without a manager, gets Karim when he joins in May, who reports to Nour.
+    const late: OrgChartHistoryDto = {
+      ...history,
+      people: [
+        person("nour", [stretch("2026-01-01", null, null)]),
+        person("hana", [stretch("2026-01-10", "2026-05-01", null), stretch("2026-05-01", null, "karim")]),
+        person("karim", [stretch("2026-05-01", null, "nour")]),
+      ],
+    };
+    const chart = chartOn(late, current, "2026-02-01", "2026-12-01");
+    expect(chart.people.map((p) => [p.employeeKey, p.managerKey])).toEqual([["nour", null], ["hana", "karim"]]);
+    expect(chart.seats?.map((seat) => [seat.employeeKey, seat.managerKey, seat.joins, seat.directCount])).toEqual([["karim", "nour", "2026-05-01", 1]]);
+    expect(chart.people.find((p) => p.employeeKey === "nour")!.totalCount).toBe(1);
+    // Once he is there, no seat.
+    expect(chartOn(late, current, "2026-06-01", "2026-12-01").seats).toEqual([]);
+  });
+
   it("lists joins, moves and leavers between two days", () => {
     expect(changesBetween(history, "2026-01-02", "2026-12-31").map((c) => [c.kind, c.date, c.employeeKey, c.managerKey])).toEqual([
       ["Join", "2026-02-01", "omar", "amira"],

@@ -3,8 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { FusionUpcoming } from "@repo/api";
 import type { useFusionUpcoming, useFusionWork } from "@repo/api/query";
-import { Button } from "@repo/ds";
-import { CircleCheck } from "@repo/ds/icons";
+import { Button, PersonAvatar } from "@repo/ds";
+import { ArrowRight, CircleCheck } from "@repo/ds/icons";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { WorkList, momentDay, orderWork } from "@repo/ds/shell";
 import { HomeCard } from "./home-card";
@@ -110,16 +110,23 @@ export function HomeNeeds({
       ? null
       : new URLSearchParams(window.location.search).get("peer");
 
+  // A new manager's "no 1:1s yet with …" for a whole team is one line, not a row per person (B-637).
+  const toBook = work.items.filter((item) => item.booking && item.subject);
+  const grouped = toBook.length >= 3;
+  const rest = grouped ? work.items.filter((item) => !toBook.includes(item)) : work.items;
+
   return (
     <HomeCard
       id="home-needs"
       title={t("needsYou")}
-      meta={busy ? undefined : work.items.length}
+      meta={busy ? undefined : rest.length + (grouped ? 1 : 0)}
       flush
       size="lg"
     >
-      <WorkList
-        items={orderWork(work.items, today)}
+      {grouped ? <FirstOneOnOnes people={toBook.map((item) => item.subject!)} /> : null}
+      {/* Under the grouped 1:1s line, an empty list says nothing: that line is what needs them. */}
+      {grouped && rest.length === 0 && !failed ? null : <WorkList
+        items={orderWork(rest, today)}
         modules={work.modules}
         today={today}
         renderInPlace={(item) => {
@@ -130,7 +137,34 @@ export function HomeNeeds({
             <HomeRow item={item} />
           );
         }}
-      />
+      />}
     </HomeCard>
+  );
+}
+
+/** Every report still without a 1:1, as one line with their faces and a way to book them on 1:1s (B-637). */
+function FirstOneOnOnes({ people }: { people: { displayName: string; photoUrl?: string | null }[] }) {
+  const t = useTranslations("home");
+  const firsts = people.map((person) => person.displayName.split(" ")[0] ?? person.displayName);
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border px-6 py-4">
+      <span className="flex shrink-0" aria-hidden>
+        {people.slice(0, 5).map((person, index) => (
+          <PersonAvatar key={`${person.displayName}-${index}`} name={person.displayName} size="sm" className="-ms-2 ring-2 ring-card first:ms-0" />
+        ))}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block type-label text-foreground">{t("firstOneOnOnes.title", { count: people.length })}</span>
+        <span className="block truncate type-meta text-muted-foreground">
+          {t("firstOneOnOnes.names", { names: firsts.slice(0, 3).join(", "), count: Math.max(0, people.length - 3) })}
+        </span>
+      </span>
+      <Button asChild size="sm">
+        <a href="/performance/one-on-ones">
+          {t("firstOneOnOnes.book")}
+          <ArrowRight data-icon="inline-end" aria-hidden className="rtl:rotate-180" />
+        </a>
+      </Button>
+    </div>
   );
 }

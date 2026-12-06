@@ -66,5 +66,7 @@ export async function finishCompanySetup(hr, name, log) {
     cells: role.cells, holderKind: role.holderKind, conditions: role.conditions,
     chosenUserIds: detail.holders.filter((h) => h.isChosen).map((h) => h.userId),
   }, { headers: { "If-Match": `"${role.version}"` } });
-  log("company set up: its logo and colour, the Managers role described");
+  // A manager's move waits for HR (act 2: Karim proposes, Nadia approves).
+  await hr.put("/api/corehr/changes/approvals", { required: ["job", "manager"] });
+  log("company set up: its logo and colour, the Managers role described, job and manager changes approved by HR");
 }

@@ -303,7 +303,9 @@
     "cantDrop": "Can’t drop here",
     "dropOnto": "Drop onto a new parent",
     "nobody": "Nobody yet",
-    "people": "{count, plural, one {# person} other {# people}}"
+    "people": "{count, plural, one {# person} other {# people}}",
+    "headcount": "{count, plural, one {<b>#</b> person} other {<b>#</b> people}}",
+    "units": "{count, plural, one {# unit} other {# units}}"
   },
   "accessible": {
     "under": "{name}, {type}, code {code}, under {path}",
@@ -379,7 +381,7 @@
     "today": "Today, {date}",
     "when": "{day}, in {count, plural, one {# day} other {# days}}",
     "nobody": "Nobody",
-    "plannedBy": "Planned by {name}",
+    "plannedBy": "Planned by <b>{name}</b>",
     "cancel": "Cancel it",
     "seeChart": "See the chart on {date}",
     "none": "Nothing planned",

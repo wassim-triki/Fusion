@@ -120,17 +120,17 @@
     "teammates": "Teammates",
     "more": "+{count} more",
     "orgChart": "Show on the org chart",
-    "viewAll": "View all {count}"
+    "viewAll": "View all {count}",
+    "dates": "Dates",
+    "anniversary": "Work anniversary",
+    "anniversaryYears": "{count, plural, one {1 year} other {# years}} on {date}"
   },
   "colleague": {
     "reportingLine": "Reporting line"
   },
   "job": {
-    "employment": "Employment",
     "started": "Started",
     "withCompany": "With the company",
-    "inJob": "In this job",
-    "inUnit": "In {unit}",
     "information": "Job information",
     "records": "{count, plural, one {# record} other {# records}}",
     "record": "record",
@@ -153,7 +153,10 @@
     "family": "Family",
     "level": "Level",
     "type": "Type",
-    "employeeNumber": "Employee number"
+    "employeeNumber": "Employee number",
+    "company": "Company",
+    "thisJob": "This job",
+    "thisUnit": "This unit"
   },
   "personal": {
     "legalName": "Legal name",
@@ -199,7 +202,9 @@
       "yourManagers": "your managers",
       "theirManagers": "{name}'s managers"
     },
-    "moreDetails": "More details"
+    "moreDetails": "More details",
+    "addValue": "Add {field}",
+    "addContactPrompt": "Someone to call in an emergency"
   },
   "photo": {
     "titleSelf": "Your photo",
@@ -272,7 +277,10 @@
     "today": "Today",
     "fromPerformance": "Performance",
     "fromCoreHr": "Core HR",
-    "removeTag": "Remove {tag}"
+    "removeTag": "Remove {tag}",
+    "whereTheySit": "Where {name} sits",
+    "openOrgChart": "Org chart",
+    "moreReportTo": "{count} more report to {name}"
   },
   "documents": {
     "title": "Documents",

@@ -44,7 +44,9 @@
       "plan2": "الخطة",
       "review": "التقييم",
       "results": "النتائج",
-      "atAGlance": "نظرة سريعة"
+      "atAGlance": "نظرة سريعة",
+      "startsTitle": "يبدأ الأداء مع الدورة الأولى",
+      "startsBody": "تظهر هنا خطته وتقييمه ونتائجه."
     },
     "SummaryObjectives": {
       "objectives": "الأهداف",
@@ -133,7 +135,7 @@
       "allPraise": "الكل ({count})",
       "byOn": "{name}، {day}",
       "aColleague": "زميل",
-      "nothingSaidYet": "لا شيء بعد."
+      "nothingSaidFor": "لا ثناء ولا ملاحظات لـ{name} بعد. ما يقوله الزملاء يظهر هنا."
     }
   }
 }

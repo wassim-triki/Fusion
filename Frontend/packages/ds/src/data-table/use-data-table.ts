@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  startTransition,
   useEffect,
   useMemo,
   useRef,
@@ -152,6 +153,8 @@ export interface DataTableModel<TData extends RowData> {
     /** The debounced value actually applied. */
     query: string;
     setValue: (value: string) => void;
+    /** Apply a value at once (the search box has already waited for typing to settle). */
+    apply: (value: string) => void;
   };
   filters: {
     fields: DataTableFilterField<TData>[];
@@ -228,7 +231,8 @@ export function useDataTable<TData extends RowData>({
     if (searchValue === query) return;
     const apply = () => {
       lastApplied.current = searchValue;
-      applyQuery(searchValue);
+      // Re-filtering hundreds of rows or cards is low-priority work: typing stays smooth while it runs.
+      startTransition(() => applyQuery(searchValue));
     };
     // Clearing applies at once; typing settles first so the table does not reshuffle on every key.
     if (searchValue === "") return apply();
@@ -320,6 +324,11 @@ export function useDataTable<TData extends RowData>({
       value: searchValue,
       query,
       setValue: setSearchValue,
+      apply: (next: string) => {
+        lastApplied.current = next;
+        setSearchValue(next);
+        startTransition(() => applyQuery(next));
+      },
     },
     filters: { fields, state: filterState, set: setFilters, counts },
     isFiltered,

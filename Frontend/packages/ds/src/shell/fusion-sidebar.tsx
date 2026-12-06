@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  ArrowLeft,
   Award,
   BarChart3,
   Bell,
@@ -59,22 +58,6 @@ const SETTINGS_HREF = "/settings";
 
 /** Where Insights opens (D-88): served by Core HR. */
 const INSIGHTS_HREF = "/core/insights";
-
-/**
- * The page "Back to …" returns to, kept for the browser session: the key `@repo/api`'s `readSettingsReturn`
- * reads. Settings pages themselves are never kept.
- */
-const SETTINGS_RETURN_KEY = "fusion.settings.back";
-const SETTINGS_PATH = /^(\/core|\/performance)?\/settings(\/|$|\?)/;
-
-function rememberReturn() {
-  try {
-    const path = `${window.location.pathname}${window.location.search}`;
-    if (!SETTINGS_PATH.test(path)) window.sessionStorage.setItem(SETTINGS_RETURN_KEY, path);
-  } catch {
-    // A convenience only: without it, Back goes Home.
-  }
-}
 
 /** Each settings section's mark: same section, same icon wherever it is listed. */
 const SETTINGS_SECTION_ICONS: Record<string, IconComponent> = {
@@ -164,16 +147,17 @@ export function FusionSidebar({
 }: FusionSidebarProps) {
   const t = useTranslations("ds.sidebar");
   const [folded, setFolded] = useState<string[]>([]);
+  // Settings opens on its own pages and stays as the person leaves it; folded elsewhere, so the modules lead.
+  const [settingsOpen, setSettingsOpen] = useState(mode === "settings");
+  useEffect(() => {
+    if (mode === "settings") setSettingsOpen(true);
+  }, [mode]);
   useCompanyColor(brandColor, sidebarStyle);
-  const inSettings = mode === "settings" && settings !== undefined;
+  const inSettings = mode === "settings";
   // Insights (D-88) is Fusion's one dashboard, beside Home rather than inside a module, though Core HR serves it.
   const onInsights = !inSettings && absolutePath(basePath, activePath).startsWith(INSIGHTS_HREF);
   const onHome = !currentModuleKey && !inSettings && !onInsights;
 
-  useEffect(() => {
-    // Every page outside Settings is where "Back to …" may need to return.
-    if (!inSettings) rememberReturn();
-  }, [inSettings, activePath]);
 
   useEffect(() => setFolded(readFolded()), []);
 
@@ -195,15 +179,7 @@ export function FusionSidebar({
       label={t("navigation")}
       foot={foot}
     >
-      {(collapsed) =>
-          inSettings ? (
-            <SettingsNavigation
-              settings={settings}
-              activePath={absolutePath(basePath, activePath)}
-              basePath={basePath}
-              collapsed={collapsed}
-            />
-          ) : (
+      {(collapsed) => (
             <>
               {/* Home, always first */}
               {withTooltip(
@@ -258,19 +234,18 @@ export function FusionSidebar({
               {showSettings ? (
                 <>
                   <SidebarDivider />
-                  {withTooltip(
-                    collapsed,
-                    t("settings"),
-                    <a href={SETTINGS_HREF} onClick={rememberReturn} aria-label={collapsed ? t("settings") : undefined} className={rowClass(false, collapsed)}>
-                      <Settings className="size-4 shrink-0" />
-                      {!collapsed ? <span className="flex-1 truncate">{t("settings")}</span> : null}
-                    </a>,
-                  )}
+                  <SettingsFold
+                    settings={settings}
+                    open={settingsOpen}
+                    onFold={setSettingsOpen}
+                    collapsed={collapsed}
+                    activePath={absolutePath(basePath, activePath)}
+                    basePath={basePath}
+                  />
                 </>
               ) : null}
             </>
-          )
-      }
+          )}
     </SidebarFrame>
   );
 }
@@ -325,11 +300,11 @@ function ModuleGroup({
   ) : (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-control px-2.5 py-2 text-sm transition-colors hover:bg-inlay/60",
+        "flex items-center gap-2 rounded-control py-1 ps-2.5 pe-1 text-sm",
         current || open ? "font-semibold text-foreground" : "font-medium text-muted-foreground",
       )}
     >
-      <a href={module.href} className="flex min-w-0 flex-1 items-center gap-3 rounded-detail outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <a href={module.href} className="flex min-w-0 flex-1 items-center gap-3 rounded-detail py-1 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
         <Icon className="size-4 shrink-0" />
         <span className="flex-1 truncate">{module.label}</span>
       </a>
@@ -339,9 +314,9 @@ function ModuleGroup({
         onClick={() => onFold(!open)}
         aria-expanded={open}
         aria-label={open ? t("foldModule", { module: module.label }) : t("openModule", { module: module.label })}
-        className="grid size-5 shrink-0 place-items-center rounded-detail text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="-me-1.5 grid size-7 shrink-0 place-items-center rounded-control-sm text-muted-foreground outline-none transition-colors hover:bg-inlay hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-150", !open && "-rotate-90 rtl:rotate-90")} />
+        <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-150", !open && "-rotate-90 rtl:rotate-90")} />
       </button>
     </div>
   );
@@ -493,58 +468,79 @@ export function useSettingsSectionName(): (section: { id: string; label: string 
   };
 }
 
-/** Settings mode: the way back, then each group with its sections (fusion-settings). */
-function SettingsNavigation({
+/** Settings as a group of the one sidebar (B-605): its name opens Preferences, the chevron folds its sections. */
+function SettingsFold({
   settings,
+  open,
+  onFold,
+  collapsed,
   activePath,
   basePath,
-  collapsed,
 }: {
-  settings: FusionSidebarSettings;
+  settings?: FusionSidebarSettings;
+  open: boolean;
+  onFold: (open: boolean) => void;
+  collapsed: boolean;
   activePath: string;
   basePath: string;
-  collapsed: boolean;
 }) {
-  const t = useTranslations("ds.settings");
+  const t = useTranslations("ds.sidebar");
   const locale = useLocale();
-  const label = useSettingsLabel();
-  const backLabel = t("back", { place: label(settings.back.label) });
+  const label = t("settings");
+  const groups = settings?.groups ?? [];
   // The open section is the one whose address matches most of the path: Preferences (`/settings`) is not current on
   // Notifications (`/settings/notifications`).
-  const current = settings.groups
+  const current = groups
     .flatMap((group) => group.sections)
     .filter((section) => activePath === section.path || activePath.startsWith(`${section.path}/`))
     .sort((a, b) => b.path.length - a.path.length)[0]?.path;
-  return (
-    <div lang={locale} className="contents">
-      {withTooltip(
-        collapsed,
-        backLabel,
-        <a
-          href={settings.back.href}
-          data-tour="settings.back"
-          aria-label={collapsed ? backLabel : undefined}
-          className={cn(rowClass(false, collapsed), "font-semibold text-foreground")}
-        >
-          <ArrowLeft className="size-4 shrink-0" />
-          {!collapsed ? <span className="flex-1 truncate">{backLabel}</span> : null}
-        </a>,
+  const head = collapsed ? (
+    withTooltip(
+      true,
+      label,
+      <a href={SETTINGS_HREF} aria-label={label} className={cn(rowClass(false, true), current && "text-foreground")}>
+        <Settings className="size-4 shrink-0" />
+      </a>,
+    )
+  ) : (
+    <div
+      className={cn(
+        "flex items-center gap-2 rounded-control py-1 ps-2.5 pe-1 text-sm",
+        current || open ? "font-semibold text-foreground" : "font-medium text-muted-foreground",
       )}
-
-      <div className="mx-1 my-2.5 h-px bg-border" />
-
-      <div data-tour="settings.sections">
-        {settings.groups.map((group, index) => (
-          <SettingsGroup
-            key={group.key}
-            group={group}
-            first={index === 0}
-            currentPath={current}
-            basePath={basePath}
-            collapsed={collapsed}
-          />
-        ))}
-      </div>
+    >
+      <a href={SETTINGS_HREF} className="flex min-w-0 flex-1 items-center gap-3 rounded-detail py-1 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <Settings className="size-4 shrink-0" />
+        <span className="flex-1 truncate">{label}</span>
+      </a>
+      {groups.length ? (
+        <button
+          type="button"
+          onClick={() => onFold(!open)}
+          aria-expanded={open}
+          aria-label={open ? t("foldModule", { module: label }) : t("openModule", { module: label })}
+          className="-me-1.5 grid size-7 shrink-0 place-items-center rounded-control-sm text-muted-foreground outline-none transition-colors hover:bg-inlay hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronDown aria-hidden className={cn("size-4 transition-transform duration-150", !open && "-rotate-90 rtl:rotate-90")} />
+        </button>
+      ) : null}
+    </div>
+  );
+  // On a settings page the modules come first: the open section scrolls into view, under them.
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (current && open) body.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "center" });
+  }, [current, open]);
+  return (
+    <div lang={locale}>
+      {head}
+      {open && groups.length ? (
+        <div ref={body} data-tour="settings.sections" className={cn(!collapsed && "ps-3")}>
+          {groups.map((group, index) => (
+            <SettingsGroup key={group.key} group={group} first={index === 0} currentPath={current} basePath={basePath} collapsed={collapsed} />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

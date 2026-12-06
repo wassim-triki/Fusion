@@ -44,7 +44,9 @@
       "plan2": "Plan",
       "review": "Vérification",
       "results": "Résultats",
-      "atAGlance": "En bref"
+      "atAGlance": "En bref",
+      "startsTitle": "La performance commence avec le premier cycle",
+      "startsBody": "Son plan, son évaluation et ses résultats arrivent ici."
     },
     "SummaryObjectives": {
       "objectives": "Objectifs",
@@ -133,7 +135,7 @@
       "allPraise": "Les {count}",
       "byOn": "{name}, {day}",
       "aColleague": "Un collègue",
-      "nothingSaidYet": "Rien pour l'instant."
+      "nothingSaidFor": "Aucun compliment ni retour pour {name} pour l'instant. Ce que disent ses collègues arrive ici."
     }
   }
 }

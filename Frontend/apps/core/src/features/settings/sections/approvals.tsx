@@ -4,31 +4,37 @@ import { Fragment, useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowRight, ShieldCheck } from "@repo/ds/icons";
+import { ArrowRight, Briefcase, CircleCheck, HelpCircle, Home, LogOut, MapPin, Network, ShieldCheck, TreePalm, UserRound, type IconComponent } from "@repo/ds/icons";
 import { type ChangeApprovalType, type ChangeRequestActorRef, type FusionSettingsSection } from "@repo/api";
-import { Button, cn } from "@repo/ds";
-import { Segmented } from "@repo/ds/choice";
+import { Button, Switch, cn } from "@repo/ds";
 import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
 import { useRefusal } from "@/i18n/words";
 import { useApprovalSettings, useUpdateApprovals } from "@/features/people/changes/use-changes";
 import { usePeopleDirectory } from "@/features/people/api/use-people-directory";
 import { PageFailure } from "@repo/auth";
 import { PersonFace } from "../../people/components/workforce-ui";
+import { ApprovalsSkeleton } from "../section-skeletons";
 
 /** The drawing's order: a person's job first, their own home address last. */
 const KINDS: readonly ChangeApprovalType[] = ["job", "manager", "place", "leaving", "leave", "homeAddress"];
 const ROLES_PATH = "/settings/roles";
+const ICONS: Record<ChangeApprovalType, IconComponent> = {
+  job: Briefcase, manager: Network, place: MapPin, leaving: LogOut, leave: TreePalm, homeAddress: Home,
+};
 
 type State = "waits" | "applies";
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
+/** A step of the path, each one a badge; the approval, the step a choice adds, in the brand's tint. */
 function Step({ children, tone }: { children: ReactNode; tone?: "on" | "warn" }) {
   return (
     <span
       className={cn(
-        "inline-flex h-[30px] shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full px-[11px] type-meta",
-        tone === "on" ? "bg-primary-tint font-semibold text-primary-ink" : tone === "warn" ? "border-[1.5px] border-warning text-warning" : "bg-inlay text-foreground"
+        "inline-flex h-[30px] shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full ps-1.5 pe-3 type-meta font-semibold",
+        tone === "on" ? "bg-primary-tint text-primary-ink"
+          : tone === "warn" ? "border-[1.5px] border-warning text-warning"
+          : "bg-inlay text-muted-foreground"
       )}
     >
       {children}
@@ -68,7 +74,7 @@ export function ApprovalsSettings({ section }: { section: FusionSettingsSection 
   if (query.error && !query.data) {
     return <SettingsPage title={title}><PageFailure error={query.error} onRetry={() => void query.refetch()} headingLevel={2} /></SettingsPage>;
   }
-  if (!query.data) return <SettingsPage title={title} studio loading />;
+  if (!query.data) return <SettingsPage title={title} lastChange={section.lastChange} setUpAt={section.setUpAt} studio loading skeleton={<ApprovalsSkeleton />} />;
 
   const required = new Set(query.data.types.filter((type) => type.required).map((type) => type.type));
   const approvers = query.data.approvers;
@@ -106,6 +112,9 @@ export function ApprovalsSettings({ section }: { section: FusionSettingsSection 
     </section>
   ) : (
     <section className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-surface bg-card px-[22px] py-4">
+      <span className="grid size-10 shrink-0 place-items-center rounded-control bg-primary-tint text-primary-ink">
+        <ShieldCheck aria-hidden className="size-5" />
+      </span>
       <h2 className="type-section-title">{t("who")}</h2>
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {approvers.map((person, index) => (
@@ -118,10 +127,9 @@ export function ApprovalsSettings({ section }: { section: FusionSettingsSection 
           </li>
         ))}
       </ul>
-      <span className="ms-auto type-meta text-muted-foreground">{t("whereFrom", { count: approvers.length })}</span>
-      <Button asChild variant="outline">
+      <Button asChild variant="outline" className="ms-auto">
         <Link href={ROLES_PATH}>
-          {t("openRoles")}
+          {t("chooseWho")}
           <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
         </Link>
       </Button>
@@ -132,19 +140,32 @@ export function ApprovalsSettings({ section }: { section: FusionSettingsSection 
     <SettingsPage title={title} studio lastChange={section.lastChange} setUpAt={section.setUpAt} viewOnly={!editable}>
       <div className="grid gap-5">
         {who}
-        <section aria-label={title} className="rounded-surface bg-card px-[22px] py-1.5">
+        <section aria-label={title} className="rounded-surface bg-card px-[22px] pt-4 pb-1.5">
+          <div className="flex items-center gap-3 pb-2">
+            <h2 className="type-section-title">{t("kinds")}</h2>
+            <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 type-meta font-semibold", required.size ? "bg-primary-tint text-primary-ink" : "bg-inlay text-muted-foreground")}>
+              <ShieldCheck aria-hidden className="size-3.5" />
+              {t("waitingCount", { count: required.size, total: KINDS.length })}
+            </span>
+          </div>
           {KINDS.map((type) => {
             const waits = required.has(type);
             const own = type === "homeAddress";
+            const Icon = ICONS[type];
             return (
-              <div key={type} className="grid min-h-[78px] items-center gap-x-[18px] gap-y-2 border-t border-border py-3 first:border-t-0 md:grid-cols-[200px_minmax(0,1fr)_auto]">
-                <div className="grid min-w-0">
-                  <span className="type-panel-title text-foreground">{t(`type.${type}`)}</span>
-                  <span className="type-meta text-muted-foreground">{t(`example.${type}`)}</span>
-                </div>
-                <div className="flex min-w-0 flex-wrap items-center gap-2" aria-label={t("path")}>
+              <label key={type} className={cn("grid min-h-[74px] items-center gap-x-6 gap-y-2 border-t border-border py-3 first:border-t-0 md:grid-cols-[264px_minmax(0,1fr)_auto]", editable && "cursor-pointer")}>
+                <span className="flex min-w-0 items-center gap-3.5">
+                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-control transition-colors", waits ? "bg-primary-tint text-primary-ink" : "bg-inlay text-muted-foreground")}>
+                    <Icon aria-hidden className="size-[18px]" />
+                  </span>
+                  <span className="grid min-w-0">
+                    <span className="type-panel-title text-foreground">{t(`type.${type}`)}</span>
+                    <span className="type-meta text-muted-foreground">{t(`example.${type}`)}</span>
+                  </span>
+                </span>
+                <span className="flex min-w-0 flex-wrap items-center gap-2.5" aria-label={t("path")}>
                   {[
-                    <Step key="ask">{t(own ? (waits ? "personAsks" : "personChanges") : waits ? "managerAsks" : "managerMakes")}</Step>,
+                    <Step key="ask">{waits ? <span className="grid size-5 place-items-center rounded-full bg-card"><HelpCircle aria-hidden className="size-3.5" /></span> : <span className="grid size-5 place-items-center rounded-full bg-card"><UserRound aria-hidden className="size-3.5" /></span>}{t(own ? (waits ? "personAsks" : "personChanges") : waits ? "managerAsks" : "managerMakes")}</Step>,
                     ...(waits
                       ? [
                           nobody ? (
@@ -157,28 +178,24 @@ export function ApprovalsSettings({ section }: { section: FusionSettingsSection 
                           ),
                         ]
                       : []),
-                    <Step key="apply">{t("appliesStep")}</Step>,
+                    <Step key="apply"><span className="grid size-5 place-items-center rounded-full bg-card"><CircleCheck aria-hidden className="size-3.5" /></span>{t("appliesStep")}</Step>,
                   ].map((step, index) => (
                     <Fragment key={index}>
-                      {index > 0 ? <ArrowRight aria-hidden className="size-[15px] shrink-0 text-muted-foreground rtl:rotate-180" /> : null}
+                      {index > 0 ? <ArrowRight aria-hidden className="size-[14px] shrink-0 text-muted-foreground/70 rtl:rotate-180" /> : null}
                       {step}
                     </Fragment>
                   ))}
-                </div>
-                <Segmented<State>
-                  tone="quiet"
-                  size="sm"
-                  label={t(`type.${type}`)}
-                  value={waits ? "waits" : "applies"}
-                  disabled={!editable || update.isLoading}
-                  className="justify-self-start md:justify-self-end"
-                  options={[
-                    { value: "waits", label: t("waits") },
-                    { value: "applies", label: t("appliesOnDate") },
-                  ]}
-                  onChange={(state) => void choose(type, state)}
-                />
-              </div>
+                </span>
+                <span className="flex items-center gap-3 justify-self-start md:justify-self-end">
+                  <span className={cn("type-label", waits ? "text-foreground" : "text-muted-foreground")}>{t("waits")}</span>
+                  <Switch
+                    checked={waits}
+                    aria-label={`${t(`type.${type}`)}: ${t("waits")}`}
+                    disabled={!editable || update.isLoading}
+                    onCheckedChange={(on) => void choose(type, on ? "waits" : "applies")}
+                  />
+                </span>
+              </label>
             );
           })}
         </section>

@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AskFusionMark, BarChart3, Briefcase, CalendarRange, ClipboardCheck, CornerDownLeft, Flag, GitPullRequestArrow, Home, Joins, MapPin, MessageSquarePlus, Network, OneOnOnes, Search, Settings, ShieldCheck, Star, Target, Team, UserRound, Users, type IconComponent } from "@repo/ds/icons";
+import { AskFusionMark, BarChart3, Briefcase, CalendarRange, ClipboardCheck, CornerDownLeft, Flag, GitPullRequestArrow, Home, Joins, MapPin, MessageSquarePlus, Network, OneOnOnes, Settings, ShieldCheck, Star, Target, Team, UserRound, Users, type IconComponent } from "@repo/ds/icons";
 import { useTranslations } from "next-intl";
 import { visibleFusionModules, type CoreSearchPersonDto } from "@repo/api";
 import { useFusionSearch } from "@repo/api/query";
 import { usePhoto } from "@repo/api/photo";
 import { useFusionViewer } from "@repo/api/react";
 import { Kbd, PersonAvatar, cn } from "@repo/ds";
+import { SearchMark } from "@repo/ds";
 import { FilterChips } from "@repo/ds/choice";
 import { onOpenTopBarSearch } from "@repo/ds/shell";
 import { useAuth } from "../auth-context";
@@ -464,7 +465,7 @@ export function TopBarSearch() {
             : "w-[300px] border-border hover:text-foreground max-lg:w-[200px]",
         )}
       >
-        <Search aria-hidden className="size-4 shrink-0" />
+        <SearchMark busy={Boolean(q.trim()) && (q.trim() !== settled.trim() || search.core.isFetching || search.performance.isFetching)} className="size-4 shrink-0" />
         <input
           ref={inputRef}
           role="combobox"

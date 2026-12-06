@@ -60,4 +60,24 @@ public sealed class ChangeDrafterWordsTests
         Assert.Equal(remote, ChangeDrafter.ByStem(places, ChangeDrafter.Fold("Aicha will work remotely from 1 December")));
         Assert.Null(ChangeDrafter.ByStem(places, ChangeDrafter.Fold("Promote Aicha")));
     }
+
+    [Theory]
+    [InlineData("Yasmine joins Thomas Lefèvre's team from 1 January", "thomas")]
+    [InlineData("she moves under Thomas from january", "thomas")]
+    [InlineData("Yasmine reports to Sonia from 1/2/2027", "sonia")]
+    [InlineData("she joins Ben Hadj's team", "sonia")]
+    public void A_manager_is_read_by_full_name_first_name_or_surname(string sentence, string expected)
+    {
+        var thomas = Guid.NewGuid();
+        var sonia = Guid.NewGuid();
+        var managers = new[] { (thomas, "Thomas Lefèvre"), (sonia, "Sonia Ben Hadj"), (Guid.NewGuid(), "Karim Belhadj") };
+        Assert.Equal(expected == "thomas" ? thomas : sonia, ChangeDrafter.ManagerNamed(managers, ChangeDrafter.Fold(sentence)));
+    }
+
+    [Fact]
+    public void A_first_name_two_managers_share_names_nobody()
+    {
+        var managers = new[] { (Guid.NewGuid(), "Sami Gharbi"), (Guid.NewGuid(), "Sami Trabelsi") };
+        Assert.Null(ChangeDrafter.ManagerNamed(managers, ChangeDrafter.Fold("moves to Sami's team")));
+    }
 }

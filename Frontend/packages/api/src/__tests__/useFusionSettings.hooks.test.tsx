@@ -7,8 +7,6 @@ import { useFusionSettings } from "../query/useFusionSettings";
 import { countChanges, useStagedSettings } from "../react/useStagedSettings";
 import { FusionViewerProvider, type FusionViewerState } from "../react/fusion-viewer";
 import {
-  readSettingsReturn,
-  rememberSettingsReturn,
   type FusionSettingsApi,
   type FusionSettingsSection,
 } from "../fusion-settings";
@@ -108,27 +106,6 @@ describe("useFusionSettings", () => {
     });
     expect(result.current.groups.map((group) => group.sections.map((s) => s.id))).toEqual([["preferences"]]);
     expect(getSections).not.toHaveBeenCalled();
-  });
-});
-
-describe("settings return", () => {
-  it("returns to the page the person came from, never to a settings page", () => {
-    rememberSettingsReturn(window.sessionStorage, "/core/people?tab=all");
-    rememberSettingsReturn(window.sessionStorage, "/performance/settings/reviews");
-    expect(readSettingsReturn(window.sessionStorage)).toEqual({ href: "/core/people?tab=all", label: "Core HR" });
-  });
-
-  it("falls back to Home, or the Platform console for a platform administrator", () => {
-    expect(readSettingsReturn(window.sessionStorage)).toEqual({ href: "/", label: "settings.place.home" });
-    expect(readSettingsReturn(window.sessionStorage, { platformAdministrator: true })).toEqual({
-      href: "/platform",
-      label: "settings.place.platformConsole",
-    });
-  });
-
-  it("ignores a stored value that leaves Fusion", () => {
-    window.sessionStorage.setItem("fusion.settings.back", "//evil.example");
-    expect(readSettingsReturn(window.sessionStorage).href).toBe("/");
   });
 });
 

@@ -5,7 +5,8 @@
     "end": "إنهاء العمل",
     "start": "استئناف العمل",
     "change": "إجراء تغيير",
-    "leave": "تسجيل إجازة"
+    "leave": "تسجيل إجازة",
+    "propose": "اقتراح تغيير"
   },
   "close": "إغلاق",
   "reportsTo": "يتبع",
@@ -41,7 +42,10 @@
     "reportsTo": "يتبع",
     "team": "الفريق",
     "lastDay": "آخر يوم",
-    "reports": "المرؤوسون"
+    "reports": "المرؤوسون",
+    "filledFromSentence": "مُلئ من جملتك",
+    "today": "اليوم: {value}",
+    "keep": "الإبقاء على {value}"
   },
   "when": {
     "from": "ابتداءً من",
@@ -131,7 +135,8 @@
     "more": "المزيد",
     "planned": "خطّط له {name}",
     "see": "عرض {name} في {date}",
-    "throughAssistant": "عبر Ask Fusion"
+    "throughAssistant": "عبر Ask Fusion",
+    "joined": "انضم إلى فريق {manager}"
   },
   "badge": {
     "moves": "ينتقل {date}",
@@ -240,7 +245,8 @@
       "place": "{name} يعمل في {summary}",
       "leaving": "آخر يوم لـ{name} في {date}",
       "address": "عنوان {name} الجديد",
-      "leave": "{name} في {summary} ابتداءً من {date}"
+      "leave": "{name} في {summary} ابتداءً من {date}",
+      "unit": "{name} ينتقل إلى {summary}"
     },
     "meta": "طلب من {actor} · ابتداءً من {date}",
     "metaReason": "{reason} · طلب من {actor} · ابتداءً من {date}",
@@ -301,7 +307,6 @@
   "approvals": {
     "who": "من يوافق",
     "waits": "ينتظر الموافقة",
-    "appliesOnDate": "يُطبَّق في تاريخه",
     "appliesStep": "يُطبَّق",
     "failed": "تعذّر الحفظ. حاول مرة أخرى.",
     "nowWaits": "{kind} ينتظر الآن الموافقة",
@@ -310,8 +315,6 @@
     "nobodyWaiting": "{count, plural, one {نوع واحد من التغييرات ينتظر ردًا لا يستطيع أحد تقديمه.} other {# أنواع من التغييرات تنتظر ردًا لا يستطيع أحد تقديمه.}}",
     "nobodyYet": "اختر من يوافق قبل أن تجعل أي تغيير ينتظر.",
     "chooseWho": "اختر من يوافق",
-    "openRoles": "افتح الأدوار",
-    "whereFrom": "{count, plural, one {لديه الموافقة على التغييرات، للجميع} other {لديهم الموافقة على التغييرات، للجميع}}",
     "path": "ما يحدث",
     "personAsks": "الشخص يطلب",
     "personChanges": "الشخص يغيّره",
@@ -334,7 +337,9 @@
       "leaving": "إنهاء عمل شخص",
       "leave": "وقت غياب بتواريخه",
       "homeAddress": "شخص يغيّر مكان سكنه"
-    }
+    },
+    "kinds": "أنواع التغييرات",
+    "waitingCount": "{count, plural, =0 {لا شيء ينتظر} other {# من {total} تنتظر}}"
   },
   "pending": {
     "title": "بانتظار الموارد البشرية",
@@ -383,5 +388,29 @@
     "waitsMany": "بانتظار {name} أو {count, plural, one {شخص آخر} other {# آخرين}}",
     "waitsUnknown": "بانتظار من يوافق على التغييرات",
     "then": "ثم يُطبَّق في {date}"
+  },
+  "lean": {
+    "nothing": "لا شيء يتغير بعد",
+    "nothingSay": "اكتبه أعلاه، أو غيّر جزءًا يدويًا",
+    "nothingHand": "اختر جزءًا أدناه لتغييره",
+    "stays": "يبقى كما هو",
+    "parts": "غيّر جزءًا",
+    "reportsTo": "يتبع {name}",
+    "from": "ابتداءً من {date}",
+    "changes": "ما الذي يتغير",
+    "titleFor": "{action} لـ{name}",
+    "what": "ما الذي يتغير؟",
+    "badge": "Fusion يملأ الباقي",
+    "readingShort": "جارٍ القراءة…",
+    "placeholder": "{name} يصبح مهندسًا أول في 1 مارس",
+    "ask": {
+      "manager": "لمن سيتبع {name}؟",
+      "job": "ما المنصب الجديد لـ{name}؟",
+      "unit": "أي وحدة؟",
+      "place": "أين سيعمل {name}؟",
+      "type": "أي نوع من العقود؟",
+      "reason": "لماذا هذا التغيير؟",
+      "date": "ابتداءً من أي يوم؟"
+    }
   }
 }

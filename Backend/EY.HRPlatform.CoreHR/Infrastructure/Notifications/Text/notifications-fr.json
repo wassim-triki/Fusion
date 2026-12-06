@@ -51,6 +51,7 @@
   "group.team-and-job-changes": "Équipe et changements de poste",
   "Request.job": "{name} devient {summary}",
   "Request.manager": "{name} rend compte à {manager}",
+  "Request.unit": "{name} rejoint {summary}",
   "Request.noManager": "{name} n'a plus de responsable",
   "Request.place": "{name} travaille à {summary}",
   "Request.leaving": "Dernier jour de {name} le {date:date}",

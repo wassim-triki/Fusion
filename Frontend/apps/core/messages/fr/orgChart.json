@@ -49,7 +49,7 @@
     "teamAll": "<b>{direct}</b> en direct, <b>{total}</b> au total",
     "copyEmail": "Copier l'e-mail professionnel",
     "copied": "E-mail professionnel copié",
-    "centre": "Centrer ici",
+    "drag": "Glisser vers un nouveau responsable",
     "showTeam": "Afficher l'équipe",
     "foldTeam": "Replier l'équipe",
     "more": "{count, plural, one {# autre personne} other {# autres personnes}}",

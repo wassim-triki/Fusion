@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkerProfileSkeleton } from "@/features/people/components/worker-profile/worker-profile-skeleton";
+import { PeopleSkeleton } from "@/features/people/components/people-page-skeleton";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -43,13 +45,17 @@ export default function OverviewWorkspace() {
   }, [isLoading, canSee, fallback, router]);
   if (isLoading) return <OverviewPageSkeleton />;
   if (canSee) return <FrontPage />;
+  // On the way to their profile, its own skeleton (which brings its frame), not a list that turns into it (B-280).
+  if (fallback === "/profile") return <WorkerProfileSkeleton />;
   return (
     <PageContainer width="wide">
       {fallback ? (
-        <PageLoading
-          rows={4}
-          label={t("operations.redirectingTo", { href: fallback })}
-        />
+        fallback === "/people" ? <PeopleSkeleton /> : (
+          <PageLoading
+            rows={4}
+            label={t("operations.redirectingTo", { href: fallback })}
+          />
+        )
       ) : (
         <PagePermissionNotice
           title={t("operations.none")}

@@ -156,4 +156,18 @@ public sealed class AcrossFusionTests
         Assert.Equal("'=SUM(A1)", ExportRoundResultsHandler.Cell("=SUM(A1)"));
         Assert.Equal("", ExportRoundResultsHandler.Cell(null));
     }
+
+    [Fact]
+    public async Task Home_suggests_a_first_1_1_only_with_reports_who_have_joined_Fusion()
+    {
+        var w = await ArrangeAsync();
+        // Nour has accepted her invitation (an account); Sami is only invited (B-609).
+        var audience = new FakeNotificationAudienceClient();
+        audience.Languages[w.Nour] = "en";
+        await using var db = w.Store.NewContext();
+        var items = (await new GetWorkItemsHandler(db, w.Workforce, audience).Handle(new GetWorkItemsQuery(Manager(w.Lina)), default)).Value;
+
+        var book = items.Where(item => item.Kind == "one-on-one-book").ToList();
+        Assert.Equal(["No 1:1s with Nour yet"], book.Select(item => item.Title));
+    }
 }

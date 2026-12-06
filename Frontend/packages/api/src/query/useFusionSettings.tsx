@@ -1,13 +1,12 @@
 "use client";
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { visibleFusionModules } from "../fusion-navigation";
 import {
   createFusionSettingsApi,
   FUSION_SETTINGS_MODULES,
   fusionSettingsQueryKeys,
-  readSettingsReturn,
   youSections,
   YOU_GROUP_LABEL,
   type FieldVisibility,
@@ -17,7 +16,6 @@ import {
   type FusionSettingsSection,
   type NotificationDefaults,
   type NotificationPreferences,
-  type SettingsReturn,
   type UpdateNotificationDefaultsRequest,
   type UpdateNotificationPreferencesRequest,
 } from "../fusion-settings";
@@ -175,19 +173,6 @@ export function useFieldVisibility(options: UseFusionSettingsOptions & { enabled
   });
 }
 
-/**
- * Where "Back to …" leads, read once in the browser: the page the person came from, else Home, or the Platform
- * console for a platform administrator.
- */
-export function useSettingsReturn(): SettingsReturn {
-  const { viewer } = useFusionViewer();
-  const platformAdministrator = viewer !== null && !viewer.tenantId;
-  const [value, setValue] = useState<SettingsReturn>({ href: "/", label: "settings.place.home" });
-  useEffect(() => {
-    setValue(readSettingsReturn(window.sessionStorage, { platformAdministrator }));
-  }, [platformAdministrator]);
-  return value;
-}
 
 /** Who saved first, for the save bar's conflict line. */
 export interface SettingsConflictSaver {

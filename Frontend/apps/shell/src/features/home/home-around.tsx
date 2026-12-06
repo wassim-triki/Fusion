@@ -114,6 +114,7 @@ function Moment({ moment, answer }: { moment: CompanyMomentDto; answer: boolean 
       {answer ? (
         <Button asChild size="sm" variant="ghost" className="ms-auto shrink-0">
           <a href={praiseTo(moment.employeeId)} aria-label={t(`answerLabel.${moment.kind}`, { name: moment.displayName })}>
+            {moment.kind === "Anniversary" ? <PartyPopper aria-hidden /> : moment.kind === "Joins" ? <HeartHandshake aria-hidden /> : <ThumbsUp aria-hidden />}
             {t(`answer.${moment.kind}`)}
           </a>
         </Button>

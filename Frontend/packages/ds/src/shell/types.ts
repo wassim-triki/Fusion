@@ -113,17 +113,15 @@ export interface FusionSidebarSettingsGroup {
   retry?: () => void;
 }
 
-/** What the sidebar shows while Settings is open (fusion-settings). */
+/** Settings' groups, listed under the Settings group of the sidebar (B-605). */
 export interface FusionSidebarSettings {
-  /** "Back to <label>": the page the person came from, or Home. */
-  back: { href: string; label: string };
   groups: FusionSidebarSettingsGroup[];
 }
 
 export interface FusionSidebarProps {
-  /** "settings" swaps the switcher, sections and Recent for the settings groups and a way back. */
+  /** "settings" on a settings page: the Settings group opens and marks its section. */
   mode?: "module" | "settings";
-  /** Required in settings mode. */
+  /** Settings' groups, listed under the Settings group. */
   settings?: FusionSidebarSettings;
   tenantName?: string | null;
   /** The company's logo address; the company's initial shows without one. */

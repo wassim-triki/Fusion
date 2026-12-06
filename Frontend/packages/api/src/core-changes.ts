@@ -84,6 +84,10 @@ export interface ChangeDraftDto {
   reason: string | null;
   understood: boolean;
   usedAi: boolean;
+  /** The person they will report to, when the sentence names someone's team ("joins Thomas's team"). */
+  managerEmployeeId?: string | null;
+  managerEmployeeKey?: string | null;
+  managerName?: string | null;
 }
 
 export interface ChangeApprovalSettingsDto {

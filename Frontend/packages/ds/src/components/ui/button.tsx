@@ -4,6 +4,7 @@ import { Slot } from "radix-ui"
 
 import { cn } from "../../lib/utils"
 import { useWriteLock } from "../../lib/write-lock"
+import { Spinner } from "./spinner"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip"
 
 const buttonVariants = cva(
@@ -49,15 +50,35 @@ function Button({
   size = "default",
   asChild = false,
   writes = false,
+  pending = false,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
     /** It changes something: while changes are locked (seeing Fusion as someone) it stays, disabled, saying why. */
     writes?: boolean
+    /** Its action is on its way: a spinner before the label, and no second click. */
+    pending?: boolean
   }) {
   const locked = useWriteLock()
   const lock = writes ? locked : null
+  if (pending && !asChild) {
+    const { children, disabled: _disabled, ...rest } = props
+    return (
+      <button
+        data-slot="button"
+        data-variant={variant}
+        data-size={size}
+        className={cn(buttonVariants({ variant, size, className }), "disabled:opacity-100")}
+        {...rest}
+        disabled
+        aria-busy
+      >
+        <Spinner aria-hidden />
+        {children}
+      </button>
+    )
+  }
   if (!lock) {
     const Comp = asChild ? Slot.Root : "button"
     return (

@@ -1,8 +1,0 @@
-{
-  "at": "2026-11-29T12:01:33.347Z",
-  "picks": { "frame": "rail", "marks": "both", "choice": "pop", "words": "inline" },
-  "notes": {
-    "frame": "", "marks": "", "choice": "", "words": "",
-    "chat": "perfect, notes, the welcome preview should mimic the real page, and for stuff that requires data, we can start off by putting skeletons, that second part is relevant for all previews btw"
-  }
-}

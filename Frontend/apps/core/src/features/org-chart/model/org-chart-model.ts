@@ -1,4 +1,5 @@
 import type { OrgChartChangeDto, OrgChartDto, OrgChartOpenRoleDto, OrgChartPersonDto, ReviewProgressPersonDto } from "@repo/api";
+import type { DatedChart } from "./org-chart-history";
 
 // The people org chart's model, ported from the accepted B-126 card canvas (direction C): one card per person;
 // leaders get a portrait card with their team's faces, individual contributors sit in two columns on a spine
@@ -27,6 +28,8 @@ export interface UpcomingFlag {
   date: string;
   /** The manager they join or move to. */
   managerKey: string | null;
+  /** A manager's seat on a past day, kept until they join (B-654). */
+  seat?: boolean;
 }
 
 export interface OrgTree {
@@ -89,6 +92,12 @@ export function buildTree(chart: OrgChartDto, upcoming: OrgChartChangeDto[] = []
   const people = new Map(chart.people.map((person) => [person.employeeKey, person]));
   const ghosts = new Set<string>();
   const flags = new Map<string, UpcomingFlag>();
+  // Managers still to come on a past day (B-654): dashed seats with their date, outside every count.
+  for (const seat of (chart as DatedChart).seats ?? []) {
+    people.set(seat.employeeKey, seat);
+    ghosts.add(seat.employeeKey);
+    flags.set(seat.employeeKey, { kind: "join", date: seat.joins, managerKey: seat.managerKey, seat: true });
+  }
   for (const change of [...upcoming].sort((a, b) => a.date.localeCompare(b.date))) {
     if (flags.has(change.employeeKey)) continue;
     if (change.kind === "Join") {
@@ -445,11 +454,6 @@ export function fitTop(b: Bounds, v: Viewport, pad = 40): Camera {
 
 export function centerOn(n: LayoutNode, v: Viewport, s: number): Camera {
   return { s, x: (v.width - v.panel) / 2 - (n.x + n.w / 2) * s, y: v.height / 2 - (n.y + n.h / 2) * s };
-}
-
-/** Same geometry, less detail: names and titles below 52%, tiles in the lens colour below 34%. */
-export function zoomTier(s: number): "near" | "mid" | "far" {
-  return s < 0.34 ? "far" : s < 0.52 ? "mid" : "near";
 }
 
 // ── Search and keyboard ─────────────────────────────────────────────────

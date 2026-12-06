@@ -172,3 +172,6 @@ nul
 
 # Language-server tool cache
 .lsmcp/
+
+# Local references and academic material
+refrences and academic stuff/

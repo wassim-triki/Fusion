@@ -195,7 +195,7 @@ function FilterChip({
   );
 
   return (
-    <div className={active ? "inline-flex h-8 max-w-full items-stretch overflow-hidden rounded-control border border-border bg-inlay text-sm" : "inline-flex h-8 max-w-full items-stretch overflow-hidden rounded-control border border-dashed border-input text-sm text-muted-foreground"}>
+    <div className={active ? "inline-flex h-8 max-w-full items-stretch overflow-hidden rounded-control border border-border bg-card text-sm" : "inline-flex h-8 max-w-full items-stretch overflow-hidden rounded-control border border-dashed border-input bg-card text-sm text-muted-foreground"}>
       {active && <span className="flex items-center gap-1.5 ps-2.5 pe-1.5 text-muted-foreground">
         {FieldIcon ? <FieldIcon className="size-3.5 text-primary-ink" /> : null}
         {field.label}

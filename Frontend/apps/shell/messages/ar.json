@@ -241,7 +241,6 @@
       "loading": "جارٍ تحميل دليل الإعداد",
       "title": "إعداد {company}",
       "progress": "{done} من {total}",
-      "hide": "إخفاء الدليل",
       "done": "تم",
       "justNow": "تم الآن",
       "edit": "تعديل",
@@ -250,44 +249,49 @@
         "company": {
           "title": "شعارك ولونك",
           "meta": "كيف يبدو Fusion للجميع",
-          "action": "اجعلها لك"
+          "action": "اجعلها لك",
+          "short": "الشعار واللون"
         },
         "organization": {
           "title": "مؤسستك وموظفوك",
           "meta": "الوحدات والأشخاص ومن يتبع من",
-          "action": "استوردهم"
+          "action": "استوردهم",
+          "short": "موظفوك"
         },
         "invite": {
           "title": "ادعُ موظفيك",
           "meta": "من يسجّل الدخول، ومتى",
-          "action": "دعوة"
+          "action": "دعوة",
+          "short": "الدعوة",
+          "ready": "{count, plural, one {شخص واحد موجود. ادعه} other {# أشخاص موجودون. ادعهم}}"
         },
         "roles": {
           "title": "حدّد من يفعل ماذا",
           "meta": "الموارد البشرية والمديرون والمسؤولون",
-          "action": "اختيار الأدوار"
+          "action": "اختيار الأدوار",
+          "short": "من يفعل ماذا"
         },
         "performance": {
           "title": "سنتك الأولى",
           "meta": "متى تكون الأهداف والمتابعات والتقييمات",
-          "action": "أعدّ السنة"
+          "action": "أعدّ السنة",
+          "short": "سنتك الأولى"
         }
       },
       "drop": {
-        "title": "أفلت جداولك هنا",
-        "meta": "Excel أو CSV، بأي تنسيق",
-        "choose": "اختيار ملفات",
+        "choose": "اختر جدول البيانات",
         "reading": "{count, plural, one {قراءة جدول واحد} other {قراءة # جداول}}",
         "underWay": "هناك استيراد قيد التنفيذ",
-        "underWayMeta": "تابع من حيث توقفت",
         "continue": "متابعة الاستيراد",
         "tooMany": "اختر {max} ملفات على الأكثر.",
         "tooBig": "{name} أكبر من 10 ميغابايت.",
         "failed": "تعذّر إرسال الملفات. حاول مرة أخرى.",
-        "byHand": "أو يدويًا: <units>أضف وحداتك</units>، ثم <people>أضف موظفيك</people>",
+        "byHand": "ابنِه يدويًا",
         "you": "أنت",
-        "template": "أو ابدأ من النموذج",
-        "templateFailed": "تعذّر تنزيل النموذج. حاول مجددًا."
+        "template": "النموذج",
+        "templateFailed": "تعذّر تنزيل النموذج. حاول مجددًا.",
+        "bring": "أدخل موظفيك",
+        "types": "Excel أو CSV"
       },
       "company": {
         "label": "شركتك",
@@ -296,6 +300,26 @@
         "retry": "إعادة المحاولة",
         "people": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
         "openPeople": "فتح الأشخاص"
+      },
+      "welcome": "مرحبًا بك في {company}، {name}",
+      "recap": {
+        "brand": "الشعار واللون",
+        "openBrand": "افتح الهوية",
+        "signIn": "تسجيل الدخول",
+        "emails": "الرسائل",
+        "sidebar": "الشريط الجانبي",
+        "people": "موظفوك",
+        "openChart": "افتح الهيكل التنظيمي",
+        "units": "{count, plural, one {وحدة واحدة} other {# وحدات}}",
+        "jobs": "{count, plural, one {وظيفة واحدة} other {# وظائف}}",
+        "noSite": "بلا موقع",
+        "invite": "الدعوة",
+        "openInvited": "من دُعي",
+        "live": "مباشر",
+        "onTheirWay": "في الطريق",
+        "sent": "أُرسلت {count}",
+        "joined": "انضموا",
+        "until": "حتى {date}"
       }
     },
     "team": {
@@ -488,7 +512,6 @@
       "notNow": "ليس الآن",
       "back": "رجوع",
       "next": {
-        "team": "تعرّف على فريقك",
         "week": "اطّلع على أسبوعك الأول",
         "photo": "ابدأ بصورتك",
         "about": "اكتب بضع كلمات عنك",
@@ -496,7 +519,6 @@
       },
       "defaultMessage": "أهدافك ولقاءاتك الفردية وملاحظاتك هنا. ابدأ بصورتك وبضع كلمات عنك، ليعرف فريقك مع من يعمل.",
       "forEveryone": "للجميع في {company}",
-      "unitIn": "{unit}، ضمن {parent}",
       "addPhoto": "أضف صورتك",
       "years": "{count, plural, one {سنة واحدة هنا} two {سنتان هنا} few {# سنوات هنا} many {# سنة هنا} other {# سنة هنا}}",
       "months": "{count, plural, one {شهر واحد هنا} two {شهران هنا} few {# أشهر هنا} many {# شهرًا هنا} other {# شهر هنا}}",
@@ -552,6 +574,11 @@
       "open": "صفحة {name}",
       "talk": "ناقش الأمر",
       "close": "إغلاق"
+    },
+    "firstOneOnOnes": {
+      "title": "{count, plural, other {لا لقاءات فردية بعد مع # من فريقك}}",
+      "names": "{names}{count, plural, =0 {} other { و# آخرين}}",
+      "book": "احجزها"
     }
   },
   "app": {

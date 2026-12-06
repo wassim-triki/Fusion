@@ -120,17 +120,17 @@
     "teammates": "زملاء الفريق",
     "more": "+{count} آخرون",
     "orgChart": "عرض في الهيكل التنظيمي",
-    "viewAll": "عرض الكل ({count})"
+    "viewAll": "عرض الكل ({count})",
+    "dates": "التواريخ",
+    "anniversary": "ذكرى التوظيف",
+    "anniversaryYears": "{count, plural, one {سنة واحدة} other {# سنوات}} في {date}"
   },
   "colleague": {
     "reportingLine": "التسلسل الإداري"
   },
   "job": {
-    "employment": "التوظيف",
     "started": "تاريخ البدء",
     "withCompany": "في الشركة",
-    "inJob": "في هذه الوظيفة",
-    "inUnit": "في {unit}",
     "information": "سجل الوظيفة",
     "records": "{count, plural, zero {لا سجلات} one {سجل واحد} two {سجلان} few {# سجلات} many {# سجلًا} other {# سجل}}",
     "record": "سجل",
@@ -153,7 +153,10 @@
     "family": "العائلة المهنية",
     "level": "المستوى",
     "type": "النوع",
-    "employeeNumber": "الرقم الوظيفي"
+    "employeeNumber": "الرقم الوظيفي",
+    "company": "الشركة",
+    "thisJob": "هذا المنصب",
+    "thisUnit": "هذه الوحدة"
   },
   "personal": {
     "legalName": "الاسم القانوني",
@@ -199,7 +202,9 @@
       "yourManagers": "مسؤولوك",
       "theirManagers": "مسؤولو {name}"
     },
-    "moreDetails": "تفاصيل أخرى"
+    "moreDetails": "تفاصيل أخرى",
+    "addValue": "إضافة {field}",
+    "addContactPrompt": "شخص للاتصال به في حالات الطوارئ"
   },
   "photo": {
     "titleSelf": "صورتك",
@@ -272,7 +277,10 @@
     "today": "اليوم",
     "fromPerformance": "الأداء",
     "fromCoreHr": "Core HR",
-    "removeTag": "إزالة {tag}"
+    "removeTag": "إزالة {tag}",
+    "whereTheySit": "موقع {name}",
+    "openOrgChart": "الهيكل التنظيمي",
+    "moreReportTo": "{count} آخرون يتبعون {name}"
   },
   "documents": {
     "title": "المستندات",

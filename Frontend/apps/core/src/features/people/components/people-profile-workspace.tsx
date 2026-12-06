@@ -76,7 +76,7 @@ import { usePendingRequestCards } from "@/features/changes/pending-requests";
 import { ComingUpCard, changeDay } from "../changes/coming-up";
 import { DottedLines } from "../changes/dotted-lines";
 import { useChangeRights } from "../changes/use-changes";
-import { useInvitationMutations } from "../api/use-people-directory";
+import { useInvitationMutations, usePeopleDirectory } from "../api/use-people-directory";
 
 function isoDay(value: string): string {
   return value.length >= 10 ? value.slice(0, 10) : value;
@@ -151,6 +151,9 @@ export default function PeopleProfileWorkspace({
   const ti = useTranslations("people.directory");
   const managerKey = profile.data?.primaryManager?.employeeKey ?? "";
   const team = usePeopleProfile(explores && profile.data?.directReportCount === 0 ? managerKey : "", null);
+  // A colleague's view (B-638): their teammates from the company directory the viewer already reads on People (names,
+  // jobs, photos, who reports to whom), so Where they sit and the rail show their team, and nothing private.
+  const directory = usePeopleDirectory(directoryOnly && Boolean(managerKey) && profile.data?.directReportCount === 0);
 
   const [workEmailEditorOpen, setWorkEmailEditorOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -213,7 +216,9 @@ export default function PeopleProfileWorkspace({
   const pendingRequests = usePendingRequestCards(employeeKey,
     Boolean(profile.data) && !profile.data?.isAsOf && (rights.approve || canManage || (rights.propose && managesThisPerson)));
 
-  if (profile.isLoading || authLoading) return <WorkerProfileSkeleton />;
+  // One pending state (B-280): the page's skeleton holds until its record and what the viewer may see of it (the tabs)
+  // are known, instead of a bare band with a list skeleton in between.
+  if (profile.isLoading || authLoading || (profile.data && !tabsKnown)) return <WorkerProfileSkeleton />;
 
   if (profile.error || !profile.data) {
     return (
@@ -264,9 +269,13 @@ export default function PeopleProfileWorkspace({
 
   const jobHistoryForbidden = Boolean(jobHistory.error) && classifyApiError(jobHistory.error) === "auth";
   const timelineForbidden = Boolean(timeline.error) && classifyApiError(timeline.error) === "auth";
-  const teammates = (team.data?.directReports ?? [])
-    .filter((mate) => mate.employeeKey !== employeeKey)
-    .map((mate) => ({ name: mate.displayName, href: `/people/${mate.employeeKey}`, jobTitle: mate.jobTitle, photoUrl: mate.photoUrl }));
+  const teammates = directoryOnly
+    ? (directory.data?.people ?? [])
+        .filter((mate) => mate.manager?.employeeKey === managerKey && mate.employeeKey !== employeeKey)
+        .map((mate) => ({ name: mate.displayName, href: `/people/${mate.employeeKey}`, jobTitle: mate.jobTitle, photoUrl: mate.photoUrl }))
+    : (team.data?.directReports ?? [])
+        .filter((mate) => mate.employeeKey !== employeeKey)
+        .map((mate) => ({ name: mate.displayName, href: `/people/${mate.employeeKey}`, jobTitle: mate.jobTitle, photoUrl: mate.photoUrl }));
   const canChangePhoto = !isAsOf && (canManage || (isSelf && personal.data?.canEdit === true));
   const hasDottedLines = employee.dottedLineManagers.length > 0 || (rights.lines && !isFormer);
 

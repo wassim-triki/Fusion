@@ -309,14 +309,15 @@ describe("FusionHome", () => {
       ],
     };
     render(<FusionHome />);
-    expect(screen.getByRole("heading", { name: "Set up Carthage Digital Group" })).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "1 of 5 done" })).toBeTruthy();
-    expect(screen.getByText("Drop your spreadsheets here")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Edit" })[0]?.getAttribute("href")).toBe("/core/settings/brand");
+    expect(screen.getByRole("heading", { level: 1, name: /^Welcome to Carthage Digital Group, / })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "1 of 5 done" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Logo and colour/ }).getAttribute("href")).toBe("/core/settings/brand");
+    expect(screen.getByText("Your people").closest("li")?.getAttribute("aria-current")).toBe("step");
+    expect(screen.getByRole("heading", { name: "Bring your people in" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose the spreadsheet" })).toBeTruthy();
     expect(screen.getByText("1 person")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "or start from the template" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "add your units" }).getAttribute("href")).toBe("/core/organization");
-    expect(screen.getByRole("link", { name: "add your people" }).getAttribute("href")).toBe("/core/people/add");
+    expect(screen.getByRole("button", { name: "Template" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Build by hand" }).getAttribute("href")).toBe("/core/organization");
     expect(screen.queryByText("Nothing needs you")).toBeNull();
   });
 

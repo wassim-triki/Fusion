@@ -67,6 +67,8 @@
 .oc-ib { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--oc-line-strong); background: var(--popover); color: var(--muted-foreground); cursor: pointer; }
 .oc-ib:hover { color: var(--foreground); }
 .oc-ib svg { width: 14px; height: 14px; }
+.oc-grip { cursor: grab; }
+.oc-grip:active { cursor: grabbing; }
 
 /* Leader card: portrait, avatar breaking the top edge, team strip below */
 .oc-lead { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 44px 14px 0; border: 1px solid var(--oc-line); cursor: pointer; }
@@ -95,6 +97,7 @@
 .oc-t span { font-size: 12.5px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oc-lv, .oc-t .oc-lv { display: inline-flex; align-items: center; gap: 4px; color: var(--info); }
 .oc-lv svg { width: 12px; height: 12px; flex: none; }
+.oc-lv.oc-lv-out { color: var(--destructive); }
 .oc-t .oc-m { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--oc-faint); }
 .oc-t .oc-m svg { width: 11px; height: 11px; flex: none; }
 /* A dotted-line manager stays on the meta line: icons are blocks by default and would break it */
@@ -109,18 +112,6 @@
 .oc-pc.oc-role { border-style: dashed; border-color: var(--oc-line-strong); background: color-mix(in oklab, var(--primary) 3%, var(--card)); }
 .oc-pc.oc-role .oc-well { background: var(--primary-tint); color: var(--primary); }
 .oc-pc.oc-role.oc-draft { border-color: var(--primary); }
-
-/* Zoom tiers: same geometry, less detail */
-.oc-world.oc-z-mid .oc-chips, .oc-world.oc-z-mid .oc-t .oc-m { visibility: hidden; }
-.oc-world.oc-z-mid .oc-nm { font-size: 20px; overflow: visible; }
-.oc-world.oc-z-mid .oc-ti { font-size: 15px; }
-.oc-world.oc-z-mid .oc-t b { font-size: 17px; }
-.oc-world.oc-z-mid .oc-t span { font-size: 14.5px; }
-.oc-world.oc-z-mid .oc-team .oc-k { font-size: 15px; }
-.oc-world.oc-z-far .oc-lead, .oc-world.oc-z-far .oc-pc { background: color-mix(in oklab, var(--lc, var(--muted-foreground)) 36%, var(--card)); border-color: transparent; }
-.oc-world.oc-z-far .oc-lead > *:not(.oc-av), .oc-world.oc-z-far .oc-pc > *, .oc-world.oc-z-far .oc-badge { visibility: hidden; }
-.oc-world.oc-z-far .oc-lead > .oc-av { color: transparent; }
-.oc-world.oc-z-far .oc-you, .oc-world.oc-z-far .oc-sel { background: var(--primary); }
 
 /* HR's time: upcoming changes as badges, joiners as dashed cards */
 .oc-badge.oc-up { background: var(--info-subtle); color: var(--info); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--info) 45%, transparent); }
@@ -161,3 +152,6 @@
   background-image: radial-gradient(circle, color-mix(in oklab, var(--muted-foreground) 22%, transparent) 1px, transparent 1.4px);
   background-size: 22px 22px;
 }
+
+/* A team shown still (Add people, B-615): nothing to fold. */
+.oc-preview-team .oc-fold { display: none; }

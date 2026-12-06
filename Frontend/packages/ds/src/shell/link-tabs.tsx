@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import type { IconComponent } from "../icons";
 import { cn } from "../lib/utils";
 
@@ -31,10 +32,14 @@ export interface LinkTabsProps {
  * carry an icon (D-78); the active one lifts to a card with its glyph in the brand, the rest stay quiet.
  */
 export function LinkTabs({ label, tabs, current, className }: LinkTabsProps) {
+  // The tab clicked lights at once: the address answers when the next page is ready, which can take a moment, and a
+  // strip that does nothing until then reads as broken. It lets go once `current` catches up (or moves elsewhere).
+  const [picked, setPicked] = useState<{ key: string; from: string } | null>(null);
+  const shown = picked && picked.from === current ? picked.key : current;
   return (
     <nav aria-label={label} className={cn("flex gap-1 overflow-x-auto", className)}>
       {tabs.map((tab) => {
-        const active = tab.key === current;
+        const active = tab.key === shown;
         const Anchor = tab.external ? "a" : Link;
         const Icon = tab.icon;
         return (
@@ -44,10 +49,11 @@ export function LinkTabs({ label, tabs, current, className }: LinkTabsProps) {
             {...(tab.external ? {} : { scroll: false })}
             aria-current={active ? "page" : undefined}
             data-tour={tab.tour}
+            onClick={tab.external || tab.key === current ? undefined : () => setPicked({ key: tab.key, from: current })}
             className={cn(
               "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 type-label whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
               active
-                ? "border-border bg-card font-semibold text-foreground"
+                ? "border-transparent bg-primary-tint font-semibold text-primary-ink"
                 : "border-transparent text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
             )}
           >

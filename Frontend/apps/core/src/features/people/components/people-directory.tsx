@@ -9,11 +9,11 @@ import { DataTableFilters, DataTableSearch, useDataTable, type DataTableFilterFi
 import type { PeopleDirectoryPersonDto } from "@repo/api";
 import { canManageWorkforceAccess, useAuth } from "@repo/auth";
 import { toast } from "sonner";
-import { Briefcase, Building2, LogIn, Mail, MapPin, Network, UserRoundPlus, X } from "@repo/ds/icons";
+import { Briefcase, Building2, LogIn, Mail, MapPin, Network, UserRoundPlus, Users, X } from "@repo/ds/icons";
 import { useInvitationMutations, usePeopleDirectory } from "../api/use-people-directory";
 import { Monogram } from "./workforce-ui";
 import { IN_FUSION, LayoutSwitch, askedFor, inFusionOf } from "./people-layout";
-import { PeoplePendingContent } from "./people-page-skeleton";
+import { PeopleCardsPending } from "./people-page-skeleton";
 import { CORE_SPOTS } from "@/features/guide/screen-tours";
 import { LeaveBadge, LeaveMark } from "./leave";
 
@@ -35,9 +35,19 @@ function Chip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 }
 
 /** One person, portrait (D-28): face, name, job, unit and place, who they report to, and quick actions. */
+type TagTone = "you" | "manager" | "report" | "teammate" | "status";
+/** Each relation its own colour, so a glance down the list tells them apart (user, 2026-12-04). */
+const TAG_TONE: Record<TagTone, string> = {
+  you: "bg-primary-tint text-primary-ink",
+  manager: "bg-[color-mix(in_oklab,var(--identity-4)_16%,var(--card))] text-(--identity-4)",
+  report: "bg-success-subtle text-success",
+  teammate: "bg-[color-mix(in_oklab,var(--identity-5)_16%,var(--card))] text-(--identity-5)",
+  status: "bg-warning-subtle text-warning",
+};
+
 function PersonCard({ person, tag, mine, onInvite }: {
   person: PeopleDirectoryPersonDto;
-  tag?: string;
+  tag?: { label: string; tone: TagTone };
   mine?: boolean;
   /** Set for someone not invited yet, when the viewer may invite (D-134). */
   onInvite?: () => void;
@@ -47,12 +57,15 @@ function PersonCard({ person, tag, mine, onInvite }: {
   return (
     <article
       className={cn(
-        "relative grid grid-rows-[1fr_auto] overflow-hidden rounded-surface bg-card transition-colors hover:bg-card/80",
-        mine && "ring-1 ring-inset ring-primary/40"
+        // One column that may shrink: a long name or unit truncates instead of pushing the buttons off the card.
+        // Off-screen cards skip layout and paint (their size is kept), so a list of hundreds scrolls smoothly.
+        "relative grid grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto] overflow-hidden rounded-surface bg-card transition-colors [contain-intrinsic-size:auto_15rem] [content-visibility:auto] hover:bg-card/80",
+        // An outline is painted over the card's contents and follows its corners: the footer's fill never covers it.
+        mine && "outline-1 -outline-offset-1 outline-primary/40"
       )}
     >
       {tag ? (
-        <span className="absolute end-3 top-3 rounded-full bg-primary-tint px-2 py-0.5 type-meta font-medium text-primary-ink">{tag}</span>
+        <span className={cn("absolute end-3 top-3 rounded-full px-2 py-0.5 type-meta font-medium", TAG_TONE[tag.tone])}>{tag.label}</span>
       ) : null}
       <div className="flex min-w-0 flex-col items-center px-4 pb-4 pt-6 text-center">
         <span className="relative mb-2.5">
@@ -77,7 +90,7 @@ function PersonCard({ person, tag, mine, onInvite }: {
           {person.place ? <Chip icon={<MapPin aria-hidden />}>{person.place}</Chip> : null}
         </div>
       </div>
-      <div className="relative flex items-center gap-2 bg-inlay py-2 pe-2 ps-3.5">
+      <div className="relative flex min-w-0 items-center gap-2 border-t border-border py-2 pe-2 ps-3.5">
         {person.manager ? (
           <>
             <Monogram name={person.manager.displayName} photoUrl={person.manager.photoUrl} size="xs" />
@@ -225,10 +238,16 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
     const justNow = person.signIn.at ? Date.now() - Date.parse(person.signIn.at) < 15 * 60_000 : false;
     return justNow ? t("tags.invitedNow") : showsInvited ? t("tags.invited") : undefined;
   };
-  const tagFor = (person: PeopleDirectoryPersonDto) =>
-    person.employeeKey === viewerKey ? t("tags.you")
-      : me?.manager?.employeeKey === person.employeeKey ? t("tags.manager")
-        : invitedTag(person) ?? (person.startingSoon ? t("tags.starting") : undefined);
+  // How they relate to you, one tag, strongest first (user, 2026-12-04): you, your manager, your report, a teammate;
+  // then a status. "Your team" mixes all of them, so the tags show there too.
+  const tagFor = (person: PeopleDirectoryPersonDto): { label: string; tone: TagTone } | undefined => {
+    if (person.employeeKey === viewerKey) return { label: t("tags.you"), tone: "you" };
+    if (me?.manager?.employeeKey === person.employeeKey) return { label: t("tags.manager"), tone: "manager" };
+    if (viewerKey && person.manager?.employeeKey === viewerKey) return { label: t("tags.report"), tone: "report" };
+    if (me?.manager && person.manager?.employeeKey === me.manager.employeeKey) return { label: t("tags.teammate"), tone: "teammate" };
+    const status = invitedTag(person) ?? (person.startingSoon ? t("tags.starting") : undefined);
+    return status ? { label: status, tone: "status" } : undefined;
+  };
   const inviteOf = (person: PeopleDirectoryPersonDto) => {
     const id = person.employeeId;
     if (!canInvite || !id || person.signIn?.state !== "NotInvited") return undefined;
@@ -246,12 +265,13 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
   const has = new Set(groups.map(([letter]) => letter));
   const narrowed = model.isFiltered;
 
-  if (directory.isLoading && !people) return <PeoplePendingContent />;
+  if (directory.isLoading && !people) return <PeopleCardsPending />;
 
   return (
     <>
       {header(people?.length ?? null)}
-      <div className="mb-5 flex flex-wrap items-center gap-2">
+      {/* Search and filters stay under the top bar while the cards scroll, on the page's own ground. */}
+      <div className="sticky top-bar-0 z-20 -mx-2 mb-3 flex flex-wrap items-center gap-2 bg-background px-2 py-2.5">
         <DataTableSearch model={model} placeholder={t("search")} className="max-w-xs" />
         <div data-tour={CORE_SPOTS.peopleFilters} className="flex flex-wrap items-center gap-2">
           <DataTableFilters model={model} />
@@ -290,9 +310,12 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
             ) : null}
             {groups.map(([letter, members], groupIndex) => (
               <section key={letter} id={`people-${letter}`} aria-label={letter} className="scroll-mt-6">
-                <div className="mb-3 flex items-baseline gap-3.5">
-                  <span className="font-editorial text-[1.625rem] font-medium leading-none">{letter}</span>
-                  <span className="type-meta text-muted-foreground">{t("count", { count: members.length })}</span>
+                <div className="mb-3.5 flex items-center gap-3">
+                  <span className="font-editorial text-[2.25rem] font-medium leading-none">{letter}</span>
+                  <span title={t("count", { count: members.length })} aria-label={t("count", { count: members.length })} className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 type-meta text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
+                    <Users className="size-3.5" aria-hidden />
+                    <b className="font-semibold tabular-nums text-foreground">{members.length}</b>
+                  </span>
                 </div>
                 <CardGrid>
                   {members.map((person, index) => {
@@ -300,7 +323,7 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
                       <PersonCard
                         key={person.employeeKey}
                         person={person}
-                        tag={invitedTag(person) ?? (person.startingSoon ? t("tags.starting") : undefined)}
+                        tag={tagFor(person)}
                         onInvite={inviteOf(person)}
                       />
                     );
@@ -318,7 +341,15 @@ export function PeopleDirectory({ canSwitch, header }: { canSwitch: boolean; hea
                 key={letter}
                 href={has.has(letter) ? `#people-${letter}` : undefined}
                 aria-disabled={!has.has(letter) || undefined}
-                onClick={() => setActiveLetter(letter)}
+                onClick={(event) => {
+                  // Glide to the letter instead of jumping, and keep the address's #letter for the back button.
+                  const target = document.getElementById(`people-${letter}`);
+                  if (!target) return;
+                  event.preventDefault();
+                  setActiveLetter(letter);
+                  target.scrollIntoView({ behavior: "smooth", block: "start" });
+                  history.replaceState(history.state, "", `#people-${letter}`);
+                }}
                 className={cn(
                   "grid h-[1.1875rem] w-[1.375rem] place-items-center rounded-nested text-[0.6875rem] font-semibold text-muted-foreground",
                   has.has(letter) ? "hover:text-foreground" : "pointer-events-none opacity-30",

@@ -214,13 +214,13 @@ function AccountForm({
   const summaryRef = useRef<HTMLDivElement>(null);
   const refusalText = useSsoRefusalText();
   const [refusal, setRefusal] = useState<SsoRefusalDto | null>(null);
-  const [leaving, setLeaving] = useState(false);
+  const [leaving, setLeaving] = useState<SsoProviderKey | null>(null);
   useEffect(() => setRefusal(takeSsoRefusal()), []);
 
   // B-191: accept through a provider instead of choosing a password; it must sign in the invited address.
   async function continueWith(provider: SsoProviderKey) {
     setRefusal(null);
-    setLeaving(true);
+    setLeaving(provider);
     const refused = await startSsoFlow(
       {
         purpose: "invitation",
@@ -230,7 +230,7 @@ function AccountForm({
       { origin: `${window.location.pathname}?credential=${encodeURIComponent(credential)}` },
     );
     if (refused) {
-      setLeaving(false);
+      setLeaving(null);
       setRefusal({ code: refused as SsoRefusalDto["code"], provider, company: null, email: null });
     }
   }
@@ -414,11 +414,12 @@ function AccountForm({
               key={way.key}
               way={way}
               primary={way.key === "company"}
-              disabled={leaving || pending}
+              disabled={Boolean(leaving) || pending}
+                pending={leaving === way.key}
               onClick={() => void continueWith(way.key)}
             />
           ))}
-          <FieldSeparator className="mt-2 [&_[data-slot=field-separator-content]]:bg-background">
+          <FieldSeparator className="mt-2">
             {say("form.orCreatePassword")}
           </FieldSeparator>
         </div>

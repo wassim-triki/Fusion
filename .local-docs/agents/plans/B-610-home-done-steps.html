@@ -1,0 +1,117 @@
+<title>Home setup recap explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Lora:wght@500;600&display=swap">
+<style>
+/* Layout: explorer bar over Nadia's Home after the invitations: the setup card as built, then what each done step made. */
+:root{--canvas:#F0F0F4;--card:#FFFFFF;--inlay:#F3F3F7;--fg:#2E2E38;--muted:#666675;--faint:#9A9AAA;--border:#E2E2EA;--primary:#2457E6;--tint:#E3EAFC;--ok:#15803D;--okb:#E7F6EC;--brand:#1D4ED8;--sans:"Geist",system-ui,sans-serif;--voice:"Lora",Georgia,serif;--xbar:#111116}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--canvas:#1A1A21;--card:#2A2A34;--inlay:#32323D;--fg:#F2F2F6;--muted:#AAAAB9;--faint:#77778A;--border:#3A3A47;--primary:#3B6EF0;--tint:#26304A;--ok:#4ADE80;--okb:#1E3326;color-scheme:dark}}
+:root[data-theme="dark"]{--canvas:#1A1A21;--card:#2A2A34;--inlay:#32323D;--fg:#F2F2F6;--muted:#AAAAB9;--faint:#77778A;--border:#3A3A47;--primary:#3B6EF0;--tint:#26304A;--ok:#4ADE80;--okb:#1E3326;color-scheme:dark}
+*{box-sizing:border-box}body{background:var(--canvas);color:var(--fg);font-family:var(--sans);font-size:14px;margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.xbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--xbar);color:#F2F2F6;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--xbar)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{border:1px solid #44444F;color:#C8C8D4;border-radius:11px;padding:5px 11px}.seg button[aria-pressed="true"]{background:#F2F2F6;color:#1A1A21;border-color:#F2F2F6}
+.label{max-width:1100px;margin:14px auto 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));color:var(--muted);font-size:13px}.label b{color:var(--fg)}
+.page{max-width:1100px;margin:0 auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1{font-family:var(--voice);font-weight:500;font-size:32px;margin:0}.date{color:var(--muted);margin-top:4px}
+h2{font-family:var(--voice);font-weight:500;font-size:19px;margin:0}
+.card{background:var(--card);border-radius:28px;padding:22px 24px}
+.setup .top{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border);padding-bottom:16px}
+.tile{width:52px;height:52px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.chip{display:inline-flex;gap:7px;align-items:center;height:30px;padding:0 12px 0 6px;border-radius:999px;background:var(--inlay);font-size:13px}.chip.on{background:var(--tint);color:var(--primary);font-weight:600;padding-left:12px}.chip i{width:18px;height:18px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-style:normal;font-size:10px}
+.next{background:var(--inlay);border-radius:20px;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.next b{font-family:var(--voice);font-weight:500;font-size:22px;display:block}.next small{color:var(--muted)}
+.btn{display:inline-flex;gap:8px;align-items:center;white-space:nowrap;border-radius:12px;padding:0 14px;height:38px;font-weight:600;background:var(--primary);color:#fff}
+.ghost{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-weight:500;font-size:13px}.ghost:hover{color:var(--fg)}
+.av{border-radius:50%;display:inline-grid;place-items:center;font-weight:650;flex:none;box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--h) 70%,transparent);background:color-mix(in oklab,var(--h) 18%,var(--inlay));color:color-mix(in oklab,var(--h) 75%,var(--fg))}
+.faces{display:flex}.faces .av{margin-left:-7px;box-shadow:0 0 0 2px var(--card),inset 0 0 0 1.5px color-mix(in oklab,var(--h) 70%,transparent)}.faces .av:first-child{margin:0}
+.tick{width:22px;height:22px;border-radius:50%;background:var(--okb);color:var(--ok);display:grid;place-items:center;flex:none}
+/* A: a card per done step */
+.recaps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.rc{background:var(--card);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px;align-content:start}
+.rc header{display:flex;gap:10px;align-items:center}.rc header b{font-weight:600}.rc header small{margin-left:auto;color:var(--faint);font-size:12px}
+.mini{height:96px;border-radius:16px;background:var(--inlay);position:relative;overflow:hidden}
+.signin{display:grid;grid-template-columns:1fr 1fr}.signin .l{background:#23232C;position:relative}.signin .l::after{content:"";position:absolute;width:70px;height:70px;border-radius:50%;background:var(--brand);right:-20px;bottom:-24px}.signin .r{display:grid;place-items:center}.signin .r span{width:70%;height:42px;border-radius:8px;background:var(--card);box-shadow:0 0 0 1px var(--border)}
+.tree{display:grid;place-items:center;gap:8px;padding-top:14px}.tree i{display:block;border-radius:6px;background:var(--card);box-shadow:0 0 0 1px var(--border)}
+.tree .row{display:flex;gap:6px}
+.big{display:flex;align-items:baseline;gap:8px}.big b{font-family:var(--voice);font-weight:500;font-size:30px;line-height:1}.big span{color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--inlay);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:4px}
+.meta{color:var(--muted);font-size:12.5px;display:flex;gap:6px;flex-wrap:wrap}
+.links{display:flex;gap:14px;flex-wrap:wrap}
+.tm{display:flex;gap:3px;height:104px}
+.tmb{border-radius:10px;padding:6px!important;background:color-mix(in oklab,var(--h) 22%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--h) 40%,transparent);padding:8px;display:grid;align-content:space-between;min-width:0;overflow:hidden}
+.tmh{display:flex;gap:5px;align-items:center;min-width:0}.tmh small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:color-mix(in oklab,var(--h) 60%,var(--fg))}
+.tmd{display:flex;flex-direction:column;gap:3px;flex:1;margin-top:6px;min-height:0}.tmd i{display:grid;place-items:center;border-radius:6px;background:color-mix(in oklab,var(--h) 34%,var(--card));min-height:12px}.tmd em{font-style:normal;font-size:10.5px;font-weight:600;color:color-mix(in oklab,var(--h) 70%,var(--fg))}
+.tmb{display:flex!important;flex-direction:column}
+.pl{display:flex;gap:3px}.pl span{border-radius:6px;padding:2px 7px;font-size:11px;background:color-mix(in oklab,var(--h) 16%,var(--card));color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl b{color:var(--fg);font-weight:600}.tmh b{font-family:var(--voice);font-weight:500;font-size:17px}
+.tmb small{font-size:11px;color:color-mix(in oklab,var(--h) 60%,var(--fg));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.env{position:relative;width:54px;height:40px}.env i{position:absolute;width:46px;height:32px;border-radius:7px;background:var(--card);box-shadow:0 0 0 1.5px var(--border);left:0;top:0}
+.env i:nth-child(2){left:4px;top:4px}.env i:nth-child(3){left:8px;top:8px;background:linear-gradient(160deg,transparent 48%,var(--border) 50%,transparent 52%),linear-gradient(20deg,transparent 48%,var(--border) 50%,transparent 52%),var(--card)}
+.fun{display:flex;gap:3px;height:10px}.fun span{border-radius:5px}.fs{background:var(--tint)}.fj{background:var(--ok);transition:flex .5s}
+/* B: one journal */
+.journal{display:grid;gap:0}
+.j{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:16px;padding:18px 0;border-top:1px solid var(--border);align-items:center}.j:first-of-type{border-top:0}
+.j .what{display:grid;gap:6px}.j .what b{font-weight:600}
+.j .thumb{width:150px;height:64px;border-radius:12px;background:var(--inlay);overflow:hidden}
+.live{display:inline-flex;gap:6px;align-items:center;color:var(--ok);font-weight:600;font-size:12px}.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (max-width:860px){.recaps{grid-template-columns:1fr}.j{grid-template-columns:40px 1fr}.j .thumb{display:none}}
+</style>
+
+<div class="xbar" role="toolbar" aria-label="Explorer"><b>B-610 · Home after the invitations</b>
+<div class="seg" id="vs"><button data-v="a" aria-pressed="true">A · A card per done step</button><button data-v="b" aria-pressed="false">B · One journal</button></div>
+<span style="flex:1"></span><button id="tick" style="color:#C8C8D4">Someone joins</button></div>
+<p class="label" id="lbl"></p>
+<main class="page" id="out"></main>
+<script>
+const HS=['#3B82F6','#14B8A6','#8B5CF6','#F59E0B','#EC4899','#22C55E'];
+const av=(n,px=26)=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%6;const w=n.split(' ');return `<span class="av" style="--h:${HS[h]};width:${px}px;height:${px}px;font-size:${Math.round(px/2.9)}px">${w[0][0]}${w[w.length-1][0]}</span>`};
+const OK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const ARR='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const POOL=['Achraf BOUSLIMI','Amel CHOUCHANE','Karim BELHADJ','Lina TOUMI','Mourad CHEBBI','Rym BOUSLAMA','Slim OUERTANI','Sonia BEN HADJ'];
+
+const DIVS=[['Buildings',67,'Mourad CHEBBI','#3B82F6',[25,22,20]],['Project Delivery',62,'Rym BOUSLAMA','#8B5CF6',[50,12]],['Infrastructure',54,'Lamia GHARSALLAH','#14B8A6',[32,21]],['Corporate',38,'Faouzi MZALI','#F59E0B',[14,9,8,7]],['Energy',27,'Slim OUERTANI','#22C55E',[16,10]]];
+function arc(cx,cy,r0,r1,a0,a1){const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];const L=a1-a0>Math.PI?1:0;const[x0,y0]=p(r1,a0),[x1,y1]=p(r1,a1),[x2,y2]=p(r0,a1),[x3,y3]=p(r0,a0);return `M${x0} ${y0}A${r1} ${r1} 0 ${L} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${L} 0 ${x3} ${y3}Z`}
+function sun(){const T=DIVS.reduce((t,d)=>t+d[1],0);let a=0;let g='';const gap=0.025;
+ for(const [n,c,l,h,deps] of DIVS){const span=c/T*2*Math.PI;g+=`<path d="${arc(64,64,30,46,a+gap/2,a+span-gap/2)}" fill="${h}" opacity=".85"><title>${n} · ${c}</title></path>`;
+  const dt=deps.reduce((t,x)=>t+x,0);let b=a;for(const d of deps){const sp=d/dt*span;g+=`<path d="${arc(64,64,48,60,b+gap/2,b+sp-gap/2)}" fill="${h}" opacity=".4"><title>${d}</title></path>`;b+=sp}a+=span}
+ return `<div style="display:flex;gap:14px;align-items:center"><svg width="128" height="128" viewBox="0 0 128 128" aria-hidden="true">${g}<text x="64" y="66" text-anchor="middle" font-family="Lora,serif" font-size="22" fill="currentColor">250</text><text x="64" y="80" text-anchor="middle" font-size="9" fill="var(--muted)">people</text></svg>
+  <div style="display:grid;gap:5px;min-width:0;flex:1">${DIVS.map(([n,c,l,h])=>`<span style="display:flex;gap:7px;align-items:center;font-size:12px;min-width:0"><i style="width:8px;height:8px;border-radius:2px;background:${h};flex:none"></i>${av(l,18)}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)">${n}</span><b style="margin-left:auto;font-weight:600">${c}</b></span>`).join('')}</div></div>`}
+let S={v:'a',joined:0};
+const setup=`<section class="card setup"><div class="top"><span class="tile">TMS</span><div><h2>TMS Consult</h2><span class="meta">English · Tunis · Mon–Fri</span></div></div>
+ <div class="chips"><span class="chip"><i>${OK}</i>Logo and colour</span><span class="chip"><i>${OK}</i>Your people</span><span class="chip"><i>${OK}</i>Invite</span><span class="chip on">Who does what</span><span class="chip">Your first year</span></div>
+ <div class="next"><div><b>Choose who does what</b><small>HR, managers and administrators</small></div><button class="btn">Choose roles</button></div></section>`;
+const joinedFaces=()=>POOL.slice(0,Math.min(S.joined,5)).map(n=>av(n,26)).join('');
+const joinLine=()=>S.joined?`${POOL[(S.joined-1)%POOL.length].split(' ')[0]} joined just now`:'Nobody has opened theirs yet';
+const V={
+ a:{label:'<b>A · A card per done step.</b> Each finished step shows what it made, with pictures and numbers: the brand as people see it, the company as it came in, the invitations turning into people live.',
+  html:()=>{const pct=S.joined/249;const R=34,C=2*Math.PI*R;return `<div><h1>Good evening, Nadia</h1><div class="date">Monday 30 November</div></div>${setup}
+  <div class="recaps">
+   <article class="rc"><header><span class="tick">${OK}</span><b>Logo and colour</b><button class="ghost" style="margin-left:auto" aria-label="See the sign-in page">${ARR}</button></header>
+    <div class="mini signin" style="height:120px"><div class="l"></div><div class="r" style="gap:6px;align-content:center"><span class="tile" style="width:26px;height:26px;border-radius:7px;font-size:8px">TMS</span><span></span></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:var(--brand)"></span><span class="chip">Sign-in</span><span class="chip">Emails</span><span class="chip">Sidebar</span></div></article>
+   <article class="rc"><header><span class="tick">${OK}</span><b>Your people</b><span class="big" style="margin-left:6px"><b style="font-size:20px">250</b></span><span class="meta" style="margin-left:2px">· 39 units · 82 jobs</span><button class="ghost" style="margin-left:auto" aria-label="Open the org chart">${ARR}</button></header>
+    ${sun()}
+    <div class="pl" style="margin-top:auto">${[['Tunis',148,'#3B82F6'],['Sfax',61,'#14B8A6'],['Sousse',37,'#F59E0B'],['No site',4,'#9A9AAA']].map(([n,c,h])=>`<span style="flex:${c};--h:${h}" title="${n} · ${c}"><b>${n}</b> ${c}</span>`).join('')}</div></article>
+   <article class="rc"><header><span class="tick">${OK}</span><b>Invite</b><span class="live" style="margin-left:auto">Live</span></header>
+    <div style="display:grid;gap:12px;height:120px;align-content:center">
+     <div style="display:flex;align-items:center;gap:14px"><span class="env"><i></i><i></i><i></i></span><span class="big"><b>${249-S.joined}</b><span>on their way</span></span></div>
+     <div class="fun"><span class="fs" style="flex:${249-S.joined}"></span><span class="fj" style="flex:${Math.max(S.joined,0.0001)}"></span></div>
+     <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>Sent 249</span><span style="display:inline-flex;gap:6px;align-items:center">${S.joined?`<span class="faces">${joinedFaces()}</span>`:''}<b style="color:var(--ok)">${S.joined}</b> joined</span></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip" style="padding-left:10px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg>Thu 3 Dec</span><span class="chip" style="padding-left:10px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>until 7 Dec</span></div></article>
+  </div>`}},
+ b:{label:'<b>B · One journal.</b> One card under the guide, “What you’ve done”: a line per step, newest first, each with what it made and a small picture of it. Invite is on top and live.',
+  html:()=>`<div><h1>Good evening, Nadia</h1><div class="date">Monday 30 November</div></div>${setup}
+  <section class="card"><h2>What you've done</h2><div class="journal" style="margin-top:8px">
+   <div class="j"><span class="tick">${OK}</span><div class="what"><b>Invited 249 people <span class="live" style="margin-left:8px">Live</span></b><div class="big"><b style="font-size:22px">${S.joined}</b><span>joined so far</span></div><div class="bar" style="max-width:360px"><i style="width:${S.joined/249*100}%"></i></div><span class="meta">${S.joined?`<span class="faces">${joinedFaces()}</span>`:''}${joinLine()} · reminder Thu 3 Dec</span></div><button class="ghost">See who's joined ${ARR}</button></div>
+   <div class="j"><span class="tick">${OK}</span><div class="what"><b>Brought in TMS Consult</b><span class="meta">250 people · 39 units · 82 jobs · 3 places, from Headcount 2026.xlsx</span></div><span class="thumb tree mini" style="height:64px;padding-top:8px"><i style="width:40px;height:14px"></i><span class="row">${'<i style="width:20px;height:10px"></i>'.repeat(5)}</span></span></div>
+   <div class="j"><span class="tick">${OK}</span><div class="what"><b>Set the logo and colour</b><span class="meta">Your sign-in page, your emails and the sidebar wear it</span></div><span class="thumb signin mini" style="height:64px"><span class="l"></span><span class="r"><span></span></span></span></div>
+  </div></section>`},
+};
+const out=document.getElementById('out');
+function render(){document.querySelectorAll('#vs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));document.getElementById('lbl').innerHTML=V[S.v].label;out.innerHTML=V[S.v].html()}
+document.getElementById('vs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.v=b.dataset.v;render()}});
+document.getElementById('tick').addEventListener('click',()=>{S.joined++;render()});
+render();
+</script>

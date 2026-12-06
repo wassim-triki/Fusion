@@ -1,10 +1,11 @@
 "use client";
 
+import { SearchMark } from "@repo/ds";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
-import { ArrowLeft, Check, MoreHorizontal, Plus, Search, ShieldCheck, X } from "@repo/ds/icons";
+import { ArrowLeft, Check, MoreHorizontal, Plus, ShieldCheck, X } from "@repo/ds/icons";
 import {
   RECOMMENDED_ADMINISTRATORS,
   type AdministratorCandidateDto,
@@ -260,7 +261,7 @@ function AddModal({ open, onOpenChange, onAdded, say }: {
           </div>
 
           <label className="flex h-9 w-full items-center gap-2 rounded-control border border-border bg-inlay px-2.5 text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
-            <Search aria-hidden className="size-4" />
+            <SearchMark busy={Boolean(query) && candidates.isFetching} className="size-4" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}

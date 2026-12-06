@@ -160,14 +160,18 @@ function FieldSeparator({
       )}
       {...props}
     >
-      <Separator className="absolute inset-0 top-1/2" />
-      {children && (
-        <span
-          className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground"
-          data-slot="field-separator-content"
-        >
-          {children}
-        </span>
+      {/* Two rules either side of the word, not one rule hidden behind a patch of page colour: the patch showed as a
+          sharp box on any surface that isn't the page (the sign-in card). */}
+      {children ? (
+        <div className="flex h-full items-center gap-3">
+          <Separator className="w-auto min-w-0 flex-1" />
+          <span className="shrink-0 text-muted-foreground" data-slot="field-separator-content">
+            {children}
+          </span>
+          <Separator className="w-auto min-w-0 flex-1" />
+        </div>
+      ) : (
+        <Separator className="absolute inset-0 top-1/2" />
       )}
     </div>
   )

@@ -110,6 +110,28 @@ public sealed class SsoCompanyAddressTests(SsoFixture fixture)
     }
 
     [SkippableFact]
+    public async Task A_flow_that_ran_late_is_still_carried_back_to_its_company_address_and_refused_there_as_expired()
+    {
+        Skip.IfNot(Available, "No PostgreSQL connection configured.");
+        var (acme, slug, domain) = await CompanyAsync();
+        var person = await _sso.AddMemberAsync(acme, $"late@{domain}");
+        var browser = At(slug);
+        var (authorize, _) = await _sso.StartAsync(browser, new { purpose = "signIn", provider = "google", email = person.Email });
+        var callback = await _sso.AtProviderAsync(browser, authorize!, Sso.Person(person.Email!));
+        var state = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(callback.Query)["state"].ToString();
+        await _sso.WithDbAsync(db => db.Database.ExecuteSqlRawAsync(
+            "UPDATE identity.\"SsoFlows\" SET \"ExpiresAt\" = now() - interval '1 minute' WHERE \"State\" = {0}", state));
+
+        // Only the company's address holds the browser's flow: the late answer goes there, not to a bare sign-in.
+        var forwarded = await _sso.CallbackAsync(browser, callback);
+        Assert.Equal($"http://{slug}.localhost:3000{callback.PathAndQuery}&hop=1", forwarded.ToString());
+
+        var landing = await _sso.CallbackAsync(browser, forwarded);
+        Assert.Equal($"http://{slug}.localhost:3000/auth/sso/complete", landing.ToString());
+        Assert.Equal(SsoRefusals.Expired, Sso.RefusalCode((await _sso.ResultAsync(browser)).Data));
+    }
+
+    [SkippableFact]
     public async Task A_company_address_starts_its_own_provider_without_an_address_and_Fusions_own_cannot()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");

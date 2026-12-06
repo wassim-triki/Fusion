@@ -20,11 +20,13 @@ export function useRequestWords() {
     let title: string;
     if (request.kind === "HomeAddress") title = t("headline.address", { name });
     else if (request.kind === "EndEmployment") title = t("headline.leaving", { name, date });
-    else if (c?.titleChanged || c?.unitChanged) {
-      title = t("headline.job", { name, summary: [c.titleChanged ? c.titleTo : null, c.unitChanged ? c.unitTo : null].filter(Boolean).join(" · ") });
+    // A new title first, then a new manager (the unit follows them), then a unit alone: never a unit read as a job.
+    else if (c?.titleChanged) {
+      title = t("headline.job", { name, summary: [c.titleTo, c.unitChanged ? c.unitTo : null].filter(Boolean).join(" · ") });
     } else if (c?.managerChanged) {
       title = c.managerTo ? t("headline.manager", { name, manager: c.managerTo.displayName }) : t("headline.noManager", { name });
-    } else title = t("headline.place", { name, summary: c?.locationTo ?? "" });
+    } else if (c?.unitChanged) title = t("headline.unit", { name, summary: c.unitTo ?? "" });
+    else title = t("headline.place", { name, summary: c?.locationTo ?? "" });
 
     const actor = request.requestedBy.displayName;
     const meta = request.kind === "HomeAddress"

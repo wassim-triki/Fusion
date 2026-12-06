@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button, Skeleton } from "@repo/ds";
 import { Section, StatusBadge } from "@repo/ds/shell";
-import { RefreshCw } from "@repo/ds/icons";
+import { Mail, RefreshCw, ShieldCheck } from "@repo/ds/icons";
 import type { WorkerProfileView } from "./worker-profile-view";
 
 /** HR's Access tab: the person's Fusion account, and the work email it signs in with. */
@@ -50,9 +50,11 @@ export function AccessTab({
             </Button>
           </div>
         ) : (
-          <dl className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
-            <div className="min-w-0">
-              <dt className="type-label text-muted-foreground">{t("fusionAccess.status")}</dt>
+          <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-control bg-primary-tint text-primary-ink"><ShieldCheck className="size-4" /></span>
+              <div className="min-w-0">
+              <dt className="type-meta text-muted-foreground">{t("fusionAccess.status")}</dt>
               <dd className="mt-1">
                 <StatusBadge tone={access.tone} dot>
                   {access.label}
@@ -60,16 +62,20 @@ export function AccessTab({
                 {access.detail ? <p className="mt-1.5 type-meta text-muted-foreground">{access.detail}</p> : null}
                 {accessAction ? <div className="mt-1.5">{accessAction}</div> : null}
               </dd>
+              </div>
             </div>
-            <div className="min-w-0">
-              <dt className="type-label text-muted-foreground">{t("personal.workEmail")}</dt>
+            <div className="flex min-w-0 items-start gap-3.5">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-control bg-primary-tint text-primary-ink"><Mail className="size-4" /></span>
+              <div className="min-w-0">
+              <dt className="type-meta text-muted-foreground">{t("personal.workEmail")}</dt>
               <dd className="mt-1">
-                <p className={view.workEmail ? "truncate type-body text-foreground" : "type-body text-muted-foreground"}>
-                  {view.workEmail ?? t("personal.notSet")}
+                <p className={view.workEmail ? "truncate type-label text-foreground" : "type-label text-foreground"}>
+                  {view.workEmail ?? "–"}
                 </p>
                 {view.workEmail ? null : <p className="mt-1 type-meta text-muted-foreground">{t("contact.emailRequired")}</p>}
                 {workEmailAction ? <div className="mt-1.5">{workEmailAction}</div> : null}
               </dd>
+              </div>
             </div>
             {signInWith}
           </dl>

@@ -260,7 +260,7 @@ function AcceptanceForm({
   // B-191: the providers the invited address can accept with; where the company requires its own, only that.
   const refusalText = useSsoRefusalText();
   const [refusal, setRefusal] = useState<SsoRefusalDto | null>(null);
-  const [leaving, setLeaving] = useState(false);
+  const [leaving, setLeaving] = useState<SsoProviderKey | null>(null);
   useEffect(() => setRefusal(takeSsoRefusal()), []);
   const providers = invite.waysIn?.providers ?? [];
   const passwordOffered = invite.waysIn?.password !== false;
@@ -268,7 +268,7 @@ function AcceptanceForm({
 
   async function continueWith(provider: SsoProviderKey) {
     setRefusal(null);
-    setLeaving(true);
+    setLeaving(provider);
     const refused = await startSsoFlow(
       { purpose: "invitation", provider, invitation: { kind: "workforce", credential: token } },
       {
@@ -276,7 +276,7 @@ function AcceptanceForm({
       },
     );
     if (refused) {
-      setLeaving(false);
+      setLeaving(null);
       setRefusal({ code: refused as SsoRefusalDto["code"], provider, company: null, email: null });
     }
   }
@@ -386,12 +386,13 @@ function AcceptanceForm({
                 key={way.key}
                 way={way}
                 primary={way.key === "company"}
-                disabled={leaving || pending}
+                disabled={Boolean(leaving) || pending}
+                pending={leaving === way.key}
                 onClick={() => void continueWith(way.key)}
               />
             ))}
             {passwordOffered ? (
-              <FieldSeparator className="mt-2 [&_[data-slot=field-separator-content]]:bg-background">
+              <FieldSeparator className="mt-2">
                 {t("orCreatePassword")}
               </FieldSeparator>
             ) : null}

@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import type { MyWelcomeDto } from "@repo/api";
 import { renderWithIntl } from "@/test/intl";
-import { HomeWelcome } from "./home-welcome";
+import { HomeWelcome, WelcomeTeam } from "./home-welcome";
 
 vi.mock("@repo/api/query", () => ({
   usePhoto: () => null,
@@ -49,7 +49,7 @@ const leila = (): MyWelcomeDto => ({
   reportCount: 0,
 });
 
-it("walks hello with HR's message, the team, then the first week that starts with the photo", () => {
+it("walks hello with HR's message, then the first week that starts with the photo", () => {
   const onEnd = vi.fn();
   renderWithIntl(
     <HomeWelcome welcome={leila()} employeeId="e" performance onEnd={onEnd} />
@@ -60,14 +60,9 @@ it("walks hello with HR's message, the team, then the first week that starts wit
   expect(screen.getByText("“Start with your photo.”")).toBeTruthy();
   expect(screen.getByText("For everyone at Carthage · Mid-year")).toBeTruthy();
   expect(
-    screen.getByText("Project Manager · Product B Core, in Product B")
+    screen.getByText("Project Manager · Product B Core")
   ).toBeTruthy();
-  expect(screen.getByLabelText("1 of 3")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Meet your team" }));
-  expect(screen.getByRole("heading", { name: "Your team" })).toBeTruthy();
-  expect(screen.getByText("Your manager · Product B Core")).toBeTruthy();
-  expect(screen.getByText("With you on Hela's team")).toBeTruthy();
-  expect(screen.getByText("Omar Mansour")).toBeTruthy();
+  expect(screen.getByLabelText("1 of 2")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "See your first week" }));
   expect(screen.getByText("Book a first 1:1 with Hela")).toBeTruthy();
   const start = screen.getByRole("link", { name: "Start with your photo" });
@@ -78,7 +73,7 @@ it("walks hello with HR's message, the team, then the first week that starts wit
   expect(onEnd).toHaveBeenCalledWith("finished");
 });
 
-it("shows a manager the people who report to them, and someone alone skips the team stop", () => {
+it("puts the team under the welcome: a manager's people, someone's manager and teammates, nothing for someone alone", () => {
   const mariam = {
     ...leila(),
     managersManager: null,
@@ -90,13 +85,16 @@ it("shows a manager the people who report to them, and someone alone skips the t
     ],
     reportCount: 2,
   };
-  const view = renderWithIntl(
-    <HomeWelcome welcome={mariam} employeeId="e" performance onEnd={vi.fn()} />
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Meet your team" }));
+  const view = renderWithIntl(<WelcomeTeam welcome={mariam} />);
+  expect(screen.getByRole("heading", { name: "Your team" })).toBeTruthy();
   expect(screen.getByText("2 people report to you")).toBeTruthy();
   expect(screen.getByText("You report to Hela Ben Amor")).toBeTruthy();
   view.unmount();
+  const member = renderWithIntl(<WelcomeTeam welcome={leila()} />);
+  expect(screen.getByText("Your manager · Product B Core")).toBeTruthy();
+  expect(screen.getByText("With you on Hela's team")).toBeTruthy();
+  expect(screen.getByText("Omar Mansour")).toBeTruthy();
+  member.unmount();
   const alone = {
     ...leila(),
     message: null,
@@ -106,6 +104,9 @@ it("shows a manager the people who report to them, and someone alone skips the t
     teammateCount: 0,
     me: { ...leila().me, photoUrl: "/p.webp", hasAbout: true },
   };
+  const nobody = renderWithIntl(<WelcomeTeam welcome={alone} />);
+  expect(nobody.container.textContent).toBe("");
+  nobody.unmount();
   const onEnd = vi.fn();
   renderWithIntl(
     <HomeWelcome

@@ -33,6 +33,10 @@ export function flattenOrg(nodes: OrganizationHierarchyNodeDto[], depth = 0): Or
   ]);
 }
 
+/** Every picker's box (B-642): 40px, an icon or face, one line, a chevron; its list as wide as the box, never narrower than 18rem. */
+const PICKER_BOX = "h-10 w-full justify-between gap-2 px-3 font-normal";
+const PICKER_LIST = "w-(--radix-popover-trigger-width) min-w-[18rem] max-w-[calc(100vw-2rem)]";
+
 export function OrganizationPicker({
   roots,
   value,
@@ -50,7 +54,7 @@ export function OrganizationPicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" aria-invalid={invalid} className={cn("h-auto min-h-11 w-full justify-between py-2 font-normal", selected && "border-foreground/25")}>
+        <Button type="button" variant="outline" aria-invalid={invalid} className={cn(PICKER_BOX, selected && "border-foreground/25")}>
           <span className="flex min-w-0 items-center gap-2.5">
             <Building2 className="size-4 shrink-0 text-muted-foreground" />
             {selected ? (
@@ -62,7 +66,7 @@ export function OrganizationPicker({
           <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(32rem,calc(100vw-2rem))] p-0">
+      <PopoverContent align="start" className={cn(PICKER_LIST, "p-0")}>
         <OrganizationTree
           roots={roots}
           selectedId={value || null}
@@ -109,22 +113,19 @@ export function ManagerPicker({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" aria-invalid={invalid} className={cn("h-auto min-h-11 w-full justify-between py-2 font-normal", selected && "border-foreground/25")}>
+        <Button type="button" variant="outline" aria-invalid={invalid} className={cn(PICKER_BOX, selected && "border-foreground/25")}>
           {selected ? (
-            <span className="flex min-w-0 items-center gap-2.5">
-              <Monogram name={selected.displayName} size="sm" />
-              <span className="min-w-0 text-start">
-                <span className="block truncate type-label">{selected.displayName}</span>
-                <span className="block truncate type-meta text-muted-foreground">{selected.jobTitle}</span>
-              </span>
+            <span className="flex min-w-0 items-center gap-2.5 text-start">
+              <Monogram name={selected.displayName} size="xs" />
+              <span className="min-w-0 truncate text-sm font-medium text-foreground">{selected.displayName}</span>
             </span>
           ) : (
-            <span className="text-muted-foreground">{t("searchManager")}</span>
+            <span className="flex items-center gap-2 text-muted-foreground"><Search className="size-4" aria-hidden />{t("searchManager")}</span>
           )}
           <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(34rem,calc(100vw-2rem))] p-0">
+      <PopoverContent align="start" className={cn(PICKER_LIST, "p-0")}>
         <div className="relative border-b p-3">
           <Search className="pointer-events-none absolute inset-s-6 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("managerSearch")} aria-label={t("searchManagers")} className="ps-9" />

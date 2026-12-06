@@ -1,0 +1,147 @@
+<title>Platform company explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&family=Lora:wght@500;600&display=swap">
+<style>
+/* Layout: explorer bar over Platform's page for one company, TMS Consult on its first day; each variant redraws it. Dark first, as Platform is used. */
+:root{--canvas:#1A1A21;--card:#23232C;--inlay:#2B2B35;--fg:#F2F2F6;--muted:#AAAAB9;--faint:#77778A;--border:#34343F;--accent:#FFE600;--ok:#4ADE80;--okb:#1E3326;--brand:#1D4ED8;--tint:#26304A;--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--voice:"Lora",Georgia,serif;--xbar:#0E0E12;color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--canvas:#F0F0F4;--card:#FFFFFF;--inlay:#F3F3F7;--fg:#2E2E38;--muted:#666675;--faint:#9A9AAA;--border:#E2E2EA;--accent:#B89B00;--ok:#15803D;--okb:#E7F6EC;--tint:#E3EAFC;color-scheme:light}}
+:root[data-theme="light"]{--canvas:#F0F0F4;--card:#FFFFFF;--inlay:#F3F3F7;--fg:#2E2E38;--muted:#666675;--faint:#9A9AAA;--border:#E2E2EA;--accent:#B89B00;--ok:#15803D;--okb:#E7F6EC;--tint:#E3EAFC;color-scheme:light}
+*{box-sizing:border-box}body{background:var(--canvas);color:var(--fg);font-family:var(--sans);font-size:14px;margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.xbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--xbar);color:#F2F2F6;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--xbar)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{border:1px solid #44444F;color:#C8C8D4;border-radius:11px;padding:5px 11px}.seg button[aria-pressed="true"]{background:#F2F2F6;color:#1A1A21;border-color:#F2F2F6}
+.label{max-width:1180px;margin:14px auto 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));color:var(--muted);font-size:13px}.label b{color:var(--fg)}
+.page{max-width:1180px;margin:0 auto;padding-block:18px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+.head{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{width:72px;height:72px;border-radius:18px;background:#fff;display:grid;place-items:center;flex:none}.logo span{width:54px;height:54px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+h1{font-family:var(--voice);font-weight:500;font-size:42px;margin:0;line-height:1}
+.sub{display:flex;gap:12px;align-items:center;color:var(--muted);margin-top:8px;flex-wrap:wrap}.mono{font-family:var(--mono);font-size:13px}
+.state{display:inline-flex;gap:6px;align-items:center;font-weight:600;color:var(--accent)}.state::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in oklab,var(--accent) 25%,transparent)}
+.acts{margin-left:auto;display:flex;gap:8px}.btn{height:38px;padding:0 14px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--border);display:inline-flex;gap:7px;align-items:center;font-weight:600}
+.card{background:var(--card);border-radius:28px;padding:22px 24px}
+h2{font-family:var(--voice);font-weight:500;font-size:20px;margin:0}
+.av{border-radius:50%;display:inline-grid;place-items:center;font-weight:650;flex:none;box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--h) 70%,transparent);background:color-mix(in oklab,var(--h) 22%,var(--inlay));color:color-mix(in oklab,var(--h) 75%,var(--fg))}
+.faces{display:flex}.faces .av{margin-left:-7px;box-shadow:0 0 0 2px var(--card),inset 0 0 0 1.5px color-mix(in oklab,var(--h) 70%,transparent)}.faces .av:first-child{margin:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+/* A: the journey */
+.track{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:22px}
+.track::before{content:"";position:absolute;left:7%;right:7%;top:23px;height:3px;border-radius:2px;background:var(--inlay)}
+.track .fill{position:absolute;left:7%;top:23px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--ok),var(--accent));width:calc(var(--p)*86%)}
+.ms{position:relative;display:grid;justify-items:center;text-align:center;gap:8px;padding:0 6px}
+.ms .node{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 3px var(--inlay);z-index:1}
+.ms.done .node{background:var(--okb);box-shadow:inset 0 0 0 2px var(--ok);color:var(--ok)}
+.ms.now .node{background:var(--accent);color:#1A1A21;box-shadow:0 0 0 6px color-mix(in oklab,var(--accent) 25%,transparent);animation:glow 2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 11px color-mix(in oklab,var(--accent) 10%,transparent)}}
+.ms b{font-weight:600;font-size:13px}.ms small{color:var(--muted);font-size:11.5px}
+.ms .art{min-height:34px;display:grid;place-items:center}
+.chip{display:inline-flex;gap:6px;align-items:center;height:26px;padding:0 9px;border-radius:999px;background:var(--inlay);font-size:12px}
+.join{display:flex;gap:18px;align-items:center}
+.ring{flex:none}
+.mods{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.mod{display:inline-flex;gap:8px;align-items:center;height:34px;padding:0 12px;border-radius:12px;background:var(--inlay);font-weight:500}.mod.on{background:color-mix(in oklab,var(--accent) 16%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--accent) 60%,transparent)}.mod.off{color:var(--faint)}
+.mod i{width:8px;height:8px;border-radius:50%;background:var(--faint)}.mod.on i{background:var(--accent)}
+.feed{display:grid;margin-top:8px}.ev{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--border)}.ev:first-child{border-top:0}
+.ev .ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--inlay);color:var(--muted)}
+.ev time{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+.facts{display:grid;gap:10px;font-size:13px}.facts div{display:flex;justify-content:space-between;gap:10px}.facts span{color:var(--muted)}
+/* B: the passport */
+.passport{position:relative;background:linear-gradient(135deg,color-mix(in oklab,var(--brand) 26%,var(--card)),var(--card) 55%);border-radius:28px;padding:26px 28px;overflow:hidden;min-height:330px}
+.passport::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 22px,color-mix(in oklab,var(--fg) 3%,transparent) 22px 23px);pointer-events:none}
+.pp-id{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;position:relative;z-index:1}
+.pp-id dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:12px 0 0;font-size:13px}.pp-id dt{color:var(--faint);text-transform:uppercase;font-size:10.5px;letter-spacing:.08em;align-self:center}.pp-id dd{margin:0;font-weight:500}
+.stamps{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:16px;margin-top:22px}
+.stamp{width:132px;height:96px;border-radius:14px;border:2.5px solid currentColor;display:grid;place-items:center;text-align:center;padding:8px;transform:rotate(var(--r));font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em;opacity:.92}
+.stamp b{display:block;font-size:12px}.stamp small{display:block;font-size:10px;opacity:.8;margin-top:3px}.stamp em{font-style:normal;font-family:var(--voice);font-size:22px;text-transform:none;letter-spacing:0}
+.stamp.ghost{border-style:dashed;opacity:.35}
+.stamp.now{color:var(--accent);animation:press 2.2s ease-in-out infinite}
+@keyframes press{50%{transform:rotate(var(--r)) scale(1.04)}}
+/* C: every section */
+.modg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.mc{border-radius:18px;background:var(--inlay);padding:14px;display:grid;gap:10px;position:relative}
+.mc.on{background:color-mix(in oklab,var(--accent) 9%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--accent) 45%,transparent)}
+.mc header{display:flex;align-items:center;gap:8px}.mc b{font-weight:600}
+.sw{margin-left:auto;width:38px;height:22px;border-radius:999px;background:var(--border);position:relative;transition:background .15s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-checked="true"]{background:var(--accent)}.sw[aria-checked="true"]::after{transform:translateX(16px);background:#1A1A21}
+.spark{height:30px}
+.confirm{position:absolute;inset:0;border-radius:18px;background:var(--card);box-shadow:0 0 0 1.5px var(--accent);padding:12px;display:grid;gap:8px;align-content:center;z-index:2}
+.confirm .row{display:flex;gap:6px}.b2{height:30px;padding:0 10px;border-radius:10px;font-weight:600;font-size:12.5px;box-shadow:inset 0 0 0 1px var(--border)}.b2.go{background:var(--accent);color:#1A1A21;box-shadow:none}
+.admins{display:grid;gap:2px;margin-top:10px}.ad{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}.ad:first-child{border-top:0}
+.ad small{color:var(--muted);display:block;font-size:12px}.tag{font-size:11.5px;border-radius:999px;padding:2px 8px;background:var(--inlay);color:var(--muted)}.tag.ok{background:var(--okb);color:var(--ok)}.tag.wait{background:color-mix(in oklab,var(--accent) 16%,var(--card));color:var(--accent)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.filters button{height:28px;padding:0 11px;border-radius:999px;background:var(--inlay);font-size:12.5px;color:var(--muted)}.filters button[aria-pressed="true"]{background:var(--fg);color:var(--canvas);font-weight:600}
+.day{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-top:12px}
+.eye{display:grid;gap:10px;margin-top:10px}.eye div{display:flex;gap:10px;align-items:center;font-size:13px}.eye b{margin-left:auto;font-weight:600}.eye .no{color:var(--faint)}
+.scrim{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:80;padding:16px}.dlg{background:var(--card);border-radius:28px;padding:24px;width:min(440px,100%);display:grid;gap:14px}
+.dlg ul{margin:0;padding-left:18px;color:var(--muted);display:grid;gap:4px;font-size:13px}
+@media (max-width:900px){.modg{grid-template-columns:1fr}}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}.track{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:20px}.track::before,.track .fill{display:none}}
+</style>
+
+<div class="xbar" role="toolbar" aria-label="Explorer"><b>B-611 · A company on Platform, moving in</b>
+<div class="seg" id="vs"><button data-v="a" aria-pressed="true">A · The journey</button><button data-v="b" aria-pressed="false">B · The passport</button><button data-v="c" aria-pressed="false">B, every section</button></div>
+<span style="flex:1"></span><button id="tick" style="color:#C8C8D4">Someone joins</button></div>
+<p class="label" id="lbl"></p>
+<main class="page" id="out"></main>
+<script>
+const HS=['#3B82F6','#14B8A6','#8B5CF6','#F59E0B','#EC4899','#22C55E'];
+const av=(n,px=26)=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%6;const w=n.split(' ');return `<span class="av" style="--h:${HS[h]};width:${px}px;height:${px}px;font-size:${Math.round(px/2.9)}px">${w[0][0]}${w[w.length-1][0]}</span>`};
+const I={ok:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+ door:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V4a1 1 0 011-1h10l4 4v14M14 12h.01M2 21h20"/></svg>',
+ mail:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+ ppl:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 013.5 6"/></svg>',
+ key:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',
+ pause:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 5v14M16 5v14"/></svg>'};
+let S={v:'c',joined:0,ask:null,pause:false,f:0};
+const head=`<div class="head"><span class="logo"><span>TMS</span></span><div><h1>TMS Consult</h1><div class="sub"><span class="mono">tms-consult</span><span class="state">Moving in</span><span>Engineering · Tunis · English</span></div></div><div class="acts"><button class="btn">${I.pause}Pause</button><button class="btn" aria-label="More">⋯</button></div></div>`;
+const ring=(r=38)=>{const C=2*Math.PI*r,p=S.joined/249;return `<svg class="ring" width="${r*2+16}" height="${r*2+16}" viewBox="0 0 ${r*2+16} ${r*2+16}" aria-hidden="true"><circle cx="${r+8}" cy="${r+8}" r="${r}" fill="none" stroke="var(--inlay)" stroke-width="10"/><circle cx="${r+8}" cy="${r+8}" r="${r}" fill="none" stroke="var(--ok)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 ${r+8} ${r+8})" style="transition:stroke-dashoffset .5s"/><text x="${r+8}" y="${r+14}" text-anchor="middle" font-family="Lora,serif" font-size="22" fill="currentColor">${S.joined+1}</text></svg>`};
+const JOINERS=['Achraf BOUSLIMI','Amel CHOUCHANE','Karim BELHADJ','Lina TOUMI','Mourad CHEBBI'];
+const joinedFaces=()=>[av('Nadia FERJANI',26),...JOINERS.slice(0,Math.min(S.joined,4)).map(n=>av(n,26))].join('');
+const feed=()=>`<div class="feed">${[
+ ...(S.joined?[[I.ppl,`<b>${JOINERS[(S.joined-1)%5]}</b> joined`,'just now']]:[]),
+ [I.mail,'<b>Nadia Ferjani</b> invited <b>249 people</b>','19:24'],
+ [I.ppl,'<b>Nadia Ferjani</b> brought in <b>249 people and 38 units</b> from a spreadsheet','13:05'],
+ [I.key,'<b>Nadia Ferjani</b> accepted the invitation and became the administrator','13:03'],
+ [I.door,'<b>Platform Admin</b> opened TMS Consult with Core HR and Performance','13:03']].map(([ic,t,at])=>`<div class="ev"><span class="ic">${ic}</span><span>${t}</span><time>${at}</time></div>`).join('')}</div>`;
+const mods=`<div class="mods"><span class="mod on"><i></i>Core HR</span><span class="mod on"><i></i>Performance</span><span class="mod off"><i></i>Ask Fusion</span><span class="mod off"><i></i>Learning</span><span class="mod off"><i></i>Recruitment</span><span class="mod off"><i></i>Interview</span></div>`;
+const facts=`<div class="facts"><div><span>Time zone</span>Africa/Tunis</div><div><span>Language</span>English</div><div><span>Industry</span>Engineering</div><div><span>Names, records, reviews</span>Never seen</div></div>`;
+const V={
+ a:{label:'<b>A · The journey.</b> While a company moves in, its page opens on the road from opened to its first year: each stop with when, who and what it made, the next one glowing. Joining is live beside it; activity says what really happened, the invitations included.',
+  html:()=>{const steps=[['Opened','13:03',`${av('Platform Admin',28)}`,1],['Administrator','13:03',`${av('Nadia FERJANI',28)}`,1],['Brand','13:04','<span class="logo" style="width:30px;height:30px;border-radius:8px"><span style="width:22px;height:22px;border-radius:6px;font-size:7px">TMS</span></span>',1],['People in','13:05','<span class="chip">250 · 38 units</span>',1],['Invited','19:24','<span class="chip">249 sent</span>',1],['Who does what','Next','',0,1],['First year','','',0]];const done=steps.filter(s=>s[3]).length;
+  return `${head}<section class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Moving in</h2><span class="muted small">${done} of ${steps.length} · since 13:03 today</span></div>
+   <div class="track" style="--p:${(done-0.5)/(steps.length-1)}"><span class="fill"></span>${steps.map(([n,at,art,d,now])=>`<div class="ms ${d?'done':now?'now':''}"><span class="node">${d?I.ok:now?'●':''}</span><b>${n}</b><small>${at}</small><span class="art">${art}</span></div>`).join('')}</div></section>
+  <div class="grid2"><div style="display:grid;gap:16px">
+   <section class="card"><h2>Joining</h2><div class="join" style="margin-top:12px">${ring()}<div style="display:grid;gap:8px"><span><b style="font-family:var(--voice);font-size:24px;font-weight:500">${S.joined+1}</b> <span class="muted">of 250 can sign in</span></span><span class="faces">${joinedFaces()}</span><span class="muted small">${S.joined?JOINERS[(S.joined-1)%5].split(' ')[0]+' joined just now':'249 invitations on their way · reminder Thu 3 Dec'}</span></div></div></section>
+   <section class="card"><h2>Activity</h2>${feed()}</section></div>
+   <aside style="display:grid;gap:16px"><section class="card"><h2>Modules</h2>${mods}</section><section class="card">${facts}</section></aside></div>`}},
+ b:{label:'<b>B · The passport.</b> The company as an identity document in its own colours: who it is, then a stamp for each step of moving in, dated and signed, the next one waiting to be pressed. Under it, joining and the activity.',
+  html:()=>{const st=[['Opened','30 Nov','Platform Admin','-4deg',1],['Activated','30 Nov','Nadia Ferjani','3deg',1],['People in','<em>250</em>','38 units','-2deg',1],['Invited','<em>249</em>','30 Nov · 19:24','4deg',1],['Roles','next','','-3deg',0,1],['First year','','','2deg',0]];
+  return `${head}<section class="passport"><div class="pp-id"><span class="logo" style="width:96px;height:96px;border-radius:22px"><span style="width:72px;height:72px;border-radius:16px;font-size:20px">TMS</span></span><div><div class="muted small" style="text-transform:uppercase;letter-spacing:.1em">Company · Fusion</div><div style="font-family:var(--voice);font-size:30px">TMS Consult</div>
+    <dl><dt>Address</dt><dd class="mono">tms-consult</dd><dt>Administrator</dt><dd style="display:flex;gap:7px;align-items:center">${av('Nadia FERJANI',20)}Nadia Ferjani</dd><dt>Modules</dt><dd>Core HR · Performance</dd><dt>Since</dt><dd>30 Nov 2026</dd></dl></div></div>
+   <div class="stamps">${st.map(([n,a,b,r,d,now])=>`<div class="stamp ${d?'':now?'now':'ghost'}" style="--r:${r};color:${d?'var(--ok)':''}"><div><b>${n}</b>${a?`<small>${a}</small>`:''}${b?`<small>${b}</small>`:''}</div></div>`).join('')}</div></section>
+  <div class="grid2"><section class="card"><h2>Activity</h2>${feed()}</section>
+   <aside class="card"><h2>Joining</h2><div class="join" style="margin-top:12px">${ring(32)}<div style="display:grid;gap:6px"><span class="muted small">of 250 can sign in</span><span class="faces">${joinedFaces()}</span></div></div><div style="margin-top:16px">${facts}</div></aside></div>`}},
+ c:{label:'<b>B, every section.</b> The passport on top, then: Modules as cards with this week’s use and a switch that asks before it turns anything off, saying what people lose. Administrators with how they sign in, who’s still invited, and adding one. Activity by day with filters. What Fusion sees as the privacy promise. Pause asks first, naming what stops.',
+  html:()=>{const M=[['Core HR',1,[0,0,0,0,0,1,1],'1 used it this week'],['Performance',1,[0,0,0,0,0,0,0],'Nobody yet'],['Ask Fusion',0],['Learning',0],['Recruitment',0],['Interview',0]];
+  const spark=d=>`<svg class="spark" viewBox="0 0 70 30" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${d.map((v,i)=>`${i*11.5},${28-v*24}`).join(' ')}"/></svg>`;
+  return `${V.b.html().split('<div class="grid2">')[0]}
+  <section class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Modules</h2><span class="muted small">2 of 6 on</span></div>
+   <div class="modg">${M.map(([n,on,d,u],i)=>`<div class="mc ${on?'on':''}"><header><b>${n}</b><button class="sw" role="switch" aria-checked="${on?'true':'false'}" data-mod="${i}" aria-label="${n}"></button></header>${on?`${spark(d)}<span class="muted small">${u}</span>`:`<span class="muted small">Off · turning it on adds it to everyone’s sidebar</span>`}
+    ${S.ask===i?`<div class="confirm"><b>Turn off ${n}?</b><span class="muted small">${n==='Performance'?'Plans, 1:1s and reviews hide for 250 people. Nothing is deleted.':'It leaves everyone’s sidebar. Nothing is deleted.'}</span><div class="row"><button class="b2" data-cancel>Keep it</button><button class="b2 go" data-cancel>Turn off</button></div></div>`:''}</div>`).join('')}</div></section>
+  <div class="grid2"><div style="display:grid;gap:16px">
+   <section class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Administrators</h2><button class="btn" style="height:32px">+ Add one</button></div>
+    <div class="admins"><div class="ad">${av('Nadia FERJANI',34)}<span><b>Nadia Ferjani</b><small>Since 30 Nov · password</small></span><span class="tag ok">Signed in 19:19</span><button class="btn" style="height:30px;padding:0 10px" aria-label="More">⋯</button></div>
+     <div class="ad">${av('Faouzi MZALI',34)}<span><b>Faouzi Mzali</b><small>Invited by Nadia · 30 Nov</small></span><span class="tag wait">Invited</span><button class="btn" style="height:30px;padding:0 10px">Resend</button></div></div></section>
+   <section class="card"><h2>Activity</h2><div class="filters">${['All','People','Access','Modules','Setup'].map((f,i)=>`<button aria-pressed="${(S.f??0)===i}" data-f="${i}">${f}</button>`).join('')}</div><div class="day">Today</div>${feed()}<button class="muted small" style="margin-top:8px">Show earlier</button></section></div>
+   <aside style="display:grid;gap:16px"><section class="card"><h2>What Fusion sees</h2><div class="eye"><div>${I.ppl}People<b>250</b></div><div>${I.key}Can sign in<b>${S.joined+1}</b></div><div>${I.mail}Invitations out<b>${249-S.joined}</b></div><div class="no">${I.door}Names, records, reviews<b class="no">Never</b></div></div></section>
+    <section class="card">${facts}</section>
+    <section class="card" style="display:grid;gap:10px"><b>Pause the company</b><span class="muted small">Everyone stays, nobody signs in until you resume.</span><button class="btn" data-pause style="justify-self:start">${I.pause}Pause…</button></section></aside></div>
+  ${S.pause?`<div class="scrim" data-cancel><div class="dlg" role="dialog" aria-label="Pause TMS Consult"><h2>Pause TMS Consult?</h2><ul><li>Its 250 people can’t sign in</li><li>Emails and reminders stop</li><li>Nothing is deleted; resume any time</li></ul><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-cancel>Keep it running</button><button class="btn" style="background:var(--accent);color:#1A1A21;box-shadow:none" data-cancel>Pause</button></div></div></div>`:''}`}},
+};
+const out=document.getElementById('out');
+function render(){document.querySelectorAll('#vs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));document.getElementById('lbl').innerHTML=V[S.v].label;out.innerHTML=V[S.v].html()}
+document.getElementById('vs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.v=b.dataset.v;render()}});
+out.addEventListener('click',e=>{const t=e.target.closest('[data-mod],[data-cancel],[data-f],[data-pause]');if(!t)return;const d=t.dataset;if(d.mod!==undefined){const i=+d.mod;S.ask=i<2?i:null}else if(d.f!==undefined)S.f=+d.f;else if(d.pause!==undefined)S.pause=true;else if(d.cancel!==undefined){if(t.classList.contains('scrim')&&e.target!==t)return;S.ask=null;S.pause=false}render()});
+document.getElementById('tick').addEventListener('click',()=>{S.joined++;render()});
+render();
+</script>

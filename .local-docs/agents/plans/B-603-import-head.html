@@ -1,0 +1,131 @@
+<title>Import page explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&family=Lora:wght@500;600&display=swap">
+<style>
+/* Layout: explorer bar over Fusion's import page (top bar, header, the file's table, the start of "How the files fit together"); each variant redraws the page around the table. */
+:root{--canvas:#F0F0F4;--card:#FFFFFF;--inlay:#F3F3F7;--pop:#FFFFFF;--fg:#2E2E38;--muted:#666675;--faint:#9A9AAA;--border:#E2E2EA;--primary:#2457E6;--primary-ink:#2457E6;--tint:#E8EEFC;--xl:#1F7A4D;--xl-soft:#E3F3EA;--warn:#B45309;--shadow:0 18px 40px -16px #1a1a3040;--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--voice:"Lora",Georgia,serif;--xbar:#111116}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--canvas:#1A1A21;--card:#23232C;--inlay:#2B2B35;--pop:#2E2E39;--fg:#F2F2F6;--muted:#AAAAB9;--faint:#77778A;--border:#34343F;--primary:#3B6EF0;--primary-ink:#8FAEFF;--tint:#26304A;--xl:#5FD39A;--xl-soft:#1B3328;--warn:#FBBF24;--shadow:0 18px 40px -12px #000a;color-scheme:dark}}
+:root[data-theme="dark"]{--canvas:#1A1A21;--card:#23232C;--inlay:#2B2B35;--pop:#2E2E39;--fg:#F2F2F6;--muted:#AAAAB9;--faint:#77778A;--border:#34343F;--primary:#3B6EF0;--primary-ink:#8FAEFF;--tint:#26304A;--xl:#5FD39A;--xl-soft:#1B3328;--warn:#FBBF24;--shadow:0 18px 40px -12px #000a;color-scheme:dark}
+*{box-sizing:border-box}body{background:var(--canvas);color:var(--fg);font-family:var(--sans);font-size:14px;margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--primary-ink);outline-offset:2px}
+.xbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--xbar);color:#F2F2F6;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--xbar)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{border:1px solid #44444F;color:#C8C8D4;border-radius:11px;padding:5px 11px}.seg button[aria-pressed="true"]{background:#F2F2F6;color:#1A1A21;border-color:#F2F2F6}
+.label{max-width:1180px;margin:14px auto 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));color:var(--muted);font-size:13px}.label b{color:var(--fg)}
+.page{max-width:1180px;margin:0 auto;padding-block:10px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+.crumb{color:var(--muted);font-size:13.5px;display:flex;gap:8px;padding:6px 0 4px;border-bottom:1px solid var(--border)}.crumb b{color:var(--fg);font-weight:500}
+.ph{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-top:10px}
+.ph h1{font-family:var(--voice);font-weight:500;font-size:32px;line-height:1.15;margin:0}
+.eyebrow{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;margin-bottom:4px}
+.acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;gap:8px;align-items:center;white-space:nowrap;border-radius:14px;padding:0 18px;height:44px;font-weight:600;background:var(--primary);color:#fff;font-size:15px}
+.ghost{display:inline-flex;gap:7px;align-items:center;color:var(--muted);height:40px;padding:0 12px;border-radius:12px;font-weight:500}.ghost:hover{color:var(--fg);background:var(--inlay)}
+.icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--muted)}.icon:hover{background:var(--inlay);color:var(--fg)}
+.card{background:var(--card);border-radius:28px;padding:16px 20px 12px}
+/* the file's table */
+.tbl{overflow:hidden}
+.th,.tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;align-items:center}
+.th{padding:10px 0 12px;border-bottom:1px solid var(--border)}
+.fc{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.fc code{font-family:var(--mono);font-size:11.5px;color:var(--muted);background:var(--inlay);border:1px solid var(--border);border-radius:7px;padding:2px 6px}
+.fc b{font-weight:600}
+.tr{height:40px;border-bottom:1px solid var(--border);font-size:13px}.tr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr.gone{color:var(--faint)}.tr.gone span:first-child{text-decoration:line-through}
+.av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:8.5px;font-weight:700;vertical-align:middle;margin-right:7px}
+.foot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding-top:10px;font-size:13px;color:var(--muted)}
+.foot .sp{flex:1}
+.lnk{color:var(--fg);font-weight:500}
+/* sheet tabs, the workbook way */
+.strip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border);margin:-2px 0 4px}
+.file{display:inline-flex;gap:8px;align-items:center;font-weight:600;padding-right:6px}
+.xlsx{width:22px;height:26px;border-radius:5px;background:var(--xl-soft);color:var(--xl);display:grid;place-items:center;font-size:8px;font-weight:800;letter-spacing:.02em;position:relative}
+.xlsx.big{width:44px;height:52px;border-radius:9px;font-size:11px}
+.sheet{display:inline-flex;gap:8px;align-items:center;height:34px;padding:0 12px;border-radius:11px;color:var(--muted)}
+.sheet:hover{color:var(--fg)}.sheet[aria-pressed="true"]{background:var(--inlay);color:var(--fg);font-weight:600}
+.sheet i{font-style:normal;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+.chipbtn{display:inline-flex;gap:8px;align-items:center;height:30px;padding:0 10px 0 4px;border-radius:999px;background:var(--inlay);color:var(--fg);font-size:12.5px}
+.chipbtn[aria-pressed="true"]{background:var(--tint);color:var(--primary-ink)}
+.faces{display:flex}.faces .av{margin-right:-6px;box-shadow:0 0 0 2px var(--inlay);width:20px;height:20px;font-size:7.5px}
+.chipbtn .faces{margin-right:6px}
+/* C: the files as a shelf */
+.shelf{display:flex;flex-wrap:wrap;gap:12px}
+.ftile{background:var(--card);border-radius:22px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.ftile .nm{font-weight:600}.ftile .sheets{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.pillb{display:inline-flex;gap:6px;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:var(--inlay);font-size:12.5px;color:var(--muted)}
+.pillb[aria-pressed="true"]{background:var(--tint);color:var(--primary-ink);font-weight:600}
+.pillb i{font-style:normal;font-variant-numeric:tabular-nums}
+.addt{border:1.5px dashed var(--border);border-radius:22px;padding:12px 18px;display:flex;gap:10px;align-items:center;color:var(--muted);font-weight:500}.addt:hover{color:var(--fg);border-color:var(--muted)}
+/* menu */
+.menu{position:relative}.menu .pop{position:absolute;right:0;top:46px;background:var(--pop);border-radius:16px;box-shadow:0 0 0 1px var(--border),var(--shadow);padding:6px;display:grid;min-width:190px;z-index:5}
+.menu .pop button{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;text-align:left}.menu .pop button:hover{background:var(--inlay)}
+/* fits (unchanged) */
+.fits{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.fits h2{font-family:var(--voice);font-weight:500;font-size:20px;margin:0}
+.fits small{color:var(--muted);font-size:12.5px}
+.dim{opacity:.55}
+.note{font-size:12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+@media (max-width:760px){.th,.tr{grid-template-columns:repeat(3,minmax(0,1fr))}.th>:nth-child(n+4),.tr>:nth-child(n+4){display:none}.ph h1{font-size:26px}}
+</style>
+
+<div class="xbar" role="toolbar" aria-label="Explorer"><b>B-603 · The import page, top to bottom</b>
+<div class="seg" id="vs"><button data-v="a" aria-pressed="true">A · Sheets as tabs</button><button data-v="b" aria-pressed="false">B · The file is the title</button><button data-v="c" aria-pressed="false">C · Files on a shelf</button></div></div>
+<p class="label" id="lbl"></p>
+<main class="page" id="out"></main>
+
+<script>
+const I={
+ plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+ redo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>',
+ arr:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+ sm:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+ more:'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+ pen:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+ down:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>',
+ ppl:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 013.5 6"/></svg>',
+ bld:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-3h4v3"/></svg>',
+};
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+const av=n=>{const w=n.split(' ');const h=hue(n);return `<span class="av" style="background:hsl(${h} 50% 90%);color:hsl(${h} 45% 30%)">${w[0][0]}${w[w.length-1][0]}</span>`};
+const XL=(big)=>`<span class="xlsx ${big?'big':''}">XLS</span>`;
+const ROWS=[['TMS-001','BEN AMMAR','Hédi','hedi.ben.ammar@tms-consult.test','Managing Director'],['TMS-002','FERJANI','Nadia','nadia.ferjani@tms-consult.test','Head of People'],['TMS-003','CHEBBI','Mourad','mourad.chebbi@tms-consult.test','Director, Buildings'],['TMS-004','GHARSALLAH','Lamia','lamia.gharsallah@tms-consult.test','Director, Infrastructure'],['TMS-005','BELHADJ','Karim','karim.belhadj@tms-consult.test','Structural Engineering Manager']];
+const LEFT=[['TMS-251','KHADHRAOUI','Mehdi','mehdi.khadhraoui@tms-consult.test','Site Engineer'],['TMS-252','BEN NASR','Ichraf','ichraf.ben.nasr@tms-consult.test','Accountant'],['TMS-253','LAHIANI','Sami','sami.lahiani@tms-consult.test','Surveyor']];
+const COLS=[['Emp ID','Employee number'],['Surname','Last name'],['First name','First name'],['Work email','Work email'],['Job title','Job title']];
+let S={v:'a',sheet:'people',left:false,menu:false};
+const head=`<div class="th">${COLS.map(([a,b])=>`<span class="fc"><code>${a}</code>${I.sm}<b>${b}</b></span>`).join('')}</div>`;
+const row=(r,gone)=>`<div class="tr ${gone?'gone':''}"><span>${r[0]}</span><span>${r[1]}</span><span>${av(r[2]+' '+r[1])}${r[2]}</span><span>${r[3]}</span><span>${r[4]}</span></div>`;
+const UROWS=[['TMS','TMS Consult','—','Company','Hédi BEN AMMAR'],['TMS-BLD','Buildings','TMS','Division','Mourad CHEBBI'],['TMS-INF','Infrastructure','TMS','Division','Lamia GHARSALLAH'],['TMS-ENR','Energy and Industry','TMS','Division','Slim OUERTANI'],['TMS-PRJ','Project Delivery','TMS','Division','Rym BOUSLAMA']];
+const UCOLS=[['Code','Unit code'],['Name','Unit name'],['Parent','Parent unit'],['Type','Unit type'],['Head','Unit head']];
+function table(extraFoot=''){
+  const people=S.sheet==='people';
+  const h=people?head:`<div class="th">${UCOLS.map(([a,b])=>`<span class="fc"><code>${a}</code>${I.sm}<b>${b}</b></span>`).join('')}</div>`;
+  const rows=people?ROWS.map(r=>row(r)).join('')+(S.left?LEFT.map(r=>row(r,true)).join(''):''):UROWS.map(r=>`<div class="tr"><span>${r[0]}</span><span>${r[1]}</span><span>${r[2]}</span><span>${r[3]}</span><span>${r[4]}</span></div>`).join('');
+  const leftChip=people?`<button class="chipbtn" data-left aria-pressed="${S.left}"><span class="faces">${av('Mehdi KHADHRAOUI')}${av('Ichraf BEN NASR')}${av('Sami LAHIANI')}</span>${S.left?'Hide the 3 who left':'3 who left stay out'}</button>`:'';
+  return {h,rows,foot:`<div class="foot"><span>${people?'5 of 253 rows':'5 of 39 rows'}</span><button class="lnk">Show all rows ${I.down}</button>${leftChip}<span class="sp"></span><span class="note">${I.pen}Click a column to change what it is</span>${extraFoot}</div>`};
+}
+const fits=`<section class="card"><div class="fits"><h2>How the files fit together</h2><small>15 columns · 14 used · 1 left out</small></div><p class="dim" style="margin:10px 0 4px;font-size:13px">The flow from B-600 stays as it is below.</p></section>`;
+const cta=`<button class="btn">Review 250 people and 39 units ${I.arr}</button>`;
+const sheets=(cls)=>`<button class="${cls}" data-sheet="people" aria-pressed="${S.sheet==='people'}">${cls==='sheet'?I.ppl:''}People <i>250</i></button><button class="${cls}" data-sheet="units" aria-pressed="${S.sheet==='units'}">${cls==='sheet'?I.bld:''}Units <i>39</i></button>`;
+const V={
+ a:{label:'<b>A · Sheets as tabs.</b> The header keeps the title and the one button. The file becomes the table’s own tab strip, as in a spreadsheet: its name, its sheets, then Add a file. Who left moves to the table’s foot as faces you can open into struck rows.',
+  html:()=>{const t=table();return `<div class="ph"><h1>Fusion read your file</h1><div class="acts"><button class="ghost">${I.redo}Start over</button>${cta}</div></div>
+   <section class="card tbl"><div class="strip"><span class="file">${XL()}Headcount 2026.xlsx</span><span class="sep"></span>${sheets('sheet')}<span style="flex:1"></span><button class="ghost">${I.plus}Add a file</button></div>${t.h}${t.rows}${t.foot}</section>${fits}`}},
+ b:{label:'<b>B · The file is the title.</b> What Fusion read is named once, big, with the file’s icon. Add a file and Start over fold into one menu beside the button. The sheets are a switch on the table; who left shows at its foot.',
+  html:()=>{const t=table();return `<div class="ph"><div style="display:flex;gap:14px;align-items:center">${XL(true)}<div><div class="eyebrow">Fusion read</div><h1>Headcount 2026.xlsx</h1></div></div>
+   <div class="acts"><div class="menu"><button class="icon" data-menu aria-label="More" aria-expanded="${S.menu}">${I.more}</button>${S.menu?`<div class="pop"><button>${I.plus}Add a file</button><button>${I.redo}Start over</button></div>`:''}</div>${cta}</div></div>
+   <section class="card tbl"><div class="strip" style="border:0;padding-bottom:6px">${sheets('sheet')}</div>${t.h}${t.rows}${t.foot}</section>${fits}`}},
+ c:{label:'<b>C · Files on a shelf.</b> The header is the title and the button. Under it, each file is a small card with its sheets as pills, and a dashed card adds another, so two files read as two cards. The table shows the picked sheet.',
+  html:()=>{const t=table();return `<div class="ph"><h1>Fusion read your file</h1><div class="acts"><button class="ghost">${I.redo}Start over</button>${cta}</div></div>
+   <div class="shelf"><div class="ftile">${XL(true)}<div><div class="nm">Headcount 2026.xlsx</div><div class="sheets">${sheets('pillb')}</div></div></div><button class="addt">${I.plus}Add a file</button></div>
+   <section class="card tbl">${t.h}${t.rows}${t.foot}</section>${fits}`}},
+};
+const out=document.getElementById('out');
+function render(){document.querySelectorAll('#vs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));
+  document.getElementById('lbl').innerHTML=V[S.v].label;
+  out.innerHTML=`<div class="crumb">Core HR <span>›</span> Import <span>›</span> <b>What Fusion understood</b></div>`+V[S.v].html()}
+document.getElementById('vs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.v=b.dataset.v;S.menu=false;render()}});
+out.addEventListener('click',e=>{const t=e.target.closest('[data-sheet],[data-left],[data-menu]');if(!t)return;
+  if(t.dataset.sheet){S.sheet=t.dataset.sheet;S.left=false}else if(t.dataset.left!==undefined)S.left=!S.left;else S.menu=!S.menu;render()});
+render();
+</script>

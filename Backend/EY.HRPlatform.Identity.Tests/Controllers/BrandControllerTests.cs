@@ -341,6 +341,22 @@ public class BrandControllerTests
     }
 
     [Fact]
+    public async Task Without_a_draft_the_email_preview_uses_the_companys_saved_wording_as_invitations_do()
+    {
+        var arranged = await SeedAsync();
+        var controller = Controller(arranged.Db, arranged.Own, Manage);
+        await controller.Save(Request(language: "en", look: new BrandLookRequest(EmailSender: "{company} HR", InvitationHeading: "Hi from {company}")),
+            CancellationToken.None);
+
+        // The invite page sends no look (B-606): the saved one, not Fusion's.
+        var result = await controller.EmailPreview(new BrandEmailPreviewRequest("Carthage", null, "en", false), CancellationToken.None);
+
+        var preview = Assert.IsType<ApiResponse<BrandEmailPreviewDto>>(Assert.IsType<OkObjectResult>(result.Result).Value).Data!;
+        Assert.Equal("Carthage HR", preview.Sender);
+        Assert.Contains(">Hi from Carthage</h1>", preview.Html);
+    }
+
+    [Fact]
     public async Task The_look_is_saved_whole_and_tidied_and_sign_in_sees_only_its_own_part()
     {
         var arranged = await SeedAsync();

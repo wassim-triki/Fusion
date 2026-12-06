@@ -237,10 +237,11 @@ export function useLineEffects(employeeId: string | null, managerId: string | nu
 /** People someone can report to on a date; with `forEmployee`, not them, their branch or their manager. */
 export function useManagerOptions(effectiveDate: string, q: string, forEmployee?: string | null) {
   const api = usePeopleApi();
-  const { lines } = useChangeRights();
+  // Whoever the server lets search (B-179): HR, reporting-line admins, and managers proposing a change for their team.
+  const { lines, people, propose } = useChangeRights();
   return useApiQuery(
     corePeopleQueryKeys.managerOptions(effectiveDate, q, forEmployee),
     useCallback((signal) => api.managerOptions(effectiveDate, q, signal, forEmployee), [api, effectiveDate, q, forEmployee]),
-    { enabled: lines && Boolean(effectiveDate), placeholderData: keepPreviousData },
+    { enabled: (lines || people || propose) && Boolean(effectiveDate), placeholderData: keepPreviousData },
   );
 }

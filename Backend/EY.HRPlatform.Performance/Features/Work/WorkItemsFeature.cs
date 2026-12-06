@@ -306,7 +306,15 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         string? zoneId = null;
         if (audience is not null)
         {
-            try { zoneId = (await audience.ReadAsync([], token)).TimeZone; }
+            try
+            {
+                var read = await audience.ReadAsync(unbooked.Select(r => r.EmployeeId).ToList(), token);
+                zoneId = read.TimeZone;
+                // Only people who have joined Fusion (B-609): an invitation not yet accepted isn't someone to book with.
+                var joined = read.Recipients.Select(recipient => recipient.EmployeeId).ToHashSet();
+                unbooked = unbooked.Where(r => joined.Contains(r.EmployeeId)).ToList();
+                if (unbooked.Count == 0) return;
+            }
             catch (HttpRequestException) { }
         }
         var zone = OneOnOneFreeTimes.Zone(zoneId);

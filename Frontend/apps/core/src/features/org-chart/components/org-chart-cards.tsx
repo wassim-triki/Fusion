@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Briefcase, Building2, ChevronDown, ChevronUp, Copy, Crosshair, MapPin, MoreHorizontal, TreePalm, Users } from "@repo/ds/icons";
+import { Briefcase, Building2, ChevronDown, ChevronUp, Copy, GripVertical, MapPin, MoreHorizontal, TreePalm, Users } from "@repo/ds/icons";
 import type { OrgChartPersonDto } from "@repo/api";
 import { usePhoto } from "@repo/api/query";
 import { Spinner, cn } from "@repo/ds";
@@ -17,7 +17,8 @@ export interface CardContext {
   /** Leaders whose team is loading (a windowed chart). */
   loading: Set<string>;
   onCopyEmail: (person: OrgChartPersonDto) => void;
-  onCentre: (id: string) => void;
+  /** HR may drag a card onto a new manager. */
+  movable: boolean;
   onToggleFold: (id: string) => void;
 }
 
@@ -53,15 +54,30 @@ function OrgPhoto({ photoUrl, initials }: { photoUrl: string; initials: string }
 }
 
 /** You, then what HR sees coming (Joins, Moves, Leaves with the date), then New. */
-function Badge({ person, ctx }: { person: OrgChartPersonDto; ctx: CardContext }) {
+/** A coming join, leave or move, dated: a lead card's avatar takes the top edge, so there it is a line under the title. */
+function FlagLine({ person, ctx }: { person: OrgChartPersonDto; ctx: CardContext }) {
+  const t = useTranslations("orgChart.card");
+  const format = useFormat();
+  const flag = ctx.tree.flags.get(person.employeeKey);
+  if (!flag) return null;
+  return (
+    <span className={cn("oc-ti oc-lv", flag.kind === "leave" && "oc-lv-out")}>
+      {t(flag.kind, { date: flag.seat ? format.parts(flag.date, { month: "short", year: "numeric" }) : format.date(flag.date) })}
+    </span>
+  );
+}
+
+/** The short tag on the card's top edge: You, New, or (beside a small avatar) a coming change with its date. */
+function Badge({ person, ctx, lead }: { person: OrgChartPersonDto; ctx: CardContext; lead?: boolean }) {
   const t = useTranslations("orgChart.card");
   const format = useFormat();
   if (person.employeeKey === ctx.tree.viewerKey) return <span className="oc-badge">{t("you")}</span>;
   const flag = ctx.tree.flags.get(person.employeeKey);
+  if (flag && lead) return null;
   if (flag) {
     return (
       <span className={cn("oc-badge", flag.kind === "leave" ? "oc-out" : "oc-up")}>
-        {t(flag.kind, { date: format.date(flag.date) })}
+        {t(flag.kind, { date: flag.seat ? format.parts(flag.date, { month: "short", year: "numeric" }) : format.date(flag.date) })}
       </span>
     );
   }
@@ -92,10 +108,12 @@ function Actions({ person, ctx }: { person: OrgChartPersonDto; ctx: CardContext 
           <Copy />
         </button>
       ) : null}
-      <button type="button" className="oc-ib rounded-control-sm" aria-label={t("centre")} title={t("centre")}
-        onClick={(event) => { event.stopPropagation(); ctx.onCentre(person.employeeKey); }}>
-        <Crosshair />
-      </button>
+      {ctx.movable ? (
+        // Not a button: a press here starts the card's drag (the stage drags from anything but a button).
+        <span role="button" tabIndex={-1} className="oc-ib oc-grip rounded-control-sm" aria-label={t("drag")} title={t("drag")}>
+          <GripVertical />
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -126,11 +144,11 @@ export function LeadCard({ id, ctx }: { id: string; ctx: CardContext }) {
   return (
     <>
       <OrgAvatar id={id} size={top ? "xxl" : "xl"} ctx={ctx} />
-      <Badge person={person} ctx={ctx} />
+      <Badge person={person} ctx={ctx} lead />
       <Actions person={person} ctx={ctx} />
       <span className="oc-nm">{person.displayName}</span>
       {person.jobTitle ? <span className="oc-ti">{person.jobTitle}</span> : null}
-      <OnLeave person={person} className="oc-ti" />
+      {ctx.tree.flags.has(person.employeeKey) ? <FlagLine person={person} ctx={ctx} /> : <OnLeave person={person} className="oc-ti" />}
       <div className="oc-chips">
         {showsPlace(ctx.lensKey) ? (
           <>

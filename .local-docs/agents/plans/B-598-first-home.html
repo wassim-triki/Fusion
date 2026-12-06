@@ -1,0 +1,270 @@
+<title>First Home explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Lora:wght@500;600&display=swap">
+<style>
+/* Layout: an explorer bar (variant × situation) over one shell frame at 1440-wide proportions; each variant redraws only Home's body. */
+:root{
+  --canvas:#EDEDF2; --card:#FFFFFF; --inlay:#F3F3F7; --fg:#2E2E38; --muted:#666675; --faint:#9A9AAA; --border:#E2E2EA;
+  --brand:#1D4ED8; --brand-ink:#1D4ED8; --brand-soft:#E8EEFC; --on-brand:#FFFFFF; --success:#15803D;
+  --ghost:#E6E6EE; --ghost-line:#D6D6E0; --bar:#23232C; --bar-fg:#F2F2F6;
+  --sans:"Geist",ui-sans-serif,system-ui,sans-serif; --voice:"Lora",Georgia,serif;
+  --r-surface:28px; --r-control:18px; --r-detail:6px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --canvas:#1A1A21; --card:#23232C; --inlay:#2B2B35; --fg:#F2F2F6; --muted:#AAAAB9; --faint:#77778A; --border:#33333F;
+  --brand:#3B6EF0; --brand-ink:#8FAEFF; --brand-soft:#26304A; --ghost:#30303B; --ghost-line:#3A3A47; --bar:#111116; --success:#4ADE80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --canvas:#1A1A21; --card:#23232C; --inlay:#2B2B35; --fg:#F2F2F6; --muted:#AAAAB9; --faint:#77778A; --border:#33333F;
+  --brand:#3B6EF0; --brand-ink:#8FAEFF; --brand-soft:#26304A; --ghost:#30303B; --ghost-line:#3A3A47; --bar:#111116; --success:#4ADE80; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--canvas);color:var(--fg);font-family:var(--sans);font-size:14px;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);color:var(--bar-fg);
+  padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bar)}
+.bar b{font-weight:600;margin-right:6px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{background:transparent;border:1px solid #44444F;color:#C8C8D4;border-radius:12px;padding:6px 12px}
+.seg button[aria-pressed="true"]{background:#F2F2F6;color:#1A1A21;border-color:#F2F2F6}
+.bar .hint{color:#9A9AA8;font-size:12px}
+
+.stage{padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1440px;margin:0 auto;border-radius:20px;overflow:hidden;border:1px solid var(--border);background:var(--canvas)}
+.side{background:var(--canvas);border-right:1px solid var(--border);padding:18px 14px;display:grid;align-content:start;gap:4px}
+.side .co{display:flex;gap:10px;align-items:center;padding:4px 6px 16px}
+.side .nav{padding:8px 10px;border-radius:12px;color:var(--muted);display:flex;gap:10px;align-items:center}
+.side .nav i{width:16px;height:16px;border-radius:5px;border:1.5px solid currentColor;opacity:.7}
+.side .nav.on{background:var(--card);color:var(--fg);font-weight:500}
+.main{padding:28px 48px 48px;min-width:0}
+.col{max-width:920px;margin:0 auto;display:grid;gap:20px}
+
+.logo{display:grid;place-items:center;background:var(--brand);color:#fff;font-weight:700;letter-spacing:.02em;border-radius:12px;flex:none}
+.title{font-family:var(--voice);font-weight:500;font-size:34px;line-height:1.15;margin:0;text-wrap:balance}
+.meta{color:var(--muted);font-size:12.5px}
+.card{background:var(--card);border-radius:var(--r-surface);padding:28px}
+.btn{background:var(--brand);color:var(--on-brand);border:0;border-radius:14px;padding:11px 18px;font-weight:600;display:inline-flex;gap:8px;align-items:center}
+.btn.soft{background:var(--inlay);color:var(--fg);font-weight:500;padding:8px 14px;border-radius:12px;border:1px solid var(--border)}
+.ftype{font-size:10.5px;font-weight:600;letter-spacing:.06em;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:2px 6px}
+.btn.ghost{background:transparent;color:var(--muted);font-weight:500;padding:8px 10px}
+.link{color:var(--fg);text-decoration:underline;text-decoration-color:var(--ghost-line);text-underline-offset:3px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:600;flex:none;border:2px solid var(--card)}
+.tick{width:18px;height:18px;border-radius:50%;background:var(--brand);display:inline-grid;place-items:center;flex:none}
+.tick svg{width:11px;height:11px}
+.ring{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--ghost-line);flex:none}
+
+/* ghost / real chart */
+.chart{position:relative;display:grid;justify-items:center;gap:0}
+.node{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;min-width:180px}
+.node.me{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.node .n{font-weight:500}
+.ghostnode{background:transparent;border:1.5px dashed var(--ghost-line);border-radius:14px;height:52px;display:flex;gap:10px;align-items:center;padding:0 12px}
+.ghostnode .d{width:28px;height:28px;border-radius:50%;background:var(--ghost)}
+.ghostnode .l{height:8px;border-radius:4px;background:var(--ghost)}
+.wires{height:34px;width:100%;position:relative}
+.wires span{position:absolute;background:var(--ghost-line)}
+.row{display:grid;gap:14px;width:100%}
+.unit{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.unit .h{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.faces{display:flex}
+.faces .av{width:24px;height:24px;font-size:9px;margin-left:-6px}
+.faces .av:first-child{margin-left:0}
+
+.drop{border:1.5px dashed var(--ghost-line);border-radius:22px;background:var(--inlay)}
+.later{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;color:var(--muted)}
+.later span{display:inline-flex;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--inlay);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--muted)}
+.read{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.read:first-child{border-top:0}
+.read .k{flex:1}
+.read .v{color:var(--faint);font-size:12.5px}
+.next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.label{display:block;max-width:1440px;margin:0 auto 12px;color:var(--muted);font-size:13px}
+.label b{color:var(--fg);font-weight:600}
+
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+.ghostnode,.ghostrow{animation:pulse 2.4s ease-in-out infinite}
+
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}.side{display:none}.main{padding:20px 16px}
+  .row{grid-template-columns:1fr 1fr!important}.split{grid-template-columns:1fr!important}
+}
+</style>
+
+<div class="bar" role="toolbar" aria-label="Explorer">
+  <b>B-598 · Nadia's first Home</b>
+  <div class="seg" id="variants">
+    <button data-v="d" aria-pressed="true">A + C</button>
+    <button data-v="a" aria-pressed="false">A · The chart waits</button>
+    <button data-v="b" aria-pressed="false">B · What Fusion reads</button>
+    <button data-v="c" aria-pressed="false">C · Guide, payoff first</button>
+  </div>
+  <div class="seg" id="states">
+    <button data-s="arrive" aria-pressed="true">Arriving</button>
+    <button data-s="in" aria-pressed="false">People in</button>
+  </div>
+  <span class="hint">TMS Consult · Nadia Ferjani, the Head of People</span>
+</div>
+
+<div class="stage">
+  <p class="label" id="label"></p>
+  <div class="shell">
+    <aside class="side" aria-hidden="true">
+      <div class="co"><div class="logo" style="width:30px;height:30px;font-size:10px;border-radius:9px">TMS</div><b>TMS Consult</b></div>
+      <div class="nav on"><i></i>Home</div><div class="nav"><i></i>People</div><div class="nav"><i></i>Organization</div>
+      <div class="nav"><i></i>Performance</div><div class="nav"><i></i>Settings</div>
+    </aside>
+    <main class="main"><div class="col" id="home"></div></main>
+  </div>
+</div>
+
+<script>
+const TICK='<span class="tick"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg></span>';
+const hue=(s)=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+const av=(f,l,size)=>{const h=hue(f+l);return `<span class="av" style="background:hsl(${h} 45% 88%);color:hsl(${h} 45% 28%)${size?`;width:${size}px;height:${size}px`:''}">${f[0]}${l[0]}</span>`};
+const nadia=`<div class="node me">${av('Nadia','Ferjani')}<div><div class="n">Nadia Ferjani</div><div class="meta">You</div></div></div>`;
+const UNITS=[['Buildings',92,[['Mourad','Chebbi'],['Karim','Belhadj'],['Thomas','Lefèvre']]],['Infrastructure',58,[['Lamia','Gharsallah'],['Sami','Trabelsi'],['Ines','Mabrouk']]],['Energy and Industry',36,[['Slim','Ouertani'],['Rym','Bouslama'],['Anis','Kefi']]],['Project Delivery',41,[['Walid','Jaziri'],['Sarra','Hamdi'],['Yassine','Mejri']]],['Corporate Services',23,[['Nadia','Ferjani'],['Olfa','Dridi'],['Hatem','Zouari']]]];
+
+function wires(n){const w=[];w.push('<span style="left:50%;top:0;width:1.5px;height:17px"></span>');w.push(`<span style="left:${50/n}%;right:${50/n}%;top:17px;height:1.5px"></span>`);for(let i=0;i<n;i++)w.push(`<span style="left:${(100/n)*(i+.5)}%;top:17px;width:1.5px;height:17px"></span>`);return `<div class="wires">${w.join('')}</div>`}
+function ghostChart(n=5){return `<div class="chart">${nadia}${wires(n)}<div class="row" style="grid-template-columns:repeat(${n},1fr)">${Array.from({length:n},(_,i)=>`<div class="ghostnode" style="animation-delay:${i*.18}s"><span class="d"></span><span style="display:grid;gap:6px;flex:1"><span class="l" style="width:80%"></span><span class="l" style="width:50%"></span></span></div>`).join('')}</div></div>`}
+function realChart(compact){const top=`<div class="node">${av('Hédi','Ben Ammar')}<div><div class="n">Hédi Ben Ammar</div><div class="meta">Managing Director</div></div></div>`;
+  return `<div class="chart">${top}${wires(5).replace(/var\(--ghost-line\)/g,'var(--border)')}<div class="row" style="grid-template-columns:repeat(5,1fr)">${UNITS.map(([u,c,p])=>`<div class="unit"><div class="h"><span style="font-size:${compact?12.5:13.5}px">${u}</span><span class="meta">${c}</span></div><div class="faces">${p.map(x=>av(x[0],x[1])).join('')}</div></div>`).join('')}</div></div>`}
+const head=(right='')=>`<div style="display:flex;gap:16px;align-items:center"><div class="logo" style="width:56px;height:56px;font-size:15px;border-radius:16px">TMS</div><div style="flex:1;min-width:0"><div style="font-family:var(--voice);font-size:20px;font-weight:500">TMS Consult</div><div class="meta">English · Tunis · Mon–Fri</div></div>${right}</div>`;
+const later=(items)=>`<div class="later"><span class="meta" style="font-weight:500;color:var(--fg)">Then</span>${items.map(i=>`<span><span class="ring"></span>${i}</span>`).join('')}</div>`;
+const templateLinks=`<span class="meta"><a class="link" href="#">Start from the template</a> · <a class="link" href="#">Build it by hand</a></span>`;
+
+const ico=(d)=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const UP=ico('<path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/>'),DL=ico('<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>'),PEN=ico('<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>');
+const strip=(cur)=>{const steps=['Logo and colour','Your people','Invite','Who does what','Your first year'];return `<div style="display:flex;flex-wrap:wrap;gap:8px">${steps.map((x,i)=>i<cur?`<span class="pill">${TICK} ${x}</span>`:i===cur?`<span class="pill" style="background:var(--brand-soft);color:var(--brand-ink);font-weight:600">${x}</span>`:`<span class="pill"><span class="ring"></span>${x}</span>`).join('')}</div>`};
+const V={
+ d:{label:'<b>A + C.</b> A\'s welcome and its chart as the one move; C\'s company head and the steps as a strip.',
+  arrive:()=>`
+   <div><h1 class="title">Welcome to TMS Consult, Nadia</h1><div class="meta" style="margin-top:6px">Sunday 29 November</div></div>
+   <section class="card" style="display:grid;gap:22px">
+     ${head('<span class="pill">'+av('Nadia','Ferjani',22)+' 1 person</span>')}
+     <div style="border-top:1px solid var(--border);padding-top:18px">${strip(1)}</div>
+     <div class="drop" style="padding:36px 32px 30px;display:grid;gap:32px">
+       ${ghostChart()}
+       <div style="display:grid;justify-items:center;gap:14px;text-align:center">
+         <div style="font-family:var(--voice);font-size:24px;font-weight:500">Bring your people in</div>
+         <button class="btn">${UP} Choose the spreadsheet</button>
+         <div style="display:flex;gap:6px"><span class="ftype">XLSX</span><span class="ftype">CSV</span></div>
+         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px"><button class="btn soft">${DL} Template</button><button class="btn soft">${PEN} Build by hand</button></div>
+       </div>
+     </div>
+   </section>`,
+  in:()=>`
+   <div><h1 class="title">Good afternoon, Nadia</h1><div class="meta" style="margin-top:6px">Sunday 29 November</div></div>
+   <section class="card" style="display:grid;gap:22px">
+     ${head('<span class="pill">'+av('Hédi','Ben Ammar',22)+' 250 people</span>')}
+     <div style="border-top:1px solid var(--border);padding-top:18px">${strip(2)}</div>
+     <div class="drop" style="padding:30px;display:grid;gap:26px;border-style:solid;border-color:var(--border)">
+       <div class="next"><div><div style="font-family:var(--voice);font-size:24px;font-weight:500">250 people are in. Invite them</div><div class="meta" style="margin-top:4px">Nobody else can sign in yet</div></div><button class="btn">Choose who to invite</button></div>
+       ${realChart(true)}
+     </div>
+   </section>`},
+ a:{label:'<b>A · The chart waits.</b> Home is the empty org chart with Nadia at the top; one move fills it. Later steps shrink to one line.',
+  arrive:()=>`
+   <div style="display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap"><div><h1 class="title">Welcome to TMS Consult, Nadia</h1><div class="meta" style="margin-top:6px">Sunday 29 November</div></div>
+     <span class="pill">${TICK} Logo and colour · <a class="link" href="#">Edit</a></span></div>
+   <section class="card drop" style="padding:40px 36px 32px;display:grid;gap:34px;background:var(--card)">
+     ${ghostChart()}
+     <div style="display:grid;justify-items:center;gap:14px;text-align:center">
+       <div style="font-family:var(--voice);font-size:24px;font-weight:500">Bring your people in</div>
+       <div class="meta">Drop the spreadsheet you keep them in · Excel or CSV, any layout</div>
+       <button class="btn">Choose the spreadsheet</button>${templateLinks}
+     </div>
+   </section>
+   ${later(['Invite your people','Choose who does what','Your first year'])}`,
+  in:()=>`
+   <div><h1 class="title">Good afternoon, Nadia</h1><div class="meta" style="margin-top:6px">Sunday 29 November</div></div>
+   <section class="card" style="display:grid;gap:26px">
+     <div class="next"><div><div style="font-family:var(--voice);font-size:24px;font-weight:500">250 people are in. Invite them</div><div class="meta" style="margin-top:4px">Nobody else can sign in yet</div></div><button class="btn">Choose who to invite</button></div>
+     ${realChart(true)}
+   </section>
+   <div class="later"><span>${TICK} Logo and colour</span><span>${TICK} People</span><span class="meta" style="font-weight:500;color:var(--fg)">Then</span><span><span class="ring"></span>Choose who does what</span><span><span class="ring"></span>Your first year</span></div>`},
+
+ b:{label:'<b>B · What Fusion reads.</b> The drop on the left, and on the right what Fusion will understand from the file, filling in as it reads.',
+  arrive:()=>`
+   <div><h1 class="title">TMS Consult is ready, Nadia</h1><div class="meta" style="margin-top:6px">Sunday 29 November</div></div>
+   <section class="card" style="display:grid;gap:24px">
+     ${head(`<span class="pill">${TICK} Logo and colour · <a class="link" href="#">Edit</a></span>`)}
+     <div class="split" style="display:grid;grid-template-columns:1.1fr 1fr;gap:20px">
+       <div class="drop" style="padding:34px 28px;display:grid;justify-items:start;gap:14px;align-content:center;min-height:300px">
+         <svg width="46" height="54" viewBox="0 0 46 54" fill="none"><rect x="1" y="1" width="44" height="52" rx="8" fill="var(--card)" stroke="var(--ghost-line)" stroke-width="1.5"/><g fill="var(--ghost)"><rect x="8" y="12" width="30" height="5" rx="2"/><rect x="8" y="22" width="30" height="5" rx="2"/><rect x="8" y="32" width="30" height="5" rx="2"/><rect x="8" y="42" width="18" height="5" rx="2"/></g><rect x="8" y="12" width="9" height="35" rx="2" fill="var(--brand)" opacity=".75"/></svg>
+         <div style="font-family:var(--voice);font-size:24px;font-weight:500">Drop your people's spreadsheet</div>
+         <div class="meta">Excel or CSV, any layout, as many sheets as you keep</div>
+         <button class="btn">Choose the spreadsheet</button>${templateLinks}
+       </div>
+       <div style="padding:6px 4px">
+         <div class="meta" style="font-weight:500;color:var(--fg);margin-bottom:6px">Fusion reads</div>
+         ${['Who works here','Who reports to whom','Departments and teams','Sites','Start dates','What to leave out'].map((k,i)=>`<div class="read ghostrow" style="animation-delay:${i*.15}s"><span class="ring"></span><span class="k">${k}</span><span class="v">waiting for the file</span></div>`).join('')}
+       </div>
+     </div>
+     ${later(['Invite your people','Choose who does what','Your first year'])}
+   </section>`,
+  in:()=>`
+   <div><h1 class="title">Good afternoon, Nadia</h1><div class="meta" style="margin-top:6px">Sunday 29 November</div></div>
+   <section class="card" style="display:grid;gap:24px">
+     ${head()}
+     <div class="split" style="display:grid;grid-template-columns:1.1fr 1fr;gap:20px">
+       <div class="drop" style="padding:28px;display:grid;gap:16px;border-style:solid;border-color:var(--border)">
+         <div style="font-family:var(--voice);font-size:24px;font-weight:500">Invite your 250 people</div>
+         <div class="faces">${UNITS.flatMap(u=>u[2]).slice(0,10).map(x=>av(x[0],x[1],34)).join('')}<span class="meta" style="align-self:center;margin-left:10px">+240</span></div>
+         <div><button class="btn">Choose who to invite</button></div>
+       </div>
+       <div style="padding:6px 4px">
+         <div class="meta" style="font-weight:500;color:var(--fg);margin-bottom:6px">Fusion read</div>
+         ${[['Who works here','250 people'],['Who reports to whom','249 matched by name'],['Departments and teams','5 divisions, 31 units'],['Sites','Tunis, Sfax, Sousse'],['Start dates','all but 1'],['What to leave out','salaries, 3 leavers']].map(([k,v])=>`<div class="read">${TICK}<span class="k">${k}</span><span class="v" style="color:var(--muted)">${v}</span></div>`).join('')}
+       </div>
+     </div>
+     <div class="later"><span>${TICK} Logo and colour</span><span>${TICK} People</span><span class="meta" style="font-weight:500;color:var(--fg)">Then</span><span><span class="ring"></span>Choose who does what</span><span><span class="ring"></span>Your first year</span></div>
+   </section>`},
+
+ c:{label:'<b>C · Guide, payoff first.</b> Today\'s guide kept; the open step takes the card at full size, done and later steps fold into one strip.',
+  arrive:()=>`
+   <div><h1 class="title">Good afternoon, Nadia</h1><div class="meta" style="margin-top:6px">Sunday 29 November</div></div>
+   <section class="card" style="display:grid;gap:22px">
+     ${head('<span class="pill">'+av('Nadia','Ferjani',22)+' 1 person</span>')}
+     <div style="display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--border);padding-top:18px">
+       <span class="pill">${TICK} Logo and colour</span><span class="pill" style="background:var(--brand-soft);color:var(--brand-ink);font-weight:600">Your people</span>
+       <span class="pill"><span class="ring"></span>Invite</span><span class="pill"><span class="ring"></span>Who does what</span><span class="pill"><span class="ring"></span>Your first year</span>
+     </div>
+     <div class="drop" style="padding:30px;display:grid;gap:28px">
+       <div class="next"><div><div style="font-family:var(--voice);font-size:24px;font-weight:500">Your organization and your people</div><div class="meta" style="margin-top:4px">Drop your spreadsheets here · Excel or CSV, any layout</div></div><button class="btn">Choose files</button></div>
+       ${ghostChart()}
+       <div style="text-align:center">${templateLinks}</div>
+     </div>
+   </section>`,
+  in:()=>`
+   <div><h1 class="title">Good afternoon, Nadia</h1><div class="meta" style="margin-top:6px">Sunday 29 November</div></div>
+   <section class="card" style="display:grid;gap:22px">
+     ${head('<span class="pill">'+av('Hédi','Ben Ammar',22)+' 250 people</span>')}
+     <div style="display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--border);padding-top:18px">
+       <span class="pill">${TICK} Logo and colour</span><span class="pill">${TICK} Your people</span><span class="pill" style="background:var(--brand-soft);color:var(--brand-ink);font-weight:600">Invite</span>
+       <span class="pill"><span class="ring"></span>Who does what</span><span class="pill"><span class="ring"></span>Your first year</span>
+     </div>
+     <div class="drop" style="padding:30px;display:grid;gap:26px;border-style:solid;border-color:var(--border)">
+       <div class="next"><div><div style="font-family:var(--voice);font-size:24px;font-weight:500">Invite your people</div><div class="meta" style="margin-top:4px">250 people, none signed in yet</div></div><button class="btn">Choose who to invite</button></div>
+       ${realChart(true)}
+     </div>
+   </section>`}
+};
+
+let v='d',s='arrive';
+try{const saved=JSON.parse(localStorage.getItem('b598')||'{}');if(V[saved.v])v=saved.v;if(saved.s==='in')s='in'}catch(e){}
+function render(){
+  document.getElementById('home').innerHTML=V[v][s]();
+  document.getElementById('label').innerHTML=V[v].label;
+  document.querySelectorAll('#variants button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  document.querySelectorAll('#states button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
+  try{localStorage.setItem('b598',JSON.stringify({v,s}))}catch(e){}
+}
+document.getElementById('variants').onclick=e=>{const b=e.target.closest('button');if(b){v=b.dataset.v;render()}};
+document.getElementById('states').onclick=e=>{const b=e.target.closest('button');if(b){s=b.dataset.s;render()}};
+document.getElementById('home').addEventListener('click',e=>{if(e.target.closest('a'))e.preventDefault()});
+render();
+</script>

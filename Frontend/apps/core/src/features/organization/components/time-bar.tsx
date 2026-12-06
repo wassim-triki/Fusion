@@ -80,7 +80,8 @@ export function TimePill({
           className={cn(
             "pointer-events-none absolute top-0.5 size-4 -translate-x-1/2 rounded-full bg-primary shadow-[0_0_0_3px_var(--popover)] rtl:translate-x-1/2",
             "peer-focus-visible:shadow-[0_0_0_3px_var(--primary-ring)]",
-            !replaying && !dragging && "transition-[inset-inline-start] duration-150"
+            // Replay glides the mark from step to step, as long as each step lasts; the hand moves it at once.
+            replaying ? "transition-[inset-inline-start] duration-[450ms] ease-linear" : !dragging && "transition-[inset-inline-start] duration-150"
           )}
           style={{ insetInlineStart: pct(at) }}
         />
@@ -191,7 +192,8 @@ export function TimeBar({
           className={cn(
             "pointer-events-none absolute top-[5px] size-5 -translate-x-1/2 rounded-full bg-primary shadow-[0_0_0_4px_var(--primary-tint)] rtl:translate-x-1/2",
             "peer-focus-visible:shadow-[0_0_0_4px_var(--primary-ring)]",
-            !replaying && !dragging && "transition-[inset-inline-start] duration-150"
+            // Replay glides the mark from step to step, as long as each step lasts; the hand moves it at once.
+            replaying ? "transition-[inset-inline-start] duration-[450ms] ease-linear" : !dragging && "transition-[inset-inline-start] duration-150"
           )}
           style={{ insetInlineStart: pct(at) }}
         />

@@ -182,6 +182,15 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
         BrandLook? look;
         try { look = request.Look?.ToLook(); }
         catch (ArgumentException) { look = null; }
+        // No draft look (the invite page, B-606): the company's saved one, as its invitations are sent.
+        if (request.Look is null)
+        {
+            var tenantId = User.GetTenantId()!.Value;
+            look = await dbContext.Tenants.IgnoreQueryFilters().AsNoTracking()
+                .Where(tenant => tenant.Id == tenantId)
+                .Select(tenant => tenant.Look)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
 
         var rendered = CanonicalInvitationRenderer.Render(new CanonicalInvitation(
             InvitationPurpose.WorkforceAccount,

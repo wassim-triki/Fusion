@@ -33,4 +33,9 @@ describe("Organization's time slider", () => {
     expect(long.at(0)).toBe("2001-01-01");
     expect(long.at(-1)).toBe(TODAY);
   });
+
+  it("steps through the changes at an even pace, quiet years in one step", () => {
+    const changes = ["2014-03-02", "2014-03-02", "2014-05-10", "2021-08-15", "2021-08-20", "2026-09-03"];
+    expect(replayDays(timeSpan("2014-03-02", TODAY, []), changes)).toEqual(["2014-03-02", "2014-05-10", "2021-08-15", "2021-08-20", "2026-09-03", TODAY]);
+  });
 });

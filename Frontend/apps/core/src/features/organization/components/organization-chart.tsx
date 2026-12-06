@@ -3,7 +3,7 @@
 import { useSay } from "@repo/ds/lib/say";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ChevronDown, ChevronRight, GripVertical, Plus } from "@repo/ds/icons";
+import { ChevronDown, ChevronUp, GripVertical, Plus } from "@repo/ds/icons";
 import type { UnitStaffingDto } from "@repo/api";
 import { Button, cn } from "@repo/ds";
 import { layoutTree } from "@repo/ds/flow";
@@ -13,8 +13,8 @@ import { fitTo, type Bounds, type Camera, type Viewport } from "@/features/org-c
 import type { OrganizationHierarchyModel } from "../model/hierarchy";
 import { isInvalidMoveTarget, organizationAccessibleName } from "../model/hierarchy";
 
-const NODE_WIDTH = 244;
-const NODE_HEIGHT = 104;
+const NODE_WIDTH = 252;
+const NODE_HEIGHT = 124;
 const RANK_GAP = 64;
 // The entry framing never goes below this: smaller and the unit cards can't be read; a wider tree pans sideways.
 const ENTRY_MIN_ZOOM = 0.55;
@@ -51,7 +51,7 @@ function boundsOf(positions: Map<string, Point>, ids?: Iterable<string>): Bounds
     x0 = Math.min(x0, p.x);
     y0 = Math.min(y0, p.y);
     x1 = Math.max(x1, p.x + NODE_WIDTH);
-    y1 = Math.max(y1, p.y + NODE_HEIGHT + 14);
+    y1 = Math.max(y1, p.y + NODE_HEIGHT + 28);
   }
   return x0 === Infinity ? { x0: 0, y0: 0, x1: 1, y1: 1 } : { x0, y0, x1, y1 };
 }
@@ -66,7 +66,7 @@ function entryCamera(b: Bounds, v: Viewport): Camera {
 
 /**
  * Organization's Structure view: the unit hierarchy on the Organization's chart canvas (the people chart's camera,
- * zoom corner and edges), each card with its type, head and headcount. Folding, adding a unit under another and
+ * zoom corner and edges), each card with its name, type, head and headcount; a folded unit sits on a stack of its units. Folding, adding a unit under another and
  * dragging one onto a new parent (which opens the move review) work as before; the canvas reads left to right.
  */
 export default function OrganizationChart({
@@ -181,8 +181,11 @@ export default function OrganizationChart({
       if (!dragged.current && Math.hypot(e.clientX - start.x, e.clientY - start.y) <= 5) return;
       dragged.current = true;
       const s = cam.current.s;
-      const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-unit-id]")?.dataset.unitId ?? null;
-      current = { id, dx: (e.clientX - start.x) / s, dy: (e.clientY - start.y) / s, over: hit && hit !== id ? hit : null };
+      // The dragged card follows the cursor: the target is the first unit under it.
+      const hit = document.elementsFromPoint(e.clientX, e.clientY)
+        .map((el) => el.closest<HTMLElement>("[data-unit-id]")?.dataset.unitId)
+        .find((unitId) => unitId && unitId !== id) ?? null;
+      current = { id, dx: (e.clientX - start.x) / s, dy: (e.clientY - start.y) / s, over: hit };
       setDrag(current);
     };
     const up = () => {
@@ -260,42 +263,57 @@ export default function OrganizationChart({
           const root = unit.parentId === null;
           const over = drag?.over === id;
           const hidden = model.descendantsById.get(id)?.size ?? 0;
+          const units = model.childrenByParent.get(id)?.length ?? 0;
+          // A folded unit rests on a sheet per hidden unit, two at most; its pill sits on the last one.
+          const sheets = hasChildren && folded ? Math.min(units, 2) : 0;
           return (
             <div
               key={id}
               data-unit-id={id}
               className={cn(
-                "oc-node group h-[104px] w-[244px] rounded-surface border bg-card shadow-raised",
-                people === 0 && "border-dashed border-input bg-transparent shadow-none",
-                branch?.has(id) && id !== selectedId && "border-primary/45",
-                id === selectedId && "border-primary ring-2 ring-primary/30",
-                revealedIds.has(id) && "org-reveal-highlight z-10",
-                lifted && "z-20 shadow-overlay ring-2 ring-primary",
-                ((moving?.has(id) && !lifted) || (matching && !matching.has(id))) && "oc-dim",
-                over && (valid ? "border-primary ring-2 ring-primary/35" : "border-destructive ring-2 ring-destructive/25")
+                "oc-node group h-[124px] w-[252px]",
+                lifted && "z-20",
+                ((moving?.has(id) && !lifted) || (matching && !matching.has(id))) && "oc-dim"
               )}
               style={{
                 transform: `translate(${p.x + (lifted ? drag.dx : 0)}px, ${p.y + (lifted ? drag.dy : 0)}px)`,
                 transition: lifted ? "none" : undefined,
               }}
             >
+              {sheets > 1 ? <span aria-hidden className="absolute inset-x-6 -bottom-3.5 h-10 rounded-b-surface border bg-card" /> : null}
+              {sheets > 0 ? <span aria-hidden className="absolute inset-x-3 -bottom-[7px] h-10 rounded-b-surface border bg-card" /> : null}
+              <div
+                className={cn(
+                  "absolute inset-0 rounded-surface border bg-card",
+                  people === 0 && "border-dashed border-input bg-section",
+                  branch?.has(id) && id !== selectedId && "border-primary/45",
+                  id === selectedId && "border-primary ring-2 ring-primary/30",
+                  revealedIds.has(id) && "org-reveal-highlight",
+                  lifted && "shadow-overlay ring-2 ring-primary",
+                  over && (valid ? "border-primary ring-2 ring-primary/35" : "border-destructive ring-2 ring-destructive/25")
+                )}
+              />
               <button
                 type="button"
                 aria-label={organizationAccessibleName(model, id, say)}
                 // eslint-disable-next-line no-restricted-syntax -- a chart card toggles its own selection; not a choice among options
                 aria-pressed={id === selectedId}
                 onClick={() => onSelect(id)}
-                className="grid h-full w-full grid-rows-[1fr_auto] rounded-surface text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="relative flex h-full w-full flex-col rounded-surface px-2 pb-2 pt-[18px] text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className={cn("grid content-center gap-0.5 px-3.5", people === 0 && "opacity-60")}>
-                  <span className="truncate pe-14 text-sm font-semibold leading-tight text-foreground">{unit.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">{unit.typeName}</span>
+                <span className={cn("grid gap-0.5 px-1.5", people === 0 && "opacity-60")}>
+                  <span className={cn("truncate font-editorial font-semibold leading-tight text-foreground", root ? "text-[22px]" : "text-lg")}>{unit.name}</span>
+                  <span className="truncate text-[13px] text-muted-foreground">{unit.typeName}</span>
                 </span>
-                <span className={cn("flex min-w-0 items-center gap-2 border-t px-3.5 py-2 text-xs text-muted-foreground", people === 0 && "border-dashed border-input opacity-60")}>
-                  {staff?.head ? <Monogram name={staff.head.displayName} photoUrl={staff.head.photoUrl} size="sm" className="size-5 text-[9px]" /> : null}
-                  <span className="min-w-0 flex-1 truncate">{staff?.head?.displayName ?? (people === 0 ? t("chart.nobody") : "")}</span>
-                  {people !== null ? (
-                    <span className="shrink-0 font-semibold tabular-nums text-foreground" title={t("chart.people", { count: people })}>{people}</span>
+                <span className={cn("mt-auto flex h-12 min-w-0 items-center gap-2.5 rounded-control bg-inlay ps-2.5 pe-3 text-[13px]", people === 0 && "opacity-60")}>
+                  {staff?.head ? <Monogram name={staff.head.displayName} photoUrl={staff.head.photoUrl} size="sm" className="size-[30px] text-[10.5px]" /> : null}
+                  <span className={cn("min-w-0 flex-1 truncate", staff?.head ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                    {staff?.head?.displayName ?? (people === 0 ? t("chart.nobody") : "")}
+                  </span>
+                  {people !== null && people > 0 ? (
+                    <span className="shrink-0 text-muted-foreground [&_b]:text-sm [&_b]:font-semibold [&_b]:tabular-nums [&_b]:text-foreground">
+                      {t.rich("chart.headcount", { count: people, b: (chunks) => <b>{chunks}</b> })}
+                    </span>
                   ) : null}
                 </span>
               </button>
@@ -306,16 +324,16 @@ export default function OrganizationChart({
                   aria-expanded={!folded}
                   onClick={() => toggle(id)}
                   className={cn(
-                    "absolute -bottom-3 left-1/2 flex h-6 -translate-x-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-raised outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                    folded ? "gap-0.5 px-1.5" : "w-6"
+                    "absolute left-1/2 flex h-[26px] min-w-[26px] -translate-x-1/2 items-center justify-center gap-1 rounded-full border border-foreground/20 bg-popover px-2.5 text-xs font-semibold text-foreground outline-none hover:border-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                    sheets > 1 ? "-bottom-[27px]" : sheets > 0 ? "-bottom-5" : "-bottom-[13px] px-0"
                   )}
                 >
                   {folded ? (
                     <>
-                      <ChevronRight className="size-3.5" />
-                      <span className="text-[11px] font-semibold tabular-nums">{hidden}</span>
+                      <ChevronDown className="size-3" />
+                      <span className="tabular-nums">{t("chart.units", { count: units })}</span>
                     </>
-                  ) : <ChevronDown className="size-3.5" />}
+                  ) : <ChevronUp className="size-3" />}
                 </button>
               ) : null}
               {movable ? (

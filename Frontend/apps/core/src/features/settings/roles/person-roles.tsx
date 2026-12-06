@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { RefreshCw } from "@repo/ds/icons";
+import { Crown, RefreshCw, Shield } from "@repo/ds/icons";
 import type { PersonRoleDto, PersonRoleReasonDto } from "@repo/api";
 import { Button, Skeleton } from "@repo/ds";
 import { Section } from "@repo/ds/shell";
@@ -27,7 +27,10 @@ function reasonWords(reason: PersonRoleReasonDto, names: Map<string, string>, sa
 function RoleRow({ role, names, say }: { role: PersonRoleDto; names: Map<string, string>; say: Say }) {
   const name = role.isAdministrators ? say("roles.administrators.name") : role.name;
   return (
-    <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
+    <li className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 py-3 first:pt-0 last:pb-0">
+      <span aria-hidden className={role.isAdministrators ? "grid size-9 shrink-0 place-items-center rounded-control bg-primary text-primary-foreground" : "grid size-9 shrink-0 place-items-center rounded-control bg-primary-tint text-primary-ink"}>
+        {role.isAdministrators ? <Crown className="size-4" /> : <Shield className="size-4" />}
+      </span>
       <Link
         href={`/settings/roles/${role.roleId}`}
         aria-label={say("roles.access.open", { role: name })}
@@ -35,7 +38,7 @@ function RoleRow({ role, names, say }: { role: PersonRoleDto; names: Map<string,
       >
         {name}
       </Link>
-      <span className="type-meta text-muted-foreground">
+      <span className="ms-auto rounded-full bg-inlay px-2.5 py-1 type-meta text-foreground">
         {role.reasons.map((reason) => reasonWords(reason, names, say)).join(" · ")}
       </span>
     </li>

@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { EmployeeProfileFieldDto, PersonPerformanceSummaryDto } from "@repo/api";
 import { Button, Skeleton, Spinner, Textarea, cn } from "@repo/ds";
+import { useFormat } from "@repo/ds/lib/use-format";
+import { TeamPreview } from "@/features/org-chart/components/team-preview";
 import { tourStepDone, useAuth } from "@repo/auth";
 import { canAccessEmployeeRoster } from "@/lib/employee-roster-access";
-import { EmptyPart, Section, Said } from "@repo/ds/shell";
+import { Section, Said } from "@repo/ds/shell";
 import { ArrowRight, BarChart3, BriefcaseBusiness, Inbox, MapPin, Users } from "@repo/ds/icons";
 import { toast } from "sonner";
 import { useRefusal } from "@/i18n/words";
@@ -199,8 +201,6 @@ export function OverviewTab({
       </Section>,
     ] : []),
   ];
-  const people = <TheirPeople view={view} teammates={teammates} />;
-  const hasPeople = view.directReportCount > 0 || (teammates?.length ?? 0) > 0;
 
   const history = (
     <Section title={t("jobAndHistory")} action={jobHref ? <SectionLink href={jobHref}>{t("openJob")}</SectionLink> : undefined}>
@@ -227,29 +227,29 @@ export function OverviewTab({
     </Section>
   ) : null;
 
-  // A grid of stories (D-144), as two column stacks so every gap is the same however long a section runs (B-495):
-  // the person's own story wide, what is coming and their people narrow.
-  const narrow = [...side, ...(hasPeople ? [<div key="people" className="min-w-0">{people}</div>] : [])];
+  // One main column of stories and, beside it, an unframed sticky rail of people and dates (B-627, as BambooHR or
+  // GitHub draw a profile): the rail has no frame, so its height never has to match the column's.
   return (
-    <div className={cn("grid items-start gap-5", narrow.length > 0 && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="grid min-w-0 gap-5">
+        {side}
         {about}
+        <WhereTheySit view={view} teammates={teammates} />
         {checklist}
         {history}
         {performanceSection}
       </div>
-      {narrow.length > 0 ? <div className="grid min-w-0 gap-5">{narrow}</div> : null}
+      <ProfileRail view={view} teammates={teammates} />
     </div>
   );
 }
 
-const PEOPLE_SHOWN = 5;
 
 /**
- * Their people (D-144): a manager's reports, or the manager's team for anyone else, with their jobs; "+N more" loads
- * the rest here, from People, for whoever may read it.
+ * The rail (B-627), unframed beside the main column: who they report to; their people (a manager's reports, or the
+ * manager's team), where "+N more" loads the rest from People for whoever may read it; their next work anniversary.
  */
-function TheirPeople({ view, teammates }: { view: WorkerProfileView; teammates?: WorkerProfileReport[] }) {
+function ProfileRail({ view, teammates }: { view: WorkerProfileView; teammates?: WorkerProfileReport[] }) {
   const t = useTranslations("profile.rail");
   const tg = useTranslations("profile.glance");
   const leads = view.directReportCount > 0;
@@ -264,30 +264,103 @@ function TheirPeople({ view, teammates }: { view: WorkerProfileView; teammates?:
   const total = leads ? view.directReportCount : people.length;
   const hidden = total - people.length;
   const managerFirst = view.manager?.name.split(" ")[0];
+  const parts = useDayParts();
+  const format = useFormat();
+  const next = comingAnniversary(view.employmentStart);
+  const label = "mb-2 type-meta font-semibold text-muted-foreground";
   return (
-    <Section
-      title={leads ? tg("theirPeople") : managerFirst ? tg("managersTeam", { name: managerFirst }) : tg("team")}
-      meta={String(total)}
-    >
-      <ul className="grid gap-1">
-        {people.map((person) => (
-          <li key={person.href}>
-            <Link href={person.href} className="group flex min-w-0 items-center gap-3 rounded-control py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <Monogram name={person.name} photoUrl={person.photoUrl} size="sm" />
-              <span className="min-w-0">
-                <span className="block truncate type-label text-foreground group-hover:underline">{person.name}</span>
-                {person.jobTitle ? <span className="block truncate type-meta text-muted-foreground">{person.jobTitle}</span> : null}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {leads && hidden > 0 && canLoad ? (
-        <Button variant="link" className="mt-1 h-auto p-0 type-label text-primary-ink" disabled={all && rest.isLoading} onClick={() => setAll(true)}>
-          {all && rest.isLoading ? <Spinner className="size-3.5" /> : null}
-          {t("more", { count: hidden })}
-        </Button>
+    <aside aria-label={t("label", { name: view.displayName })} className="grid gap-5 pt-1 lg:sticky lg:top-20">
+      {view.manager ? (
+        <div>
+          <p className={label}>{tg("reportsTo")}</p>
+          <Link href={view.manager.href} className="group flex min-w-0 items-center gap-3 rounded-control py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Monogram name={view.manager.name} photoUrl={view.manager.photoUrl} size="md" />
+            <span className="block truncate type-label text-foreground group-hover:underline">{view.manager.name}</span>
+          </Link>
+        </div>
       ) : null}
+      {total > 0 ? (
+        <div className={cn(view.manager && "border-t border-border pt-5")}>
+          <p className={label}>{leads ? tg("theirPeople") : managerFirst ? tg("managersTeam", { name: managerFirst }) : tg("team")} · {total}</p>
+          <ul className="grid gap-1">
+            {people.map((person) => (
+              <li key={person.href}>
+                <Link href={person.href} className="group flex min-w-0 items-center gap-3 rounded-control py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Monogram name={person.name} photoUrl={person.photoUrl} size="sm" />
+                  <span className="min-w-0">
+                    <span className="block truncate type-label text-foreground group-hover:underline">{person.name}</span>
+                    {person.jobTitle ? <span className="block truncate type-meta text-muted-foreground">{person.jobTitle}</span> : null}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {leads && hidden > 0 && canLoad ? (
+            <Button variant="link" className="mt-1 h-auto p-0 type-label text-primary-ink" disabled={all && rest.isLoading} onClick={() => setAll(true)}>
+              {all && rest.isLoading ? <Spinner className="size-3.5" /> : null}
+              {t("more", { count: hidden })}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {next ? (
+        <div className={cn((view.manager || total > 0) && "border-t border-border pt-5")}>
+          <p className={label}>{t("dates")}</p>
+          <div className="flex items-center gap-3">
+            <span aria-hidden className="w-10 shrink-0 overflow-hidden rounded-control bg-card text-center">
+              <span className="block bg-primary-tint py-px text-[10px] font-semibold uppercase text-primary-ink">{parts.month(next.date)}</span>
+              <span className="block pb-1 text-[15px] font-semibold tabular-nums text-foreground">{parts.day(next.date)}</span>
+            </span>
+            <span className="min-w-0">
+              <span className="block type-label text-foreground">{t("anniversary")}</span>
+              <span className="block type-meta text-muted-foreground">{t("anniversaryYears", { count: next.years, date: format.date(next.date) })}</span>
+            </span>
+          </div>
+        </div>
+      ) : null}
+    </aside>
+  );
+}
+
+/** The next work anniversary after today, however far: its date and the years it marks. */
+function comingAnniversary(start: string | null | undefined): { date: string; years: number } | null {
+  if (!start) return null;
+  const [y, m, d] = start.slice(0, 10).split("-").map(Number) as [number, number, number];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  let year = now.getFullYear();
+  const at = (yy: number) => `${yy}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  if (at(year) <= today) year += 1;
+  return year - y > 0 ? { date: at(year), years: year - y } : null;
+}
+
+const PEOPLE_SHOWN = 5;
+
+/**
+ * Where they sit (B-632): their spot on the org chart's own cards, three rows at most. A manager heads their team;
+ * anyone else sits, selected, among their manager's. Nothing without a manager or a team.
+ */
+function WhereTheySit({ view, teammates }: { view: WorkerProfileView; teammates?: WorkerProfileReport[] }) {
+  const t = useTranslations("profile.overview");
+  const keyOf = (href: string) => href.split("/").filter(Boolean).pop() ?? href;
+  const leads = view.directReportCount > 0;
+  const first = view.displayName.split(" ")[0] ?? view.displayName;
+  const self = { key: view.employeeKey, name: view.displayName, title: view.jobTitle };
+  const head = leads ? { ...self, unit: view.orgUnitName } : view.manager ? { key: view.manager.employeeKey, name: view.manager.name, title: null, unit: null } : null;
+  const team = leads ? view.directReports : (teammates ?? []);
+  if (!head || (!leads && team.length === 0)) return null;
+  const headFirst = head.name.split(" ")[0] ?? head.name;
+  return (
+    <Section title={t("whereTheySit", { name: first })} action={<SectionLink href={`/organization?focus=${encodeURIComponent(view.employeeKey)}`}>{t("openOrgChart")}</SectionLink>}>
+      <TeamPreview
+        manager={head}
+        members={team.map((mate) => ({ key: keyOf(mate.href), name: mate.name, title: mate.jobTitle ?? null }))}
+        more={leads ? Math.max(0, view.directReportCount - view.directReports.length) : 0}
+        moreLabel={(count) => t("moreReportTo", { count, name: headFirst })}
+        roles={[]}
+        focus={view.employeeKey}
+        maxScale={0.78}
+      />
     </Section>
   );
 }
@@ -368,13 +441,20 @@ function AboutSection({
       ) : view.about ? (
         <Said>{view.about}</Said>
       ) : !view.about ? (
-        // An empty About stays in its place, striped, with the way to fill it for whoever can (D-120 E2).
-        <EmptyPart
-          title={isSelf ? t("aboutEmptySelf") : t("aboutEmpty")}
-          action={canEdit ? (
-            <Button writes variant="outline" size="sm" onClick={() => { setDraft(""); setEditing(true); }}>{t("aboutWrite")}</Button>
-          ) : undefined}
-        />
+        // An empty About is where the words will go (D-120 E2): a quote waiting to be written, the whole of it the way in.
+        canEdit ? (
+          <button type="button" onClick={() => { setDraft(""); setEditing(true); }}
+            className="group flex w-full items-center gap-4 rounded-inset border-[1.5px] border-dashed border-border px-4 py-3.5 text-start outline-none transition-colors hover:border-primary hover:bg-primary-tint/40 focus-visible:ring-2 focus-visible:ring-ring">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-tint pt-3 font-editorial text-[2rem] leading-none text-primary-ink">“</span>
+            <span className="min-w-0 flex-1 type-body text-foreground">{isSelf ? t("aboutEmptySelf") : t("aboutEmpty")}</span>
+            <span className="shrink-0 type-label font-semibold text-primary-ink group-hover:underline">{t("aboutWrite")}</span>
+          </button>
+        ) : (
+          <p className="flex items-center gap-4">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-inlay pt-3 font-editorial text-[2rem] leading-none text-muted-foreground">“</span>
+            <span className="type-body text-foreground">{t("aboutEmpty")}</span>
+          </p>
+        )
       ) : null}
       {fields.length > 0 ? (
         <div className={cn((editing || view.about) && "mt-5 border-t border-border pt-5")}>

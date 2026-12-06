@@ -80,7 +80,8 @@
     "nobodyYet": "Nobody in yet",
     "paused": "Paused",
     "archived": "Archived",
-    "used": "{count, plural, =0 {Nobody used it this week} other {{n} used it this week}}"
+    "used": "{count, plural, =0 {Nobody used it this week} other {{n} used it this week}}",
+    "always": "Always on"
   },
   "admins": {
     "title": "Administrators",
@@ -119,7 +120,7 @@
     "people": "People",
     "signedInThisWeek": "Signed in this week",
     "modulesOn": "Modules on",
-    "private": "Names, records, reviews",
+    "private": "Names, records and reviews stay with the company",
     "never": "Never",
     "noneYet": "None yet",
     "unknown": "Unknown for now",
@@ -129,6 +130,20 @@
     "industry": "Industry",
     "notGiven": "Not given",
     "unavailable": "Couldn't be read just now",
-    "opened": "Opened"
+    "opened": "Opened",
+    "openedOn": "Opened {date}"
+  },
+  "passport": {
+    "kind": "Company · Fusion",
+    "address": "Address",
+    "administrator": "Administrator",
+    "modules": "Modules",
+    "since": "Since",
+    "opened": "Opened",
+    "activated": "Activated",
+    "peopleIn": "People in",
+    "units": "{count, plural, one {# unit} other {# units}}",
+    "signingIn": "Signing in",
+    "thisWeek": "this week"
   }
 }

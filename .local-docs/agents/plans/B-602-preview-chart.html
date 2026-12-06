@@ -1,0 +1,442 @@
+<title>Import preview explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&family=Lora:wght@500;600&display=swap">
+<style>
+/* Layout: an explorer bar over a whole Fusion page (sidebar, top bar, page header) whose body is the org chart canvas of the import, with a checks dock at its foot and a person panel on its right. */
+:root{
+  --canvas:#F0F0F4;--card:#FFFFFF;--inlay:#F3F3F7;--popover:#FFFFFF;--fg:#2E2E38;--muted:#666675;--border:#E2E2EA;
+  --primary:#2457E6;--primary-ink:#2457E6;--primary-tint:#E8EEFC;--primary-ring:#2457E633;
+  --info:#0E7C86;--info-subtle:#E0F2F3;--warn:#B45309;--warn-bg:#FBBF24;--warn-soft:#FDF1DC;--ok:#15803D;--ok-soft:#E7F6EC;
+  --side:#2B2B35;--side-fg:#ECECF2;--side-muted:#A9A9B8;--side-hi:#3A3A46;--side-line:#3A3A46;
+  --shadow:0 18px 40px -16px #1a1a3040;--dots:#C9C9D6;
+  --sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--voice:"Lora",Georgia,serif;
+  --xbar:#111116;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--canvas:#1A1A21;--card:#23232C;--inlay:#2B2B35;--popover:#2E2E39;--fg:#F2F2F6;--muted:#AAAAB9;--border:#34343F;--primary:#3B6EF0;--primary-ink:#8FAEFF;--primary-tint:#26304A;--primary-ring:#3B6EF055;--info:#5EC8D0;--info-subtle:#173236;--warn:#FBBF24;--warn-bg:#FBBF24;--warn-soft:#3A3020;--ok:#4ADE80;--ok-soft:#1E3326;--side:#141419;--side-fg:#ECECF2;--side-muted:#9A9AAA;--side-hi:#24242D;--side-line:#24242D;--shadow:0 18px 40px -12px #000a;--dots:#3A3A48;color-scheme:dark}}
+:root[data-theme="dark"]{--canvas:#1A1A21;--card:#23232C;--inlay:#2B2B35;--popover:#2E2E39;--fg:#F2F2F6;--muted:#AAAAB9;--border:#34343F;--primary:#3B6EF0;--primary-ink:#8FAEFF;--primary-tint:#26304A;--primary-ring:#3B6EF055;--info:#5EC8D0;--info-subtle:#173236;--warn:#FBBF24;--warn-bg:#FBBF24;--warn-soft:#3A3020;--ok:#4ADE80;--ok-soft:#1E3326;--side:#141419;--side-fg:#ECECF2;--side-muted:#9A9AAA;--side-hi:#24242D;--side-line:#24242D;--shadow:0 18px 40px -12px #000a;--dots:#3A3A48;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%}
+body{background:var(--canvas);color:var(--fg);font-family:var(--sans);font-size:14px;margin:0;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--primary-ink);outline-offset:2px}
+svg{flex:none}
+/* explorer bar */
+.xbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:90;background:var(--xbar);color:#F2F2F6;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:95;background:var(--xbar)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{border:1px solid #44444F;color:#C8C8D4;border-radius:11px;padding:5px 11px}.seg button[aria-pressed="true"]{background:#F2F2F6;color:#1A1A21;border-color:#F2F2F6}
+.xbar .sp{flex:1}.xbar .hint{color:#9A9AAA}.xbar .reset{color:#C8C8D4}
+/* app frame */
+.app{display:grid;grid-template-columns:264px minmax(0,1fr);height:calc(100vh - 46px);min-height:720px}
+.side{background:var(--side);color:var(--side-fg);display:flex;flex-direction:column;padding:14px 16px 16px;gap:2px;overflow:hidden}
+.brand{display:flex;gap:10px;align-items:center;padding:2px 0 16px}
+.logo{width:36px;height:36px;border-radius:10px;background:#2457E6;color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:-.02em}
+.brand b{display:block;font-size:14px}.brand small{color:var(--side-muted);font-size:12px}
+.nav{display:flex;align-items:center;gap:12px;padding:8px 8px;border-radius:12px;color:var(--side-fg);font-size:14.5px}
+.nav svg{color:var(--side-muted)}.nav.sub{padding-left:20px;font-size:14px}.nav.grp{font-weight:600;margin-top:6px}
+.nav.on{background:var(--side-hi)}.nav.grp .chev{margin-left:auto}
+.side hr{border:0;border-top:1px solid var(--side-line);margin:8px 0}
+.setup{margin-top:auto;background:var(--side-hi);border-radius:16px;padding:12px;display:grid;gap:8px;font-size:13px}
+.setup .r{display:flex;justify-content:space-between;gap:8px}.setup b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.setup small{color:var(--side-muted)}
+.setup .bars{display:flex;gap:3px}.setup .bars i{flex:1;height:4px;border-radius:2px;background:#4A4A58}.setup .bars i.d{background:#5B8CFF}
+.setup a{color:#8FAEFF;font-size:12.5px;text-decoration:none}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{height:48px;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--border);flex:none}
+.crumb{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px}.crumb b{color:var(--fg);font-weight:500}
+.top .sp{flex:1}
+.gsearch{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--card);border-radius:12px;padding:6px 8px 6px 12px;color:var(--muted);font-size:13.5px;width:300px}
+.gsearch kbd{margin-left:auto;font:inherit;font-size:11.5px;background:var(--inlay);border-radius:6px;padding:1px 6px}
+.me{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:#DDF4EC;color:#11624A;box-shadow:inset 0 0 0 1.5px #11624A55}
+.page{flex:1;display:flex;flex-direction:column;min-height:0;padding:20px 24px 20px;gap:16px}
+.ph{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between}
+.ph h1{font-family:var(--voice);font-weight:500;font-size:32px;line-height:1.15;margin:0;text-wrap:balance}
+.ph .under{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--muted);font-size:14px;margin-top:6px}
+.prev{display:inline-flex;gap:7px;align-items:center;font-size:12.5px;color:var(--muted)}
+.prev .sw{width:14px;height:14px;border-radius:4px;background:radial-gradient(var(--muted) .9px,transparent 1.2px) 0 0/4.5px 4.5px,var(--inlay)}
+.prev.in{color:var(--ok)}.prev.in .sw{background:var(--ok-soft)}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap;border-radius:14px;padding:9px 14px;font-weight:600;background:var(--primary);color:#fff}
+.btn.lg{height:44px;padding:0 18px;font-size:15px}
+.btn.o{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--border);font-weight:500}.btn.o:hover{box-shadow:inset 0 0 0 1px var(--muted)}
+.btn.g{background:transparent;color:var(--muted);font-weight:500;padding:9px 10px}.btn.g:hover{color:var(--fg)}
+.btn.sm{padding:6px 11px;font-size:13px;border-radius:12px}
+.btn.okb{background:var(--ok-soft);color:var(--ok)}
+.spark{font-size:11px;opacity:.9}
+.date{display:inline-flex;gap:8px;align-items:center;font-size:13.5px;color:var(--muted)}.date span{color:var(--fg);background:var(--card);box-shadow:inset 0 0 0 1px var(--border);border-radius:12px;padding:8px 11px}
+/* the stage: Fusion's org chart canvas */
+.stagewrap{position:relative;flex:1;min-height:420px;border-radius:28px;background:var(--card);overflow:hidden}
+.oc-stage{position:absolute;inset:0;overflow:clip;touch-action:none;cursor:grab;background-image:radial-gradient(circle,color-mix(in oklab,var(--muted) 24%,transparent) 1px,transparent 1.4px);background-size:22px 22px;transition:background-color .8s}
+.oc-stage.pan{cursor:grabbing}
+.oc-world{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none}
+.oc-world.anim{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.oc-edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;transition:opacity .25s}
+.oc-edges.hide{opacity:0}
+.oc-edges path{fill:none;stroke:color-mix(in oklab,var(--muted) 32%,var(--border));stroke-width:1.6;vector-effect:non-scaling-stroke}
+.oc-node{position:absolute;left:0;top:0;background:var(--card);border-radius:28px;transition:transform .46s cubic-bezier(.2,.8,.2,1),opacity .3s,border-color .15s,box-shadow .15s;animation:enter .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes enter{from{opacity:0}}
+.oc-node.dim{opacity:.22}.oc-node.gone{opacity:.45}.oc-node.gone .oc-nm,.oc-node.gone .oc-t b{text-decoration:line-through}
+.oc-av{--h:color-mix(in oklab,var(--muted) 32%,var(--border));display:grid;place-items:center;flex:none;border-radius:50%;font-weight:650;letter-spacing:.02em;background:color-mix(in oklab,var(--h) 20%,var(--inlay));color:color-mix(in oklab,var(--h) 75%,var(--fg));box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--h) 70%,transparent)}
+.oc-av.neutral{color:var(--fg)}
+.oc-xxl{width:84px;height:84px;font-size:24px}.oc-xl{width:68px;height:68px;font-size:20px}.oc-md{width:46px;height:46px;font-size:14px}.oc-sm{width:30px;height:30px;font-size:10.5px}
+.oc-xs{width:24px;height:24px;font-size:8.5px;letter-spacing:0;box-shadow:0 0 0 2px var(--inlay),inset 0 0 0 1.5px color-mix(in oklab,var(--h) 70%,transparent)}
+.oc-av.you{box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--h) 70%,transparent),0 0 0 3px var(--card),0 0 0 5px var(--primary)}
+.oc-strip{display:flex;align-items:center}.oc-strip .oc-av+.oc-av{margin-inline-start:-5px}.oc-plus{margin-inline-start:6px;font-size:12px;color:var(--muted)}
+.oc-chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:var(--inlay);font-size:12px;color:var(--muted);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.oc-badge{position:absolute;top:-11px;inset-inline-end:14px;z-index:2;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;background:var(--primary);color:#fff}
+.oc-badge.new{background:color-mix(in oklab,var(--primary) 18%,var(--card));color:var(--primary-ink);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--primary) 50%,transparent)}
+.oc-badge.chg{background:var(--info-subtle);color:var(--info);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--info) 45%,transparent)}
+/* what only a person can answer: an amber tab on the card's top edge, opposite the badge */
+.ask{position:absolute;top:-12px;inset-inline-start:14px;z-index:3;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 4px;border-radius:999px;background:var(--warn-bg);color:#3A2A05;font-size:11.5px;font-weight:650;white-space:nowrap;box-shadow:0 0 0 3px var(--card)}
+.ask i{width:16px;height:16px;border-radius:50%;background:#3A2A05;color:var(--warn-bg);display:grid;place-items:center;font-style:normal;font-size:10.5px;font-weight:800}
+.ask::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid var(--warn-bg);opacity:0;animation:ping 2.4s ease-out infinite}
+@keyframes ping{0%{opacity:.6;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.25,1.6)}}
+.done-tick{position:absolute;top:-11px;inset-inline-start:14px;z-index:3;width:22px;height:22px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;box-shadow:0 0 0 3px var(--card)}
+.oc-lead{display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 14px 0;border:1px solid var(--border);cursor:pointer}
+.oc-lead:hover,.oc-pc:hover{border-color:color-mix(in oklab,var(--muted) 45%,var(--border))}
+.oc-lead>.oc-av{position:absolute;top:-34px;left:50%;transform:translateX(-50%)}
+.oc-lead.top{padding-top:52px}.oc-lead.top>.oc-av{top:-42px}
+.oc-nm{max-width:100%;font-size:16.5px;font-weight:650;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-lead.top .oc-nm{font-family:var(--voice);font-size:22px;font-weight:600}
+.oc-ti{max-width:100%;margin-top:2px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-chips{display:flex;gap:6px;justify-content:center;max-width:100%;margin-top:10px}
+.oc-team{display:flex;align-items:center;justify-content:space-between;gap:8px;align-self:stretch;height:48px;margin:auto -6px 8px;padding:0 12px;background:var(--inlay);border-radius:18px}
+.oc-team .k{font-size:12.5px;color:var(--muted);white-space:nowrap}.oc-team .k b{font-size:14px;font-weight:650;color:var(--fg)}
+.oc-fold{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);z-index:2;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;min-width:26px;padding:0 9px;border-radius:999px;border:1px solid color-mix(in oklab,var(--muted) 32%,var(--border));background:var(--popover);font-size:12px;font-weight:650}
+.oc-fold:hover{border-color:var(--fg)}
+.oc-pc{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:0 14px;border:1px solid var(--border);cursor:pointer}
+.oc-t{display:grid;gap:1px;min-width:0;line-height:1.25;text-align:start}
+.oc-t b{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-t span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-t .m{display:flex;align-items:center;gap:5px;font-size:11.5px;color:color-mix(in oklab,var(--muted) 72%,var(--card))}
+.oc-t .m.okl{color:var(--ok)}
+.oc-node.you{border-color:color-mix(in oklab,var(--primary) 65%,var(--border))}
+.oc-node.sel{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring)}
+.oc-node.flash{animation:flash 1.5s ease}
+@keyframes flash{0%,100%{box-shadow:0 0 0 0 var(--primary-ring)}25%,65%{box-shadow:0 0 0 3px var(--primary),0 0 0 12px var(--primary-ring)}}
+.oc-node.land{animation:land .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes land{0%{transform:var(--tf) scale(1)}35%{transform:var(--tf) scale(1.035);box-shadow:0 0 0 2px var(--ok)}100%{transform:var(--tf) scale(1)}}
+/* overlays on the stage */
+.ov{position:absolute;z-index:10}
+.tl{top:14px;left:14px;display:flex;gap:8px;align-items:center}
+.find{position:relative}
+.find input{width:280px;height:40px;border:0;border-radius:14px;background:var(--popover);box-shadow:0 0 0 1px var(--border);padding:0 12px 0 36px;color:var(--fg);font:inherit}
+.find svg{position:absolute;left:12px;top:12px;color:var(--muted)}
+.res{list-style:none;margin:6px 0 0;padding:6px;background:var(--popover);border-radius:16px;box-shadow:0 0 0 1px var(--border),var(--shadow);position:absolute;left:0;width:340px;display:grid;gap:2px}
+.res[hidden]{display:none}
+.res button{display:flex;gap:10px;align-items:center;width:100%;text-align:start;padding:6px 8px;border-radius:10px}.res button:hover,.res button.on{background:var(--inlay)}
+.res small{display:block;color:var(--muted);font-size:12px}
+.tool{height:40px;min-width:40px;padding:0 12px;border-radius:14px;background:var(--popover);box-shadow:0 0 0 1px var(--border);display:inline-flex;gap:7px;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.tool:hover{color:var(--fg)}.tool[aria-pressed="true"]{color:var(--fg);background:var(--primary-tint);box-shadow:0 0 0 1px color-mix(in oklab,var(--primary) 40%,transparent)}
+.tr{top:14px;right:14px;display:flex;gap:6px}
+.zoom{display:flex;background:var(--popover);border-radius:14px;box-shadow:0 0 0 1px var(--border)}.zoom button{width:38px;height:40px;display:grid;place-items:center;color:var(--muted)}.zoom button:hover{color:var(--fg)}
+/* the checks dock, and the checklist it opens */
+.dock{bottom:16px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:10px;width:min(680px,calc(100% - 32px))}
+.pill{display:flex;align-items:center;gap:8px;background:var(--popover);border-radius:20px;padding:6px 6px 6px 10px;box-shadow:0 0 0 1px var(--border),var(--shadow);max-width:100%;flex-wrap:wrap}
+.cnt{display:inline-flex;gap:8px;align-items:center;font-weight:650;padding-inline-end:4px}
+.cnt .dot{width:22px;height:22px;border-radius:50%;background:var(--warn-bg);color:#3A2A05;font-size:12px;font-weight:800;display:grid;place-items:center}
+.cnt .okd{width:22px;height:22px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center}
+.jump{display:inline-flex;gap:7px;align-items:center;background:var(--inlay);border-radius:999px;padding:3px 11px 3px 3px;font-size:13px}
+.jump:hover{box-shadow:0 0 0 1px var(--border)}
+.jump .ic{width:24px;height:24px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--muted)}
+.all{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:13px;padding:6px 10px;border-radius:12px}.all:hover{color:var(--fg);background:var(--inlay)}
+.tray{width:100%;background:var(--popover);border-radius:24px;padding:16px 18px 8px;box-shadow:0 0 0 1px var(--border),var(--shadow);max-height:min(430px,calc(100vh - 360px));overflow:auto;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.tray header{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.tray h2{font-family:var(--voice);font-weight:500;font-size:19px;margin:0}
+.segs{display:flex;gap:4px}.segs i{width:26px;height:5px;border-radius:3px;background:var(--border)}.segs i.d{background:var(--ok)}
+.tray header small{color:var(--muted);font-size:13px}.tray header .x{margin-left:auto}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--border)}
+.tray header+.row{border-top:0}
+.row .t{font-weight:600;text-align:start}.row .t:hover{text-decoration:underline;text-underline-offset:3px}
+.row .s{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:2px}
+.row .o{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.row.done .t{color:var(--muted);font-weight:500}
+.mk{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--inlay);color:var(--muted)}
+.mk.ok{background:var(--ok-soft);color:var(--ok);width:24px;height:24px;margin:0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.chip{background:var(--inlay);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:500}.chip i{font-style:normal;color:var(--muted)}
+.landed{display:flex;align-items:center;gap:12px;background:var(--popover);border-radius:20px;padding:8px 8px 8px 14px;box-shadow:0 0 0 1px var(--border),var(--shadow);animation:rise .3s ease both}
+.landed .okd{width:24px;height:24px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center}
+/* the person panel, as the org chart's record panel */
+.panel{top:14px;right:14px;bottom:14px;width:356px;background:var(--popover);border-radius:24px;box-shadow:0 0 0 1px var(--border),var(--shadow);display:flex;flex-direction:column;overflow:hidden;animation:slide .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes slide{from{opacity:0;transform:translateX(16px)}}
+.panel .hd{padding:22px 20px 16px;display:grid;justify-items:center;text-align:center;gap:4px;position:relative}
+.panel .hd .x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}.panel .hd .x:hover{background:var(--inlay);color:var(--fg)}
+.panel h3{font-family:var(--voice);font-weight:600;font-size:21px;margin:8px 0 0}
+.panel .sub{color:var(--muted)}
+.panel .bd{padding:0 20px 20px;overflow:auto;display:grid;gap:16px;align-content:start}
+.q{background:var(--warn-soft);border-radius:20px;padding:14px;display:grid;gap:10px}
+.q .qt{display:flex;gap:10px;align-items:flex-start}.q .qt i{width:22px;height:22px;border-radius:50%;background:var(--warn-bg);color:#3A2A05;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;flex:none}
+.q b{display:block}.q small{color:var(--muted);font-size:12.5px}
+.q .opts{display:grid;gap:6px}
+.ans{display:flex;gap:10px;align-items:center;background:var(--ok-soft);border-radius:16px;padding:10px 12px;font-size:13px}
+.ans .mk.ok{background:var(--card);margin:0}
+.ans span{flex:1}.ans small{display:block;color:var(--muted)}
+.facts{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px 12px;margin:0;font-size:13.5px;align-items:center}
+.facts dt{color:var(--muted);font-size:12.5px}.facts dd{margin:0;min-width:0;display:flex;gap:8px;align-items:center}
+.facts .mono{font-family:var(--mono);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.mgr{display:inline-flex;gap:7px;align-items:center;background:var(--inlay);border-radius:999px;padding:2px 10px 2px 2px;font-size:13px}.mgr:hover{box-shadow:0 0 0 1px var(--border)}
+.sh{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.diff{display:grid;gap:6px}.diff div{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}.diff s{color:var(--muted)}.diff .f{color:var(--muted);font-size:12px;min-width:76px}
+.from{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.sweep{position:absolute;inset:0;pointer-events:none;z-index:5;background:linear-gradient(100deg,transparent 35%,color-mix(in srgb,var(--ok) 16%,transparent) 50%,transparent 65%) -100% 0/220% 100% no-repeat;animation:sweep 1.2s ease forwards}
+@keyframes sweep{to{background-position:220% 0}}
+@media (max-width:1100px){.app{grid-template-columns:1fr}.side{display:none}.gsearch{display:none}}
+@media (max-width:700px){.page{padding:14px 12px}.ph h1{font-size:26px}.find input{width:190px}.panel{left:12px;width:auto}.tr{display:none}.row{grid-template-columns:auto minmax(0,1fr)}.row .o{grid-column:1/-1;justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+
+<div class="xbar" role="toolbar" aria-label="Explorer"><b>B-602 · A, the whole page</b>
+<div class="seg" id="mode"><button data-m="first" aria-pressed="true">First import</button><button data-m="again" aria-pressed="false">Importing again</button></div>
+<span class="hint">TMS Consult’s real file · drag to move, scroll to zoom, open a team with its count</span>
+<span class="sp"></span><button class="reset" id="reset">Start over</button></div>
+
+<div class="app">
+  <nav class="side" aria-label="Fusion">
+    <div class="brand"><span class="logo">TMS</span><span><b>TMS Consult</b><small>Fusion</small></span></div>
+    <a class="nav" id="n-home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</a>
+    <a class="nav"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Insights</a>
+    <hr>
+    <a class="nav grp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>Core HR<span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></a>
+    <a class="nav sub"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Overview</a>
+    <a class="nav sub"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>My profile</a>
+    <a class="nav sub"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 013.5 6"/></svg>My team</a>
+    <a class="nav sub"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20a6 6 0 0112 0M10 20a6 6 0 0112 0"/></svg>People</a>
+    <a class="nav sub on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><path d="M12 8v4M6 16v-4h12v4"/></svg>Organization</a>
+    <a class="nav sub"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Changes and approvals</a>
+    <a class="nav grp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V14M10 20V8M16 20v-4M22 20H2"/></svg>Performance<span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></a>
+    <a class="nav sub"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Year</a>
+    <a class="nav sub"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Goals</a>
+    <a class="nav sub"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>Feedback</a>
+    <hr>
+    <a class="nav"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</a>
+    <div class="setup" id="setup"></div>
+  </nav>
+  <div class="main">
+    <header class="top"><nav class="crumb" aria-label="Breadcrumb">Core HR <span>›</span> Import <span>›</span> <b>Before they come in</b></nav><span class="sp"></span>
+      <span class="gsearch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search people, teams, anything<kbd>Ctrl K</kbd></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg><span class="me">NF</span></header>
+    <main class="page" id="page"></main>
+  </div>
+</div>
+
+<script>
+const RAW=[["TMS-001","Hédi BEN AMMAR","Managing Director","TMS Consult","Tunis",null,"2014-03-01",0],["TMS-002","Nadia FERJANI","Head of People","People Operations","Tunis","TMS-001","2023-09-26",1],["TMS-003","Mourad CHEBBI","Director, Buildings","Buildings","Tunis","TMS-001","2022-08-25",0],["TMS-004","Lamia GHARSALLAH","Director, Infrastructure","Infrastructure","Tunis","TMS-001","2021-07-24",0],["TMS-005","Karim BELHADJ","Structural Engineering Manager","Structures, Tunis","Tunis","TMS-003","2020-06-23",0],["TMS-006","Thomas LEFÈVRE","MEP Engineering Manager","HVAC and Plumbing","Tunis","TMS-003","2019-05-22",0],["TMS-007","Slim OUERTANI","Director, Energy and Industry","Energy and Industry","Tunis","TMS-001","2025-04-21",0],["TMS-008","Rym BOUSLAMA","Director, Project Delivery","Project Delivery","Tunis","TMS-001","2024-03-20",0],["TMS-009","Faouzi MZALI","Director, Finance and Administration","Corporate Services","Tunis","TMS-001","2023-02-19",0],["TMS-010","Sonia BEN HADJ","BIM and Design Manager","BIM Modelling","Tunis","TMS-003","2022-01-18",0],["TMS-011","Walid JEBRI","Roads and Bridges Manager","Roads","Tunis","TMS-004","2020-12-17",0],["TMS-012","Amel CHOUCHANE","Water and Environment Manager","Water Networks","Sousse","TMS-004","2020-11-16",0],["TMS-013","Mehdi LAHMAR","Power and Renewables Manager","Solar and Grid","Tunis","TMS-007","2019-10-15",0],["TMS-014","Olfa KRAIEM","Industrial Plants Manager","Process Engineering","Sfax","TMS-007","2025-09-14",0],["TMS-015","Nizar HAMMAMI","Project Controls Manager","Project Controls","Tunis","TMS-008","2024-08-13",0],["TMS-016","Hamza BEN YOUSSEF","Site Supervision Manager","Site Supervision, North","Sousse","TMS-008","2023-07-12",0],["TMS-017","Asma ROUISSI","Finance Manager","Finance and Accounting","Tunis","TMS-009","2022-06-11",0],["TMS-018","Lucas MOREAU","Business Development Manager","Bids and Proposals","Tunis","TMS-009","2021-05-10",0],["TMS-019","Riadh GHANMI","IT and Quality Manager","IT Support","Tunis","TMS-009","2020-04-09",0],["TMS-020","Fatma DHIEB","Structural Team Lead","Structures, Sfax","Sfax","TMS-005","2019-03-08",0],["TMS-021","Ines MEJRI","Senior Structural Engineer","Structures, Tunis","Tunis","TMS-005","2025-02-07",0],["TMS-022","Ahmed BEN SLIMANE","BIM Coordinator","BIM Modelling","Tunis","TMS-010","2024-01-06",0],["TMS-023","Clara WEBER","MEP Engineer","HVAC and Plumbing","Tunis","TMS-006","2022-12-05",0],["TMS-024","Bechir SAKKA","Electrical Systems Lead","Electrical Systems","Tunis","TMS-006","2022-11-04",0],["TMS-025","Meriem AYADI","Architecture Lead","Architecture","Tunis","TMS-010","2021-10-03",0],["TMS-026","Skander BEN HMIDA","Bridges Lead","Bridges","Tunis","TMS-011","2020-09-28",0],["TMS-027","Yasmine HAMDI","Structural Engineer","Structures, Tunis","Tunis","TMS-005","2019-08-27",0],["TMS-028","Houda ZAAFRANE","Environmental Studies Lead","Environmental Studies","Sousse","TMS-012","2025-07-26",0],["TMS-029","Anis BARGAOUI","Site Supervision Lead, South","Site Supervision, South","Sfax","TMS-016","2024-06-25",0],["TMS-030","Wiem CHEBIL","Quality and HSE Lead","Quality and HSE","Tunis","TMS-019","2023-05-24",0],["TMS-031","Mariem BEN ALI","Structural Engineer","Structures, Tunis","Tunis","TMS-005","2022-04-23",0],["TMS-032","Malek BEN ROMDHANE","Senior Structural Engineer","Structures, Tunis","Tunis","TMS-005","2021-03-22",0],["TMS-033","Salma MRAD","Junior Structural Engineer","Structures, Tunis","Tunis","TMS-005","2020-02-21",0],["TMS-034","Haythem BEN OTHMAN","Structural Draftsperson","Structures, Tunis","Tunis","TMS-005","2019-01-20",0],["TMS-035","Nour MZOUGHI","Structural Engineer","Structures, Tunis","Tunis","TMS-005","2024-12-19",0],["TMS-036","Omar BEN SALAH","Senior Structural Engineer","Structures, Tunis","Tunis","TMS-005","2024-11-18",0],["TMS-037","Siwar KAMMOUN","Junior Structural Engineer","Structures, Tunis","Tunis","TMS-005","2023-10-17",0],["TMS-038","Skander JENDOUBI","Structural Draftsperson","Structures, Tunis","Tunis","TMS-005","2022-09-16",0],["TMS-039","Sana OUNI","Structural Engineer","Structures, Tunis","Tunis","TMS-005","2021-08-15",0],["TMS-040","Anouar DAOUD","Senior Structural Engineer","Structures, Tunis","Tunis","TMS-005","2020-07-14",0],["TMS-041","Rania BEN AMOR","Junior Structural Engineer","Structures, Tunis","Tunis","TMS-005","2019-06-13",0],["TMS-042","Marco BIANCHI","Structural Engineer","Structures, Sfax","Sfax","TMS-020","2025-05-12",0],["TMS-043","Emna MASMOUDI","Junior Structural Engineer","Structures, Sfax","Sfax","TMS-020","2024-04-11",0],["TMS-044","Wael CHEBBI","Structural Draftsperson","Structures, Sfax","Sfax","TMS-020","2023-03-10",0],["TMS-045","Hiba SAIDI","Structural Engineer","Structures, Sfax","Sfax","TMS-020","2022-02-09",0],["TMS-046","Montassar KEFI","Junior Structural Engineer","Structures, Sfax","Sfax","TMS-020","2021-01-08",0],["TMS-047","Marwa OUESLATI","Structural Draftsperson","Structures, Sfax","Sfax","TMS-020","2019-12-07",0],["TMS-048","Nabil BOUAZIZI","Structural Eng.","Structures, Sfax",null,"TMS-020","2019-11-06",0],["TMS-049","Lina FEKI","Junior Structural Engineer","Structures, Sfax","Sfax","TMS-020","2025-10-05",0],["TMS-050","Bassem BELHASSEN","Structural Draftsperson","Structures, Sfax","Sfax","TMS-020","2024-09-04",0],["TMS-051","Eya MATHLOUTHI","HVAC Engineer","HVAC and Plumbing","Tunis","TMS-006","2023-08-03",0],["TMS-052","Firas SMAOUI","Plumbing Engineer","HVAC and Plumbing","Tunis","TMS-006","2022-07-28",0],["TMS-053","Rihab GARBOUJ","MEP Engineer","HVAC and Plumbing","Tunis","TMS-006","2021-06-27",0],["TMS-054","Khalil AYARI","Senior HVAC Engineer","HVAC and Plumbing","Tunis","TMS-006","2020-05-26",0],["TMS-055","Sabrine ELLOUZE","HVAC Engineer","HVAC and Plumbing","Tunis","TMS-006","2019-04-25",0],["TMS-056","Alaa TOUMI","Plumbing Engineer","HVAC and Plumbing","Tunis","TMS-006","2025-03-24",0],["TMS-057","Yosra BEN MBAREK","MEP Engineer","HVAC and Plumbing","Tunis","TMS-006","2024-02-23",0],["TMS-058","Taha CHAKROUN","Senior HVAC Engineer","HVAC and Plumbing","Tunis","TMS-006","2023-01-22",0],["TMS-059","Ghada CHARFI","HVAC Engineer","HVAC and Plumbing","Tunis","TMS-006","2021-12-21",0],["TMS-060","Raed DRIDI","Plumbing Engineer","HVAC and Plumbing","Tunis","TMS-006","2021-11-20",0],["TMS-061","Sarra SELLAMI","Electrical Engineer","Electrical Systems","Tunis","TMS-024","2020-10-19",0],["TMS-062","Zied MABROUK","Senior Electrical Engineer","Electrical Systems","Tunis","TMS-024","2019-09-18",0],["TMS-063","Ons ABIDI","Electrical Draftsperson","Electrical Systems","Tunis","TMS-024","2025-08-17",0],["TMS-064","Achraf BOUSLIMI","Electrical Engineer","Electrical Systems","Tunis","TMS-024","2024-07-16",0],["TMS-065","Asma TURKI","Senior Electrical Engineer","Electrical Systems","Tunis","TMS-024","2023-06-15",0],["TMS-066","Mootez SASSI","Electrical Draftsperson","Electrical Systems","Tunis","TMS-024","2022-05-14",0],["TMS-067","Ana FERREIRA","Electrical Engineer","Electrical Systems","Tunis","TMS-024","2021-04-13",0],["TMS-068","Moez GHOZZI","Senior Electrical Engineer","Electrical Systems","Tunis","TMS-024","2020-03-12",0],["TMS-069","Meriem HADDAD","Electrical Draftsperson","Electrical Systems","Tunis","TMS-024","2019-02-11",0],["TMS-070","Elyes HMIDI","BIM Modeller","BIM Modelling","Tunis","TMS-010","2025-01-10",0],["TMS-071","Samar KOOLI","BIM Coordinator","BIM Modelling","Tunis","TMS-010","2023-12-09",0],["TMS-072","Hichem MEJRI","Senior BIM Modeller","BIM Modelling","Tunis","TMS-010","2023-11-08",0],["TMS-073","Chaima KAROUI","BIM Modeller","BIM Modelling","Tunis","TMS-010","2022-10-07",0],["TMS-074","Mohamed ZRIBI","BIM Coordinator","BIM Modelling","Tunis","TMS-010","2021-09-06",0],["TMS-075","Molka FOURATI","Senior BIM Modeller","BIM Modelling","Tunis","TMS-010","2020-08-05",0],["TMS-076","Fedi TLILI","BIM Modeller","BIM Modelling","Tunis","TMS-010","2019-07-04",0],["TMS-077","Farah TRABELSI","BIM Coordinator","BIM Modelling","Tunis","TMS-010","2025-06-03",0],["TMS-078","Iheb RIAHI","Senior BIM Modeller","BIM Modelling","Tunis","TMS-010","2024-05-28",0],["TMS-079","Arij BOUZID","BIM Modeller","BIM Modelling","Tunis","TMS-010","2023-04-27",0],["TMS-080","Ayoub HAMROUNI","Architect","Architecture","Tunis","TMS-025","2022-03-26",0],["TMS-081","Faten GUIZANI","Senior Architect","Architecture","Tunis","TMS-025","2021-02-25",0],["TMS-082","Oussama BENNOUR","Interior Designer","Architecture","Tunis","TMS-025","2020-01-24",0],["TMS-083","Amira JLASSI","Architect","Architecture","Tunis","TMS-025","2018-12-23",0],["TMS-084","Seif KHEMIRI","Senior Architect","Architecture","Tunis","TMS-025","2025-11-22",0],["TMS-085","Imen HAJJI","Interior Designer","Architecture","Tunis","TMS-025","2024-10-21",0],["TMS-086","Ali NAJJAR","Architect","Architecture","Tunis","TMS-025","2023-09-20",0],["TMS-087","Syrine KHALFAOUI","Roads Engineer","Roads","Tunis","TMS-011","2022-08-19",0],["TMS-088","Hamdi ARFAOUI","Senior Roads Engineer","Roads","Tunis","TMS-011","2021-07-18",0],["TMS-089","Wiem GHARBI","Surveyor","Roads","Tunis","TMS-011","2020-06-17",0],["TMS-090","Karim CHAOUCH","Traffic Engineer","Roads","Tunis","TMS-011","2019-05-16",0],["TMS-091","Olfa LAABIDI","Roads Engineer","Roads","Tunis","TMS-011","2025-04-15",0],["TMS-092","Daniel OKAFOR","Senior Roads Engineer","Roads","Tunis","TMS-011","2024-03-14",0],["TMS-093","Nesrine REKIK","Surveyor","Roads","Tunis","TMS-011","2023-02-13",0],["TMS-094","Yassine SELMI","Traffic Engineer","Roads","Tunis","TMS-011","2022-01-12",0],["TMS-095","Dorra HAMMAMI","Roads Engineer","Roads",null,"TMS-011","2020-12-11",0],["TMS-096","Mahdi BEN ALI","Senior Roads Engineer","Roads","Tunis","TMS-011","2020-11-10",0],["TMS-097","Takwa BEN ROMDHANE","Surveyor","Roads","Tunis","TMS-011","2019-10-09",0],["TMS-098","Rayen MRAD","Traffic Engineer","Roads","Tunis","TMS-011","2025-09-08",0],["TMS-099","Khouloud BEN OTHMAN","Roads Engineer","Roads","Tunis","TMS-011","2024-08-07",0],["TMS-100","Adem MZOUGHI","Senior Roads Engineer","Roads","Tunis","TMS-011","2023-07-06",0],["TMS-101","Hela BEN SALAH","Surveyor","Roads","Tunis","TMS-011","2022-06-05",0],["TMS-102","Aymen KAMMOUN","Traffic Engineer","Roads","Tunis","TMS-011","2021-05-04",0],["TMS-103","Mariem JENDOUBI","Roads Engineer","Roads","Tunis","TMS-011","2020-04-03",0],["TMS-104","Malek OUNI","Senior Roads Engineer","Roads","Tunis","TMS-011","2019-03-28",0],["TMS-105","Salma DAOUD","Surveyor","Roads","Tunis","TMS-011","2025-02-27",0],["TMS-106","Haythem BEN AMOR","Bridge Engineer","Bridges","Tunis","TMS-026","2024-01-26",0],["TMS-107","Nour MANSOURI","Geotechnical Engineer","Bridges","Tunis","TMS-026","2022-12-25",0],["TMS-108","Omar MASMOUDI","Senior Bridge Engineer","Bridges","Tunis","TMS-026","2022-11-24",0],["TMS-109","Siwar CHEBBI","Bridge Engineer","Bridges","Tunis","TMS-026","2021-10-23",0],["TMS-110","Skander SAIDI","Geotechnical Engineer","Bridges","Tunis","TMS-026","2020-09-22",0],["TMS-111","Sana KEFI","Senior Bridge Engineer","Bridges","Tunis","TMS-026","2019-08-21",0],["TMS-112","Anouar OUESLATI","Bridge Engineer","Bridges","Tunis","TMS-026","2025-07-20",0],["TMS-113","Rania BOUAZIZI","Geotechnical Engineer","Bridges","Tunis","TMS-026","2024-06-19",0],["TMS-114","Ghassen FEKI","Senior Bridge Engineer","Bridges","Tunis","TMS-026","2023-05-18",0],["TMS-115","Emna BELHASSEN","Bridge Engineer","Bridges","Tunis","TMS-026","2022-04-17",0],["TMS-116","Wael MATHLOUTHI","Geotechnical Engineer","Bridges","Tunis","TMS-026","2021-03-16",0],["TMS-117","Sophie LAURENT","Hydraulic Engineer","Water Networks","Sousse","TMS-012","2020-02-15",0],["TMS-118","Montassar GARBOUJ","Water Networks Engineer","Water Networks","Sousse","TMS-012","2019-01-14",0],["TMS-119","Marwa AYARI","Junior Hydraulic Engineer","Water Networks","Sousse","TMS-012","2024-12-13",0],["TMS-120","Nabil ELLOUZE","Hydraulic Engineer","Water Networks","Sousse","TMS-012","2024-11-12",0],["TMS-121","Lina TOUMI","Water Networks Engineer","Water Networks","Sousse","TMS-012","2023-10-11",0],["TMS-122","Bassem BEN MBAREK","Junior Hydraulic Engineer","Water Networks","Sousse","TMS-012","2022-09-10",0],["TMS-123","Eya CHAKROUN","Hydraulic Engineer","Water Networks","Sousse","TMS-012","2021-08-09",0],["TMS-124","Firas CHARFI","Water Networks Engineer","Water Networks","Sousse","TMS-012","2020-07-08",0],["TMS-125","Rihab DRIDI","Junior Hydraulic Engineer","Water Networks","Sousse","TMS-012","2019-06-07",0],["TMS-126","Khalil SELLAMI","Hydraulic Engineer","Water Networks","Sousse","TMS-012","2026-11-29",0],["TMS-127","Sabrine MABROUK","Water Networks Engineer","Water Networks","Sousse","TMS-012","2024-04-05",0],["TMS-128","Alaa ABIDI","Environmental Engineer","Environmental Studies","Sousse","TMS-028","2023-03-04",0],["TMS-129","Yosra BOUSLIMI","Environmental Impact Analyst","Environmental Studies","Sousse","TMS-028","2022-02-03",0],["TMS-130","Taha TURKI","Environmental Engineer","Environmental Studies","Sousse","TMS-028","2021-01-28",0],["TMS-131","Ghada SASSI","Environmental Impact Analyst","Environmental Studies","Sousse","TMS-028","2019-12-27",0],["TMS-132","Raed ZOUARI","Environmental Engineer","Environmental Studies","Sousse","TMS-028","2019-11-26",0],["TMS-133","Sarra GHOZZI","Environmental Impact Analyst","Environmental Studies","Sousse","TMS-028","2025-10-25",0],["TMS-134","Zied HADDAD","Environmental Engineer","Environmental Studies","Sousse","TMS-028","2024-09-24",0],["TMS-135","Ons HMIDI","Environmental Impact Analyst","Environmental Studies","Sousse","TMS-028","2023-08-23",0],["TMS-136","Achraf KOOLI","Solar Engineer","Solar and Grid","Tunis","TMS-013","2022-07-22",0],["TMS-137","Asma MEJRI","Power Systems Engineer","Solar and Grid","Tunis","TMS-013","2021-06-21",0],["TMS-138","Mootez KAROUI","Electrical Engineer","Solar and Grid","Tunis","TMS-013","2020-05-20",0],["TMS-139","Ameni ZRIBI","Senior Solar Engineer","Solar and Grid","Tunis","TMS-013","2019-04-19",0],["TMS-140","Moez FOURATI","Solar Engineer","Solar and Grid","Tunis","TMS-013","2025-03-18",0],["TMS-141","Meriem TLILI","Power Systems Engineer","Solar and Grid","Tunis","TMS-013","2024-02-17",0],["TMS-142","Jonas LINDQVIST","Electrical Engineer","Solar and Grid","Tunis","TMS-013","2023-01-16",0],["TMS-143","Samar RIAHI","Senior Solar Engineer","Solar and Grid","Tunis","TMS-013","2021-12-15",0],["TMS-144","Hichem BOUZID","Solar Engineer","Solar and Grid","Tunis","TMS-013","2021-11-14",0],["TMS-145","Chaima HAMROUNI","Power Systems Engineer","Solar and Grid","Tunis","TMS-013","2020-10-13",0],["TMS-146","Mohamed GUIZANI","Electrical Engineer","Solar and Grid","Tunis","TMS-013","2019-09-12",0],["TMS-147","Molka BENNOUR","Senior Solar Engineer","Solar and Grid","Tunis","TMS-013","2025-08-11",0],["TMS-148","Fedi JLASSI","Solar Engineer","Solar and Grid","Tunis","TMS-013","2024-07-10",0],["TMS-149","Farah KHEMIRI","Power Systems Engineer","Solar and Grid","Tunis","TMS-013","2023-06-09",0],["TMS-150","Iheb HAJJI","Electrical Engineer","Solar and Grid","Tunis","TMS-013","2022-05-08",0],["TMS-151","Arij NAJJAR","Process Engineer","Process Engineering","Sfax","TMS-014","2021-04-07",0],["TMS-152","Ayoub KHALFAOUI","Mechanical Engineer","Process Engineering",null,"TMS-014","2020-03-06",0],["TMS-153","Faten ARFAOUI","Senior Process Engineer","Process Engineering","Sfax","TMS-014","2019-02-05",0],["TMS-154","Oussama GHARBI","Process Engineer","Process Engineering","Sfax","TMS-014","2025-01-04",0],["TMS-155","Amira CHAOUCH","Mechanical Engineer","Process Engineering","Sfax","TMS-014","2023-12-03",0],["TMS-156","Seif LAABIDI","Senior Process Engineer","Process Engineering","Sfax","TMS-014","2023-11-28",0],["TMS-157","Imen BACCOUCHE","Process Engineer","Process Engineering","Sfax","TMS-014","2022-10-27",0],["TMS-158","Ali REKIK","Mechanical Engineer","Process Engineering","Sfax","TMS-014","2021-09-26",0],["TMS-159","Syrine SELMI","Senior Process Engineer","Process Engineering","Sfax","TMS-014","2020-08-25",0],["TMS-160","Hamdi HAMMAMI","Project Manager","Project Controls","Tunis","TMS-015","2019-07-24",0],["TMS-161","Wiem BEN ALI","Planning Engineer","Project Controls","Tunis","TMS-015","2025-06-23",0],["TMS-162","Karim BEN ROMDHANE","Cost Estimator","Project Controls","Tunis","TMS-015","2024-05-22",0],["TMS-163","Olfa MRAD","Project Controls Engineer","Project Controls","Tunis","TMS-015","2023-04-21",0],["TMS-164","Bilel BEN OTHMAN","Project Manager","Project Controls","Tunis","TMS-015","2022-03-20",0],["TMS-165","Nesrine MZOUGHI","Planning Engineer","Project Controls","Tunis","TMS-015","2021-02-19",0],["TMS-166","Yassine BEN SALAH","Cost Estimator","Project Controls","Tunis","TMS-015","2020-01-18",0],["TMS-167","Elena POPESCU","Project Controls Engineer","Project Controls","Tunis","TMS-015","2018-12-17",0],["TMS-168","Mahdi JENDOUBI","Project Manager","Project Controls","Tunis","TMS-015","2025-11-16",0],["TMS-169","Takwa OUNI","Planning Engineer","Project Controls","Tunis","TMS-015","2024-10-15",0],["TMS-170","Rayen DAOUD","Site Engineer","Site Supervision, North","Sousse","TMS-016","2023-09-14",0],["TMS-171","Khouloud BEN AMOR","Site Supervisor","Site Supervision, North","Sousse","TMS-016","2022-08-13",0],["TMS-172","Adem MANSOURI","Senior Site Engineer","Site Supervision, North","Sousse","TMS-016","2021-07-12",0],["TMS-173","Hela MASMOUDI","Works Inspector","Site Supervision, North","Sousse","TMS-016","2020-06-11",0],["TMS-174","Aymen CHEBBI","Site Engineer","Site Supervision, North","Sousse","TMS-016","2019-05-10",0],["TMS-175","Mariem SAIDI","Site Supervisor","Site Supervision, North","Sousse","TMS-016","2025-04-09",0],["TMS-176","Malek KEFI","Senior Site Engineer","Site Supervision, North","Sousse","TMS-016","2024-03-08",0],["TMS-177","Salma OUESLATI","Works Inspector","Site Supervision, North","Sousse","TMS-016","2023-02-07",0],["TMS-178","Haythem BOUAZIZI","Site Engineer","Site Supervision, North","Sousse","TMS-016","2022-01-06",0],["TMS-179","Nour FEKI","Site Supervisor","Site Supervision, North","Sousse","TMS-016","2020-12-05",0],["TMS-180","Omar BELHASSEN","Senior Site Engineer","Site Supervision, North","Sousse","TMS-016","2020-11-04",0],["TMS-181","Siwar MATHLOUTHI","Works Inspector","Site Supervision, North","Sousse","TMS-016","2019-10-03",0],["TMS-182","Skander SMAOUI","Site Engineer","Site Supervision, North","Sousse","TMS-016","2025-09-28",0],["TMS-183","Sana GARBOUJ","Site Supervisor","Site Supervision, North","Sousse","TMS-016","2024-08-27",0],["TMS-184","Anouar AYARI","Senior Site Engineer","Site Supervision, North","Sousse","TMS-016","2023-07-26",0],["TMS-185","Rania ELLOUZE","Works Inspector","Site Supervision, North","Sousse","TMS-016","2022-06-25",0],["TMS-186","Ghassen TOUMI","Site Engineer","Site Supervision, North","Sousse","TMS-016","2021-05-24",0],["TMS-187","Emna BEN MBAREK","Site Supervisor","Site Supervision, North","Sousse","TMS-016","2020-04-23",0],["TMS-188","Wael CHAKROUN","Senior Site Engineer","Site Supervision, North","Sousse","TMS-016","2019-03-22",0],["TMS-189","Hiba CHARFI","Works Inspector","Site Supervision, North","Sousse","TMS-016","2025-02-21",0],["TMS-190","Montassar DRIDI","Site Engineer","Site Supervision, North","Sousse","TMS-016","2024-01-20",0],["TMS-191","Marwa SELLAMI","Site Supervisor","Site Supervision, North","Sousse","TMS-016","2022-12-19",0],["TMS-192","Pierre GARNIER","Senior Site Engineer","Site Supervision, North","Sousse","TMS-016","2022-11-18",0],["TMS-193","Lina ABIDI","Works Inspector","Site Supervision, North","Sousse","TMS-016","2021-10-17",0],["TMS-194","Bassem BOUSLIMI","Site Engineer","Site Supervision, North","Sousse","TMS-016","2020-09-16",0],["TMS-195","Eya TURKI","Site Supervisor","Site Supervision, North","Sousse","TMS-016","2019-08-15",0],["TMS-196","Firas SASSI","Senior Site Engineer","Site Supervision, North","Sousse","TMS-016","2025-07-14",0],["TMS-197","Rihab ZOUARI","Site Engineer","Site Supervision, South","Sfax","TMS-029","2024-06-13",0],["TMS-198","Khalil GHOZZI","Site Supervisor","Site Supervision, South","Sfax","TMS-029","2023-05-12",0],["TMS-199","Sabrine HADDAD","Works Inspector","Site Supervision, South","Sfax","TMS-029","2022-04-11",0],["TMS-200","Alaa HMIDI","Site Engineer","Site Supervision, South","Sfax","TMS-029","2021-03-10",0],["TMS-201","Yosra KOOLI","Site Supervisor","Site Supervision, South","Sfax","TMS-029","2020-02-09",0],["TMS-202","Taha MEJRI","Works Inspector","Site Supervision, South","Sfax","TMS-029","2019-01-08",0],["TMS-203","Ghada KAROUI","Site Engineer","Site Supervision, South","Sfax","TMS-029","2024-12-07",0],["TMS-204","Raed ZRIBI","Site Supervisor","Site Supervision, South","Sfax","TMS-029","2024-11-06",0],["TMS-205","Sarra FOURATI","Works Inspector","Site Supervision, South","Sfax","TMS-029","2023-10-05",0],["TMS-206","Zied TLILI","Site Engineer","Site Supervision, South","Sfax","TMS-029","2022-09-04",0],["TMS-207","Ons TRABELSI","Site Supervisor","Site Supervision, South","Sfax","TMS-029","2021-08-03",0],["TMS-208","Achraf RIAHI","Works Inspector","Site Supervision, South","Sfax","TMS-029","2020-07-28",0],["TMS-209","Asma BOUZID","Site Engineer","Site Supervision, South","Sfax","TMS-029","2019-06-27",0],["TMS-210","Mootez HAMROUNI","Site Supervisor","Site Supervision, South","Sfax","TMS-029","2025-05-26",0],["TMS-211","Ameni GUIZANI","Works Inspector","Site Supervision, South",null,"TMS-029","2024-04-25",0],["TMS-212","Moez BENNOUR","Site Engineer","Site Supervision, South","Sfax","TMS-029","2023-03-24",0],["TMS-213","Meriem JLASSI","Site Supervisor","Site Supervision, South","Sfax","TMS-029","2022-02-23",0],["TMS-214","Elyes KHEMIRI","Works Inspector","Site Supervision, South","Sfax","TMS-029","2021-01-22",0],["TMS-215","Samar HAJJI","Site Engineer","Site Supervision, South","Sfax","TMS-029","2019-12-21",0],["TMS-216","Hichem NAJJAR","Site Supervisor","Site Supervision, South","Sfax","TMS-029","2019-11-20",0],["TMS-217","Aminata DIALLO","Works Inspector","Site Supervision, South","Sfax","TMS-029","2025-10-19",0],["TMS-218","Mohamed ARFAOUI","Accountant","Finance and Accounting","Tunis","TMS-017","2024-09-18",0],["TMS-219","Molka GHARBI","Finance Analyst","Finance and Accounting","Tunis","TMS-017","2023-08-17",0],["TMS-220","Fedi CHAOUCH","Payroll Specialist","Finance and Accounting","Tunis","TMS-017","2022-07-16",0],["TMS-221","Farah LAABIDI","Accountant","Finance and Accounting","Tunis","TMS-017","2021-06-15",0],["TMS-222","Iheb BACCOUCHE","Finance Analyst","Finance and Accounting","Tunis","TMS-017","2020-05-14",0],["TMS-223","Arij REKIK","Payroll Specialist","Finance and Accounting","Tunis","TMS-017","2019-04-13",0],["TMS-224","Ayoub SELMI","Accountant","Finance and Accounting","Tunis","TMS-017","2025-03-12",0],["TMS-225","Faten HAMMAMI","Finance Analyst","Finance and Accounting","Tunis","TMS-017","2024-02-11",0],["TMS-226","Oussama BEN ALI","HR Officer","People Operations","Tunis","TMS-002","2023-01-10",0],["TMS-227","Amira BEN ROMDHANE","Recruitment Officer","People Operations","Tunis","TMS-002","2021-12-09",0],["TMS-228","Seif MRAD","Training Coordinator","People Operations","Tunis","TMS-002","2021-11-08",0],["TMS-229","Imen BEN OTHMAN","HR Officer","People Operations","Tunis","TMS-002","2020-10-07",0],["TMS-230","Ali MZOUGHI","Recruitment Officer","People Operations","Tunis","TMS-002","2019-09-06",0],["TMS-231","Syrine BEN SALAH","Training Coordinator","People Operations","Tunis","TMS-002","2025-08-05",0],["TMS-232","Hamdi KAMMOUN","Bid Manager","Bids and Proposals","Tunis","TMS-018","2024-07-04",0],["TMS-233","Wiem JENDOUBI","Proposal Engineer","Bids and Proposals","Tunis","TMS-018","2023-06-03",0],["TMS-234","Karim OUNI","Business Developer","Bids and Proposals","Tunis","TMS-018","2022-05-28",0],["TMS-235","Olfa DAOUD","Bid Manager","Bids and Proposals","Tunis","TMS-018","2021-04-27",0],["TMS-236","Bilel BEN AMOR","Proposal Engineer","Bids and Proposals","Tunis","TMS-018","2020-03-26",0],["TMS-237","Nesrine MANSOURI","Business Developer","Bids and Proposals","Tunis","TMS-018","2019-02-25",0],["TMS-238","Yassine MASMOUDI","Bid Manager","Bids and Proposals","Tunis","TMS-018","2025-01-24",0],["TMS-239","Dorra CHEBBI","IT Support Technician","IT Support","Tunis","TMS-019","2023-12-23",0],["TMS-240","Mahdi SAIDI","Systems Administrator","IT Support","Tunis","TMS-019","2023-11-22",0],["TMS-241","Takwa KEFI","IT Support Technician","IT Support","Tunis","TMS-019","2022-10-21",0],["TMS-242","Rayen OUESLATI","Systems Administrator","IT Support","Tunis","TMS-019","2021-09-20",0],["TMS-243","Khouloud BOUAZIZI","IT Support Technician","IT Support","Tunis","TMS-019","2020-08-19",0],["TMS-244","Adem FEKI","Systems Administrator","IT Support","Tunis","TMS-019","2019-07-18",0],["TMS-245","Hela BELHASSEN","IT Support Technician","IT Support","Tunis","TMS-019","2025-06-17",0],["TMS-246","Aymen MATHLOUTHI","Quality Engineer","Quality and HSE","Tunis","TMS-030","2024-05-16",0],["TMS-247","Mariem SMAOUI","HSE Officer","Quality and HSE","Tunis","TMS-030","2023-04-15",0],["TMS-248","Malek GARBOUJ","Quality Engineer","Quality and HSE","Tunis","TMS-030","2022-03-14",0],["TMS-249","Salma AYARI","HSE Officer","Quality and HSE","Tunis","TMS-030","2021-02-13",0],["TMS-250","Haythem ELLOUZE","Quality Engineer","Quality and HSE","Tunis","TMS-030","2020-01-12",0]];
+const ICON={"ok": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7\"/></svg>", "bld": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3\"/></svg>", "pin": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg>", "pinS": "<svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg>", "down": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9l6 6 6-6\"/></svg>", "up": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 15l6-6 6 6\"/></svg>", "arr": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg>", "left": "<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg>", "x": "<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>", "bag": "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2\"/></svg>", "srch": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-3.5-3.5\"/></svg>", "plus": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>", "minus": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/></svg>", "fit": "<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"/></svg>", "flt": "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5h18l-7 8v6l-4 2v-8z\"/></svg>", "file": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z\"/><path d=\"M14 3v6h6M8 13h8M8 17h5\"/></svg>"};
+/* ---------- the file, as the import read it ---------- */
+const P=new Map(),KIDS=new Map();
+RAW.forEach(([k,n,t,u,pl,m,st,you],i)=>{P.set(k,{k,n,t,u,pl,m,st,you:!!you,row:i+2});if(m){if(!KIDS.has(m))KIDS.set(m,[]);KIDS.get(m).push(k)}});
+const ROOT=RAW.find(r=>!r[5])[0];
+const KHALIL='TMS-126',NABIL='TMS-048',NADIA='TMS-002';
+P.get(KHALIL).st=null;
+const lead=id=>(KIDS.get(id)||[]).length>0;
+const HUES=['#3B82F6','#14B8A6','#8B5CF6','#F59E0B','#EC4899','#22C55E'];
+const DIV=new Map();(KIDS.get(ROOT)||[]).forEach((d,i)=>{const mark=id=>{DIV.set(id,HUES[i%HUES.length]);(KIDS.get(id)||[]).forEach(mark)};mark(d)});
+const total=id=>(KIDS.get(id)||[]).reduce((s,k)=>s+1+total(k),0);
+const TOT=new Map();P.forEach((_,k)=>TOT.set(k,total(k)));
+const chain=id=>{const c=[];let m=P.get(id).m;while(m){c.unshift(m);m=P.get(m).m}return c};
+const under=(id,anc)=>chain(id).includes(anc);
+const initials=n=>{const w=n.split(' ');return (w[0][0]+w[w.length-1][0]).toUpperCase()};
+const email=p=>p.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ +/g,'.')+'@tms-consult.test';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const day=iso=>{const [y,m,d]=iso.split('-').map(Number);return `${MON[m-1]} ${d}, ${y}`};
+/* importing again: what the newer file adds and changes */
+const AGAIN={
+  new:new Set([KHALIL,'TMS-217','TMS-084','TMS-168','TMS-098','TMS-049','TMS-133','TMS-245']),
+  chg:new Map([['TMS-021',[['Job title','Structural Engineer','Senior Structural Engineer']]],['TMS-140',[['Manager','Olfa KRAIEM','Mehdi LAHMAR']]],['TMS-173',[['Place','Sfax','Tunis']]],['TMS-227',[['Job title','HR Officer','Recruitment Officer']]],['TMS-192',[['Unit','Site Supervision, South','Site Supervision, North']]]]),
+};
+/* checks, as the import asks them (B-601) */
+const CHECKS=[
+  {id:'first',who:NADIA,firstOnly:true,title:'Your start date',sub:'Head of People · People Operations',opts:[['file','Sep 26, 2023, from the file',1],['keep','Nov 29, 2026, from the account']],tag:'Start date'},
+  {id:'start',who:KHALIL,title:'Khalil SELLAMI has no start date',sub:'Hydraulic Engineer · Water Networks',opts:[['today','Start them on Nov 29, 2026',1],['out','Leave them out']],tag:'No start date'},
+  {id:'job',who:NABIL,title:'One job or two?',chips:[['Structural Engineer',6],['Structural Eng.',1]],sub:'Nabil BOUAZIZI is the one “Structural Eng.”',opts:[['merge','Make them one job',1],['keep','Keep both']],tag:'One job or two?'},
+];
+/* ---------- state ---------- */
+const S0=()=>({mode:'first',ans:{first:'file'},folded:new Set([...KIDS.keys()].filter(k=>k!==ROOT)),sel:null,tray:false,only:false,inn:false,cam:null});
+let S=S0();
+const live=()=>CHECKS.filter(c=>!(c.firstOnly&&S.mode==='again'));
+const open=()=>live().filter(c=>!S.ans[c.id]);
+const checkOf=id=>live().find(c=>c.who===id);
+const optText=c=>c.opts.find(o=>o[0]===S.ans[c.id])?.[1];
+const titleOf=p=>p.k===NABIL&&S.ans.job==='merge'?'Structural Engineer':p.t;
+const outP=p=>p.k===KHALIL&&S.ans.start==='out';
+const startOf=p=>p.k===KHALIL?(S.ans.start==='today'?'2026-11-29':null):p.k===NADIA&&S.ans.first==='keep'?'2026-11-29':p.st;
+const flagged=id=>S.mode==='again'&&(AGAIN.new.has(id)||AGAIN.chg.has(id));
+const totals=()=>{const people=P.size-(S.ans.start==='out'?1:0);return{people,units:39,jobs:83-(S.ans.job==='merge'?1:0),fresh:AGAIN.new.size-(S.ans.start==='out'?1:0),changes:AGAIN.chg.size+(S.ans.job==='merge'?1:0)}};
+/* ---------- avatars ---------- */
+function av(id,size){const p=P.get(id);const h=DIV.get(id);
+  return `<span class="oc-av oc-${size} ${h?'':'neutral'} ${p.you?'you':''}" ${h?`style="--h:${h}"`:''} aria-hidden="true">${initials(p.n)}</span>`}
+/* ---------- the layout: Fusion's org chart (org-chart-model.ts) ---------- */
+const G={LW:248,LH:214,RW:292,RH:240,PW:252,PH:84,SP:52,RG:16,VG:70,HG:40,TOP:48};
+function layoutChart(){
+  const nodes=new Map(),edges=[],widths=new Map();
+  const children=id=>S.folded.has(id)?[]:(KIDS.get(id)||[]);
+  const isTop=id=>!P.get(id).m;
+  const dims=id=>isTop(id)?[G.RW,G.RH]:[G.LW,G.LH];
+  function measure(id){if(widths.has(id))return widths.get(id);if(!lead(id))return G.PW;
+    const all=children(id),ics=all.filter(k=>!lead(k)),leads=all.filter(lead);
+    const spine=!ics.length?0:ics.length===1?G.PW:2*G.PW+G.SP;
+    const br=leads.reduce((s,k)=>s+measure(k),0)+Math.max(0,leads.length-1)*G.HG;
+    const w=Math.max(dims(id)[0],spine,br);widths.set(id,w);return w}
+  function placeLead(id,x,y){const cx=x+measure(id)/2;const [w,h]=dims(id);
+    nodes.set(id,{x:cx-w/2,y,w,h,kind:'lead',top:isTop(id)});
+    const all=children(id),ics=all.filter(k=>!lead(k)),leads=all.filter(lead);
+    const first=y+h+G.TOP;let bottom=y+h;
+    ics.forEach((k,i)=>{const one=ics.length===1,col=i%2;
+      const px=one?cx-G.PW/2:col===0?cx-G.SP/2-G.PW:cx+G.SP/2;const py=first+Math.floor(i/2)*(G.PH+G.RG);
+      nodes.set(k,{x:px,y:py,w:G.PW,h:G.PH,kind:'pc'});
+      edges.push(one?{to:k,type:'down',sx:cx,sy:y+h}:{to:k,type:'fish',sx:cx,sy:y+h,side:col===0?'l':'r'});bottom=py+G.PH});
+    if(leads.length){const busFrom=bottom,below=bottom+G.VG+34;
+      const tot=leads.reduce((s,k)=>s+measure(k),0)+(leads.length-1)*G.HG;let mx=cx-tot/2;
+      for(const k of leads){placeLead(k,mx,below);edges.push({to:k,type:'tree',sx:cx,sy:busFrom});mx+=measure(k)+G.HG}}
+  }
+  placeLead(ROOT,0,0);return{nodes,edges}}
+function elbow(x1,y1,x2,y2,my){if(Math.abs(x2-x1)<1)return `M${x1},${y1}V${y2}`;const r=Math.min(12,Math.abs(x2-x1)/2,Math.abs(my-y1),Math.abs(y2-my));const dx=Math.sign(x2-x1);
+  return `M${x1},${y1}V${my-r}Q${x1},${my} ${x1+dx*r},${my}H${x2-dx*r}Q${x2},${my} ${x2},${my+r}V${y2}`}
+function edgePath(e,to){if(e.type==='fish'){const cy=to.y+to.h/2,ex=e.side==='l'?to.x+to.w:to.x,dx=e.side==='l'?-1:1,r=12;return `M${e.sx},${e.sy}V${cy-r}Q${e.sx},${cy} ${e.sx+dx*r},${cy}H${ex}`}
+  if(e.type==='down')return `M${e.sx},${e.sy}V${to.y-(to.kind==='lead'?34:0)}`;const ty=to.y-34;return elbow(e.sx,e.sy,to.x+to.w/2,ty,ty-G.VG/2-6)}
+/* ---------- cards (org-chart-cards.tsx) ---------- */
+const openUnder=id=>open().filter(c=>c.who===id||(S.folded.has(id)&&under(c.who,id))).length;
+function askTab(id){const c=checkOf(id);
+  if(c&&!S.ans[c.id])return `<button class="ask" data-ask="${c.id}"><i>?</i>${c.tag}</button>`;
+  if(c&&S.ans[c.id])return `<span class="done-tick" title="Answered">${ICON.ok}</span>`;
+  if(lead(id)&&S.folded.has(id)){const n=openUnder(id);if(n)return `<button class="ask" data-open-team="${id}"><i>?</i>${n} inside</button>`}
+  return ''}
+function badge(p){if(p.you)return `<span class="oc-badge">You</span>`;
+  if(S.mode==='again'){if(AGAIN.new.has(p.k))return `<span class="oc-badge new">New</span>`;if(AGAIN.chg.has(p.k))return `<span class="oc-badge chg">Changed</span>`;
+    if(lead(p.k)&&S.folded.has(p.k)){let n=0,c=0;for(const k of AGAIN.new)if(under(k,p.k))n++;for(const k of AGAIN.chg.keys())if(under(k,p.k))c++;
+      const parts=[n?`${n} new`:'',c?`${c} changed`:''].filter(Boolean);if(parts.length)return `<span class="oc-badge chg">${parts.join(' · ')}</span>`}}
+  return ''}
+function leadCard(id){const p=P.get(id);const kids=KIDS.get(id)||[];const shown=kids.length>5?4:5;const top=!p.m;const tot=TOT.get(id);
+  return `${av(id,top?'xxl':'xl')}${badge(p)}${askTab(id)}
+   <span class="oc-nm">${p.n}</span><span class="oc-ti">${titleOf(p)}</span>
+   <div class="oc-chips"><span class="oc-chip">${ICON.bld}${p.u}</span>${p.pl?`<span class="oc-chip">${ICON.pin}${p.pl}</span>`:''}</div>
+   <div class="oc-team"><span class="oc-strip">${kids.slice(0,shown).map(k=>av(k,'xs')).join('')}${kids.length>shown?`<span class="oc-plus">+${kids.length-shown}</span>`:''}</span>
+     <span class="k">${tot>kids.length?`<b>${kids.length}</b> direct, <b>${tot}</b> in all`:`<b>${kids.length}</b> direct`}</span></div>
+   <button class="oc-fold" data-fold="${id}" aria-expanded="${!S.folded.has(id)}" title="${S.folded.has(id)?'Show team':'Fold team'}">${S.folded.has(id)?`${ICON.down}${kids.length}`:ICON.up}</button>`}
+function personCard(id){const p=P.get(id);const st=startOf(p);
+  const meta=[p.pl,st?`since ${st.slice(0,4)}`:null].filter(Boolean).join(' · ');
+  return `${av(id,'md')}${badge(p)}${askTab(id)}<span class="oc-t"><b>${p.n}</b><span>${titleOf(p)}</span>
+   ${outP(p)?`<span class="m">Left out of the import</span>`:meta?`<span class="m ${p.k===KHALIL&&st?'okl':''}">${p.pl?ICON.pinS:''}${meta}</span>`:''}</span>`}
+/* ---------- the canvas ---------- */
+let L=null;const els=new Map();let stage,world,edgesSvg;
+function drawChart(){L=layoutChart();
+  const seen=new Set();
+  for(const [id,n] of L.nodes){seen.add(id);let el=els.get(id);
+    if(!el){el=document.createElement('div');el.dataset.id=id;el.tabIndex=0;el.setAttribute('role','button');world.appendChild(el);els.set(id,el)}
+    const p=P.get(id);
+    el.className=['oc-node',n.kind==='lead'?'oc-lead':'oc-pc',n.top?'top':'',p.you?'you':'',S.sel===id?'sel':'',outP(p)?'gone':'',S.mode==='again'&&S.only&&!flagged(id)&&!checkOf(id)&&!(lead(id)&&S.folded.has(id)&&[...AGAIN.new,...AGAIN.chg.keys()].some(k=>under(k,id)))?'dim':''].filter(Boolean).join(' ');
+    el.style.transform=`translate(${n.x}px,${n.y}px)`;el.style.setProperty('--tf',`translate(${n.x}px,${n.y}px)`);el.style.width=n.w+'px';el.style.height=n.h+'px';
+    el.setAttribute('aria-label',p.n);
+    el.innerHTML=n.kind==='lead'?leadCard(id):personCard(id)}
+  for(const [id,el] of els)if(!seen.has(id)){el.remove();els.delete(id)}
+  edgesSvg.classList.add('hide');
+  clearTimeout(drawChart.t);drawChart.t=setTimeout(()=>{edgesSvg.innerHTML=L.edges.map(e=>`<path d="${edgePath(e,L.nodes.get(e.to))}"/>`).join('');edgesSvg.classList.remove('hide')},S._first?0:420);S._first=false}
+function applyCam(anim){world.classList.toggle('anim',!!anim);const c=S.cam;world.style.transform=`translate(${c.x}px,${c.y}px) scale(${c.s})`}
+function bounds(ids){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [id,n] of L.nodes){if(ids&&!ids.includes(id))continue;x0=Math.min(x0,n.x);y0=Math.min(y0,n.y-(n.kind==='lead'?44:0));x1=Math.max(x1,n.x+n.w);y1=Math.max(y1,n.y+n.h+14)}return{x0,y0,x1,y1}}
+function view(){const r=stage.getBoundingClientRect();return{w:r.width-(S.sel?380:0),h:r.height}}
+function fit(anim){const b=bounds();const v=view();const s=Math.max(.2,Math.min(1,(v.w-80)/(b.x1-b.x0),(v.h-170)/(b.y1-b.y0)));
+  S.cam={s,x:(v.w-(b.x1-b.x0)*s)/2-b.x0*s,y:Math.max(70,(v.h-30-(b.y1-b.y0)*s)/2)-b.y0*s};applyCam(anim)}
+function centreOn(id,anim=true){const n=L.nodes.get(id);if(!n)return;const v=view();const s=Math.max(S.cam.s,.85);
+  S.cam={s,x:v.w/2-(n.x+n.w/2)*s,y:v.h/2-30-(n.y+n.h/2)*s};applyCam(anim)}
+function reveal(id){chain(id).forEach(a=>S.folded.delete(a));}
+/* ---------- page ---------- */
+const page=document.getElementById('page');
+function header(){const t=totals(),o=open();
+  const what=S.mode==='again'?`${t.fresh} new people and ${t.changes} changes`:`${t.people} people and ${t.units} units`;
+  const title=S.inn?(S.mode==='again'?'TMS Consult is up to date':'TMS Consult is in Fusion'):(S.mode==='again'?'What the new file changes':'TMS Consult, before it comes in');
+  const under=S.mode==='again'?`Headcount December 2026.xlsx · ${t.fresh} new · ${t.changes} changes`:`${t.people} people · ${t.units} units · ${t.jobs} jobs · 3 places`;
+  const cta=S.inn?`<button class="btn lg">Invite them ${ICON.arr}</button>`
+    :o.length?`<button class="btn o lg" data-jump="${o[0].id}">Answer ${o.length===1?'1 question':o.length+' questions'} first</button>`
+    :`<button class="btn lg" data-bring>Bring in ${what} ${ICON.arr}</button>`;
+  return `<div class="ph"><div><h1>${title}</h1><div class="under"><span>${under}</span><span class="prev ${S.inn?'in':''}"><span class="sw"></span>${S.inn?'In Fusion':'Not in Fusion yet'}</span></div></div>
+   <div class="acts">${S.inn?'':`<button class="btn g">${ICON.left} The file</button>`}${S.mode==='again'&&!S.inn?`<span class="date">Apply from <span>Dec 1, 2026</span></span>`:''}${cta}</div></div>`}
+function dock(){const L2=live(),o=open();const done=L2.length-o.length;
+  if(S.inn)return `<div class="landed"><span class="okd">${ICON.ok}</span><span><b>${S.mode==='again'?'The changes are in.':'Everyone is in.'}</b> <span style="color:var(--muted)">${S.mode==='again'?'Their profiles show the new values from Dec 1.':'They can sign in once you invite them.'}</span></span><button class="btn sm o">Open the org chart</button></div>`;
+  const tray=S.tray?`<section class="tray" aria-label="Before they come in"><header><h2>Before they come in</h2><span class="segs">${L2.map((_,i)=>`<i class="${i<done?'d':''}"></i>`).join('')}</span><small>${done} of ${L2.length} done</small><button class="btn g sm x" data-tray aria-label="Close">${ICON.x}</button></header>
+    ${[...o,...L2.filter(c=>S.ans[c.id])].map(c=>{const p=P.get(c.who);const ans=S.ans[c.id];
+      const mark=c.id==='job'?`<span class="mk">${ICON.bag}</span>`:av(c.who,'sm');
+      return ans?`<div class="row done"><span class="mk ok">${ICON.ok}</span><button class="t" data-go="${c.who}">${c.title} <span style="color:var(--muted);font-weight:400">· ${optText(c)}</span></button><span class="o"><button class="btn g sm" data-change="${c.id}">Change</button></span></div>`
+        :`<div class="row">${mark}<span><button class="t" data-go="${c.who}">${c.title}</button>${c.chips?`<span class="chips">${c.chips.map(([t,n])=>`<span class="chip">${t} <i>${n}</i></span>`).join('')}</span>`:`<span class="s">${c.sub}</span>`}</span>
+          <span class="o">${c.opts.map(([k,t,lean])=>`<button class="btn sm ${lean?'':'o'}" data-ans="${c.id}:${k}">${t}${lean?' <span class="spark">✦</span>':''}</button>`).join('')}</span></div>`}).join('')}</section>`:'';
+  const pill=`<div class="pill">${o.length?`<span class="cnt"><span class="dot">${o.length}</span>to answer</span>${o.map(c=>`<button class="jump" data-jump="${c.id}">${c.id==='job'?`<span class="ic">${ICON.bag}</span>`:av(c.who,'xs')}${c.id==='job'?'One job or two?':c.id==='start'?'Khalil’s start date':'Your start date'}</button>`).join('')}`
+     :`<span class="cnt"><span class="okd">${ICON.ok}</span>All answered</span>`}<button class="all" data-tray aria-expanded="${S.tray}">${S.tray?ICON.down:ICON.up}${S.tray?'Hide':`All ${L2.length}`}</button></div>`;
+  return tray+pill}
+function panel(){if(!S.sel)return'';const p=P.get(S.sel);const c=checkOf(p.k);const m=p.m?P.get(p.m):null;const st=startOf(p);const ch=S.mode==='again'?AGAIN.chg.get(p.k):null;
+  return `<aside class="ov panel" aria-label="${p.n}"><div class="hd"><button class="x" data-close aria-label="Close">${ICON.x}</button>${av(p.k,'xl')}<h3>${p.n}</h3><div class="sub">${titleOf(p)}</div>
+     <div class="oc-chips"><span class="oc-chip">${ICON.bld}${p.u}</span>${p.pl?`<span class="oc-chip">${ICON.pin}${p.pl}</span>`:''}${S.mode==='again'&&AGAIN.new.has(p.k)?'<span class="oc-chip" style="color:var(--primary-ink)">New in this file</span>':''}</div></div>
+   <div class="bd">
+     ${c&&!S.ans[c.id]?`<div class="q"><div class="qt"><i>?</i><span><b>${c.title}</b><small>${c.chips?c.chips.map(([t,n])=>`${t} (${n})`).join(' · '):'Fusion needs one before they come in'}</small></span></div><div class="opts">${c.opts.map(([k,t,lean])=>`<button class="btn ${lean?'':'o'}" data-ans="${c.id}:${k}">${t}${lean?' <span class="spark">✦</span>':''}</button>`).join('')}</div></div>`:''}
+     ${c&&S.ans[c.id]?`<div class="ans"><span class="mk ok">${ICON.ok}</span><span>${c.title}<small>${optText(c)}</small></span><button class="btn g sm" data-change="${c.id}">Change</button></div>`:''}
+     ${ch?`<div class="diff"><span class="sh">What changes on Dec 1</span>${ch.map(([f,a,b])=>`<div><span class="f">${f}</span><s>${a}</s>→<b>${b}</b></div>`).join('')}</div>`:''}
+     <dl class="facts">
+       <dt>Manager</dt><dd>${m?`<button class="mgr" data-go="${m.k}">${av(m.k,'xs')}${m.n}</button>`:'Top of the company'}</dd>
+       ${lead(p.k)?`<dt>Team</dt><dd>${(KIDS.get(p.k)||[]).length} direct, ${TOT.get(p.k)} in all</dd>`:''}
+       <dt>Starts</dt><dd>${outP(p)?'Left out':st?day(st):'<span style="color:var(--warn)">No date yet</span>'}</dd>
+       <dt>Work email</dt><dd><span class="mono">${email(p)}</span></dd>
+       <dt>Number</dt><dd><span class="mono">${p.k}</span></dd>
+     </dl>
+     <span class="from">${ICON.file}Headcount 2026.xlsx · row ${p.row}</span>
+   </div></aside>`}
+function setup(){document.getElementById('setup').innerHTML=S.inn
+  ?`<div class="r"><b>Setting up TMS Consult</b><small>2 of 5</small></div><div class="bars"><i class="d"></i><i class="d"></i><i></i><i></i><i></i></div><a>Next: invite your people</a>`
+  :`<div class="r"><b>Setting up TMS Consult</b><small>1 of 5</small></div><div class="bars"><i class="d"></i><i></i><i></i><i></i><i></i></div><a>Next: your organization and people</a>`}
+function frame(){
+  page.innerHTML=`${header()}<div class="stagewrap" id="sw"><div class="oc-stage" id="stage"><div class="oc-world" id="world"><svg class="oc-edges" id="edges" width="1" height="1"></svg></div></div>
+    <div class="ov tl"><div class="find">${ICON.srch}<input id="q" placeholder="Find someone you know" autocomplete="off"><ul class="res" id="res" hidden></ul></div>
+      ${S.mode==='again'?`<button class="tool" data-only aria-pressed="${S.only}">${ICON.flt}Only what changes</button>`:''}</div>
+    <div class="ov tr" id="tr"><div class="zoom"><button data-zoom="-1" aria-label="Zoom out">${ICON.minus}</button><button data-zoom="1" aria-label="Zoom in">${ICON.plus}</button></div><button class="tool" data-fit>${ICON.fit}Fit</button></div>
+    <div class="ov dock" id="dock"></div><div id="pan"></div></div>`;
+  stage=document.getElementById('stage');world=document.getElementById('world');edgesSvg=document.getElementById('edges');els.clear();S._first=true;
+  wireStage();wireFind();}
+function refresh({keepCam=true}={}){
+  const ph=page.querySelector('.ph');ph.outerHTML=header();
+  document.getElementById('dock').innerHTML=dock();
+  document.getElementById('pan').innerHTML=panel();
+  document.getElementById('tr').style.right=S.sel?'384px':'14px';const dk=document.getElementById('dock');dk.style.left=S.sel?'calc(50% - 185px)':'50%';dk.style.width=S.sel?'min(640px,calc(100% - 420px))':'';
+  const tb=page.querySelector('[data-only]');if(tb)tb.setAttribute('aria-pressed',S.only);
+  drawChart();setup();
+}
+/* ---------- interaction ---------- */
+function select(id,{centre=true,flash=false}={}){reveal(id);S.sel=id;refresh();if(centre)requestAnimationFrame(()=>centreOn(id));
+  if(flash){const el=els.get(id);if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}}
+function jump(cid){const c=CHECKS.find(x=>x.id===cid);select(c.who,{flash:true})}
+function wireStage(){let drag=null;
+  stage.addEventListener('pointerdown',e=>{if(e.target.closest('.oc-node,button'))return;drag={x:e.clientX,y:e.clientY,cx:S.cam.x,cy:S.cam.y,moved:false};stage.setPointerCapture(e.pointerId);stage.classList.add('pan')});
+  stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;S.cam.x=drag.cx+dx;S.cam.y=drag.cy+dy;applyCam(false)});
+  stage.addEventListener('pointerup',e=>{if(drag&&!drag.moved&&S.sel){S.sel=null;refresh()}drag=null;stage.classList.remove('pan')});
+  stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();const px=e.clientX-r.left,py=e.clientY-r.top;const s0=S.cam.s;const s=Math.min(1.6,Math.max(.15,s0*Math.exp(-e.deltaY*.0015)));
+    S.cam.x=px-(px-S.cam.x)*s/s0;S.cam.y=py-(py-S.cam.y)*s/s0;S.cam.s=s;applyCam(false)},{passive:false});
+  world.addEventListener('keydown',e=>{const n=e.target.closest('.oc-node');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(n.dataset.id,{centre:false})}});
+}
+function zoomBy(f){const r=stage.getBoundingClientRect();const px=r.width/2,py=r.height/2,s0=S.cam.s,s=Math.min(1.6,Math.max(.15,s0*f));S.cam.x=px-(px-S.cam.x)*s/s0;S.cam.y=py-(py-S.cam.y)*s/s0;S.cam.s=s;applyCam(true)}
+function wireFind(){const q=document.getElementById('q'),res=document.getElementById('res');
+  q.addEventListener('input',()=>{const n=q.value.trim().toLowerCase();if(!n){res.hidden=true;return}
+    const hits=[...P.values()].filter(p=>p.n.toLowerCase().includes(n)||p.t.toLowerCase().includes(n)).slice(0,7);
+    res.innerHTML=hits.length?hits.map((p,i)=>`<li><button data-go="${p.k}" class="${i?'':'on'}">${av(p.k,'sm')}<span>${p.n}<small>${titleOf(p)} · ${p.u}</small></span></button></li>`).join(''):`<li style="padding:8px 10px;color:var(--muted)">Nobody by that name in the file</li>`;res.hidden=false});
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'){const b=res.querySelector('button');if(b){b.click()}}if(e.key==='Escape'){q.value='';res.hidden=true}});
+}
+page.addEventListener('click',e=>{
+  const t=e.target.closest('[data-ans],[data-change],[data-ask],[data-open-team],[data-fold],[data-go],[data-jump],[data-tray],[data-close],[data-bring],[data-zoom],[data-fit],[data-only],.oc-node');if(!t)return;const d=t.dataset;
+  if(d.ans){const [c,k]=d.ans.split(':');S.ans[c]=k;refresh();return}
+  if(d.change){delete S.ans[d.change];const c=CHECKS.find(x=>x.id===d.change);S.sel=c.who;refresh();return}
+  if(d.ask){e.stopPropagation();jump(d.ask);return}
+  if(d.openTeam){e.stopPropagation();const c=open().find(c=>under(c.who,d.openTeam));if(c)jump(c.id);return}
+  if(d.fold){e.stopPropagation();const id=d.fold;S.folded.has(id)?S.folded.delete(id):S.folded.add(id);refresh();requestAnimationFrame(()=>{if(!S.folded.has(id)){const b=bounds([id,...(KIDS.get(id)||[])]);const v=view();const s=Math.min(S.cam.s,Math.max(.3,(v.w-80)/(b.x1-b.x0)));S.cam={s,x:v.w/2-((b.x0+b.x1)/2)*s,y:Math.min(90-b.y0*s,v.h/2-(L.nodes.get(id).y)*s)};applyCam(true)}});return}
+  if(d.go){const q=document.getElementById('q');if(q){q.value='';document.getElementById('res').hidden=true}select(d.go,{flash:true});return}
+  if(d.jump){jump(d.jump);return}
+  if(d.tray!==undefined){S.tray=!S.tray;refresh();return}
+  if(d.close!==undefined){S.sel=null;refresh();return}
+  if(d.zoom){zoomBy(d.zoom==='1'?1.25:.8);return}
+  if(d.fit!==undefined){fit(true);return}
+  if(d.only!==undefined){S.only=!S.only;refresh();return}
+  if(d.bring!==undefined){bring();return}
+  if(t.classList.contains('oc-node')){select(t.dataset.id,{centre:false});return}
+});
+function bring(){S.inn=true;S.tray=false;S.sel=null;refresh();fit(true);
+  const sw=document.getElementById('sw');const sweep=document.createElement('div');sweep.className='sweep';sw.appendChild(sweep);setTimeout(()=>sweep.remove(),1300);
+  [...els.values()].sort((a,b)=>L.nodes.get(a.dataset.id).y-L.nodes.get(b.dataset.id).y).forEach((el,i)=>{el.style.animationDelay=`${120+i*40}ms`;el.classList.add('land')});}
+document.getElementById('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;S=S0();S.mode=m;
+  document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));start()});
+document.getElementById('reset').addEventListener('click',()=>{const m=S.mode;S=S0();S.mode=m;start()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(S.sel||S.tray)&&document.activeElement?.id!=='q'){S.sel=null;S.tray=false;refresh()}});
+function start(){frame();refresh();fit(false)}
+start();
+addEventListener('resize',()=>fit(false));
+</script>

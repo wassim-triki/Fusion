@@ -53,10 +53,6 @@
     "questionsLeft": "{count, plural, one {# question restante} other {# questions restantes}}",
     "review": "Vérifier {people, plural, =0 {} one {# personne} other {# personnes}}{both, select, yes { et } other {}}{units, plural, =0 {} one {# unité} other {# unités}}",
     "files": "Fichiers",
-    "comeIn": {
-      "People": "{count, plural, one {# personne arrive.} other {# personnes arrivent.}}",
-      "Units": "{count, plural, one {# unité arrive.} other {# unités arrivent.}}"
-    },
     "stayOut": {
       "left": "{count, plural, one {# a quitté {company} et reste de côté.} other {# ont quitté {company} et restent de côté.}}",
       "oneName": "{count, plural, one {# ligne n’a qu’un seul nom et reste de côté.} other {# lignes n’ont qu’un seul nom et restent de côté.}}",
@@ -65,8 +61,16 @@
       "already": "{count, plural, one {# personne partie est déjà dans Fusion.} other {# personnes parties sont déjà dans Fusion.}}",
       "decided": "{count, plural, one {Vous en avez laissé # de côté.} other {Vous en avez laissé # de côté.}}"
     },
-    "seeThem": "Les voir",
-    "andMore": "et {count} de plus"
+    "andMore": "et {count} de plus",
+    "outShort": {
+      "left": "{count} partis restent hors",
+      "oneName": "{count} avec un seul nom restent hors",
+      "noName": "{count} sans nom restent hors",
+      "unitNoName": "{count} unités sans nom restent hors",
+      "already": "{count} partis déjà dans Fusion",
+      "decided": "Vous en avez laissé {count} hors",
+      "many": "{count} restent hors"
+    }
   },
   "question": {
     "title": "{header} est-il {field} ?",
@@ -188,25 +192,27 @@
     "hint": "Cliquez sur une colonne pour changer ce qu’elle est"
   },
   "across": {
-    "title": "Comment les fichiers s’assemblent",
-    "managers": "{count} {of, plural, one {personne sur # a} other {personnes sur # ont}} un manager",
-    "top": "{name} est tout en haut",
-    "tops": "{count, plural, one {# personne n’a} other {# personnes n’ont}} pas de manager",
-    "unitsAll": "L’unité de chacun est dans {file}",
-    "unitsBut": "L’unité de chacun est dans {file}, sauf pour {count, plural, one {# personne} other {# personnes}}",
-    "unitsFromPeople": "{count, plural, one {# unité} other {# unités}}, d’après la colonne unité des personnes",
-    "unitsFromPeopleDetail": "Sous {company}",
-    "rootAdded": "{count} unités n’ont rien au-dessus d’elles : Fusion les place sous {company}",
-    "jobs": "{titles, plural, one {# intitulé devient} other {# intitulés deviennent}} {count, plural, one {# poste} other {# postes}}",
-    "jobsFamilies": "{titles, plural, one {# intitulé devient} other {# intitulés deviennent}} {count, plural, one {# poste} other {# postes}} en {families, plural, one {# famille} other {# familles}}",
-    "you": "{name}, ligne {row}, c’est vous",
+    "title": "Comment les fichiers s'assemblent",
+    "managers": "Managers",
+    "jobs": "Postes",
+    "you": "La ligne {row}, c'est vous",
     "youDetail": "Même e-mail professionnel que votre compte",
-    "places": "{count, plural, one {# lieu} other {# lieux}}",
-    "inReview": "Réglé à la vérification"
+    "places": "Lieux",
+    "answered": "Vos réponses",
+    "summary": "{columns} colonnes · {used} utilisées · {out} écartées",
+    "yourFile": "Votre fichier",
+    "leftOut": "Écartées",
+    "inFusion": "Dans Fusion",
+    "people": "Personnes",
+    "units": "Unités",
+    "under": "{count} sous {name}",
+    "atTop": "{name} au sommet",
+    "without": "{count} sans",
+    "more": "+{count}"
   },
   "chart": {
-    "back": "Retour aux fichiers",
-    "title": "Vérifier {company}",
+    "back": "Le fichier",
+    "title": "{company}, avant son arrivée",
     "bringIn": "Importer {what}",
     "failure": {
       "changed": "L’entreprise ou les fichiers ont changé depuis l’affichage de l’organigramme. Revérifiez, puis importez.",
@@ -217,11 +223,9 @@
       "people": "Personnes",
       "units": "Unités",
       "jobs": "Postes",
-      "changed": "Modifiés",
-      "new": "{count, plural, one {# nouvelle} other {# nouvelles}}"
+      "changed": "Modifiés"
     },
-    "find": "Trouver quelqu’un",
-    "noPeople": "Personne de nouveau à importer",
+    "find": "Trouver quelqu’un que vous connaissez",
     "noUnits": "Aucune unité",
     "new": "Nouvelle",
     "inFusion": "Déjà dans Fusion",
@@ -238,33 +242,47 @@
       "units": "{count, plural, one {# unité} other {# unités}}",
       "changes": "{count, plural, one {# modification} other {# modifications}}"
     },
-    "settleFirst": "{count} à régler d’abord",
+    "settleFirst": "Répondre d'abord à {count, plural, one {# question} other {# questions}}",
     "applyFrom": "Modifications à partir du",
-    "peopleView": "Vue",
-    "byTeam": "Par équipe",
-    "asTable": "Tableau",
     "noneFound": "Personne ne s’appelle {name}",
-    "starts": "Arrive {date}",
-    "since": "Depuis le {date}",
-    "showAll": "Afficher les {count}",
     "toSettle": "À régler",
-    "column": {
-      "person": "Personne",
-      "job": "Poste",
-      "unit": "Unité",
-      "manager": "Manager",
-      "start": "Arrivée"
-    },
-    "range": "{from} à {to} sur {count}",
-    "previous": "Page précédente",
-    "next": "Page suivante",
     "familyName": "Nom de la famille",
     "moveThere": "Y placer {title}",
     "cancel": "Annuler",
     "changeFamily": "Changer la famille de {title}",
     "familyOf": "{title} est dans",
     "newFamily": "Une nouvelle famille",
-    "fusionsFamily": "Revenir à la lecture de Fusion"
+    "fusionsFamily": "Revenir à la lecture de Fusion",
+    "ask": {
+      "noStart": "Pas de date d'arrivée",
+      "firstPersonStart": "Date d'arrivée",
+      "sameJob": "Un poste ou deux ?",
+      "noTitle": "Pas de poste",
+      "notInFile": "Absent du fichier",
+      "unitMissing": "Unité manquante",
+      "unitParent": "Place de l'unité",
+      "managerMissing": "Manager inconnu",
+      "twice": "En double",
+      "managerLoop": "Rattachement en boucle"
+    },
+    "inside": "{count} dedans",
+    "answered": "Répondu",
+    "changed": "Modifié",
+    "onlyChanges": "Seulement les changements",
+    "toAnswer": "à répondre",
+    "allAnswered": "Tout est répondu",
+    "all": "Les {count}",
+    "hide": "Masquer",
+    "close": "Fermer",
+    "change": "Modifier",
+    "whatChanges": "Ce qui change",
+    "manager": "Manager",
+    "topOfCompany": "Haut de l'entreprise",
+    "team": "Équipe",
+    "teamAll": "{direct} directs, {total} en tout",
+    "teamDirect": "{direct} directs",
+    "startsOn": "Arrivée",
+    "noDate": "Pas encore de date"
   },
   "check": {
     "theFiles": "les fichiers",
@@ -283,7 +301,7 @@
       "place": "{name} a deux lieux",
       "startDate": "{name} a deux dates d’arrivée"
     },
-    "sameJob": "Est-ce un seul poste ? {titles}",
+    "sameJob": "Un poste ou deux ?",
     "managerLoop": "{names} se rapportent l’un à l’autre",
     "noStart": {
       "one": "{name} n’a pas de date d’arrivée",
@@ -303,8 +321,8 @@
       "leaveOut": "Les laisser de côté",
       "startOn": "Les faire commencer le {date}",
       "giveJob": "Leur donner le poste {title}",
-      "keepStart": "Garder le {date}",
-      "fileStart": "Utiliser le {date}",
+      "keepStart": "{date}, d'après le compte",
+      "fileStart": "{date}, d'après le fichier",
       "putIn": "Placer {name} dans {unit}",
       "putThemIn": "Les placer dans {unit}",
       "under": "La placer sous {unit}",
@@ -315,8 +333,8 @@
     },
     "notInFile": "{name} n’est pas dans ces fichiers",
     "firstStart": {
-      "you": "Votre date d’arrivée : Fusion a le {current}, le fichier indique le {file}",
-      "other": "Date d’arrivée de {name} : Fusion a le {current}, le fichier indique le {file}"
+      "you": "Votre date d'arrivée",
+      "other": "Date d'arrivée de {name}"
     }
   },
   "say": {
@@ -350,9 +368,9 @@
     "invite": "{count, plural, one {Inviter # personne} other {Inviter vos # collaborateurs}}",
     "fullChart": "Ouvrir l’organigramme complet",
     "chart": "Le haut de l’entreprise",
-    "moreUnits": "{count} unités de plus",
-    "changed": "{count, plural, one {# modification} other {# modifications}}",
-    "ended": "{count, plural, one {# départ} other {# départs}}"
+    "changed": "{count, plural, one {# fiche mise à jour depuis le fichier} other {# fiches mises à jour depuis le fichier}}",
+    "ended": "{count, plural, one {# départ enregistré} other {# départs enregistrés}}",
+    "from": "Depuis {files}"
   },
   "badFile": {
     "format": "Fusion lit les fichiers Excel et CSV",
@@ -400,9 +418,8 @@
     "nobodyInvited": "Personne n’a été invité."
   },
   "settle": {
-    "label": "À régler",
-    "left": "{count} à régler",
-    "settled": "{done} sur {total} réglés",
+    "title": "Avant leur arrivée",
+    "done": "{done} sur {total} réglés",
     "change": "Modifier",
     "changeOne": "Modifier : {what}"
   }

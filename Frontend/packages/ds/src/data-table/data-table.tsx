@@ -152,14 +152,15 @@ export function DataTable<TData extends RowData>({
   return (
     <div
       className={cn(
-        "flex flex-col overflow-hidden rounded-surface bg-card",
+        // Clipped, not a scroll box: its toolbar can stick under the top bar while the rows scroll.
+        "flex flex-col overflow-clip rounded-surface bg-card",
         className
       )}
     >
       {hasToolbar && !isEmpty ? (
         <div
           className={cn(
-            "flex min-h-14 flex-wrap items-center gap-2 border-b border-border py-2.5",
+            "sticky top-bar-0 z-20 flex min-h-14 flex-wrap items-center gap-2 border-b border-border bg-card py-2.5",
             INSET
           )}
         >
@@ -176,6 +177,7 @@ export function DataTable<TData extends RowData>({
                   model={model}
                   placeholder={searchPlaceholder}
                   className="sm:w-64"
+                  busy={isRefreshing}
                 />
               ) : null}
               {tour?.filters ? (

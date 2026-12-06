@@ -4,14 +4,17 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { OrganizationChangeDto, OrgChartDto, OrgChartPersonDto, WorkforceChangeDto } from "@repo/api";
 import { toast } from "sonner";
-import { Alert, AlertDescription, AlertTitle, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Skeleton, cn } from "@repo/ds";
+import { Alert, AlertDescription, AlertTitle, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, cn } from "@repo/ds";
+import { PlanSkeleton } from "./organization-skeletons";
 import { useFormat } from "@repo/ds/lib/use-format";
-import { AlertTriangle, ArrowRight, Network, Plus } from "@repo/ds/icons";
+import { AlertTriangle, ArrowRight, Network, Plus, X } from "@repo/ds/icons";
 import { CancelChangeDialog, changeDay, useDescribeChange } from "@/features/people/changes/coming-up";
 import { Monogram } from "@/features/people/components/workforce-ui";
 import { addDays, dayIndex } from "@/features/org-chart/model/org-chart-model";
 import { useOrganizationEvents } from "./organization-words";
 import { useOrganizationMutations, useOrganizationUnit } from "../api/use-organization";
+
+interface Face { name: string; photoUrl: string | null }
 
 /** A planned change as Plan shows it: its day on the chart, who or what moves, from and to. */
 interface PlanCard {
@@ -23,8 +26,14 @@ interface PlanCard {
   who: { name: string; photoUrl: string | null } | null;
   unit: string | null;
   title: string;
+  /** The title in two parts: who or what, and what happens. */
+  name: string;
+  what: string;
   from: string | null;
   to: string | null;
+  /** Faces at both ends when the change is a new manager. */
+  fromFace: Face | null;
+  toFace: Face | null;
   plannedBy: string | null;
   person: WorkforceChangeDto | null;
   unitChange: OrganizationChangeDto | null;
@@ -48,8 +57,12 @@ function usePlanCards(people: WorkforceChangeDto[], units: OrganizationChangeDto
           who: { name: change.person.displayName, photoUrl: photos.get(change.person.employeeKey) ?? null },
           unit: null,
           title: `${change.person.displayName} · ${describe(change)}`,
+          name: change.person.displayName,
+          what: describe(change),
           from,
           to,
+          fromFace: d.managerChanged && d.managerFrom ? { name: d.managerFrom.displayName, photoUrl: photos.get(d.managerFrom.employeeKey) ?? null } : null,
+          toFace: d.managerChanged && d.managerTo ? { name: d.managerTo.displayName, photoUrl: photos.get(d.managerTo.employeeKey) ?? null } : null,
           plannedBy: change.createdBy,
           person: change,
           unitChange: null,
@@ -64,8 +77,12 @@ function usePlanCards(people: WorkforceChangeDto[], units: OrganizationChangeDto
           who: null,
           unit: change.unitName,
           title: `${change.unitName} · ${events.label(change)}`,
+          name: change.unitName,
+          what: events.label(change),
           from: moved ? change.before?.parent?.name ?? null : change.before?.name ?? null,
           to: moved ? change.after?.parent?.name ?? null : change.after?.name ?? null,
+          fromFace: null,
+          toFace: null,
           plannedBy: null,
           person: null,
           unitChange: change,
@@ -120,14 +137,7 @@ export function OrganizationPlan({
   const [cancelling, setCancelling] = useState<WorkforceChangeDto | null>(null);
   const [cancellingUnit, setCancellingUnit] = useState<OrganizationChangeDto | null>(null);
 
-  if (loading) {
-    return (
-      <div className="grid gap-5 p-5" aria-busy>
-        <Skeleton className="h-[106px] rounded-surface" />
-        <div className="grid grid-cols-2 gap-5"><Skeleton className="h-64 rounded-surface" /><Skeleton className="h-64 rounded-surface" /></div>
-      </div>
-    );
-  }
+  if (loading) return <PlanSkeleton />;
   if (!all.length) return <NothingPlanned chart={chart} canPlan={canPlan} onPlan={onPlan} />;
   if (!cards.length) return <p className="p-8 type-body text-muted-foreground">{t("noMatch", { query: query.trim() })}</p>;
 
@@ -151,6 +161,7 @@ export function OrganizationPlan({
       <section className="rounded-surface bg-card px-8 pt-5 pb-3.5" aria-label={t("line")}>
         <div className="relative h-[74px]">
           <span aria-hidden className="absolute inset-x-0 top-[26px] h-0.5 bg-border" />
+          <span aria-hidden className="absolute top-[26px] h-0.5 rounded-full bg-primary/50" style={{ insetInlineStart: `${at(today)}%`, width: `${spots[spots.length - 1]! - at(today)}%` }} />
           <span className="absolute top-0 -translate-x-1/2 type-meta font-semibold rtl:translate-x-1/2" style={{ insetInlineStart: `${at(today)}%` }}>
             {t("today", { date: format.date(today) })}
           </span>
@@ -169,44 +180,56 @@ export function OrganizationPlan({
               type="button"
               title={`${format.date(card.shownDay, { year: "always" })} · ${card.title}`}
               onClick={() => document.getElementById(`plan-${card.key}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" })}
-              className="absolute top-[15px] grid size-6 -translate-x-1/2 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground shadow-[0_0_0_4px_var(--card)] rtl:translate-x-1/2"
+              className="absolute top-[13px] -translate-x-1/2 rounded-full shadow-[0_0_0_3px_var(--card)] outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring rtl:translate-x-1/2"
               style={{ insetInlineStart: `${spots[index]}%` }}
             >
-              {index + 1}
+              {card.who ? <Monogram name={card.who.name} photoUrl={card.who.photoUrl} size="xs" />
+                : <span className="grid size-6 place-items-center rounded-full bg-inlay text-muted-foreground"><Network className="size-3" /></span>}
             </button>
           ))}
         </div>
       </section>
       <div className="mt-5 grid grid-cols-2 items-stretch gap-5 max-lg:grid-cols-1">
-        {cards.map((card, index) => (
-          <section key={card.key} id={`plan-${card.key}`} className="flex flex-col gap-4 rounded-surface bg-card px-6 pt-6 pb-4">
-            <div className="flex items-start gap-3">
-              <span className="grid size-[26px] shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{index + 1}</span>
-              <div className="grid">
-                <span className="font-editorial text-[26px] leading-tight">{format.date(card.shownDay, { year: "always" })}</span>
+        {cards.map((card) => (
+          <section key={card.key} id={`plan-${card.key}`} className="flex flex-col gap-5 rounded-surface bg-card px-6 pt-6 pb-4">
+            <div className="flex items-start gap-4">
+              <span className="grid w-[58px] shrink-0 overflow-hidden rounded-control border text-center" aria-hidden>
+                <span className="bg-primary py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary-foreground">{format.parts(card.shownDay, { month: "short" })}</span>
+                <span className="font-editorial text-[26px] leading-[1.35]">{format.parts(card.shownDay, { day: "numeric" })}</span>
+              </span>
+              <div className="grid min-w-0 gap-0.5">
+                <span className="truncate font-editorial text-[22px] leading-snug">{card.name}</span>
+                <span className="type-body">{card.what}</span>
                 <span className="type-meta text-muted-foreground">{t("when", { day: weekday(card.shownDay), count: inDays(card.shownDay) })}</span>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              {card.who ? <Monogram name={card.who.name} photoUrl={card.who.photoUrl} size="md" /> : (
-                <span className="grid size-9 shrink-0 place-items-center rounded-control bg-inlay text-muted-foreground"><Network className="size-4" /></span>
-              )}
-              <span className="font-editorial text-lg leading-snug">{card.title}</span>
-            </div>
             {card.from || card.to ? (
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="rounded-nested bg-inlay px-2.5 py-1.5 type-meta">{card.from ?? t("nobody")}</span>
-                <ArrowRight aria-hidden className="size-4 text-muted-foreground rtl:rotate-180" />
-                <span className="rounded-nested bg-primary-tint px-2.5 py-1.5 type-meta">{card.to ?? t("nobody")}</span>
+              <div className="flex items-center gap-3 rounded-control bg-inlay px-3.5 py-3">
+                <span className="flex min-w-0 items-center gap-2 type-meta text-muted-foreground">
+                  {card.fromFace ? <Monogram name={card.fromFace.name} photoUrl={card.fromFace.photoUrl} size="sm" className="opacity-70" /> : null}
+                  <span className="truncate">{card.from ?? t("nobody")}</span>
+                </span>
+                <span aria-hidden className="relative flex min-w-12 flex-1 items-center">
+                  <span className="h-0 flex-1 border-t-2 border-dashed border-primary/45" />
+                  <ArrowRight className="-ms-1.5 size-4 text-primary rtl:rotate-180" />
+                  <span className="absolute start-1/2 -translate-x-1/2 rounded-full shadow-[0_0_0_3px_var(--inlay)] rtl:translate-x-1/2">
+                    {card.who ? <Monogram name={card.who.name} photoUrl={card.who.photoUrl} size="xs" />
+                      : <span className="grid size-6 place-items-center rounded-full bg-card text-muted-foreground"><Network className="size-3" /></span>}
+                  </span>
+                </span>
+                <span className="flex min-w-0 items-center gap-2 type-meta font-semibold">
+                  {card.toFace ? <Monogram name={card.toFace.name} photoUrl={card.toFace.photoUrl} size="sm" /> : null}
+                  <span className="truncate">{card.to ?? t("nobody")}</span>
+                </span>
               </div>
             ) : null}
             <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3.5">
-              {card.plannedBy ? <span className="type-meta text-muted-foreground">{t("plannedBy", { name: card.plannedBy })}</span> : null}
+              {card.plannedBy ? <span className="type-meta text-muted-foreground">{t.rich("plannedBy", { name: card.plannedBy, b: (chunks) => <b className="font-semibold text-foreground">{chunks}</b> })}</span> : null}
               <span className="ms-auto flex items-center gap-2">
                 {canCancel && card.person?.canCancel ? (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setCancelling(card.person)}>{t("cancel")}</Button>
+                  <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setCancelling(card.person)}><X className="size-3.5" />{t("cancel")}</Button>
                 ) : canCancelUnits && card.unitChange ? (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setCancellingUnit(card.unitChange)}>{t("cancel")}</Button>
+                  <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setCancellingUnit(card.unitChange)}><X className="size-3.5" />{t("cancel")}</Button>
                 ) : null}
                 <Button type="button" variant="outline" size="sm" onClick={() => onSeeDay(card.day)}>
                   <Network className="size-3.5" />

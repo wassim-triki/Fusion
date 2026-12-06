@@ -2,67 +2,66 @@
 
 import Image from "next/image";
 
-import { useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type DragEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronRight, Download, FileSpreadsheet, Palette, Upload } from "@repo/ds/icons";
+import { Check, ChevronRight, Download, FileSpreadsheet, Pencil, Upload } from "@repo/ds/icons";
 import { formatWorkWeek, ApiError, checkImportFiles, CORE_IMPORT_MAX_FILES, createCoreImportApi, createPlatformApiClient, coreImportQueryKeys } from "@repo/api";
 import { useCompanyWorkWeek, useApiQuery, useMyCard, usePhoto, useTenantSummary, type SetupGuide, type SetupStepKey } from "@repo/api/query";
 import { SETUP_STEP_HREF, setupStepTourHref, canImportCoreEmployees, canManageCoreOrganization, useAuth, PageFailure } from "@repo/auth";
 import { Button, PersonAvatar, Skeleton, Spinner, cn } from "@repo/ds";
-import { ProgressSegments } from "@repo/ds/shell";
 
 /**
- * "Set up <company>": the company as the guide's head (its mark, defaults and people), then the steps as a vertical list,
- * the open one holding what it needs. No stepper, no side column (B-346).
+ * "Set up <company>" (B-598): the company as the guide's head (its mark, defaults and people), the steps as one strip
+ * of chips, then the open step at full size, holding the one thing to do now. No numbered list, no side column.
  */
 export function SetupGuideCard({
   guide,
   toursFinished = {},
-  onHide,
 }: {
   guide: SetupGuide;
   /** When each step's tour was finished: a step done in the last hour says so. */
   toursFinished?: Partial<Record<SetupStepKey, string>>;
-  onHide: () => void;
 }) {
   const t = useTranslations("home.setup");
   const company = useTenantSummary().data?.name ?? "";
   if (guide.pending) return <SetupGuideSkeleton />;
   return (
-    <section aria-labelledby="setup-title" className="grid gap-5 rounded-surface bg-card px-7 pt-6 pb-4">
+    <section aria-label={t("title", { company })} className="grid gap-5 rounded-surface bg-card px-7 pt-6 pb-7">
       <CompanyCard guide={guide} />
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
-        <h2 id="setup-title" className="type-section-title text-foreground">{t("title", { company })}</h2>
-        <ProgressSegments done={guide.doneCount} total={guide.steps.length} label={t("progress", { done: guide.doneCount, total: guide.steps.length })} />
-      </div>
-      <ol className="grid">
-        {guide.steps.map((step, index) => (
-          <Step key={step.key} index={index} stepKey={step.key} done={step.done} open={guide.open === step.key} justNow={step.done && recent(toursFinished[step.key])} />
+      <ol aria-label={t("progress", { done: guide.doneCount, total: guide.steps.length })} className="flex flex-wrap gap-2 border-t border-border pt-5">
+        {guide.steps.map((step) => (
+          <StepChip key={step.key} stepKey={step.key} done={step.done} open={guide.open === step.key} justNow={step.done && recent(toursFinished[step.key])} />
         ))}
       </ol>
-      <div className="flex justify-end border-t border-border pt-3">
-        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onHide}>
-          {t("hide")}
-        </Button>
-      </div>
+      {guide.open === "organization" ? <OrganizationStep /> : guide.open ? <OpenStep stepKey={guide.open} people={guide.people} /> : null}
     </section>
   );
 }
 
-/** The guide's pending frame in its own shape (B-337): the company head, the title, five steps. */
+/** The guide's pending frame in its own shape (B-337, B-598): the company head, the strip, the drop with its chart. */
 export function SetupGuideSkeleton() {
   const t = useTranslations("home.setup");
   return (
-    <section aria-busy="true" aria-label={t("loading")} className="grid gap-5 rounded-surface bg-card px-7 pt-6 pb-4">
+    <section aria-busy="true" aria-label={t("loading")} className="grid gap-5 rounded-surface bg-card px-7 pt-6 pb-7">
       <div className="flex items-center gap-4">
         <Skeleton className="size-14 shrink-0 rounded-control" />
         <div className="grid flex-1 gap-2"><Skeleton className="h-6 w-48" /><Skeleton className="h-4 w-64" /></div>
-        <Skeleton className="h-11 w-44 rounded-control" />
+        <Skeleton className="h-11 w-32 rounded-control" />
       </div>
-      <div className="border-t border-border pt-5"><Skeleton className="h-7 w-56" /></div>
-      {[0, 1, 2, 3, 4].map((row) => (
-        <div key={row} className="flex items-center gap-4"><Skeleton className="size-7 shrink-0 rounded-full" /><Skeleton className="h-5 flex-1" /></div>
-      ))}
+      <div className="flex flex-wrap gap-2 border-t border-border pt-5">
+        {["w-32", "w-24", "w-20", "w-32", "w-32"].map((width, chip) => <Skeleton key={chip} className={cn("h-8 rounded-full", width)} />)}
+      </div>
+      {/* The open step's drop in its own shape: the leader card, three below, the heading and the button. */}
+      <div className="grid justify-items-center gap-5 rounded-surface border-[1.5px] border-dashed border-input px-8 pt-11 pb-6">
+        <Skeleton className="h-[134px] w-[208px] rounded-control" />
+        <div className="flex gap-4 pt-9">
+          {[0, 1, 2].map((card) => <Skeleton key={card} className="h-[96px] w-[176px] rounded-control" />)}
+        </div>
+        <Skeleton className="h-7 w-56" />
+        <Skeleton className="h-9 w-52 rounded-control" />
+        <Skeleton className="h-5 w-24" />
+        <div className="flex gap-2"><Skeleton className="h-8 w-24 rounded-control" /><Skeleton className="h-8 w-32 rounded-control" /></div>
+      </div>
     </section>
   );
 }
@@ -70,40 +69,45 @@ export function SetupGuideSkeleton() {
 const JUST_NOW_MS = 60 * 60 * 1000;
 const recent = (at: string | undefined) => Boolean(at && Date.now() - Date.parse(at) < JUST_NOW_MS);
 
-function Step({ index, stepKey, done, open, justNow }: { index: number; stepKey: SetupStepKey; done: boolean; open: boolean; justNow: boolean }) {
+/** One step in the strip: done ones open where they're kept, the open one is the company's colour, the rest wait. */
+function StepChip({ stepKey, done, open, justNow }: { stepKey: SetupStepKey; done: boolean; open: boolean; justNow: boolean }) {
   const t = useTranslations("home.setup");
+  const label = t(`steps.${stepKey}.short`);
+  const chip = "inline-flex h-8 items-center gap-1.5 rounded-full px-3 type-meta";
+  if (done)
+    return (
+      <li>
+        <a href={SETUP_STEP_HREF[stepKey]} className={cn(chip, "bg-inlay text-foreground hover:bg-inlay/70")}>
+          <span className="grid size-4 place-items-center rounded-full bg-primary text-primary-foreground">
+            <Check className="size-3" strokeWidth={2.6} aria-label={t("done")} />
+          </span>
+          {label}
+          {justNow ? <span className="font-medium text-success">· {t("justNow")}</span> : null}
+        </a>
+      </li>
+    );
   return (
-    <li className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-4 border-t border-border py-4 first:border-t-0 first:pt-1">
-      <span
-        className={cn(
-          "grid size-7 place-items-center rounded-full border-[1.5px] text-xs font-semibold",
-          done && "border-primary bg-primary text-primary-foreground",
-          open && "border-2 border-primary text-primary-ink",
-          !done && !open && "border-border text-muted-foreground",
-        )}
-      >
-        {done ? <Check className="size-4" strokeWidth={2.4} aria-label={t("done")} /> : index + 1}
-      </span>
-      <div className="min-w-0">
-        <p className={cn("type-panel-title leading-7", !done && !open && "text-muted-foreground")}>{t(`steps.${stepKey}.title`)}</p>
-        <p className="type-meta text-muted-foreground">{t(`steps.${stepKey}.meta`)}</p>
-        {open && stepKey === "organization" ? <OrganizationStep /> : null}
-      </div>
-      {done ? (
-        <span className="flex items-center gap-3">
-          {justNow ? <span className="type-meta font-medium text-success">{t("justNow")}</span> : null}
-          <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-            <a href={SETUP_STEP_HREF[stepKey]}>{stepKey === "company" ? <><Palette aria-hidden className="size-4" />{t("edit")}</> : t("open")}</a>
-          </Button>
-        </span>
-      ) : open && stepKey !== "organization" ? (
-        <Button asChild size="sm">
-          <a href={setupStepTourHref(stepKey)}>{t(`steps.${stepKey}.action`)}</a>
-        </Button>
-      ) : (
-        <span />
-      )}
+    <li aria-current={open ? "step" : undefined} className={cn(chip, open ? "bg-primary-tint font-semibold text-primary-ink" : "bg-inlay text-muted-foreground")}>
+      {open ? null : <span className="size-4 rounded-full border-[1.5px] border-input" aria-hidden />}
+      {label}
     </li>
+  );
+}
+
+/** Any open step after the import: what it is, and the one action that starts its tour. */
+function OpenStep({ stepKey, people }: { stepKey: SetupStepKey; people: number }) {
+  const t = useTranslations("home.setup");
+  const title = stepKey === "invite" && people > 1 ? t("steps.invite.ready", { count: people }) : t(`steps.${stepKey}.title`);
+  return (
+    <div className="flex flex-wrap items-center gap-4 rounded-surface bg-inlay px-7 py-6">
+      <div className="grid min-w-0 flex-1 gap-1">
+        <h2 className="font-editorial text-2xl font-medium text-foreground">{title}</h2>
+        <p className="type-meta text-muted-foreground">{t(`steps.${stepKey}.meta`)}</p>
+      </div>
+      <Button asChild>
+        <a href={setupStepTourHref(stepKey)}>{t(`steps.${stepKey}.action`)}</a>
+      </Button>
+    </div>
   );
 }
 
@@ -160,8 +164,9 @@ function OrganizationStep() {
     if (allowed && !activeId && reading === null) void start([...event.dataTransfer.files]);
   };
 
+  const busy = reading !== null;
   return (
-    <div className="mt-3.5">
+    <div>
       <div
         onDragOver={(event) => {
           event.preventDefault();
@@ -170,53 +175,61 @@ function OrganizationStep() {
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
         className={cn(
-          "grid gap-4 rounded-surface border-[1.5px] border-dashed border-input px-[18px] pt-4 pb-6 transition-colors",
+          "grid gap-5 rounded-surface border-[1.5px] border-dashed border-input bg-inlay px-8 pt-3 pb-6 transition-colors",
           over && "border-primary bg-primary-tint",
         )}
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex min-h-9 min-w-0 flex-1 items-center gap-2.5">
-            {reading !== null ? (
-              <div role="status" className="grid min-w-0 gap-1.5">
-                <span className="flex items-center gap-2.5 type-label">
-                  <Spinner className="size-5 text-primary-ink" aria-hidden />
-                  {t("reading", { count: reading.length })}
-                </span>
-                <ul className="grid gap-1 ps-[30px]">
-                  {reading.map((name) => (
-                    <li key={name} className="flex min-w-0 items-center gap-2 type-meta text-muted-foreground">
-                      <FileSpreadsheet className="size-4 shrink-0" aria-hidden />
-                      <span className="truncate">{name}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <>
-                <Upload className="size-5 text-muted-foreground" aria-hidden />
-                <div>
-                  <p className="type-label">{activeId ? t("underWay") : t("title")}</p>
-                  <p className="flex flex-wrap items-center gap-x-2 type-meta text-muted-foreground">
-                    {activeId ? t("underWayMeta") : t("meta")}
-                    {!activeId ? (
-                      <button type="button" onClick={() => void template()} className="inline-flex items-center gap-1 font-medium text-foreground underline decoration-border underline-offset-[3px] hover:decoration-foreground">
-                        <Download className="size-3.5" aria-hidden />
-                        {t("template")}
-                      </button>
-                    ) : null}
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
-          {activeId ? (
-            <Button asChild>
-              <a href={`/core/import/${activeId}`}>{t("continue")}</a>
-            </Button>
+        <GhostChart />
+        <div className="grid justify-items-center gap-3.5 text-center">
+          {busy ? (
+            <div role="status" className="grid justify-items-center gap-2">
+              <span className="flex items-center gap-2.5 font-editorial text-2xl font-medium">
+                <Spinner className="size-5 text-primary-ink" aria-hidden />
+                {t("reading", { count: reading.length })}
+              </span>
+              <ul className="grid gap-1">
+                {reading.map((name) => (
+                  <li key={name} className="flex min-w-0 items-center justify-center gap-2 type-meta text-muted-foreground">
+                    <FileSpreadsheet className="size-4 shrink-0" aria-hidden />
+                    <span className="truncate">{name}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : activeId ? (
+            <>
+              <h2 className="font-editorial text-2xl font-medium">{t("underWay")}</h2>
+              <Button asChild>
+                <a href={`/core/import/${activeId}`}>{t("continue")}</a>
+              </Button>
+            </>
           ) : (
-            <Button type="button" disabled={!allowed || reading !== null} onClick={() => input.current?.click()}>
-              {t("choose")}
-            </Button>
+            <>
+              <h2 className="font-editorial text-2xl font-medium">{t("bring")}</h2>
+              <Button type="button" disabled={!allowed} onClick={() => input.current?.click()}>
+                <Upload aria-hidden className="size-4" />
+                {t("choose")}
+              </Button>
+              <span className="flex gap-1.5" aria-label={t("types")}>
+                {["XLSX", "CSV"].map((type) => (
+                  <span key={type} aria-hidden className="rounded-detail border border-border px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground">
+                    {type}
+                  </span>
+                ))}
+              </span>
+              <div className="mt-1.5 flex flex-wrap justify-center gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => void template()}>
+                  <Download aria-hidden className="size-4" />
+                  {t("template")}
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <a href="/core/organization">
+                    <Pencil aria-hidden className="size-4" />
+                    {t("byHand")}
+                  </a>
+                </Button>
+              </div>
+            </>
           )}
           <input
             ref={input}
@@ -231,32 +244,26 @@ function OrganizationStep() {
             }}
           />
         </div>
-        <GhostChart />
       </div>
       {problem ? (
-        <p role="alert" className="mt-2 type-meta text-destructive">
+        <p role="alert" className="mt-2 text-center type-meta text-destructive">
           {problem}
         </p>
       ) : null}
-      <p className="mt-3 flex flex-wrap items-center gap-1.5 type-meta text-muted-foreground">
-        {t.rich("byHand", {
-          units: (chunks: ReactNode) => (
-            <a href="/core/organization" className="font-medium text-foreground underline decoration-border underline-offset-[3px]">
-              {chunks}
-            </a>
-          ),
-          people: (chunks: ReactNode) => (
-            <a href="/core/people/add" className="font-medium text-foreground underline decoration-border underline-offset-[3px]">
-              {chunks}
-            </a>
-          ),
-        })}
-      </p>
     </div>
   );
 }
 
-/** The chart the import will build, in the org chart's card language: the viewer at the top, room under them. */
+/** The ghost chart's leaders: three, 220 wide, 24 apart; the edges are drawn to their tops. */
+const GHOSTS = [0, 1, 2];
+const GHOST_W = 176;
+const GHOST_GAP = 16;
+const CHART_W = GHOSTS.length * GHOST_W + (GHOSTS.length - 1) * GHOST_GAP;
+
+/**
+ * The chart the import will build, in the People org chart's card language (B-094): the viewer as a leader card, the
+ * avatar breaking its top edge and ringed in the company's colour, curved edges down to leaders still to come.
+ */
 function GhostChart() {
   const t = useTranslations("home.setup.drop");
   const { user } = useAuth();
@@ -264,33 +271,47 @@ function GhostChart() {
   const photo = usePhoto(card.data?.photoUrl);
   const company = useTenantSummary().data?.name ?? "";
   const name = card.data?.displayName ?? user?.fullName ?? company;
+  const title = card.data?.jobTitle;
+  const mid = CHART_W / 2;
   return (
-    <div className="grid justify-items-center" aria-hidden>
-      <div className="w-[196px] rounded-control border border-primary-ring bg-card">
-        <div className="flex min-w-0 items-center gap-2.5 px-3 py-[11px]">
-          <PersonAvatar name={name} photo={photo} size="md" />
-          <div className="min-w-0">
-            <p className="truncate type-label">{name}</p>
-            <p className="truncate type-meta text-muted-foreground">{t("you")}</p>
+    <div aria-hidden className="grid justify-items-center">
+      <div className="grid justify-items-center pt-8" style={{ width: CHART_W, maxWidth: "100%" }}>
+        <div className="relative flex w-[208px] flex-col items-center rounded-control border border-primary/60 bg-card px-3 pt-9 text-center shadow-sm">
+          <span className="absolute -top-8 left-1/2 -translate-x-1/2 rounded-full shadow-[0_0_0_3px_var(--card),0_0_0_5px_var(--primary)]">
+            <PersonAvatar name={name} photo={photo} size="lg" />
+          </span>
+          <span className="absolute -top-2.5 end-3.5 rounded-full bg-primary px-2 py-px text-[11px] font-semibold text-primary-foreground">{t("you")}</span>
+          <p className="max-w-full truncate font-editorial text-lg leading-tight font-semibold">{name}</p>
+          {title ? <p className="mt-0.5 max-w-full truncate text-[13px] text-muted-foreground">{title}</p> : null}
+          <div className="-mx-1 mt-2.5 mb-1.5 flex h-9 items-center gap-2 self-stretch rounded-control-sm bg-inlay px-2.5">
+            <span className="flex">
+              {[0, 1, 2, 3].map((face) => (
+                <span key={face} className="-ms-1.5 size-5 rounded-full bg-border shadow-[0_0_0_2px_var(--inlay)] first:ms-0" />
+              ))}
+            </span>
+            <i className="block h-1.5 flex-1 animate-pulse rounded-full bg-border" />
           </div>
         </div>
-      </div>
-      <div className="h-6 w-[1.5px] bg-input" />
-      <div className="relative flex gap-3 pt-6 before:absolute before:inset-x-[98px] before:top-0 before:h-[1.5px] before:bg-input">
-        {[0, 1, 2].map((slot) => (
-          <div
-            key={slot}
-            className="relative w-[196px] rounded-control border-[1.5px] border-dashed border-input before:absolute before:-top-6 before:start-[calc(50%-0.75px)] before:h-6 before:w-[1.5px] before:bg-input"
-          >
-            <div className="flex items-center gap-2.5 px-3 py-[11px]">
-              <span className="size-9 shrink-0 rounded-full border-[1.5px] border-dashed border-input" />
-              <span className="grid flex-1 gap-[7px]">
-                <i className="block h-[7px] rounded-full bg-inlay" />
-                <i className="block h-[7px] w-3/5 rounded-full bg-inlay" />
-              </span>
+        <svg width={CHART_W} height={36} viewBox={`0 0 ${CHART_W} 36`} className="block max-w-full" fill="none">
+          {GHOSTS.map((slot) => {
+            const x = slot * (GHOST_W + GHOST_GAP) + GHOST_W / 2;
+            return <path key={slot} d={`M${mid} 0 V12 Q${mid} 22 ${mid + Math.sign(x - mid) * 10} 22 H${x - Math.sign(x - mid) * 10} Q${x} 22 ${x} 32 V36`} className="stroke-muted-foreground/40" strokeWidth={1.6} />;
+          })}
+        </svg>
+        <div className="flex pt-5" style={{ gap: GHOST_GAP }}>
+          {GHOSTS.map((slot) => (
+            <div key={slot} className="relative flex flex-col items-center rounded-control border border-border bg-card px-3 pt-7 shadow-sm" style={{ width: GHOST_W }}>
+              <span className="absolute -top-5 left-1/2 size-10 -translate-x-1/2 animate-pulse rounded-full bg-border shadow-[0_0_0_3px_var(--card)]" style={{ animationDelay: `${slot * 200}ms` }} />
+              <i className="block h-2 w-3/5 animate-pulse rounded-full bg-border" style={{ animationDelay: `${slot * 200}ms` }} />
+              <i className="mt-1.5 block h-1.5 w-2/5 animate-pulse rounded-full bg-border" style={{ animationDelay: `${slot * 200}ms` }} />
+              <div className="-mx-1 mt-2.5 mb-1.5 flex h-8 items-center self-stretch rounded-control-sm bg-inlay px-2.5">
+                {[0, 1, 2].map((face) => (
+                  <span key={face} className="-ms-1.5 size-4 rounded-full bg-border shadow-[0_0_0_2px_var(--inlay)] first:ms-0" />
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );

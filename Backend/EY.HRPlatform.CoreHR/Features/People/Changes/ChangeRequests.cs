@@ -693,16 +693,23 @@ public sealed class ChangeRequestService(
             what = "leave";
             values["summary"] = details?.LeaveType ?? "";
         }
-        else if (details is { TitleChanged: true } or { UnitChanged: true })
+        // The headline names what the person would recognise: a new job title first, then a new manager (the unit
+        // follows the manager), then a unit alone. A unit is never read as a job ("becomes HVAC and Plumbing").
+        else if (details is { TitleChanged: true })
         {
             what = "job";
-            values["summary"] = string.Join(" · ", new[] { details.TitleChanged ? details.TitleTo : null, details.UnitChanged ? details.UnitTo : null }
+            values["summary"] = string.Join(" · ", new[] { details.TitleTo, details.UnitChanged ? details.UnitTo : null }
                 .Where(part => !string.IsNullOrWhiteSpace(part)));
         }
         else if (details is { ManagerChanged: true })
         {
             what = details.ManagerTo is null ? "noManager" : "manager";
             if (details.ManagerTo is { } to) values["manager"] = to.DisplayName;
+        }
+        else if (details is { UnitChanged: true })
+        {
+            what = "unit";
+            values["summary"] = details.UnitTo ?? "";
         }
         else
         {

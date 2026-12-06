@@ -71,6 +71,7 @@
 - [Rewrites acceptable](rewrites-acceptable.md) — no bias toward refactor-in-place; deviate from issue wording when the architecture fits better.
 - [Prefers minimal-overhead fix](prefers-minimal-overhead-fix.md) — smallest root-cause fix; hardening as a footnote.
 - [Polish includes UI/UX + refactor](polish-includes-uiux-and-refactor.md) — audit-then-fix, not wording.
+- [Fix the pattern everywhere](fix-pattern-everywhere.md) — a fix on one control goes to every control of its kind, at the shared component.
 - [Architecture-durable planning](architecture-durable-planning.md) — cycle-aware identity, one authz policy, capabilities not personas.
 - [Decide yourself, show an explorer](decide-surface-architecture-yourself.md) — product/architecture calls are mine; ask only on taste.
 - [Scope with depth ladders](scope-with-depth-ladders.md) — big reworks: open long list, a 0–3 depth ladder per feature.
@@ -91,6 +92,7 @@
 - [PFE report](pfe-report.md) — LaTeX, English, ~40 pages, outside git; scope, framing, no AI mention; backups in `report-backups/`.
 - [Report prose: plain](report-prose-plain.md) — plain HR-terms explanation with a dated example; no slogan headings or contrasts.
 - [i18n speed mode](i18n-speed-mode.md) — FR+AR just working, no polish.
+- [Demo shows configurability](demo-shows-configurability.md) — settings an act needs are set on stage; presets carry them; act 1 brushes over Settings.
 - [App before demo](app-before-demo.md) — app and code first; demo fixes are a separate pass, never offered alongside (B-230 parked).
 - [Carthage was testing](carthage-was-testing.md) — seed data never tied to a name; names realistic, not demo-ish (B-557, B-566).
 - [Finish app before hosting](finish-app-before-hosting.md) — app done → local walkthrough (B-548) → hosting; don't queue hosting prep before.

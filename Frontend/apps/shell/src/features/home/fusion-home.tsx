@@ -12,6 +12,7 @@ import { dateFormatter } from "@repo/ds/lib/dates";
 import { HomeSkeleton } from "./home-skeleton";
 import { FirstWeekLead, JoiningTasks } from "./home-cards";
 import { SetupGuideCard } from "./setup-guide";
+import { SetupRecap } from "./setup-recap";
 import { HomeYearLead, useLeadYear } from "./home-company";
 import { HomeNeeds } from "./home-needs";
 import { HomeOpen } from "./home-open";
@@ -20,7 +21,7 @@ import { HomeBand, PeersCorner, ReportsCorner } from "./home-band";
 import { HomeLine } from "./home-line";
 import { HomePeople } from "./home-people";
 import { HomeWeek } from "./home-week";
-import { HomeWelcome } from "./home-welcome";
+import { HomeWelcome, WelcomeTeam } from "./home-welcome";
 import { PLAN_READ, WELCOME_TOUR, inFirstWeek } from "./welcome-model";
 import { YourYear, YourYearLead, useUpdateGoalHref } from "./your-year";
 
@@ -130,19 +131,28 @@ export function FusionHomeContent() {
         {work.items.length ? <HomeNeeds work={work} upcoming={upcoming} /> : null}
       </PageContainer>
     );
-  if (setup.show)
+  if (setup.show) {
+    // Until the people are in, the administrator has just arrived: the title welcomes them to their company (B-598).
+    const arriving = Boolean(tenantName && name) && !setup.guide.steps.find((step) => step.key === "organization")?.done;
     return (
       <PageContainer className="max-w-[1150px] space-y-[22px]">
-        <Greeting title={title} sub={today} />
-        <SetupGuideCard guide={setup.guide} toursFinished={setup.toursFinished} onHide={setup.hide} />
+        <Greeting title={arriving ? t("setup.welcome", { company: tenantName!, name: name! }) : title} sub={today} />
+        <SetupGuideCard guide={setup.guide} toursFinished={setup.toursFinished} />
+        <SetupRecap guide={setup.guide} />
         {/* Under the setup guide, an empty Needs you says nothing: day one has no work yet. */}
         {work.items.length ? <HomeNeeds work={work} upcoming={upcoming} /> : null}
       </PageContainer>
     );
+  }
   if (showWelcome && welcome.data)
     return (
       <PageContainer className="max-w-[1150px] space-y-[22px]">
         <HomeWelcome welcome={welcome.data} employeeId={user?.employeeId} performance={performance} onEnd={(state) => mark(WELCOME_TOUR, state)} />
+        {/* Under the welcome, the person's Home from the first visit (B-637): their team, then what's waiting and coming. */}
+        <WelcomeTeam welcome={welcome.data} />
+        {work.items.length ? <HomeNeeds work={work} upcoming={upcoming} /> : null}
+        <HomeWeek upcoming={upcoming} canBook={performance} />
+        <HomeAround />
       </PageContainer>
     );
 

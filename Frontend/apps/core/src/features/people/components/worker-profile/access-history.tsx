@@ -49,9 +49,9 @@ export function AccessHistory({ employeeId, firstName }: { employeeId: string; f
       ) : events.length === 0 ? (
         <p className="type-body text-muted-foreground">{t("empty")}</p>
       ) : (
-        <ol>
+        <ol className="divide-y divide-border">
           {events.map((event, index) => (
-            <HistoryRow key={`${event.kind}-${event.occurredAt}-${index}`} event={event} firstName={firstName} last={index === events.length - 1} />
+            <HistoryRow key={`${event.kind}-${event.occurredAt}-${index}`} event={event} firstName={firstName} />
           ))}
         </ol>
       )}
@@ -59,7 +59,7 @@ export function AccessHistory({ employeeId, firstName }: { employeeId: string; f
   );
 }
 
-function HistoryRow({ event, firstName, last }: { event: WorkforceAccountHistoryEventDto; firstName: string; last: boolean }) {
+function HistoryRow({ event, firstName }: { event: WorkforceAccountHistoryEventDto; firstName: string }) {
   const t = useTranslations("profile.accessHistory");
   const format = useFormat();
   const Icon = ICON[event.kind];
@@ -70,23 +70,22 @@ function HistoryRow({ event, firstName, last }: { event: WorkforceAccountHistory
   const by = event.actorName ?? "";
   const { title, note } = words(event, by, firstName, t, (value) => format.date(value));
   return (
-    <li className="flex gap-3">
-      <span className="w-28 shrink-0 pt-1 type-meta tabular-nums text-muted-foreground">{when}</span>
-      <div className="flex flex-col items-center" aria-hidden>
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 py-3 first:pt-0 last:pb-0">
+      <span aria-hidden className="contents">
         <span
           className={cn(
             "grid size-7 shrink-0 place-items-center rounded-full",
-            tone === "ok" ? "bg-success/15 text-success" : tone === "bad" ? "bg-destructive/15 text-destructive" : "bg-inlay text-muted-foreground"
+            tone === "ok" ? "bg-success-subtle text-success" : tone === "bad" ? "bg-destructive/12 text-destructive" : "bg-primary-tint text-primary-ink"
           )}
         >
           <Icon className="size-3.5" />
         </span>
-        {last ? null : <span className="w-px flex-1 bg-border" />}
-      </div>
-      <div className={cn("min-w-0 pt-1", !last && "pb-5")}>
+      </span>
+      <div className="min-w-0">
         <p className="type-label text-foreground">{title}</p>
         {note ? <p className="mt-0.5 type-meta text-muted-foreground">{note}</p> : null}
       </div>
+      <span className="type-meta tabular-nums text-muted-foreground">{when}</span>
     </li>
   );
 }

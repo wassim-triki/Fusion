@@ -45,7 +45,8 @@ export interface SegmentedProps<T extends string> {
   /** Stretch across the container, options sharing the width. */
   fill?: boolean;
   /** `quiet` sits back in a card where the choice is a setting, not the page's action. */
-  tone?: "primary" | "quiet";
+  /** `views`: a page's own views beside its title, no track; the one shown lifts as a card, its icon in the brand. */
+  tone?: "primary" | "quiet" | "views";
   disabled?: boolean;
   className?: string;
 }
@@ -74,7 +75,8 @@ export function Segmented<T extends string>({
       aria-label={label}
       disabled={disabled}
       className={cn(
-        "max-w-full items-center gap-0.5 rounded-control bg-inlay p-[3px]",
+        "max-w-full items-center gap-0.5 rounded-control",
+        tone === "views" ? "gap-1" : "bg-inlay p-[3px]",
         tone === "primary" && "border border-border",
         fill ? "flex w-full" : "inline-flex",
         className
@@ -88,12 +90,15 @@ export function Segmented<T extends string>({
           title={option.hint}
           className={cn(
             "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-nested border border-transparent text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-            size === "sm"
+            tone === "views" ? "h-9 rounded-control px-3 type-label [&_svg]:size-4"
+              : size === "sm"
               ? "h-6 px-2.5 type-meta [&_svg]:size-3.5"
               : "h-7 px-3 type-label [&_svg]:size-4",
             fill && "flex-1",
             tone === "primary"
               ? "data-[state=checked]:border-primary/45 data-[state=checked]:bg-primary-tint data-[state=checked]:text-primary-ink"
+              : tone === "views"
+              ? "hover:bg-card/60 data-[state=checked]:border-border data-[state=checked]:bg-card data-[state=checked]:text-foreground data-[state=checked]:shadow-xs data-[state=checked]:[&_svg]:text-primary"
               : "data-[state=checked]:border-border data-[state=checked]:bg-card data-[state=checked]:text-foreground"
           )}
         >

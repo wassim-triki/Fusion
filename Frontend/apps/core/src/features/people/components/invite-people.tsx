@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button, Checkbox, DatePicker, Input, Skeleton, cn } from "@repo/ds";
+import {
+  Button, Calendar, Checkbox, Dialog, DialogContent, DialogHeader, DialogTitle, Input, Popover, PopoverContent, PopoverTrigger, Select, SelectContent,
+  SelectItem, SelectTrigger, SelectValue, Skeleton, cn,
+} from "@repo/ds";
 import { Segmented } from "@repo/ds/choice";
 import { AsyncButton, PageContainer, PageHeader } from "@repo/ds/shell";
 import { canManageWorkforceAccess, tourStepDone, useAuth } from "@repo/auth";
@@ -12,7 +15,7 @@ import { SETUP_SPOTS } from "@/features/guide/setup-tours";
 import { useTenantSummary } from "@repo/api/query";
 import type { InvitationAudience, PeopleDirectoryPersonDto } from "@repo/api";
 import { toast } from "sonner";
-import { ArrowRight, Bell, Check, ChevronDown, Plus, Search, UserRoundPlus } from "@repo/ds/icons";
+import { ArrowRight, CalendarIcon, Check, Plus, Search, TriangleAlert, UserRoundPlus } from "@repo/ds/icons";
 import { EmailPreview } from "@/features/settings/brand/email-preview";
 import { useProvisioningSettings } from "@/features/settings/api/use-tenant-settings";
 import { useInvitationMutations, useInvitationPlan, usePeopleDirectory } from "../api/use-people-directory";
@@ -111,9 +114,96 @@ function PersonLine({ person }: { person: PeopleDirectoryPersonDto }) {
   );
 }
 
+/** The page before it's read (B-606): Who's three cards and its bars, then the four steps. */
+export function InviteSkeleton() {
+  return (
+    <PageContainer width="wide" className="pb-12">
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <Skeleton className="h-9 w-64" />
+        <div className="flex gap-2"><Skeleton className="h-10 w-20 rounded-control" /><Skeleton className="h-11 w-52 rounded-control" /></div>
+      </div>
+      <InviteBody />
+    </PageContainer>
+  );
+}
+
+function InviteBody() {
+  return (
+    <div aria-busy className="mx-auto grid w-full max-w-[52rem] gap-5">
+      <div className="grid gap-4 rounded-surface bg-card p-6">
+        <Skeleton className="h-6 w-20" />
+        <div className="grid gap-2.5 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[9.5rem] rounded-inset" />)}</div>
+        <div className="grid gap-2.5">{[100, 92, 80, 48, 40].map((width) => (
+          <div key={width} className="grid grid-cols-[11rem_minmax(0,1fr)_2.5rem] items-center gap-3">
+            <Skeleton className="h-3.5 w-28" /><Skeleton className="h-2.5 rounded-full" style={{ width: `${width}%` }} /><Skeleton className="h-3.5 w-6 justify-self-end" />
+          </div>
+        ))}</div>
+        <Skeleton className="h-4 w-56" />
+      </div>
+      <div className="grid gap-4 rounded-surface bg-card p-6">
+        <Skeleton className="h-6 w-36" />
+        <div className="grid gap-6 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => (
+          <div key={i} className="grid justify-items-center gap-2"><Skeleton className="size-8 rounded-full" /><Skeleton className="h-4 w-28" /><Skeleton className="h-3 w-32" /></div>
+        ))}</div>
+      </div>
+    </div>
+  );
+}
+
+/** A division of the people an answer reaches: its leader's unit, a bar against the largest, and how many. */
+function Divisions({ people, everyone }: { people: PeopleDirectoryPersonDto[]; everyone: PeopleDirectoryPersonDto[] }) {
+  const groups = useMemo(() => {
+    const byKey = new Map(everyone.map((person) => [person.employeeKey, person]));
+    // Each person under the leader just below the top of the company; the top under themselves.
+    const division = (person: PeopleDirectoryPersonDto) => {
+      let at = person;
+      for (let depth = 0; depth < 64; depth++) {
+        const up = at.manager ? byKey.get(at.manager.employeeKey) : undefined;
+        if (!up || !up.manager || !byKey.has(up.manager.employeeKey)) return at;
+        at = up;
+      }
+      return at;
+    };
+    const counts = new Map<string, { name: string; count: number }>();
+    for (const person of people) {
+      const lead = division(person);
+      const name = lead.unitName ?? lead.displayName;
+      counts.set(lead.employeeKey, { name, count: (counts.get(lead.employeeKey)?.count ?? 0) + 1 });
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 6);
+  }, [people, everyone]);
+  const max = Math.max(1, ...groups.map((group) => group.count));
+  return (
+    <div className="grid gap-2.5">
+      {groups.map((group, index) => (
+        <div key={group.name} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_2.5rem] items-center gap-3 type-meta">
+          <span className="truncate text-foreground">{group.name}</span>
+          <span className="h-2.5 overflow-hidden rounded-full bg-inlay">
+            <span className="block h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${(group.count / max) * 100}%`, background: `var(--identity-${(index % 5) + 1})` }} />
+          </span>
+          <b className="text-end font-semibold tabular-nums text-foreground">{group.count}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One step of what happens once it's sent: its number, what happens, then what it holds. */
+function Step({ n, now, title, children }: { n: number; now?: boolean; title: ReactNode; children?: ReactNode }) {
+  return (
+    <li className="relative grid content-start justify-items-center gap-2 px-2 text-center">
+      <span className={cn("relative z-[1] grid size-8 place-items-center rounded-full type-label font-bold",
+        now ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground shadow-[inset_0_0_0_2px_var(--border)]")}>{n}</span>
+      <b className="type-label font-semibold text-foreground">{title}</b>
+      {children}
+    </li>
+  );
+}
+
 /**
- * Invite your people (D-134): its own page. Who, as three cards; when; and the email as each person gets it.
- * Sending lands on People, filtered to Invited.
+ * Invite your people (D-134, B-606): one column. Who, as three cards, then who that is by division and whether everyone
+ * can be reached; then what happens once it goes, as four steps: when, the one email (opened on demand, the name as
+ * the field it is), the password, the reminder. Sending lands on People, filtered to Invited.
  */
 export default function InvitePeople() {
   const t = useTranslations("people.invite");
@@ -132,7 +222,8 @@ export default function InvitePeople() {
   const [time, setTime] = useState("09:00");
   const [chosen, setChosen] = useState(() => new Set<string>());
   const [q, setQ] = useState("");
-  const [all, setAll] = useState(false);
+  const [seeing, setSeeing] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [language, setLanguage] = useState<Language | null>(null);
 
   // Someone who can't invite never sees the page; People hides the way in.
@@ -227,7 +318,6 @@ export default function InvitePeople() {
     <PageContainer width="wide" className="pb-12">
       <PageHeader
         title={t("title")}
-        description={company ? t("lead", { company }) : undefined}
         actions={
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost"><Link href="/people">{t("cancel")}</Link></Button>
@@ -244,184 +334,182 @@ export default function InvitePeople() {
           <Button variant="outline" size="sm" onClick={() => { void plan.refetch(); void directory.refetch(); }}>{t("retry")}</Button>
         </div>
       ) : loading ? (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_520px]">
-          <div className="grid content-start gap-5"><Skeleton className="h-[340px] rounded-surface" /><Skeleton className="h-28 rounded-surface" /></div>
-          <Skeleton className="h-[480px] rounded-surface" />
-        </div>
+        <InviteBody />
       ) : (
-        <div className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_520px]">
-          <div className="grid content-start gap-5">
-            <Card tour={SETUP_SPOTS.inviteWho}>
-              <h2 className="type-section-title">{t("who")}</h2>
-              {/* eslint-disable-next-line no-restricted-syntax -- each answer shows who it reaches by face and count (D-134), which OptionCards can't draw. */}
-              <div role="radiogroup" aria-label={t("who")} className="grid gap-2.5 sm:grid-cols-3">
-                <WhoCard
-                  selected={who === "NotSignedIn"}
-                  disabled={!counts?.notSignedIn}
-                  faces={<Faces people={groups.everyone} />}
-                  count={counts?.notSignedIn ?? 0}
-                  name={t("everyone")}
-                  sub={t("everyoneSub")}
-                  onSelect={() => { setWho("NotSignedIn"); setAll(false); }}
-                />
-                <WhoCard
-                  selected={who === "Managers"}
-                  disabled={!counts?.managers}
-                  faces={<Faces people={groups.managers} />}
-                  count={counts?.managers ?? 0}
-                  name={t("managers")}
-                  sub={t("managersSub")}
-                  onSelect={() => { setWho("Managers"); setAll(false); }}
-                />
-                <WhoCard
-                  selected={who === "Chosen"}
-                  faces={picked.length ? <Faces people={picked} /> : <EmptySlots />}
-                  count={picked.length || null}
-                  name={t("choose")}
-                  sub={t("chooseSub")}
-                  onSelect={() => setWho("Chosen")}
-                />
-              </div>
+        <div className="mx-auto grid w-full max-w-[52rem] gap-5">
+          <Card tour={SETUP_SPOTS.inviteWho}>
+            <h2 className="type-section-title">{t("who")}</h2>
+            {/* eslint-disable-next-line no-restricted-syntax -- each answer shows who it reaches by face and count (D-134), which OptionCards can't draw. */}
+            <div role="radiogroup" aria-label={t("who")} className="grid gap-2.5 sm:grid-cols-3">
+              <WhoCard
+                selected={who === "NotSignedIn"}
+                disabled={!counts?.notSignedIn}
+                faces={<Faces people={groups.everyone} />}
+                count={counts?.notSignedIn ?? 0}
+                name={t("everyone")}
+                sub={t("everyoneSub")}
+                onSelect={() => setWho("NotSignedIn")}
+              />
+              <WhoCard
+                selected={who === "Managers"}
+                disabled={!counts?.managers}
+                faces={<Faces people={groups.managers} />}
+                count={counts?.managers ?? 0}
+                name={t("managers")}
+                sub={t("managersSub")}
+                onSelect={() => setWho("Managers")}
+              />
+              <WhoCard
+                selected={who === "Chosen"}
+                faces={picked.length ? <Faces people={picked} /> : <EmptySlots />}
+                count={picked.length || null}
+                name={t("choose")}
+                sub={t("chooseSub")}
+                onSelect={() => setWho("Chosen")}
+              />
+            </div>
 
-              {who === "Chosen" ? (
-                <div className="grid gap-2.5">
-                  <div className="relative max-w-xs">
-                    <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input value={q} onChange={(event) => setQ(event.target.value)} placeholder={t("find")} aria-label={t("find")} className="ps-9" />
+            {who === "Chosen" ? (
+              <div className="grid gap-2.5">
+                <div className="relative max-w-xs">
+                  <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input value={q} onChange={(event) => setQ(event.target.value)} placeholder={t("find")} aria-label={t("find")} className="ps-9" />
+                </div>
+                {found.length === 0 ? (
+                  <p className="type-meta text-muted-foreground">{t("nobody")}</p>
+                ) : (
+                  <div className="grid max-h-64 gap-x-4 gap-y-1 overflow-y-auto sm:grid-cols-2">
+                    {found.map((person) => {
+                      const id = person.employeeId!;
+                      return (
+                        <label key={person.employeeKey} className="flex min-w-0 cursor-pointer items-center gap-3 rounded-nested px-2 py-1.5 hover:bg-inlay">
+                          <Checkbox
+                            checked={chosen.has(id)}
+                            onCheckedChange={() =>
+                              setChosen((current) => {
+                                const next = new Set(current);
+                                if (next.has(id)) next.delete(id);
+                                else next.add(id);
+                                return next;
+                              })
+                            }
+                          />
+                          <PersonLine person={person} />
+                        </label>
+                      );
+                    })}
                   </div>
-                  {found.length === 0 ? (
-                    <p className="type-meta text-muted-foreground">{t("nobody")}</p>
-                  ) : (
-                    <div className="grid max-h-64 gap-x-4 gap-y-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-                      {found.map((person) => {
-                        const id = person.employeeId!;
-                        return (
-                          <label key={person.employeeKey} className="flex min-w-0 cursor-pointer items-center gap-3 rounded-nested px-2 py-1.5 hover:bg-inlay">
-                            <Checkbox
-                              checked={chosen.has(id)}
-                              onCheckedChange={() =>
-                                setChosen((current) => {
-                                  const next = new Set(current);
-                                  if (next.has(id)) next.delete(id);
-                                  else next.add(id);
-                                  return next;
-                                })
-                              }
-                            />
-                            <PersonLine person={person} />
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              ) : reached.length ? (
-                <div className={cn("grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3", all && "max-h-64 overflow-y-auto")}>
-                  {(all ? reached : reached.slice(0, 6)).map((person) => <PersonLine key={person.employeeKey} person={person} />)}
-                </div>
-              ) : null}
+                )}
+              </div>
+            ) : reached.length ? (
+              <Divisions people={reached} everyone={directory.data?.people ?? []} />
+            ) : null}
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 type-meta text-muted-foreground">
-                {who !== "Chosen" && reached.length > 6 ? (
-                  <>
-                    {all ? null : <span>{t("more", { count: reached.length - 6 })}</span>}
-                    <Button variant="ghost" size="sm" className="text-foreground" aria-expanded={all} onClick={() => setAll((open) => !open)}>
-                      {all ? t("seeFewer") : t("seeAll", { count: reached.length })}
-                      <ChevronDown className={cn("size-3.5 transition-transform", all && "rotate-180")} aria-hidden />
+            {firstWithout ? (
+              <p className="flex flex-wrap items-center gap-2 type-meta text-foreground">
+                <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden />
+                {without.length === 1 ? t("oneWithoutEmail", { name: firstWithout.displayName }) : t("withoutEmail", { count: without.length })}
+                {without.length === 1
+                  ? <Button asChild variant="outline" size="sm"><Link href={`/people/${firstWithout.employeeKey}?tab=personal`}>{t("addIt")}</Link></Button>
+                  : <Button asChild variant="outline" size="sm"><Link href="/people?fusion=not-invited">{t("seeThem")}</Link></Button>}
+              </p>
+            ) : (
+              <p className="flex items-center gap-2 type-meta text-success"><Check className="size-4 shrink-0" aria-hidden />{t("allHaveEmail")}</p>
+            )}
+          </Card>
+
+          <Card tour={SETUP_SPOTS.inviteWhen}>
+            <h2 className="type-section-title">{t("whatHappens")}</h2>
+            <ol className="relative grid gap-6 sm:grid-cols-4 sm:gap-0">
+              <span aria-hidden className="absolute inset-x-[12.5%] top-4 hidden h-0.5 bg-border sm:block" />
+              <Step n={1} now title={when === "now" ? t("stepNow") : sendAt && !laterInvalid ? atWords(sendAt) : t("later")}>
+                <span role="group" aria-label={t("when")} className="inline-flex rounded-control bg-inlay p-0.5 type-meta">
+                  {/* eslint-disable-next-line no-restricted-syntax -- Now, or Later as the calendar itself: a Segmented can't open a date picker (B-606). */}
+                  <button type="button" aria-pressed={when === "now"} onClick={() => setWhen("now")}
+                    className={cn("rounded-control-sm px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring", when === "now" ? "bg-card font-semibold text-foreground shadow-raised" : "text-muted-foreground hover:text-foreground")}>
+                    {t("now")}
+                  </button>
+                  <Popover open={picking} onOpenChange={setPicking}>
+                    <PopoverTrigger asChild>
+                      {/* eslint-disable-next-line no-restricted-syntax -- Now, or Later as the calendar itself: a Segmented can't open a date picker (B-606). */}
+                      <button type="button" aria-pressed={when === "later"} aria-label={t("dateAndTime")} onClick={() => setWhen("later")}
+                        className={cn("inline-flex items-center gap-1.5 rounded-control-sm px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring", when === "later" ? "bg-card font-semibold text-foreground shadow-raised" : "text-muted-foreground hover:text-foreground")}>
+                        <CalendarIcon className="size-3.5" aria-hidden />{t("later")}
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="center" className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        autoFocus
+                        selected={date ? new Date(`${date}T00:00:00`) : undefined}
+                        defaultMonth={date ? new Date(`${date}T00:00:00`) : undefined}
+                        disabled={{ before: new Date(new Date().setHours(0, 0, 0, 0)) }}
+                        onSelect={(day) => { if (day) { setDate(localDay(day)); setWhen("later"); } }}
+                      />
+                      <div className="flex items-center justify-between gap-4 border-t border-border p-3">
+                        <span className="type-label">{t("time")}</span>
+                        <Select value={time} onValueChange={(value) => { setTime(value); setWhen("later"); }}>
+                          <SelectTrigger aria-label={t("time")} className="w-28"><SelectValue /></SelectTrigger>
+                          <SelectContent>{TIMES.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </span>
+                {laterInvalid ? <span role="alert" className="type-meta text-destructive">{t("pickLater")}</span> : null}
+              </Step>
+              <Step n={2} title={t("stepArrives")}>
+                <button type="button" onClick={() => setSeeing(true)} aria-label={t("seeIt")}
+                  className="grid h-11 w-16 content-start gap-1 rounded-detail bg-card p-1.5 shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--primary)] focus-visible:ring-2 focus-visible:ring-ring">
+                  <span className="h-1 w-2/5 rounded-full" style={{ background: brand?.color ?? "var(--primary)" }} />
+                  <span className="h-1 rounded-full bg-border" /><span className="h-1 w-3/4 rounded-full bg-border" />
+                  <span className="mt-0.5 h-1.5 rounded-full" style={{ background: brand?.color ?? "var(--primary)" }} />
+                </button>
+                <span className="type-meta text-muted-foreground">
+                  {t("stepArrivesSub")} · <button type="button" onClick={() => setSeeing(true)} className="font-semibold text-primary-ink hover:underline">{t("seeIt")}</button>
+                </span>
+              </Step>
+              <Step n={3} title={t("stepPassword")}>
+                <span className="type-meta text-muted-foreground">{t("stepPasswordSub", { company })}</span>
+              </Step>
+              <Step n={4} title={remindAfter && remindAfter > 0 ? t("stepReminder", { count: remindAfter }) : t("stepNoReminder")}>
+                <span className="type-meta text-muted-foreground">{remindAfter && remindAfter > 0 ? t("stepReminderSub") : null}</span>
+                <Link href="/settings/sign-in" className="inline-flex items-center gap-1 type-meta font-semibold text-foreground hover:underline">
+                  {t("changeInSettings")} <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
+                </Link>
+              </Step>
+            </ol>
+            {counts?.scheduled.length ? (
+              <ul className="grid gap-1.5">
+                {counts.scheduled.map((item) => (
+                  <li key={item.id} className="flex items-center gap-3 rounded-inset bg-inlay px-3 py-2">
+                    <span className="min-w-0 flex-1 truncate type-meta">{t("plannedRow", { when: atWords(new Date(item.sendAt)), count: item.people })}</span>
+                    <Button writes size="sm" variant="ghost" disabled={cancel.isLoading} onClick={() => void cancel.mutateAsync(item.id).catch(() => toast.error(t("failed")))}>
+                      {t("cancelPlanned")}
                     </Button>
-                  </>
-                ) : null}
-                {firstWithout ? (
-                  <span className="ms-auto flex items-center gap-2">
-                    {without.length === 1 ? (
-                      <>
-                        <Monogram name={firstWithout.displayName} photoUrl={firstWithout.photoUrl} size="xs" />
-                        {t("oneWithoutEmail", { name: firstWithout.displayName })}
-                        <Button asChild variant="outline" size="sm"><Link href={`/people/${firstWithout.employeeKey}?tab=personal`}>{t("addIt")}</Link></Button>
-                      </>
-                    ) : (
-                      <>
-                        {t("withoutEmail", { count: without.length })}
-                        <Button asChild variant="outline" size="sm"><Link href="/people?fusion=not-invited">{t("seeThem")}</Link></Button>
-                      </>
-                    )}
-                  </span>
-                ) : null}
-              </div>
-            </Card>
-
-            <Card tour={SETUP_SPOTS.inviteWhen}>
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="type-section-title">{t("when")}</h2>
-                <span className="flex-1" />
-                {when === "later" ? (
-                  <DatePicker
-                    value={date} onChange={setDate} min={localDay(new Date())}
-                    time={time} onTimeChange={setTime} timeLabel={t("time")} times={TIMES}
-                    aria-label={t("dateAndTime")} className="w-64"
-                  />
-                ) : null}
-                <Segmented
-                  label={t("when")}
-                  value={when}
-                  onChange={setWhen}
-                  options={[{ value: "now", label: t("now") }, { value: "later", label: t("later") }]}
-                />
-              </div>
-              {laterInvalid ? <p role="alert" className="type-meta text-destructive">{t("pickLater")}</p> : null}
-              {counts?.scheduled.length ? (
-                <ul className="grid gap-1.5">
-                  {counts.scheduled.map((item) => (
-                    <li key={item.id} className="flex items-center gap-3 rounded-inset bg-inlay px-3 py-2">
-                      <span className="min-w-0 flex-1 truncate type-meta">{t("plannedRow", { when: atWords(new Date(item.sendAt)), count: item.people })}</span>
-                      <Button writes size="sm" variant="ghost" disabled={cancel.isLoading} onClick={() => void cancel.mutateAsync(item.id).catch(() => toast.error(t("failed")))}>
-                        {t("cancelPlanned")}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {remindAfter === undefined ? null : (
-                <div className="flex flex-wrap items-center gap-2 type-meta text-muted-foreground">
-                  <Bell className="size-4 shrink-0" aria-hidden />
-                  <span>{remindAfter > 0 ? t("reminder", { count: remindAfter }) : t("noReminder")}</span>
-                  <Button asChild variant="ghost" size="sm" className="ms-auto text-foreground">
-                    <Link href="/settings/sign-in">{t("changeInSettings")} <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden /></Link>
-                  </Button>
-                </div>
-              )}
-            </Card>
-          </div>
-
-          <Card className="grid-rows-[auto_1fr]">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-              <h2 className="whitespace-nowrap type-section-title">{t("email")}</h2>
-              <span className="flex-1" />
-              <span className="whitespace-nowrap type-meta text-muted-foreground">{t("inTheirLanguage")}</span>
-              {brand ? (
-                <Segmented
-                  size="sm"
-                  label={t("emailLanguage")}
-                  value={brand.language}
-                  onChange={setLanguage}
-                  options={LANGUAGES.map(([value, name]) => ({ value, label: name }))}
-                />
-              ) : null}
-            </div>
-            <div className="grid content-start gap-3.5 rounded-inset bg-inlay p-5">
-              {reached[0] ? (
-                <p className="flex min-w-0 items-center gap-2 border-b pb-3.5 type-meta text-muted-foreground">
-                  {t("to")}
-                  <Monogram name={reached[0].displayName} photoUrl={reached[0].photoUrl} size="xs" />
-                  <span className="truncate text-foreground">{reached[0].displayName}</span>
-                  {count > 1 ? <span className="whitespace-nowrap">{t("andMore", { count: count - 1 })}</span> : null}
-                </p>
-              ) : null}
-              {brand ? <EmailPreview draft={brand} label={t("email")} failedLabel={t("emailFailed")} /> : <Skeleton className="h-56" />}
-            </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </Card>
         </div>
       )}
+
+      {/* The one email: the same for everyone but the first name and the language (user: why show hundreds of identical ones). */}
+      <Dialog open={seeing} onOpenChange={setSeeing}>
+        <DialogContent className="grid max-h-[calc(100dvh-4rem)] w-[min(626px,calc(100vw-2rem))] max-w-none grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden p-6 sm:max-w-[626px]">
+          <DialogHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pe-8">
+            <DialogTitle className="type-section-title">{t("email")}</DialogTitle>
+            {brand ? (
+              <Segmented size="sm" label={t("emailLanguage")} value={brand.language} onChange={setLanguage}
+                options={LANGUAGES.map(([value, name]) => ({ value, label: name }))} />
+            ) : null}
+          </DialogHeader>
+          <div className="overflow-y-auto">
+            {brand ? <EmailPreview draft={brand} label={t("email")} failedLabel={t("emailFailed")} short name={user?.fullName ? { from: user.fullName.split(" ")[0]!, to: t("firstNameField") } : undefined} /> : <Skeleton className="h-56" />}
+          </div>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   );
 }

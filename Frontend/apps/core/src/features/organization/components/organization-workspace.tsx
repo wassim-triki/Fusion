@@ -1,5 +1,6 @@
 "use client";
 
+import { ListSkeleton, UnitsChartSkeleton } from "./organization-skeletons";
 import { useOrganizationEvents } from "./organization-words";
 import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
@@ -85,19 +86,8 @@ function topLevelsFold(model: OrganizationHierarchyModel) {
     .map((unit) => unit.id));
 }
 
-function StructureSkeleton() {
-  return (
-    <div className="grid min-h-[560px] place-items-center bg-section">
-      <div className="space-y-12">
-        <Skeleton className="mx-auto h-24 w-56 rounded-surface" />
-        <div className="flex gap-16">
-          <Skeleton className="h-24 w-56 rounded-surface" />
-          <Skeleton className="h-24 w-56 rounded-surface" />
-          <Skeleton className="h-24 w-56 rounded-surface" />
-        </div>
-      </div>
-    </div>
-  );
+function StructureSkeleton({ list }: { list: boolean }) {
+  return list ? <ListSkeleton /> : <UnitsChartSkeleton />;
 }
 
 function InspectorContent({
@@ -728,9 +718,7 @@ export default function OrganizationWorkspace({
 
   if (authLoading)
     return (
-      <div className="p-6">
-        <StructureSkeleton />
-      </div>
+      <StructureSkeleton list={urlState.representation !== "chart"} />
     );
   if (!canView)
     return (
@@ -752,8 +740,8 @@ export default function OrganizationWorkspace({
     <div className="flex h-full flex-col overflow-hidden">
 
       {readiness.isLoading ? (
-        <div className="flex-1 p-6">
-          <StructureSkeleton />
+        <div className="flex-1">
+          <StructureSkeleton list={urlState.representation !== "chart"} />
         </div>
       ) : readiness.error ? (
         <div className="grid flex-1 place-items-center px-6">
@@ -819,7 +807,7 @@ export default function OrganizationWorkspace({
                 value={urlState.search}
                 onChange={(event) => navigate({ search: event.target.value })}
                 placeholder={t("search.placeholder")}
-                className="ps-9 pe-9"
+                className="h-9 border-border bg-card ps-9 pe-9"
               />
               {urlState.search ? (
                 <Button
@@ -929,7 +917,7 @@ export default function OrganizationWorkspace({
               </div>
             ) : null}
               {hierarchy.isLoading && !hierarchy.data ? (
-                <StructureSkeleton />
+                <StructureSkeleton list={urlState.representation !== "chart"} />
               ) : hierarchy.error ? (
                 <div className="grid h-full place-items-center p-6">
                   <Alert variant="destructive" className="max-w-xl">
@@ -962,7 +950,7 @@ export default function OrganizationWorkspace({
                 </div>
               ) : model && model.units.length ? (
                 urlState.representation === "chart" ? (
-                  !folded ? <StructureSkeleton /> : <OrganizationChart
+                  !folded ? <StructureSkeleton list={false} /> : <OrganizationChart
                     model={model}
                     matching={matching}
                     frameKey={`${depth}|${JSON.stringify(structureFilters)}`}

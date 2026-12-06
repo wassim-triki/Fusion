@@ -80,7 +80,8 @@
     "nobodyYet": "Personne pour l'instant",
     "paused": "En pause",
     "archived": "Archivée",
-    "used": "{count, plural, =0 {Personne ne l'a utilisé cette semaine} one {{n} l'a utilisé cette semaine} other {{n} l'ont utilisé cette semaine}}"
+    "used": "{count, plural, =0 {Personne ne l'a utilisé cette semaine} one {{n} l'a utilisé cette semaine} other {{n} l'ont utilisé cette semaine}}",
+    "always": "Toujours actif"
   },
   "admins": {
     "title": "Administrateurs",
@@ -119,7 +120,7 @@
     "people": "Personnes",
     "signedInThisWeek": "Connectés cette semaine",
     "modulesOn": "Modules activés",
-    "private": "Noms, dossiers, entretiens",
+    "private": "Noms, dossiers et évaluations restent à l'entreprise",
     "never": "Jamais",
     "noneYet": "Aucun pour l'instant",
     "unknown": "Inconnu pour l'instant",
@@ -129,6 +130,20 @@
     "industry": "Secteur",
     "notGiven": "Non renseigné",
     "unavailable": "Illisible pour l'instant",
-    "opened": "Ouverte"
+    "opened": "Ouverte",
+    "openedOn": "Ouverte le {date}"
+  },
+  "passport": {
+    "kind": "Entreprise · Fusion",
+    "address": "Adresse",
+    "administrator": "Administrateur",
+    "modules": "Modules",
+    "since": "Depuis",
+    "opened": "Ouverte",
+    "activated": "Activée",
+    "peopleIn": "Collaborateurs",
+    "units": "{count, plural, one {# unité} other {# unités}}",
+    "signingIn": "Connexions",
+    "thisWeek": "cette semaine"
   }
 }

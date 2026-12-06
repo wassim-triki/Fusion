@@ -5,7 +5,8 @@
     "end": "End employment",
     "start": "Start employment",
     "change": "Make a change",
-    "leave": "Set leave"
+    "leave": "Set leave",
+    "propose": "Propose a change"
   },
   "close": "Close",
   "reportsTo": "Reports to",
@@ -41,7 +42,10 @@
     "reportsTo": "Reports to",
     "team": "Team",
     "lastDay": "Last day",
-    "reports": "Reports"
+    "reports": "Reports",
+    "filledFromSentence": "Filled from your sentence",
+    "today": "Today: {value}",
+    "keep": "Keep {value}"
   },
   "when": {
     "from": "From",
@@ -131,7 +135,8 @@
     "more": "More",
     "planned": "{name} planned it",
     "see": "See {name} on {date}",
-    "throughAssistant": "through Ask Fusion"
+    "throughAssistant": "through Ask Fusion",
+    "joined": "Joined {manager}'s team"
   },
   "badge": {
     "moves": "Moves {date}",
@@ -240,7 +245,8 @@
       "place": "{name} works from {summary}",
       "leaving": "{name}'s last day on {date}",
       "address": "{name}'s new home address",
-      "leave": "{name} on {summary} from {date}"
+      "leave": "{name} on {summary} from {date}",
+      "unit": "{name} moves to {summary}"
     },
     "meta": "{actor} asks · from {date}",
     "metaReason": "{reason} · {actor} asks · from {date}",
@@ -301,7 +307,6 @@
   "approvals": {
     "who": "Who approves",
     "waits": "Waits for approval",
-    "appliesOnDate": "Applies on its date",
     "appliesStep": "Applies",
     "failed": "Couldn't save. Try again.",
     "nowWaits": "{kind} now waits for approval",
@@ -310,8 +315,6 @@
     "nobodyWaiting": "{count, plural, one {# kind of change waits for an answer nobody can give.} other {# kinds of change wait for an answer nobody can give.}}",
     "nobodyYet": "Choose who approves before making a change wait.",
     "chooseWho": "Choose who approves",
-    "openRoles": "Open Roles",
-    "whereFrom": "{count, plural, one {Holds Approving changes, for everyone} other {They hold Approving changes, for everyone}}",
     "path": "What happens",
     "personAsks": "The person asks",
     "personChanges": "The person changes it",
@@ -334,7 +337,9 @@
       "leaving": "Ending someone's employment",
       "leave": "Time away, with its dates",
       "homeAddress": "A person changing where they live"
-    }
+    },
+    "kinds": "Kinds of change",
+    "waitingCount": "{count, plural, =0 {None wait} other {# of {total} wait}}"
   },
   "pending": {
     "title": "Waiting for HR",
@@ -383,5 +388,29 @@
     "waitsMany": "Waits for {name} or {count, plural, one {# other} other {# others}}",
     "waitsUnknown": "Waits for whoever approves changes",
     "then": "Then applies on {date}"
+  },
+  "lean": {
+    "nothing": "Nothing changes yet",
+    "nothingSay": "Write it above, or change a part by hand",
+    "nothingHand": "Pick a part below to change it",
+    "stays": "Stays the same",
+    "parts": "Change a part",
+    "reportsTo": "Reports to {name}",
+    "from": "From {date}",
+    "changes": "What changes",
+    "titleFor": "{action} for {name}",
+    "what": "What's changing?",
+    "badge": "Fusion fills it in",
+    "readingShort": "Reading…",
+    "placeholder": "{name} becomes Senior Engineer on 1 March",
+    "ask": {
+      "manager": "Who will {name} report to?",
+      "job": "What's {name}'s new job?",
+      "unit": "Which unit?",
+      "place": "Where will {name} work?",
+      "type": "Which kind of contract?",
+      "reason": "Why the change?",
+      "date": "From which day?"
+    }
   }
 }

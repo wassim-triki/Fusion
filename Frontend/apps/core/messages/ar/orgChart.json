@@ -49,7 +49,7 @@
     "teamAll": "<b>{direct}</b> مباشر، <b>{total}</b> إجمالاً",
     "copyEmail": "نسخ البريد المهني",
     "copied": "تم نسخ البريد المهني",
-    "centre": "التمركز هنا",
+    "drag": "اسحب إلى مدير جديد",
     "showTeam": "إظهار الفريق",
     "foldTeam": "طي الفريق",
     "more": "{count, plural, one {شخص آخر} other {# أشخاص آخرين}}",

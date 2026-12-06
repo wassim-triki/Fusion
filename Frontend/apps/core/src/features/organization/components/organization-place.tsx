@@ -6,23 +6,24 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Building2, ChevronDown, FileOutput, Joins, MoreHorizontal, Plus, Search, Settings2, Upload } from "@repo/ds/icons";
+import { Building2, CalendarClock, ChevronDown, FileOutput, Joins, List, MoreHorizontal, Network, Plus, Search, Settings2, Upload, UsersRound } from "@repo/ds/icons";
 import { coreOrgChartQueryKeys, coreOrganizationQueryKeys, createCoreOrgChartApi, createCoreOrganizationApi, createPlatformApiClient } from "@repo/api";
 import {
   canAccessCorePeople, canAccessCoreTeam, canManageCoreEmployees, canManageCoreOrganization, canViewCoreOrganization, useAuth,
   useOrgChartAccess, PageRefusal,
 } from "@repo/auth";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Skeleton } from "@repo/ds";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input } from "@repo/ds";
 import { OrganizationPageSkeleton as PlaceSkeleton } from "@/shell/route-skeletons";
+import { ListSkeleton, PeopleChartSkeleton, UnitsChartSkeleton } from "./organization-skeletons";
 import { Segmented } from "@repo/ds/choice";
 import { PageHeader, PagePermissionNotice } from "@repo/ds/shell";
 import { downloadBlob } from "@/lib/download";
 import OrgChartWorkspace from "@/features/org-chart/components/org-chart-workspace";
-import { useOrgChart } from "@/features/org-chart/api/use-org-chart";
+import { useOrgChart, useOrgChartHistory } from "@/features/org-chart/api/use-org-chart";
 import { useChangeRights, useUpcomingChanges } from "@/features/people/changes/use-changes";
 import { useOrganizationApi, useOrganizationReadiness, useOrganizationUpcomingChanges } from "../api/use-organization";
 import { useStaffing, useStaffingAccess } from "../api/use-staffing";
-import { replayDays, timeSpan } from "../model/time";
+import { changeEvents, replayDays, timeSpan } from "../model/time";
 import { todayCalendarDate } from "../model/workspace-state";
 import OrganizationWorkspace, { type OrganizationCommand } from "./organization-workspace";
 import { OrganizationPlan, planningDay } from "./organization-plan";
@@ -33,7 +34,7 @@ export type OrganizationView = "chart" | "list" | "plan";
 export type OrganizationLens = "people" | "units";
 
 /** Replay holds each step long enough for the chart to settle. */
-const REPLAY_STEP_MS = 700;
+const REPLAY_STEP_MS = 450;
 /** Hierarchies read ahead for the structure's change days (B-420); more than this and they load as the date reaches them. */
 const PREFETCH_DAYS = 40;
 
@@ -95,6 +96,8 @@ export default function OrganizationPlace() {
   );
   // Units and List read the chart on the date for their counts and people; the People view reads its own.
   const dated = useOrgChart(view !== "plan" && lens === "units" && canPeople ? (date === today ? null : date) : null, reach);
+  // The same history steps Replay on People and Units (it is the one the charts read: no second request).
+  const history = useOrgChartHistory(canPeople ? reach : null);
   const wholeChart = dated.data && dated.data.scope === "Tenant" && dated.data.window === null ? dated.data : undefined;
   const unitDays = dated.history?.unitDays;
   const staffing = useStaffing(date, lens === "units" && staffingAccess.counts && established && !wholeChart && !dated.historyWaiting);
@@ -143,7 +146,7 @@ export default function OrganizationPlace() {
   const prefetch = useCallback(
     async (day: string) => {
       // The history holds every step; without it (a manager, a chart too large, or it failed) each step is read ahead.
-      if (dated.history && day >= dated.history.from && day <= dated.history.to) return;
+      if (history.data && day >= history.data.from && day <= history.data.to) return;
       const client = createPlatformApiClient();
       const chart = createCoreOrgChartApi(client);
       if (lens === "people") {
@@ -156,7 +159,7 @@ export default function OrganizationPlace() {
         hr ? queryClient.prefetchQuery({ queryKey: coreOrgChartQueryKeys.staffing(day), queryFn: ({ signal }) => chart.staffing(day, signal), staleTime: 60_000 }) : null,
       ]);
     },
-    [hr, queryClient, lens, dated.history]
+    [hr, queryClient, lens, history.data]
   );
   const stop = () => {
     run.current += 1;
@@ -166,7 +169,7 @@ export default function OrganizationPlace() {
     if (replaying) return stop();
     const mine = ++run.current;
     setReplaying(true);
-    for (const day of replayDays(span)) {
+    for (const day of replayDays(span, history.data ? changeEvents(history.data) : undefined)) {
       await prefetch(day).catch(() => undefined);
       if (run.current !== mine) return;
       navigate({ asOf: day });
@@ -177,7 +180,9 @@ export default function OrganizationPlace() {
   };
   useEffect(() => () => { run.current += 1; }, []);
 
-  if (isLoading || chartAccess.isLoading) return <PlaceSkeleton />;
+  if (isLoading || chartAccess.isLoading) {
+    return <PlaceSkeleton view={requestedView === "list" || requestedView === "plan" ? requestedView : "chart"} lens={requestedLens === "units" || params.get("unit") || params.get("reveal") ? "units" : "people"} />;
+  }
   if (!canStructure && !canPeople) {
     return (
       <div className="p-6">
@@ -196,10 +201,11 @@ export default function OrganizationPlace() {
   const plannedCount = (hr ? (peopleChanges.data ?? []).filter((change) => change.effectiveDate > today).length : 0)
     + (unitChanges.data ?? []).filter((change) => !change.isCancelled && change.effectiveDate > today).length;
   const views = [
-    { value: "chart" as const, label: t("views.chart") },
-    ...(canStructure ? [{ value: "list" as const, label: t("views.list") }] : []),
+    { value: "chart" as const, label: t("views.chart"), icon: <Network aria-hidden /> },
+    ...(canStructure ? [{ value: "list" as const, label: t("views.list"), icon: <List aria-hidden /> }] : []),
     ...(canPlanView ? [{
       value: "plan" as const,
+      icon: <CalendarClock aria-hidden />,
       label: <>{t("views.plan")}{plannedCount ? <b className="ms-1.5 tabular-nums text-primary-ink">{plannedCount}</b> : null}</>,
     }] : []),
   ];
@@ -217,6 +223,9 @@ export default function OrganizationPlace() {
     }
   }
 
+  // Until the slider can show, the place draws the whole view's skeleton, so the stage settles once (D-121).
+  const settling = canMoveTime && ((canStructure && readiness.isLoading) || (established && timeLoading));
+  const lensBar = view === "chart" && canPeople && canStructure && !settling;
   const time = canMoveTime && established && !timeLoading ? (
     <TimePill
       span={span}
@@ -236,22 +245,12 @@ export default function OrganizationPlace() {
         {view === "plan" ? (
           <div className="relative w-[320px] max-w-full">
             <Search className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input type="search" aria-label={t("plan.find")} placeholder={t("plan.find")} value={planQuery} onChange={(event) => setPlanQuery(event.target.value)} className="ps-9" autoComplete="off" />
+            <Input type="search" aria-label={t("plan.find")} placeholder={t("plan.find")} value={planQuery} onChange={(event) => setPlanQuery(event.target.value)} className="h-9 border-border bg-card ps-9" autoComplete="off" />
           </div>
-        ) : <div ref={setSearchTarget} className="contents" />}
+        ) : <div ref={setSearchTarget} className="w-[320px] max-w-full empty:h-9 empty:animate-pulse empty:rounded-control empty:bg-muted" />}
         <span data-tour="organization.views" className="inline-flex">
-          <Segmented label={t("views.label")} value={view} onChange={(next) => go({ view: next })} options={views} />
+          <Segmented tone="views" label={t("views.label")} value={view} onChange={(next) => go({ view: next })} options={views} />
         </span>
-        {view === "chart" && canPeople && canStructure ? (
-          <span data-tour="organization.lens" className="inline-flex">
-            <Segmented
-              label={t("views.lens")}
-              value={lens}
-              onChange={(next) => go({ lens: next })}
-              options={[{ value: "people" as const, label: t("views.people") }, { value: "units" as const, label: t("views.units") }]}
-            />
-          </span>
-        ) : null}
         <div className="ms-auto flex items-center gap-2">
           {canAddPeople || (canManageUnits && established) ? (
             <DropdownMenu>
@@ -291,7 +290,22 @@ export default function OrganizationPlace() {
         </div>
       </header>
 
-      <div data-tour="organization.chart" className="org-stage-frame relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
+      <div data-tour="organization.chart" data-lens-bar={lensBar ? "" : undefined} className="org-stage-frame relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
+        {/* The chart's own choice, on the chart: people or units, top right above the zoom. */}
+        {lensBar ? (
+          <span data-tour="organization.lens" className="absolute end-3.5 top-3.5 z-20 inline-flex rounded-control border bg-popover p-1 shadow-overlay">
+            <Segmented
+              label={t("views.lens")}
+              value={lens}
+              onChange={(next) => go({ lens: next })}
+              className="border-0 bg-transparent p-0"
+              options={[
+                { value: "people" as const, label: t("views.people"), icon: <UsersRound aria-hidden /> },
+                { value: "units" as const, label: t("views.units"), icon: <Building2 aria-hidden /> },
+              ]}
+            />
+          </span>
+        ) : null}
         {view === "plan" ? (
           <OrganizationPlan
             people={hr ? (peopleChanges.data ?? []) : []}
@@ -306,8 +320,8 @@ export default function OrganizationPlace() {
             onSeeDay={(day) => go({ view: "chart", asOf: day })}
             onPlan={() => go({ view: "chart", lens: canPeople ? "people" : "units", asOf: planningDay(today) })}
           />
-        ) : canMoveTime && established && timeLoading ? (
-          <Skeleton className="size-full rounded-none" />
+        ) : settling ? (
+          lens === "people" ? <PeopleChartSkeleton place /> : view === "list" ? <ListSkeleton place /> : <UnitsChartSkeleton place />
         ) : lens === "people" ? (
           <>
             <OrgChartWorkspace asOf={date === today ? null : date} replaying={replaying} reach={reach} still={scrubbing} searchTarget={searchTarget} />

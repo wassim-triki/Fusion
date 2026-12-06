@@ -80,7 +80,8 @@
     "nobodyYet": "لا أحد بعد",
     "paused": "موقوفة",
     "archived": "مؤرشفة",
-    "used": "{count, plural, =0 {لم يستخدمها أحد هذا الأسبوع} other {استخدمها {n} هذا الأسبوع}}"
+    "used": "{count, plural, =0 {لم يستخدمها أحد هذا الأسبوع} other {استخدمها {n} هذا الأسبوع}}",
+    "always": "مفعّل دائمًا"
   },
   "admins": {
     "title": "المسؤولون",
@@ -119,7 +120,7 @@
     "people": "الأشخاص",
     "signedInThisWeek": "دخلوا هذا الأسبوع",
     "modulesOn": "الوحدات المفعّلة",
-    "private": "الأسماء والملفات والتقييمات",
+    "private": "الأسماء والسجلات والتقييمات تبقى للشركة",
     "never": "أبدًا",
     "noneYet": "لا أحد بعد",
     "unknown": "غير معروف حاليًا",
@@ -129,6 +130,20 @@
     "industry": "القطاع",
     "notGiven": "غير محدّد",
     "unavailable": "تعذّرت القراءة حاليًا",
-    "opened": "فُتحت"
+    "opened": "فُتحت",
+    "openedOn": "فُتحت في {date}"
+  },
+  "passport": {
+    "kind": "شركة · Fusion",
+    "address": "العنوان",
+    "administrator": "المسؤول",
+    "modules": "الوحدات",
+    "since": "منذ",
+    "opened": "فُتحت",
+    "activated": "فُعّلت",
+    "peopleIn": "الموظفون",
+    "units": "{count, plural, one {وحدة واحدة} other {# وحدات}}",
+    "signingIn": "تسجيل الدخول",
+    "thisWeek": "هذا الأسبوع"
   }
 }

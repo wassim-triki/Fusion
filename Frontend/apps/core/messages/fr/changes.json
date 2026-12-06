@@ -5,7 +5,8 @@
     "end": "Fin d'emploi",
     "start": "Reprise d'emploi",
     "change": "Faire un changement",
-    "leave": "Définir une absence"
+    "leave": "Définir une absence",
+    "propose": "Proposer un changement"
   },
   "close": "Fermer",
   "reportsTo": "Rattaché à",
@@ -41,7 +42,10 @@
     "reportsTo": "Rend compte à",
     "team": "Équipe",
     "lastDay": "Dernier jour",
-    "reports": "Équipe directe"
+    "reports": "Équipe directe",
+    "filledFromSentence": "Rempli depuis votre phrase",
+    "today": "Aujourd'hui : {value}",
+    "keep": "Garder {value}"
   },
   "when": {
     "from": "À partir du",
@@ -131,7 +135,8 @@
     "more": "Plus",
     "planned": "Prévu par {name}",
     "see": "Voir {name} le {date}",
-    "throughAssistant": "avec Ask Fusion"
+    "throughAssistant": "avec Ask Fusion",
+    "joined": "A rejoint l'équipe de {manager}"
   },
   "badge": {
     "moves": "Change le {date}",
@@ -240,7 +245,8 @@
       "place": "{name} travaille à {summary}",
       "leaving": "Dernier jour de {name} le {date}",
       "address": "Nouvelle adresse de {name}",
-      "leave": "{name} en {summary} à partir du {date}"
+      "leave": "{name} en {summary} à partir du {date}",
+      "unit": "{name} rejoint {summary}"
     },
     "meta": "Demandé par {actor} · à partir du {date}",
     "metaReason": "{reason} · demandé par {actor} · à partir du {date}",
@@ -301,7 +307,6 @@
   "approvals": {
     "who": "Qui approuve",
     "waits": "Attend une approbation",
-    "appliesOnDate": "S'applique à sa date",
     "appliesStep": "S'applique",
     "failed": "L'enregistrement a échoué. Réessayez.",
     "nowWaits": "{kind} attend désormais une approbation",
@@ -310,8 +315,6 @@
     "nobodyWaiting": "{count, plural, one {# type de changement attend une réponse que personne ne peut donner.} other {# types de changement attendent une réponse que personne ne peut donner.}}",
     "nobodyYet": "Choisissez qui approuve avant de faire attendre un changement.",
     "chooseWho": "Choisir qui approuve",
-    "openRoles": "Ouvrir Rôles",
-    "whereFrom": "{count, plural, one {A Approuver les changements, pour tout le monde} other {Ils ont Approuver les changements, pour tout le monde}}",
     "path": "Ce qui se passe",
     "personAsks": "La personne demande",
     "personChanges": "La personne le modifie",
@@ -334,7 +337,9 @@
       "leaving": "Mettre fin à un emploi",
       "leave": "Du temps d'absence, avec ses dates",
       "homeAddress": "Une personne qui change d'adresse"
-    }
+    },
+    "kinds": "Types de changement",
+    "waitingCount": "{count, plural, =0 {Aucun n'attend} one {# sur {total} attend} other {# sur {total} attendent}}"
   },
   "pending": {
     "title": "En attente des RH",
@@ -383,5 +388,29 @@
     "waitsMany": "En attente de {name} ou {count, plural, one {# autre} other {# autres}}",
     "waitsUnknown": "En attente de la personne qui approuve",
     "then": "Puis s’applique le {date}"
+  },
+  "lean": {
+    "nothing": "Rien ne change encore",
+    "nothingSay": "Écrivez-le ci-dessus, ou changez un élément à la main",
+    "nothingHand": "Choisissez un élément ci-dessous",
+    "stays": "Ne change pas",
+    "parts": "Changer un élément",
+    "reportsTo": "Rattaché à {name}",
+    "from": "À partir du {date}",
+    "changes": "Ce qui change",
+    "titleFor": "{action} pour {name}",
+    "what": "Qu'est-ce qui change ?",
+    "badge": "Fusion remplit le reste",
+    "readingShort": "Lecture…",
+    "placeholder": "{name} devient ingénieur senior le 1er mars",
+    "ask": {
+      "manager": "À qui {name} sera-t-il rattaché ?",
+      "job": "Quel est le nouveau poste de {name} ?",
+      "unit": "Quelle unité ?",
+      "place": "Où {name} travaillera-t-il ?",
+      "type": "Quel type de contrat ?",
+      "reason": "Pourquoi ce changement ?",
+      "date": "À partir de quel jour ?"
+    }
   }
 }

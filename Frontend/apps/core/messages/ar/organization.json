@@ -303,7 +303,9 @@
     "cantDrop": "لا يمكن الإفلات هنا",
     "dropOnto": "أفلت على وحدة أم جديدة",
     "nobody": "لا أحد بعد",
-    "people": "{count, plural, one {شخص واحد} other {# أشخاص}}"
+    "people": "{count, plural, one {شخص واحد} other {# أشخاص}}",
+    "headcount": "{count, plural, one {<b>شخص واحد</b>} other {<b>#</b> أشخاص}}",
+    "units": "{count, plural, one {وحدة واحدة} other {# وحدات}}"
   },
   "accessible": {
     "under": "{name}، {type}، الرمز {code}، تحت {path}",
@@ -379,7 +381,7 @@
     "today": "اليوم، {date}",
     "when": "{day}، بعد {count, plural, one {يوم واحد} other {# أيام}}",
     "nobody": "لا أحد",
-    "plannedBy": "خطّط له {name}",
+    "plannedBy": "خطّط له <b>{name}</b>",
     "cancel": "إلغاؤه",
     "seeChart": "عرض المخطط في {date}",
     "none": "لا شيء مخطط له",

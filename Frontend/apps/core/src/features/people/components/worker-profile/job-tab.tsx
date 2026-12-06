@@ -12,7 +12,7 @@ import {
   createDataTableColumnHelper,
   useDataTable,
 } from "@repo/ds/data-table";
-import { ArrowRight, MapPin, Plus, RefreshCw, Users, type IconComponent } from "@repo/ds/icons";
+import { ArrowRight, Briefcase, CalendarDays, IdCard, LogOut, MapPin, Plus, RefreshCw, Sun, UserRoundPlus, Users, type IconComponent } from "@repo/ds/icons";
 import { Monogram, useWorkforceDate } from "../workforce-ui";
 import { useTenure } from "./worker-profile";
 import { formatEmploymentType, type WorkerProfileView } from "./worker-profile-view";
@@ -51,9 +51,29 @@ export function JobTab({
   const t = useTranslations("profile.job");
   return (
     <div className="space-y-5">
-      <TheJob view={view} />
-      <div className={cn("grid items-start gap-5", timeline && (timeline.isLoading || timeline.events.length > 0) && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]")}>
-        <EmploymentFigures view={view} rows={jobHistory?.rows} />
+      <TheJob
+        view={view}
+        rows={jobHistory?.rows}
+        records={jobHistory ? (
+          <div className="mt-6 border-t border-border pt-5">
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h3 className="type-label font-semibold text-foreground">{t("information")}</h3>
+              {jobHistory.rows ? <span className="type-meta text-muted-foreground">{t("records", { count: jobHistory.rows.length })}</span> : null}
+            </div>
+            {jobHistory.failed ? (
+              <div className="flex items-center justify-between gap-4 rounded-surface border border-dashed px-5 py-4">
+                <p className="type-body text-muted-foreground">{t("historyFailed")}</p>
+                <Button variant="ghost" size="sm" onClick={jobHistory.retry}>
+                  <RefreshCw className="size-4" aria-hidden /> {t("retry")}
+                </Button>
+              </div>
+            ) : (
+              <JobInformation rows={jobHistory.rows} isLoading={jobHistory.isLoading} />
+            )}
+          </div>
+        ) : null}
+      />
+      <div className="grid items-start gap-5">
         {timeline && (timeline.isLoading || timeline.events.length > 0) ? (
           <JobSection title={t("history")}>
             {timeline.isLoading && timeline.events.length === 0 ? (
@@ -68,20 +88,6 @@ export function JobTab({
         ) : null}
       </div>
 
-      {jobHistory ? (
-        <JobSection title={t("information")} aside={jobHistory.rows ? t("records", { count: jobHistory.rows.length }) : undefined}>
-          {jobHistory.failed ? (
-            <div className="flex items-center justify-between gap-4 rounded-surface border border-dashed px-5 py-4">
-              <p className="type-body text-muted-foreground">{t("historyFailed")}</p>
-              <Button variant="ghost" size="sm" onClick={jobHistory.retry}>
-                <RefreshCw className="size-4" aria-hidden /> {t("retry")}
-              </Button>
-            </div>
-          ) : (
-            <JobInformation rows={jobHistory.rows} isLoading={jobHistory.isLoading} />
-          )}
-        </JobSection>
-      ) : null}
 
       {dottedLines ? <JobSection title={t("dottedLines")}>{dottedLines}</JobSection> : null}
 
@@ -126,10 +132,10 @@ export interface JobFact {
  * Facts about someone's job in the band's glance grammar: a mark in the company colour (or the person's face), the
  * label over the value. Values wrap; a long job title or team name is never cut.
  */
-export function JobFacts({ facts, columns = 2 }: { facts: JobFact[]; columns?: 2 | 3 }) {
+export function JobFacts({ facts, columns = 2 }: { facts: JobFact[]; columns?: 2 | 3 | "row" }) {
   const shown = facts.filter((fact) => Boolean(fact.value));
   return (
-    <dl className={cn("grid gap-x-8 gap-y-5", columns === 3 ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-2")}>
+    <dl className={cn("grid gap-x-8 gap-y-5", columns === "row" ? "gap-x-6 sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col" : columns === 3 ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-2")}>
       {shown.map(({ label, value, icon: Icon, person }) => (
         <div key={label} className="flex min-w-0 items-center gap-3">
           {person ? (
@@ -161,8 +167,11 @@ export function JobFacts({ facts, columns = 2 }: { facts: JobFact[]; columns?: 2
  * The job (D-144): its title big, in the serif, with its family and level under it, then three facts: the unit, the
  * place and who they report to.
  */
-function TheJob({ view }: { view: WorkerProfileView }) {
+function TheJob({ view, rows, records }: { view: WorkerProfileView; rows?: PeopleJobHistoryRowDto[]; records?: ReactNode }) {
   const t = useTranslations("profile.job");
+  const say = useSay("profile");
+  const workforceDate = useWorkforceDate();
+  const tenureOf = useTenure();
   const facts: JobFact[] = [
     { label: t("unit"), value: view.orgUnitName, icon: Users },
     { label: t("location"), value: view.workLocation, icon: MapPin },
@@ -172,18 +181,47 @@ function TheJob({ view }: { view: WorkerProfileView }) {
       icon: Users,
       person: view.manager ? { name: view.manager.name, href: view.manager.href, photoUrl: view.manager.photoUrl } : undefined,
     },
+    { label: t("started"), value: view.employmentStart ? workforceDate(view.employmentStart, { month: "short" }) : null, icon: CalendarDays },
+    { label: t("type"), value: view.employmentType ? formatEmploymentType(view.employmentType, { say }) : null, icon: Briefcase },
+    { label: t("employeeNumber"), value: view.employeeNumber, icon: IdCard },
   ];
+  // Time with the company, in the job and in the unit: one figure when they are the same, three when they differ.
+  const inJob = rows?.length ? sinceOf(rows, (row, current) => row.jobTitle === current.jobTitle) : view.assignmentEffectiveFrom;
+  const inUnit = rows?.length ? sinceOf(rows, (row, current) => row.orgUnitId === current.orgUnitId) : null;
+  const company = tenureOf(view.employmentStart);
+  const job = tenureOf(inJob);
+  const unit = tenureOf(inUnit);
+  const tenures = !company ? [] : (job ?? company) === company && (unit ?? company) === company
+    ? [{ key: "all", value: company, label: t("withCompany") }]
+    : [
+        { key: "company", value: company, label: t("company") },
+        ...(job ? [{ key: "job", value: job, label: t("thisJob") }] : []),
+        ...(unit ? [{ key: "unit", value: unit, label: t("thisUnit") }] : []),
+      ];
   const kind = [view.jobFamily, view.jobLevel].filter(Boolean).join(" · ");
-  if (!view.jobTitle && !facts.some((fact) => fact.value)) return null;
+  if (!view.jobTitle && !facts.some((fact) => fact.value) && !records) return null;
   return (
     <Section title={t("theJob")}>
-      {view.jobTitle ? (
-        <div className="mb-5">
-          <p className="font-editorial text-[1.75rem] leading-tight text-foreground">{view.jobTitle}</p>
-          {kind ? <p className="mt-1 type-body text-muted-foreground">{kind}</p> : null}
-        </div>
-      ) : null}
-      <JobFacts facts={facts} columns={3} />
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+        {view.jobTitle ? (
+          <div className="min-w-0">
+            <p className="font-editorial text-[1.75rem] leading-tight text-foreground">{view.jobTitle}</p>
+            {kind ? <p className="mt-1 type-body text-muted-foreground">{kind}</p> : null}
+          </div>
+        ) : <span />}
+        {tenures.length ? (
+          <dl className="flex flex-wrap gap-x-7 gap-y-3">
+            {tenures.map((tenure) => (
+              <div key={tenure.key} className="flex flex-col-reverse">
+                <dt className="mt-0.5 type-meta text-muted-foreground">{tenure.label}</dt>
+                <dd className="font-editorial text-xl leading-tight text-foreground tabular-nums">{tenure.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </div>
+      <JobFacts facts={facts} columns="row" />
+      {records}
     </Section>
   );
 }
@@ -198,37 +236,6 @@ function sinceOf(rows: PeopleJobHistoryRowDto[], same: (row: PeopleJobHistoryRow
     since = row.effectiveDate;
   }
   return since;
-}
-
-function EmploymentFigures({ view, rows }: { view: WorkerProfileView; rows?: PeopleJobHistoryRowDto[] }) {
-  const t = useTranslations("profile.job");
-  const say = useSay("profile");
-  const workforceDate = useWorkforceDate();
-  const tenureOf = useTenure();
-  if (!view.employmentStart && !view.employmentType && !view.employeeNumber) return null;
-  const inJob = rows?.length ? sinceOf(rows, (row, current) => row.jobTitle === current.jobTitle) : view.assignmentEffectiveFrom;
-  const inUnit = rows?.length ? sinceOf(rows, (row, current) => row.orgUnitId === current.orgUnitId) : null;
-  const figures = [
-    { label: t("started"), value: view.employmentStart ? workforceDate(view.employmentStart, { month: "short" }) : null },
-    { label: t("withCompany"), value: tenureOf(view.employmentStart) },
-    { label: t("inJob"), value: tenureOf(inJob) },
-    { label: view.orgUnitName ? t("inUnit", { unit: view.orgUnitName }) : null, value: tenureOf(inUnit) },
-    { label: t("type"), value: view.employmentType ? formatEmploymentType(view.employmentType, { say }) : null },
-    { label: t("employeeNumber"), value: view.employeeNumber, code: true },
-  ].filter((figure): figure is { label: string; value: string; code?: boolean } => Boolean(figure.label && figure.value));
-
-  return (
-    <Section title={t("employment")}>
-      <dl className="grid gap-3">
-        {figures.map((figure) => (
-          <div key={figure.label} className="grid grid-cols-[9rem_minmax(0,1fr)] items-baseline gap-3">
-            <dt className="truncate type-body text-muted-foreground">{figure.label}</dt>
-            <dd className={cn("min-w-0 break-words type-label text-foreground", figure.code && "type-code")}>{figure.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </Section>
-  );
 }
 
 const column = createDataTableColumnHelper<PeopleJobHistoryRowDto>();
@@ -324,45 +331,55 @@ const PERSONAL_SECTIONS: Record<string, string> = {
   "Emergency contacts": "emergency",
 };
 
+const MARKS: Record<PeopleTimelineEventDto["kind"], { icon: IconComponent; tone: string }> = {
+  EmploymentStarted: { icon: UserRoundPlus, tone: "bg-success-subtle text-success" },
+  EmploymentEnded: { icon: LogOut, tone: "bg-inlay text-muted-foreground" },
+  Manager: { icon: Users, tone: "bg-primary-tint text-primary-ink" },
+  Work: { icon: Briefcase, tone: "bg-primary-tint text-primary-ink" },
+  WorkEstablished: { icon: Briefcase, tone: "bg-inlay text-muted-foreground" },
+  PersonalDetails: { icon: IdCard, tone: "bg-inlay text-muted-foreground" },
+  Leave: { icon: Sun, tone: "bg-info-subtle text-info" },
+};
+
+/** What kind of moment it was, at a glance: a small tinted well with its icon; what is still to come is outlined. */
+function TimelineMark({ kind, future }: { kind: PeopleTimelineEventDto["kind"]; future: boolean }) {
+  const mark = MARKS[kind] ?? MARKS.Work;
+  const Icon = mark.icon;
+  return (
+    <span className={cn("grid size-7 shrink-0 place-items-center rounded-full", future ? "border-[1.5px] border-dashed border-primary bg-card text-primary-ink" : mark.tone)}>
+      <Icon className="size-3.5" />
+    </span>
+  );
+}
+
 export function ProfileTimeline({ events }: { events: PeopleTimelineEventDto[] }) {
   const t = useTranslations("profile.history");
   const tp = useTranslations("profile.personal");
   const workforceDate = useWorkforceDate();
   if (events.length === 0) {
-    return <p className="type-body text-muted-foreground">{t("empty")}</p>;
+    return (
+      <p className="flex items-center gap-3.5">
+        <span aria-hidden className="size-7 shrink-0 rounded-full border-[1.5px] border-dashed border-border" />
+        <span className="type-label text-foreground">{t("empty")}</span>
+      </p>
+    );
   }
-  // Oldest first: the timeline reads as a life-of-record story top to bottom.
-  const ordered = [...events].sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
-  const last = ordered.length - 1;
+  // Oldest first: the timeline reads as a life-of-record story top to bottom. On the day someone starts there is no
+  // "before": the record line that repeats the start goes, and its changes show only where they landed.
+  const starts = new Set(events.filter((event) => event.kind === "EmploymentStarted").map((event) => event.effectiveDate));
+  const ordered = [...events]
+    .filter((event) => !(event.kind === "WorkEstablished" && starts.has(event.effectiveDate)))
+    .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate) || Number(b.kind === "EmploymentStarted") - Number(a.kind === "EmploymentStarted"))
+    .map((event) => (starts.has(event.effectiveDate) ? { ...event, fields: event.fields.map((field) => ({ ...field, from: null })) } : event));
   return (
-    <ol>
+    <ol className="divide-y divide-border">
       {ordered.map((event, index) => {
         const personal = event.kind === "PersonalDetails";
         const leave = event.kind === "Leave" ? event.leave : null;
         return (
-          <li key={`${event.kind}-${event.effectiveDate}-${index}`} className="flex gap-4">
-            <span
-              className={cn(
-                "w-[5.5rem] shrink-0 pt-0.5 text-end type-meta tabular-nums",
-                event.isFuture ? "text-primary-ink" : "text-muted-foreground"
-              )}
-            >
-              {workforceDate(event.effectiveDate)}
-            </span>
-            <div className="flex flex-col items-center" aria-hidden>
-              <span
-                className={cn(
-                  "mt-1 size-2.5 shrink-0 rounded-full ring-4",
-                  leave
-                    ? "bg-info ring-info/15"
-                    : event.isFuture
-                      ? "bg-primary ring-primary/15"
-                      : "bg-muted-foreground/35 ring-transparent"
-                )}
-              />
-              {index < last ? <span className="w-px flex-1 bg-border" /> : null}
-            </div>
-            <div className={cn("min-w-0", index < last && "pb-6")}>
+          <li key={`${event.kind}-${event.effectiveDate}-${index}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 py-3 first:pt-0 last:pb-0">
+            <TimelineMark kind={event.kind} future={event.isFuture} />
+            <div className="min-w-0">
               <p className="type-label text-foreground">
                 {personal
                   ? t("personalDetails")
@@ -373,25 +390,26 @@ export function ProfileTimeline({ events }: { events: PeopleTimelineEventDto[] }
                     : event.title}
               </p>
               {leave ? (
-                <p className="mt-1 type-meta text-muted-foreground">
+                <p className="mt-0.5 type-meta text-muted-foreground">
                   {t("leaveDates", { from: workforceDate(leave.from), until: workforceDate(leave.until) })}
                 </p>
               ) : personal ? (
                 event.fields.length > 0 ? (
-                  <p className="mt-1 type-meta text-muted-foreground">
+                  <p className="mt-0.5 type-meta text-muted-foreground">
                     {event.fields
                       .map((field) => (PERSONAL_SECTIONS[field.label] ? tp(PERSONAL_SECTIONS[field.label] as "mobile") : field.label))
                       .join(", ")}
                   </p>
                 ) : null
               ) : event.fields.length > 0 ? (
-                <div className="mt-1 space-y-0.5">
+                <div className="mt-0.5 space-y-0.5">
                   {event.fields.map((field) => (
                     <ChangeField key={field.label} field={field} />
                   ))}
                 </div>
               ) : null}
             </div>
+            <span className={cn("type-meta tabular-nums", event.isFuture ? "text-primary-ink" : "text-muted-foreground")}>{workforceDate(event.effectiveDate)}</span>
           </li>
         );
       })}

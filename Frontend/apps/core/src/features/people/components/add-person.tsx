@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchMark } from "@repo/ds";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -17,6 +18,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   Skeleton,
+  Spinner,
   cn,
 } from "@repo/ds";
 import { QuickPicks, Segmented } from "@repo/ds/choice";
@@ -30,13 +32,14 @@ import {
   type OrganizationHierarchyNodeDto,
 } from "@repo/api";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Briefcase, CalendarDays, Check, ChevronDown, CircleUserRound, Mail, MapPin, Network, Search, User, X } from "@repo/ds/icons";
+import { AlertTriangle, ArrowLeft, Briefcase, CalendarDays, Check, CircleUserRound, Mail, MapPin, Network, User, UserRoundPlus, X } from "@repo/ds/icons";
 import { useCompanyLists, useJobs, usePlaces } from "@/features/catalog/api/use-catalog";
 import { useOrganizationHierarchy } from "@/features/organization/api/use-organization";
 import { OrganizationTree } from "@/features/organization/components/organization-tree";
 import { useHiringContext, usePeopleEstablishmentMutations } from "../api/use-people";
 import { useManagerOptions } from "../changes/use-changes";
 import { isEmailAddress } from "@repo/ds/lib/email";
+import { TeamPreview } from "@/features/org-chart/components/team-preview";
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -122,10 +125,10 @@ function Well({ children, dashed = false }: { children: ReactNode; dashed?: bool
   );
 }
 
-function SearchBox({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) {
+function SearchBox({ value, onChange, label, busy = false }: { value: string; onChange: (value: string) => void; label: string; busy?: boolean }) {
   return (
     <div className="relative border-b border-border p-2">
-      <Search className="pointer-events-none absolute inset-s-4.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <SearchMark busy={busy} className="pointer-events-none absolute inset-s-4.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input autoFocus value={value} onChange={(event) => onChange(event.target.value)} placeholder={label} aria-label={label} className="ps-8" />
     </div>
   );
@@ -244,6 +247,56 @@ function failure(error: unknown): { field: string | null; message: string | null
   return { field, message: error.errors[0] ?? null, offline: error.status === 0 || error.status >= 500 };
 }
 
+/** Add people before it's read (B-615): the band with its four fields, Contact on the left, Coming up and the team. */
+export function AddPersonSkeleton() {
+  return (
+    <PageContainer width="wide" className="pb-16" aria-busy>
+      <Skeleton className="mb-3 h-4 w-16" />
+      <div className="flex flex-wrap items-center gap-8 rounded-surface bg-card px-8 py-7">
+        <Skeleton className="size-32 rounded-full" />
+        <div className="grid flex-1 gap-3">
+          <Skeleton className="h-10 w-96 max-w-full" />
+          <Skeleton className="h-4 w-28" />
+          <div className="mt-3 flex flex-wrap gap-8">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-2.5"><Skeleton className="size-9 rounded-full" /><div className="grid gap-1.5"><Skeleton className="h-3 w-14" /><Skeleton className="h-4 w-24" /></div></div>
+            ))}
+          </div>
+        </div>
+        <div className="flex gap-2 self-start"><Skeleton className="h-9 w-20 rounded-control" /><Skeleton className="h-9 w-28 rounded-control" /></div>
+      </div>
+      <div className="mt-7 grid items-start gap-8 lg:grid-cols-[18.75rem_minmax(0,1fr)]">
+        <div className="grid gap-4.5">
+          <div className="grid gap-3.5 rounded-surface bg-card px-5 pt-5 pb-5.5">
+            <Skeleton className="h-5 w-20" />
+            {[0, 1, 2].map((i) => <div key={i} className="grid gap-2"><Skeleton className="h-4 w-24" /><Skeleton className="h-9 rounded-control" /></div>)}
+          </div>
+          <div className="grid gap-3.5 rounded-surface bg-card px-5 pt-5 pb-5.5">
+            <Skeleton className="h-5 w-12" />
+            <Skeleton className="h-4 w-32" />
+            <div className="flex flex-wrap gap-1.5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-8 grow basis-16 rounded-full" />)}</div>
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-9 rounded-control" />
+          </div>
+        </div>
+        <div className="grid gap-4.5">
+          <div className="grid gap-5 rounded-surface bg-card px-6 pt-5.5 pb-6">
+            <Skeleton className="h-6 w-28" />
+            <div className="grid grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="grid justify-items-center gap-2"><Skeleton className="size-10 rounded-full" /><Skeleton className="h-4 w-24" /><Skeleton className="h-3 w-28" /></div>)}</div>
+          </div>
+          <div className="grid gap-4 rounded-surface bg-card px-6 pt-5.5 pb-6">
+            <Skeleton className="h-5 w-16" />
+            <div className="grid justify-items-center gap-6 rounded-inset bg-section p-6">
+              <Skeleton className="h-28 w-56 rounded-surface" />
+              <div className="grid w-full max-w-xl grid-cols-2 gap-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 rounded-surface" />)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </PageContainer>
+  );
+}
+
 /**
  * Add a person (B-239, direction C): the person's record before it exists. Their name is typed into the band's title,
  * their job under it, and manager, unit, first day and place sit in the band's top row. The rail holds contact and job
@@ -266,6 +319,8 @@ export default function AddPerson() {
   const [managerQuery, setManagerQuery] = useState("");
   const [pickedManager, setPickedManager] = useState<ManagerOptionDto | null>(null);
   const [unitFromManager, setUnitFromManager] = useState(false);
+  // The unit Fusion set from the manager, said under it until someone picks another (B-633).
+  const [autoUnit, setAutoUnit] = useState<string | null>(null);
 
   const effective = form.firstDay || today;
   const joiner = !form.firstDay || form.firstDay >= today;
@@ -299,10 +354,12 @@ export default function AddPerson() {
 
   // A manager's unit is where their new report lands unless HR picks another.
   useEffect(() => {
-    if (!unitFromManager || !managerContext?.orgUnitId) return;
+    // Wait for this manager's own context: the previous one still shows while it loads, and its unit isn't theirs.
+    if (!unitFromManager || context.isFetching || !managerContext?.orgUnitId) return;
     setForm((current) => (current.orgUnitId ? current : { ...current, orgUnitId: managerContext.orgUnitId! }));
+    setAutoUnit(managerContext.orgUnitId);
     setUnitFromManager(false);
-  }, [unitFromManager, managerContext]);
+  }, [unitFromManager, managerContext, context.isFetching]);
 
   const name = `${form.preferredName.trim() || form.firstName.trim()} ${form.lastName.trim()}`.trim();
   const first = form.preferredName.trim() || form.firstName.trim();
@@ -317,7 +374,13 @@ export default function AddPerson() {
     { value: "Later", label: t("inviteLater"), disabled: false },
   ];
   const inviteDefault = inviteOptions.find((option) => !option.disabled)?.value ?? "Later";
-  const invite: HireInvite = noMail ? "Later" : inviteOptions.some((option) => option.value === form.invite && !option.disabled) ? (form.invite as HireInvite) : inviteDefault;
+  const startsToday = joiner && form.firstDay === today;
+  const offered = inviteOptions.filter((option) => !option.disabled && !(startsToday && option.value === "FirstDay"));
+  // Nothing but Later can be had: whoever is adding may not invite, and the company doesn't on day one.
+  const canChoose = inviteOptions.some((option) => !option.disabled && option.value !== "Later");
+  const picked: HireInvite = noMail ? "Later" : inviteOptions.some((option) => option.value === form.invite && !option.disabled) ? (form.invite as HireInvite) : inviteDefault;
+  // A first day that is today is now: the road says so, and "on their first day" would wait for the next day-one run.
+  const invite: HireInvite = startsToday && picked === "FirstDay" && inviteOptions.some((option) => option.value === "Now" && !option.disabled) ? "Now" : picked;
 
   const clear = (...keys: string[]) => {
     setErrors((current) => {
@@ -435,7 +498,7 @@ export default function AddPerson() {
 
   // ---- band --------------------------------------------------------------------------------------------------------
 
-  const glance = (key: string, well: ReactNode, label: string, value: string | null | undefined, placeholder: string, menu: ReactNode, width = "w-80") => (
+  const glance = (key: string, well: ReactNode, label: string, value: string | null | undefined, placeholder: string, menu: ReactNode, width = "w-80", note?: ReactNode) => (
     <div className="min-w-0">
       <Popover open={open === key} onOpenChange={(next) => setOpen(next ? key : null)}>
         <PopoverTrigger asChild>
@@ -446,18 +509,20 @@ export default function AddPerson() {
               <span className={cn("block truncate type-label", !value && "font-normal text-muted-foreground", errors[key] && "text-destructive")}>
                 {value || placeholder}
               </span>
+              {note}
             </span>
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className={cn("p-0", width)}>{menu}</PopoverContent>
       </Popover>
-      {errors[key] ? <p className="mt-0.5 type-meta text-destructive">{errors[key]}</p> : null}
+      {/* The job's own red "Choose" already says it's missing (user, 2026-12-02): no line under it. */}
+      {errors[key] && key !== "jobId" ? <p className="mt-0.5 type-meta text-destructive">{errors[key]}</p> : null}
     </div>
   );
 
   const managerMenu = (
     <>
-      <SearchBox value={managerSearch} onChange={setManagerSearch} label={t("searchPeople")} />
+      <SearchBox value={managerSearch} onChange={setManagerSearch} label={t("searchPeople")} busy={managerSearch.trim() !== managerQuery || managers.isFetching} />
       <div className="max-h-80 overflow-y-auto p-1.5">
         {managers.isLoading ? (
           <div className="grid gap-2 p-2"><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
@@ -549,20 +614,9 @@ export default function AddPerson() {
               ))}
             </div>
             {errors.firstName || errors.lastName ? <p className="mt-1 type-meta text-destructive">{errors.firstName ?? errors.lastName}</p> : null}
-            <div className="mt-1.5">
-              <Popover open={open === "jobId"} onOpenChange={(next) => setOpen(next ? "jobId" : null)}>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    id="jobId"
-                    data-invalid={Boolean(errors.jobId) || undefined}
-                    className={cn(ghost, "-ms-2 inline-flex items-center gap-1.5 px-2 py-1 type-subsection-title", form.jobTitle ? "text-foreground" : "text-muted-foreground", errors.jobId && "text-destructive")}
-                  >
-                    {form.jobTitle || t("chooseJob")}
-                    <ChevronDown className="size-4" aria-hidden />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-80 p-0">
+            {/* The job, where it was, picked like the other four (user, 2026-12-02). */}
+            <div className="mt-2">
+          {glance("jobId", <Well dashed={!form.jobTitle}><Briefcase aria-hidden /></Well>, t("jobLabel"), form.jobTitle, t("choose"), (
                   <ListMenu
                     items={(jobs.data ?? []).filter((job) => !job.isRetired).map((job) => ({ id: job.id, name: job.title }))}
                     value={form.jobId}
@@ -580,9 +634,7 @@ export default function AddPerson() {
                       setOpen(null);
                     }}
                   />
-                </PopoverContent>
-              </Popover>
-              {errors.jobId ? <p className="type-meta text-destructive">{errors.jobId}</p> : null}
+          ))}
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -596,7 +648,21 @@ export default function AddPerson() {
             manager ? <PersonAvatar name={manager.displayName} size="md" /> : <Well dashed><CircleUserRound aria-hidden /></Well>,
             t("manager"), manager?.displayName, t("choose"), managerMenu, "w-[26rem]",
           )}
-          {glance("orgUnitId", <Well><Network aria-hidden /></Well>, t("unit"), unitName, t("choose"), unitMenu, "w-[30rem]")}
+          {(() => {
+            const finding = unitFromManager && !form.orgUnitId;
+            const boss = manager?.displayName.split(" ")[0] ?? "";
+            const fromManager = Boolean(autoUnit) && form.orgUnitId === autoUnit && Boolean(manager);
+            return glance(
+              "orgUnitId",
+              <Well>{finding ? <Spinner className="size-4" /> : <Network aria-hidden />}</Well>,
+              t("unit"),
+              finding ? null : unitName,
+              finding ? t("findingUnit", { name: boss }) : t("choose"),
+              unitMenu,
+              "w-[30rem]",
+              fromManager ? <span className="block animate-in fade-in type-meta text-primary-ink">{t("unitFromManager", { name: boss })}</span> : undefined,
+            );
+          })()}
           {glance(
             "firstDay", <Well><CalendarDays aria-hidden /></Well>, joiner ? t("starts") : t("joined"),
             form.firstDay ? (form.firstDay === today ? t("today") : dates.long(form.firstDay)) : null, t("pickDate"), dayMenu, "w-auto",
@@ -611,8 +677,8 @@ export default function AddPerson() {
 
   const text = (key: "workEmail" | "phone" | "preferredName", label: string, extra?: ReactNode) => (
     <Field data-invalid={Boolean(errors[key] || (key === "workEmail" && emailConflict))}>
-      <FieldLabel htmlFor={key}>{label} <span className="font-normal text-muted-foreground">{t("optionalLower")}</span></FieldLabel>
-      <Input id={key} value={form[key]} onChange={(event) => set(key, event.target.value)}
+      <FieldLabel htmlFor={key}>{label}</FieldLabel>
+      <Input id={key} value={form[key]} onChange={(event) => set(key, event.target.value)} placeholder={t("optional")}
         aria-invalid={Boolean(errors[key] || (key === "workEmail" && emailConflict))}
         type={key === "workEmail" ? "email" : key === "phone" ? "tel" : "text"}
         autoComplete={key === "workEmail" ? "email" : key === "phone" ? "tel" : "nickname"} />
@@ -622,8 +688,8 @@ export default function AddPerson() {
   );
 
   const rail = (
-    <aside className="grid content-start">
-      <div className="grid gap-3 pt-1 pb-4">
+    <aside className="grid content-start gap-4.5">
+      <section className="grid gap-3.5 rounded-surface bg-card px-5 pt-5 pb-5.5">
         <h2 className="type-subsection-title">{t("contact")}</h2>
         {text("workEmail", t("workEmail"), emailConflict ? (
           <p className="flex items-center gap-1.5 type-meta text-destructive">
@@ -638,14 +704,15 @@ export default function AddPerson() {
         ) : null)}
         {text("phone", t("phone"))}
         {text("preferredName", t("preferredName"))}
-      </div>
-      <div className="grid gap-3 border-t border-border pt-4 pb-4">
+      </section>
+      <section className="grid gap-3.5 rounded-surface bg-card px-5 pt-5 pb-5.5">
         <h2 className="type-subsection-title">{t("job")}</h2>
         {employmentTypes.length ? (
           <Field>
-            <FieldLabel>{t("employmentType")} <span className="font-normal text-muted-foreground">{t("optionalLower")}</span></FieldLabel>
+            <FieldLabel>{t("employmentType")}</FieldLabel>
             <QuickPicks
               label={t("employmentType")}
+              className="[&>*]:h-8 [&>*]:grow [&>*]:justify-center [&>[aria-pressed=false]]:border-solid [&>[aria-pressed=false]]:border-transparent [&>[aria-pressed=false]]:bg-inlay [&>[aria-pressed=false]]:text-foreground"
               value={form.employmentTypeId}
               onPick={(value) => set("employmentTypeId", value === form.employmentTypeId ? "" : value)}
               options={employmentTypes.map((value) => ({ value: value.id, label: value.label }))}
@@ -654,8 +721,10 @@ export default function AddPerson() {
         ) : null}
         <Field data-invalid={Boolean(errors.employeeNumber || numberConflict)}>
           <FieldLabel>{t("employeeNumber")}</FieldLabel>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid gap-2.5">
             <Segmented
+              fill
+              size="md"
               label={t("employeeNumber")}
               value={form.numberMode}
               onChange={(value) => set("numberMode", value)}
@@ -663,7 +732,7 @@ export default function AddPerson() {
             />
             {form.numberMode === "Manual" ? (
               <Input id="employeeNumber" value={form.employeeNumber} onChange={(event) => set("employeeNumber", event.target.value)}
-                aria-label={t("employeeNumber")} aria-invalid={Boolean(errors.employeeNumber || numberConflict)} className="w-36 font-mono uppercase" />
+                aria-label={t("employeeNumber")} aria-invalid={Boolean(errors.employeeNumber || numberConflict)} className="w-full font-mono uppercase" />
             ) : null}
           </div>
           <FieldError>{errors.employeeNumber ?? (numberConflict ? numberConflict.message : undefined)}</FieldError>
@@ -680,7 +749,7 @@ export default function AddPerson() {
             }}
           />
         ))}
-      </div>
+      </section>
     </aside>
   );
 
@@ -739,51 +808,89 @@ export default function AddPerson() {
   ];
   let shown = 0;
 
-  const inviteLine = (() => {
-    if (noMail) return { title: t("noInvite"), meta: t("noInviteHint", { name: first || t("them") }) };
-    const meta = invite === "FirstDay"
-      ? (form.firstDay ? t("inviteOn", { date: dates.short(form.firstDay) }) : t("inviteFirstDay"))
-      : invite === "Now" ? t("inviteAsap") : t("inviteWhenYouChoose");
-    return { title: t("inviteTo", { email }), meta };
-  })();
-
   const coming = (
     <section className="grid gap-3.5 rounded-surface bg-card px-6 pt-5.5 pb-6" aria-labelledby="add-coming">
-      <div className="flex min-h-7 flex-wrap items-center justify-between gap-3">
-        <h2 id="add-coming" className="type-section-title">{t("comingUp")}</h2>
-        <Segmented
-          label={t("invite")}
-          size="sm"
-          value={noMail ? null : invite}
-          onChange={(value) => set("invite", value)}
-          disabled={noMail}
-          options={inviteOptions.map((option) => ({ value: option.value, label: option.label, disabled: option.disabled }))}
-        />
-      </div>
-      <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-4">
-        <div className="w-16 overflow-hidden rounded-inset bg-card ring-1 ring-border text-center">
-          <small className={cn("block pt-1 pb-0.5 text-[0.6875rem] font-semibold", form.firstDay ? "bg-primary-tint text-primary-ink" : "bg-inlay text-muted-foreground")}>
-            {form.firstDay ? dates.weekday(form.firstDay) : t("dayTile")}
-          </small>
-          <b className={cn("block pt-1 text-[1.625rem] leading-[1.1] font-semibold tabular-nums", !form.firstDay && "text-muted-foreground")}>
-            {form.firstDay ? asDate(form.firstDay).getUTCDate() : "?"}
-          </b>
-          <span className="block pb-1.5 text-[0.6875rem] text-muted-foreground">{form.firstDay ? dates.monthYear(form.firstDay) : t("monthTile")}</span>
-        </div>
-        <div className="min-w-0">
-          <p className="type-section-title">
-            {!joiner ? t("worksSince", { date: dates.full(form.firstDay) }) : form.firstDay ? (first ? t("firstDayOf", { name: first }) : t("theirFirstDay")) : t("firstDayTitle")}
-          </p>
-          <p className="type-meta text-muted-foreground">{form.firstDay ? dates.relative(form.firstDay) : t("notSet")}</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2.5 rounded-control bg-inlay px-3 py-2.5">
-        <Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <p className="truncate type-label">{inviteLine.title}</p>
-          <p className="truncate type-meta text-muted-foreground">{inviteLine.meta}</p>
-        </div>
-      </div>
+      <h2 id="add-coming" className="type-section-title">{t("comingUp")}</h2>
+      {/* The road to day one (B-615): today, the invitation, the first day. The email and the date are the page's own
+          fields: a stop that needs one jumps to it. Only choices that can be made are offered. */}
+      <ol className={cn("relative grid items-start gap-y-5", joiner ? "sm:grid-cols-[1fr_1.5fr_1fr]" : "sm:grid-cols-[1fr_1.5fr]")}>
+        <span aria-hidden className={cn("absolute top-5 hidden h-0.5 bg-border sm:block", joiner ? "inset-x-[16%]" : "inset-x-[25%]")} />
+        <li className="relative grid justify-items-center gap-2 px-2 text-center">
+          <span className={cn("relative z-[1] grid size-10 place-items-center rounded-full", first
+            ? "bg-success-subtle text-success shadow-[inset_0_0_0_2px_var(--success)]"
+            : "border-[1.5px] border-dashed border-muted-foreground/45 bg-card text-muted-foreground")}>
+            {first ? <Check className="size-4" aria-hidden /> : <UserRoundPlus className="size-4" aria-hidden />}
+          </span>
+          <b className="type-label font-semibold">{t("roadToday")}</b>
+          <span className="type-meta text-muted-foreground">{joiner ? t("roadAdd", { name: first || t("them") }) : t("roadAddExisting", { name: first || t("them") })}</span>
+        </li>
+        <li className="relative grid justify-items-center gap-2 px-2 text-center">
+          <span className={cn("relative z-[1] grid size-10 place-items-center rounded-full",
+            noMail || !canChoose ? "border-[1.5px] border-dashed border-muted-foreground/45 bg-card text-muted-foreground" : invite === "Later" ? "bg-card text-muted-foreground shadow-[inset_0_0_0_2px_var(--border)]" : "bg-primary-tint text-primary-ink shadow-[inset_0_0_0_2px_var(--primary)]")}>
+            <Mail className="size-4" aria-hidden />
+          </span>
+          {noMail ? (
+            <>
+              <b className="type-label font-semibold">{t("invitationTitle")}</b>
+              <span className="type-meta text-muted-foreground">{emailConflict ? t("emailTakenShort") : t("needsEmail")}</span>
+              <button type="button" className="type-meta font-semibold text-primary-ink hover:underline" onClick={() => document.getElementById("workEmail")?.focus()}>
+                {emailConflict ? t("fixEmail") : t("addEmail")}
+              </button>
+            </>
+          ) : !canChoose ? (
+            <>
+              <b className="type-label font-semibold">{t("invitationTitle")}</b>
+              <span className="max-w-60 type-meta text-muted-foreground">{t("cantInvite")}</span>
+            </>
+          ) : (
+            <>
+              <b className="type-label font-semibold">
+                {invite === "Later" ? t("notInvitedYet") : invite === "Now" || startsToday ? t("invitedNow") : form.firstDay ? t("invitedOn", { date: dates.short(form.firstDay) }) : t("inviteFirstDay")}
+              </b>
+              {/* eslint-disable-next-line no-restricted-syntax -- three answers as chips on the road's stop, each saying when; a Segmented would grey out the ones that can't be had */}
+              <span role="radiogroup" aria-label={t("invite")} className="flex flex-wrap justify-center gap-1.5">
+                {offered.map((option) => {
+                  const on = invite === option.value || (startsToday && option.value === "Now" && invite === "FirstDay");
+                  return (
+                    <button key={option.value} type="button" role="radio" aria-checked={on} onClick={() => set("invite", option.value)}
+                      className={cn("h-8 rounded-full px-3 type-meta font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                        on ? "bg-primary text-primary-foreground" : "bg-inlay text-foreground hover:bg-muted")}>
+                      {startsToday && option.value === "Now" ? t("nowFirstDay") : option.label}
+                    </button>
+                  );
+                })}
+              </span>
+              {invite === "FirstDay" && data?.invitesOnFirstDay ? (
+                <span className="rounded-full bg-inlay px-2.5 py-1 type-meta text-muted-foreground">{t("autoDayOne")}</span>
+              ) : invite === "Later" ? (
+                <span className="max-w-60 type-meta text-muted-foreground">{t("laterNote", { name: first || t("them") })}</span>
+              ) : null}
+            </>
+          )}
+        </li>
+        {joiner ? (
+          <li className="relative grid justify-items-center gap-2 px-2 text-center">
+            {form.firstDay ? (
+              <span className="relative z-[1] w-14 overflow-hidden rounded-inset bg-card text-center ring-1 ring-border">
+                <small className="block bg-primary-tint pt-0.5 pb-px text-[0.625rem] font-semibold text-primary-ink">{dates.weekday(form.firstDay)}</small>
+                <b className="block text-xl leading-tight font-semibold tabular-nums">{asDate(form.firstDay).getUTCDate()}</b>
+                <span className="block pb-1 text-[0.625rem] text-muted-foreground">{dates.monthYear(form.firstDay)}</span>
+              </span>
+            ) : (
+              <span className={cn("relative z-[1] grid size-10 place-items-center rounded-full",
+                errors.firstDay ? "bg-warning-subtle text-warning shadow-[inset_0_0_0_2px_var(--warning)]" : "border-[1.5px] border-dashed border-muted-foreground/45 bg-card text-muted-foreground")}>
+                <CalendarDays className="size-4" aria-hidden />
+              </span>
+            )}
+            <b className="type-label font-semibold">{first ? t("firstDayOf", { name: first }) : t("firstDayTitle")}</b>
+            {form.firstDay ? (
+              <span className="type-meta text-muted-foreground">{dates.relative(form.firstDay)}</span>
+            ) : (
+              <button type="button" className="type-meta font-semibold text-primary-ink hover:underline" onClick={() => setOpen("firstDay")}>{t("pickFirstDay")}</button>
+            )}
+          </li>
+        ) : null}
+      </ol>
       {errors.invite ? <p className="type-meta text-destructive">{errors.invite}</p> : null}
       {joiner && checklist.length ? (
         <div className="grid gap-0.5">
@@ -827,53 +934,34 @@ export default function AddPerson() {
         <h2 id="add-team" className="type-subsection-title">{t("teamTitle")}</h2>
       )}
       {manager ? (
-        <div className="grid justify-items-center">
-          <div className={cn(node, "w-auto max-w-full px-3.5")}>
-            <PersonAvatar name={manager.displayName} size="sm" />
-            <div className="min-w-0">
-              <p className="truncate type-label">{manager.displayName}</p>
-              <p className="truncate type-meta text-muted-foreground">{manager.jobTitle}</p>
-            </div>
-          </div>
-          <div className="h-4 w-[1.5px] bg-border" />
-          <div className="grid w-full grid-cols-2 gap-2 border-t-[1.5px] border-border pt-4">
-            <div key={`${name}-${form.jobTitle}`} className={cn(node, "animate-in bg-primary-tint ring-[1.5px] ring-primary duration-400 zoom-in-95 fade-in-30")}>
+        // The team on the org chart's own cards (B-615): the new person dashed and marked New where they'll sit.
+        <TeamPreview
+          manager={{ key: manager.employeeKey, name: manager.displayName, title: manager.jobTitle, unit: managerContext?.orgUnitName ?? null }}
+          members={(managerContext?.team ?? []).map((member) => ({ key: member.employeeKey, name: member.displayName, title: member.jobTitle }))}
+          more={managerContext ? Math.max(0, managerContext.teamCount - managerContext.team.length) : 0}
+          moreLabel={(count) => t("moreReports", { count, name: managerFirst })}
+          roles={roles.filter((item) => item.id !== form.openRoleId).map((item) => ({ id: item.id, title: item.jobTitle }))}
+          newcomer={{ name: name || t("newPerson"), title: form.jobTitle || null, joining: joiner, place: form.placeName || null, startYear: form.firstDay ? Number(form.firstDay.slice(0, 4)) : null }}
+        />
+      ) : (
+        // Before a manager: the same stage, an empty leader's seat to fill and the new person waiting under it.
+        <div className="org-stage-frame rounded-inset bg-section p-4">
+          <div className="oc-stage grid cursor-default justify-items-center py-6">
+            <button type="button" onClick={() => setOpen("manager")}
+              className="grid w-64 justify-items-center gap-1.5 rounded-surface border-[1.5px] border-dashed border-muted-foreground/45 bg-card px-5 pt-5 pb-4 text-center outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="grid size-14 place-items-center rounded-full border-[1.5px] border-dashed border-muted-foreground/45 text-muted-foreground"><CircleUserRound className="size-6" aria-hidden /></span>
+              <b className="type-label">{t("noManagerYet")}</b>
+              <span className="type-meta font-semibold text-primary-ink">{t("pickManager")}</span>
+            </button>
+            <span aria-hidden className="h-7 w-[1.5px] bg-border" />
+            <div className={cn(node, "w-64 bg-primary-tint ring-[1.5px] ring-primary")}>
               {personAvatar("sm")}
               <div className="min-w-0">
                 <p className="truncate type-label">{name || t("newPerson")}</p>
                 <p className="truncate type-meta text-muted-foreground">{form.jobTitle || t("noJobYet")}</p>
               </div>
-              {joiner ? <span className="ms-auto shrink-0 text-[0.6875rem] font-semibold text-primary-ink">{t("newTag")}</span> : null}
             </div>
-            {roles.filter((item) => item.id !== form.openRoleId).map((item) => (
-              <div key={item.id} className={cn(node, "border-[1.5px] border-dashed border-muted-foreground/50 bg-transparent")}>
-                <span className="size-6.5 shrink-0 rounded-full border-[1.5px] border-dashed border-muted-foreground/55" />
-                <div className="min-w-0">
-                  <p className="truncate type-label">{item.jobTitle}</p>
-                  <p className="truncate type-meta text-muted-foreground">{t("openRole")}</p>
-                </div>
-              </div>
-            ))}
-            {(managerContext?.team ?? []).map((member) => (
-              <div key={member.employeeKey} className={node}>
-                <PersonAvatar name={member.displayName} size="sm" />
-                <div className="min-w-0">
-                  <p className="truncate type-label">{member.displayName}</p>
-                  <p className="truncate type-meta text-muted-foreground">{member.jobTitle}</p>
-                </div>
-              </div>
-            ))}
-            {managerContext && managerContext.teamCount > managerContext.team.length ? (
-              <div className={cn(node, "col-span-2 justify-center")}>
-                <p className="type-meta text-muted-foreground">{t("moreReports", { count: managerContext.teamCount - managerContext.team.length, name: managerFirst })}</p>
-              </div>
-            ) : null}
           </div>
-        </div>
-      ) : (
-        <div className={cn(node, "border-[1.5px] border-dashed border-muted-foreground/50 bg-transparent")}>
-          <span className="size-6.5 shrink-0 rounded-full border-[1.5px] border-dashed border-muted-foreground/55" />
-          <p className="type-label text-muted-foreground">{t("noManagerYet")}</p>
         </div>
       )}
     </section>

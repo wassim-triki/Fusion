@@ -13,9 +13,9 @@ afterEach(cleanup);
 const offer: CheckDto = {
   key: "firstStart|person", kind: "firstPersonStart", subject: "person", title: "Amira Khelifi", detail: null,
   options: [
-    { key: "keep", label: "2026-11-03", from: "current", lean: true },
-    { key: "file", label: "2020-01-02", from: "file", lean: false },
-  ], answer: "keep", count: 1,
+    { key: "file", label: "2020-01-02", from: "file", lean: true },
+    { key: "keep", label: "2026-11-03", from: "current", lean: false },
+  ], answer: "file", count: 1,
 };
 const unit: CheckDto = {
   key: "unit|pgc", kind: "unitMissing", subject: "hiba", title: "PGC", detail: "units.csv",
@@ -42,34 +42,31 @@ function harness(messages: typeof en, locale: string) {
 
 describe("the first person's import start choice", () => {
   it.each([
-    ["en", en, "Change", "Keep", "Use"], ["fr", fr, "Modifier", "Garder", "Utiliser"], ["ar", ar, "تغيير", "الإبقاء", "استخدام"],
-  ] as const)("shows both dated choices and keeps the server's choice in %s", (locale, messages, changeIt, keep, use) => {
+    ["en", en, "Change", "from the account", "from the file"], ["fr", fr, "Modifier", "d'après le compte", "d'après le fichier"], ["ar", ar, "تغيير", "من الحساب", "من الملف"],
+  ] as const)("takes the file's date by default and keeps the server's choice in %s", (locale, messages, changeIt, account, file) => {
     const { answer, view } = harness(messages as typeof en, locale);
     const { rerender } = render(view([offer]));
-    // Kept by default, it sits folded as one line; Change opens both dated choices.
-    expect(screen.queryByRole("button", { name: new RegExp(use) })).not.toBeInTheDocument();
+    // The file's date by default (B-601), folded to one line; Change opens both dated choices.
+    expect(screen.queryByRole("button", { name: new RegExp(account) })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(changeIt) }));
-    expect(screen.getByRole("button", { name: new RegExp(`^${keep}`) })).toHaveAttribute("data-variant", "default");
-    const file = screen.getByRole("button", { name: new RegExp(`^${use}`) });
-    expect(file).toHaveAttribute("data-variant", "outline");
-    expect(answer).not.toHaveBeenCalled();
-    fireEvent.click(file);
-    expect(answer).toHaveBeenCalledWith("session", 17, offer.key, "file");
-    rerender(view([{ ...offer, answer: "file" }]));
+    expect(screen.getByRole("button", { name: new RegExp(file) })).toHaveAttribute("data-variant", "default");
+    const keep = screen.getByRole("button", { name: new RegExp(account) });
+    expect(keep).toHaveAttribute("data-variant", "outline");
+    fireEvent.click(keep);
+    expect(answer).toHaveBeenCalledWith("session", 17, offer.key, "keep");
+    rerender(view([{ ...offer, answer: "keep" }]));
     fireEvent.click(screen.getByRole("button", { name: new RegExp(changeIt) }));
-    expect(screen.getByRole("button", { name: new RegExp(`^${use}`) })).toHaveAttribute("data-variant", "default");
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${keep}`) }));
-    expect(answer).toHaveBeenLastCalledWith("session", 17, offer.key, "keep");
+    expect(screen.getByRole("button", { name: new RegExp(account) })).toHaveAttribute("data-variant", "default");
   });
 });
 
 describe("things to settle", () => {
-  it("shows every item, opens the first, and folds a settled one to its chosen option only (B-366)", () => {
+  it("shows every item as a row, open ones with their answers, done ones folded to their answer (B-366, B-601)", () => {
     const { answer, view } = harness(en, "en");
     const { rerender } = render(view([unit, offer]));
-    expect(screen.getByText("1 to settle")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Before they come in" })).toBeInTheDocument();
     expect(screen.getByText("Hiba Mejri's unit, PGC, isn't in units.csv")).toBeInTheDocument();
-    expect(screen.getByText(/Your start date: Fusion has .*2026, the file says .*20(19|20)/)).toBeInTheDocument();
+    expect(screen.getByText(/from the file/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add PGC as a new unit" }));
     expect(answer).toHaveBeenCalledWith("session", 17, unit.key, "add");
 

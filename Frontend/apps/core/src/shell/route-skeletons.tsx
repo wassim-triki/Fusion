@@ -1,3 +1,6 @@
+"use client";
+
+import { canAccessCoreTeam, canAccessOwnCoreProfile, canViewCoreReports, useAuth } from "@repo/auth";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -10,7 +13,10 @@ import {
 } from "@repo/ds/shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorkerProfileSkeleton } from "@/features/people/components/worker-profile/worker-profile-skeleton";
-import { PeoplePendingContent } from "@/features/people/components/people-page-skeleton";
+import { PeopleSkeleton } from "@/features/people/components/people-page-skeleton";
+import { ListSkeleton, PeopleChartSkeleton, PlanSkeleton, UnitsChartSkeleton } from "@/features/organization/components/organization-skeletons";
+import { InviteSkeleton } from "@/features/people/components/invite-people";
+import { AddPersonSkeleton } from "@/features/people/components/add-person";
 import { ImportDropSkeleton, ImportRouteSkeleton } from "@/features/company-import/components/import-skeleton";
 import { sectionShape } from "@/features/settings/section-skeletons";
 import { cn } from "@repo/ds";
@@ -57,6 +63,16 @@ export function TitledPageLoading({
   );
 }
 
+/** Core HR's home forwards most people to their team or profile: draw where they will land, once that's known. */
+function CoreHomeSkeleton() {
+  const { user } = useAuth();
+  if (user && !canViewCoreReports(user)) {
+    if (canAccessCoreTeam(user)) return <TeamPageSkeleton />;
+    if (canAccessOwnCoreProfile(user)) return <MyProfilePageSkeleton />;
+  }
+  return <OverviewPageSkeleton />;
+}
+
 export function OverviewPageSkeleton() {
   const t = useTranslations("frame.skeletons");
   return (
@@ -82,7 +98,7 @@ export function OverviewContentSkeleton() {
 export function EmployeesPageSkeleton({ label }: { label?: string }) {
   return (
     <PageContainer width="wide" className="pb-12" aria-label={label}>
-      <PeoplePendingContent />
+      <PeopleSkeleton />
     </PageContainer>
   );
 }
@@ -103,44 +119,35 @@ export function TeamPageSkeleton() {
   );
 }
 
-/** Organization: its header and views, the time slider, and the chart. */
-export function OrganizationPageSkeleton() {
+/** Organization: its header and views, then the view that opens (People unless the link asks for another). */
+export function OrganizationPageSkeleton({ view = "chart", lens = "people" }: { view?: "chart" | "list" | "plan"; lens?: "people" | "units" }) {
   const t = useTranslations("frame.skeletons");
-  // Organization's own shape (D-121, D-130): one header row, then the chart filling the height.
+  // Organization's own shape (D-121, D-130): one header row, then the view filling the height.
   return (
     <div className="flex h-[calc(100dvh-4rem)] min-h-[600px] flex-col gap-4 px-6 pt-5 pb-6" aria-label={t("organization")}>
       <div className="flex shrink-0 items-center gap-3">
-        <Skeleton className="me-2 h-8 w-44" />
+        <Skeleton className="me-2 h-8 w-40" />
         <Skeleton className="h-9 w-[320px] rounded-control" />
-        <Skeleton className="h-9 w-48 rounded-control" />
-        <Skeleton className="h-9 w-36 rounded-control" />
-        <Skeleton className="ms-auto h-9 w-24 rounded-control" />
+        <Skeleton className="h-9 w-[252px] rounded-control" />
+        <Skeleton className="ms-auto h-9 w-[88px] rounded-control" />
         <Skeleton className="size-9 rounded-control" />
       </div>
-      <div className="org-stage-frame relative grid min-h-0 flex-1 place-items-center rounded-surface bg-section">
-        <div className="grid justify-items-center gap-14">
-          <Skeleton className="h-[58px] w-44 rounded-control" />
-          <div className="flex gap-5">
-            {[0, 1, 2, 3, 4].map((index) => <Skeleton key={index} className="h-[58px] w-44 rounded-control" />)}
-          </div>
-          <div className="flex gap-5">
-            {[0, 1, 2, 3].map((index) => <Skeleton key={index} className="h-[58px] w-44 rounded-control" />)}
-          </div>
-        </div>
-        <Skeleton className="absolute bottom-3.5 start-3.5 h-8 w-96 rounded-full" />
-        <Skeleton className="absolute end-3.5 bottom-3.5 h-11 w-[480px] rounded-full" />
+      <div className="org-stage-frame relative min-h-0 flex-1 overflow-hidden rounded-surface bg-section">
+        {view === "plan" ? <PlanSkeleton />
+          : view === "list" ? <ListSkeleton place />
+          : lens === "units" ? <UnitsChartSkeleton place />
+          : <PeopleChartSkeleton place />}
       </div>
     </div>
   );
 }
 
-/** A settings section in its own shape and width (D-121): the same drawing its host and its page show. */
 export function SettingsPageSkeleton({ section, studio }: { section?: string; studio?: boolean }) {
   const shape = studio ? { width: "studio" as const } : sectionShape(section ?? "");
   return (
     <div className={cn("mx-auto w-full px-6 pt-10 pb-16", shape.width === "studio" ? "max-w-[1240px]" : shape.width === "wide" ? "max-w-[960px]" : "max-w-[760px]")}>
       <Skeleton className="mb-3 h-9 w-56" />
-      <Skeleton className="mb-8 h-4 w-60" />
+      {shape.bare ? <div className="mb-5" /> : <Skeleton className="mb-8 h-4 w-60" />}
       {shape.body ?? <SettingsSkeleton />}
     </div>
   );
@@ -150,11 +157,12 @@ export function SettingsPageSkeleton({ section, studio }: { section?: string; st
 export function getRoutePageSkeleton(corePath: string): ReactNode {
   if (corePath.startsWith("/insights/reports/"))
     return <ReportsPageSkeleton />;
-  if (corePath === "/") return <OverviewPageSkeleton />;
+  if (corePath === "/") return <CoreHomeSkeleton />;
   if (corePath === "/people") return <EmployeesPageSkeleton />;
   if (corePath.startsWith("/import/")) return <ImportRouteSkeleton />;
   if (corePath === "/import") return <ImportDropSkeleton />;
-  if (corePath === "/people/add" || corePath === "/people/invite") return <PersonTaskPageSkeleton />;
+  if (corePath === "/people/invite") return <InviteSkeleton />;
+  if (corePath === "/people/add") return <AddPersonSkeleton />;
   if (corePath.startsWith("/people/")) return <EmployeeProfilePageSkeleton />;
   if (corePath === "/profile") return <MyProfilePageSkeleton />;
   if (corePath === "/team" || corePath.startsWith("/team/"))
@@ -248,17 +256,6 @@ export function ReportsPageSkeleton() {
         </div>
       </div>
     </PageContainer>
-  );
-}
-
-function PersonTaskPageSkeleton() {
-  const t = useTranslations("frame.skeletons");
-  return (
-    <TitledPageLoading
-      title={t("people")}
-      rows={5}
-      label={t("openingPerson")}
-    />
   );
 }
 

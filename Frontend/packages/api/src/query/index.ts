@@ -56,7 +56,6 @@ export {
   useNotificationDefaults,
   useNotificationPreferences,
   useSettingsConflictSaver,
-  useSettingsReturn,
   useSettingsSections,
   useUpdateNotificationDefaults,
   useUpdateNotificationPreferences,

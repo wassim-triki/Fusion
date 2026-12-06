@@ -53,13 +53,14 @@ Starts from: Fusion's admin on `/platform` (window A), Mailpit (B), the workbook
 7. People and the org chart filled; the guide moves on. Back on Platform (window A), the company's handover moves to "people in".
 
 8. (B-581, user 2026-11-28 "do it then") Nadia turns on Microsoft in Settings › Sign-in; the next person she invites sees "Continue with Microsoft" on their invitation and comes in through it (Development's made-up Microsoft provider locally; hosted needs Fusion's own Microsoft app or stays local-only, decided in step 4). A new company starts on password only, so before this beat nobody sees Microsoft or Google.
+9. Settings, a brush over how much the company can shape (user 2026-12-05: "configurability is a big part of demoability ... just brush over how much configuration a tenant can do"). About a minute: Nadia opens Settings and the sections scroll past (brand, details, employee fields, lists, jobs, places, roles, approvals, checklists, sign-in, notifications), each opened for a second; she changes one thing live, the one act 2 needs: Approvals, Job and Manager on, so a manager's move waits for HR. Brand and sign-in were already shown (steps 1 and 8); Roles comes back in act 2 step 4; Performance's own settings are act 3 step 1. The presets carry the same approvals (`company.mjs`).
 
 ### Act 2 · People change (draft)
 Card: "[Employee] moves to another team on the 1st, and everything has to follow." Who: [Manager], [HR admin], then [Employee].
 Starts from: a running company (a preset), [Manager] (window C), [HR admin] (D), [Employee] (E).
-1. [Manager] opens [Employee]'s page, Propose a change, writes it in plain words ("joins my team from the 1st"); Fusion fills the change (AI, Core HR `ChangeDrafter`, Groq); sends it. `shot` 4.7 person page.
+1. [Manager] (Karim) opens [Employee]'s page (Yasmine, his own engineer), Propose a change, writes it in plain words ("Yasmine joins Thomas Lefèvre's team from 1 January"); Fusion fills the change (AI, Core HR `ChangeDrafter`, Groq); sends it. `shot` 4.7 person page. (Recast 2026-12-04: a manager proposes only for their own people, by design; asking for another team's person was the script's error. "Request someone" stays an idea, not for the demo.) (2026-12-05: `fresh` asked approval for nothing, so Karim's change was scheduled at once and Nadia had nothing; presets now require HR approval for job and manager changes; act 1 shows Nadia setting it, beat 9.)
 2. [HR admin]: Needs you shows the request; approves in place; it says when it applies.
-3. Org chart: slide the date to the 1st; [Employee] moves under [Manager]. `shot` 4.7 org chart.
+3. Org chart: slide the date to the 1st; [Employee] moves under [Manager]. `shot` 4.7 org chart. (2026-12-06, user: next pass plans two changes, not one, so Plan's two-column layout fills.)
 4. Who sees what: [Employee] sees their own page and team, not others' details; HR's Roles shows Managers held by rule from Core HR. `shot` 4.7 roles.
 5. [Manager] asks Ask Fusion about [Employee] (answers), then, a minute later, about someone outside their team (nothing).
 6. [Employee] switches to Arabic: the app flips right to left.
@@ -178,3 +179,13 @@ Rehearsal 2, 2026-11-27 (slow, one step at a time).
 
 **Act 1 · step 1, Open a company (2026-11-28)**
 - The logo is a bare PNG-only input (512 KB, no crop), not the editor Brand and the profile photo use (user: "how come the logo picker doesnt share the profile picker/editor"). B-575.
+- Rehearsal 2 retake, 2026-11-29: the form with the logo editor read "clean and polished for the most part" (user); no finding.
+
+**Act 1 · step 2, the invitation (2026-11-29)**
+- F5 The real email does not match the preview (user: "idk if its consistent throughout previews tho"): different title, body and button, logo touching the title, first line indented. B-597.
+
+**Act 1 · steps 3–4, activation and Home (2026-11-29)**
+- F6 Home after activation reads plain (user: "ugly and plain boring"). B-598.
+- F7 Import table headers: theirs vs Fusion's unclear (user). B-600.
+- F8 "How the files fit together" redrawn as the column-to-Fusion flow (B-600, accepted).
+- F9 Review "to settle" box confusing (user). B-601, explorer first.

@@ -241,7 +241,6 @@
       "loading": "Chargement du guide",
       "title": "Configurer {company}",
       "progress": "{done} sur {total}",
-      "hide": "Masquer le guide",
       "done": "Fait",
       "justNow": "Fait à l’instant",
       "edit": "Modifier",
@@ -250,44 +249,49 @@
         "company": {
           "title": "Votre logo et votre couleur",
           "meta": "L’apparence de Fusion pour tous",
-          "action": "Personnaliser"
+          "action": "Personnaliser",
+          "short": "Logo et couleur"
         },
         "organization": {
           "title": "Votre organisation et vos collaborateurs",
           "meta": "Unités, personnes et rattachements",
-          "action": "Les importer"
+          "action": "Les importer",
+          "short": "Vos collaborateurs"
         },
         "invite": {
           "title": "Invitez vos collaborateurs",
           "meta": "Qui se connecte, et à partir de quand",
-          "action": "Inviter"
+          "action": "Inviter",
+          "short": "Inviter",
+          "ready": "{count, plural, one {# personne est là. Invitez-la} other {# personnes sont là. Invitez-les}}"
         },
         "roles": {
           "title": "Choisissez qui fait quoi",
           "meta": "RH, managers et administrateurs",
-          "action": "Choisir les rôles"
+          "action": "Choisir les rôles",
+          "short": "Qui fait quoi"
         },
         "performance": {
           "title": "Votre première année",
           "meta": "Quand ont lieu objectifs, points et évaluations",
-          "action": "Préparer l’année"
+          "action": "Préparer l’année",
+          "short": "Votre première année"
         }
       },
       "drop": {
-        "title": "Déposez vos fichiers ici",
-        "meta": "Excel ou CSV, toute mise en page",
-        "choose": "Choisir des fichiers",
+        "choose": "Choisir le tableur",
         "reading": "{count, plural, one {Lecture de # fichier} other {Lecture de # fichiers}}",
         "underWay": "Un import est en cours",
-        "underWayMeta": "Reprenez là où vous en étiez",
         "continue": "Reprendre l’import",
         "tooMany": "Choisissez {max} fichiers au plus.",
         "tooBig": "{name} dépasse 10 Mo.",
         "failed": "Les fichiers n’ont pas pu être envoyés. Réessayez.",
-        "byHand": "Ou à la main : <units>ajoutez vos unités</units>, puis <people>vos collaborateurs</people>",
+        "byHand": "Construire à la main",
         "you": "Vous",
-        "template": "ou partir du modèle",
-        "templateFailed": "Le modèle n’a pas pu être téléchargé. Réessayez."
+        "template": "Modèle",
+        "templateFailed": "Le modèle n’a pas pu être téléchargé. Réessayez.",
+        "bring": "Faites entrer vos collaborateurs",
+        "types": "Excel ou CSV"
       },
       "company": {
         "label": "Votre entreprise",
@@ -296,6 +300,26 @@
         "retry": "Réessayer",
         "people": "{count, plural, one {# collaborateur} other {# collaborateurs}}",
         "openPeople": "Voir les collaborateurs"
+      },
+      "welcome": "Bienvenue chez {company}, {name}",
+      "recap": {
+        "brand": "Logo et couleur",
+        "openBrand": "Ouvrir la marque",
+        "signIn": "Connexion",
+        "emails": "E-mails",
+        "sidebar": "Barre latérale",
+        "people": "Vos collaborateurs",
+        "openChart": "Ouvrir l'organigramme",
+        "units": "{count, plural, one {# unité} other {# unités}}",
+        "jobs": "{count, plural, one {# poste} other {# postes}}",
+        "noSite": "Sans site",
+        "invite": "Inviter",
+        "openInvited": "Voir qui est invité",
+        "live": "En direct",
+        "onTheirWay": "en route",
+        "sent": "{count} envoyées",
+        "joined": "arrivés",
+        "until": "jusqu'au {date}"
       }
     },
     "team": {
@@ -488,7 +512,6 @@
       "notNow": "Plus tard",
       "back": "Retour",
       "next": {
-        "team": "Rencontrer votre équipe",
         "week": "Voir votre première semaine",
         "photo": "Commencer par votre photo",
         "about": "Écrire quelques mots sur vous",
@@ -496,7 +519,6 @@
       },
       "defaultMessage": "Vos objectifs, vos 1:1 et vos retours sont ici. Commencez par votre photo et quelques mots sur vous, pour que votre équipe sache avec qui elle travaille.",
       "forEveryone": "Pour tout le monde chez {company}",
-      "unitIn": "{unit}, dans {parent}",
       "addPhoto": "Ajouter votre photo",
       "years": "{count, plural, one {# an ici} other {# ans ici}}",
       "months": "{count, plural, one {# mois ici} other {# mois ici}}",
@@ -552,6 +574,11 @@
       "open": "Page de {name}",
       "talk": "En parler",
       "close": "Fermer"
+    },
+    "firstOneOnOnes": {
+      "title": "{count, plural, other {Pas encore de 1:1 avec # personnes de votre équipe}}",
+      "names": "{names}{count, plural, =0 {} other { et # autres}}",
+      "book": "Les planifier"
     }
   },
   "app": {

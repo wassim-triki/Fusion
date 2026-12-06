@@ -197,10 +197,11 @@ public sealed class SsoFlowService(
         string pathProvider, Guid? pathConnectionId, string? state, string pathAndQuery, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(state) || state.Length > 64) return null;
-        var now = DateTime.UtcNow;
+        // An expired flow is forwarded too: only its own address holds the browser's binding and where it started, so
+        // that is where it can be refused as "took too long" and sent back (here it would land on a bare sign-in).
         var company = await dbContext.SsoFlows.AsNoTracking()
             .Where(item => item.State == state && item.Provider == pathProvider && item.ConnectionId == pathConnectionId
-                           && item.Company != null && item.CompletedAt == null && item.ExpiresAt > now)
+                           && item.Company != null && item.CompletedAt == null)
             .Select(item => item.Company)
             .FirstOrDefaultAsync(cancellationToken);
         if (CompanyAddress.Label(company) is null) return null;

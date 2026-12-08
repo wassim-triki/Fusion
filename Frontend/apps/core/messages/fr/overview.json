@@ -2,7 +2,6 @@
   "dashboard": "Tableau de bord",
   "operations": {
     "description": "Ouvrez l’espace Core HR que vous utilisez aujourd’hui.",
-    "redirecting": "Redirection vers {label}.",
     "redirectingTo": "Redirection vers {href}",
     "none": "Aucun espace disponible",
     "noneDescription": "Aucun espace Core HR n’est disponible pour votre rôle. Contactez votre administrateur pour configurer vos accès."
@@ -47,7 +46,6 @@
     "records": "Dossiers à compléter",
     "recordsComplete": "Aucune information requise manquante.",
     "openRoles": "Postes ouverts",
-    "rolesCount": "{count, plural, one {# ouvert} other {# ouverts}}",
     "openRole": "Poste ouvert",
     "noRoles": "Aucun poste ouvert.",
     "from": "à partir du {date}",

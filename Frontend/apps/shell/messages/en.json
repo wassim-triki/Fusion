@@ -185,7 +185,6 @@
     },
     "greetingNamed": "{greeting}, {name}",
     "needsYou": "Needs you",
-    "sideColumn": "Your week, year and praise",
     "year": {
       "title": "Your year",
       "loading": "Loading your year",
@@ -376,7 +375,6 @@
       "readPlan": "Read your {year} plan",
       "approvedBy": "Approved by {name}, {day}",
       "writePlan": "Write your plan",
-      "managerIs": "{name}, your manager",
       "yourTeam": "your team",
       "doneLabel": "Done",
       "count": "{done} of {total}"

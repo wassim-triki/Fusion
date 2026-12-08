@@ -122,8 +122,7 @@
       "milestones": "{count, plural, one {# jalon} other {# jalons}}",
       "single": "Pourcentage unique"
     },
-    "planWaiting": "plan en attente d’approbation",
-    "planDraft": "plan en brouillon"
+    "planWaiting": "plan en attente d’approbation"
   },
   "back": {
     "myPlan": "Mon plan",

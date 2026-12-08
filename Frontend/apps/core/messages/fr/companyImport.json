@@ -226,7 +226,6 @@
       "changed": "Modifiés"
     },
     "find": "Trouver quelqu’un que vous connaissez",
-    "noUnits": "Aucune unité",
     "new": "Nouvelle",
     "inFusion": "Déjà dans Fusion",
     "unit": "Unité",
@@ -245,7 +244,6 @@
     "settleFirst": "Répondre d'abord à {count, plural, one {# question} other {# questions}}",
     "applyFrom": "Modifications à partir du",
     "noneFound": "Personne ne s’appelle {name}",
-    "toSettle": "À régler",
     "familyName": "Nom de la famille",
     "moveThere": "Y placer {title}",
     "cancel": "Annuler",

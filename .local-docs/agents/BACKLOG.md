@@ -31,7 +31,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
   - [x] **B-664** (done 2026-12-08, 722 → 319 and 15 → 8 test cases, 2:04 → 1:21) Performance + Ask Fusion tests cut, template database; one host per class dropped (hosts weren't the cost)
   - [x] **B-665** (done 2026-12-08, 705 → 323 tests, 5:28 → 2:48) Identity tests cut, template database
   - [x] **B-666** (done 2026-12-08, 1,114 → 554 tests, 18:49 → 10:53 summed over 7 packages) Frontend tests cut; node project without catalogues for .ts tests
-  - [ ] **B-667** Dead code, unused deps and orphan message keys out; unused-key check
+  - [x] **B-667** (done 2026-12-08, 134 files, ~4,300 lines, 280 keys) Dead code, unused deps and orphan message keys out; unused-key check
   - [ ] **B-668** Working memory and repo tidy: .work ignored and pruned, November LOG archived, one-off data scripts archived
   - [ ] **B-669** Core HR and Performance migrations squashed to one each; demo data rebuilt
 - [ ] **B-548** The app is finished and confirmed locally: a walkthrough of every surface on the demo data, signed off before any hosting work starts · All our modules · 2026-11-19

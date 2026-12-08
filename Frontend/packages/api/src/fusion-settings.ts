@@ -85,11 +85,6 @@ export const FUSION_SETTINGS_MODULES: readonly { key: FusionSettingsModuleKey; l
   { key: "performance", label: "Performance" },
 ];
 
-/** Whether a path is a settings page, of any module. */
-export function isSettingsPath(path: string): boolean {
-  return /^(\/core|\/performance)?\/settings(\/|$|\?)/.test(path);
-}
-
 // ── Notifications (each module's groups, the caller's own email choices) ──
 
 export type NotificationGroupKey =

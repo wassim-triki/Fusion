@@ -3,7 +3,6 @@ using System.Text;
 using EY.HRPlatform.Identity.Domain.Entities;
 using EY.HRPlatform.Identity.Features.AccessProfiles;
 using EY.HRPlatform.Identity.Features.Accounts;
-using EY.HRPlatform.Identity.Features.Eligibility;
 using EY.HRPlatform.Identity.Features.Membership;
 using EY.HRPlatform.Identity.Features.Notifications;
 using EY.HRPlatform.Identity.Features.TenantAdministration;
@@ -233,7 +232,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAccountMailSender, SmtpAccountMailSender>();
         services.AddScoped<IAdministratorRoleMail, AdministratorRoleMail>();
         services.AddScoped<Features.Accounts.PasswordReset>();
-        services.AddScoped<IEligibilityDecisionService, EligibilityDecisionService>();
         services.AddScoped<IAccessAuditService, AccessAuditService>();
         services.Configure<WorkforceInvitationEmailOptions>(
             configuration.GetSection("WorkforceInvitationEmail"));

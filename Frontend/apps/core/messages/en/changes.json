@@ -12,7 +12,6 @@
   "reportsTo": "Reports to",
   "noManager": "No manager",
   "chooseNoManager": "Leave without a manager",
-  "chooseManager": "Choose a manager",
   "team": {
     "title": "{name}'s team",
     "count": "{count} direct",
@@ -191,7 +190,6 @@
     "add": "Add dotted line",
     "addTitle": "Add a dotted line",
     "end": "End",
-    "endOn": "Ends {date}",
     "failed": "The dotted line could not be saved.",
     "ended": "Dotted line ended",
     "added": "Dotted line added",
@@ -394,7 +392,6 @@
     "nothingSay": "Write it above, or change a part by hand",
     "nothingHand": "Pick a part below to change it",
     "stays": "Stays the same",
-    "parts": "Change a part",
     "reportsTo": "Reports to {name}",
     "from": "From {date}",
     "changes": "What changes",

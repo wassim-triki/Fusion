@@ -124,7 +124,6 @@
       "foldModule": "Fold {module}",
       "openModule": "Open {module}",
       "switchModule": "Switch module",
-      "loadingAccount": "Loading account",
       "signIn": "Sign in",
       "signOut": "Sign out"
     },

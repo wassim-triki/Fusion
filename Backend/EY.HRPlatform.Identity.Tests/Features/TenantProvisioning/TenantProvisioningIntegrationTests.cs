@@ -1,5 +1,4 @@
 using EY.HRPlatform.Identity.Domain.Enums;
-using EY.HRPlatform.Identity.Features.Eligibility;
 using EY.HRPlatform.Identity.Features.TenantProvisioning;
 using EY.HRPlatform.Identity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -371,25 +370,6 @@ public sealed class TenantProvisioningIntegrationTests : IAsyncLifetime
         Assert.False(detail.IsActive);
         Assert.Empty(detail.BootstrapInvitation!.AllowedActions);
         Assert.Equal("TenantArchived", detail.History[0].EventType);
-    }
-
-    [SkippableFact]
-    public async Task An_archived_tenant_refuses_every_access_decision()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var db = await CreateAsync();
-        var (tenantId, _) = await ProvisionAsync(db);
-        var eligibility = new EligibilityDecisionService(db);
-        var request = new EligibilityEvaluationRequest(
-            tenantId, Guid.NewGuid(), "core.employee.read", "read", null, null, null, false);
-
-        // Live tenant: the decision gets past the tenant to the (unknown) account.
-        Assert.Equal(EligibilityDenialReason.AccountInactive, (await eligibility.EvaluateAsync(request)).DenialReason);
-
-        Assert.True((await new TenantLifecycleService(db).ArchiveAsync(tenantId, Actor)).IsSuccess);
-        db.ChangeTracker.Clear();
-
-        Assert.Equal(EligibilityDenialReason.TenantInactive, (await eligibility.EvaluateAsync(request)).DenialReason);
     }
 
     // ── plumbing ─────────────────────────────────────────

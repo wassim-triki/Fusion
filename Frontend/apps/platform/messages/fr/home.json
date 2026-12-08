@@ -39,7 +39,6 @@
     "resentToast": "Invitation renvoyée à {name}. Le nouveau lien est valable 7 jours.",
     "reissuedToast": "Une nouvelle invitation a été envoyée à {name}.",
     "resendFailed": "L’invitation n’a pas pu être envoyée. Réessayez.",
-    "sinceActivation": "depuis l’activation",
     "copyEmail": "E-mail de {name}",
     "emailCopied": "E-mail de {name} copié",
     "archived": "Archivée",
@@ -126,8 +125,6 @@
   },
   "need": {
     "blocked": "bloquée",
-    "untilExpiry": "avant l'expiration du lien",
-    "sinceExpiry": "depuis l'expiration du lien",
     "open": "Ouvrir {company}",
     "blockedChip": "Bloquée",
     "why": {

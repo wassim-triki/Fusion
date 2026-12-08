@@ -361,7 +361,6 @@
     "for": "pour",
     "levelOf": "Ce que {role} peut faire avec {what}",
     "reachOf": "Pour qui : {what}",
-    "administratorsOnly": "Administrateurs seulement",
     "holders": {
       "chosen": "Personnes choisies",
       "everyone": "Tout le monde",
@@ -396,9 +395,6 @@
     "findPerson": "Trouver une personne qui se connecte ou est invitée",
     "nobodyFound": "Personne ne correspond",
     "remove": "Retirer {name}",
-    "fromRule": "{rule, plural, =0 {} one {# par la règle} other {# par la règle}}{both, select, yes {, } other {}}{chosen, plural, =0 {} one {# choisie} other {# choisies}}",
-    "everyoneWho": "Toute personne qui se connecte l'a",
-    "teamWho": "Toute personne à qui au moins une personne est rattachée",
     "showThem": "Les voir",
     "hideThem": "Masquer",
     "byRule": "Règle",
@@ -410,7 +406,6 @@
       "everything": "Tout",
       "everythingAt": "Tout chez {company}",
       "line": "Chaque domaine, chaque personne, chaque réglage",
-      "protected": "Protégé",
       "who": "Qui",
       "whatTheyCanDo": "Ce qu'ils peuvent faire",
       "historyTitle": "Historique",
@@ -505,7 +500,6 @@
     },
     "list": {
       "nobodyYet": "Personne pour l'instant",
-      "secondRecommended": "Un deuxième est recommandé",
       "noAccess": "Aucun accès pour l'instant"
     },
     "someone": "Quelqu'un",

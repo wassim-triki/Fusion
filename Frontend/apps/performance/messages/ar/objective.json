@@ -122,8 +122,7 @@
       "milestones": "{count, plural, one {مرحلة واحدة} two {مرحلتان} other {# مراحل}}",
       "single": "نسبة واحدة"
     },
-    "planWaiting": "خطة بانتظار الاعتماد",
-    "planDraft": "خطة مسودة"
+    "planWaiting": "خطة بانتظار الاعتماد"
   },
   "back": {
     "myPlan": "خطتي",

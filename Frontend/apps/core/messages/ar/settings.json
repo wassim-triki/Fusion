@@ -361,7 +361,6 @@
     "for": "لـ",
     "levelOf": "ما يمكن لـ {role} فعله في {what}",
     "reachOf": "لمن: {what}",
-    "administratorsOnly": "للمسؤولين فقط",
     "holders": {
       "chosen": "أشخاص مختارون",
       "everyone": "الجميع",
@@ -396,9 +395,6 @@
     "findPerson": "ابحث عن شخص يسجّل الدخول أو مدعو",
     "nobodyFound": "لا أحد مطابق",
     "remove": "إزالة {name}",
-    "fromRule": "{rule, plural, =0 {} other {# من القاعدة}}{both, select, yes {، } other {}}{chosen, plural, =0 {} other {# مختار}}",
-    "everyoneWho": "كل من يسجّل الدخول لديه هذا الدور",
-    "teamWho": "كل من يتبعه شخص واحد على الأقل",
     "showThem": "عرضهم",
     "hideThem": "إخفاء",
     "byRule": "قاعدة",
@@ -410,7 +406,6 @@
       "everything": "كل شيء",
       "everythingAt": "كل شيء في {company}",
       "line": "كل مجال، كل شخص، كل إعداد",
-      "protected": "محمي",
       "who": "من",
       "whatTheyCanDo": "ما يمكنهم فعله",
       "historyTitle": "السجل",
@@ -505,7 +500,6 @@
     },
     "list": {
       "nobodyYet": "لا أحد بعد",
-      "secondRecommended": "يُنصح بمسؤول ثانٍ",
       "noAccess": "لا وصول إلى أي شيء بعد"
     },
     "someone": "شخص",

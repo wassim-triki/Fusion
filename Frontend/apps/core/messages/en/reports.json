@@ -12,7 +12,6 @@
   "libraryHint": "Explore people data and return to saved reports.",
   "explore": "Explore",
   "noSavedReports": "No saved reports yet.",
-  "chartLegend": "Chart legend",
   "showMoreLegend": "Show {count} more",
   "showLess": "Show less",
   "currentOpenRoles": "Current open roles, as of today",

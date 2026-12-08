@@ -24,7 +24,6 @@
     "@repo/auth": "workspace:*",
     "@repo/ds": "workspace:*",
     "@repo/i18n": "workspace:*",
-    "@tanstack/react-query": "^5.90.5",
     "next": "^15.1.0",
     "next-intl": "^4.13.0",
     "react": "^19.0.0",

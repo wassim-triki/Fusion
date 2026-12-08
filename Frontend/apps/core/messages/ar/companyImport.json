@@ -226,7 +226,6 @@
       "changed": "التغييرات"
     },
     "find": "ابحث عن شخص تعرفه",
-    "noUnits": "لا وحدات",
     "new": "جديدة",
     "inFusion": "موجودة في Fusion",
     "unit": "وحدة",
@@ -245,7 +244,6 @@
     "settleFirst": "أجب أولاً عن {count, plural, one {سؤال واحد} other {# أسئلة}}",
     "applyFrom": "تسري التغييرات من",
     "noneFound": "لا أحد باسم {name}",
-    "toSettle": "للحسم",
     "familyName": "اسم العائلة الوظيفية",
     "moveThere": "نقل {title} إليها",
     "cancel": "إلغاء",

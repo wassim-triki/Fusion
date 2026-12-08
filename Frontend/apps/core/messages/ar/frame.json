@@ -5,7 +5,6 @@
     "overview": "نظرة عامة",
     "myProfile": "ملفي الشخصي",
     "myTeam": "فريقي",
-    "peopleDirectory": "الموظفون",
     "organization": "التنظيم",
     "changes": "التغييرات والموافقات",
     "administrators": "المسؤولون",
@@ -55,13 +54,10 @@
     "dashboard": "لوحة المتابعة",
     "people": "الموظفون",
     "loadingPeople": "جارٍ تحميل الموظفين",
-    "openingPerson": "جارٍ فتح تفاصيل الموظف",
     "myTeam": "فريقي",
     "loadingTeam": "جارٍ تحميل الفريق.",
-    "loadingYourTeam": "جارٍ تحميل فريقك…",
     "organization": "التنظيم",
-    "setup": "الإعداد",
-    "setupDescription": "فعّل مساحة العمل التجريبية للبدء."
+    "setup": "الإعداد"
   },
   "tours": {
     "brand": {

@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using EY.HRPlatform.Identity.Features.Eligibility;
 using EY.HRPlatform.SharedKernel.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;

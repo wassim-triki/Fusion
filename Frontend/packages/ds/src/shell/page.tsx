@@ -81,14 +81,3 @@ export function PageHeader({ title, description, actions, eyebrow, back, leading
   );
 }
 
-export interface PageToolbarProps {
-  children: ReactNode;
-  className?: string;
-}
-
-/** Filter / scope control strip that sits between the header and the main content. */
-export function PageToolbar({ children, className }: PageToolbarProps) {
-  return (
-    <div className={cn("mb-4 flex flex-wrap items-center gap-3", className)}>{children}</div>
-  );
-}

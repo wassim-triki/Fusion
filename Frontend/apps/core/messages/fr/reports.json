@@ -12,7 +12,6 @@
   "libraryHint": "Explorez les données et retrouvez vos rapports.",
   "explore": "Explorer",
   "noSavedReports": "Aucun rapport enregistré.",
-  "chartLegend": "Légende du graphique",
   "showMoreLegend": "Afficher {count} de plus",
   "showLess": "Afficher moins",
   "currentOpenRoles": "Postes ouverts à ce jour",

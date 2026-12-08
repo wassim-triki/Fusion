@@ -2,7 +2,6 @@
   "dashboard": "لوحة المتابعة",
   "operations": {
     "description": "افتح مساحة العمل التي تستخدمها اليوم.",
-    "redirecting": "جارٍ التوجيه إلى {label}.",
     "redirectingTo": "جارٍ التوجيه إلى {href}",
     "none": "لا مساحات عمل متاحة",
     "noneDescription": "لا مساحات عمل متاحة لدورك الحالي. تواصل مع مسؤول المنصة لضبط الوصول."
@@ -47,7 +46,6 @@
     "records": "سجلات لاستكمالها",
     "recordsComplete": "لا توجد تفاصيل مطلوبة ناقصة.",
     "openRoles": "المناصب الشاغرة",
-    "rolesCount": "{count} شاغرة",
     "openRole": "منصب شاغر",
     "noRoles": "لا توجد مناصب شاغرة.",
     "from": "من {date}",

@@ -56,7 +56,6 @@
     "failed": "Structure could not be exported",
     "failedDescription": "Try again in a moment."
   },
-  "structure": "Structure",
   "returnToToday": "Return to Today",
   "unresolved": "Organization could not be resolved",
   "retry": "Retry",
@@ -84,12 +83,10 @@
     "units": "Units"
   },
   "toolbar": {
-    "addUnit": "Add unit",
     "import": "Import structure",
     "more": "More Organization actions",
     "export": "Export structure",
-    "manageTypes": "Manage Unit Types",
-    "plannedUnits": "Planned unit changes ({count})"
+    "manageTypes": "Manage Unit Types"
   },
   "workspaceLabel": "Organization Structure workspace",
   "noUnitsForDate": "No units on this date.",
@@ -354,10 +351,6 @@
       "title": "Unit pages aren't open to you",
       "description": "They show everyone in a unit. Ask an administrator for the whole company's org chart."
     }
-  },
-  "list": {
-    "nounOne": "unit",
-    "nounOther": "units"
   },
   "depth": {
     "label": "How much to show",

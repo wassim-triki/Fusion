@@ -5,7 +5,6 @@
     "overview": "Overview",
     "myProfile": "My Profile",
     "myTeam": "My Team",
-    "peopleDirectory": "People",
     "organization": "Organization",
     "changes": "Changes and approvals",
     "administrators": "Administrators",
@@ -55,13 +54,10 @@
     "dashboard": "Dashboard",
     "people": "People",
     "loadingPeople": "Loading people",
-    "openingPerson": "Opening employee details",
     "myTeam": "My Team",
     "loadingTeam": "Loading team.",
-    "loadingYourTeam": "Loading your team…",
     "organization": "Organization",
-    "setup": "Setup",
-    "setupDescription": "Activate the draft workspace to get started."
+    "setup": "Setup"
   },
   "tours": {
     "brand": {

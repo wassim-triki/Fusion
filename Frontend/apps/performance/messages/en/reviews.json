@@ -27,86 +27,36 @@
     "yourRatingTheReason": "Your rating, the reason"
   },
   "PeerListDrawer": {
-    "colleagueAskedForInput": "{length} colleague asked for input.",
-    "colleaguesAskedForInput": "{length} colleagues asked for input.",
-    "loadingThePeerList": "Loading the peer list",
-    "peersForSReview": "Peers for {subject}'s review",
     "askedColleague": "{first} asked {length} colleague",
     "askedColleagues": "{first} asked {length} colleagues",
-    "chooseColleaguesFor": "Choose colleagues for {first}",
-    "thisListWasApproved": "This list was approved {dayLabel}.",
-    "addedByYou": "Added by you",
     "keep": "Keep",
     "swap": "Swap",
     "remove": "Remove {displayName}",
-    "whoInsteadOf": "Who instead of {value}?",
-    "addAColleague": "Add a colleague",
-    "upTo5": "Up to 5",
-    "suggestedFromSYear": "Suggested from {first}'s year",
-    "useInstead": "Use instead",
     "add": "Add",
-    "approvingSendsEachColleagueTheir": "Approving sends each colleague their questions",
     "later": "Later",
     "approve": "Approve {length}",
-    "colleague": "colleague",
-    "colleagues": "colleagues",
-    "nominated": "Nominated {dayLabel}",
-    "theyAnswerBy": "they answer by {peerInputDue}",
-    "sharedObjective": "Shared objective",
-    "feedbackExchanged": "{feedbackExchanged} feedback exchanged",
-    "praise": "{praiseExchanged} praise",
-    "theListCouldntBeApproved": "The list couldn't be approved."
-  },
-  "PeerRequestPage": {
-    "loadingTheRequest": "Loading the request"
+    "praise": "{praiseExchanged} praise"
   },
   "PeerRequestForm": {
-    "yourInputForWasSent": "Your input for {first} was sent.",
     "youDeclinedThisRequest": "You declined this request.",
     "reviews": "Reviews",
-    "inputForA": "Input for a {toLowerCase}",
     "due": "Due {dueDate}",
     "sent": "Sent",
-    "readBy": "Read by",
-    "sReviewer": "{first}'s reviewer",
     "hr": "HR",
-    "not": "Not {first}",
-    "youDeclinedThisRequest2": "You declined this request",
-    "sReviewMovedOnBefore": "{first}'s review moved on before your input was sent, so this request is closed.",
     "of": "{value} of {length}",
-    "writeYourAnswer": "Write your answer",
-    "answerThisQuestionBeforeSending": "Answer this question before sending.",
-    "whyYoureDecliningOptional": "Why you're declining (optional)",
-    "haventWorkedWithSinceMarch": "Haven't worked with {first} since March",
-    "keepAnswering": "Keep answering",
     "declineRequest": "Decline request",
     "decline": "Decline",
     "saving": "Saving…",
-    "saved": "Saved {savedAt}",
-    "sendInput": "Send input",
-    "yourInputCouldntBeSent": "Your input couldn't be sent.",
-    "theRequestCouldntBeDeclined": "The request couldn't be declined."
+    "saved": "Saved {savedAt}"
   },
   "ReviewDraftBlock": {
-    "startFromYourYear": "Start from your year",
-    "draftAnAnswer": "Draft an answer",
-    "draftFromSYear": "Draft from {subject}'s year",
     "draft": "Draft",
-    "insertedItsYoursToEdit": "Inserted. It's yours to edit.",
     "undo": "Undo",
-    "tooLittleToDraftFrom": "Too little to draft from yet",
     "drafting": "Drafting",
-    "regenerate": "Regenerate",
-    "closeTheDraft": "Close the draft",
-    "sourcesYouCanSee": "{count} sources you can see",
-    "sources": "{count} sources"
+    "regenerate": "Regenerate"
   },
   "ReadyDraft": {
-    "sentenceUses": "sentence uses",
-    "sentencesUse": "sentences use",
-    "sourcesCantSee": "sources {subject} can't see",
     "discard": "Discard",
-    "useAsMyStartingPoint": "Use as my starting point",
     "insert": "Insert",
     "kind": {
       "objective": "objectives",
@@ -119,9 +69,7 @@
     }
   },
   "SourceChip": {
-    "cantSeeThis": "{subject} can't see this",
-    "open": "Open",
-    "notVisible": "{label}, not visible to {subject}"
+    "open": "Open"
   },
   "LevelCards": {
     "theirView": "Their view"
@@ -131,24 +79,14 @@
     "progress": "{share}% progress"
   },
   "ReviewRecordPage": {
-    "sReview": "{subjectDisplayName}'s review",
-    "loadingReview": "Loading review",
-    "review": "Review",
-    "reviewUnavailable": "Review unavailable",
-    "thisReviewCouldNotBe": "This review could not be found."
+    "review": "Review"
   },
   "YearChips": {
     "developmentGoals": "{developmentGoals} development goals",
-    "sYear": "{subjectDisplayName}'s year",
     "feedback": "{feedback} feedback",
     "praise": "{praise} praise",
     "oneOnOnes": "{count} 1:1s",
-    "oneOnOnesActions": "{count} 1:1s and {actions} actions done",
-    "lastResult": "{round} · {label}",
     "released": "released"
-  },
-  "SubjectView": {
-    "thisReviewWasClosedWithout": "This review was closed without a result."
   },
   "SubjectHeading": {
     "reviews": "Reviews",
@@ -158,46 +96,18 @@
   "SelfAssessmentWriter": {
     "reviewsYou": "{slice}–{slice2} · {reviewerDisplayName} reviews you{value}",
     "yourReviewsStages": "Your review's stages",
-    "seesYoursOnceYouSubmit": "Sees yours once you submit",
-    "whereYourReviewStands": "Where your review stands",
     "objectives": "Objectives",
-    "progressAndEvidenceFromYour": "Progress and evidence from your plan",
-    "howItWent": "How it went",
-    "yourRating": "Your rating",
-    "yourRatingFor": "Your rating for {title}",
-    "howWent": "How {title} went",
     "competencies": "Competencies",
-    "commentOn": "Comment on {title}",
-    "addAComment": "Add a comment",
     "questions": "Questions",
-    "writeYourAnswer": "Write your answer",
-    "answerThisBeforeSubmitting": "Answer this before submitting.",
-    "yourOverallView": "Your overall view",
-    "yourOverallRating": "Your overall rating",
-    "yourSummary": "Your summary",
-    "sumUpYourYearIn": "Sum up your year in a few sentences",
-    "part": "part",
-    "parts": "parts",
     "left": "left",
-    "readyToSubmit": "Ready to submit",
     "due": "Due {selfAssessmentDue}",
-    "submitSelfAssessment": "Submit self-assessment",
-    "ratingsLeft": "{count, plural, one {# rating} other {# ratings}}",
     "questionsLeft": "{count, plural, one {# question} other {# questions}}"
   },
   "PeersAsked": {
-    "whoShouldGivePeerInput": "Who should give peer input?",
-    "n1To5ColleaguesApproves": "1 to 5 colleagues, {reviewer} approves",
     "remove": "Remove {displayName}",
     "sendTo": "Send to {reviewer}",
-    "willReviewYourList": "{reviewer} will review your list.",
     "cancel": "Cancel",
-    "wereAskedTheirAnswersGo": "{value} were asked. Their answers go to {reviewer}.",
-    "awaitApprovalTheirAnswersGo": "{value} await approval. Their answers go to {reviewer}.",
-    "noColleaguesChosenForPeer": "No colleagues chosen for peer input yet",
-    "change": "Change",
-    "chooseColleagues": "Choose colleagues",
-    "theListCouldntBeSaved": "The list couldn't be saved."
+    "change": "Change"
   },
   "ObjectiveCard": {
     "feedback": "{authorName} · feedback, {dayLabel}"
@@ -205,10 +115,7 @@
   "SubmittedView": {
     "submitted": "Submitted {dayLabel}",
     "isWritingYourReview": "{reviewer} is writing your review",
-    "writesTheirPartBy": "{reviewer} writes their part by {managerAssessmentDue}",
     "yourReviewsStages": "Your review's stages",
-    "youllBeNotified": "You'll be notified",
-    "whatYouSent": "What you sent",
     "locked": "Locked",
     "competencies": "Competencies",
     "rated": "{length} rated · {join}",
@@ -217,24 +124,12 @@
     "overall": "Overall{value}"
   },
   "ReleasedView": {
-    "releasedReviewedBy": "Released {dayLabel} · reviewed by {reviewerDisplayName}",
     "acknowledged": "Acknowledged",
-    "notAcknowledged": "Not acknowledged",
     "pdf": "PDF",
     "yourResult": "Your result",
     "objectives": "Objectives",
     "competencies": "Competencies",
-    "sAnswers": "{reviewer}'s answers",
-    "youAcknowledgedThis": "You acknowledged this {dayLabel}",
-    "iveReadMyReview": "I've read my review",
-    "acknowledgingIsntAgreeingAndHr": "Acknowledging isn't agreeing. {reviewer} and HR see it. The comment is optional.",
-    "commentForYourReviewerAnd": "Comment for your reviewer and HR",
     "acknowledge": "Acknowledge",
-    "acknowledged2": "Acknowledged.",
-    "planYourDevelopment": "Plan your development",
-    "goalsInYourPlan": "{developmentGoals} goals in your plan",
-    "turnThisIntoAGoal": "Turn this into a goal or two",
-    "thisCouldntBeAcknowledged": "This couldn't be acknowledged.",
     "released": "Released"
   },
   "ReviewerView": {
@@ -243,40 +138,18 @@
     "pdf": "PDF",
     "reviewStages": "Review stages",
     "whereTheReviewStands": "Where the review stands",
-    "acknowledgedThis": "{subject} acknowledged this {dayLabel}",
-    "sSelfAssessmentIsntIn": "{subject}'s self-assessment isn't in yet. You'll write yours beside it once it is.",
-    "sView": "{subject}'s view",
     "yours": "Yours",
     "objectives": "Objectives",
-    "noReflection": "No reflection",
     "you": "You",
-    "yourRatingFor": "Your rating for {title}",
-    "yourViewOf": "Your view of {title}",
-    "yourViewOfThisObjective": "Your view of this objective",
-    "noAssessment": "No assessment",
     "competencies": "Competencies",
     "competency": "Competency",
     "comment": "Comment",
-    "sRatingFor": "{subject}'s rating for {title}",
-    "commentOn": "Comment on {title}",
-    "addAComment": "Add a comment",
-    "sAnswers": "{subject}'s answers",
-    "yourAnswers": "Your answers",
     "overall": "Overall",
-    "yourOverallRating": "Your overall rating",
-    "yourSummary": "Your summary",
-    "whatShouldReadFirst": "What {subject} should read first",
     "potential": "Potential",
-    "neverShownTo": "Never shown to {subject}",
     "theirView": "{subject}’s view: {level}"
   },
   "PeerAnswers": {
-    "fromSPeers": "From {subjectDisplayName}'s peers",
-    "youAndHrOnly": "You and HR only",
     "noAnswersYet": "No answers yet.",
-    "showingEveryQuestion": "Showing every question",
-    "moreQuestion": "{value} more question",
-    "moreQuestions": "{value} more questions",
     "showLess": "Show less",
     "showAll": "Show all",
     "declined": "{displayName} declined"
@@ -499,7 +372,6 @@
   },
   "RoundPage": {
     "loadingTheRound": "Loading the round",
-    "reviewRound": "Review round",
     "reviews": "Reviews",
     "describe": {
       "draft": "{cycle} · saved as you go",
@@ -729,7 +601,6 @@
     }
   },
   "useDraft": {
-    "thisCouldntBeSubmitted": "This couldn't be submitted.",
     "sentTo": "Sent to {name}.",
     "submitted": "Your review is submitted."
   },

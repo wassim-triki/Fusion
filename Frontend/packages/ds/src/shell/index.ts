@@ -12,12 +12,7 @@ export {
   withSidebarTooltip,
   type SidebarFrameProps,
 } from "./sidebar-frame";
-export { FUSION_MODULE_ICONS, FUSION_MODULES } from "./modules";
-export { ShellUserPanel } from "./shell-user-panel";
-export type {
-  ShellUserPanelProps,
-  ShellUserPanelLink,
-} from "./shell-user-panel";
+export { FUSION_MODULE_ICONS } from "./modules";
 export { AppShell } from "./app-shell";
 export type { AppShellProps } from "./app-shell";
 export { ThemeProvider, ThemeToggle, useTheme } from "./theme";
@@ -29,13 +24,11 @@ export { AppBreadcrumb } from "./app-breadcrumb";
 export { EmptyChart, EmptyFiltered, EmptyGhost, EmptyNote, EmptyPage, EmptyPart, EmptySearch, EmptyWaiting } from "./empty-state";
 export { BreadcrumbOverridesProvider, useBreadcrumbLabel, useBreadcrumbOverridesMap } from "./breadcrumb-overrides";
 export type { AppBreadcrumbProps } from "./app-breadcrumb";
-export { PageContainer, PageHeader, PageToolbar } from "./page";
+export { PageContainer, PageHeader } from "./page";
 export type {
   PageContainerProps,
   PageHeaderProps,
-  PageToolbarProps,
 } from "./page";
-export { TableFilterToolbar } from "./table-filter-toolbar";
 export {
   PageListSkeleton,
   PageLoading,
@@ -59,13 +52,6 @@ export type { PasswordCheck, PasswordRequirements, PasswordRule } from "./passwo
 export { AsyncButton } from "./async-button";
 export { StatusBadge } from "./status-badge";
 export type { StatusBadgeProps, StatusTone } from "./status-badge";
-export {
-  KpiStat,
-  KpiGrid,
-  DashboardSection,
-  DashboardPanel,
-} from "./dashboard";
-export type { KpiStatProps, DashboardSectionProps } from "./dashboard";
 export { Section } from "./section";
 export { ProgressSegments } from "./progress-segments";
 export { Bar } from "./bar";
@@ -75,23 +61,12 @@ export type { StateTone } from "./state-word";
 export { FlowSteps } from "./flow-steps";
 export type { FlowStep } from "./flow-steps";
 export { InPlacePreview, PreviewRow } from "./in-place-preview";
-export { Panel, PanelBody, PanelContent, PanelDescription, PanelFooter, PanelHeader, PanelTitle } from "./panel";
 export { RECORD_PANEL_WIDTH, RecordPanel, RecordPanelBody, RecordPanelFact, RecordPanelFacts, RecordPanelFooter, RecordPanelGroup, RecordPanelHeader, RecordPanelMark, recordPanelFloating } from "./record-panel";
 export { LinkTabs } from "./link-tabs";
 export { Said } from "./said";
 export type { SaidProps } from "./said";
 export type { LinkTab, LinkTabsProps } from "./link-tabs";
 export type { SectionProps } from "./section";
-export {
-  DonutChart,
-  AllocationGauge,
-  BarChartMini,
-  ColumnChart,
-  ProgressMeter,
-  CHART_PALETTE,
-  CHART_TONES,
-} from "./charts";
-export type { DonutDatum } from "./charts";
 export type {
   ShellNavItem,
   ShellNavSection,

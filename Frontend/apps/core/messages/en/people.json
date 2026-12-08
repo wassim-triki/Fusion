@@ -9,12 +9,9 @@
   "employment": {
     "starts": "Starts {date}",
     "ended": "Ended {date}",
-    "former": "Former employee",
     "unavailable": "Employment unavailable",
     "since": "Since {date}"
   },
-  "workUnavailable": "Work details unavailable",
-  "noOrganization": "No current organization",
   "noManager": "No manager",
   "identity": {
     "missingEmail": "Work email missing",
@@ -197,7 +194,6 @@
     "newPerson": "New person",
     "firstName": "First name",
     "lastName": "Last name",
-    "chooseJob": "Choose a job",
     "noJobYet": "No job yet",
     "cancel": "Cancel",
     "addPerson": "Add person",
@@ -244,7 +240,6 @@
     "team": "{name}'s team",
     "teamTitle": "Team",
     "noManagerYet": "No manager yet",
-    "newTag": "New",
     "openRole": "Open role",
     "moreReports": "{count} more report to {name}",
     "searchPeople": "Search people",

@@ -39,7 +39,6 @@
     "resentToast": "أُعيد إرسال الدعوة إلى {name}. الرابط الجديد صالح لمدة 7 أيام.",
     "reissuedToast": "أُرسلت دعوة جديدة إلى {name}.",
     "resendFailed": "تعذّر إرسال الدعوة. حاول مرة أخرى.",
-    "sinceActivation": "منذ التفعيل",
     "copyEmail": "بريد {name}",
     "emailCopied": "نُسخ بريد {name}",
     "archived": "مؤرشفة",
@@ -126,8 +125,6 @@
   },
   "need": {
     "blocked": "محظورة",
-    "untilExpiry": "حتى انتهاء الرابط",
-    "sinceExpiry": "منذ انتهاء الرابط",
     "open": "فتح {company}",
     "blockedChip": "محظورة",
     "why": {

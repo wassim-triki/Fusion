@@ -553,46 +553,6 @@ public sealed class WorkforceAccountsController(
         return Ok(ApiResponse<List<WorkforceAccountHistoryEventDto>>.Success(ordered));
     }
 
-    [HttpPut("{employeeId:guid}/invite-profiles")]
-    [ProducesResponseType(typeof(ApiResponse<WorkforceAccountStatusDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<WorkforceAccountStatusDto>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ApiResponse<WorkforceAccountStatusDto>), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ApiResponse<WorkforceAccountStatusDto>>> UpdateInviteProfiles(
-        Guid employeeId,
-        [FromBody] SetPendingInviteAccessProfilesRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (!await internalAuthorizer.AuthorizeAsync(Request, cancellationToken))
-            return Unauthorized();
-
-        if (!TryGetTenantId(out var tenantId, out var tenantError))
-            return BadRequest(ApiResponse<WorkforceAccountStatusDto>.Failure(tenantError));
-
-        var accessProfileIds = request.AccessProfileIds
-            .Where(profileId => profileId != Guid.Empty)
-            .Distinct()
-            .ToList();
-
-        if (accessProfileIds.Count == 0)
-            return BadRequest(ApiResponse<WorkforceAccountStatusDto>.Failure("At least one access profile is required."));
-
-        var invite = await FindLatestInviteByEmployeeAsync(tenantId, employeeId, cancellationToken);
-        if (invite is null)
-            return NotFound(ApiResponse<WorkforceAccountStatusDto>.Failure("Invitation not found."));
-
-        if (invite.IsUsed)
-            return BadRequest(ApiResponse<WorkforceAccountStatusDto>.Failure("Cannot change access profiles for an accepted invitation."));
-
-        if (invite.IsRevoked)
-            return BadRequest(ApiResponse<WorkforceAccountStatusDto>.Failure("Cannot change access profiles for a revoked invitation."));
-
-        await accessProfileService.SetInviteAccessProfilesAsync(tenantId, invite.Id, accessProfileIds, cancellationToken);
-        invite.UpdateRole(await ResolveCompatibilityRoleAsync(tenantId, accessProfileIds, cancellationToken));
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        return Ok(ApiResponse<WorkforceAccountStatusDto>.Success(await BuildInviteStatusAsync(employeeId, invite, cancellationToken)));
-    }
-
     [HttpPost("{employeeId:guid}/reactivate")]
     [ProducesResponseType(typeof(ApiResponse<WorkforceAccountStatusDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<WorkforceAccountStatusDto>), StatusCodes.Status404NotFound)]

@@ -113,10 +113,8 @@
     "employee": "Collaborateur",
     "yourUnit": "Votre {type}",
     "yourOrganization": "Votre entreprise",
-    "orgStrategic": "Objectif stratégique de {orgName}",
     "companyObjective": "Objectif de l’entreprise",
     "companyStrategy": "Stratégie de l’entreprise",
-    "individual": "Individuel",
     "organizational": "Organisationnel"
   },
   "map": {

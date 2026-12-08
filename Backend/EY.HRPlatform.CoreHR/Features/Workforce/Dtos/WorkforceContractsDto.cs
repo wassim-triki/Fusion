@@ -229,12 +229,6 @@ public sealed record WorkforceOrgUnitDetailDto(
     Guid? ParentId,
     bool IsActive);
 
-public sealed record WorkforceEmployeeSearchResponseDto(
-    PagedResponse<WorkforceEmployeeSummaryDto> Results);
-
-public sealed record WorkforceAccessSubjectSearchResponseDto(
-    PagedResponse<WorkforceAccessSubjectSummaryDto> Results);
-
 public sealed record WorkforceBulkInviteRequest(
     string? Search,
     string? Access,

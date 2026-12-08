@@ -68,7 +68,6 @@
     "asOf": "بتاريخ {date}",
     "today": "اليوم",
     "retry": "إعادة المحاولة",
-    "viewAsOf": "العرض بتاريخ معيّن",
     "viewAsOfDate": "العرض بتاريخ",
     "cancel": "إلغاء",
     "show": "عرض"
@@ -93,7 +92,6 @@
     "notFoundDescription": "ملف الموظف المرتبط بك غير متاح الآن.",
     "unavailable": "الملف غير متاح.",
     "unableTitle": "تعذّر تحميل الملف",
-    "unableDescription": "ملف الموظف الخاص بك غير متاح الآن.",
     "viewAll": "عرض كل المرؤوسين ({count})"
   },
   "tabs": {
@@ -113,20 +111,14 @@
     "label": "حول {name}",
     "hireDate": "تاريخ التوظيف",
     "employeeNumber": "الرقم الوظيفي",
-    "contract": "العقد",
     "manager": "المدير",
     "noManager": "بدون مدير",
-    "directReports": "المرؤوسون المباشرون",
-    "teammates": "زملاء الفريق",
     "more": "+{count} آخرون",
     "orgChart": "عرض في الهيكل التنظيمي",
     "viewAll": "عرض الكل ({count})",
     "dates": "التواريخ",
     "anniversary": "ذكرى التوظيف",
     "anniversaryYears": "{count, plural, one {سنة واحدة} other {# سنوات}} في {date}"
-  },
-  "colleague": {
-    "reportingLine": "التسلسل الإداري"
   },
   "job": {
     "started": "تاريخ البدء",
@@ -185,7 +177,6 @@
     "cancel": "إلغاء",
     "add": "إضافة",
     "notSet": "غير محدد",
-    "noAddress": "لا عنوان",
     "noContacts": "لا جهات اتصال للطوارئ",
     "saved": "تم الحفظ.",
     "failed": "تعذّر حفظ تغييراتك.",
@@ -228,7 +219,6 @@
   "glance": {
     "manager": "المسؤول",
     "team": "الفريق",
-    "theirTeam": "فريقه",
     "managersTeam": "فريق {name}",
     "people": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
     "withCompanySince": "في {company} منذ {date}",

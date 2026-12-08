@@ -15,8 +15,6 @@ export type ChangeRequestStatus = "Pending" | "Approved" | "Declined" | "Withdra
 /** The parts of a change a company can ask approval for. */
 export type ChangeApprovalType = "job" | "manager" | "place" | "leave" | "leaving" | "homeAddress";
 
-export const CHANGE_APPROVAL_TYPES: readonly ChangeApprovalType[] = ["job", "manager", "place", "leave", "leaving", "homeAddress"];
-
 export interface ChangeRequestActorRef {
   employeeId: string | null;
   displayName: string;

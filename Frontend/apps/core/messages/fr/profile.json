@@ -68,7 +68,6 @@
     "asOf": "Au {date}",
     "today": "Aujourd’hui",
     "retry": "Réessayer",
-    "viewAsOf": "Voir à une autre date",
     "viewAsOfDate": "Date d’affichage",
     "cancel": "Annuler",
     "show": "Afficher"
@@ -93,7 +92,6 @@
     "notFoundDescription": "Votre profil collaborateur n’est pas disponible pour l’instant.",
     "unavailable": "Profil indisponible.",
     "unableTitle": "Impossible de charger le profil",
-    "unableDescription": "Votre profil collaborateur n’est pas disponible pour l’instant.",
     "viewAll": "Voir les {count} collaborateurs directs"
   },
   "tabs": {
@@ -113,20 +111,14 @@
     "label": "À propos de {name}",
     "hireDate": "Date d’embauche",
     "employeeNumber": "Matricule",
-    "contract": "Contrat",
     "manager": "Responsable",
     "noManager": "Aucun responsable",
-    "directReports": "Collaborateurs directs",
-    "teammates": "Coéquipiers",
     "more": "+{count} de plus",
     "orgChart": "Voir dans l’organigramme",
     "viewAll": "Voir les {count}",
     "dates": "Dates",
     "anniversary": "Anniversaire d'embauche",
     "anniversaryYears": "{count, plural, one {1 an} other {# ans}} le {date}"
-  },
-  "colleague": {
-    "reportingLine": "Ligne hiérarchique"
   },
   "job": {
     "started": "Arrivée",
@@ -185,7 +177,6 @@
     "cancel": "Annuler",
     "add": "Ajouter",
     "notSet": "Non renseigné",
-    "noAddress": "Aucune adresse",
     "noContacts": "Aucun contact d’urgence",
     "saved": "Enregistré.",
     "failed": "Vos modifications n’ont pas pu être enregistrées.",
@@ -228,7 +219,6 @@
   "glance": {
     "manager": "Responsable",
     "team": "Équipe",
-    "theirTeam": "Son équipe",
     "managersTeam": "Équipe de {name}",
     "people": "{count, plural, one {# personne} other {# personnes}}",
     "withCompanySince": "Chez {company} depuis le {date}",

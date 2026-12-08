@@ -9,12 +9,9 @@
   "employment": {
     "starts": "Arrive le {date}",
     "ended": "Parti le {date}",
-    "former": "Ancien collaborateur",
     "unavailable": "Contrat indisponible",
     "since": "Depuis le {date}"
   },
-  "workUnavailable": "Poste non renseigné",
-  "noOrganization": "Aucune unité actuelle",
   "noManager": "Aucun manager",
   "identity": {
     "missingEmail": "Adresse e-mail professionnelle manquante",
@@ -197,7 +194,6 @@
     "newPerson": "Nouvelle personne",
     "firstName": "Prénom",
     "lastName": "Nom",
-    "chooseJob": "Choisir un poste",
     "noJobYet": "Pas encore de poste",
     "cancel": "Annuler",
     "addPerson": "Ajouter la personne",
@@ -244,7 +240,6 @@
     "team": "Équipe de {name}",
     "teamTitle": "Équipe",
     "noManagerYet": "Pas encore de manager",
-    "newTag": "Nouveau",
     "openRole": "Poste ouvert",
     "moreReports": "{count} autres rapportent à {name}",
     "searchPeople": "Rechercher une personne",

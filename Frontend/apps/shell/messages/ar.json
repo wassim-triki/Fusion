@@ -185,7 +185,6 @@
     },
     "greetingNamed": "{greeting}، {name}",
     "needsYou": "بانتظارك",
-    "sideColumn": "أسبوعك وسنتك والإشادات",
     "year": {
       "title": "سنتك",
       "loading": "جارٍ تحميل سنتك",
@@ -376,7 +375,6 @@
       "readPlan": "اقرأ خطتك لـ {year}",
       "approvedBy": "اعتمدها {name}، {day}",
       "writePlan": "اكتب خطتك",
-      "managerIs": "{name}، مديرك",
       "yourTeam": "فريقك",
       "doneLabel": "تم",
       "count": "{done} من {total}"

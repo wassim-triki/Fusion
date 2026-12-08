@@ -226,7 +226,6 @@
       "changed": "Changed"
     },
     "find": "Find someone you know",
-    "noUnits": "No units",
     "new": "New",
     "inFusion": "Already in Fusion",
     "unit": "Unit",
@@ -245,7 +244,6 @@
     "settleFirst": "Answer {count, plural, one {# question} other {# questions}} first",
     "applyFrom": "Changes apply from",
     "noneFound": "Nobody called {name}",
-    "toSettle": "To settle",
     "familyName": "Family name",
     "moveThere": "Move {title} there",
     "cancel": "Cancel",

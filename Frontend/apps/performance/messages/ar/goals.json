@@ -113,10 +113,8 @@
     "employee": "موظف",
     "yourUnit": "{type} الخاص بك",
     "yourOrganization": "شركتك",
-    "orgStrategic": "هدف {orgName} الاستراتيجي",
     "companyObjective": "هدف الشركة",
     "companyStrategy": "استراتيجية الشركة",
-    "individual": "فردي",
     "organizational": "تنظيمي"
   },
   "map": {

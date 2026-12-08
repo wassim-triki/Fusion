@@ -350,10 +350,6 @@ export function canManageCoreOrganization(user: AuthUser | null): boolean {
   return hasCorePermission(user, CORE_PERMISSION.organizationManage, "Tenant");
 }
 
-export function canSeeCoreOrgChartNavigation(user: AuthUser | null): boolean {
-  return canAccessCoreOrgChart(user);
-}
-
 export function canAccessCoreOverview(user: AuthUser | null): boolean {
   return hasCorePermission(user, CORE_PERMISSION.overviewView, "Tenant");
 }
@@ -363,13 +359,6 @@ export function canAccessCoreAccess(user: AuthUser | null): boolean {
     hasCorePermission(user, CORE_PERMISSION.accessView, "Tenant") ||
     hasCorePermission(user, CORE_PERMISSION.accessManage, "Tenant") ||
     hasCorePermission(user, CORE_PERMISSION.accessAssignmentsView, "Tenant") ||
-    hasCorePermission(user, CORE_PERMISSION.accessAssignmentsManage, "Tenant")
-  );
-}
-
-export function canManageCoreAccess(user: AuthUser | null): boolean {
-  return (
-    hasCorePermission(user, CORE_PERMISSION.accessManage, "Tenant") ||
     hasCorePermission(user, CORE_PERMISSION.accessAssignmentsManage, "Tenant")
   );
 }
@@ -414,8 +403,4 @@ export function canManageTenantAdministration(user: AuthUser | null): boolean {
     CORE_PERMISSION.accessAssignmentsManage,
     "Tenant"
   );
-}
-
-export function canSeeCoreAccessNavigation(user: AuthUser | null): boolean {
-  return canAccessCoreAccess(user) || canViewCoreAccessProfiles(user);
 }

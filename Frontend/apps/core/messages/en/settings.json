@@ -361,7 +361,6 @@
     "for": "for",
     "levelOf": "What {role} can do with {what}",
     "reachOf": "Whose {what}",
-    "administratorsOnly": "Administrators only",
     "holders": {
       "chosen": "Chosen people",
       "everyone": "Everyone",
@@ -396,9 +395,6 @@
     "findPerson": "Find someone who signs in or is invited",
     "nobodyFound": "Nobody matches",
     "remove": "Remove {name}",
-    "fromRule": "{rule, plural, =0 {} one {# from the rule} other {# from the rule}}{both, select, yes {, } other {}}{chosen, plural, =0 {} one {# chosen} other {# chosen}}",
-    "everyoneWho": "Everyone who signs in has it",
-    "teamWho": "Everyone with at least one person reporting to them",
     "showThem": "Show them",
     "hideThem": "Hide them",
     "byRule": "Rule",
@@ -410,7 +406,6 @@
       "everything": "Everything",
       "everythingAt": "Everything at {company}",
       "line": "Every area, every person, every setting",
-      "protected": "Protected",
       "who": "Who",
       "whatTheyCanDo": "What they can do",
       "historyTitle": "History",
@@ -505,7 +500,6 @@
     },
     "list": {
       "nobodyYet": "Nobody yet",
-      "secondRecommended": "A second one is recommended",
       "noAccess": "No access to anything yet"
     },
     "someone": "Someone",

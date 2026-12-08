@@ -1,14 +1,5 @@
 namespace EY.HRPlatform.Identity.Models.Responses;
 
-public sealed class CorePermissionCatalogItemDto
-{
-    public string PermissionKey { get; set; } = string.Empty;
-    public string Label { get; set; } = string.Empty;
-    public string Group { get; set; } = string.Empty;
-    public string? HelperText { get; set; }
-    public List<string> AllowedScopes { get; set; } = [];
-}
-
 public sealed class EffectivePermissionGrantDto
 {
     public string PermissionKey { get; set; } = string.Empty;
@@ -39,19 +30,6 @@ public sealed class AccessProfileSummaryDto
     public DateTime? UpdatedAt { get; set; }
     public uint Version { get; set; }
     public List<EffectivePermissionGrantDto> Grants { get; set; } = [];
-}
-
-public sealed class UserAccessAssignmentDto
-{
-    public Guid UserId { get; set; }
-    public Guid? EmployeeId { get; set; }
-    public string Email { get; set; } = string.Empty;
-    public string FullName { get; set; } = string.Empty;
-    public string? Department { get; set; }
-    public string? JobTitle { get; set; }
-    public bool IsActive { get; set; }
-    public DateTime? LastLoginAt { get; set; }
-    public List<AccessProfileAssignmentSummaryDto> AccessProfiles { get; set; } = [];
 }
 
 public sealed class CurrentUserAccessDto

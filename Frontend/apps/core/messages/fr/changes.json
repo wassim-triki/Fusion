@@ -12,7 +12,6 @@
   "reportsTo": "Rattaché à",
   "noManager": "Sans manager",
   "chooseNoManager": "Laisser sans manager",
-  "chooseManager": "Choisir un manager",
   "team": {
     "title": "Équipe de {name}",
     "count": "{count} directs",
@@ -191,7 +190,6 @@
     "add": "Ajouter un lien en pointillé",
     "addTitle": "Ajouter un lien en pointillé",
     "end": "Terminer",
-    "endOn": "Se termine le {date}",
     "failed": "Le lien en pointillé n'a pas pu être enregistré.",
     "ended": "Lien en pointillé terminé",
     "added": "Lien en pointillé ajouté",
@@ -394,7 +392,6 @@
     "nothingSay": "Écrivez-le ci-dessus, ou changez un élément à la main",
     "nothingHand": "Choisissez un élément ci-dessous",
     "stays": "Ne change pas",
-    "parts": "Changer un élément",
     "reportsTo": "Rattaché à {name}",
     "from": "À partir du {date}",
     "changes": "Ce qui change",

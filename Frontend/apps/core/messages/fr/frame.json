@@ -5,7 +5,6 @@
     "overview": "Vue d’ensemble",
     "myProfile": "Mon profil",
     "myTeam": "Mon équipe",
-    "peopleDirectory": "Collaborateurs",
     "organization": "Organisation",
     "changes": "Changements et validations",
     "administrators": "Administrateurs",
@@ -55,13 +54,10 @@
     "dashboard": "Tableau de bord",
     "people": "Collaborateurs",
     "loadingPeople": "Chargement des collaborateurs",
-    "openingPerson": "Ouverture de la fiche du collaborateur",
     "myTeam": "Mon équipe",
     "loadingTeam": "Chargement de l’équipe.",
-    "loadingYourTeam": "Chargement de votre équipe…",
     "organization": "Organisation",
-    "setup": "Configuration",
-    "setupDescription": "Activez l’espace de travail en brouillon pour commencer."
+    "setup": "Configuration"
   },
   "tours": {
     "brand": {

@@ -21,6 +21,3 @@ export interface ViewAsSessionDto {
   /** The person's session: their token, marked read-only, with no refresh token. */
   session: RefreshResponse;
 }
-
-/** The problem type every service answers a change with while the token is a view. */
-export const READ_ONLY_VIEW_PROBLEM = "read-only-view";

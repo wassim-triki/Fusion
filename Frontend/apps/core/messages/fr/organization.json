@@ -56,7 +56,6 @@
     "failed": "La structure n’a pas pu être exportée",
     "failedDescription": "Réessayez dans un instant."
   },
-  "structure": "Structure",
   "returnToToday": "Revenir à aujourd’hui",
   "unresolved": "L’organisation n’a pas pu être chargée",
   "retry": "Réessayer",
@@ -84,12 +83,10 @@
     "units": "Unités"
   },
   "toolbar": {
-    "addUnit": "Ajouter une unité",
     "import": "Importer une structure",
     "more": "Autres actions sur l’organisation",
     "export": "Exporter la structure",
-    "manageTypes": "Gérer les types d’unité",
-    "plannedUnits": "Changements d'unités prévus ({count})"
+    "manageTypes": "Gérer les types d’unité"
   },
   "workspaceLabel": "Espace de structure de l’organisation",
   "noUnitsForDate": "Aucune unité n’est en vigueur à cette date.",
@@ -354,10 +351,6 @@
       "title": "Les pages d'unité ne vous sont pas ouvertes",
       "description": "Elles montrent toutes les personnes d'une unité. Demandez à un administrateur l'organigramme de toute l'entreprise."
     }
-  },
-  "list": {
-    "nounOne": "unité",
-    "nounOther": "unités"
   },
   "depth": {
     "label": "Niveau de détail",

@@ -13,7 +13,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using OpenTelemetry.Metrics;
 using Serilog;
 using EY.HRPlatform.SharedKernel.Security;
 
@@ -67,13 +66,6 @@ builder.Services.AddCoreHRApplication(builder.Configuration);
 builder.Services.AddCoreHrAssistant(builder.Configuration);
 builder.Services.AddCoreHRPersistence(builder.Configuration);
 builder.Services.AddTextSearch<EY.HRPlatform.CoreHR.Infrastructure.Persistence.CoreHRDbContext, EY.HRPlatform.CoreHR.Features.Search.CoreTextSources>(builder.Configuration, builder.Environment, "corehr");
-
-builder.Services.AddOpenTelemetry()
-    .WithMetrics(metrics =>
-    {
-        metrics.AddAspNetCoreInstrumentation();
-        metrics.AddPrometheusExporter();
-    });
 
 // Customer traffic reaches this service only through the Gateway, which is where
 // withdrawn tenant access is enforced per request. Refuse to start somewhere it
@@ -132,6 +124,5 @@ if (app.Environment.IsDevelopment())
     EY.HRPlatform.CoreHR.Features.CompanyImport.DevImportHistory.Map(app);
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
-app.MapPrometheusScrapingEndpoint("/metrics").AllowAnonymous();
 
 app.Run();

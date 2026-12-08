@@ -145,8 +145,5 @@ export interface SsoLinkDto {
   lastUsedAt: string;
 }
 
-/** Problem codes a confirmation answers with. */
-export const SSO_CONFIRMATION_CODES = ["password-incorrect", "password-locked", "confirmation-required"] as const;
-
 /** Where a confirmation through the provider sends the browser back to: the page adds `confirmed=sso` or `confirmed=failed`. */
 export const SSO_CONFIRMED_PARAM = "confirmed";

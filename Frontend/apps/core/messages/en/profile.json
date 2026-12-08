@@ -68,7 +68,6 @@
     "asOf": "As of {date}",
     "today": "Today",
     "retry": "Retry",
-    "viewAsOf": "View as of a date",
     "viewAsOfDate": "View as of date",
     "cancel": "Cancel",
     "show": "Show"
@@ -93,7 +92,6 @@
     "notFoundDescription": "Your linked employee profile is not available right now.",
     "unavailable": "Profile unavailable.",
     "unableTitle": "Unable to load profile",
-    "unableDescription": "Your employee profile is not available right now.",
     "viewAll": "View all {count} reports"
   },
   "tabs": {
@@ -113,20 +111,14 @@
     "label": "About {name}",
     "hireDate": "Hire date",
     "employeeNumber": "Employee number",
-    "contract": "Contract",
     "manager": "Manager",
     "noManager": "No manager",
-    "directReports": "Direct reports",
-    "teammates": "Teammates",
     "more": "+{count} more",
     "orgChart": "Show on the org chart",
     "viewAll": "View all {count}",
     "dates": "Dates",
     "anniversary": "Work anniversary",
     "anniversaryYears": "{count, plural, one {1 year} other {# years}} on {date}"
-  },
-  "colleague": {
-    "reportingLine": "Reporting line"
   },
   "job": {
     "started": "Started",
@@ -185,7 +177,6 @@
     "cancel": "Cancel",
     "add": "Add",
     "notSet": "Not set",
-    "noAddress": "No address",
     "noContacts": "No emergency contacts",
     "saved": "Saved.",
     "failed": "Your changes could not be saved.",
@@ -228,7 +219,6 @@
   "glance": {
     "manager": "Manager",
     "team": "Team",
-    "theirTeam": "Their team",
     "managersTeam": "{name}'s team",
     "people": "{count, plural, one {# person} other {# people}}",
     "withCompanySince": "With {company} since {date}",

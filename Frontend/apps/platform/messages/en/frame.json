@@ -1,6 +1,5 @@
 {
   "platform": "Platform",
-  "platformAccess": "Platform access",
   "nav": {
     "home": "Home",
     "activity": "Activity",

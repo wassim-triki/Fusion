@@ -124,7 +124,6 @@
       "foldModule": "Replier {module}",
       "openModule": "Déplier {module}",
       "switchModule": "Changer de module",
-      "loadingAccount": "Chargement du compte",
       "signIn": "Se connecter",
       "signOut": "Se déconnecter"
     },

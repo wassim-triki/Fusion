@@ -27,86 +27,36 @@
     "yourRatingTheReason": "Votre note, la raison"
   },
   "PeerListDrawer": {
-    "colleagueAskedForInput": "{length} collègue sollicité pour son avis.",
-    "colleaguesAskedForInput": "{length} collègues sollicités pour leur avis.",
-    "loadingThePeerList": "Chargement de la liste des pairs",
-    "peersForSReview": "Pairs pour l’évaluation de {subject}",
     "askedColleague": "{first} a sollicité {length} collègue",
     "askedColleagues": "{first} a sollicité {length} collègues",
-    "chooseColleaguesFor": "Choisir des collègues pour {first}",
-    "thisListWasApproved": "Cette liste a été approuvée le {dayLabel}.",
-    "addedByYou": "Ajouté par vous",
     "keep": "Garder",
     "swap": "Remplacer",
     "remove": "Retirer {displayName}",
-    "whoInsteadOf": "Qui à la place de {value} ?",
-    "addAColleague": "Ajouter un collègue",
-    "upTo5": "Jusqu’à 5",
-    "suggestedFromSYear": "Suggérés à partir de l’année de {first}",
-    "useInstead": "Utiliser à la place",
     "add": "Ajouter",
-    "approvingSendsEachColleagueTheir": "L’approbation envoie à chaque collègue ses questions",
     "later": "Plus tard",
     "approve": "Approuver {length}",
-    "colleague": "collègue",
-    "colleagues": "collègues",
-    "nominated": "Proposé le {dayLabel}",
-    "theyAnswerBy": "ils répondent d’ici le {peerInputDue}",
-    "sharedObjective": "Objectif partagé",
-    "feedbackExchanged": "{feedbackExchanged} feedback échangés",
-    "praise": "{praiseExchanged} reconnaissance(s)",
-    "theListCouldntBeApproved": "La liste n’a pas pu être approuvée."
-  },
-  "PeerRequestPage": {
-    "loadingTheRequest": "Chargement de la demande"
+    "praise": "{praiseExchanged} reconnaissance(s)"
   },
   "PeerRequestForm": {
-    "yourInputForWasSent": "Votre avis pour {first} a été envoyé.",
     "youDeclinedThisRequest": "Vous avez refusé cette demande.",
     "reviews": "Évaluations",
-    "inputForA": "Avis pour une {toLowerCase}",
     "due": "Échéance le {dueDate}",
     "sent": "Envoyée",
-    "readBy": "Lu par",
-    "sReviewer": "Évaluateur de {first}",
     "hr": "RH",
-    "not": "Pas {first}",
-    "youDeclinedThisRequest2": "Vous avez refusé cette demande",
-    "sReviewMovedOnBefore": "L’évaluation de {first} a avancé avant l’envoi de votre avis : cette demande est donc clôturée.",
     "of": "{value} sur {length}",
-    "writeYourAnswer": "Rédigez votre réponse",
-    "answerThisQuestionBeforeSending": "Répondez à cette question avant d’envoyer.",
-    "whyYoureDecliningOptional": "Pourquoi vous refusez (facultatif)",
-    "haventWorkedWithSinceMarch": "Je n’ai pas travaillé avec {first} depuis mars",
-    "keepAnswering": "Continuer à répondre",
     "declineRequest": "Refuser la demande",
     "decline": "Refuser",
     "saving": "Enregistrement…",
-    "saved": "Enregistré {savedAt}",
-    "sendInput": "Envoyer mon avis",
-    "yourInputCouldntBeSent": "Votre avis n’a pas pu être envoyé.",
-    "theRequestCouldntBeDeclined": "La demande n’a pas pu être refusée."
+    "saved": "Enregistré {savedAt}"
   },
   "ReviewDraftBlock": {
-    "startFromYourYear": "Partir de votre année",
-    "draftAnAnswer": "Rédiger une proposition de réponse",
-    "draftFromSYear": "Proposition à partir de l’année de {subject}",
     "draft": "Brouillon",
-    "insertedItsYoursToEdit": "Inséré. À vous de le modifier.",
     "undo": "Annuler",
-    "tooLittleToDraftFrom": "Trop peu d’éléments pour rédiger une proposition pour l’instant",
     "drafting": "En rédaction",
-    "regenerate": "Régénérer",
-    "closeTheDraft": "Fermer la proposition",
-    "sourcesYouCanSee": "{count} sources que vous pouvez voir",
-    "sources": "{count} sources"
+    "regenerate": "Régénérer"
   },
   "ReadyDraft": {
-    "sentenceUses": "phrase utilise",
-    "sentencesUse": "phrases utilisent",
-    "sourcesCantSee": "des sources que {subject} ne peut pas voir",
     "discard": "Annuler",
-    "useAsMyStartingPoint": "Utiliser comme point de départ",
     "insert": "Insérer",
     "kind": {
       "objective": "objectifs",
@@ -119,9 +69,7 @@
     }
   },
   "SourceChip": {
-    "cantSeeThis": "{subject} ne peut pas voir ceci",
-    "open": "Ouvrir",
-    "notVisible": "{label}, non visible par {subject}"
+    "open": "Ouvrir"
   },
   "LevelCards": {
     "theirView": "Son point de vue"
@@ -131,24 +79,14 @@
     "progress": "{share} % d’avancement"
   },
   "ReviewRecordPage": {
-    "sReview": "Évaluation de {subjectDisplayName}",
-    "loadingReview": "Chargement de la vérification",
-    "review": "Vérification",
-    "reviewUnavailable": "Évaluation indisponible",
-    "thisReviewCouldNotBe": "Cette évaluation est introuvable."
+    "review": "Vérification"
   },
   "YearChips": {
     "developmentGoals": "{developmentGoals} objectifs de développement",
-    "sYear": "L’année de {subjectDisplayName}",
     "feedback": "{feedback} feedback",
     "praise": "{praise} reconnaissance(s)",
     "oneOnOnes": "{count} entretiens individuels",
-    "oneOnOnesActions": "{count} entretiens individuels, {actions} actions faites",
-    "lastResult": "{round} · {label}",
     "released": "publiée"
-  },
-  "SubjectView": {
-    "thisReviewWasClosedWithout": "Cette évaluation a été clôturée sans résultat."
   },
   "SubjectHeading": {
     "reviews": "Évaluations",
@@ -158,46 +96,18 @@
   "SelfAssessmentWriter": {
     "reviewsYou": "{slice}–{slice2} · {reviewerDisplayName} vous évalue{value}",
     "yourReviewsStages": "Les étapes de votre évaluation",
-    "seesYoursOnceYouSubmit": "Voit la vôtre une fois soumise",
-    "whereYourReviewStands": "Où en est votre évaluation",
     "objectives": "Objectifs",
-    "progressAndEvidenceFromYour": "Avancement et pièces justificatives de votre plan",
-    "howItWent": "Comment ça s’est passé",
-    "yourRating": "Votre note",
-    "yourRatingFor": "Votre note pour {title}",
-    "howWent": "Comment s’est passé {title}",
     "competencies": "Compétences",
-    "commentOn": "Commenter {title}",
-    "addAComment": "Ajouter un commentaire",
     "questions": "Questions",
-    "writeYourAnswer": "Rédigez votre réponse",
-    "answerThisBeforeSubmitting": "Répondez avant de soumettre.",
-    "yourOverallView": "Votre point de vue global",
-    "yourOverallRating": "Votre note globale",
-    "yourSummary": "Votre synthèse",
-    "sumUpYourYearIn": "Résumez votre année en quelques phrases",
-    "part": "élément",
-    "parts": "éléments",
     "left": "restant(s)",
-    "readyToSubmit": "Prêt à soumettre",
     "due": "Échéance le {selfAssessmentDue}",
-    "submitSelfAssessment": "Soumettre l’auto-évaluation",
-    "ratingsLeft": "{count, plural, one {# note} other {# notes}}",
     "questionsLeft": "{count, plural, one {# question} other {# questions}}"
   },
   "PeersAsked": {
-    "whoShouldGivePeerInput": "Qui devrait donner son avis ?",
-    "n1To5ColleaguesApproves": "1 à 5 collègues, approuvés par {reviewer}",
     "remove": "Retirer {displayName}",
     "sendTo": "Envoyer à {reviewer}",
-    "willReviewYourList": "{reviewer} examinera votre liste.",
     "cancel": "Annuler",
-    "wereAskedTheirAnswersGo": "{value} ont été sollicités. Leurs réponses vont à {reviewer}",
-    "awaitApprovalTheirAnswersGo": "{value} attendent l’approbation. Leurs réponses vont à {reviewer}",
-    "noColleaguesChosenForPeer": "Aucun collègue choisi pour l’avis des pairs pour l’instant",
-    "change": "Modifier",
-    "chooseColleagues": "Choisir des collègues",
-    "theListCouldntBeSaved": "La liste n’a pas pu être enregistrée."
+    "change": "Modifier"
   },
   "ObjectiveCard": {
     "feedback": "{authorName} · feedback, {dayLabel}"
@@ -205,10 +115,7 @@
   "SubmittedView": {
     "submitted": "Soumis le {dayLabel}",
     "isWritingYourReview": "{reviewer} rédige votre évaluation",
-    "writesTheirPartBy": "{reviewer} rédige sa partie d’ici le {managerAssessmentDue}",
     "yourReviewsStages": "Les étapes de votre évaluation",
-    "youllBeNotified": "Vous serez prévenu",
-    "whatYouSent": "Ce que vous avez envoyé",
     "locked": "Verrouillé",
     "competencies": "Compétences",
     "rated": "{length} notés · {join}",
@@ -217,24 +124,12 @@
     "overall": "Global{value}"
   },
   "ReleasedView": {
-    "releasedReviewedBy": "Publiée le {dayLabel} · évaluée par {reviewerDisplayName}",
     "acknowledged": "Pris connaissance",
-    "notAcknowledged": "Sans prise de connaissance",
     "pdf": "PDF",
     "yourResult": "Votre résultat",
     "objectives": "Objectifs",
     "competencies": "Compétences",
-    "sAnswers": "Réponses de {reviewer}",
-    "youAcknowledgedThis": "Vous en avez pris connaissance le {dayLabel}",
-    "iveReadMyReview": "J’ai lu mon évaluation",
-    "acknowledgingIsntAgreeingAndHr": "Prendre connaissance n’est pas être d’accord. {reviewer} et les RH le voient. Commentaire facultatif",
-    "commentForYourReviewerAnd": "Commentaire pour votre évaluateur et les RH",
     "acknowledge": "Prendre en compte",
-    "acknowledged2": "Prise de connaissance enregistrée.",
-    "planYourDevelopment": "Planifier votre développement",
-    "goalsInYourPlan": "{developmentGoals} objectifs dans votre plan",
-    "turnThisIntoAGoal": "Transformez ceci en un ou deux objectifs",
-    "thisCouldntBeAcknowledged": "La prise de connaissance n’a pas pu être enregistrée.",
     "released": "Publiée"
   },
   "ReviewerView": {
@@ -243,40 +138,18 @@
     "pdf": "PDF",
     "reviewStages": "Étapes de l’évaluation",
     "whereTheReviewStands": "Où en est l’évaluation",
-    "acknowledgedThis": "{subject} en a pris connaissance le {dayLabel}",
-    "sSelfAssessmentIsntIn": "L’auto-évaluation de {subject} n’est pas encore là. Vous rédigerez la vôtre à côté dès qu’elle le sera.",
-    "sView": "Point de vue de {subject}",
     "yours": "Les vôtres",
     "objectives": "Objectifs",
-    "noReflection": "Aucune réflexion",
     "you": "Vous",
-    "yourRatingFor": "Votre note pour {title}",
-    "yourViewOf": "Votre point de vue sur {title}",
-    "yourViewOfThisObjective": "Votre point de vue sur cet objectif",
-    "noAssessment": "Aucune évaluation",
     "competencies": "Compétences",
     "competency": "Compétence",
     "comment": "Commentaire",
-    "sRatingFor": "Note de {subject} pour {title}",
-    "commentOn": "Commenter {title}",
-    "addAComment": "Ajouter un commentaire",
-    "sAnswers": "Réponses de {subject}",
-    "yourAnswers": "Vos réponses",
     "overall": "Global",
-    "yourOverallRating": "Votre note globale",
-    "yourSummary": "Votre synthèse",
-    "whatShouldReadFirst": "Ce que {subject} devrait lire en premier",
     "potential": "Potentiel",
-    "neverShownTo": "Jamais montré à {subject}",
     "theirView": "Point de vue de {subject} : {level}"
   },
   "PeerAnswers": {
-    "fromSPeers": "Des pairs de {subjectDisplayName}",
-    "youAndHrOnly": "Vous et les RH uniquement",
     "noAnswersYet": "Aucune réponse pour l’instant.",
-    "showingEveryQuestion": "Toutes les questions sont affichées",
-    "moreQuestion": "{value} question de plus",
-    "moreQuestions": "{value} questions de plus",
     "showLess": "Afficher moins",
     "showAll": "Tout afficher",
     "declined": "{displayName} a refusé"
@@ -499,7 +372,6 @@
   },
   "RoundPage": {
     "loadingTheRound": "Chargement de la campagne",
-    "reviewRound": "Campagne d’évaluation",
     "reviews": "Évaluations",
     "describe": {
       "draft": "{cycle} · enregistré au fil de l’eau",
@@ -729,7 +601,6 @@
     }
   },
   "useDraft": {
-    "thisCouldntBeSubmitted": "L’envoi n’a pas pu aboutir.",
     "sentTo": "Envoyée à {name}.",
     "submitted": "Votre évaluation est soumise."
   },

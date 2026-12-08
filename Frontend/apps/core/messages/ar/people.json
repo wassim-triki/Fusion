@@ -9,12 +9,9 @@
   "employment": {
     "starts": "يبدأ في {date}",
     "ended": "انتهى في {date}",
-    "former": "موظف سابق",
     "unavailable": "التوظيف غير متاح",
     "since": "منذ {date}"
   },
-  "workUnavailable": "تفاصيل العمل غير متاحة",
-  "noOrganization": "لا وحدة حالية",
   "noManager": "لا مدير",
   "identity": {
     "missingEmail": "البريد المهني مفقود",
@@ -197,7 +194,6 @@
     "newPerson": "شخص جديد",
     "firstName": "الاسم",
     "lastName": "اللقب",
-    "chooseJob": "اختر وظيفة",
     "noJobYet": "لا وظيفة بعد",
     "cancel": "إلغاء",
     "addPerson": "إضافة الشخص",
@@ -244,7 +240,6 @@
     "team": "فريق {name}",
     "teamTitle": "الفريق",
     "noManagerYet": "لا مدير بعد",
-    "newTag": "جديد",
     "openRole": "وظيفة شاغرة",
     "moreReports": "{count} آخرون يتبعون {name}",
     "searchPeople": "ابحث عن شخص",

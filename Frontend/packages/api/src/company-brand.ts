@@ -122,11 +122,6 @@ export const companyBrandPaths = {
   company: (slug: string) => `/identity/brand/companies/${encodeURIComponent(slug)}`,
 } as const;
 
-export const companyBrandQueryKeys = {
-  company: (slug: string) => ["company-brand", "public", slug] as const,
-  emailPreview: (request: BrandEmailPreviewRequest) => ["company-brand", "email-preview", request] as const,
-};
-
 export function createCompanyBrandApi(client: ApiClient) {
   return {
     save: (request: SaveCompanyBrandRequest) => client.put<FusionTenantSummaryDto>(companyBrandPaths.save(), request),

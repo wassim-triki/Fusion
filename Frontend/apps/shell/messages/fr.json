@@ -185,7 +185,6 @@
     },
     "greetingNamed": "{greeting}, {name}",
     "needsYou": "Pour vous",
-    "sideColumn": "Votre semaine, votre année et les félicitations",
     "year": {
       "title": "Votre année",
       "loading": "Chargement de votre année",
@@ -376,7 +375,6 @@
       "readPlan": "Lire votre plan {year}",
       "approvedBy": "Approuvé par {name}, {day}",
       "writePlan": "Écrire votre plan",
-      "managerIs": "{name}, votre manager",
       "yourTeam": "votre équipe",
       "doneLabel": "Fait",
       "count": "{done} sur {total}"

@@ -27,86 +27,36 @@
     "yourRatingTheReason": "تقديرك، والسبب"
   },
   "PeerListDrawer": {
-    "colleagueAskedForInput": "طُلبت مساهمة {length} زميل.",
-    "colleaguesAskedForInput": "طُلبت مساهمة {length} زملاء.",
-    "loadingThePeerList": "جارٍ تحميل قائمة الزملاء",
-    "peersForSReview": "زملاء لتقييم {subject}",
     "askedColleague": "سأل {first} {length} زميل",
     "askedColleagues": "سأل {first} {length} زملاء",
-    "chooseColleaguesFor": "اختر زملاء لـ{first}",
-    "thisListWasApproved": "اعتُمدت هذه القائمة {dayLabel}.",
-    "addedByYou": "أضفته أنت",
     "keep": "إبقاء",
     "swap": "استبدال",
     "remove": "إزالة {displayName}",
-    "whoInsteadOf": "من بدلًا من {value}؟",
-    "addAColleague": "إضافة زميل",
-    "upTo5": "حتى 5",
-    "suggestedFromSYear": "مقترح من عام {first}",
-    "useInstead": "استخدامه بدلًا",
     "add": "إضافة",
-    "approvingSendsEachColleagueTheir": "الاعتماد يرسل لكل زميل أسئلته",
     "later": "لاحقًا",
     "approve": "اعتماد {length}",
-    "colleague": "زميل",
-    "colleagues": "زملاء",
-    "nominated": "رُشّح {dayLabel}",
-    "theyAnswerBy": "يجيبون قبل {peerInputDue}",
-    "sharedObjective": "هدف مشترك",
-    "feedbackExchanged": "{feedbackExchanged} ملاحظات متبادلة",
-    "praise": "{praiseExchanged} إشادات",
-    "theListCouldntBeApproved": "تعذّر اعتماد القائمة."
-  },
-  "PeerRequestPage": {
-    "loadingTheRequest": "جارٍ تحميل الطلب"
+    "praise": "{praiseExchanged} إشادات"
   },
   "PeerRequestForm": {
-    "yourInputForWasSent": "أُرسلت مساهمتك لـ{first}.",
     "youDeclinedThisRequest": "اعتذرت عن هذا الطلب.",
     "reviews": "التقييمات",
-    "inputForA": "مساهمة في {toLowerCase}",
     "due": "مستحق في {dueDate}",
     "sent": "أُرسلت",
-    "readBy": "يقرؤها",
-    "sReviewer": "مراجع {first}",
     "hr": "الموارد البشرية",
-    "not": "ليس {first}",
-    "youDeclinedThisRequest2": "اعتذرت عن هذا الطلب",
-    "sReviewMovedOnBefore": "تقدّم تقييم {first} قبل إرسال مساهمتك، فأُغلق هذا الطلب.",
     "of": "{value} من {length}",
-    "writeYourAnswer": "اكتب إجابتك",
-    "answerThisQuestionBeforeSending": "أجب عن هذا السؤال قبل الإرسال.",
-    "whyYoureDecliningOptional": "سبب اعتذارك (اختياري)",
-    "haventWorkedWithSinceMarch": "لم أعمل مع {first} منذ مارس",
-    "keepAnswering": "متابعة الإجابة",
     "declineRequest": "الاعتذار عن الطلب",
     "decline": "اعتذار",
     "saving": "جارٍ الحفظ…",
-    "saved": "حُفظت {savedAt}",
-    "sendInput": "إرسال المساهمة",
-    "yourInputCouldntBeSent": "تعذّر إرسال مساهمتك.",
-    "theRequestCouldntBeDeclined": "تعذّر الاعتذار عن الطلب."
+    "saved": "حُفظت {savedAt}"
   },
   "ReviewDraftBlock": {
-    "startFromYourYear": "ابدأ من عامك",
-    "draftAnAnswer": "صياغة إجابة",
-    "draftFromSYear": "صياغة من عام {subject}",
     "draft": "صياغة",
-    "insertedItsYoursToEdit": "أُدرجت. يمكنك تعديلها.",
     "undo": "تراجع",
-    "tooLittleToDraftFrom": "المعطيات قليلة للصياغة بعد",
     "drafting": "جارٍ الصياغة",
-    "regenerate": "إعادة التوليد",
-    "closeTheDraft": "إغلاق المسودة",
-    "sourcesYouCanSee": "{count} مصادر يمكنك رؤيتها",
-    "sources": "{count} مصادر"
+    "regenerate": "إعادة التوليد"
   },
   "ReadyDraft": {
-    "sentenceUses": "جملة تستخدم",
-    "sentencesUse": "جمل تستخدم",
-    "sourcesCantSee": "مصادر لا يراها {subject}",
     "discard": "تجاهل",
-    "useAsMyStartingPoint": "استخدامها كنقطة انطلاق",
     "insert": "إدراج",
     "kind": {
       "objective": "الأهداف",
@@ -119,9 +69,7 @@
     }
   },
   "SourceChip": {
-    "cantSeeThis": "لا يرى {subject} هذا",
-    "open": "فتح",
-    "notVisible": "{label}، غير مرئي لـ{subject}"
+    "open": "فتح"
   },
   "LevelCards": {
     "theirView": "رأيه"
@@ -131,24 +79,14 @@
     "progress": "تقدم {share}%"
   },
   "ReviewRecordPage": {
-    "sReview": "تقييم {subjectDisplayName}",
-    "loadingReview": "جارٍ تحميل التقييم",
-    "review": "التقييم",
-    "reviewUnavailable": "التقييم غير متاح",
-    "thisReviewCouldNotBe": "تعذّر العثور على هذا التقييم."
+    "review": "التقييم"
   },
   "YearChips": {
     "developmentGoals": "{developmentGoals} أهداف تطوير",
-    "sYear": "عام {subjectDisplayName}",
     "feedback": "{feedback} ملاحظات",
     "praise": "{praise} إشادات",
     "oneOnOnes": "{count} لقاءات فردية",
-    "oneOnOnesActions": "{count} لقاءات فردية، {actions} إجراءات منجزة",
-    "lastResult": "{round} · {label}",
     "released": "منشور"
-  },
-  "SubjectView": {
-    "thisReviewWasClosedWithout": "أُغلق هذا التقييم دون نتيجة."
   },
   "SubjectHeading": {
     "reviews": "التقييمات",
@@ -158,46 +96,18 @@
   "SelfAssessmentWriter": {
     "reviewsYou": "{slice}–{slice2} · يقيّمك {reviewerDisplayName}{value}",
     "yourReviewsStages": "مراحل تقييمك",
-    "seesYoursOnceYouSubmit": "يرى تقييمك بعد إرساله",
-    "whereYourReviewStands": "أين وصل تقييمك",
     "objectives": "الأهداف",
-    "progressAndEvidenceFromYour": "التقدم والأدلة من خطتك",
-    "howItWent": "كيف سارت الأمور",
-    "yourRating": "تقديرك",
-    "yourRatingFor": "تقديرك لـ{title}",
-    "howWent": "كيف سار {title}",
     "competencies": "الكفاءات",
-    "commentOn": "تعليق على {title}",
-    "addAComment": "إضافة تعليق",
     "questions": "الأسئلة",
-    "writeYourAnswer": "اكتب إجابتك",
-    "answerThisBeforeSubmitting": "أجب عن هذا قبل الإرسال.",
-    "yourOverallView": "رأيك العام",
-    "yourOverallRating": "تقديرك العام",
-    "yourSummary": "ملخصك",
-    "sumUpYourYearIn": "لخّص عامك في بضع جمل",
-    "part": "جزء",
-    "parts": "أجزاء",
     "left": "متبقية",
-    "readyToSubmit": "جاهز للإرسال",
     "due": "مستحق في {selfAssessmentDue}",
-    "submitSelfAssessment": "إرسال التقييم الذاتي",
-    "ratingsLeft": "{count, plural, one {تقدير واحد} two {تقديران} other {# تقديرات}}",
     "questionsLeft": "{count, plural, one {سؤال واحد} two {سؤالان} other {# أسئلة}}"
   },
   "PeersAsked": {
-    "whoShouldGivePeerInput": "من يجب أن يساهم من الزملاء؟",
-    "n1To5ColleaguesApproves": "من 1 إلى 5 زملاء، يعتمدهم {reviewer}",
     "remove": "إزالة {displayName}",
     "sendTo": "إرسال إلى {reviewer}",
-    "willReviewYourList": "سيراجع {reviewer} قائمتك.",
     "cancel": "إلغاء",
-    "wereAskedTheirAnswersGo": "سُئل {value}. تذهب إجاباتهم إلى {reviewer}",
-    "awaitApprovalTheirAnswersGo": "{value} بانتظار الاعتماد. تذهب إجاباتهم إلى {reviewer}",
-    "noColleaguesChosenForPeer": "لم يُختر زملاء للمساهمة بعد",
-    "change": "تغيير",
-    "chooseColleagues": "اختيار الزملاء",
-    "theListCouldntBeSaved": "تعذّر حفظ القائمة."
+    "change": "تغيير"
   },
   "ObjectiveCard": {
     "feedback": "{authorName} · ملاحظات، {dayLabel}"
@@ -205,10 +115,7 @@
   "SubmittedView": {
     "submitted": "أُرسل {dayLabel}",
     "isWritingYourReview": "يكتب {reviewer} تقييمك",
-    "writesTheirPartBy": "يكتب {reviewer} جزءه قبل {managerAssessmentDue}",
     "yourReviewsStages": "مراحل تقييمك",
-    "youllBeNotified": "ستُبلّغ",
-    "whatYouSent": "ما أرسلته",
     "locked": "مقفل",
     "competencies": "الكفاءات",
     "rated": "{length} مقدّرة · {join}",
@@ -217,24 +124,12 @@
     "overall": "العام{value}"
   },
   "ReleasedView": {
-    "releasedReviewedBy": "نُشر {dayLabel} · قيّمه {reviewerDisplayName}",
     "acknowledged": "اطُّلع عليه",
-    "notAcknowledged": "لم يُطّلع عليه",
     "pdf": "PDF",
     "yourResult": "نتيجتك",
     "objectives": "الأهداف",
     "competencies": "الكفاءات",
-    "sAnswers": "إجابات {reviewer}",
-    "youAcknowledgedThis": "اطّلعت على هذا {dayLabel}",
-    "iveReadMyReview": "قرأت تقييمي",
-    "acknowledgingIsntAgreeingAndHr": "الاطلاع لا يعني الموافقة. يراه {reviewer} والموارد البشرية. تعليق اختياري",
-    "commentForYourReviewerAnd": "تعليق لمراجعك والموارد البشرية",
     "acknowledge": "اطّلاع",
-    "acknowledged2": "تم الاطلاع.",
-    "planYourDevelopment": "خطّط لتطويرك",
-    "goalsInYourPlan": "{developmentGoals} أهداف في خطتك",
-    "turnThisIntoAGoal": "حوّل هذا إلى هدف أو اثنين",
-    "thisCouldntBeAcknowledged": "تعذّر الاطلاع على هذا.",
     "released": "منشور"
   },
   "ReviewerView": {
@@ -243,40 +138,18 @@
     "pdf": "PDF",
     "reviewStages": "مراحل التقييم",
     "whereTheReviewStands": "أين وصل التقييم",
-    "acknowledgedThis": "اطّلع {subject} على هذا {dayLabel}",
-    "sSelfAssessmentIsntIn": "لم يصل التقييم الذاتي لـ{subject} بعد. ستكتب تقييمك بجانبه عند وصوله.",
-    "sView": "رأي {subject}",
     "yours": "رأيك",
     "objectives": "الأهداف",
-    "noReflection": "لا تأمل",
     "you": "أنت",
-    "yourRatingFor": "تقديرك لـ{title}",
-    "yourViewOf": "رأيك في {title}",
-    "yourViewOfThisObjective": "رأيك في هذا الهدف",
-    "noAssessment": "لا تقييم",
     "competencies": "الكفاءات",
     "competency": "الكفاءة",
     "comment": "التعليق",
-    "sRatingFor": "تقدير {subject} لـ{title}",
-    "commentOn": "تعليق على {title}",
-    "addAComment": "إضافة تعليق",
-    "sAnswers": "إجابات {subject}",
-    "yourAnswers": "إجاباتك",
     "overall": "العام",
-    "yourOverallRating": "تقديرك العام",
-    "yourSummary": "ملخصك",
-    "whatShouldReadFirst": "ما يجب أن يقرأه {subject} أولًا",
     "potential": "الإمكانات",
-    "neverShownTo": "لا يُعرض أبدًا على {subject}",
     "theirView": "رأي {subject}: {level}"
   },
   "PeerAnswers": {
-    "fromSPeers": "من زملاء {subjectDisplayName}",
-    "youAndHrOnly": "أنت والموارد البشرية فقط",
     "noAnswersYet": "لا إجابات بعد.",
-    "showingEveryQuestion": "عرض كل الأسئلة",
-    "moreQuestion": "{value} سؤال آخر",
-    "moreQuestions": "{value} أسئلة أخرى",
     "showLess": "عرض أقل",
     "showAll": "عرض الكل",
     "declined": "اعتذر {displayName}"
@@ -499,7 +372,6 @@
   },
   "RoundPage": {
     "loadingTheRound": "جارٍ تحميل الجولة",
-    "reviewRound": "جولة التقييم",
     "reviews": "التقييمات",
     "describe": {
       "draft": "{cycle} · تُحفظ أثناء العمل",
@@ -729,7 +601,6 @@
     }
   },
   "useDraft": {
-    "thisCouldntBeSubmitted": "تعذّر إرسال هذا.",
     "sentTo": "أُرسل إلى {name}.",
     "submitted": "أُرسل تقييمك."
   },

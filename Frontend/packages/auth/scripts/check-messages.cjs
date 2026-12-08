@@ -3,4 +3,4 @@
 const path = require("path");
 const { main } = require("@repo/ds/scripts/check-messages.cjs");
 
-main(path.resolve(process.argv[2] ?? path.join(__dirname, "..", "src", "messages")));
+main(path.resolve(process.argv[2] ?? path.join(__dirname, "..", "src", "messages")), { unused: true });

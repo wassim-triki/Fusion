@@ -122,8 +122,7 @@
       "milestones": "{count, plural, one {# milestone} other {# milestones}}",
       "single": "Single percentage"
     },
-    "planWaiting": "plan waiting for approval",
-    "planDraft": "plan in draft"
+    "planWaiting": "plan waiting for approval"
   },
   "back": {
     "myPlan": "My Plan",

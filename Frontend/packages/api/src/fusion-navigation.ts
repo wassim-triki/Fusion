@@ -44,18 +44,6 @@ export const FUSION_MODULE_REGISTRY: readonly FusionModuleEntry[] = [
   { key: "interview", label: "Interview", description: "Candidate assessments", href: "/interview", entitlement: "Interview" },
 ];
 
-export function getFusionModuleEntry(key: FusionModuleKey): FusionModuleEntry {
-  const entry = FUSION_MODULE_REGISTRY.find((candidate) => candidate.key === key);
-  if (!entry) throw new Error(`Unknown Fusion module: ${key}`);
-  return entry;
-}
-
-/** The module a label names, as the other contributors' sidebars pass it ("Learning", or the old "Core"). */
-export function findFusionModuleByLabel(label: string): FusionModuleEntry | undefined {
-  const wanted = label.trim().toLowerCase();
-  return FUSION_MODULE_REGISTRY.find((entry) => entry.label.toLowerCase() === wanted || entry.key === wanted);
-}
-
 /**
  * Who is looking at the sidebar, as the sidebar needs it. Provided by
  * `AuthProvider` (see `FusionViewerProvider` in `@repo/api/react`), so

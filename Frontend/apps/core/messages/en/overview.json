@@ -2,7 +2,6 @@
   "dashboard": "Dashboard",
   "operations": {
     "description": "Open the Core workspace you use today.",
-    "redirecting": "Redirecting to {label}.",
     "redirectingTo": "Redirecting to {href}",
     "none": "No workspaces available",
     "noneDescription": "No Core workspaces are available for your current role. Contact your platform administrator to configure access."
@@ -47,7 +46,6 @@
     "records": "Records to complete",
     "recordsComplete": "No required details missing.",
     "openRoles": "Open roles",
-    "rolesCount": "{count, plural, one {# open} other {# open}}",
     "openRole": "Open role",
     "noRoles": "No open roles.",
     "from": "from {date}",

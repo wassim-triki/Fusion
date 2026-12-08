@@ -1,4 +1,4 @@
-using EY.HRPlatform.Performance.Domain.Audit;
+﻿using EY.HRPlatform.Performance.Domain.Audit;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Objectives;
 using EY.HRPlatform.Performance.Domain.Progress;
@@ -8,7 +8,6 @@ using EY.HRPlatform.Performance.Domain.Population;
 using EY.HRPlatform.Performance.Domain.Settings;
 using EY.HRPlatform.Performance.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql;
 
 namespace EY.HRPlatform.Performance.Tests;
@@ -18,7 +17,7 @@ public sealed class UpdateRequestRelationalTests
     private static readonly DateOnly Start = new(2026, 1, 1);
 
     [RelationalDatabaseFact]
-    public async Task One_open_request_per_target_is_enforced_by_the_database_and_the_migration_rolls_back()
+    public async Task One_open_request_per_target_is_enforced_by_the_database()
     {
         var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
         var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
@@ -51,15 +50,6 @@ public sealed class UpdateRequestRelationalTests
             db.UpdateRequests.Add(UpdateRequest.Create(plan, null, lina, "Lina", "new ask", DateTime.UtcNow));
             await db.SaveChangesAsync();
             Assert.Equal(2, await db.UpdateRequests.CountAsync());
-
-            var migrations = db.Database.GetMigrations().ToArray();
-            var index = Array.FindIndex(migrations, m => m.EndsWith("_AddUpdateRequests"));
-            Assert.True(index > 0);
-            await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync(migrations[index - 1]);
-            Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""
-                SELECT count(*)::int AS "Value" FROM information_schema.tables
-                WHERE table_schema='performance' AND table_name = 'UpdateRequests'
-                """).SingleAsync());
         }
         finally { await RelationalTests.DropDatabaseAsync(baseConnection, databaseName); }
     }

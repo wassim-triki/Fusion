@@ -1,4 +1,4 @@
-using EY.HRPlatform.Performance.Domain.Notifications;
+﻿using EY.HRPlatform.Performance.Domain.Notifications;
 using EY.HRPlatform.Performance.Infrastructure.Core;
 using EY.HRPlatform.Performance.Infrastructure.Identity;
 using EY.HRPlatform.Performance.Infrastructure.Notifications;
@@ -8,8 +8,6 @@ using EY.HRPlatform.Performance.Tests.TestHelpers;
 using EY.HRPlatform.SharedKernel.Multitenancy;
 using EY.HRPlatform.SharedKernel.Notifications;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
@@ -59,12 +57,6 @@ public sealed class RelationalNotificationTests
             await using (var db = RelationalTests.CreateDb(connection, tenant))
             {
                 Assert.Equal(2, await db.OutboxMessages.CountAsync());
-                var migrations = db.Database.GetMigrations().ToArray();
-                var migrator = db.GetService<IMigrator>();
-                var notificationIndex = Array.FindIndex(migrations, m => m.EndsWith("_RecordPerformanceNotifications"));
-                await migrator.MigrateAsync(migrations[notificationIndex - 1]);
-                await migrator.MigrateAsync();
-                Assert.Empty(await db.OutboxMessages.ToListAsync());
             }
         }
         finally { await RelationalTests.DropDatabaseAsync(baseConnection, name); }

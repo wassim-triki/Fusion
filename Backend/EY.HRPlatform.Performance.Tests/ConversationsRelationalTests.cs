@@ -1,7 +1,6 @@
-using EY.HRPlatform.Performance.Domain.Conversations;
+﻿using EY.HRPlatform.Performance.Domain.Conversations;
 using EY.HRPlatform.Performance.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql;
 
 namespace EY.HRPlatform.Performance.Tests;
@@ -9,7 +8,7 @@ namespace EY.HRPlatform.Performance.Tests;
 public sealed class ConversationsRelationalTests
 {
     [RelationalDatabaseFact]
-    public async Task One_active_series_per_pair_one_reaction_per_kind_and_the_migration_rolls_back()
+    public async Task One_active_series_per_pair_one_reaction_per_kind()
     {
         var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
         var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
@@ -57,20 +56,6 @@ public sealed class ConversationsRelationalTests
             await db.SaveChangesAsync();
             db.PraiseReactions.Add(PraiseReaction.Create(tenant, praise.Id, report, PraiseReactionKind.Celebrate));
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
-            db.ChangeTracker.Clear();
-
-            var migrations = db.Database.GetMigrations().ToArray();
-            var index = Array.FindIndex(migrations, m => m.EndsWith("_AddOneOnOnesFeedbackAndPraise"));
-            Assert.True(index > 0);
-            await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync(migrations[index - 1]);
-            Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""
-                SELECT count(*)::int AS "Value" FROM information_schema.tables
-                WHERE table_schema='performance' AND table_name IN ('OneOnOneSeries','OneOnOneMeetings','Feedback','FeedbackRequests','Praise','PraiseReactions')
-                """).SingleAsync());
-            Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""
-                SELECT count(*)::int AS "Value" FROM information_schema.columns
-                WHERE table_schema='performance' AND table_name='CycleSettings' AND column_name='DefaultOneOnOneCadence'
-                """).SingleAsync());
         }
         finally { await RelationalTests.DropDatabaseAsync(baseConnection, databaseName); }
     }

@@ -6,8 +6,7 @@ namespace EY.HRPlatform.CoreHR.Tests.TestHelpers;
 
 /// <summary>
 /// Relational tests copy one database migrated once per run (CREATE DATABASE … TEMPLATE) instead of
-/// migrating their own: a copy takes well under a second, a full migration several. Migration tests
-/// that start from an older schema still create an empty database themselves.
+/// migrating their own: a copy takes well under a second, a full migration several.
 /// </summary>
 internal static class RelationalTemplate
 {

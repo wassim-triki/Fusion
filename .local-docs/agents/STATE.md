@@ -1,10 +1,10 @@
 # STATE - live handoff
 
-**Last finished:** 2026-12-08, B-668 Working memory tidy (○; LOG archived to November, 15 items closed, 32 to In review, 179 data scripts archived). Before: 2026-12-08, B-667 Dead code, deps and orphan keys out (○).
+**Last finished:** 2026-12-09, B-669 Migrations squash (○; Core HR 65 → 1, Performance 47 → 1, databases rebuilt, roster and three presets reseeded). Before: 2026-12-08, B-668 Working memory tidy (○).
 
 ## Active work
 
-None. Next: row 7 (B-669 migrations squash). Plan: plans/B-661-test-gutting.md § 8.
+None. Next: row 7 (B-672, the four presets left to rebuild).
 
 ## Next
 
@@ -16,7 +16,7 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 7 | Migrations squash | B-669 | Core HR + Performance only; re-run demo data scripts. |
+| 7 | Presets left from the squash | B-672 | `demo-preset.mjs reset` lateyear, yearend, nextcycle, sitting, one at a time in the background with the frontend on `-Apps platform`; free memory first (close Brave tabs). No commit needed beyond the board. |
 | 8 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 
 In review: B-656 + B-657 (Roles side by side, settings title line), B-597 (invitation email), B-595 (Platform sidebar folds), B-594 (glass top bar, breadcrumb), B-592 (the scrollbar), B-585 with B-588 (what the brand editor sets; Look at on the board), B-566 (the walkthrough's company; Look at on the board), B-557 (Platform's demo roster; Look at on the board), B-563 (a company's page; Look at on the board), B-562 (opening a company; Look at on the board), B-561 (Platform's sidebar and Home; Look at on the board), B-553 (the 1:1s right column; Look at on the board), B-552 (the old tagline retired; Look at on the board), B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

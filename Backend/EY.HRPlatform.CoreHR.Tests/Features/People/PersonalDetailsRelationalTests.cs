@@ -1,11 +1,9 @@
-using EY.HRPlatform.CoreHR.Domain.Entities;
+﻿using EY.HRPlatform.CoreHR.Domain.Entities;
 using EY.HRPlatform.CoreHR.Features.People;
 using EY.HRPlatform.CoreHR.Infrastructure.Persistence;
 using EY.HRPlatform.CoreHR.Tests.Features.Organization;
 using EY.HRPlatform.CoreHR.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 
 namespace EY.HRPlatform.CoreHR.Tests.Features.People;
@@ -14,7 +12,7 @@ namespace EY.HRPlatform.CoreHR.Tests.Features.People;
 public sealed class PersonalDetailsRelationalTests
 {
     [RelationalDatabaseFact]
-    public async Task Emergency_contacts_are_replaced_through_the_employee_and_the_migration_rolls_back()
+    public async Task Emergency_contacts_are_replaced_through_the_employee()
     {
         var baseConnection = Environment.GetEnvironmentVariable("FUSION_COREHR_RELATIONAL_TEST_CONNECTION")!;
         var databaseName = $"fusion_personal_{Guid.NewGuid():N}";
@@ -54,13 +52,6 @@ public sealed class PersonalDetailsRelationalTests
             // Another tenant sees none of them.
             await using (var other = CreateDb(connectionString, Guid.NewGuid()))
                 Assert.Equal(0, await other.EmergencyContacts.CountAsync());
-
-            await using (var db = CreateDb(connectionString, tenantId))
-            {
-                var migrator = db.GetService<IMigrator>();
-                await migrator.MigrateAsync("20261027225458_AddOpenRoles");
-                await migrator.MigrateAsync();
-            }
         }
         finally
         {

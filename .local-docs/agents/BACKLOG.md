@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-671.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-673.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -33,7 +33,8 @@ Open work only. Agents keep it current from the conversation; closed items leave
   - [x] **B-666** (done 2026-12-08, 1,114 → 554 tests, 18:49 → 10:53 summed over 7 packages) Frontend tests cut; node project without catalogues for .ts tests
   - [x] **B-667** (done 2026-12-08, 134 files, ~4,300 lines, 280 keys) Dead code, unused deps and orphan message keys out; unused-key check
   - [x] **B-668** (done 2026-12-08, LOG 1,208 → ~40 lines, 179 data scripts archived, 15 items closed) Working memory and repo tidy: .work ignored and pruned, November LOG archived, one-off data scripts archived
-  - [ ] **B-669** Core HR and Performance migrations squashed to one each; demo data rebuilt
+  - [x] **B-669** (done 2026-12-09, Core HR 65 → 1 and Performance 47 → 1 migrations; both databases rebuilt) Core HR and Performance migrations squashed to one each; demo data rebuilt
+  - [ ] **B-672** The four presets the B-669 rebuild didn't reach built again: `demo-preset.mjs reset` lateyear, yearend, nextcycle, sitting, one at a time (the run was stopped for low memory inside lateyear; its "· build" tenant is retired by the next build). Their current copies stand empty since Core HR and Performance were rebuilt.
 - [ ] **B-548** The app is finished and confirmed locally: a walkthrough of every surface on the demo data, signed off before any hosting work starts · All our modules · 2026-11-19
       User 2026-11-19: "We think about the actual app now, what it needs fixing, what it needs doing ... Once we ... finish our tasks ... we make sure the app is demoable locally. Not because we're going to demo it locally, just to know that we can stop messing around with the actual code. We do our walkthrough, we confirm everything, and then we know we can start hosting with trust". Hosting (B-547) and its children wait for this.
       User 2026-11-23: a live demo on the hosted app; this walkthrough rehearses it locally first. Everything lives in [plans/B-548-demo-run.md](plans/B-548-demo-run.md).
@@ -172,6 +173,7 @@ Each is a project of its own: a decision page first, then sessions.
 - [ ] **B-583** (user 2026-12-07, end of act 2: "we haven't really tried the tutorial/tour thing"; still never run in a rehearsal) Guided tour never seen in rehearsal 2: Nadia landed on Home after activation and saw no spotlight. Nothing starts a tour on its own by design (setup step buttons, Show me around, help menu); the user expected one. Check that Make it yours starts the Brand tour now that its spots moved to the editing panel, and decide whether an administrator's first Home visit should start one · shell Home, @repo/auth tours · 2026-11-29
 ### Cleanup and tooling
 - [ ] **B-670** Frontend test runs spend most of their time importing modules, not testing (core 994 s summed import vs 52 s of tests; performance 948 vs 39; one test file takes seconds to start). Find the heavy imports (icon set, `@repo/ds` barrels, next-intl) and try vitest's dependency optimizer or narrower imports; goal: each package under a minute. Found in B-666, 2026-12-08.
+- [ ] **B-671** About 140 test databases left on the local PostgreSQL (`fusion_perf_*`, `fusion_identity_test_*`, `fusion_activation_*` …) by runs that died before their cleanup. Drop them once, and have `test-backend.ps1` drop its service's leftovers before a run. Found in B-669, 2026-12-08.
 - [ ] **B-565** Delete Identity's old Platform directory endpoints, unused since Home replaced the tenants list (B-561): `GET platform-admin/tenants` (list, counts, export) and `GET platform-admin/tenants/activity`, and since B-563 `GET platform-admin/tenants/{id}/access` (continuity health; the company page reads the summary), with their tests · Identity · 2026-11-25
 ### Parked
 Kept so they aren't lost; don't offer them unprompted.

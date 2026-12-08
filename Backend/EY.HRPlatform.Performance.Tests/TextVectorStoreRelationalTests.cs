@@ -1,12 +1,11 @@
-using EY.HRPlatform.TextSearch;
+﻿using EY.HRPlatform.TextSearch;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using EY.HRPlatform.Performance.Tests.TestHelpers;
 using Npgsql;
 
 namespace EY.HRPlatform.Performance.Tests;
 
-/// <summary>B-147 build 2b: the pgvector store ranks within one tenant and the allowed ids only, and its migration rolls back.</summary>
+/// <summary>B-147 build 2b: the pgvector store ranks within one tenant and the allowed ids only.</summary>
 public sealed class TextVectorStoreRelationalTests
 {
     private static float[] Unit(params (int Index, float Value)[] parts)
@@ -18,7 +17,7 @@ public sealed class TextVectorStoreRelationalTests
     }
 
     [RelationalDatabaseFact]
-    public async Task Vectors_rank_inside_the_tenant_and_the_allowed_ids_and_the_migration_rolls_back()
+    public async Task Vectors_rank_inside_the_tenant_and_the_allowed_ids()
     {
         var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
         var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
@@ -47,13 +46,6 @@ public sealed class TextVectorStoreRelationalTests
             await store.DeleteAsync(tenant, [near, elsewhere], default);
             Assert.Equal(["a2", "c", "d"], (await store.RowsAsync(tenant, default)).Select(row => row.Hash).Order());
             Assert.Equal(["e"], (await store.RowsAsync(other, default)).Select(row => row.Hash));
-
-            var migrations = db.Database.GetMigrations().ToArray();
-            var index = Array.FindIndex(migrations, m => m.EndsWith("_AddTextEmbeddings", StringComparison.Ordinal));
-            await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync(migrations[index - 1]);
-            Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""
-                SELECT count(*)::int AS "Value" FROM information_schema.tables WHERE table_schema='performance' AND table_name='TextEmbeddings'
-                """).SingleAsync());
         }
         finally { await RelationalTests.DropDatabaseAsync(baseConnection, databaseName); }
     }

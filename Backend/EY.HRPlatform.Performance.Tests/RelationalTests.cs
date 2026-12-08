@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
+﻿using Microsoft.EntityFrameworkCore.Infrastructure;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Objectives;
 using EY.HRPlatform.Performance.Domain.Reviews;
@@ -51,86 +51,7 @@ public sealed class RelationalTests
     }
 
     [RelationalDatabaseFact]
-    public async Task Review_item_response_migration_creates_and_rolls_back_item_storage()
-    {
-        var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
-        var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
-        var connection = new NpgsqlConnectionStringBuilder(baseConnection) { Database = databaseName, Pooling = false }.ConnectionString;
-        try
-        {
-            await CreateDatabaseAsync(baseConnection, databaseName);
-            await using var db = CreateDb(connection, Guid.NewGuid());
-            var migrations = db.Database.GetMigrations().ToArray();
-            var current = Array.FindIndex(migrations, migration => migration.EndsWith("_AddReviewItemResponses"));
-            Assert.True(current > 0);
-            var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
-            await migrator.MigrateAsync(migrations[current]);
-            Assert.Equal(1, await db.Database.SqlQueryRaw<int>("""
-                SELECT count(*)::int AS "Value" FROM information_schema.tables
-                WHERE table_schema='performance' AND table_name='ReviewItemResponses'
-                """).SingleAsync());
-            Assert.Equal(1, await db.Database.SqlQueryRaw<int>("""
-                SELECT count(*)::int AS "Value" FROM information_schema.columns
-                WHERE table_schema='performance' AND table_name='PerformanceReviews' AND column_name='ObjectiveRatingsEnabled'
-                """).SingleAsync());
-
-            await migrator.MigrateAsync(migrations[current - 1]);
-            Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""
-                SELECT count(*)::int AS "Value" FROM information_schema.tables
-                WHERE table_schema='performance' AND table_name='ReviewItemResponses'
-                """).SingleAsync());
-            await migrator.MigrateAsync(migrations[current]);
-        }
-        finally { await DropDatabaseAsync(baseConnection, databaseName); }
-    }
-
-    /// <summary>An earlier single-milestone event reads as one check-in with one change, and rolls back.</summary>
-    [RelationalDatabaseFact]
-    public async Task Check_in_migration_moves_milestone_events_onto_their_change_list()
-    {
-        var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
-        var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
-        var connection = new NpgsqlConnectionStringBuilder(baseConnection) { Database = databaseName, Pooling = false }.ConnectionString;
-        var tenantId = Guid.NewGuid();
-        var updateId = Guid.NewGuid();
-        var milestoneId = Guid.NewGuid();
-        try
-        {
-            await CreateDatabaseAsync(baseConnection, databaseName);
-            await using var db = CreateDb(connection, tenantId);
-            var migrations = db.Database.GetMigrations().ToArray();
-            var current = Array.FindIndex(migrations, m => m.EndsWith("_AddObjectiveStatusChangeRequestsAndDevelopment"));
-            Assert.True(current > 0);
-            var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
-            await migrator.MigrateAsync(migrations[current - 1]);
-            await db.Database.ExecuteSqlRawAsync("""
-                INSERT INTO performance."ProgressUpdates"
-                    ("Id", "ObjectiveId", "CycleId", "AuthorEmployeeId", "Kind", "MilestoneId", "IsCorrection", "RecordedAt", "CreatedAt", "TenantId")
-                VALUES ({0}, gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'MilestoneCompleted', {1}, false, now(), now(), {2})
-                """, updateId, milestoneId, tenantId);
-
-            await migrator.MigrateAsync(migrations[current]);
-            db.ChangeTracker.Clear();
-            var update = await db.ProgressUpdates.AsNoTracking().SingleAsync(u => u.Id == updateId);
-            Assert.Equal(EY.HRPlatform.Performance.Domain.Progress.ProgressEventKind.MilestonesChanged, update.Kind);
-            Assert.Null(update.Status);
-            var change = Assert.Single(update.MilestoneChanges);
-            Assert.Equal(milestoneId, change.MilestoneId);
-            Assert.True(change.Completed);
-
-            await migrator.MigrateAsync(migrations[current - 1]);
-            Assert.Equal(milestoneId, await db.Database.SqlQueryRaw<Guid>("""
-                SELECT "MilestoneId" AS "Value" FROM performance."ProgressUpdates"
-                """).SingleAsync());
-            Assert.Equal("MilestoneCompleted", await db.Database.SqlQueryRaw<string>("""
-                SELECT "Kind" AS "Value" FROM performance."ProgressUpdates"
-                """).SingleAsync());
-        }
-        finally { await DropDatabaseAsync(baseConnection, databaseName); }
-    }
-
-    [RelationalDatabaseFact]
-    public async Task Competency_migration_enforces_one_case_insensitive_active_name_per_tenant()
+    public async Task One_case_insensitive_active_competency_name_per_tenant()
     {
         var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
         var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
@@ -158,7 +79,7 @@ public sealed class RelationalTests
     }
 
     [RelationalDatabaseFact]
-    public async Task Review_round_migration_creates_partial_slot_and_rolls_back()
+    public async Task One_launched_review_round_per_cycle()
     {
         var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
         var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
@@ -166,14 +87,8 @@ public sealed class RelationalTests
         var tenantId = Guid.NewGuid();
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             await using var db = CreateDb(connection, tenantId);
-            var migrations = db.Database.GetMigrations().ToArray();
-            var index = Array.FindIndex(migrations, m => m.EndsWith("_LaunchReviewRounds"));
-            Assert.True(index > 0);
-            var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
-            // Saved through the current model, so applied in full; the partial slot index still comes from LaunchReviewRounds.
-            await migrator.MigrateAsync();
 
             var cycle = PerformanceCycle.CreateDraft(tenantId, "FY2026", Start, End, Start.AddDays(30)).Activated();
             var scale = RatingScale.CreateDefault(tenantId);
@@ -190,20 +105,12 @@ public sealed class RelationalTests
             second.Launch("{}", scaleVersion.Id, DateTime.UtcNow);
             db.ReviewRounds.Add(second);
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
-
-            var roundsIndex = Array.FindIndex(migrations, m => m.EndsWith("_AddReviewRounds"));
-            Assert.True(roundsIndex > 0 && roundsIndex < index);
-            await migrator.MigrateAsync(migrations[roundsIndex - 1]);
-            Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""
-                SELECT count(*)::int AS "Value" FROM information_schema.tables
-                WHERE table_schema='performance' AND table_name IN ('ReviewRounds','ReviewRoundSubjects')
-                """).SingleAsync());
         }
         finally { await DropDatabaseAsync(baseConnection, databaseName); }
     }
 
     [RelationalDatabaseFact]
-    public async Task Review_assessment_migration_persists_owned_content_and_rejects_a_stale_save()
+    public async Task Review_assessment_persists_owned_content_and_rejects_a_stale_save()
     {
         var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
         var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
@@ -248,81 +155,6 @@ public sealed class RelationalTests
 
             await using var verify = CreateDb(connection, tenantId);
             Assert.Equal("First saved draft", (await verify.PerformanceReviews.SingleAsync()).SelfAssessment.Summary);
-            var migrations = verify.Database.GetMigrations().ToArray();
-            var assessmentMigration = Array.FindIndex(migrations, migration => migration.EndsWith("_AddReviewAssessments"));
-            Assert.True(assessmentMigration > 0);
-            var migrator = verify.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
-            await migrator.MigrateAsync(migrations[assessmentMigration - 1]);
-            Assert.Equal(0, await verify.Database.SqlQueryRaw<int>("""
-                SELECT count(*)::int AS "Value" FROM information_schema.columns
-                WHERE table_schema='performance' AND table_name='PerformanceReviews' AND column_name='SelfAssessmentSummary'
-                """).SingleAsync());
-            await migrator.MigrateAsync(migrations[assessmentMigration]);
-        }
-        finally { await DropDatabaseAsync(baseConnection, databaseName); }
-    }
-
-    [RelationalDatabaseFact]
-    public async Task Rating_scale_migration_adds_review_defaults_and_rolls_back()
-    {
-        var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
-        var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
-        var connection = new NpgsqlConnectionStringBuilder(baseConnection) { Database = databaseName, Pooling = false }.ConnectionString;
-        try
-        {
-            await CreateDatabaseAsync(baseConnection, databaseName);
-            await using var db = CreateDb(connection, Guid.NewGuid());
-            var migrations = db.Database.GetMigrations().ToArray();
-            var scaleIndex = Array.FindIndex(migrations, m => m.EndsWith("_AddRatingScale"));
-            Assert.True(scaleIndex > 0);
-            var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
-            await migrator.MigrateAsync(migrations[scaleIndex - 1]);
-            await db.Database.ExecuteSqlRawAsync("""
-                INSERT INTO performance."CycleSettings" ("Id", "TenantId", "DefaultMeasurementMethod", "SuggestedObjectiveCountMin", "SuggestedObjectiveCountMax", "PlanningDeadlineOffsetDays", "PlanAlignmentPolicy", "CreatedAt")
-                VALUES ('11111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', 'NumericTarget', 3, 6, 30, 'AtLeastOneConnected', NOW());
-                """);
-            await migrator.MigrateAsync(migrations[scaleIndex]);
-            Assert.True(await db.Database.SqlQueryRaw<bool>("SELECT \"DefaultSelfAssessmentEnabled\" AS \"Value\" FROM performance.\"CycleSettings\"").SingleAsync());
-            Assert.True(await db.Database.SqlQueryRaw<bool>("SELECT \"DefaultObjectiveRatingsEnabled\" AS \"Value\" FROM performance.\"CycleSettings\"").SingleAsync());
-            Assert.False(await db.Database.SqlQueryRaw<bool>("SELECT \"DefaultCalibrationEnabled\" AS \"Value\" FROM performance.\"CycleSettings\"").SingleAsync());
-            await migrator.MigrateAsync(migrations[scaleIndex - 1]);
-            Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""
-                SELECT count(*)::int AS "Value" FROM information_schema.tables
-                WHERE table_schema='performance' AND table_name IN ('RatingScales','RatingScaleVersions')
-                """).SingleAsync());
-            await migrator.MigrateAsync(migrations[scaleIndex]);
-        }
-        finally { await DropDatabaseAsync(baseConnection, databaseName); }
-    }
-
-    [RelationalDatabaseFact]
-    public async Task Alignment_policy_migration_preserves_both_legacy_choices_and_rolls_back()
-    {
-        var baseConnection = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION")!;
-        var databaseName = $"fusion_perf_{Guid.NewGuid():N}";
-        var connection = new NpgsqlConnectionStringBuilder(baseConnection) { Database = databaseName, Pooling = false }.ConnectionString;
-        try
-        {
-            await CreateDatabaseAsync(baseConnection, databaseName);
-            await using var db = CreateDb(connection, Guid.NewGuid());
-            var migrations = db.Database.GetMigrations().ToArray();
-            var alignmentIndex = Array.FindIndex(migrations, m => m.EndsWith("_ReplaceStandaloneToggleWithPlanAlignmentPolicy"));
-            var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
-            await migrator.MigrateAsync(migrations[alignmentIndex - 1]);
-            await db.Database.ExecuteSqlRawAsync("""
-                INSERT INTO performance."CycleSettings" ("Id", "TenantId", "DefaultMeasurementMethod", "SuggestedObjectiveCountMin", "SuggestedObjectiveCountMax", "PlanningDeadlineOffsetDays", "AllowStandaloneObjectives", "CreatedAt")
-                VALUES ('11111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', 'NumericTarget', 3, 6, 30, true, NOW()),
-                       ('22222222-2222-2222-2222-222222222222', '22222222-2222-2222-2222-222222222222', 'NumericTarget', 3, 6, 30, false, NOW());
-                """);
-            await migrator.MigrateAsync(migrations[alignmentIndex]);
-            var policies = await db.CycleSettings.IgnoreQueryFilters().OrderBy(x => x.Id).Select(x => x.PlanAlignmentPolicy).ToListAsync();
-            Assert.Equal(new[] { EY.HRPlatform.Performance.Domain.Settings.PlanAlignmentPolicy.AtLeastOneConnected, EY.HRPlatform.Performance.Domain.Settings.PlanAlignmentPolicy.EveryObjectiveConnected }, policies);
-            await migrator.MigrateAsync(migrations[alignmentIndex - 1]);
-            var toggles = await db.Database.SqlQueryRaw<bool>("""
-                SELECT "AllowStandaloneObjectives" AS "Value" FROM performance."CycleSettings" ORDER BY "Id"
-                """).ToListAsync();
-            Assert.Equal(new[] { true, false }, toggles);
-            await migrator.MigrateAsync(migrations[alignmentIndex]);
         }
         finally { await DropDatabaseAsync(baseConnection, databaseName); }
     }
@@ -493,10 +325,6 @@ public sealed class RelationalTests
             await using (var db = CreateDb(connection, tenant))
             {
                 Assert.Equal(10m, (await db.Objectives.SingleAsync(o => o.Id == employeeObjectiveId)).DerivedProgress);
-                var migrations = db.Database.GetMigrations().ToList();
-                var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
-                await migrator.MigrateAsync(migrations[^2]);
-                await migrator.MigrateAsync();
             }
         }
         finally { await DropDatabaseAsync(baseConnection, databaseName); }
@@ -554,13 +382,9 @@ public sealed class RelationalTests
                 Assert.Contains("Submitted", entry.Summary);
                 Assert.Contains("Approved", entry.Summary);
                 Assert.Equal(plan.Id, entry.ResourceId);
-                // jsonb round trip, tenant filter, and the migration's Down/Up path.
+                // jsonb round trip and the tenant filter.
                 await using var other = CreateDb(connection, Guid.NewGuid());
                 Assert.Empty(await other.AuditEntries.ToListAsync());
-                var migrations = db.Database.GetMigrations().ToArray();
-                var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
-                await migrator.MigrateAsync(migrations[^2]);
-                await migrator.MigrateAsync();
             }
         }
         finally { await DropDatabaseAsync(baseConnection, databaseName); }

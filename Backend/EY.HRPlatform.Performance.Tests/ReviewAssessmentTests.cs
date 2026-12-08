@@ -44,18 +44,6 @@ public sealed class ReviewAssessmentTests
     }
 
     [Fact]
-    public void Manager_stage_opens_immediately_when_self_assessment_is_disabled_and_calibration_is_next_when_enabled()
-    {
-        var (direct, subjectId, reviewerId) = CreateReview(selfEnabled: false, calibration: true);
-        Assert.Equal(PerformanceReviewState.ManagerAssessment, direct.State);
-        Assert.Throws<InvalidOperationException>(() => direct.SaveSelfAssessment(subjectId, "No self stage", DateTime.UtcNow));
-        Assert.Throws<ArgumentException>(() => direct.SubmitManagerAssessment(reviewerId, "Missing rating", null, DateTime.UtcNow));
-        direct.SaveManagerAssessment(reviewerId, "Draft", 3, DateTime.UtcNow);
-        direct.SubmitManagerAssessment(reviewerId, "Final", 3, DateTime.UtcNow);
-        Assert.Equal(PerformanceReviewState.Calibration, direct.State);
-    }
-
-    [Fact]
     public async Task Assessment_handlers_reject_stale_drafts_and_retry_submit_without_duplicate_audit_or_notice()
     {
         var store = TestStore.ForNewTenant();

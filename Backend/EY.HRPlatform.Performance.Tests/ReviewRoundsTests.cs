@@ -20,14 +20,6 @@ public sealed class ReviewRoundsTests
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     [Fact]
-    public void Review_history_rating_label_comes_from_the_finalized_scale_snapshot()
-    {
-        const string snapshot = "{\"ratingScale\":[{\"value\":1,\"label\":\"Needs support\"},{\"value\":3,\"label\":\"Strong\"}]}";
-        Assert.Equal("Strong", ReviewHistoryRating.Label(snapshot, 3));
-        Assert.Null(ReviewHistoryRating.Label(snapshot, 4));
-    }
-
-    [Fact]
     public async Task Create_requires_active_cycle_and_copies_defaults_and_confirmed_roster_responsibility()
     {
         var draftStore = TestStore.ForNewTenant();
@@ -66,107 +58,6 @@ public sealed class ReviewRoundsTests
             Assert.Equal(participant.ManagerEmployeeId, subject.ReviewerEmployeeId);
             Assert.Equal(ReviewerBasis.CoreManagerAtCycleStart, subject.ReviewerBasis);
         }
-    }
-
-    [Fact]
-    public void Period_must_fit_inside_cycle()
-    {
-        var tenant = Guid.NewGuid();
-        var cycle = PerformanceCycle.CreateDraft(tenant, "FY26", Start, End, Start.AddDays(30)).Activated();
-        Assert.Throws<ArgumentException>(() => ReviewRound.CreateDraft(tenant, cycle, "Mid-year", Start.AddDays(-1), End, true, true, false));
-        Assert.Throws<ArgumentException>(() => ReviewRound.CreateDraft(tenant, cycle, "Mid-year", Start, End.AddDays(1), true, true, false));
-        Assert.Throws<ArgumentException>(() => ReviewRound.CreateDraft(tenant, cycle, "Mid-year", End, Start, true, true, false));
-    }
-
-    [Fact]
-    public void Exclusion_requires_reason_and_administrative_assignment_captures_basis()
-    {
-        var tenant = Guid.NewGuid();
-        var cycle = PerformanceCycle.CreateDraft(tenant, "FY26", Start, End, Start.AddDays(30)).Activated();
-        var round = ReviewRound.CreateDraft(tenant, cycle, "Mid-year", Start, End, true, true, false);
-        var participant = Participant.Create(tenant, cycle.Id, Guid.NewGuid(), "Subject", null, null, null,
-            Guid.NewGuid(), "Recorded reviewer", false, Start);
-        var row = ReviewRoundSubject.Create(tenant, round.Id, participant, participant.ManagerEmployeeId, participant.ManagerDisplayName);
-        Assert.Throws<ArgumentException>(() => row.Exclude(round, "  "));
-        row.Exclude(round, "Not in scope");
-        Assert.True(row.IsExcluded);
-        Assert.Equal("Not in scope", row.ExclusionReason);
-        Assert.Throws<ArgumentException>(() => row.AssignReviewer(round, participant.EmployeeId, "Subject"));
-        row.AssignReviewer(round, Guid.NewGuid(), "Assigned reviewer");
-        Assert.Equal(ReviewerBasis.AdministrativeAssignment, row.ReviewerBasis);
-        row.Include(round);
-        Assert.False(row.IsExcluded);
-        Assert.Null(row.ExclusionReason);
-    }
-
-    [Fact]
-    public async Task Default_reviewer_is_performance_snapshot_even_when_live_core_manager_changes_and_readiness_lists_every_issue()
-    {
-        var store = TestStore.ForNewTenant();
-        var cycle = PerformanceCycle.CreateDraft(store.TenantId, "FY26", Start, End, Start.AddDays(30)).Activated();
-        var workforce = new FakeCoreWorkforceClient();
-        var liveReviewer = workforce.Add("Current Core manager");
-        var recordedReviewer = workforce.Add("Recorded reviewer");
-        var inactiveSubject = workforce.Add("Inactive subject", isActive: false);
-        var missingReviewer = workforce.Add("Missing reviewer");
-        var inactiveReviewer = workforce.Add("Inactive reviewer", isActive: false);
-        var self = workforce.Add("Self review");
-        var participants = new[]
-        {
-            Participant.Create(store.TenantId, cycle.Id, inactiveSubject.EmployeeId, inactiveSubject.DisplayName, null, null, null,
-                recordedReviewer.EmployeeId, recordedReviewer.DisplayName, false, Start),
-            Participant.Create(store.TenantId, cycle.Id, missingReviewer.EmployeeId, missingReviewer.DisplayName, null, null, null,
-                null, null, false, Start),
-            Participant.Create(store.TenantId, cycle.Id, liveReviewer.EmployeeId, liveReviewer.DisplayName, null, null, null,
-                inactiveReviewer.EmployeeId, inactiveReviewer.DisplayName, false, Start),
-            Participant.Create(store.TenantId, cycle.Id, self.EmployeeId, self.DisplayName, null, null, null,
-                self.EmployeeId, self.DisplayName, false, Start),
-        };
-        // The live Core org chart now shows a different manager; the roster remains the source of responsibility.
-        workforce.ById[participants[0].EmployeeId] = inactiveSubject with { Manager = new(liveReviewer.EmployeeId, liveReviewer.DisplayName, true) };
-        Guid roundId;
-        await using (var db = store.NewContext())
-        {
-            db.Cycles.Add(cycle);
-            db.Participants.AddRange(participants);
-            await db.SaveChangesAsync();
-            var created = await new CreateReviewRoundHandler(db, store.Tenant, new TestPerformanceAudit(db), new FakeCoreWorkforceClient())
-                .Handle(new(cycle.Id, new("Mid-year", Start, End)), default);
-            Assert.True(created.IsSuccess);
-            roundId = created.Value.Id;
-        }
-        await using (var db = store.NewContext())
-        {
-            var result = await new GetReviewRoundHandler(db, workforce).Handle(new(roundId), default);
-            Assert.True(result.IsSuccess);
-            var rows = result.Value.Subjects.ToDictionary(s => s.SubjectEmployeeId);
-            Assert.Equal(recordedReviewer.EmployeeId, rows[inactiveSubject.EmployeeId].ReviewerEmployeeId);
-            Assert.Contains(rows[inactiveSubject.EmployeeId].ReadinessIssues, i => i.Code == "InactiveSubject");
-            Assert.Contains(rows[missingReviewer.EmployeeId].ReadinessIssues, i => i.Code == "MissingReviewer");
-            Assert.Contains(rows[participants[2].EmployeeId].ReadinessIssues, i => i.Code == "InactiveReviewer");
-            Assert.Contains(rows[self.EmployeeId].ReadinessIssues, i => i.Code == "SelfReview");
-            Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow), DateOnly.FromDateTime(workforce.LastAsOf!.Value));
-        }
-    }
-
-    [Fact]
-    public async Task Eligible_reviewers_are_resolved_as_of_today_not_the_round_period_start()
-    {
-        var store = TestStore.ForNewTenant();
-        var cycle = PerformanceCycle.CreateDraft(store.TenantId, "FY26", Start, End, Start.AddDays(30)).Activated();
-        var round = ReviewRound.CreateDraft(store.TenantId, cycle, "Mid-year", Start, End, true, true, false);
-        var workforce = new FakeCoreWorkforceClient();
-        workforce.Add("Reviewer");
-        await using var db = store.NewContext();
-        db.Cycles.Add(cycle);
-        db.ReviewRounds.Add(round);
-        await db.SaveChangesAsync();
-
-        var result = await new GetEligibleReviewersHandler(db, workforce).Handle(new(round.Id), default);
-
-        Assert.True(result.IsSuccess);
-        Assert.NotNull(workforce.LastAsOf);
-        Assert.InRange(workforce.LastAsOf.Value, DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow.AddMinutes(1));
     }
 
     [Fact]
@@ -282,32 +173,5 @@ public sealed class ReviewRoundsTests
         var submitted = Assert.Single(afterSubmit.Value);
         Assert.Equal(PerformanceReviewState.ReadyToFinalize, submitted.State);
         Assert.False(submitted.IsAssignedToCaller);
-    }
-
-    [Fact]
-    public async Task Launch_with_self_assessment_opens_subject_stage_and_notifies_subject()
-    {
-        var store = TestStore.ForNewTenant();
-        var cycle = PerformanceCycle.CreateDraft(store.TenantId, "FY26", Start, End, Start.AddDays(30)).Activated();
-        var workforce = new FakeCoreWorkforceClient();
-        var subject = workforce.Add("Subject");
-        var reviewer = workforce.Add("Reviewer");
-        var participant = Participant.Create(store.TenantId, cycle.Id, subject.EmployeeId, subject.DisplayName, null, null, null,
-            reviewer.EmployeeId, reviewer.DisplayName, false, Start);
-        await using var db = store.NewContext();
-        db.Cycles.Add(cycle);
-        db.Participants.Add(participant);
-        db.CycleSettings.Add(CycleSettings.CreateDefault(store.TenantId));
-        await db.SaveChangesAsync();
-        var created = await new CreateReviewRoundHandler(db, store.Tenant, new TestPerformanceAudit(db), new FakeCoreWorkforceClient())
-            .Handle(new(cycle.Id, new("Mid-year", Start, End)), default);
-        var result = await new LaunchReviewRoundHandler(db, store.Tenant, workforce,
-            new TestPerformanceAudit(db), new PerformanceNotifications(db)).Handle(new(created.Value.Id, created.Value.Version), default);
-        Assert.True(result.IsSuccess);
-        var review = await db.PerformanceReviews.SingleAsync();
-        Assert.Equal(PerformanceReviewState.SelfAssessment, review.State);
-        var notification = await db.OutboxMessages.SingleAsync();
-        Assert.Equal(PerformanceNotificationKind.SelfAssessmentOpened, notification.Kind);
-        Assert.Equal(subject.EmployeeId, notification.RecipientEmployeeId);
     }
 }

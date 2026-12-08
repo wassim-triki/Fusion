@@ -125,58 +125,6 @@ public sealed class WorkspaceContextHttpTests
     }
 
     [Fact]
-    public async Task Calibration_capability_is_exposed_independently_of_round_administration()
-    {
-        var f = await ArrangeAsync();
-        await using var _ = f.Factory;
-        var calibrationOnly = await ContextAsync(f, null,
-        [
-            new(PerformancePermissions.CycleView, PermissionScopes.Tenant),
-            new(PerformancePermissions.ReviewCalibrate, PermissionScopes.Tenant),
-        ]);
-
-        var capabilities = calibrationOnly.GetProperty("capabilities");
-        Assert.True(capabilities.GetProperty("canCalibrate").GetBoolean());
-        Assert.False(capabilities.GetProperty("administers").GetBoolean());
-    }
-
-    [Fact]
-    public async Task Tenant_cycle_reader_can_choose_organization_scope_without_administering()
-    {
-        var f = await ArrangeAsync();
-        await using var _ = f.Factory;
-        var context = await ContextAsync(f, null,
-        [
-            new(PerformancePermissions.CycleView, PermissionScopes.Tenant),
-        ]);
-
-        Assert.True(context.GetProperty("capabilities").GetProperty("canChooseOrganizationScope").GetBoolean());
-        Assert.False(context.GetProperty("capabilities").GetProperty("administers").GetBoolean());
-    }
-
-    [Fact]
-    public async Task Mixed_responsibilities_compose_in_one_context()
-    {
-        var f = await ArrangeAsync();
-        await using var _ = f.Factory;
-        var context = await ContextAsync(f, f.Lina, [.. Manager, .. Admin]);
-
-        Assert.True(Dest(context, "team"));
-    }
-
-    [Fact]
-    public async Task Selecting_a_closed_cycle_composes_that_cycle()
-    {
-        var f = await ArrangeAsync();
-        await using var _ = f.Factory;
-        var context = await ContextAsync(f, f.Nour, Employee, f.ClosedWithNour);
-
-        Assert.Equal("Closed", context.GetProperty("selected").GetProperty("state").GetString());
-        Assert.True(Dest(context, "myPlan"));
-        Assert.Equal(JsonValueKind.Null, context.GetProperty("phase").ValueKind);
-    }
-
-    [Fact]
     public async Task A_cycle_the_caller_may_not_see_is_not_found()
     {
         var f = await ArrangeAsync();
@@ -190,44 +138,5 @@ public sealed class WorkspaceContextHttpTests
         Assert.Equal(404, (int)unrelated.StatusCode);
         Assert.Equal(404, (int)draft.StatusCode);
         Assert.Equal(404, (int)foreign.StatusCode);
-    }
-
-    [Fact]
-    public async Task Reviews_destination_uses_recorded_review_relationship_and_cycle_administration()
-    {
-        var f = await ArrangeAsync();
-        await using var _ = f.Factory;
-        var reviewerId = Guid.NewGuid();
-        var subjectId = Guid.NewGuid();
-        var participant = Participant.Create(f.Factory.Store.TenantId, f.Active, subjectId, "Review subject", null, null, null,
-            reviewerId, "Review reviewer", false, Start);
-        PerformanceCycle cycle;
-        await using (var lookup = f.Factory.Store.NewContext()) cycle = await lookup.Cycles.SingleAsync(c => c.Id == f.Active);
-        var round = ReviewRound.CreateDraft(f.Factory.Store.TenantId, cycle, "Mid-year", Start, Start.AddYears(1), true, true, false);
-        var roundSubject = ReviewRoundSubject.Create(f.Factory.Store.TenantId, round.Id, participant, reviewerId, "Review reviewer");
-        var scale = RatingScale.CreateDefault(f.Factory.Store.TenantId);
-        var version = scale.CreateNextVersion(RatingScaleDefaults.Levels);
-        var review = PerformanceReview.Open(f.Factory.Store.TenantId, round, roundSubject, version.Id,
-            System.Text.Json.JsonSerializer.Serialize(RatingScaleDefaults.Levels), DateTime.UtcNow);
-        round.Launch("{}", version.Id, DateTime.UtcNow);
-        await using (var db = f.Factory.Store.NewContext())
-        {
-            db.Participants.Add(participant);
-            db.RatingScales.Add(scale);
-            db.RatingScaleVersions.Add(version);
-            db.ReviewRounds.Add(round);
-            db.ReviewRoundSubjects.Add(roundSubject);
-            db.PerformanceReviews.Add(review);
-            await db.SaveChangesAsync();
-        }
-
-        var subjectContext = await ContextAsync(f, subjectId, Employee, f.Active);
-        var reviewerContext = await ContextAsync(f, reviewerId, Manager, f.Active);
-        var strangerContext = await ContextAsync(f, f.Stranger, Manager, f.Active);
-        var adminContext = await ContextAsync(f, null, Admin, f.Active);
-        Assert.True(Dest(subjectContext, "reviews"));
-        Assert.True(Dest(reviewerContext, "reviews"));
-        Assert.False(Dest(strangerContext, "reviews"));
-        Assert.True(Dest(adminContext, "reviews"));
     }
 }

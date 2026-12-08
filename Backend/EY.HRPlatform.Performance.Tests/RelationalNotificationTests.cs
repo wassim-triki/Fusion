@@ -28,10 +28,9 @@ public sealed class RelationalNotificationTests
         var firstMessage = NotificationTests.Message(tenant, Guid.NewGuid());
         try
         {
-            await RelationalTests.CreateDatabaseAsync(baseConnection, name);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, name);
             await using (var db = RelationalTests.CreateDb(connection, tenant))
             {
-                await db.Database.MigrateAsync();
                 db.OutboxMessages.AddRange(firstMessage, NotificationTests.Message(tenant, Guid.NewGuid()));
                 await db.SaveChangesAsync();
             }
@@ -83,11 +82,10 @@ public sealed class RelationalNotificationTests
         var sender = new CapturingNotificationSender();
         try
         {
-            await RelationalTests.CreateDatabaseAsync(baseConnection, name);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, name);
             foreach (var tenant in new[] { tenantA, tenantB })
             {
                 await using var db = RelationalTests.CreateDb(connection, tenant);
-                await db.Database.MigrateAsync();
                 var message = NotificationTests.Message(tenant, recipient);
                 db.OutboxMessages.Add(message);
                 db.Notifications.Add(NotificationTests.InAppFor(message));
@@ -143,10 +141,9 @@ public sealed class RelationalNotificationTests
         var sender = new CrashAfterAcceptSender(crash);
         try
         {
-            await RelationalTests.CreateDatabaseAsync(baseConnection, name);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, name);
             await using (var db = RelationalTests.CreateDb(connection, tenant))
             {
-                await db.Database.MigrateAsync();
                 var message = NotificationTests.Message(tenant, Guid.NewGuid());
                 db.OutboxMessages.Add(message);
                 db.Notifications.Add(NotificationTests.InAppFor(message));

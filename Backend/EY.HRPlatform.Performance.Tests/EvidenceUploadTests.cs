@@ -51,53 +51,6 @@ public sealed class EvidenceUploadTests
         Assert.Empty(f.Files.Files); Assert.Empty(await db.EvidenceUploads.ToListAsync());
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(20971521)]
-    public async Task Empty_and_oversize_files_are_rejected(long size)
-    {
-        var f = await ArrangeAsync();
-        await using var db = f.Store.NewContext();
-        var result = await new UploadEvidenceHandler(db, f.Files).Handle(new(f.CycleId, f.ObjectiveId,
-            File("proof"u8.ToArray(), length: size), new(f.OwnerId, false, false)), default);
-        Assert.Equal("Evidence.UploadInvalid", result.Error.Code); Assert.Empty(f.Files.Files);
-    }
-
-    [Fact]
-    public async Task A_file_at_the_twenty_megabyte_boundary_is_accepted()
-    {
-        var f = await ArrangeAsync();
-        await using var db = f.Store.NewContext();
-        var bytes = new byte[20 * 1024 * 1024];
-        var result = await new UploadEvidenceHandler(db, f.Files).Handle(new(f.CycleId, f.ObjectiveId,
-            File(bytes), new(f.OwnerId, false, false)), default);
-        Assert.True(result.IsSuccess);
-        Assert.Equal(bytes.LongLength, result.Value.SizeBytes);
-    }
-
-    [Fact]
-    public async Task Duplicate_upload_ids_roll_back_the_claim_and_progress()
-    {
-        var f = await ArrangeAsync(); Guid uploadId;
-        await using (var db = f.Store.NewContext())
-        {
-            uploadId = (await new UploadEvidenceHandler(db, f.Files).Handle(new(f.CycleId, f.ObjectiveId,
-                File("proof"u8.ToArray()), new(f.OwnerId, false, false)), default)).Value.UploadId;
-        }
-        var item = new EvidenceInput(EvidenceKind.File, uploadId, null, null, null, null, null, null);
-        await using (var db = f.Store.NewContext())
-        {
-            var request = new SubmitProgressRequest(30m, null, null, EY.HRPlatform.Performance.Domain.Progress.ObjectiveStatus.OnTrack, null, false, [item, item]);
-            var result = await new SubmitProgressHandler(db, f.Core, f.Store.Tenant, new TestPerformanceAudit(db), f.Files, new PerformanceNotifications(db))
-                .Handle(new(f.CycleId, f.ObjectiveId, request, new(f.OwnerId, false, false)), default);
-            Assert.Equal("Evidence.UploadInvalid", result.Error.Code);
-        }
-        await using var verify = f.Store.NewContext();
-        Assert.Null((await verify.EvidenceUploads.SingleAsync()).ClaimedAt);
-        Assert.Empty(await verify.ProgressUpdates.ToListAsync());
-        Assert.Null((await verify.Objectives.SingleAsync()).CurrentPercentage);
-    }
-
     [Fact]
     public async Task Download_rejects_a_foreign_tenant_key_even_if_the_evidence_row_is_visible()
     {
@@ -111,37 +64,6 @@ public sealed class EvidenceUploadTests
         }
         await using var read = f.Store.NewContext();
         var result = await new ResolveEvidenceFileHandler(read, f.Core).Handle(new(f.CycleId, evidenceId, new(f.OwnerId, false, false)), default);
-        Assert.Equal("Evidence.NotFound", result.Error.Code);
-    }
-
-    [Fact]
-    public async Task Download_rejects_closed_cycle_evidence_after_a_shortened_policy_before_cleanup()
-    {
-        var f = await ArrangeAsync();
-        Guid evidenceId;
-        await using (var db = f.Store.NewContext())
-        {
-            var cycle = await db.Cycles.SingleAsync(c => c.Id == f.CycleId);
-            cycle.Close();
-            db.Entry(cycle).Property(c => c.ClosedAt).CurrentValue = DateTime.UtcNow.AddMonths(-2);
-            var settings = CycleSettings.CreateDefault(f.Store.TenantId);
-            settings.Update(settings.DefaultMeasurementMethod, settings.SuggestedObjectiveCountMin,
-                settings.SuggestedObjectiveCountMax, settings.PlanningDeadlineOffsetDays,
-                settings.PlanAlignmentPolicy, evidenceRetentionMonths: 1);
-            db.CycleSettings.Add(settings);
-
-            var update = ProgressUpdate.RecordPercentage(f.Store.TenantId, f.CycleId, f.ObjectiveId, f.OwnerId, 10m, EY.HRPlatform.Performance.Domain.Progress.ObjectiveStatus.OnTrack, null, false, false);
-            var key = $"{f.Store.TenantId:N}/{Guid.NewGuid():N}.txt";
-            var item = EvidenceItem.File(f.Store.TenantId, "proof.txt", "text/plain", 5, key);
-            evidenceId = item.Id;
-            update.AttachEvidence(item);
-            db.ProgressUpdates.Add(update);
-            await db.SaveChangesAsync();
-        }
-
-        await using var read = f.Store.NewContext();
-        var result = await new ResolveEvidenceFileHandler(read, f.Core)
-            .Handle(new(f.CycleId, evidenceId, new(f.OwnerId, false, false)), default);
         Assert.Equal("Evidence.NotFound", result.Error.Code);
     }
 
@@ -245,24 +167,5 @@ public sealed class EvidenceUploadTests
         await using var verify = f.Store.NewContext();
         Assert.Empty(await verify.ProgressUpdates.ToListAsync()); Assert.Empty(await verify.EvidenceItems.ToListAsync());
         Assert.Null((await verify.Objectives.SingleAsync()).CurrentPercentage);
-    }
-
-    [Theory]
-    [InlineData(".txt", "text/plain")]
-    [InlineData(".csv", "text/csv")]
-    [InlineData(".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")]
-    [InlineData(".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
-    [InlineData(".pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation")]
-    public void Supported_document_types_are_accepted(string extension, string type)
-        => Assert.Equal(type, EvidenceFileValidation.Validate("proof" + extension, type, "data"u8));
-
-    [Fact]
-    public void Supported_pdf_and_image_signatures_are_accepted()
-    {
-        Assert.Equal("application/pdf", EvidenceFileValidation.Validate("proof.pdf", "application/pdf", "%PDF-1.7"u8));
-        Assert.Equal("image/png", EvidenceFileValidation.Validate("proof.png", "image/png", new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }));
-        Assert.Equal("image/jpeg", EvidenceFileValidation.Validate("proof.jpeg", "image/jpeg", new byte[] { 255, 216, 255 }));
-        Assert.Equal("image/gif", EvidenceFileValidation.Validate("proof.gif", "image/gif", "GIF89a"u8));
-        Assert.Equal("image/webp", EvidenceFileValidation.Validate("proof.webp", "image/webp", "RIFFxxxxWEBP"u8));
     }
 }

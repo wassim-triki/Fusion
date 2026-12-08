@@ -154,78 +154,6 @@ public sealed class ObjectiveCoachHttpTests
     }
 
     [Fact]
-    public async Task Suggestions_that_fail_the_composer_rules_are_dropped()
-    {
-        await using var w = await ArrangeAsync();
-        w.Factory.Ai.Answer = Answer(
-            title: new { disposition = "suggest", text = "  improve   ONBOARDING " },
-            measure: Numeric(target: 10, baseline: 10),
-            parent: new { disposition = "suggest", targetKey = "t99" });
-        using var sami = w.Sami();
-
-        var result = await Data(await sami.PostAsJsonAsync(w.Url, Draft()));
-
-        Assert.Equal("NothingToSuggest", result.GetProperty("outcome").GetString());
-        Assert.Equal(JsonValueKind.Null, result.GetProperty("title").ValueKind);
-        Assert.Equal(JsonValueKind.Null, result.GetProperty("measure").ValueKind);
-        Assert.Equal(JsonValueKind.Null, result.GetProperty("parentObjectiveId").ValueKind);
-    }
-
-    [Theory]
-    [InlineData(90)]
-    [InlineData(110)]
-    public async Task Milestones_must_total_one_hundred(decimal second)
-    {
-        await using var w = await ArrangeAsync();
-        w.Factory.Ai.Answer = Answer(measure: new
-        {
-            disposition = "suggest", method = "weightedMilestones", baseline = (decimal?)null, target = (decimal?)null,
-            unit = (string?)null, direction = (string?)null,
-            milestones = new[] { new { title = "Map the journey", weight = 40m }, new { title = "Ship the guide", weight = second - 40m } },
-        });
-        using var sami = w.Sami();
-
-        var result = await Data(await sami.PostAsJsonAsync(w.Url, Draft()));
-
-        Assert.Equal(second == 100 ? "Suggested" : "NothingToSuggest", result.GetProperty("outcome").GetString());
-    }
-
-    [Fact]
-    public async Task Valid_milestones_survive_and_the_current_parent_is_not_suggested_again()
-    {
-        await using var w = await ArrangeAsync();
-        w.Factory.Ai.Answer = Answer(
-            measure: new
-            {
-                disposition = "suggest", method = "weightedMilestones", baseline = (decimal?)null, target = (decimal?)null,
-                unit = (string?)null, direction = (string?)null,
-                milestones = new[] { new { title = "Map the journey", weight = 40m }, new { title = "Ship the guide", weight = 60m } },
-            },
-            parent: new { disposition = "suggest", targetKey = "t1" });
-        using var sami = w.Sami();
-
-        var result = await Data(await sami.PostAsJsonAsync(w.Url, Draft(parent: w.TalentObjectiveId)));
-
-        Assert.Equal(2, result.GetProperty("measure").GetProperty("milestones").GetArrayLength());
-        Assert.Equal(JsonValueKind.Null, result.GetProperty("parentObjectiveId").ValueKind);
-    }
-
-    [Fact]
-    public async Task Team_coach_offers_only_the_teams_eligible_parents()
-    {
-        await using var w = await ArrangeAsync();
-        w.Factory.Ai.Answer = Answer(parent: new { disposition = "suggest", targetKey = "t1" });
-        using var nour = w.Nour();
-
-        var result = await Data(await nour.PostAsJsonAsync(w.Url, Draft("Team", w.TalentPodId)));
-
-        var input = JsonSerializer.Serialize(Assert.Single(w.Factory.Ai.Requests).Input);
-        Assert.DoesNotContain("Ship faster", input);
-        Assert.Contains("Grow the company", input);
-        Assert.Equal(w.StrategyId, result.GetProperty("parentObjectiveId").GetGuid());
-    }
-
-    [Fact]
     public async Task Plan_coach_needs_the_callers_own_participation()
     {
         await using var w = await ArrangeAsync();
@@ -263,42 +191,6 @@ public sealed class ObjectiveCoachHttpTests
     }
 
     [Fact]
-    public async Task Closed_cycle_refuses_the_coach()
-    {
-        await using var w = await ArrangeAsync(closed: true);
-        using var sami = w.Sami();
-
-        using var response = await sami.PostAsJsonAsync(w.Url, Draft());
-
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Empty(w.Factory.Ai.Requests);
-    }
-
-    [Fact]
-    public async Task Untitled_draft_is_invalid()
-    {
-        await using var w = await ArrangeAsync();
-        using var sami = w.Sami();
-
-        using var response = await sami.PostAsJsonAsync(w.Url, new { surface = "Plan", title = "  " });
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Oversized_draft_measure_never_reaches_the_provider()
-    {
-        await using var w = await ArrangeAsync();
-        using var sami = w.Sami();
-        var milestones = Enumerable.Range(1, 500).Select(i => new { title = $"Step {i}", weight = 0.2m }).ToArray();
-
-        using var response = await sami.PostAsJsonAsync(w.Url, Draft(measurement: new { method = "WeightedMilestones", milestones }));
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(w.Factory.Ai.Requests);
-    }
-
-    [Fact]
     public async Task Switched_off_or_resting_ai_is_unavailable_without_a_call_or_an_audit()
     {
         await using var w = await ArrangeAsync();
@@ -321,51 +213,6 @@ public sealed class ObjectiveCoachHttpTests
         Assert.Empty(w.Factory.Ai.Requests);
         await using var check = w.Factory.Store.NewContext();
         Assert.False(await check.AuditEntries.AnyAsync(e => e.Action == PerformanceAuditActions.AiGenerated));
-    }
-
-    [Fact]
-    public async Task Provider_failure_is_unavailable_and_audited_with_its_category()
-    {
-        await using var w = await ArrangeAsync();
-        w.Factory.Ai.Failure = new AiProviderException(AiFailureCategory.Timeout, "Suggestions are unavailable right now.");
-        using var sami = w.Sami();
-
-        await AssertUnavailable(await sami.PostAsJsonAsync(w.Url, Draft()));
-
-        await using var db = w.Factory.Store.NewContext();
-        var entry = Assert.Single(await db.AuditEntries.Where(e => e.Action == PerformanceAuditActions.AiGenerated).ToListAsync());
-        Assert.Contains("\"outcome\":\"Failed\"", entry.Summary);
-        Assert.Contains("\"category\":\"Timeout\"", entry.Summary);
-    }
-
-    [Fact]
-    public async Task Unreadable_answer_counts_against_the_provider()
-    {
-        await using var w = await ArrangeAsync();
-        w.Factory.Ai.Answer = Answer(contract: "objective-coach/0");
-        using var sami = w.Sami();
-
-        await AssertUnavailable(await sami.PostAsJsonAsync(w.Url, Draft()));
-
-        Assert.Equal(1, w.Factory.Ai.UnusableAnswers);
-    }
-
-    [Fact]
-    public async Task One_person_is_limited_per_minute_without_reaching_the_provider_and_others_are_not()
-    {
-        await using var w = await ArrangeAsync();
-        w.Factory.Ai.Answer = Answer();
-        using var sami = w.Sami();
-
-        for (var call = 0; call < ObjectiveCoachVersions.CallsPerMinute; call++)
-            await Data(await sami.PostAsJsonAsync(w.Url, Draft()));
-        using (var limited = await sami.PostAsJsonAsync(w.Url, Draft()))
-            Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
-        Assert.Equal(ObjectiveCoachVersions.CallsPerMinute, w.Factory.Ai.Requests.Count);
-
-        // Another signed-in user (the partition is the user account) is unaffected.
-        using var other = w.Sami();
-        await Data(await other.PostAsJsonAsync(w.Url, Draft()));
     }
 
     private static async Task AssertUnavailable(HttpResponseMessage response)

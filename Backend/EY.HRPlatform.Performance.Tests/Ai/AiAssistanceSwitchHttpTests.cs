@@ -63,29 +63,6 @@ public sealed class AiAssistanceSwitchHttpTests
         Assert.True(other.GetProperty("aiAssistanceEnabled").GetBoolean());
     }
 
-    [Fact]
-    public async Task Capability_follows_switch_and_provider()
-    {
-        await using var factory = new PerformanceApiFactory();
-        using var admin = factory.CreateAuthenticatedClient(permissions: Admin);
-
-        Assert.True(await AiCapability(admin));
-
-        factory.Ai.IsAvailable = false; // no key, refused credentials, or cooling down
-        Assert.False(await AiCapability(admin));
-        factory.Ai.IsAvailable = true;
-
-        var settings = await Data(await admin.GetAsync("/api/performance/settings"));
-        await Data(await admin.PutAsJsonAsync("/api/performance/settings", Body(settings.GetProperty("version").GetUInt32(), aiAssistanceEnabled: false)));
-        Assert.False(await AiCapability(admin));
-    }
-
-    private static async Task<bool> AiCapability(HttpClient client)
-    {
-        var context = await Data(await client.GetAsync("/api/performance/context"));
-        return context.GetProperty("capabilities").GetProperty("aiAssistance").GetBoolean();
-    }
-
     private static object Body(uint version, bool? aiAssistanceEnabled, int retention = 36) => new
     {
         defaultMeasurementMethod = "NumericTarget",

@@ -56,28 +56,6 @@ public sealed class NotificationTests
         Assert.Equal(plan.Id.ToString(), payload.RootElement.GetProperty("PlanId").GetString());
     }
 
-    [Fact]
-    public void Failed_delivery_backs_off_and_dead_letters_on_the_eighth_attempt()
-    {
-        var message = Message(Guid.NewGuid(), Guid.NewGuid());
-        var now = DateTime.UtcNow;
-        for (var attempt = 1; attempt <= 8; attempt++)
-        {
-            message.Fail(now, "SmtpException");
-            Assert.Equal(attempt, message.Attempts);
-            Assert.Equal("SmtpException", message.LastError);
-            if (attempt < 8)
-            {
-                Assert.True(message.IsPending);
-                Assert.Equal(now.AddSeconds(15 * Math.Pow(2, attempt - 1)), message.NextAttemptAt);
-                Assert.Null(message.SkippedReason);
-            }
-        }
-        Assert.False(message.IsPending);
-        Assert.Equal("dead-letter", message.SkippedReason);
-        Assert.Throws<InvalidOperationException>(() => message.MarkDispatched(now));
-    }
-
     [Theory]
     [InlineData(false, true, "disabled")]
     [InlineData(true, false, "no-work-email")]
@@ -115,33 +93,6 @@ public sealed class NotificationTests
     }
 
     [Fact]
-    public async Task Transport_failure_keeps_the_notification_pending_and_retry_delivers_once()
-    {
-        var store = TestStore.ForNewTenant();
-        var core = new FakeCoreWorkforceClient();
-        var recipient = core.Add("Recipient");
-        var sender = new CapturingNotificationSender { Fail = true };
-        await using var db = store.NewContext();
-        var message = Message(store.TenantId, recipient.EmployeeId);
-        db.OutboxMessages.Add(message); db.Notifications.Add(InAppFor(message)); await db.SaveChangesAsync();
-        var dispatcher = new PerformanceNotificationDispatcher(db, store.Tenant, core, new FakeNotificationAudienceClient(), sender,
-            Options.Create(new PerformanceNotificationOptions { Enabled = true }));
-        await dispatcher.DispatchAsync(message, DateTime.UtcNow, default);
-        Assert.Equal(1, message.Attempts);
-        Assert.True(message.IsPending);
-        Assert.Null(message.DispatchedAt);
-        Assert.Equal("InvalidOperationException", message.LastError);
-        Assert.DoesNotContain("private", message.LastError);
-        sender.Fail = false;
-        await dispatcher.DispatchAsync(message, message.NextAttemptAt, default);
-        await dispatcher.DispatchAsync(message, message.NextAttemptAt, default);
-        Assert.Single(sender.Delivered);
-        Assert.Equal(2, message.Attempts);
-        Assert.NotNull(message.DispatchedAt);
-        Assert.Null(message.LastError);
-    }
-
-    [Fact]
     public async Task Dispatch_refuses_another_tenant_before_resolving_or_sending()
     {
         var store = TestStore.ForNewTenant();
@@ -151,22 +102,6 @@ public sealed class NotificationTests
             Options.Create(new PerformanceNotificationOptions { Enabled = true }));
         await Assert.ThrowsAsync<InvalidOperationException>(() => dispatcher.DispatchAsync(Message(Guid.NewGuid(), Guid.NewGuid()), DateTime.UtcNow, default));
         Assert.Null(core.LastAsOf); Assert.Empty(sender.Delivered);
-    }
-
-    [Theory]
-    [InlineData(PerformanceNotificationKind.PlanSubmitted)]
-    [InlineData(PerformanceNotificationKind.PlanReturned)]
-    [InlineData(PerformanceNotificationKind.PlanApproved)]
-    public void Emails_link_to_the_canonical_plan_through_the_shell_and_include_only_safe_content(PerformanceNotificationKind kind)
-    {
-        var message = Message(Guid.NewGuid(), Guid.NewGuid(), kind);
-        var payload = JsonSerializer.Deserialize<PlanNotificationPayload>(message.Payload)!;
-        var email = InAppFor(message).EnglishEmail();
-        Assert.Contains($"http://localhost:3000/performance/cycles/{payload.CycleId}/plans/{payload.PlanId}", email.Text);
-        Assert.DoesNotContain("rating", email.Text, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("assessment", email.Text, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("evidence", email.Text, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("calibration", email.Text, StringComparison.OrdinalIgnoreCase);
     }
 }
 

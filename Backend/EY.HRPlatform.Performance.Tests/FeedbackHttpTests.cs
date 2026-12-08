@@ -135,33 +135,6 @@ public sealed class FeedbackHttpTests
     }
 
     [Fact]
-    public async Task An_administrator_who_is_the_addressed_manager_reads_it_as_the_addressee()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        // Leila reports to Amira, who also administers HR.
-        var given = await GiveAsync(w, w.Rim, w.Leila, "ManagerOnly", "Leila's handover was rushed");
-        var id = given.GetProperty("id").GetGuid();
-        var adminAndManager = Admin.Concat(Manager).ToArray();
-        Assert.Equal(HttpStatusCode.OK, (await w.As(w.Amira, adminAndManager).GetAsync($"/api/performance/feedback/{id}")).StatusCode);
-    }
-
-    [Fact]
-    public async Task Invalid_feedback_is_refused_with_typed_failures()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        Assert.Equal("Feedback.NoManager", Code(await GiveAsync(w, w.Rim, w.Orphan, "ManagerOnly", expected: HttpStatusCode.BadRequest)));
-        Assert.Equal("Feedback.Invalid", Code(await GiveAsync(w, w.Karim, w.Rim, "ManagerOnly", grants: Manager, expected: HttpStatusCode.BadRequest)));
-        Assert.Equal("Feedback.Invalid", Code(await GiveAsync(w, w.Rim, w.Rim, expected: HttpStatusCode.BadRequest)));
-        Assert.Equal("Feedback.ReceiverUnavailable", Code(await GiveAsync(w, w.Rim, w.Gone, expected: HttpStatusCode.BadRequest)));
-        Assert.Equal("Feedback.ReceiverUnavailable", Code(await GiveAsync(w, w.Rim, Guid.NewGuid(), expected: HttpStatusCode.BadRequest)));
-        Assert.Equal("Feedback.Invalid", Code(await GiveAsync(w, w.Rim, w.Leila, competencyId: w.Archived, expected: HttpStatusCode.BadRequest)));
-        Assert.Equal("Feedback.Invalid", Code(await GiveAsync(w, w.Rim, w.Leila, message: new string('x', 2_001), expected: HttpStatusCode.BadRequest)));
-        Assert.Equal("Feedback.Invalid", Code(await GiveAsync(w, w.Rim, w.Leila, message: "  ", expected: HttpStatusCode.BadRequest)));
-    }
-
-    [Fact]
     public async Task Feedback_about_an_objective_must_be_the_receivers_own_or_published_direction()
     {
         var w = await ArrangeAsync();
@@ -193,24 +166,6 @@ public sealed class FeedbackHttpTests
 
         var forObjective = await SendAsync(w.As(w.Khaled), HttpMethod.Get, $"/api/performance/feedback?cycleId={cycle.Id}&objectiveId={khaleds.Id}");
         Assert.Single(forObjective.GetProperty("items").EnumerateArray());
-    }
-
-    [Fact]
-    public async Task A_retried_send_returns_the_original_and_feedback_cannot_change()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        var id = Guid.NewGuid();
-        await GiveAsync(w, w.Leila, w.Rim, id: id);
-        await GiveAsync(w, w.Leila, w.Rim, id: id);
-        Assert.Equal("Feedback.IdConflict", Code(await GiveAsync(w, w.Khaled, w.Rim, id: id, expected: HttpStatusCode.Conflict)));
-        await using (var db = w.Factory.Store.NewContext())
-            Assert.Equal(1, await db.Feedback.CountAsync());
-
-        var put = await w.As(w.Leila).PutAsJsonAsync($"/api/performance/feedback/{id}", new { message = "changed" });
-        var delete = await w.As(w.Leila).DeleteAsync($"/api/performance/feedback/{id}");
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, put.StatusCode);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, delete.StatusCode);
     }
 
     [Fact]
@@ -299,76 +254,6 @@ public sealed class FeedbackHttpTests
         await using var db = w.Factory.Store.NewContext();
         Assert.Equal(1, await db.Feedback.CountAsync());
         Assert.Equal(2, await db.Notifications.CountAsync(n => n.RecipientEmployeeId == w.Rim && n.Kind == PerformanceNotificationKind.FeedbackRequestResponded));
-    }
-
-    [Fact]
-    public async Task The_requester_closes_early_and_late_answers_count_only_while_open()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        var id = (await AskAsync(w, w.Rim, [w.Leila, w.Khaled], Today)).GetProperty("id").GetGuid();
-        var path = $"/api/performance/feedback/requests/{id}";
-        Assert.Equal(HttpStatusCode.Forbidden, (await w.As(w.Karim, Manager).PostAsync($"{path}/close", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await w.As(w.Amira).PostAsync($"{path}/close", null)).StatusCode);
-
-        await SendAsync(w.As(w.Leila), HttpMethod.Post, $"{path}/answer", new { feedbackId = Guid.NewGuid(), message = "On the due date" });
-        var closed = await SendAsync(w.As(w.Rim), HttpMethod.Post, $"{path}/close");
-        Assert.Equal("ClosedByRequester", closed.GetProperty("closeReason").GetString());
-
-        var late = await SendAsync(w.As(w.Khaled), HttpMethod.Post, $"{path}/answer",
-            new { feedbackId = Guid.NewGuid(), message = "Too late" }, expected: HttpStatusCode.Conflict);
-        Assert.Equal("FeedbackRequest.Closed", Code(late));
-        var khaledsView = await SendAsync(w.As(w.Khaled), HttpMethod.Get, path);
-        Assert.False(khaledsView.GetProperty("can").GetProperty("answer").GetBoolean());
-    }
-
-    [Fact]
-    public async Task The_summary_counts_what_the_caller_may_read_and_suggests_the_least_discussed_objectives()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        var tenant = w.Factory.Store.TenantId;
-        var start = Today.AddMonths(-1);
-        var cycle = PerformanceCycle.CreateDraft(tenant, "FY2027", start, Today.AddMonths(11), start.AddDays(14)).Activated();
-        var participant = Participant.Create(tenant, cycle.Id, w.Khaled, "Khaled Sassi", null, null, "Platform", w.Karim, "Karim Haddad", false, start);
-        var plan = EmployeePlan.Create(tenant, cycle.Id, participant.Id, w.Khaled, "Khaled Sassi", "Platform", w.Karim, "Karim Haddad");
-        var build = Objective.CreateEmployee(tenant, cycle.Id, plan.Id, w.Khaled, "Cut build time", null, null,
-            start, Today.AddMonths(11), ObjectiveMeasurement.ManualPercentage(), 50m, null, null, start, Today.AddMonths(11));
-        var gateway = Objective.CreateEmployee(tenant, cycle.Id, plan.Id, w.Khaled, "Ship the gateway", null, null,
-            start, Today.AddMonths(11), ObjectiveMeasurement.ManualPercentage(), 50m, null, null, start, Today.AddMonths(11));
-        plan.Submit(w.Khaled, new PlanSubmissionFacts(2, true, 100m, true, false, PlanAlignmentPolicy.Optional));
-        plan.Approve(w.Karim);
-        await using (var db = w.Factory.Store.NewContext())
-        {
-            db.AddRange(cycle, participant, plan, build, gateway);
-            await db.SaveChangesAsync();
-        }
-
-        await GiveAsync(w, w.Karim, w.Khaled, grants: Manager, cycleId: cycle.Id, objectiveId: build.Id);
-        await GiveAsync(w, w.Leila, w.Khaled, competencyId: w.Collaboration);
-        await GiveAsync(w, w.Rim, w.Khaled, visibility: "ManagerOnly");
-        await GiveAsync(w, w.Khaled, w.Rim);
-        await AskAsync(w, w.Rim, [w.Khaled]);
-
-        var summary = await SendAsync(w.As(w.Khaled), HttpMethod.Get, "/api/performance/feedback/summary");
-        Assert.Equal(2, summary.GetProperty("received").GetInt32());
-        Assert.Equal(2, summary.GetProperty("fromCount").GetInt32());
-        Assert.Equal(new HashSet<Guid> { w.Karim, w.Leila },
-            summary.GetProperty("from").EnumerateArray().Select(p => p.GetProperty("id").GetGuid()).ToHashSet());
-        Assert.Equal(new HashSet<string?> { "Cut build time", "Collaboration" },
-            summary.GetProperty("subjects").EnumerateArray().Select(s => s.GetProperty("label").GetString()).ToHashSet());
-        Assert.Equal(1, summary.GetProperty("given").GetInt32());
-        Assert.Equal(1, summary.GetProperty("toAnswer").GetInt32());
-        var ask = summary.GetProperty("askAbout").EnumerateArray().ToList();
-        Assert.Equal(["Ship the gateway", "Cut build time"], ask.Select(a => a.GetProperty("title").GetString()));
-        Assert.Equal([0, 1], ask.Select(a => a.GetProperty("feedback").GetInt32()));
-
-        // Manager-only feedback stays out of the receiver's numbers, and another tenant sees nothing.
-        Assert.DoesNotContain(w.Rim.ToString(), summary.GetRawText());
-        var foreign = w.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: w.Khaled, permissions: Employee);
-        var empty = await SendAsync(foreign, HttpMethod.Get, "/api/performance/feedback/summary");
-        Assert.Equal(0, empty.GetProperty("received").GetInt32());
-        Assert.Empty(empty.GetProperty("askAbout").EnumerateArray());
     }
 
     [Fact]

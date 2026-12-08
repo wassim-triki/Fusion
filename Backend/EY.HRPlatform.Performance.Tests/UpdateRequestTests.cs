@@ -96,68 +96,6 @@ public sealed class UpdateRequestTests
     }
 
     [Fact]
-    public async Task Repeating_a_request_returns_the_open_one()
-    {
-        var w = await ArrangeAsync();
-        await using var db = w.Store.NewContext();
-        var first = await Request(w, db, w.Lina, w.ObjectiveId);
-        var again = await Request(w, db, w.Lina, w.ObjectiveId, "Another note");
-        Assert.Equal(first.Value.Id, again.Value.Id);
-        Assert.Equal(1, await db.UpdateRequests.CountAsync());
-        // A different target is its own request.
-        Assert.NotEqual(first.Value.Id, (await Request(w, db, w.Lina, null)).Value.Id);
-    }
-
-    [Fact]
-    public async Task Later_progress_satisfies_objective_and_plan_requests_but_earlier_progress_does_not()
-    {
-        var w = await ArrangeAsync();
-        await using var db = w.Store.NewContext();
-        Assert.True((await Progress(w, db, w.Nour, w.OtherObjectiveId, 10m)).IsSuccess);
-        var onObjective = await Request(w, db, w.Lina, w.ObjectiveId);
-        var onPlan = await Request(w, db, w.Lina, null);
-        var unrelated = await Request(w, db, w.Lina, w.OtherObjectiveId);
-
-        // Progress before the request did not satisfy it; Lina may not record progress herself.
-        Assert.All(await db.UpdateRequests.ToListAsync(), r => Assert.Equal(UpdateRequestState.Open, r.State));
-        Assert.Equal(PerformanceErrors.Codes.ProgressUpdateForbidden, (await Progress(w, db, w.Lina, w.ObjectiveId, 50m)).Error.Code);
-
-        Assert.True((await Progress(w, db, w.Nour, w.ObjectiveId, 30m)).IsSuccess);
-        var states = await db.UpdateRequests.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r);
-        Assert.Equal(UpdateRequestState.Satisfied, states[onObjective.Value.Id].State);
-        Assert.NotNull(states[onObjective.Value.Id].SatisfiedAt);
-        Assert.Equal(UpdateRequestState.Satisfied, states[onPlan.Value.Id].State);
-        Assert.Equal(UpdateRequestState.Open, states[unrelated.Value.Id].State);
-        Assert.Equal(2, await db.AuditEntries.CountAsync(e => e.Action == PerformanceAuditActions.UpdateRequestSatisfied));
-    }
-
-    [Fact]
-    public async Task The_reviewer_withdraws_and_cycle_close_records_the_rest_as_unresolved()
-    {
-        var w = await ArrangeAsync();
-        await using var db = w.Store.NewContext();
-        var withdrawn = await Request(w, db, w.Lina, w.ObjectiveId);
-        var open = await Request(w, db, w.Lina, null);
-        var handler = new WithdrawUpdateRequestHandler(db, new TestPerformanceAudit(db));
-        Assert.Equal(PerformanceErrors.Codes.UpdateRequestForbidden, (await handler.Handle(new(withdrawn.Value.Id, withdrawn.Value.Version, As(w.Nour)), default)).Error.Code);
-        Assert.Equal(PerformanceErrors.Codes.UpdateRequestForbidden,
-            (await handler.Handle(new(withdrawn.Value.Id, withdrawn.Value.Version, new PlanActorContext(w.Lina, IsAdmin: false, CanReviewReports: false)), default)).Error.Code);
-        var stale = await handler.Handle(new(withdrawn.Value.Id, withdrawn.Value.Version + 1, As(w.Lina)), default);
-        Assert.Equal("Performance.Stale", stale.Error.Code);
-        Assert.Equal(UpdateRequestState.Open, (await db.UpdateRequests.AsNoTracking().SingleAsync(r => r.Id == withdrawn.Value.Id)).State);
-        Assert.Equal(UpdateRequestState.Withdrawn, (await handler.Handle(new(withdrawn.Value.Id, withdrawn.Value.Version, As(w.Lina)), default)).Value.State);
-        Assert.Equal(UpdateRequestState.Withdrawn, (await handler.Handle(new(withdrawn.Value.Id, 0, As(w.Lina)), default)).Value.State);
-
-        // The year ends when the next one launches; requests still open end unresolved with it.
-        var cycle = await db.Cycles.SingleAsync();
-        cycle.Close();
-        await EY.HRPlatform.Performance.Features.Plans.UpdateRequests.CloseOpenAsync(db, new TestPerformanceAudit(db), w.CycleId, DateTime.UtcNow, default);
-        await db.SaveChangesAsync();
-        Assert.Equal(UpdateRequestState.Unresolved, (await db.UpdateRequests.AsNoTracking().SingleAsync(r => r.Id == open.Value.Id)).State);
-        Assert.Equal(UpdateRequestState.Withdrawn, (await db.UpdateRequests.AsNoTracking().SingleAsync(r => r.Id == withdrawn.Value.Id)).State);
-    }
-
-    [Fact]
     public async Task The_owner_and_reviewer_see_requests_others_do_not()
     {
         var w = await ArrangeAsync();

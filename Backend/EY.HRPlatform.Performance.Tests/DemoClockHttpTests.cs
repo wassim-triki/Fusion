@@ -36,39 +36,6 @@ public sealed class DemoClockHttpTests
         Assert.Equal(cycleCount, await world.CountCyclesAsync());
     }
 
-    [Theory]
-    [InlineData("future")]
-    [InlineData("last-year")]
-    [InlineData("2025-01-01T09:00:00")]
-    public async Task In_Development_only_a_past_instant_with_an_offset_is_accepted(string value)
-    {
-        await using var world = await Cast.CreateAsync("Development");
-        var cycleCount = await world.CountCyclesAsync();
-        var header = value == "future" ? DateTime.UtcNow.AddDays(1).ToString("O") : value;
-
-        using var refused = await world.Send(world.Amira, HttpMethod.Post, "/api/performance/cycles",
-            new { name = "Past", startDate = Today.AddDays(-400), endDate = Today.AddDays(-36), planningDeadline = Today.AddDays(-370) },
-            header);
-
-        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Equal("demo_clock_invalid", await CodeOf(refused));
-        Assert.Equal(cycleCount, await world.CountCyclesAsync());
-    }
-
-    [Fact]
-    public async Task Without_the_header_Development_uses_real_time()
-    {
-        await using var world = await Cast.CreateAsync("Development");
-        var before = DateTime.UtcNow.AddSeconds(-5);
-
-        var cycle = await Data(await world.Send(world.Amira, HttpMethod.Post, "/api/performance/cycles",
-            new { name = "Now", startDate = Today, endDate = Today.AddDays(364), planningDeadline = Today.AddDays(30) }));
-
-        await using var db = world.Factory.Store.NewContext();
-        var stored = await db.Cycles.SingleAsync(c => c.Id == cycle.GetProperty("id").GetGuid());
-        Assert.True(stored.CreatedAt >= before);
-    }
-
     [Fact]
     public async Task Under_the_clock_authorization_and_tenant_isolation_are_unchanged()
     {
@@ -93,102 +60,6 @@ public sealed class DemoClockHttpTests
         Assert.Equal(HttpStatusCode.NotFound, crossTenant.StatusCode);
     }
 
-    [Fact]
-    public async Task A_past_year_built_through_the_API_carries_its_own_days_and_keeps_the_rules()
-    {
-        await using var world = await Cast.CreateAsync("Development");
-        var start = Today.AddDays(-400);
-        var end = start.AddDays(364);
-
-        var (cycleId, planId) = await world.PlanSubmittedAsync(start, Instant(start.AddDays(10)));
-        Assert.DoesNotContain(world.Factory.Core.AsOfs, asOf => asOf > Instant(start.AddDays(10)));
-
-        // Mariam approves on day 15; the decision, the audit entry and Aicha's notification carry that day.
-        var approveDay = start.AddDays(15);
-        await Data(await world.Send(world.Mariam, HttpMethod.Post, $"/api/performance/cycles/{cycleId}/plans/{planId}/approve",
-            new { expectedVersion = await world.PlanVersionAsync(planId) }, At(approveDay)));
-
-        // Mariam gives Aicha feedback on day 20: Core HR is asked about them as of that moment, not the real one.
-        world.Factory.Core.AsOfs.Clear();
-        var feedbackDay = start.AddDays(20);
-        await Data(await world.Send(world.Mariam, HttpMethod.Post, "/api/performance/feedback", new
-        {
-            id = Guid.NewGuid(), receiverEmployeeId = world.Aicha.EmployeeId, visibility = "Shared", message = "Great launch prep",
-            competencyId = (Guid?)null, cycleId = (Guid?)null, objectiveId = (Guid?)null,
-        }, At(feedbackDay)));
-        Assert.Contains(Instant(feedbackDay), world.Factory.Core.AsOfs);
-
-        // Aicha checks in on day 90.
-        var objectiveId = await world.FirstObjectiveAsync(planId);
-        await Data(await world.Send(world.Aicha, HttpMethod.Post, $"/api/performance/cycles/{cycleId}/objectives/{objectiveId}/progress",
-            new { expectedVersion = await world.ObjectiveVersionAsync(objectiveId), numericActual = 40, status = "OnTrack", isCorrection = false },
-            At(start.AddDays(90))));
-
-        // The round: launched day 330, self-assessment day 335, Mariam's review and release day 345, acknowledged day 350.
-        var round = await Data(await world.Send(world.Amira, HttpMethod.Post, $"/api/performance/cycles/{cycleId}/review-rounds",
-            new { name = "Year-end review", periodStart = start, periodEnd = start.AddDays(330) }, At(start.AddDays(328))));
-        var roundId = round.GetProperty("id").GetGuid();
-        round = await Data(await world.Send(world.Amira, HttpMethod.Put, $"/api/performance/review-rounds/{roundId}", new
-        {
-            expectedVersion = round.GetProperty("version").GetUInt32(), name = "Year-end review",
-            periodStart = start, periodEnd = start.AddDays(330), selfAssessmentEnabled = true, objectiveRatingsEnabled = true,
-            calibrationEnabled = false, selfAssessmentDueDate = start.AddDays(340), managerAssessmentDueDate = start.AddDays(350),
-            competencyIds = Array.Empty<Guid>(), peerInputEnabled = false, questionsEnabled = false, potentialEnabled = false,
-            questionIds = Array.Empty<Guid>(),
-        }, At(start.AddDays(328))));
-        await Data(await world.Send(world.Amira, HttpMethod.Post, $"/api/performance/review-rounds/{roundId}/launch",
-            new { expectedVersion = round.GetProperty("version").GetUInt32() }, At(start.AddDays(330))));
-
-        var reviewId = await world.ReviewOfAsync(roundId, world.Aicha);
-        var mine = await Data(await world.Send(world.Aicha, HttpMethod.Get, $"/api/performance/reviews/{reviewId}", null, At(start.AddDays(335))));
-        await Data(await world.Send(world.Aicha, HttpMethod.Post, $"/api/performance/reviews/{reviewId}/self-assessment",
-            new { expectedVersion = mine.GetProperty("version").GetUInt32(), summary = "A good year", overallRating = 4, answers = Array.Empty<object>(),
-                items = new[] { new { kind = "Objective", itemId = objectiveId, rating = (int?)4, reflection = "Shipped it" } } },
-            At(start.AddDays(335))));
-        var reviewing = await Data(await world.Send(world.Mariam, HttpMethod.Get, $"/api/performance/reviews/{reviewId}", null, At(start.AddDays(345))));
-        var assessed = await Data(await world.Send(world.Mariam, HttpMethod.Post, $"/api/performance/reviews/{reviewId}/manager-assessment",
-            new { expectedVersion = reviewing.GetProperty("version").GetUInt32(), summary = "Strong year", overallRating = 4, answers = Array.Empty<object>(),
-                items = new[] { new { kind = "Objective", itemId = objectiveId, rating = (int?)4, comment = "Delivered" } } },
-            At(start.AddDays(345))));
-        await Data(await world.Send(world.Amira, HttpMethod.Post, $"/api/performance/reviews/{reviewId}/finalize",
-            new { expectedVersion = assessed.GetProperty("version").GetUInt32() }, At(start.AddDays(345))));
-        await Data(await world.Send(world.Aicha, HttpMethod.Post, $"/api/performance/reviews/{reviewId}/acknowledge",
-            new { comment = (string?)null }, At(start.AddDays(350))));
-        var mariamsReview = await world.ReviewOfAsync(roundId, world.Mariam);
-        await Data(await world.Send(world.Amira, HttpMethod.Post, $"/api/performance/reviews/{mariamsReview}/close",
-            new { expectedVersion = await world.ReviewVersionAsync(mariamsReview), reason = "Reviewed separately this year" }, At(start.AddDays(351))));
-        // Mariam's was the last open review: the round closed itself with it (D-34).
-
-        // Nobody closes the year (D-57): it ends the day the next one launches, on that day's clock.
-        var nextStart = end.AddDays(1);
-        var next = await Data(await world.Send(world.Amira, HttpMethod.Post, "/api/performance/cycles", new
-        {
-            name = "This year", startDate = nextStart, endDate = nextStart.AddDays(364), planningDeadline = nextStart.AddDays(30),
-            plan = new { reviewOpensOn = nextStart.AddDays(320), resultsOutOn = nextStart.AddDays(350), joinersJoin = true },
-        }, At(end.AddDays(-3))));
-        var nextId = next.GetProperty("id").GetGuid();
-        await Data(await world.Send(world.Amira, HttpMethod.Post, $"/api/performance/cycles/{nextId}/launch",
-            new { expectedVersion = await world.CycleVersionAsync(nextId) }, At(nextStart)));
-
-        await using var db = world.Factory.Store.NewContext();
-        var cycle = await db.Cycles.SingleAsync(c => c.Id == cycleId);
-        Assert.Equal(CycleLifecycleState.Closed, cycle.State);
-        Assert.Equal(Instant(start), cycle.ActivatedAt);
-        Assert.Equal(Instant(nextStart), cycle.ClosedAt);
-        var plan = await db.EmployeePlans.SingleAsync(p => p.Id == planId);
-        Assert.Equal(Instant(start.AddDays(10)), plan.SubmittedAt);
-        Assert.Equal(Instant(approveDay), plan.ApprovedAt);
-        Assert.Contains(await db.PlanDecisions.Where(d => d.PlanId == planId).ToListAsync(),
-            d => d.DecidedAt == Instant(approveDay) && d.CreatedAt == Instant(approveDay));
-        Assert.Contains(await db.Notifications.Where(n => n.RecipientEmployeeId == world.Aicha.EmployeeId).ToListAsync(),
-            n => n.CreatedAt == Instant(approveDay));
-        var audit = await db.AuditEntries.ToListAsync();
-        Assert.Contains(audit, a => a.OccurredAt == Instant(approveDay));
-        Assert.All(audit, a => Assert.True(a.OccurredAt < DateTime.UtcNow.Date.AddDays(-30), $"{a.Action} at {a.OccurredAt:O}"));
-        var review = await db.PerformanceReviews.SingleAsync(r => r.Id == reviewId);
-        Assert.Equal(Instant(start.AddDays(345)), review.FinalizedAt);
-    }
-
     private static async Task<string?> CodeOf(HttpResponseMessage response)
     {
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -205,37 +76,6 @@ public sealed class DemoClockHttpTests
             Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode} {response.RequestMessage?.Method} {response.RequestMessage?.RequestUri}: {body}");
             return JsonDocument.Parse(body).RootElement.GetProperty("data").Clone();
         }
-    }
-
-    [Fact]
-    public async Task On_the_demo_clock_a_series_two_people_complete_its_past_meetings_and_the_next_follows_the_cadence()
-    {
-        await using var world = await Cast.CreateAsync("Development");
-        var first = Today.AddDays(-60);
-        var started = await Data(await world.Send(world.Mariam, HttpMethod.Post, "/api/performance/one-on-ones",
-            new { withEmployeeId = world.Aicha.EmployeeId, cadence = "EveryTwoWeeks", firstMeetingAt = Instant(first).AddHours(1) }, At(first.AddDays(-1))));
-        var seriesId = started.GetProperty("id").GetGuid();
-        var route = $"/api/performance/one-on-ones/{seriesId}/demo/complete-over";
-        var afterMeeting = Instant(first).AddHours(3).ToString("O");
-
-        // Without the clock, outside the series, or for someone else's company, nothing completes.
-        using (var plain = await world.Send(world.Mariam, HttpMethod.Post, route)) Assert.Equal(HttpStatusCode.NotFound, plain.StatusCode);
-        using (var outsider = await world.Send(world.Amira, HttpMethod.Post, route, null, afterMeeting)) Assert.Equal(HttpStatusCode.NotFound, outsider.StatusCode);
-        // Mariam's own id under another company's token: the tenant filter hides the series.
-        using (var foreign = world.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: world.Mariam.EmployeeId,
-            permissions: [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self)]))
-        using (var request = new HttpRequestMessage(HttpMethod.Post, route))
-        {
-            request.Headers.Add(Header, afterMeeting);
-            using var answer = await foreign.SendAsync(request);
-            Assert.Equal(HttpStatusCode.NotFound, answer.StatusCode);
-        }
-
-        var completed = await Data(await world.Send(world.Aicha, HttpMethod.Post, route, null, afterMeeting));
-        Assert.Equal(1, completed.GetInt32());
-        await using var db = world.Factory.Store.NewContext();
-        var meetings = await db.OneOnOneMeetings.Where(m => m.SeriesId == seriesId).OrderBy(m => m.ScheduledAt).ToListAsync();
-        Assert.Equal([Instant(first).AddHours(1), Instant(first).AddHours(1).AddDays(14)], meetings.Select(m => m.ScheduledAt));
     }
 
     [Fact]

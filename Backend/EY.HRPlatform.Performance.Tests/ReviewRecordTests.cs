@@ -71,52 +71,6 @@ public sealed class ReviewRecordTests
     }
 
     [Fact]
-    public async Task Self_submit_requires_every_answer_and_the_overall_rating_and_names_what_is_missing()
-    {
-        var (world, _, reviewId) = await LaunchedAsync();
-        await using var _ = world;
-        var aicha = world.As(world.Aicha);
-        var review = await ReadAsync(aicha, reviewId);
-        Assert.Equal("Subject", review.GetProperty("lens").GetString());
-        var person = review.GetProperty("questions").EnumerateArray().Where(q => q.GetProperty("audience").GetString() == "Person").ToList();
-        Assert.Equal(2, person.Count);
-        // The person never sees the manager's answers before release, and never potential.
-        Assert.False(review.GetProperty("potentialEnabled").GetBoolean());
-
-        var draft = await Data(await aicha.PutAsJsonAsync($"/api/performance/reviews/{reviewId}/self-assessment", new
-        {
-            expectedVersion = review.GetProperty("version").GetUInt32(), summary = "Draft",
-            answers = new[] { new { questionId = person[0].GetProperty("questionId").GetGuid(), text = "Shipping the onboarding revamp" } },
-        }));
-        var missing = await Failure(await aicha.PostAsJsonAsync($"/api/performance/reviews/{reviewId}/self-assessment", new
-        {
-            expectedVersion = draft.GetProperty("version").GetUInt32(), summary = "A year of steady delivery.",
-        }));
-        Assert.Equal(HttpStatusCode.BadRequest, missing.Status);
-        var extra = missing.Body.GetProperty("details").GetProperty("extra");
-        Assert.Equal(person[1].GetProperty("questionId").GetGuid(), Assert.Single(extra.GetProperty("questions").EnumerateArray()).GetGuid());
-        Assert.True(extra.GetProperty("overallRating").GetBoolean());
-
-        var notMine = await Failure(await aicha.PostAsJsonAsync($"/api/performance/reviews/{reviewId}/self-assessment", new
-        {
-            expectedVersion = draft.GetProperty("version").GetUInt32(), summary = "x", overallRating = 4,
-            answers = Answers(review, "Manager"),
-        }));
-        Assert.Equal(HttpStatusCode.BadRequest, notMine.Status);
-
-        await SubmitSelfAsync(world, reviewId);
-        var submitted = await ReadAsync(aicha, reviewId);
-        Assert.Equal(4, submitted.GetProperty("selfAssessment").GetProperty("overallRating").GetInt32());
-        Assert.All(submitted.GetProperty("questions").EnumerateArray().Where(q => q.GetProperty("audience").GetString() == "Person"),
-            q => Assert.False(string.IsNullOrEmpty(q.GetProperty("selfAnswer").GetString())));
-        var locked = await Failure(await aicha.PutAsJsonAsync($"/api/performance/reviews/{reviewId}/self-assessment", new
-        {
-            expectedVersion = submitted.GetProperty("version").GetUInt32(), summary = "Changed my mind", overallRating = 2,
-        }));
-        Assert.Equal(HttpStatusCode.Forbidden, locked.Status);
-    }
-
-    [Fact]
     public async Task Manager_submit_requires_potential_closes_open_peer_requests_and_potential_never_reaches_the_person()
     {
         var (world, _, reviewId) = await LaunchedAsync();
@@ -186,46 +140,6 @@ public sealed class ReviewRecordTests
         Assert.Contains("unblocks everyone", reviewer.GetProperty("peers").GetRawText());
         await using (var db = world.Factory.Store.NewContext())
             Assert.Contains("Keep mentoring", db.PerformanceReviews.Single(r => r.Id == reviewId).FinalizedSnapshotJson);
-    }
-
-    [Fact]
-    public async Task Acknowledgement_is_the_persons_once_after_release_and_tells_the_reviewer_without_the_comment()
-    {
-        var world = await CreateAsync();
-        await using var _ = world;
-        var round = await world.CreateRoundAsync(peers: false, questions: false, potential: false);
-        await world.UpdateRoundAsync(round, self: false);
-        await world.LaunchAsync(await Data(await world.Admin.GetAsync($"/api/performance/review-rounds/{round.GetProperty("id").GetGuid()}")));
-        var reviewId = world.ReviewOf(round, world.Aicha);
-        uint Version() { using var db = world.Factory.Store.NewContext(); return db.PerformanceReviews.Single(r => r.Id == reviewId).Version; }
-        var aicha = world.As(world.Aicha);
-
-        var early = await Failure(await aicha.PostAsJsonAsync($"/api/performance/reviews/{reviewId}/acknowledge", new { comment = (string?)null }));
-        Assert.Equal(HttpStatusCode.Conflict, early.Status);
-        await Data(await world.As(world.Mariam).PostAsJsonAsync($"/api/performance/reviews/{reviewId}/manager-assessment",
-            new { expectedVersion = Version(), summary = "A strong year.", overallRating = 4 }));
-        await Data(await world.Admin.PostAsJsonAsync($"/api/performance/reviews/{reviewId}/finalize", new { expectedVersion = Version() }));
-
-        var someoneElse = await Failure(await world.As(world.Mariam).PostAsJsonAsync($"/api/performance/reviews/{reviewId}/acknowledge", new { comment = "x" }));
-        Assert.Equal(HttpStatusCode.Forbidden, someoneElse.Status);
-        var tooLong = await Failure(await aicha.PostAsJsonAsync($"/api/performance/reviews/{reviewId}/acknowledge", new { comment = new string('a', 1001) }));
-        Assert.Equal(HttpStatusCode.BadRequest, tooLong.Status);
-        const string comment = "Thanks. I'd like more stretch work next year.";
-        var first = await Data(await aicha.PostAsJsonAsync($"/api/performance/reviews/{reviewId}/acknowledge", new { comment }));
-        var again = await Data(await aicha.PostAsJsonAsync($"/api/performance/reviews/{reviewId}/acknowledge", new { comment = "Different" }));
-        Assert.Equal(comment, again.GetProperty("comment").GetString());
-        Assert.Equal(first.GetProperty("at").GetString(), again.GetProperty("at").GetString());
-
-        var reviewer = await ReadAsync(world.As(world.Mariam), reviewId);
-        Assert.Equal(comment, reviewer.GetProperty("acknowledgement").GetProperty("comment").GetString());
-        await using var db = world.Factory.Store.NewContext();
-        var message = Assert.Single(db.OutboxMessages.Where(m => m.Kind == PerformanceNotificationKind.ReviewAcknowledged).ToList());
-        Assert.Equal(world.Mariam.EmployeeId, message.RecipientEmployeeId);
-        var email = db.Notifications.Single(n => n.DedupeKey == message.DedupeKey).EnglishEmail();
-        Assert.DoesNotContain("stretch", email.Text + email.Html);
-        Assert.Contains($"/performance/reviews/{reviewId}", email.Text);
-        var audit = Assert.Single(db.AuditEntries.Where(a => a.Action == "Review.Acknowledged").ToList());
-        Assert.DoesNotContain("stretch", audit.Summary);
     }
 
     [Fact]

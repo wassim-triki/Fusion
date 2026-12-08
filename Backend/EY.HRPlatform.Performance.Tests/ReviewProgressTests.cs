@@ -64,15 +64,4 @@ public sealed class ReviewProgressTests
             permissions: [new(PerformancePermissions.CycleManage, PermissionScopes.Tenant), new(PerformancePermissions.CycleView, PermissionScopes.Tenant)]);
         Assert.Empty(await ProgressAsync(outsider));
     }
-
-    [Fact]
-    public async Task Core_being_unreachable_is_reported_not_answered_empty()
-    {
-        await using var world = await CreateAsync();
-        await world.LaunchAsync(await world.CreateRoundAsync());
-        world.Factory.Core.Unavailable = true;
-
-        var (status, _, _) = await Failure(await world.Admin.GetAsync(Path));
-        Assert.NotEqual(HttpStatusCode.OK, status);
-    }
 }

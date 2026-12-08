@@ -124,24 +124,6 @@ public sealed class ReviewWorkTests
         Assert.EndsWith("2 days late", self.GetProperty("context").GetString());
     }
 
-    [Fact]
-    public async Task Acknowledging_is_a_work_item_until_done()
-    {
-        var world = await CreateAsync();
-        await using var _ = world;
-        var round = await world.CreateRoundAsync(peers: false, questions: false, potential: false);
-        await world.UpdateRoundAsync(round, self: false);
-        await world.LaunchAsync(await Data(await world.Admin.GetAsync($"/api/performance/review-rounds/{round.GetProperty("id").GetGuid()}")));
-        var aicha = world.ReviewOf(round, world.Aicha);
-        await Data(await world.As(world.Mariam).PostAsJsonAsync($"/api/performance/reviews/{aicha}/manager-assessment",
-            new { expectedVersion = Version(world, aicha), summary = "A strong year.", overallRating = 4 }));
-        await Data(await world.Admin.PostAsJsonAsync($"/api/performance/reviews/{aicha}/finalize", new { expectedVersion = Version(world, aicha) }));
-        Assert.Contains(await WorkAsync(world.As(world.Aicha)), i => i.GetProperty("kind").GetString() == "acknowledge-result"
-            && i.GetProperty("section").GetString() == "/performance/reviews");
-        await Data(await world.As(world.Aicha).PostAsJsonAsync($"/api/performance/reviews/{aicha}/acknowledge", new { comment = (string?)null }));
-        Assert.DoesNotContain(await WorkAsync(world.As(world.Aicha)), i => i.GetProperty("kind").GetString() == "acknowledge-result");
-    }
-
     private static async Task<int> ScanAsync(ReviewWorld world, DateOnly day)
     {
         await using var db = world.Factory.Store.NewContext();
@@ -185,89 +167,5 @@ public sealed class ReviewWorkTests
         Assert.Single(reminders, n => n.RecipientEmployeeId == world.Tarek.EmployeeId && n.EnglishTitle() == "Your self-assessment is a day late");
         Assert.Single(reminders, n => n.RecipientEmployeeId == world.Tarek.EmployeeId && n.EnglishTitle() == "Your self-assessment is 8 days late");
         Assert.Contains(db.OutboxMessages.ToList(), m => m.DedupeKey == $"Reminder:SelfAssessment:{aicha:N}:{due.AddDays(-3):yyyy-MM-dd}");
-    }
-
-    [Fact]
-    public async Task An_unacknowledged_result_is_reminded_on_its_day_then_weekly()
-    {
-        var world = await CreateAsync();
-        await using var _ = world;
-        var round = await world.CreateRoundAsync(peers: false, questions: false, potential: false);
-        await world.UpdateRoundAsync(round, self: false);
-        await world.LaunchAsync(await Data(await world.Admin.GetAsync($"/api/performance/review-rounds/{round.GetProperty("id").GetGuid()}")));
-        var aicha = world.ReviewOf(round, world.Aicha);
-        await Data(await world.As(world.Mariam).PostAsJsonAsync($"/api/performance/reviews/{aicha}/manager-assessment",
-            new { expectedVersion = Version(world, aicha), summary = "A strong year.", overallRating = 4 }));
-        await Data(await world.Admin.PostAsJsonAsync($"/api/performance/reviews/{aicha}/finalize", new { expectedVersion = Version(world, aicha) }));
-        var reminded = async (int days) =>
-        {
-            await ScanAsync(world, Today.AddDays(days));
-            await using var db = world.Factory.Store.NewContext();
-            return db.Notifications.Count(n => n.Kind == PerformanceNotificationKind.ReviewReminder && n.ResourceId == aicha);
-        };
-        // A reminder goes out on its day, or on the Friday before when its day falls at a weekend (the Friday send covers
-        // the weekend), so the days are counted from the release rather than assumed to be weekdays.
-        static int SentOn(int day) => Today.AddDays(day).DayOfWeek switch
-        {
-            DayOfWeek.Saturday => day - 1,
-            DayOfWeek.Sunday => day - 2,
-            _ => day,
-        };
-        Assert.Equal(0, await reminded(SentOn(7) - 1));
-        Assert.Equal(1, await reminded(SentOn(7)));
-        Assert.Equal(1, await reminded(10));
-        Assert.Equal(2, await reminded(SentOn(14)));
-        await Data(await world.As(world.Aicha).PostAsJsonAsync($"/api/performance/reviews/{aicha}/acknowledge", new { comment = (string?)null }));
-        Assert.Equal(2, await reminded(SentOn(21)));
-    }
-
-    [MailpitFact]
-    public async Task A_reminder_email_is_delivered_with_the_task_and_a_link_only()
-    {
-        var mailpitUrl = Environment.GetEnvironmentVariable("FUSION_PERFORMANCE_MAILPIT_TEST_URL")!;
-        using var mailpit = new HttpClient { BaseAddress = new Uri(mailpitUrl), Timeout = TimeSpan.FromSeconds(10) };
-        var world = await CreateAsync();
-        await using var _ = world;
-        var marker = Guid.NewGuid().ToString("N");
-        var email = $"reminder-qa-{marker}@performance.test";
-        world.Factory.Core.ById[world.Aicha.EmployeeId] = world.Aicha with { WorkEmail = email };
-        var round = await world.CreateRoundAsync();
-        await world.LaunchAsync(round);
-        var aicha = world.ReviewOf(round, world.Aicha);
-        Assert.True(await ScanAsync(world, Today.AddDays(15)) > 0);
-        List<string> ids = [];
-        try
-        {
-            var options = Options.Create(new PerformanceNotificationOptions
-            {
-                Enabled = true,
-                Smtp = new() { Host = "localhost", Port = 1025, From = "performance@fusion.local", UseSsl = false },
-            });
-            await using (var db = world.Factory.Store.NewContext())
-            {
-                var message = await db.OutboxMessages.SingleAsync(m => m.Kind == PerformanceNotificationKind.ReviewReminder && m.RecipientEmployeeId == world.Aicha.EmployeeId
-                    && m.ResourceId == aicha); // Her self-assessment's; she is also reminded as a peer on others' reviews.
-                await new PerformanceNotificationDispatcher(db, world.Factory.Store.Tenant, world.Factory.Core, world.Factory.Audience,
-                    new SmtpPerformanceNotificationSender(options), options).DispatchAsync(message, DateTime.UtcNow, default);
-                Assert.NotNull(message.DispatchedAt);
-            }
-            for (var attempt = 0; attempt < 10 && ids.Count == 0; attempt++)
-            {
-                var found = await mailpit.GetFromJsonAsync<JsonElement>($"/api/v1/search?query={Uri.EscapeDataString(email)}");
-                ids = found.GetProperty("messages").EnumerateArray().Select(m => m.GetProperty("ID").GetString()!).ToList();
-                if (ids.Count == 0) await Task.Delay(200);
-            }
-            var delivered = await mailpit.GetFromJsonAsync<JsonElement>($"/api/v1/message/{Assert.Single(ids)}");
-            Assert.Equal("Your self-assessment is a day late", delivered.GetProperty("Subject").GetString());
-            Assert.Contains($"{FakeNotificationAudienceClient.CompanyAddress}/performance/reviews/{aicha}", delivered.GetProperty("Text").GetString());
-        }
-        finally
-        {
-            if (ids.Count > 0)
-            {
-                using var request = new HttpRequestMessage(HttpMethod.Delete, "/api/v1/messages") { Content = JsonContent.Create(new { IDs = ids }) };
-                (await mailpit.SendAsync(request)).EnsureSuccessStatusCode();
-            }
-        }
     }
 }

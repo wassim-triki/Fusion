@@ -97,83 +97,6 @@ public sealed class SettingsSectionsHttpTests
     }
 
     [Fact]
-    public async Task Sections_list_all_nine_with_the_callers_access()
-    {
-        await using var factory = new PerformanceApiFactory();
-        using var viewer = factory.CreateAuthenticatedClient(permissions: Viewer);
-        using var manager = factory.CreateAuthenticatedClient(permissions: SettingsAdmin);
-
-        var viewed = (await SectionsAsync(viewer)).EnumerateArray().ToList();
-        Assert.Equal(
-            ["rating-scale", "competencies", "values", "review-questions", "reviews", "planning", "conversations", "ai-and-data", "notifications"],
-            viewed.Select(section => section.GetProperty("id").GetString()));
-        Assert.Equal(
-            ["Rating scale", "Competencies", "Values", "Review questions", "Reviews", "Planning", "Conversations", "AI and data", "Notifications"],
-            viewed.Select(section => section.GetProperty("label").GetString()));
-        Assert.All(viewed, section =>
-        {
-            Assert.Equal("view", section.GetProperty("access").GetString());
-            Assert.Equal($"/performance/settings/{section.GetProperty("id").GetString()}", section.GetProperty("path").GetString());
-        });
-        Assert.All((await SectionsAsync(manager)).EnumerateArray(), section => Assert.Equal("manage", section.GetProperty("access").GetString()));
-    }
-
-    [Fact]
-    public async Task A_reviews_change_names_its_author_on_reviews_only()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var amira = Guid.NewGuid();
-        factory.Core.ById[amira] = new WorkforceSnapshot(amira, "E-1", "Amira Khelifi", "Amira Khelifi", null, null, true, null, null);
-        using var admin = factory.CreateAuthenticatedClient(employeeId: amira, permissions: SettingsAdmin);
-
-        // Never changed: no last change; the settings record exists once read, so it reports when it was set up.
-        var before = await SectionsAsync(admin);
-        Assert.All(before.EnumerateArray(), section => Assert.Equal(JsonValueKind.Null, section.GetProperty("lastChange").ValueKind));
-
-        var settings = await DataAsync(admin, "/api/performance/settings");
-        var body = UpdateBody(settings);
-        body["managerAssessmentDueDays"] = 10;
-        using (var saved = await admin.PutAsJsonAsync("/api/performance/settings", body))
-            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
-
-        var sections = (await SectionsAsync(admin)).EnumerateArray().ToDictionary(section => section.GetProperty("id").GetString()!);
-        var reviews = sections["reviews"].GetProperty("lastChange");
-        Assert.Equal("Amira Khelifi", reviews.GetProperty("actorName").GetString());
-        Assert.Equal(JsonValueKind.Null, sections["planning"].GetProperty("lastChange").ValueKind);
-        Assert.Equal(JsonValueKind.Null, sections["conversations"].GetProperty("lastChange").ValueKind);
-        Assert.Equal(JsonValueKind.Null, sections["rating-scale"].GetProperty("lastChange").ValueKind);
-        Assert.NotEqual(JsonValueKind.Null, sections["planning"].GetProperty("setUpAt").ValueKind);
-    }
-
-    [Fact]
-    public async Task An_author_who_cannot_be_resolved_is_someone_and_an_account_resolves_through_identity()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var lead = Guid.NewGuid();
-        factory.Holders.Holders.Add(new PermissionHolder(lead, null, "Nadia Trabelsi", "nadia@example.test"));
-        using var account = factory.CreateAuthenticatedClient(permissions: SettingsAdmin, userId: lead);
-        using var unknown = factory.CreateAuthenticatedClient(permissions: SettingsAdmin, employeeId: Guid.NewGuid());
-
-        var settings = await DataAsync(account, "/api/performance/settings");
-        var body = UpdateBody(settings);
-        body["defaultOneOnOneCadence"] = "Weekly";
-        using (var saved = await account.PutAsJsonAsync("/api/performance/settings", body))
-            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
-
-        var scale = await DataAsync(unknown, "/api/performance/settings/rating-scale");
-        using (var savedScale = await unknown.PutAsJsonAsync("/api/performance/settings/rating-scale", new
-               {
-                   levels = scale.GetProperty("levels").Deserialize<JsonElement>(),
-                   expectedVersion = scale.GetProperty("version").GetUInt32(),
-               }))
-            Assert.Equal(HttpStatusCode.OK, savedScale.StatusCode);
-
-        var sections = (await SectionsAsync(account)).EnumerateArray().ToDictionary(section => section.GetProperty("id").GetString()!);
-        Assert.Equal("Nadia Trabelsi", sections["conversations"].GetProperty("lastChange").GetProperty("actorName").GetString());
-        Assert.Equal("Someone", sections["rating-scale"].GetProperty("lastChange").GetProperty("actorName").GetString());
-    }
-
-    [Fact]
     public async Task Sections_and_their_last_changes_stay_in_the_callers_tenant()
     {
         await using var factory = new PerformanceApiFactory();
@@ -189,49 +112,6 @@ public sealed class SettingsSectionsHttpTests
         Assert.All((await SectionsAsync(tenantB)).EnumerateArray(), section =>
             Assert.Equal(JsonValueKind.Null, section.GetProperty("lastChange").ValueKind));
         Assert.Equal(30, (await DataAsync(tenantB, "/api/performance/settings")).GetProperty("planningDeadlineOffsetDays").GetInt32());
-    }
-
-    [Fact]
-    public async Task Nine_box_bands_move_over_the_current_scale_and_never_leave_a_band_empty()
-    {
-        await using var factory = new PerformanceApiFactory();
-        using var admin = factory.CreateAuthenticatedClient(permissions: SettingsAdmin);
-        using var viewer = factory.CreateAuthenticatedClient(permissions: Viewer);
-
-        var settings = await DataAsync(admin, "/api/performance/settings");
-        var bands = settings.GetProperty("nineBoxBands");
-        Assert.Equal(2, bands.GetProperty("lowTop").GetInt32());
-        Assert.Equal(3, bands.GetProperty("midTop").GetInt32());
-
-        var moved = UpdateBody(settings);
-        moved["nineBoxBands"] = new JsonObject { ["lowTop"] = 2, ["midTop"] = 4 };
-        using (var forbidden = await viewer.PutAsJsonAsync("/api/performance/settings", moved))
-            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
-        using (var saved = await admin.PutAsJsonAsync("/api/performance/settings", moved))
-            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
-
-        var after = await DataAsync(admin, "/api/performance/settings");
-        Assert.Equal(4, after.GetProperty("nineBoxBands").GetProperty("midTop").GetInt32());
-        Assert.True(after.GetProperty("nineBoxBands").GetProperty("custom").GetBoolean());
-
-        var empty = UpdateBody(after);
-        empty["nineBoxBands"] = new JsonObject { ["lowTop"] = 3, ["midTop"] = 3 };
-        using var rejected = await admin.PutAsJsonAsync("/api/performance/settings", empty);
-        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
-
-        var beyond = UpdateBody(after);
-        beyond["nineBoxBands"] = new JsonObject { ["lowTop"] = 2, ["midTop"] = 5 };
-        using var noTop = await admin.PutAsJsonAsync("/api/performance/settings", beyond);
-        Assert.Equal(HttpStatusCode.BadRequest, noTop.StatusCode);
-    }
-
-    [Fact]
-    public void Older_settings_entries_count_for_the_sections_their_values_changed()
-    {
-        Assert.Equal(["reviews"], SettingsSections.Of("""{"before":{"SelfAssessmentDueDays":14,"PlanningDeadlineOffsetDays":30},"after":{"SelfAssessmentDueDays":10,"PlanningDeadlineOffsetDays":30}}"""));
-        Assert.Equal(["planning", "ai-and-data"], SettingsSections.Of("""{"before":{"PlanAlignmentPolicy":0,"AiAssistanceEnabled":true},"after":{"PlanAlignmentPolicy":1,"AiAssistanceEnabled":false}}"""));
-        Assert.Equal(["conversations"], SettingsSections.Of("""{"sections":["conversations"],"before":{},"after":{}}"""));
-        Assert.Equal(SettingsSections.CycleSettingsSections, SettingsSections.Of("""{"before":{"PeerInputDueDays":14},"after":{"PeerInputDueDays":14}}"""));
     }
 
     private static async Task<List<HttpResponseMessage>> WritesAsync(HttpClient client)

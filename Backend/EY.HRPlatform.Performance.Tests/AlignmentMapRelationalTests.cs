@@ -26,9 +26,8 @@ public sealed class AlignmentMapRelationalTests
         var tenant = Guid.NewGuid();
         try
         {
-            await RelationalTests.CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             await using var db = RelationalTests.CreateDb(connection, tenant);
-            await db.Database.MigrateAsync();
             var workforce = new FakeCoreWorkforceClient();
             var owner = workforce.Add("Coralie Ops").EmployeeId;
             var manager = workforce.Add("Nour Lead").EmployeeId;

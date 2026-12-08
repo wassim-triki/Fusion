@@ -38,32 +38,6 @@ public sealed class ProgressTests
         Assert.Equal(0m, m.DerivedProgress(null, null));
     }
 
-    [Fact]
-    public void Manual_progress_is_the_reported_percentage_and_floors_at_zero()
-    {
-        var m = ObjectiveMeasurement.ManualPercentage();
-        Assert.Equal(40m, m.DerivedProgress(40m, null));
-        Assert.Equal(0m, m.DerivedProgress(null, null));
-    }
-
-    [Fact]
-    public void Plan_progress_caps_each_objective_at_100_but_preserves_overachievement_on_the_objective()
-    {
-        var tenant = Guid.NewGuid();
-        var cycleId = Guid.NewGuid();
-        var planId = Guid.NewGuid();
-        var over = Objective.CreateEmployee(tenant, cycleId, planId, Guid.NewGuid(), "A", null, null, Start, End,
-            ObjectiveMeasurement.NumericTarget(0m, 100m, "u"), 50m, null, null, Start, End);
-        over.ApplyNumericActual(120m); // 120%
-        var half = Objective.CreateEmployee(tenant, cycleId, planId, Guid.NewGuid(), "B", null, null, Start, End,
-            ObjectiveMeasurement.ManualPercentage(), 50m, null, null, Start, End);
-        half.ApplyManualPercentage(40m);
-
-        // Objective keeps 120%; plan uses capped 100% * 0.5 + 40% * 0.5 = 70%.
-        Assert.True(over.DerivedProgress > 100m);
-        Assert.Equal(70m, ProgressCalc.PlanProgress([over, half]));
-    }
-
     // ── Calculated roll-up & coverage ─────────────────────────────────────
 
     [Fact]
@@ -82,18 +56,6 @@ public sealed class ProgressTests
         Assert.Equal(30m, reported.Progress);
         Assert.Equal(60m, reported.Coverage); // only childA reported
         Assert.True(reported.HasProgress);
-    }
-
-    [Fact]
-    public void Aligned_but_unconfigured_child_never_rolls_into_a_calculated_parent()
-    {
-        BuildCalculatedGraph(out var parent, out var childA, out var childB, out var alignedNonContributor);
-        alignedNonContributor.ApplyManualPercentage(100m); // aligned, not a contributor
-        var graph = BuildGraph(parent, childA, childB, alignedNonContributor);
-
-        var reported = ProgressCalc.For(parent, graph);
-        Assert.Equal(0m, reported.Progress); // no configured contributor reported
-        Assert.False(reported.HasProgress);
     }
 
     // ── Recording rules through the handler ───────────────────────────────
@@ -133,38 +95,6 @@ public sealed class ProgressTests
     private static SubmitProgressRequest Manual(decimal pct, string? context = null, bool correction = false)
         => new(pct, null, null, ObjectiveStatus.OnTrack, context, correction, null);
 
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(100.01)]
-    [InlineData(150)]
-    public async Task Invalid_manual_percentage_cannot_change_progress_or_append_history(decimal percentage)
-    {
-        var f = await ArrangeStrategicAsync();
-        await using (var db = f.Store.NewContext()) Assert.True((await Submit(f, db, f.StrategicId, Manual(30m), Owner(f.OwnerId))).IsSuccess);
-        await using (var db = f.Store.NewContext()) Assert.True((await Submit(f, db, f.StrategicId, Manual(percentage), Owner(f.OwnerId))).IsFailure);
-        await using var verify = f.Store.NewContext();
-        Assert.Equal(30m, (await verify.Objectives.SingleAsync(o => o.Id == f.StrategicId)).CurrentPercentage);
-        Assert.Single(await verify.ProgressUpdates.ToListAsync());
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(100)]
-    public async Task Manual_percentage_accepts_both_inclusive_boundaries(decimal percentage)
-    {
-        var f = await ArrangeStrategicAsync();
-        await using var db = f.Store.NewContext();
-        Assert.True((await Submit(f, db, f.StrategicId, Manual(percentage), Owner(f.OwnerId))).IsSuccess);
-    }
-
-    [Fact]
-    public void Direct_objective_progress_rejects_manual_overachievement()
-    {
-        var objective = Objective.CreateStrategic(Guid.NewGuid(), Guid.NewGuid(), "Direction", null, Guid.NewGuid(), Start, End, ObjectiveMeasurement.ManualPercentage(), Start, End);
-        Assert.Throws<ArgumentOutOfRangeException>(() => objective.ApplyManualPercentage(100.01m));
-        Assert.Null(objective.CurrentPercentage);
-    }
-
     [Fact]
     public async Task Only_the_accountable_owner_records_progress()
     {
@@ -174,51 +104,6 @@ public sealed class ProgressTests
         var result = await Submit(f, db, f.StrategicId, Manual(30m), Owner(stranger));
         Assert.True(result.IsFailure);
         Assert.Contains("Forbidden", result.Error.Code, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task Progress_is_append_only_and_the_latest_update_sets_current_state()
-    {
-        var f = await ArrangeStrategicAsync();
-        await using (var db = f.Store.NewContext())
-            Assert.True((await Submit(f, db, f.StrategicId, Manual(30m), Owner(f.OwnerId))).IsSuccess);
-        await using (var db = f.Store.NewContext())
-        {
-            var r = await Submit(f, db, f.StrategicId, Manual(55m), Owner(f.OwnerId));
-            Assert.True(r.IsSuccess, r.IsFailure ? r.Error.Message : null);
-            Assert.Equal(55m, r.Value.DerivedProgress);
-            Assert.Equal(2, r.Value.History.Count); // both entries preserved
-        }
-    }
-
-    [Fact]
-    public async Task A_manual_decrease_requires_a_context_note()
-    {
-        var f = await ArrangeStrategicAsync();
-        await using (var db = f.Store.NewContext())
-            await Submit(f, db, f.StrategicId, Manual(60m), Owner(f.OwnerId));
-
-        await using (var db = f.Store.NewContext())
-        {
-            var noContext = await Submit(f, db, f.StrategicId, Manual(40m), Owner(f.OwnerId));
-            Assert.True(noContext.IsFailure);
-        }
-        await using (var db = f.Store.NewContext())
-        {
-            var withContext = await Submit(f, db, f.StrategicId, Manual(40m, "Scope was reduced after a re-plan."), Owner(f.OwnerId));
-            Assert.True(withContext.IsSuccess, withContext.IsFailure ? withContext.Error.Message : null);
-            Assert.Equal(40m, withContext.Value.DerivedProgress);
-        }
-    }
-
-    [Fact]
-    public async Task Progress_is_rejected_on_a_closed_cycle()
-    {
-        var f = await ArrangeStrategicAsync(closed: true);
-        await using var db = f.Store.NewContext();
-        var result = await Submit(f, db, f.StrategicId, Manual(30m), Owner(f.OwnerId));
-        Assert.True(result.IsFailure);
-        Assert.Contains("Closed", result.Error.Code, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

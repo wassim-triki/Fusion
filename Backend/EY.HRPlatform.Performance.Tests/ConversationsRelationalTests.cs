@@ -17,9 +17,8 @@ public sealed class ConversationsRelationalTests
         var tenant = Guid.NewGuid();
         try
         {
-            await RelationalTests.CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             await using var db = RelationalTests.CreateDb(connection, tenant);
-            await db.Database.MigrateAsync();
             var now = DateTime.UtcNow;
             var manager = Guid.NewGuid();
             var report = Guid.NewGuid();

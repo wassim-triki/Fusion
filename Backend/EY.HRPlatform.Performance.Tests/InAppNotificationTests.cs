@@ -23,7 +23,6 @@ namespace EY.HRPlatform.Performance.Tests;
 /// <summary>D-30: every emailed transition also notifies in the app, once, with its transition, and only its recipient sees it.</summary>
 public sealed class InAppNotificationTests
 {
-    private static readonly DateOnly Start = new(2026, 1, 1);
     private static readonly PlanSubmissionFacts Ready = new(1, true, 100m, true, false, PlanAlignmentPolicy.Optional);
 
     private static EmployeePlan SubmittedPlan(Guid tenant, Guid employee, Guid manager)
@@ -63,80 +62,6 @@ public sealed class InAppNotificationTests
         // The face in the bell is whoever acted: the employee who submitted, the manager who decided.
         Assert.Equal(toManager ? employee : manager, notification.ActorEmployeeId);
         Assert.Null(notification.ReadAt);
-    }
-
-    [Theory]
-    [InlineData(PerformanceNotificationKind.SelfAssessmentOpened, true, "Your self-assessment is open")]
-    [InlineData(PerformanceNotificationKind.ManagerAssessmentOpened, false, "Nour's review is ready for your assessment")]
-    [InlineData(PerformanceNotificationKind.SelfAssessmentSubmitted, false, "Nour submitted their self-assessment")]
-    [InlineData(PerformanceNotificationKind.ReviewFinalized, true, "Your review is available")]
-    public async Task A_review_transition_creates_one_notification_for_the_email_recipient(
-        PerformanceNotificationKind kind, bool toSubject, string title)
-    {
-        var store = TestStore.ForNewTenant();
-        var (_, review) = OpenReview(store.TenantId);
-        await using (var db = store.NewContext())
-        {
-            new PerformanceNotifications(db).EnqueueReview(review, kind, "Year-end");
-            await db.SaveChangesAsync();
-        }
-        await using var verify = store.NewContext();
-        var notification = Assert.Single(await verify.Notifications.ToListAsync());
-        Assert.Equal(toSubject ? review.SubjectEmployeeId : review.ReviewerEmployeeId, notification.RecipientEmployeeId);
-        Assert.Equal(title, notification.EnglishTitle());
-        Assert.Equal("Year-end", notification.EnglishContext());
-        Assert.Equal($"/performance/reviews/{review.Id}", notification.Href);
-    }
-
-    [Fact]
-    public async Task An_objective_update_request_opens_the_objective_ready_to_record_progress()
-    {
-        var store = TestStore.ForNewTenant();
-        var employee = Guid.NewGuid(); var manager = Guid.NewGuid();
-        var plan = SubmittedPlan(store.TenantId, employee, manager);
-        plan.Approve(manager);
-        var request = UpdateRequest.Create(plan, null, manager, "Lina", null, DateTime.UtcNow);
-        await using (var db = store.NewContext())
-        {
-            new PerformanceNotifications(db).EnqueueUpdateRequested(request, null);
-            await db.SaveChangesAsync();
-        }
-        await using var verify = store.NewContext();
-        var notification = Assert.Single(await verify.Notifications.ToListAsync());
-        Assert.Equal(employee, notification.RecipientEmployeeId);
-        Assert.Equal("Lina asked for a progress update", notification.EnglishTitle());
-        Assert.Equal($"/performance/cycles/{plan.CycleId}/plans/{plan.Id}", notification.Href);
-        var cycleId = Guid.NewGuid(); var objectiveId = Guid.NewGuid();
-        Assert.Equal($"/performance/cycles/{cycleId}/objectives/{objectiveId}?mode=record",
-            PerformanceNotificationTemplates.ObjectivePath(cycleId, objectiveId, record: true));
-    }
-
-    [Fact]
-    public async Task A_transition_that_never_commits_leaves_no_notification()
-    {
-        var store = TestStore.ForNewTenant();
-        var plan = SubmittedPlan(store.TenantId, Guid.NewGuid(), Guid.NewGuid());
-        await using (var db = store.NewContext())
-            new PerformanceNotifications(db).EnqueuePlan(plan, PerformanceNotificationKind.PlanSubmitted, "Nour");
-        await using var verify = store.NewContext();
-        Assert.Empty(await verify.Notifications.ToListAsync());
-    }
-
-    [Fact]
-    public void Text_is_frozen_at_creation()
-    {
-        var (_, review) = OpenReview(Guid.NewGuid());
-        var message = PerformanceOutboxMessage.ForReview(review.TenantId, PerformanceNotificationKind.ReviewFinalized,
-            review.SubjectEmployeeId, review.Id, review.ReviewRoundId,
-            new ReviewNotificationPayload(review.CycleId, review.ReviewRoundId, review.Id, "Year-end"));
-        var notification = PerformanceNotification.For(message, null,
-            PerformanceNotificationTemplates.ForReview(review, PerformanceNotificationKind.ReviewFinalized, "Year-end"), DateTime.UtcNow);
-        // The round can be renamed later; the stored text and path don't depend on it.
-        Assert.Equal("Year-end", notification.EnglishContext());
-        Assert.Equal($"/performance/reviews/{review.Id}", notification.Href);
-        Assert.Throws<ArgumentException>(() => PerformanceNotification.For(message, null,
-            new PerformanceNotificationMessage("ReviewFinalized", null, new Dictionary<string, string>(), null, "https://elsewhere.test"),
-            DateTime.UtcNow));
     }
 
     // ── HTTP: feed and read ──────────────────────────────────────────────────
@@ -195,52 +120,6 @@ public sealed class InAppNotificationTests
     }
 
     [Fact]
-    public async Task A_notification_without_a_name_carries_no_actor_either()
-    {
-        var store = TestStore.ForNewTenant();
-        var employee = Guid.NewGuid(); var manager = Guid.NewGuid();
-        var plan = SubmittedPlan(store.TenantId, employee, manager);
-        plan.Approve(manager);
-        await using (var db = store.NewContext())
-        {
-            new PerformanceNotifications(db).EnqueuePlan(plan, PerformanceNotificationKind.PlanApproved, null);
-            await db.SaveChangesAsync();
-        }
-        await using var verify = store.NewContext();
-        var notification = Assert.Single(await verify.Notifications.ToListAsync());
-        Assert.Null(notification.ActorName);
-        Assert.Null(notification.ActorEmployeeId);
-    }
-
-    [Fact]
-    public void Every_kind_has_a_badge_the_bell_knows()
-    {
-        string[] known = ["praise", "feedback", "meeting", "action", "plan", "review", "reminder"];
-        foreach (var kind in Enum.GetValues<PerformanceNotificationKind>())
-            Assert.Contains(NotificationFeed.Badge(kind), known);
-        Assert.Equal("praise", NotificationFeed.Badge(PerformanceNotificationKind.PraiseReceived));
-        Assert.Equal("action", NotificationFeed.Badge(PerformanceNotificationKind.OneOnOneActionAssigned));
-        Assert.Equal("reminder", NotificationFeed.Badge(PerformanceNotificationKind.ReviewReminder));
-    }
-
-    [Fact]
-    public async Task The_feed_pages_with_a_cursor_and_caps_the_page_at_twenty()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var lina = Guid.NewGuid();
-        for (var i = 0; i < 22; i++) await SeedAsync(factory, lina, DateTime.UtcNow.AddMinutes(-i));
-        var client = factory.CreateAuthenticatedClient(employeeId: lina, permissions: SelfGrant);
-
-        var first = await Data(await client.GetAsync("/api/performance/notifications?limit=50"));
-        Assert.Equal(20, first.GetProperty("items").GetArrayLength());
-        var cursor = first.GetProperty("nextCursor").GetString();
-        Assert.False(string.IsNullOrEmpty(cursor));
-        var second = await Data(await client.GetAsync($"/api/performance/notifications?cursor={cursor}"));
-        Assert.Equal(2, second.GetProperty("items").GetArrayLength());
-        Assert.Equal(JsonValueKind.Null, second.GetProperty("nextCursor").ValueKind);
-    }
-
-    [Fact]
     public async Task Marking_read_changes_only_the_callers_own_and_is_idempotent()
     {
         await using var factory = new PerformanceApiFactory();
@@ -272,30 +151,6 @@ public sealed class InAppNotificationTests
     }
 
     [Fact]
-    public async Task A_facilitator_without_an_employee_record_reads_by_account()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var user = Guid.NewGuid();
-        await SeedAsync(factory, Guid.NewGuid(), DateTime.UtcNow, userId: user);
-        var page = await Data(await factory.CreateAuthenticatedClient(userId: user, permissions: SelfGrant)
-            .GetAsync("/api/performance/notifications"));
-        Assert.Equal(1, page.GetProperty("unreadCount").GetInt32());
-    }
-
-    [Fact]
-    public async Task Notifications_past_retention_leave_the_feed_and_the_count()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var lina = Guid.NewGuid();
-        await SeedAsync(factory, lina, DateTime.UtcNow.AddDays(-181));
-        var kept = await SeedAsync(factory, lina, DateTime.UtcNow.AddDays(-179));
-        var page = await Data(await factory.CreateAuthenticatedClient(employeeId: lina, permissions: SelfGrant)
-            .GetAsync("/api/performance/notifications"));
-        Assert.Equal(kept.Id.ToString(), Assert.Single(page.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
-        Assert.Equal(1, page.GetProperty("unreadCount").GetInt32());
-    }
-
-    [Fact]
     public async Task A_tenant_without_Performance_is_refused()
     {
         await using var factory = new PerformanceApiFactory();
@@ -317,10 +172,9 @@ public sealed class InAppNotificationTests
         var tenant = Guid.NewGuid();
         try
         {
-            await RelationalTests.CreateDatabaseAsync(baseConnection, name);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, name);
             await using (var db = RelationalTests.CreateDb(connection, tenant))
             {
-                await db.Database.MigrateAsync();
                 await using var transaction = await db.Database.BeginTransactionAsync();
                 new PerformanceNotifications(db).EnqueuePlan(SubmittedPlan(tenant, Guid.NewGuid(), Guid.NewGuid()),
                     PerformanceNotificationKind.PlanSubmitted, "Nour");
@@ -368,17 +222,4 @@ public sealed class InAppNotificationTests
         finally { await RelationalTests.DropDatabaseAsync(baseConnection, name); }
     }
 
-    private static (ReviewRound Round, PerformanceReview Review) OpenReview(Guid tenant)
-    {
-        var cycle = PerformanceCycle.CreateDraft(tenant, "FY26", Start, Start.AddYears(1).AddDays(-1), Start.AddDays(30)).Activated();
-        var round = ReviewRound.CreateDraft(tenant, cycle, "Year-end", Start, Start.AddMonths(11), true, false, true);
-        var scale = RatingScale.CreateDefault(tenant);
-        var version = scale.CreateNextVersion(RatingScaleDefaults.Levels);
-        var participant = Participant.Create(tenant, cycle.Id, Guid.NewGuid(), "Nour", null, null, null,
-            Guid.NewGuid(), "Lina", false, Start);
-        var subject = ReviewRoundSubject.Create(tenant, round.Id, participant, participant.ManagerEmployeeId, "Lina");
-        var review = PerformanceReview.Open(tenant, round, subject, version.Id, version.LevelsJson, DateTime.UtcNow);
-        round.Launch("{\"competencies\":[]}", version.Id, DateTime.UtcNow);
-        return (round, review);
-    }
 }

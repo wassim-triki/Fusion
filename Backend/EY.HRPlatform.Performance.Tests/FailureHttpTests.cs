@@ -26,16 +26,6 @@ public sealed class FailureHttpTests
         }
     }
 
-    [Theory]
-    [InlineData(FailureKind.NotFound, 404)]
-    [InlineData(FailureKind.Forbidden, 403)]
-    [InlineData(FailureKind.Validation, 400)]
-    [InlineData(FailureKind.InvalidState, 409)]
-    [InlineData(FailureKind.Stale, 409)]
-    [InlineData(FailureKind.UpstreamUnavailable, 503)]
-    public async Task Every_kind_maps_to_status_and_structured_details(FailureKind kind, int status)
-        => await AssertFailure(new FailureHandler(PerformanceErrors.Create("Test.Code", "Safe message", kind)), status, "Test.Code", kind);
-
     [Fact]
     public async Task Controller_capability_denial_returns_the_structured_failure_contract()
     {
@@ -52,70 +42,12 @@ public sealed class FailureHttpTests
     }
 
     [Theory]
-    [InlineData("Plan.NotSubmittable", FailureKind.InvalidState, 409)]
-    [InlineData("Plan.NotParticipant", FailureKind.Forbidden, 403)]
-    [InlineData("Objective.HasChildren", FailureKind.InvalidState, 409)]
-    public async Task Codes_previously_misclassified_as_bad_request_keep_their_kind(string code, FailureKind kind, int status)
-        => await AssertFailure(new FailureHandler(PerformanceErrors.Create(code, "Safe message", kind)), status, code, kind);
-
-    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Core_connection_and_timeout_failures_return_503_without_internal_details(bool timeout)
         => await AssertFailure(new FailureHandler(exception: timeout
             ? new TaskCanceledException("Internal connection information")
             : new HttpRequestException("Internal connection information")), 503, "Core.Unavailable", FailureKind.UpstreamUnavailable);
-
-    [Fact]
-    public async Task Unique_index_race_returns_invalid_state()
-        => await AssertFailure(new FailureHandler(exception: new DbUpdateException("Private SQL",
-            new PostgresException("Private SQL", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation))),
-            409, "Performance.UniqueConflict", FailureKind.InvalidState);
-
-    [Fact]
-    public async Task Real_plan_commands_return_forbidden_and_invalid_state_details()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var employee = Guid.NewGuid();
-        var start = new DateOnly(2026, 1, 1);
-        var cycle = EY.HRPlatform.Performance.Domain.Cycles.PerformanceCycle.CreateDraft(factory.Store.TenantId,
-            "FY2026", start, start.AddYears(1), start.AddDays(30)).Activated();
-        await using (var db = factory.Store.NewContext())
-        {
-            db.Cycles.Add(cycle);
-            await db.SaveChangesAsync();
-        }
-        using var client = factory.CreateAuthenticatedClient(employeeId: employee,
-            permissions: [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self)]);
-        using var forbidden = await client.PostAsJsonAsync($"/api/performance/cycles/{cycle.Id}/plan", new { expectedVersion = 0 });
-        Assert.Equal(403, (int)forbidden.StatusCode);
-        var forbiddenBody = await forbidden.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("Plan.NotParticipant", forbiddenBody.GetProperty("details").GetProperty("code").GetString());
-        Assert.Equal("Forbidden", forbiddenBody.GetProperty("details").GetProperty("kind").GetString());
-        await using (var db = factory.Store.NewContext())
-        {
-            db.EmployeePlans.Add(EY.HRPlatform.Performance.Domain.Plans.EmployeePlan.Create(factory.Store.TenantId,
-                cycle.Id, Guid.NewGuid(), employee, "Employee", "Team", Guid.NewGuid(), "Manager"));
-            await db.SaveChangesAsync();
-        }
-        using var invalid = await client.PostAsJsonAsync($"/api/performance/cycles/{cycle.Id}/plan/submit", new { expectedVersion = 0 });
-        Assert.Equal(409, (int)invalid.StatusCode);
-        var invalidBody = await invalid.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("Plan.NotSubmittable", invalidBody.GetProperty("details").GetProperty("code").GetString());
-        Assert.Equal("InvalidState", invalidBody.GetProperty("details").GetProperty("kind").GetString());
-    }
-
-    [Fact]
-    public async Task Mutation_rejects_a_missing_expected_version()
-    {
-        await using var factory = new PerformanceApiFactory();
-        using var client = factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(),
-            permissions: [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self)]);
-        using var response = await client.PostAsJsonAsync($"/api/performance/cycles/{Guid.NewGuid()}/plan/submit", new { });
-        Assert.Equal(400, (int)response.StatusCode);
-        await using var db = factory.Store.NewContext();
-        Assert.Empty(db.PlanDecisions);
-    }
 
     private static async Task AssertFailure(FailureHandler handler, int status, string code, FailureKind kind)
     {

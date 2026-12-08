@@ -59,8 +59,17 @@ public sealed class AcrossFusionTests
         Guid? cycleId = null)
     {
         await using var db = (store ?? w.Store).NewContext();
-        return await new GetTeamYearHandler(db, w.Workforce, new FakeNotificationAudienceClient())
+        return await new GetTeamYearHandler(db, w.Workforce, Joined(w))
             .Handle(new GetTeamYearQuery(cycleId ?? w.CycleId, Manager(caller)), default);
+    }
+
+    /// <summary>Both reports have joined Fusion: only joined people are offered a 1:1 to book (B-609).</summary>
+    private static FakeNotificationAudienceClient Joined(World w)
+    {
+        var audience = new FakeNotificationAudienceClient();
+        audience.Languages[w.Nour] = "en";
+        audience.Languages[w.Sami] = "en";
+        return audience;
     }
 
     [Fact]
@@ -122,32 +131,6 @@ public sealed class AcrossFusionTests
     }
 
     [Fact]
-    public void Free_times_are_weekdays_off_leave_and_clear_of_other_1_1s()
-    {
-        // Thursday 12 November 2026, evening.
-        var now = new DateTime(2026, 11, 12, 18, 0, 0, DateTimeKind.Utc);
-        var busy = new[] { new DateTime(2026, 11, 13, 10, 0, 0, DateTimeKind.Utc) };
-        // On leave Monday 16th only.
-        var leave = new WorkforceLeaveSnapshot(new DateOnly(2026, 11, 16), new DateOnly(2026, 11, 16), new DateOnly(2026, 11, 17), false);
-        var slots = OneOnOneFreeTimes.Find(now, TimeZoneInfo.Utc, busy, [leave, null], [1, 2, 3, 4, 5]);
-        Assert.Equal(
-        [
-            new DateTime(2026, 11, 13, 9, 0, 0, DateTimeKind.Utc),   // Friday: 10:00 taken, the next morning time
-            new DateTime(2026, 11, 13, 15, 30, 0, DateTimeKind.Utc),
-            new DateTime(2026, 11, 17, 10, 0, 0, DateTimeKind.Utc),  // the weekend and the day of leave skipped
-        ], slots);
-
-        // A company that works Sunday to Thursday (B-436): Friday and Saturday are off, Sunday is offered.
-        var sundayToThursday = OneOnOneFreeTimes.Find(now, TimeZoneInfo.Utc, [], [null, null], [0, 1, 2, 3, 4]);
-        Assert.Equal(
-        [
-            new DateTime(2026, 11, 15, 10, 0, 0, DateTimeKind.Utc),
-            new DateTime(2026, 11, 15, 15, 30, 0, DateTimeKind.Utc),
-            new DateTime(2026, 11, 16, 10, 0, 0, DateTimeKind.Utc),
-        ], sundayToThursday);
-    }
-
-    [Fact]
     public void Exported_cells_keep_commas_quotes_and_never_start_a_formula()
     {
         Assert.Equal("Engineering", ExportRoundResultsHandler.Cell("Engineering"));
@@ -155,19 +138,5 @@ public sealed class AcrossFusionTests
         Assert.Equal("\"Said \"\"hi\"\"\"", ExportRoundResultsHandler.Cell("Said \"hi\""));
         Assert.Equal("'=SUM(A1)", ExportRoundResultsHandler.Cell("=SUM(A1)"));
         Assert.Equal("", ExportRoundResultsHandler.Cell(null));
-    }
-
-    [Fact]
-    public async Task Home_suggests_a_first_1_1_only_with_reports_who_have_joined_Fusion()
-    {
-        var w = await ArrangeAsync();
-        // Nour has accepted her invitation (an account); Sami is only invited (B-609).
-        var audience = new FakeNotificationAudienceClient();
-        audience.Languages[w.Nour] = "en";
-        await using var db = w.Store.NewContext();
-        var items = (await new GetWorkItemsHandler(db, w.Workforce, audience).Handle(new GetWorkItemsQuery(Manager(w.Lina)), default)).Value;
-
-        var book = items.Where(item => item.Kind == "one-on-one-book").ToList();
-        Assert.Equal(["No 1:1s with Nour yet"], book.Select(item => item.Title));
     }
 }

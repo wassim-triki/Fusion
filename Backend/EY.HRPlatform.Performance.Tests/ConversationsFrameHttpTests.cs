@@ -16,7 +16,6 @@ namespace EY.HRPlatform.Performance.Tests;
 /// </summary>
 public sealed class ConversationsFrameHttpTests
 {
-    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
     private static readonly EffectivePermissionGrant[] Employee = [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self)];
     private static readonly EffectivePermissionGrant[] Manager =
         [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self), new(PerformancePermissions.CycleView, PermissionScopes.DirectReports)];
@@ -72,77 +71,6 @@ public sealed class ConversationsFrameHttpTests
 
         w.Factory.Core.Unavailable = true;
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await w.As(w.Nour).GetAsync("/api/performance/people/directory?search=karim")).StatusCode);
-    }
-
-    private static async Task<List<JsonElement>> WorkAsync(World w, Guid who, EffectivePermissionGrant[]? grants = null)
-        => (await DataAsync(await w.As(who, grants).GetAsync("/api/performance/work"))).EnumerateArray().ToList();
-
-    [Fact]
-    public async Task Feedback_requests_and_due_actions_are_work_until_done_without_any_cycle()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        var ask = await DataAsync(await w.As(w.Leila).PostAsJsonAsync("/api/performance/feedback/requests",
-            new { id = Guid.NewGuid(), question = "How did the launch go?", inviteeEmployeeIds = new[] { w.Nour, w.Karim }, dueDate = Today.AddDays(5) }));
-        var requestId = ask.GetProperty("id").GetGuid();
-        var item = Assert.Single(await WorkAsync(w, w.Nour), i => i.GetProperty("kind").GetString() == "feedback-request");
-        Assert.Equal("/performance/feedback", item.GetProperty("section").GetString());
-        Assert.Equal("Feedback for Leila Baccouche", item.GetProperty("title").GetString());
-        Assert.Equal($"/performance/feedback/requests/{requestId}", item.GetProperty("href").GetString());
-        Assert.Equal(DateTime.UtcNow, item.GetProperty("waitingSince").GetDateTime().ToUniversalTime(), TimeSpan.FromMinutes(1));
-
-        await DataAsync(await w.As(w.Nour).PostAsJsonAsync($"/api/performance/feedback/requests/{requestId}/answer",
-            new { feedbackId = Guid.NewGuid(), message = "Smooth" }));
-        Assert.DoesNotContain(await WorkAsync(w, w.Nour), i => i.GetProperty("kind").GetString() == "feedback-request");
-        await DataAsync(await w.As(w.Leila).PostAsync($"/api/performance/feedback/requests/{requestId}/close", null));
-        Assert.DoesNotContain(await WorkAsync(w, w.Karim, Manager), i => i.GetProperty("kind").GetString() == "feedback-request");
-
-        var series = await DataAsync(await w.As(w.Karim, Manager).PostAsJsonAsync("/api/performance/one-on-ones",
-            new { withEmployeeId = w.Nour, firstMeetingAt = DateTime.UtcNow.AddHours(2) }));
-        var seriesId = series.GetProperty("id").GetGuid();
-        var dueSoon = Guid.NewGuid();
-        await DataAsync(await w.As(w.Karim, Manager).PostAsJsonAsync($"/api/performance/one-on-ones/{seriesId}/actions",
-            new { id = dueSoon, text = "Send the draft", ownerEmployeeId = w.Nour, dueDate = Today.AddDays(1) }));
-        await DataAsync(await w.As(w.Karim, Manager).PostAsJsonAsync($"/api/performance/one-on-ones/{seriesId}/actions",
-            new { id = Guid.NewGuid(), text = "Later", ownerEmployeeId = w.Nour, dueDate = Today.AddDays(14) }));
-        var action = Assert.Single(await WorkAsync(w, w.Nour), i => i.GetProperty("kind").GetString() == "one-on-one-action");
-        Assert.Equal("/performance/one-on-ones", action.GetProperty("section").GetString());
-        Assert.Equal("Send the draft", action.GetProperty("title").GetString());
-        Assert.Equal($"/performance/one-on-ones/{seriesId}", action.GetProperty("href").GetString());
-
-        await DataAsync(await w.As(w.Nour).PutAsJsonAsync($"/api/performance/one-on-ones/{seriesId}/actions/{dueSoon}/done", new { done = true }));
-        Assert.DoesNotContain(await WorkAsync(w, w.Nour), i => i.GetProperty("kind").GetString() == "one-on-one-action");
-
-        await DataAsync(await w.As(w.Nour).PutAsJsonAsync($"/api/performance/one-on-ones/{seriesId}/actions/{dueSoon}/done", new { done = false }));
-        Assert.Contains(await WorkAsync(w, w.Nour), i => i.GetProperty("kind").GetString() == "one-on-one-action");
-        await using (var db = w.Factory.Store.NewContext())
-        {
-            var tracked = await db.OneOnOneSeries.SingleAsync(s => s.Id == seriesId);
-            tracked.End(OneOnOneEndReason.ReportingLineEnded, DateTime.UtcNow);
-            await db.SaveChangesAsync();
-        }
-        Assert.DoesNotContain(await WorkAsync(w, w.Nour), i => i.GetProperty("kind").GetString() == "one-on-one-action");
-    }
-
-    private static async Task<JsonElement> DestinationsAsync(World w, Guid who, EffectivePermissionGrant[]? grants = null)
-        => (await DataAsync(await w.As(who, grants).GetAsync("/api/performance/context"))).GetProperty("destinations");
-
-    [Fact]
-    public async Task One_on_ones_show_for_a_manager_line_and_feedback_for_everyone()
-    {
-        var w = await ArrangeAsync();
-        await using var _ = w.Factory;
-        Assert.True((await DestinationsAsync(w, w.Nour)).GetProperty("oneOnOnes").GetBoolean());
-        Assert.True((await DestinationsAsync(w, w.Karim, Manager)).GetProperty("oneOnOnes").GetBoolean());
-        var loner = await DestinationsAsync(w, w.Loner);
-        Assert.False(loner.GetProperty("oneOnOnes").GetBoolean());
-        Assert.True(loner.GetProperty("feedback").GetBoolean());
-
-        await DataAsync(await w.As(w.Nour).PostAsJsonAsync("/api/performance/one-on-ones",
-            new { withEmployeeId = w.Karim, firstMeetingAt = DateTime.UtcNow.AddHours(2) }));
-        w.Factory.Core.Unavailable = true;
-        Assert.True((await DestinationsAsync(w, w.Nour)).GetProperty("oneOnOnes").GetBoolean());
-        Assert.False((await DestinationsAsync(w, w.Leila)).GetProperty("oneOnOnes").GetBoolean());
     }
 
     private static async Task<JsonElement> SummaryAsync(World w, Guid viewer, Guid person, EffectivePermissionGrant[]? grants = null)

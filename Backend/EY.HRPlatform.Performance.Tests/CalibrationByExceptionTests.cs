@@ -85,27 +85,6 @@ public sealed class CalibrationByExceptionTests
     }
 
     [Fact]
-    public async Task Kept_in_one_click_then_undone_the_review_waits_again()
-    {
-        var store = TestStore.ForNewTenant();
-        await using var db = store.NewContext();
-        var world = await SeedAsync(db, store, [new("Rim", "Omar"), new("Khaled", "Omar")], potential: false);
-        var rim = world.Of("Rim");
-        await PlanAsync(db, world, rim, ("Data platform move", 100m, 30m));
-        await SubmitManagerAsync(db, rim, 5);
-
-        var kept = await DecideAsync(db, world, rim, 5);
-        Assert.True(kept.IsSuccess);
-        Assert.Equal((true, false), (kept.Value.Decision!.Kept, kept.Value.Released));
-        Assert.Equal(0, (await ReadAsync(db, world)).Value.ToLookAt.Count);
-
-        var undone = await new UndoCalibrationDecisionHandler(db, new TestPerformanceAudit(db))
-            .Handle(new(world.Round.Id, rim.Id, Hr, kept.Value.Version, true), default);
-        Assert.True(undone.IsSuccess);
-        Assert.Equal(1, (await ReadAsync(db, world)).Value.ToLookAt.Count);
-    }
-
-    [Fact]
     public async Task A_calibrator_keeps_a_flagged_rating_from_Home_and_never_sees_their_own()
     {
         var store = TestStore.ForNewTenant();

@@ -28,30 +28,6 @@ public sealed class YearTests
     private static readonly DateOnly End = Today.AddMonths(11);
 
     [Fact]
-    public void The_phase_reads_from_what_happened_and_the_dates_and_never_goes_backwards()
-    {
-        var cycle = PerformanceCycle.CreateDraft(Guid.NewGuid(), "2026", Start, End, Today.AddDays(20));
-        Assert.Null(YearPhase.Of(cycle, Today, YearEvidence.None));
-        cycle.Activated();
-        Assert.Equal(CyclePhase.Planning, YearPhase.Of(cycle, Today, YearEvidence.None));
-        Assert.Equal(CyclePhase.Execution, YearPhase.Of(cycle, Today.AddDays(21), YearEvidence.None));
-        // A round launched reads Review whatever the date, and still Review once the round is over without a release.
-        Assert.Equal(CyclePhase.Review, YearPhase.Of(cycle, Today, new YearEvidence(true, false)));
-        // Results released reads Results out from then on, round open or closed (B-392: never "Review" or "Planning" again).
-        Assert.Equal(CyclePhase.ResultsOut, YearPhase.Of(cycle, Today, new YearEvidence(true, true)));
-        Assert.Equal(CyclePhase.ResultsOut, YearPhase.Of(cycle, End.AddDays(1), new YearEvidence(true, true)));
-
-        // HR moving the year on closes planning today: Execution from this moment, the deadline redrawn to today.
-        cycle.ClosePlanning(Today);
-        Assert.Equal(Today, cycle.PlanningDeadline);
-        Assert.Equal(Today, cycle.PlanningClosedOn);
-        Assert.Equal(CyclePhase.Execution, YearPhase.Of(cycle, Today, YearEvidence.None));
-        Assert.Throws<InvalidOperationException>(() => cycle.ClosePlanning(Today));
-        cycle.Close();
-        Assert.Null(YearPhase.Of(cycle, Today, YearEvidence.None));
-    }
-
-    [Fact]
     public async Task The_year_places_each_person_in_their_furthest_step_at_the_viewers_reach()
     {
         var w = await World.ArrangeAsync();

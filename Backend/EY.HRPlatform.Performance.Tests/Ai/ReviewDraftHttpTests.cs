@@ -93,21 +93,6 @@ public sealed class ReviewDraftHttpTests
     }
 
     [Fact]
-    public async Task The_reviewer_drafts_one_manager_question()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var (world, aicha) = await ArrangeAsync(factory);
-        factory.Ai.Answer = Answer(("Owning the vendor dependency earlier.", [2]), ("Taking the release dashboard to all four lines.", [2, 3]));
-        using var mariam = factory.CreateAuthenticatedClient(employeeId: aicha.ReviewerEmployeeId, permissions: Reviewer);
-        var draft = await Data(await mariam.PostAsJsonAsync($"/api/performance/reviews/{aicha.Id}/draft",
-            new { kind = "question", questionId = world.ManagerQuestion!.Id }));
-        Assert.Equal(2, draft.GetProperty("sentences").GetArrayLength());
-        Assert.Contains("What should they focus on next year?", JsonSerializer.Serialize(factory.Ai.Requests.Single().Input));
-        using var unknown = await mariam.PostAsJsonAsync($"/api/performance/reviews/{aicha.Id}/draft", new { kind = "question", questionId = Guid.NewGuid() });
-        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
-    }
-
-    [Fact]
     public async Task The_person_starts_from_what_they_may_see_in_their_own_voice()
     {
         await using var factory = new PerformanceApiFactory();
@@ -159,29 +144,6 @@ public sealed class ReviewDraftHttpTests
         Assert.DoesNotContain("HER-PRIVATE-NOTE", input);
         Assert.Equal(!self, input.Contains("PRIVATE-NOTE: watch"));
         Assert.Equal(!self, input.Contains("PEER-ANSWER"));
-    }
-
-    [Fact]
-    public async Task Too_little_to_draft_from_abstains_quietly()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var (_, aicha) = await ArrangeAsync(factory, year: false);
-        using var mariam = factory.CreateAuthenticatedClient(employeeId: aicha.ReviewerEmployeeId, permissions: Reviewer);
-        var draft = await Data(await mariam.PostAsJsonAsync($"/api/performance/reviews/{aicha.Id}/draft", new { kind = "summary" }));
-        Assert.Equal(("Abstained", 0), (draft.GetProperty("outcome").GetString(), draft.GetProperty("sentences").GetArrayLength()));
-        Assert.Empty(factory.Ai.Requests);
-        await using var db = factory.Store.NewContext();
-        Assert.Contains("Abstained", (await db.AuditEntries.SingleAsync(entry => entry.Action == PerformanceAuditActions.AiGenerated)).Summary);
-
-        // Enough sources but no usable sentence is an abstention too; one cited sentence is a draft (B-469).
-        var (_, other) = await ArrangeAsync(factory);
-        factory.Ai.Answer = Answer(("Uncited.", []), ("Also uncited.", []));
-        using var reviewer = factory.CreateAuthenticatedClient(employeeId: other.ReviewerEmployeeId, permissions: Reviewer);
-        var thin = await Data(await reviewer.PostAsJsonAsync($"/api/performance/reviews/{other.Id}/draft", new { kind = "summary" }));
-        Assert.Equal("Abstained", thin.GetProperty("outcome").GetString());
-        factory.Ai.Answer = Answer(("Aicha moved testing to a nightly suite.", [1]), ("Uncited.", []));
-        var one = await Data(await reviewer.PostAsJsonAsync($"/api/performance/reviews/{other.Id}/draft", new { kind = "summary" }));
-        Assert.Equal(("Drafted", 1), (one.GetProperty("outcome").GetString(), one.GetProperty("sentences").GetArrayLength()));
     }
 
     [Fact]

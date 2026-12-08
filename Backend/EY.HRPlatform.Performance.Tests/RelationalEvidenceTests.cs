@@ -45,10 +45,9 @@ public sealed class RelationalEvidenceTests
         var activeKey = string.Empty;
         try
         {
-            await RelationalTests.CreateDatabaseAsync(baseConnection, database);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, database);
             await using (var db = RelationalTests.CreateDb(connection, tenant))
             {
-                await db.Database.MigrateAsync();
                 var local = new LocalPerformanceEvidenceStore(TestTenantContext.WithTenant(tenant), root);
                 expiredKey = await local.SaveAsync(new MemoryStream("expired"u8.ToArray()), "expired.pdf", default);
                 activeKey = await local.SaveAsync(new MemoryStream("active"u8.ToArray()), "active.pdf", default);
@@ -144,11 +143,10 @@ public sealed class RelationalEvidenceTests
         Guid freshId = Guid.Empty;
         try
         {
-            await RelationalTests.CreateDatabaseAsync(baseConnection, database);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, database);
             foreach (var tenant in new[] { tenantA, tenantB })
             {
                 await using var db = RelationalTests.CreateDb(connection, tenant);
-                await db.Database.MigrateAsync();
                 var store = new LocalPerformanceEvidenceStore(TestTenantContext.WithTenant(tenant), root);
                 foreach (var state in new[] { "stale", "fresh", "boundary", "claimed" })
                 {

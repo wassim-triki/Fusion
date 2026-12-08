@@ -28,7 +28,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
       User 2026-12-08: "i wanna gut that shit, so we only actual needed tests remain", then "orchestrate and plan the full gutting, clean up and tidying and optimizing", scope "all my modules". Picked: moderate cut (every refusal and cross-tenant check stays), squash Core HR + Performance migrations (not Identity), now before rehearsal act 3. Per-file verdicts and slices: [plan](plans/B-661-test-gutting.md).
   - [x] **B-662** (done 2026-12-08, hook 8:23 → 3:18 cold) Commit hook, CI and stack/test scripts fast: hook skips backend-only commits, lint without type info and unchained, eslint cache, CI on our apps with turbo cache, test-backend keeps the compiler warm, stack doesn't restart a warm frontend, site opt-in
   - [x] **B-663** (done 2026-12-08, 502 → 253 tests, 12:37 → 4:44) Core HR tests 474 → ~235, template database per run, scale test out of the default run
-  - [ ] **B-664** Performance + Ask Fusion tests 594 → ~273 and 15 → 8, one host per class
+  - [x] **B-664** (done 2026-12-08, 722 → 319 and 15 → 8 test cases, 2:04 → 1:21) Performance + Ask Fusion tests cut, template database; one host per class dropped (hosts weren't the cost)
   - [ ] **B-665** Identity tests 602 → ~273, template database (after B-597 commits)
   - [ ] **B-666** Frontend tests ~1,080 → ~500; node project without catalogues for .ts tests
   - [ ] **B-667** Dead code, unused deps and orphan message keys out; unused-key check

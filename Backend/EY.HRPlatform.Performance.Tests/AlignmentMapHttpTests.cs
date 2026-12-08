@@ -186,21 +186,6 @@ public sealed class AlignmentMapHttpTests
     }
 
     [Fact]
-    public async Task A_company_goal_reads_as_the_mean_of_the_goals_straight_under_it()
-    {
-        await using var w = await ArrangeAsync();
-        using var sami = w.Employee(w.SamiId);
-
-        var (_, nodes) = await MapAsync(sami, w.Url);
-
-        // Talent's 40% and Hana's 80%, though Sami can't read Hana's goal; the line moves at each of their updates.
-        var strategy = nodes[w.StrategyId];
-        Assert.True(strategy.GetProperty("hasProgress").GetBoolean());
-        Assert.Equal(60m, strategy.GetProperty("progress").GetDecimal());
-        Assert.Equal([10m, 50m, 60m], Line(strategy));
-    }
-
-    [Fact]
     public async Task Manager_sees_their_reports_put_forward_objectives()
     {
         await using var w = await ArrangeAsync();
@@ -215,20 +200,6 @@ public sealed class AlignmentMapHttpTests
         Assert.Equal(3, nodes[w.TalentId].GetProperty("personal").GetProperty("readable").GetInt32());
         Assert.Equal("Sami Member", nodes[w.SamiObjectiveId].GetProperty("ownerName").GetString());
         Assert.DoesNotContain("Still drafting", raw);
-    }
-
-    [Fact]
-    public async Task Administrator_sees_every_counted_personal_objective()
-    {
-        await using var w = await ArrangeAsync();
-        using var admin = w.Admin();
-
-        var (_, nodes) = await MapAsync(admin, w.Url);
-
-        Assert.Equal(4, nodes.Values.Count(node => node.GetProperty("kind").GetString() == "Personal"));
-        Assert.False(nodes.ContainsKey(w.DinaObjectiveId));
-        // Administrators read Drafts in List; the map still shows published direction only.
-        Assert.False(nodes.ContainsKey(w.DraftId));
     }
 
     [Fact]

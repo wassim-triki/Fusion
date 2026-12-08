@@ -88,20 +88,6 @@ public sealed class ReviewItemAssessmentTests
         }
     }
 
-    [Fact]
-    public async Task Review_composer_returns_explicit_no_approved_plan_state()
-    {
-        var store = TestStore.ForNewTenant();
-        var fixture = await SeedAsync(store, approvedPlan: false);
-        await using var db = store.NewContext();
-        var composed = await new GetPerformanceReviewHandler(db).Handle(
-            new(fixture.ReviewId, new ReviewActor(fixture.SubjectId, false)), default);
-        Assert.True(composed.IsSuccess);
-        Assert.False(composed.Value.HasApprovedPlan);
-        Assert.DoesNotContain(composed.Value.Items, item => item.Kind == ReviewItemKind.Objective);
-        Assert.Single(composed.Value.Items, item => item.Kind == ReviewItemKind.Competency);
-    }
-
     private static async Task<Fixture> SeedAsync(TestStore store, bool approvedPlan)
     {
         var subjectId = Guid.NewGuid();

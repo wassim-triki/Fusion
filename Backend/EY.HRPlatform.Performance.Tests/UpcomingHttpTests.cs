@@ -19,8 +19,6 @@ public sealed class UpcomingHttpTests
     private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
 
     private static readonly EffectivePermissionGrant[] Employee = [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self)];
-    private static readonly EffectivePermissionGrant[] Manager =
-        [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self), new(PerformancePermissions.CycleView, PermissionScopes.DirectReports)];
     private static readonly EffectivePermissionGrant[] Admin =
         [new(PerformancePermissions.CycleView, PermissionScopes.Tenant), new(PerformancePermissions.CycleManage, PermissionScopes.Tenant)];
 
@@ -53,28 +51,6 @@ public sealed class UpcomingHttpTests
         return new(factory, cycle, nour, sami, lina, outsider);
     }
 
-    /// <summary>A running Mid-year round with calibration: self-assessments due in 5 days, manager reviews in 15.</summary>
-    private static async Task<ReviewRound> RoundAsync(World world)
-    {
-        var tenant = world.Factory.Store.TenantId;
-        var round = ReviewRound.CreateDraft(tenant, world.Cycle, "Mid-year", world.Cycle.StartDate, world.Cycle.EndDate, true, false, true);
-        round.UpdateDraft(world.Cycle, "Mid-year", world.Cycle.StartDate, world.Cycle.EndDate, true, false, true,
-            Today.AddDays(5), Today.AddDays(15), "[]");
-        var scale = RatingScale.CreateDefault(tenant);
-        var version = scale.CreateNextVersion(RatingScaleDefaults.Levels);
-        await using var db = world.Factory.Store.NewContext();
-        foreach (var participant in await db.Participants.ToListAsync())
-        {
-            var subject = ReviewRoundSubject.Create(tenant, round.Id, participant, world.Lina, "Lina");
-            db.ReviewRoundSubjects.Add(subject);
-            db.PerformanceReviews.Add(PerformanceReview.Open(tenant, round, subject, version.Id, version.LevelsJson, DateTime.UtcNow));
-        }
-        round.Launch("{\"competencies\":[]}", version.Id, DateTime.UtcNow);
-        db.RatingScales.Add(scale); db.RatingScaleVersions.Add(version); db.ReviewRounds.Add(round);
-        await db.SaveChangesAsync();
-        return round;
-    }
-
     private static async Task<JsonElement[]> UpcomingAsync(HttpClient client, int days = 14)
     {
         var response = await client.GetAsync($"/api/performance/upcoming?days={days}");
@@ -103,41 +79,12 @@ public sealed class UpcomingHttpTests
     }
 
     [Fact]
-    public async Task Someone_outside_the_population_keeps_their_1on1s_but_gets_no_cycle_dates()
-    {
-        var world = await ArrangeAsync();
-        await using var _ = world.Factory;
-        var moments = await UpcomingAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Outsider, permissions: Employee));
-        var only = Assert.Single(moments);
-        Assert.Equal("1:1 with Lina", only.GetProperty("title").GetString());
-    }
-
-    [Fact]
     public async Task Nobody_sees_a_1on1_between_two_other_people()
     {
         var world = await ArrangeAsync();
         await using var _ = world.Factory;
         var moments = await UpcomingAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Sami, permissions: Employee));
         Assert.DoesNotContain(moments, m => Kind(m) == "one-on-one");
-    }
-
-    [Fact]
-    public async Task Review_dates_are_grouped_per_date_and_kind_for_the_person_who_owes_them()
-    {
-        var world = await ArrangeAsync();
-        await using var _ = world.Factory;
-        await RoundAsync(world);
-
-        var nour = await UpcomingAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee), 31);
-        var self = Assert.Single(nour, m => Kind(m) == "self-assessment-due");
-        Assert.Equal(Today.AddDays(5).ToString("yyyy-MM-dd"), self.GetProperty("date").GetString());
-        Assert.Contains("self-assessment", self.GetProperty("covers").EnumerateArray().Select(c => c.GetString()));
-
-        var lina = await UpcomingAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Lina, permissions: Manager), 31);
-        var reviews = Assert.Single(lina, m => Kind(m) == "reviews-due");
-        Assert.Equal("Your 2 reviews due", reviews.GetProperty("title").GetString());
-        Assert.Equal(Today.AddDays(15).ToString("yyyy-MM-dd"), reviews.GetProperty("date").GetString());
-        Assert.DoesNotContain(lina, m => Kind(m) == "self-assessment-due");
     }
 
     [Fact]
@@ -167,27 +114,5 @@ public sealed class UpcomingHttpTests
         var tooFar = await world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee)
             .GetAsync("/api/performance/upcoming?days=60");
         Assert.Equal(HttpStatusCode.BadRequest, tooFar.StatusCode);
-    }
-
-    [Fact]
-    public async Task Plan_and_review_items_carry_the_steps_of_their_path()
-    {
-        var world = await ArrangeAsync();
-        await using var _ = world.Factory;
-        using var nour = world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee);
-        var planning = (await (await nour.GetAsync("/api/performance/work")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").EnumerateArray().ToArray();
-        var plan = Assert.Single(planning, i => Kind(i) == "plan-write");
-        Assert.Equal(["You write it", "Lina approves", "Your year starts"],
-            plan.GetProperty("steps").EnumerateArray().Select(s => s.GetProperty("label").GetString()));
-
-        // A launched round moves the year to Review (D-34): planning work is over, the self-assessment is the step.
-        await RoundAsync(world);
-        var items = (await (await nour.GetAsync("/api/performance/work")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").EnumerateArray().ToArray();
-        Assert.DoesNotContain(items, i => Kind(i) == "plan-write");
-        var self = Assert.Single(items, i => Kind(i) == "self-assessment");
-        var steps = self.GetProperty("steps").EnumerateArray().ToArray();
-        Assert.Equal(["You", "Lina", "Calibration", "Your result"], steps.Select(s => s.GetProperty("label").GetString()));
-        Assert.Equal("current", steps[0].GetProperty("state").GetString());
-        Assert.StartsWith("Due ", steps[0].GetProperty("detail").GetString());
     }
 }

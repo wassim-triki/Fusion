@@ -30,30 +30,6 @@ public sealed class RatingScaleTests
         }
     }
 
-    [Theory]
-    [InlineData(2)]
-    [InlineData(8)]
-    public async Task Scale_level_count_must_be_between_three_and_seven(int count)
-    {
-        var store = TestStore.ForNewTenant();
-        await using var db = store.NewContext();
-        var result = await new UpdateRatingScaleHandler(db, store.Tenant, new TestPerformanceAudit(db))
-            .Handle(new(new UpdateRatingScaleRequest(Enumerable.Range(1, count).Select(i => new RatingScaleLevelDto(i, $"Level {i}", null)).ToArray()) { ExpectedVersion = 0 }), default);
-        Assert.Equal(PerformanceErrors.Codes.RatingScaleInvalid, result.Error.Code);
-        Assert.Empty(await db.RatingScales.ToListAsync());
-    }
-
-    [Fact]
-    public async Task Labels_must_be_unique_case_insensitively()
-    {
-        var store = TestStore.ForNewTenant();
-        await using var db = store.NewContext();
-        var result = await new UpdateRatingScaleHandler(db, store.Tenant, new TestPerformanceAudit(db))
-            .Handle(new(new UpdateRatingScaleRequest(new[] { new RatingScaleLevelDto(1, "Effective", null), new(2, "effective", null), new(3, "Strong", null) }) { ExpectedVersion = 0 }), default);
-        Assert.Equal(PerformanceErrors.Codes.RatingScaleInvalid, result.Error.Code);
-        Assert.Empty(await db.RatingScaleVersions.ToListAsync());
-    }
-
     [Fact]
     public async Task Each_save_appends_a_version_and_audits_the_change()
     {
@@ -77,18 +53,5 @@ public sealed class RatingScaleTests
             var old = await db.RatingScaleVersions.SingleAsync(v => v.Id == firstVersionId);
             Assert.Equal("Needs improvement", old.Levels[0].Label);
         }
-    }
-
-    [Fact]
-    public async Task Version_rows_reject_updates_and_deletes()
-    {
-        var store = TestStore.ForNewTenant();
-        await using var db = store.NewContext();
-        await new GetRatingScaleHandler(db, store.Tenant).Handle(new(), default);
-        var version = await db.RatingScaleVersions.SingleAsync();
-        db.Entry(version).Property(nameof(version.LevelsJson)).CurrentValue = "[]";
-        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
-        db.Entry(version).State = EntityState.Deleted;
-        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
     }
 }

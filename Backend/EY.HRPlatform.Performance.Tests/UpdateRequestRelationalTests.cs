@@ -26,9 +26,8 @@ public sealed class UpdateRequestRelationalTests
         var tenant = Guid.NewGuid();
         try
         {
-            await RelationalTests.CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             await using var db = RelationalTests.CreateDb(connection, tenant);
-            await db.Database.MigrateAsync();
             var cycle = PerformanceCycle.CreateDraft(tenant, "FY26", Start, Start.AddYears(1).AddDays(-1), Start.AddDays(30)).Activated();
             var lina = Guid.NewGuid();
             var participant = Participant.Create(tenant, cycle.Id, Guid.NewGuid(), "Nour", null, null, null, lina, "Lina", false, Start);
@@ -77,12 +76,11 @@ public sealed class UpdateRequestRelationalTests
         var tenant = Guid.NewGuid();
         try
         {
-            await RelationalTests.CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             Guid requestId, cycleId, nour;
             var objectiveIds = new Guid[2];
             await using (var db = RelationalTests.CreateDb(connection, tenant))
             {
-                await db.Database.MigrateAsync();
                 var cycle = PerformanceCycle.CreateDraft(tenant, "FY26", Start, Start.AddYears(1).AddDays(-1), Start.AddDays(30)).Activated();
                 var lina = Guid.NewGuid();
                 var participant = Participant.Create(tenant, cycle.Id, Guid.NewGuid(), "Nour", null, null, null, lina, "Lina", false, Start);

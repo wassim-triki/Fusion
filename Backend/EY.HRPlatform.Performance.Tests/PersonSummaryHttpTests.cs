@@ -215,32 +215,6 @@ public sealed class PersonSummaryHttpTests
     }
 
     [Fact]
-    public async Task An_explicit_closed_cycle_describes_that_cycle()
-    {
-        var world = await ArrangeAsync();
-        await using var _ = world.Factory;
-        var summary = await SummaryAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee),
-            world.Nour, world.Closed.Id);
-        var current = summary.GetProperty("currentCycle");
-        Assert.Equal("FY2026", current.GetProperty("cycleName").GetString());
-        Assert.Equal("Closed", current.GetProperty("cycleState").GetString());
-        Assert.True(current.GetProperty("isParticipant").GetBoolean());
-        Assert.Equal("NotStarted", current.GetProperty("planStatus").GetString());
-        Assert.Equal(JsonValueKind.Null, current.GetProperty("overallProgress").ValueKind);
-    }
-
-    [Fact]
-    public async Task Someone_outside_the_cycle_reads_as_not_a_participant()
-    {
-        var world = await ArrangeAsync();
-        await using var _ = world.Factory;
-        var summary = await SummaryAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Colleague, permissions: Employee), world.Colleague);
-        var current = summary.GetProperty("currentCycle");
-        Assert.False(current.GetProperty("isParticipant").GetBoolean());
-        Assert.Empty(current.GetProperty("objectives").EnumerateArray());
-    }
-
-    [Fact]
     public async Task The_summary_requires_the_entitlement_and_Performance_access()
     {
         await using var factory = new PerformanceApiFactory();

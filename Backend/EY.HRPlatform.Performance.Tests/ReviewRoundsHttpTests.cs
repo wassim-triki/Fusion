@@ -90,44 +90,4 @@ public sealed class ReviewRoundsHttpTests
         using var invisibleDirectory = await otherTenant.GetAsync($"/api/performance/review-rounds/{roundId}/eligible-reviewers");
         Assert.Equal(HttpStatusCode.NotFound, invisibleDirectory.StatusCode);
     }
-
-    [Fact]
-    public async Task Excluding_a_subject_does_not_revalidate_unchanged_recorded_reviewer()
-    {
-        await using var factory = new PerformanceApiFactory();
-        var start = new DateOnly(2026, 1, 1);
-        var end = new DateOnly(2026, 12, 31);
-        var cycle = PerformanceCycle.CreateDraft(factory.Store.TenantId, "FY26", start, end, start.AddDays(30)).Activated();
-        var person = factory.Core.Add("Subject");
-        var historicalReviewerId = Guid.NewGuid();
-        var participant = Participant.Create(factory.Store.TenantId, cycle.Id, person.EmployeeId, person.DisplayName,
-            null, null, null, historicalReviewerId, "Recorded reviewer", false, start);
-        await using (var db = factory.Store.NewContext())
-        {
-            db.Cycles.Add(cycle);
-            db.Participants.Add(participant);
-            db.CycleSettings.Add(CycleSettings.CreateDefault(factory.Store.TenantId));
-            await db.SaveChangesAsync();
-        }
-
-        using var admin = factory.CreateAuthenticatedClient(permissions:
-            [new(PerformancePermissions.CycleManage, PermissionScopes.Tenant), new(PerformancePermissions.CycleView, PermissionScopes.Tenant)]);
-        using var create = await admin.PostAsJsonAsync($"/api/performance/cycles/{cycle.Id}/review-rounds",
-            new { name = "Mid-year", periodStart = start, periodEnd = end });
-        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
-        using var created = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
-        var data = created.RootElement.GetProperty("data");
-        var roundId = data.GetProperty("id").GetGuid();
-        var version = data.GetProperty("version").GetUInt32();
-
-        using var update = await admin.PutAsJsonAsync($"/api/performance/review-rounds/{roundId}/population", new
-        {
-            expectedVersion = version,
-            subjects = new[] { new { participantId = participant.Id, isExcluded = true, exclusionReason = "Outside this pilot.", reviewerEmployeeId = historicalReviewerId } },
-        });
-        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
-        using var updated = JsonDocument.Parse(await update.Content.ReadAsStringAsync());
-        Assert.True(updated.RootElement.GetProperty("data")[0].GetProperty("isExcluded").GetBoolean());
-        Assert.Equal(historicalReviewerId, updated.RootElement.GetProperty("data")[0].GetProperty("reviewerEmployeeId").GetGuid());
-    }
 }

@@ -122,15 +122,6 @@ public sealed class PeerInputTests
             Assert.Equal(PeerRequestState.Open, db.PeerRequests.Single(r => r.Id == tarekRequest).State);
     }
 
-    [Fact]
-    public async Task Changing_who_is_asked_is_refused_when_the_round_does_not_ask_for_peer_input()
-    {
-        var (world, reviewId) = await LaunchedAsync(peers: false);
-        await using var _ = world;
-        var refused = await Failure(await Change(world, world.As(world.Mariam), reviewId, world.Leila.EmployeeId));
-        Assert.Equal(HttpStatusCode.Conflict, refused.Status);
-    }
-
     private static Guid RequestOf(ReviewWorld world, Guid reviewId, WorkforceSnapshot peer)
     {
         using var db = world.Factory.Store.NewContext();
@@ -224,46 +215,5 @@ public sealed class PeerInputTests
             new { answers = questions.Select(id => new { questionId = id, text = "Too late" }).ToArray() }));
         Assert.Equal(HttpStatusCode.Conflict, late.Status);
         Assert.Equal("PeerRequest.Closed", late.Code);
-    }
-
-    [Fact]
-    public async Task Suggestions_rank_colleagues_by_the_persons_year_and_leave_out_the_reviewer_and_inactive_people()
-    {
-        var (world, reviewId) = await LaunchedAsync();
-        await using var _ = world;
-        var gone = world.Factory.Core.Add("Gone Colleague", isActive: false);
-        await using (var db = world.Factory.Store.NewContext())
-        {
-            var tenant = world.Factory.Store.TenantId;
-            var now = DateTime.UtcNow.AddDays(-10);
-            Feedback Give(WorkforceSnapshot from, WorkforceSnapshot to)
-                => Feedback.Give(Guid.NewGuid(), tenant, from.EmployeeId, from.DisplayName, to.EmployeeId, to.DisplayName,
-                    FeedbackVisibility.Shared, null, null, FeedbackSubject.None, "Thanks for the help on the launch.", now);
-            for (var i = 0; i < 3; i++) db.Add(Give(world.Leila, world.Aicha));
-            for (var i = 0; i < 3; i++) db.Add(Give(world.Aicha, world.Leila));
-            db.Add(Give(world.Khaled, world.Aicha));
-            db.Add(Give(world.Mariam, world.Aicha));
-            db.Add(Give(gone, world.Aicha));
-            db.Add(Praise.Give(Guid.NewGuid(), tenant, world.Tarek.EmployeeId, world.Tarek.DisplayName, Guid.NewGuid(), "Great demo",
-                [(world.Aicha.EmployeeId, world.Aicha.DisplayName)], now));
-            // Manager-only feedback addressed to someone other than the reviewer: not hers to see, so it doesn't count.
-            db.Add(Feedback.Give(Guid.NewGuid(), tenant, world.Fares.EmployeeId, world.Fares.DisplayName, world.Aicha.EmployeeId,
-                world.Aicha.DisplayName, FeedbackVisibility.ManagerOnly, world.Amira.EmployeeId, world.Amira.DisplayName, FeedbackSubject.None,
-                "For Amira only", now));
-            // Outside the review period: doesn't count.
-            db.Add(Feedback.Give(Guid.NewGuid(), tenant, world.Fares.EmployeeId, world.Fares.DisplayName, world.Aicha.EmployeeId,
-                world.Aicha.DisplayName, FeedbackVisibility.Shared, null, null, FeedbackSubject.None, "Old note", DateTime.UtcNow.AddDays(-400)));
-            await db.SaveChangesAsync();
-        }
-        Assert.Equal(HttpStatusCode.Forbidden, (await Failure(await world.As(world.Fares).GetAsync($"/api/performance/reviews/{reviewId}/peer-suggestions"))).Status);
-        var suggestions = (await Data(await world.As(world.Mariam).GetAsync($"/api/performance/reviews/{reviewId}/peer-suggestions"))).EnumerateArray().ToList();
-        // Fares and Tarek are already asked (Fusion's picks at launch), so they don't come up again.
-        Assert.Equal(new[] { "Leila Ben Salah", "Khaled Sassi" }, suggestions.Select(s => s.GetProperty("displayName").GetString()));
-        Assert.Equal(6, suggestions[0].GetProperty("feedbackExchanged").GetInt32());
-        Assert.DoesNotContain(suggestions, s => s.GetProperty("employeeId").GetGuid() == world.Fares.EmployeeId);
-
-        await Data(await Change(world, world.As(world.Mariam), reviewId, world.Fares.EmployeeId, world.Tarek.EmployeeId, world.Leila.EmployeeId));
-        var after = (await Data(await world.As(world.Mariam).GetAsync($"/api/performance/reviews/{reviewId}/peer-suggestions"))).EnumerateArray();
-        Assert.DoesNotContain(after, s => s.GetProperty("employeeId").GetGuid() == world.Leila.EmployeeId);
     }
 }

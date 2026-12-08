@@ -138,9 +138,8 @@ public sealed class RelationalTests
         var tenantId = Guid.NewGuid();
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             await using var db = CreateDb(connection, tenantId);
-            await db.Database.MigrateAsync();
             var original = Competency.Create(tenantId, "Develops others", "Builds team capability", []);
             db.Competencies.Add(original);
             await db.SaveChangesAsync();
@@ -212,10 +211,9 @@ public sealed class RelationalTests
         var tenantId = Guid.NewGuid();
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             await using (var db = CreateDb(connection, tenantId))
             {
-                await db.Database.MigrateAsync();
                 var cycle = PerformanceCycle.CreateDraft(tenantId, "FY2026", Start, End, Start.AddDays(30)).Activated();
                 var participant = EY.HRPlatform.Performance.Domain.Population.Participant.Create(tenantId, cycle.Id,
                     Guid.NewGuid(), "Subject", null, null, null, Guid.NewGuid(), "Reviewer", false, Start);
@@ -342,14 +340,12 @@ public sealed class RelationalTests
 
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             var tenantA = Guid.NewGuid();
             var tenantB = Guid.NewGuid();
 
             await using (var db = CreateDb(connectionString, tenantA))
             {
-                await db.Database.MigrateAsync();
-
                 var first = PerformanceCycle.CreateDraft(tenantA, "FY2026", Start, End, Start.AddDays(30));
                 first.Activate(Snapshot(tenantA, first.Id));
                 db.Cycles.Add(first);
@@ -423,10 +419,9 @@ public sealed class RelationalTests
         Guid cycleId, strategyId, milestoneId, teamId, calculatedId, planId, employeeObjectiveId;
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             await using (var db = CreateDb(connection, tenant))
             {
-                await db.Database.MigrateAsync();
                 var cycle = PerformanceCycle.CreateDraft(tenant, "FY2026", Start, End, Start.AddDays(30));
                 cycle.Activate(Snapshot(tenant, cycle.Id));
                 var strategy = Objective.CreateStrategic(tenant, cycle.Id, "Direction", null, employee, Start, End, ObjectiveMeasurement.ManualPercentage(), Start, End);
@@ -525,10 +520,9 @@ public sealed class RelationalTests
             EY.HRPlatform.Performance.Domain.Settings.PlanAlignmentPolicy.AtLeastOneConnected));
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             await using (var db = CreateDb(connection, tenant))
             {
-                await db.Database.MigrateAsync();
                 db.Cycles.Add(cycle); db.Participants.Add(participant); db.EmployeePlans.Add(plan);
                 await db.SaveChangesAsync();
             }

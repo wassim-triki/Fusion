@@ -23,8 +23,6 @@ public sealed class WorkItemsHttpTests
     private static readonly EffectivePermissionGrant[] Employee = [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self)];
     private static readonly EffectivePermissionGrant[] Manager =
         [new(PerformancePermissions.ObjectiveSelfManage, PermissionScopes.Self), new(PerformancePermissions.CycleView, PermissionScopes.DirectReports)];
-    private static readonly EffectivePermissionGrant[] Admin =
-        [new(PerformancePermissions.CycleView, PermissionScopes.Tenant), new(PerformancePermissions.CycleManage, PermissionScopes.Tenant)];
 
     private sealed record World(PerformanceApiFactory Factory, PerformanceCycle Cycle, Guid Nour, Guid Sami, Guid Lina,
         EmployeePlan SamiPlan);
@@ -87,18 +85,6 @@ public sealed class WorkItemsHttpTests
         Assert.Equal("/performance/goals", item.GetProperty("section").GetString());
         Assert.StartsWith("performance:plan-write:", item.GetProperty("id").GetString());
         Assert.Equal(JsonValueKind.Null, item.GetProperty("waitingSince").ValueKind);
-    }
-
-    [Fact]
-    public async Task A_returned_plan_reads_as_a_revision()
-    {
-        var world = await PlanningAsync();
-        await using var _ = world.Factory;
-        await DecideAsync(world, plan => plan.Return(world.Lina, "Add a measure"));
-        var item = Assert.Single(await WorkAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Sami, permissions: Employee)));
-        Assert.Equal("plan-revise", Kind(item));
-        Assert.Equal("Revise your plan", item.GetProperty("title").GetString());
-        Assert.Equal("/performance/goals", item.GetProperty("section").GetString());
     }
 
     [Fact]
@@ -165,90 +151,6 @@ public sealed class WorkItemsHttpTests
         var approved = await lina.PostAsync(approve, null);
         Assert.True(approved.IsSuccessStatusCode, await approved.Content.ReadAsStringAsync());
         Assert.DoesNotContain(await WorkAsync(lina), item => Kind(item) == "plan-decision");
-    }
-
-    [Fact]
-    public async Task An_objective_update_request_opens_the_objective_ready_to_record_progress()
-    {
-        var world = await PlanningAsync();
-        await using var _ = world.Factory;
-        Guid objectiveId;
-        var requestedAt = DateTime.UtcNow.AddDays(-2);
-        await DecideAsync(world, plan => plan.Approve(world.Lina));
-        await using (var db = world.Factory.Store.NewContext())
-        {
-            var plan = await db.EmployeePlans.Include(p => p.Decisions).SingleAsync(p => p.Id == world.SamiPlan.Id);
-            var objective = Domain.Objectives.Objective.CreateEmployee(world.Factory.Store.TenantId, world.Cycle.Id, plan.Id, world.Sami,
-                "Ship the playbook", null, null, world.Cycle.StartDate, world.Cycle.EndDate,
-                Domain.Objectives.ObjectiveMeasurement.ManualPercentage(), 100m, null, null, world.Cycle.StartDate, world.Cycle.EndDate);
-            objectiveId = objective.Id;
-            db.Objectives.Add(objective);
-            db.UpdateRequests.Add(UpdateRequest.Create(plan, objective, world.Lina, "Lina", null, requestedAt));
-            await db.SaveChangesAsync();
-        }
-        var item = Assert.Single(await WorkAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Sami, permissions: Employee)));
-        Assert.Equal("update-request", Kind(item));
-        Assert.Equal("Update progress on Ship the playbook", item.GetProperty("title").GetString());
-        Assert.Equal($"/performance/cycles/{world.Cycle.Id}/objectives/{objectiveId}?mode=record", item.GetProperty("href").GetString());
-        Assert.Equal("/performance/goals", item.GetProperty("section").GetString());
-        AssertWaitingSince(requestedAt, item);
-    }
-
-    [Fact]
-    public async Task Assessments_are_due_for_the_subject_then_the_reviewer_and_rounds_ready_to_finalize_reach_administrators()
-    {
-        var world = await PlanningAsync();
-        await using var _ = world.Factory;
-        var tenant = world.Factory.Store.TenantId;
-        var round = ReviewRound.CreateDraft(tenant, world.Cycle, "Mid-year", world.Cycle.StartDate, world.Cycle.EndDate, true, false, false);
-        round.UpdateDraft(world.Cycle, "Mid-year", world.Cycle.StartDate, world.Cycle.EndDate, true, false, false,
-            Today.AddDays(5), Today.AddDays(15), "[]");
-        var scale = RatingScale.CreateDefault(tenant);
-        var version = scale.CreateNextVersion(RatingScaleDefaults.Levels);
-        PerformanceReview review;
-        await using (var db = world.Factory.Store.NewContext())
-        {
-            var participant = await db.Participants.SingleAsync(p => p.EmployeeId == world.Nour);
-            var subject = ReviewRoundSubject.Create(tenant, round.Id, participant, world.Lina, "Lina");
-            review = PerformanceReview.Open(tenant, round, subject, version.Id, version.LevelsJson, DateTime.UtcNow);
-            round.Launch("{\"competencies\":[]}", version.Id, DateTime.UtcNow);
-            db.RatingScales.Add(scale); db.RatingScaleVersions.Add(version);
-            db.ReviewRounds.Add(round); db.ReviewRoundSubjects.Add(subject); db.PerformanceReviews.Add(review);
-            await db.SaveChangesAsync();
-        }
-        var nour = world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee);
-        var lina = world.Factory.CreateAuthenticatedClient(employeeId: world.Lina, permissions: Manager);
-        var admin = world.Factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: Admin);
-
-        var self = Assert.Single(await WorkAsync(nour), item => Kind(item) == "self-assessment");
-        Assert.Equal(Today.AddDays(5).ToString("yyyy-MM-dd"), self.GetProperty("dueOn").GetString());
-        Assert.Equal($"/performance/reviews/{review.Id}", self.GetProperty("href").GetString());
-        Assert.Equal(JsonValueKind.Null, self.GetProperty("waitingSince").ValueKind);
-        Assert.Equal("/performance/reviews", self.GetProperty("section").GetString());
-        Assert.DoesNotContain(await WorkAsync(lina), item => Kind(item) == "manager-assessment");
-
-        await using (var db = world.Factory.Store.NewContext())
-        {
-            var tracked = await db.PerformanceReviews.SingleAsync(r => r.Id == review.Id);
-            tracked.SubmitSelfAssessment(world.Nour, "A good half", 3, DateTime.UtcNow);
-            await db.SaveChangesAsync();
-        }
-        Assert.DoesNotContain(await WorkAsync(nour), item => Kind(item) == "self-assessment");
-        var manager = Assert.Single(await WorkAsync(lina), item => Kind(item) == "manager-assessment");
-        Assert.Equal("Assess Nour", manager.GetProperty("title").GetString());
-        Assert.Equal("/performance/reviews", manager.GetProperty("section").GetString());
-        Assert.DoesNotContain(await WorkAsync(admin), item => Kind(item) == "round-release");
-
-        await using (var db = world.Factory.Store.NewContext())
-        {
-            var tracked = await db.PerformanceReviews.SingleAsync(r => r.Id == review.Id);
-            tracked.SubmitManagerAssessment(world.Lina, "Solid", 3, DateTime.UtcNow);
-            await db.SaveChangesAsync();
-        }
-        var release = Assert.Single(await WorkAsync(admin), item => Kind(item) == "round-release");
-        Assert.Equal("1 result to release", release.GetProperty("title").GetString());
-        Assert.Equal("/performance", release.GetProperty("href").GetString());
-        Assert.Equal("/performance/reviews", release.GetProperty("section").GetString());
     }
 
     [Fact]

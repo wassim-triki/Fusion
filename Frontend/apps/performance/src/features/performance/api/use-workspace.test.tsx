@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { render, screen, waitFor } from "@testing-library/react";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
@@ -25,11 +24,6 @@ describe("record Cycle scope", () => {
       </RecordCycleScopeProvider>,
     );
     await waitFor(() => expect(screen.getByTestId("cycle").textContent).toBe("record-cycle"));
-  });
-
-  it("falls back to the URL when no loaded record has registered a Cycle", () => {
-    render(<RecordCycleScopeProvider><CycleProbe /></RecordCycleScopeProvider>);
-    expect(screen.getByTestId("cycle").textContent).toBe("query-cycle");
   });
 });
 

@@ -26,8 +26,8 @@ const tenantAdministratorProfile = {
 };
 
 describe("getSidebarAccountLabel", () => {
-  it.each(["bootstrap", "additional"])(
-    "labels a %s administrator without an Employee link truthfully",
+  it(
+    "labels an administrator without an Employee link truthfully",
     () => {
       expect(
         getSidebarAccountLabel(user({ accessProfiles: [tenantAdministratorProfile] }))
@@ -35,11 +35,4 @@ describe("getSidebarAccountLabel", () => {
     }
   );
 
-  it("keeps Employee for a genuinely employee-linked account", () => {
-    expect(getSidebarAccountLabel(user({ employeeId: "employee-1" }))).toBe("Employee");
-  });
-
-  it("uses a neutral label after authority removal while membership remains", () => {
-    expect(getSidebarAccountLabel(user())).toBe("Account");
-  });
 });

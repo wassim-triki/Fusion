@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import type { ApiClient } from "@repo/api";
 import { AuthProvider } from "../auth-context";
 import { loadAuth, persistAuth } from "../auth-service";
@@ -42,12 +41,6 @@ describe("the language cookie", () => {
     persistAuth(makeStoredAuth({ user: makeAuthUser({ language: "fr" }) }));
 
     expect(localeCookie()).toBe("fr");
-  });
-
-  it("is left alone when the session carries no supported language", () => {
-    persistAuth(makeStoredAuth({ user: makeAuthUser({ language: "xx" }) }));
-
-    expect(localeCookie()).toBeUndefined();
   });
 });
 
@@ -101,16 +94,5 @@ describe("useLanguage", () => {
     expect(mockRefresh).not.toHaveBeenCalled();
     expect(screen.getByTestId("language")).toHaveTextContent("en");
     expect(screen.getByTestId("language")).toHaveAttribute("data-saving", "false");
-  });
-
-  it("reads an unknown stored value as English", async () => {
-    persistAuth(makeStoredAuth({ user: makeAuthUser({ language: "xx" }) }));
-    render(
-      <AuthProvider>
-        <Probe />
-      </AuthProvider>,
-    );
-
-    await waitFor(() => expect(screen.getByTestId("language")).toHaveTextContent("en"));
   });
 });

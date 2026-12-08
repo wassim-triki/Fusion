@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OrgChartDto, OrgChartHistoryDto, OrgChartHistoryPersonDto, OrgChartStretchDto } from "@repo/api";
-import { changesBetween, chartOn, countsOn } from "./org-chart-history";
+import { changesBetween, chartOn } from "./org-chart-history";
 
 const unit = { id: "u1", name: "Product", divisionId: null, divisionName: null };
 const stretch = (from: string, until: string | null, managerKey: string | null, startDate = "2020-01-01"): OrgChartStretchDto => ({
@@ -75,10 +75,5 @@ describe("the chart's history", () => {
       ["Leave", "2026-03-31", "omar", null],
     ]);
     expect(changesBetween(history, "2026-03-02", "2026-03-30")).toEqual([]);
-  });
-
-  it("counts the people placed in a unit and the units that still count", () => {
-    expect(countsOn(history, "2026-02-15")).toEqual({ people: 4, units: 2 });
-    expect(countsOn(history, "2026-06-01")).toEqual({ people: 3, units: 1 });
   });
 });

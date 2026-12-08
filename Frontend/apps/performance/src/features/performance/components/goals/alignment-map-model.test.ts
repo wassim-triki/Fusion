@@ -5,10 +5,6 @@ import {
   defaultExpanded,
   focusPath,
   hiddenNodeId,
-  nodeAccessibleName,
-  personalSummary,
-  progressLabel,
-  statusLabel,
   visibleMap,
 } from "./alignment-map-model";
 
@@ -53,29 +49,11 @@ describe("alignment map model", () => {
     expect(ids(visibleMap(model, new Set(path.expand), new Set()))).toContain("c");
   });
 
-  it("opens the parent's personal objectives for a personal focus", () => {
-    const model = buildAlignmentMap(dto);
-    expect(focusPath(model, "mine")).toEqual({ expand: ["co"], openPersonal: "a" });
-  });
-
   it("shows readable personal objectives and counts the rest", () => {
     const model = buildAlignmentMap(dto);
     const visible = visibleMap(model, defaultExpanded(model), new Set(["a"]));
     expect(ids(visible)).toContain("mine");
     expect(visible.nodes.find((n) => n.id === hiddenNodeId("a"))).toEqual({ kind: "hidden", id: hiddenNodeId("a"), parentId: "a", count: 3 });
     expect(visible.edges.find((e) => e.target === "mine")).toEqual({ source: "a", target: "mine", personal: true });
-  });
-
-  it("never reads a missing status or progress as a value", () => {
-    expect(statusLabel(null)).toBe("Not reported");
-    expect(progressLabel({ hasProgress: false, progress: 0 })).toBe("No progress yet");
-    expect(progressLabel({ hasProgress: true, progress: 39.6 })).toBe("40%");
-  });
-
-  it("names nodes and counts for screen readers", () => {
-    expect(nodeAccessibleName(node("a", "OrgUnit", "co", { status: "AtRisk", hasProgress: true, progress: 40 })))
-      .toBe("Unit a objective, Objective a, At risk, 40%");
-    expect(personalSummary({ total: 4, onTrack: 2, atRisk: 1, offTrack: 0, noStatus: 1, readable: 1 }))
-      .toBe("4 personal objectives: 2 on track, 1 at risk, 1 not reported");
   });
 });

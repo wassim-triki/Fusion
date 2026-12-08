@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import {
   act,
   cleanup,
@@ -97,29 +96,6 @@ describe("A Needs you row answered in place (D-111)", () => {
       {}
     );
     expect(m.invalidate).toHaveBeenCalled();
-  });
-
-  it("takes the answer back with Undo: nothing is sent and the row is as it was", async () => {
-    view(plan);
-    fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
-    act(() => undo().onClick());
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(UNDO_MS * 2);
-    });
-    expect(m.post).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("button", { name: "Approve the plan" })
-    ).toBeTruthy();
-  });
-
-  it("sends a waiting answer at once when the row goes away", () => {
-    const { unmount } = view(plan);
-    fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
-    unmount();
-    expect(m.post).toHaveBeenCalledWith(
-      "/performance/cycles/c/plans/p/decision/approve",
-      {}
-    );
   });
 
   it("brings the row back with the reason when the module refuses", async () => {

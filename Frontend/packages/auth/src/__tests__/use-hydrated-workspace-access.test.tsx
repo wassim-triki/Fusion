@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "../types";
@@ -46,15 +45,6 @@ afterEach(() => {
 });
 
 describe("useHydratedWorkspaceAccess", () => {
-  it("holds the first client render equal to the server (loading) before resolving", () => {
-    // A user whose claims resolve to "allowed" — the guard must still hold the
-    // FIRST client render on "loading" so it matches the server's skeleton HTML.
-    authState.user = seedUser();
-    const states = renderStates(() => "allowed");
-
-    expect(states[0]).toBe("loading");
-    expect(states[states.length - 1]).toBe("allowed");
-  });
 
   it("resolves from session claims after hydration", () => {
     authState.user = seedUser({ roles: ["PlatformAdmin"] });
@@ -75,22 +65,5 @@ describe("useHydratedWorkspaceAccess", () => {
     const states = renderStates(resolve);
 
     expect(new Set(states)).toEqual(new Set(["loading"]));
-  });
-
-  it("does not resolve access on the first render even with a present session", () => {
-    // The resolver must not run for the held first render — proving nothing
-    // access-dependent is computed before hydration settles.
-    authState.user = seedUser();
-    let firstCallHydrated: boolean | null = null;
-    const resolve = vi.fn(() => {
-      firstCallHydrated ??= true;
-      return "allowed";
-    });
-    const states = renderStates(resolve);
-
-    // First recorded state is the pre-resolution hold.
-    expect(states[0]).toBe("loading");
-    // The resolver only ran after the hold, i.e. it was invoked post-hydration.
-    expect(resolve).toHaveBeenCalled();
   });
 });

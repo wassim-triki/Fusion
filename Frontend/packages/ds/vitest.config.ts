@@ -6,8 +6,13 @@ export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
-    environment: "happy-dom",
-    setupFiles: ["./src/test-setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    // Pure .ts tests run in node with no catalogues; components get a DOM and English by default.
+    projects: [
+      { extends: true, test: { name: "node", environment: "node", include: ["src/**/*.test.ts"] } },
+      {
+        extends: true,
+        test: { name: "dom", environment: "happy-dom", include: ["src/**/*.test.tsx"], setupFiles: ["./src/test-setup.ts"] },
+      },
+    ],
   },
 });

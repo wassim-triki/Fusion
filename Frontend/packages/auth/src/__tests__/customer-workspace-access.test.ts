@@ -16,11 +16,6 @@ function makeUser(roles: string[]): AuthUser {
 }
 
 describe("resolveCustomerWorkspaceAccessState", () => {
-  it("waits for the session before deciding", () => {
-    expect(
-      resolveCustomerWorkspaceAccessState({ isLoading: true, user: null })
-    ).toBe("loading");
-  });
 
   it("sends an unauthenticated visitor to sign-in", () => {
     expect(

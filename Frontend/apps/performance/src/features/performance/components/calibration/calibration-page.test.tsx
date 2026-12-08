@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalibrationCardDto, CalibrationDto } from "@repo/api";
@@ -55,13 +54,5 @@ describe("Calibration by exception", () => {
     fireEvent.change(screen.getByPlaceholderText("Why, Omar reads this"), { target: { value: "Carried the move alone" } });
     fireEvent.click(change);
     await waitFor(() => expect(m.decide).toHaveBeenCalledWith({ reviewId: "r-Rim Mahjoub", rating: 4, reason: "Carried the move alone", expectedVersion: 3 }));
-  });
-
-  it("a decided review sits above with what was decided, and undoes", async () => {
-    render(<CalibrationPage roundId="round-1" />);
-    expect(screen.getByText("Needs improvement to Developing")).toBeTruthy();
-    expect(screen.getByText("Omar told")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(m.undo).toHaveBeenCalledWith({ reviewId: "r-Mouna Trabelsi", expectedVersion: 9 }));
   });
 });

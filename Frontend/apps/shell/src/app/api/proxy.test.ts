@@ -106,30 +106,6 @@ describe("shell /api proxy — successful parity", () => {
     expect(sent[0]?.get("x-fusion-company")).toBe("carthage");
     expect(sent[1]?.get("x-fusion-company")).toBeNull();
   });
-
-  it("passes through a 204 No Content unchanged", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.resolve(new Response(null, { status: 204 }))),
-    );
-
-    const response = await GET(req("/api/performance/context"));
-    expect(response.status).toBe(204);
-  });
-
-  it("does not send a request body on GET", async () => {
-    const captured: { init?: RequestInit } = {};
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((_url: string, init: RequestInit) => {
-        captured.init = init;
-        return Promise.resolve(new Response("{}", { status: 200 }));
-      }),
-    );
-
-    await GET(req("/api/performance/context"));
-    expect(captured.init?.body).toBeUndefined();
-  });
 });
 
 describe("shell /api proxy — upstream attribution", () => {
@@ -157,17 +133,6 @@ describe("shell /api proxy — upstream attribution", () => {
     );
   });
 
-  it("treats a client disconnect (ResponseAborted) as cancellation, not a 503", async () => {
-    // Next/undici throw `ResponseAborted` when the browser navigates away
-    // mid-request. It must NOT be retried or attributed as upstream-unavailable.
-    const aborted = Object.assign(new Error(""), { name: "ResponseAborted" });
-    const fetchMock = vi.fn().mockRejectedValue(aborted);
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(GET(req("/api/corehr/employees"))).rejects.toBe(aborted);
-    expect(fetchMock).toHaveBeenCalledTimes(1); // never retried
-  });
-
   it("retries a bodyless GET once on a transient reset, then succeeds", async () => {
     // A stale keep-alive socket / under-load reset to a HEALTHY upstream must not
     // surface as a hard 503 — one retry recovers it.
@@ -180,16 +145,6 @@ describe("shell /api proxy — upstream attribution", () => {
 
     const response = await GET(req("/api/corehr/employees"));
     expect(response.status).toBe(200);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("returns 503 when the transient retry also fails (real outage)", async () => {
-    const reset = Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" });
-    const fetchMock = vi.fn().mockRejectedValue(reset);
-    vi.stubGlobal("fetch", fetchMock);
-
-    const response = await GET(req("/api/corehr/employees"));
-    expect(response.status).toBe(503);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

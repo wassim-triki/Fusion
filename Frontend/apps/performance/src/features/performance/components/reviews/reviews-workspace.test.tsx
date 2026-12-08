@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,21 +42,6 @@ beforeEach(() => {
 });
 
 describe("Reviews workspace", () => {
-  it("leads a calibrator's page with the reviews to look at, and shows reviews in and out of calibration", () => {
-    state.data = workspace({
-      sessions: [{ roundId: "round-1", roundName: "Year-end review", toLookAt: 3 }],
-      toWrite: [
-        row("Tarek Ayari", { state: "ReadyToFinalize", reviewStep: "Submitted", nextAction: "None" as never, managerRating: 4, finalRating: 3, calibrationChanged: true }),
-        row("Fares Lachheb", { state: "Calibration", reviewStep: "Submitted", nextAction: "None" as never, managerRating: 4 }),
-      ],
-    });
-    render(<ReviewsWorkspace />);
-    expect(screen.getByText("3 reviews to look at")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Look at them/ }).getAttribute("href")).toContain("/reviews/rounds/round-1/calibration");
-    expect(screen.getByText("In calibration")).toBeTruthy();
-    expect(screen.getByText("You rated 4")).toBeTruthy();
-    expect(screen.getByText("Changed in calibration")).toBeTruthy();
-  });
 
   it("leads an employee's page with their own review, their year, input asked of them and past results", () => {
     state.data = workspace({
@@ -109,36 +93,5 @@ describe("Reviews workspace", () => {
     expect(screen.getByText("54 still open")).toBeTruthy();
     expect(screen.getByText("38 ready to write")).toBeTruthy();
     expect(screen.getByRole("link", { name: /New round/ })).toBeTruthy();
-  });
-
-  it("covers the edge states: no review yet, left out of a round, and the first round", () => {
-    state.data = workspace({ year: { planProgress: 74, objectives: 2, feedback: 7, praise: 3, oneOnOnes: 4 } });
-    const { unmount } = render(<ReviewsWorkspace />);
-    expect(screen.getByText("No review yet in FY2027.")).toBeTruthy();
-    // No review this cycle: no year figures; the page says so and keeps past results.
-    expect(screen.queryByText("Your year so far")).toBeNull();
-    unmount();
-
-    state.data = workspace({ notIncluded: { roundId: "round-1", roundName: "Year-end review", reason: "Joined 12 Jul" } });
-    const second = render(<ReviewsWorkspace />);
-    expect(screen.getByText("You're not in the Year-end review")).toBeTruthy();
-    expect(screen.getByText("Joined 12 Jul")).toBeTruthy();
-    second.unmount();
-
-    state.data = workspace({ canAdminister: true, cycleFacts: { participants: 145, approvedPlans: 138 } });
-    render(<ReviewsWorkspace />);
-    // The Year's next step (B-484): the headline, one action, the year's figures as columns.
-    expect(screen.getByRole("heading", { name: /^Set up FY2027\s?.s review round$/ })).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: /Set up the round/ })).toHaveLength(1);
-    expect(screen.queryByRole("link", { name: /New round/ })).toBeNull();
-    expect(screen.getByText("145")).toBeTruthy();
-    expect(screen.getByText("Approved plans")).toBeTruthy();
-    expect(screen.getByText("138")).toBeTruthy();
-  });
-
-  it("says what failed when the workspace can't load", () => {
-    state.error = new Error("Down");
-    render(<ReviewsWorkspace />);
-    expect(screen.getByText("Unavailable")).toBeTruthy();
   });
 });

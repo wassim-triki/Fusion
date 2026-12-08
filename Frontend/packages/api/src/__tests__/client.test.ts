@@ -100,43 +100,6 @@ describe("createApiClient", () => {
       const headers = init.headers as Record<string, string>;
       expect(headers["Content-Type"]).toBe("application/json");
     });
-
-    it("PUT sends body with correct method", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: null, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.put("/items/1", { name: "Updated" });
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(init.method).toBe("PUT");
-    });
-
-    it("PATCH sends body with correct method", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: null, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.patch("/items/1", { name: "Patched" });
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(init.method).toBe("PATCH");
-    });
-
-    it("DELETE sends request with no body", async () => {
-      fetchSpy.mockResolvedValueOnce(emptyResponse(204));
-
-      const api = createApiClient();
-      const result = await api.delete("/items/1");
-
-      expect(result).toBeUndefined();
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(init.method).toBe("DELETE");
-      expect(init.body).toBeUndefined();
-    });
   });
 
   // ── Empty responses ────────────────────────────────────────────
@@ -152,33 +115,6 @@ describe("createApiClient", () => {
       const result = await api.delete("/items/1");
 
       expect(result).toBeUndefined();
-    });
-
-    it("returns undefined when Content-Length is 0", async () => {
-      fetchSpy.mockResolvedValueOnce(emptyResponse(200));
-
-      const api = createApiClient();
-      const result = await api.post("/logout");
-
-      expect(result).toBeUndefined();
-    });
-
-    it("throws ApiError on non-ok response with empty body (e.g. 404 with no body)", async () => {
-      // Simulates a gateway 404 that returns no body — must NOT silently return undefined
-      fetchSpy.mockResolvedValueOnce(
-        new Response(null, {
-          status: 404,
-          statusText: "Not Found",
-          headers: new Headers({ "Content-Length": "0" }),
-        })
-      );
-
-      const api = createApiClient();
-      const err = await api.get("/missing").catch((e: unknown) => e);
-
-      expect(err).toBeInstanceOf(ApiError);
-      const apiErr = err as ApiError;
-      expect(apiErr.status).toBe(404);
     });
   });
 
@@ -210,19 +146,6 @@ describe("createApiClient", () => {
       const api = createApiClient({
         getToken: () => null,
       });
-      await api.get("/public");
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      const headers = init.headers as Record<string, string>;
-      expect(headers["Authorization"]).toBeUndefined();
-    });
-
-    it("omits Authorization when no getToken is configured", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient(); // no getToken at all
       await api.get("/public");
 
       const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
@@ -308,30 +231,6 @@ describe("createApiClient", () => {
     );
   });
 
-  describe("language header", () => {
-    it("sends the reader's language so server text comes back in it", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-      await createApiClient({ getLanguage: () => "fr" }).get("/notifications");
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect((init.headers as Record<string, string>)["Accept-Language"]).toBe(
-        "fr"
-      );
-    });
-
-    it("leaves the header out when no language is known", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-      await createApiClient({ getLanguage: () => null }).get("/notifications");
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(
-        (init.headers as Record<string, string>)["Accept-Language"]
-      ).toBeUndefined();
-    });
-  });
-
   // ── Error handling ─────────────────────────────────────────────
   // All API failures must throw ApiError. The backend can signal failure two ways:
   //   1. A non-2xx HTTP status (e.g. 401, 404, 500)
@@ -383,61 +282,6 @@ describe("createApiClient", () => {
       expect(apiErr.errors).toEqual(["Validation failed"]);
     });
 
-    it("falls back to statusText when errors array is empty", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse(
-          { data: null, errors: [], isSuccess: false },
-          { status: 500, statusText: "Internal Server Error" }
-        )
-      );
-
-      const api = createApiClient();
-
-      const err = await api.get("/broken").catch((e: unknown) => e);
-      const apiErr = err as ApiError;
-      expect(apiErr.errors).toEqual(["Internal Server Error"]);
-      expect(apiErr.message).toBe("Internal Server Error");
-    });
-
-    it("throws ApiError on non-JSON response body", async () => {
-      // Happens when a proxy returns HTML error pages, nginx 502, etc.
-      fetchSpy.mockResolvedValueOnce(
-        new Response("<html>Bad Gateway</html>", {
-          status: 502,
-          statusText: "Bad Gateway",
-          headers: new Headers({ "Content-Type": "text/html" }),
-        })
-      );
-
-      const api = createApiClient();
-
-      const err = await api.get("/down").catch((e: unknown) => e);
-      expect(err).toBeInstanceOf(ApiError);
-
-      const apiErr = err as ApiError;
-      expect(apiErr.status).toBe(502);
-      expect(apiErr.errors).toEqual(["Response is not valid JSON"]);
-    });
-
-    it("includes correlationId from response header in ApiError", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse(
-          { data: null, errors: ["Server error"], isSuccess: false },
-          {
-            status: 500,
-            statusText: "Internal Server Error",
-            headers: { "X-Correlation-Id": "abc-123-def" },
-          }
-        )
-      );
-
-      const api = createApiClient();
-
-      const err = await api.get("/broken").catch((e: unknown) => e);
-      const apiErr = err as ApiError;
-      expect(apiErr.correlationId).toBe("abc-123-def");
-    });
-
     it("extracts errors from ASP.NET ProblemDetails validation format", async () => {
       // ASP.NET model validation returns errors as Record<string, string[]>,
       // not string[]. The client must flatten them into ApiError.errors.
@@ -475,25 +319,6 @@ describe("createApiClient", () => {
       ]);
       expect(apiErr.message).toBe("The Email field is required.");
     });
-
-    it("uses ProblemDetails title when errors map is empty", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse(
-          {
-            type: "https://tools.ietf.org/html/rfc9110#section-15.5.4",
-            title: "Not Found",
-            status: 404,
-            errors: {},
-          },
-          { status: 404, statusText: "Not Found" }
-        )
-      );
-
-      const api = createApiClient();
-      const err = await api.get("/missing").catch((e: unknown) => e);
-      const apiErr = err as ApiError;
-      expect(apiErr.errors).toEqual(["Not Found"]);
-    });
   });
 
   // ── Headers ────────────────────────────────────────────────────
@@ -516,143 +341,9 @@ describe("createApiClient", () => {
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
       );
     });
-
-    it("merges defaultHeaders from config", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient({
-        defaultHeaders: { "X-Custom": "value" },
-      });
-      await api.get("/test");
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      const headers = init.headers as Record<string, string>;
-      expect(headers["X-Custom"]).toBe("value");
-    });
-
-    it("per-request headers override defaultHeaders", async () => {
-      // Spread order in client.ts: { ...config.defaultHeaders, ...options?.headers }
-      // Later spread wins — per-request should override config defaults
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient({
-        defaultHeaders: { "X-Custom": "default" },
-      });
-      await api.get("/test", { headers: { "X-Custom": "override" } });
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      const headers = init.headers as Record<string, string>;
-      expect(headers["X-Custom"]).toBe("override");
-    });
-
-    it("sets Accept: application/json on all requests", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.get("/test");
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      const headers = init.headers as Record<string, string>;
-      expect(headers["Accept"]).toBe("application/json");
-    });
-
-    it("does NOT set Content-Type on GET (no body)", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.get("/test");
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      const headers = init.headers as Record<string, string>;
-      expect(headers["Content-Type"]).toBeUndefined();
-    });
-
-    it("sets Content-Type: application/json on POST with body", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.post("/test", { foo: "bar" });
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      const headers = init.headers as Record<string, string>;
-      expect(headers["Content-Type"]).toBe("application/json");
-    });
   });
 
   // ── Configuration ──────────────────────────────────────────────
-
-  describe("configuration", () => {
-    it("uses /api as default baseUrl", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient(); // no config
-      await api.get("/test");
-
-      const [url] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(url).toBe("/api/test");
-    });
-
-    it("uses custom baseUrl when provided", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient({ baseUrl: "http://localhost:5000/api" });
-      await api.get("/training/courses");
-
-      const [url] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(url).toBe("http://localhost:5000/api/training/courses");
-    });
-
-    it("passes credentials option to fetch", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.get("/test", { credentials: "include" });
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(init.credentials).toBe("include");
-    });
-
-    it("defaults credentials to same-origin", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.get("/test");
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(init.credentials).toBe("same-origin");
-    });
-
-    it("passes abort signal to fetch", async () => {
-      const controller = new AbortController();
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.get("/test", { signal: controller.signal });
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(init.signal).toBe(controller.signal);
-    });
-  });
 
   // ── Network & abort errors ─────────────────────────────────────
   // These errors must propagate as-is — NOT wrapped in ApiError.
@@ -661,190 +352,17 @@ describe("createApiClient", () => {
   //   DOMException → request was cancelled via AbortController
   // Wrapping them in ApiError would make it impossible to tell the difference.
 
-  describe("network and abort errors", () => {
-    it("propagates TypeError on network failure (not wrapped in ApiError)", async () => {
-      const networkError = new TypeError("Failed to fetch");
-      fetchSpy.mockRejectedValueOnce(networkError);
-
-      const api = createApiClient();
-      const err = await api.get("/offline").catch((e: unknown) => e);
-
-      expect(err).toBe(networkError);
-      expect(err).toBeInstanceOf(TypeError);
-      expect(err).not.toBeInstanceOf(ApiError);
-    });
-
-    it("propagates AbortError when request is cancelled", async () => {
-      const controller = new AbortController();
-      const abortError = new DOMException(
-        "The operation was aborted.",
-        "AbortError"
-      );
-      fetchSpy.mockRejectedValueOnce(abortError);
-
-      const api = createApiClient();
-      const err = await api
-        .get("/slow", { signal: controller.signal })
-        .catch((e: unknown) => e);
-
-      expect(err).toBe(abortError);
-      expect(err).toBeInstanceOf(DOMException);
-      expect(err).not.toBeInstanceOf(ApiError);
-    });
-
-    it("propagates AbortError during json() parsing (not swallowed as invalid JSON)", async () => {
-      // Simulate: fetch resolves, but abort fires while reading the body
-      const abortError = new DOMException(
-        "The operation was aborted.",
-        "AbortError"
-      );
-      const fakeResponse = new Response("not used", {
-        status: 200,
-        statusText: "OK",
-      });
-      // Override json() to throw AbortError
-      vi.spyOn(fakeResponse, "json").mockRejectedValueOnce(abortError);
-      fetchSpy.mockResolvedValueOnce(fakeResponse);
-
-      const api = createApiClient();
-      const err = await api.get("/mid-abort").catch((e: unknown) => e);
-
-      expect(err).toBe(abortError);
-      expect(err).toBeInstanceOf(DOMException);
-      expect(err).not.toBeInstanceOf(ApiError);
-    });
-
-    it("propagates error when getToken throws", async () => {
-      const tokenError = new Error("Token storage unavailable");
-      const api = createApiClient({
-        getToken: () => {
-          throw tokenError;
-        },
-      });
-
-      const err = await api.get("/protected").catch((e: unknown) => e);
-      expect(err).toBe(tokenError);
-    });
-  });
-
   // ── Correlation IDs ────────────────────────────────────────────
   // Each request gets a unique X-Correlation-Id UUID. The backend stamps this
   // on its logs so you can trace a specific request end-to-end. Two concurrent
   // requests must never share the same ID — that would make tracing useless.
-
-  describe("correlation IDs", () => {
-    it("generates independent correlation IDs for concurrent requests", async () => {
-      fetchSpy.mockImplementation(() =>
-        Promise.resolve(jsonResponse({ data: {}, errors: [], isSuccess: true }))
-      );
-
-      const api = createApiClient();
-      await Promise.all([api.get("/a"), api.get("/b")]);
-
-      const id1 = (fetchSpy.mock.calls[0] as [string, RequestInit])[1]
-        .headers as Record<string, string>;
-      const id2 = (fetchSpy.mock.calls[1] as [string, RequestInit])[1]
-        .headers as Record<string, string>;
-
-      expect(id1["X-Correlation-Id"]).toBeDefined();
-      expect(id2["X-Correlation-Id"]).toBeDefined();
-      expect(id1["X-Correlation-Id"]).not.toBe(id2["X-Correlation-Id"]);
-    });
-  });
 
   // ── Body handling ─────────────────────────────────────────────
   // POST/PUT/PATCH with no body should behave like GET — no Content-Type header
   // and no body in the fetch call. Sending Content-Type: application/json with
   // no body confuses some servers.
 
-  describe("body handling", () => {
-    it("POST with undefined body sends no Content-Type and no body", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: {}, errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.post("/action");
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      const headers = init.headers as Record<string, string>;
-      expect(headers["Content-Type"]).toBeUndefined();
-      expect(init.body).toBeUndefined();
-    });
-
-    it("POST with FormData body does not set Content-Type and does not stringify", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: { id: 1 }, errors: [], isSuccess: true })
-      );
-
-      const form = new FormData();
-      form.append("file", new Blob(["hello"]), "hello.txt");
-
-      const api = createApiClient();
-      const result = await api.post<{ id: number }>("/upload", form);
-
-      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      const headers = init.headers as Record<string, string>;
-      // Content-Type must NOT be set — the browser sets multipart/form-data with boundary
-      expect(headers["Content-Type"]).toBeUndefined();
-      // Body must be the FormData instance, not a JSON string
-      expect(init.body).toBe(form);
-      expect(result).toEqual({ id: 1 });
-    });
-  });
-
   // ── Query params ──────────────────────────────────────────────
-  describe("query params", () => {
-    it("appends params to the URL as a query string", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: [], errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.get("/items", { params: { page: 2, search: "foo" } });
-
-      const [url] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(url).toBe("/api/items?page=2&search=foo");
-    });
-
-    it("filters out undefined and null param values", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: [], errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.get("/items", {
-        params: { page: 1, search: undefined, tag: null, active: true },
-      });
-
-      const [url] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(url).toBe("/api/items?page=1&active=true");
-    });
-
-    it("omits query string when all param values are undefined/null", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: [], errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.get("/items", { params: { search: undefined } });
-
-      const [url] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(url).toBe("/api/items");
-    });
-
-    it("uses & when path already contains a query string", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse({ data: [], errors: [], isSuccess: true })
-      );
-
-      const api = createApiClient();
-      await api.get("/items?existing=1", { params: { added: 2 } });
-
-      const [url] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect(url).toBe("/api/items?existing=1&added=2");
-    });
-  });
 
   // ── Non-JSON response types ───────────────────────────────────
   describe("responseType", () => {
@@ -862,59 +380,6 @@ describe("createApiClient", () => {
       });
 
       expect(result).toBeInstanceOf(Blob);
-    });
-
-    it("responseType 'text' returns raw text without envelope unwrapping", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        new Response("plain text", { status: 200, statusText: "OK" })
-      );
-
-      const api = createApiClient();
-      const result = await api.get<string>("/export/csv", {
-        responseType: "text",
-      });
-
-      expect(result).toBe("plain text");
-    });
-
-    it("responseType 'blob' throws ApiError on non-OK and tries JSON error extraction", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        new Response(JSON.stringify({ errors: ["Not found"] }), {
-          status: 404,
-          statusText: "Not Found",
-          headers: { "Content-Type": "application/json" },
-        })
-      );
-
-      const api = createApiClient();
-      await expect(
-        api.get("/files/999", { responseType: "blob" })
-      ).rejects.toThrow(ApiError);
-
-      try {
-        await api.get("/files/999", { responseType: "blob" });
-      } catch {
-        // fetchSpy was only set up once, so we test the first rejection
-      }
-    });
-
-    it("responseType 'blob' throws ApiError with statusText when error body is not JSON", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        new Response("server error", {
-          status: 500,
-          statusText: "Internal Server Error",
-        })
-      );
-
-      const api = createApiClient();
-      try {
-        await api.get("/files/1", { responseType: "blob" });
-        expect.unreachable("should have thrown");
-      } catch (err) {
-        expect(err).toBeInstanceOf(ApiError);
-        expect((err as ApiError).status).toBe(500);
-        expect((err as ApiError).errors).toEqual(["Internal Server Error"]);
-      }
     });
   });
 
@@ -937,39 +402,6 @@ describe("createApiClient", () => {
       expect(onAuthError.mock.calls[0]![0].status).toBe(401);
     });
 
-    it("does not call onAuthError on non-401 errors", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse(
-          { data: null, errors: ["Forbidden"], isSuccess: false },
-          { status: 403, statusText: "Forbidden" }
-        )
-      );
-
-      const onAuthError = vi.fn();
-      const api = createApiClient({ onAuthError });
-
-      await expect(api.get("/admin")).rejects.toThrow(ApiError);
-      expect(onAuthError).not.toHaveBeenCalled();
-    });
-
-    it("calls onAuthError on 401 even for non-JSON responseType", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        new Response(JSON.stringify({ errors: ["Token expired"] }), {
-          status: 401,
-          statusText: "Unauthorized",
-          headers: { "Content-Type": "application/json" },
-        })
-      );
-
-      const onAuthError = vi.fn();
-      const api = createApiClient({ onAuthError });
-
-      await expect(
-        api.get("/files/1", { responseType: "blob" })
-      ).rejects.toThrow(ApiError);
-      expect(onAuthError).toHaveBeenCalledOnce();
-    });
-
     it("fires onAuthError at most once per client instance", async () => {
       const make401 = () =>
         jsonResponse(
@@ -989,25 +421,6 @@ describe("createApiClient", () => {
       await expect(api.get("/b")).rejects.toThrow(ApiError);
       await expect(api.get("/c")).rejects.toThrow(ApiError);
 
-      expect(onAuthError).toHaveBeenCalledOnce();
-    });
-
-    it("still throws the original ApiError even if onAuthError callback throws", async () => {
-      fetchSpy.mockResolvedValueOnce(
-        jsonResponse(
-          { data: null, errors: ["Unauthorized"], isSuccess: false },
-          { status: 401, statusText: "Unauthorized" }
-        )
-      );
-
-      const onAuthError = vi.fn(() => {
-        throw new Error("callback boom");
-      });
-      const api = createApiClient({ onAuthError });
-
-      const err = await api.get("/x").catch((e: unknown) => e);
-      expect(err).toBeInstanceOf(ApiError);
-      expect((err as ApiError).status).toBe(401);
       expect(onAuthError).toHaveBeenCalledOnce();
     });
   });

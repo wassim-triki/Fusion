@@ -56,10 +56,6 @@ describe("resolvePlatformAccessState", () => {
 });
 
 describe("buildPlatformCallbackUrl", () => {
-  it("restores the Platform base path for a direct root request", () => {
-    expect(buildPlatformCallbackUrl("/", "")).toBe("/platform");
-  });
-
   it("preserves nested Platform paths and their query", () => {
     expect(buildPlatformCallbackUrl("/missing", "from=direct")).toBe(
       "/platform/missing?from=direct"

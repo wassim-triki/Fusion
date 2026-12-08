@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ObjectiveStatusDto } from "@repo/api";
@@ -38,16 +37,5 @@ describe("StatusSection", () => {
     render(<StatusSection record={record(atRisk, true)} />);
     fireEvent.click(screen.getByRole("button", { name: /Acknowledge/ }));
     expect(acknowledge.mutateAsync).toHaveBeenCalledWith(7);
-  });
-
-  it("shows who acknowledged it", () => {
-    render(<StatusSection record={record({ ...atRisk, acknowledgedAt: "2026-10-03T09:00:00Z", acknowledgedBy: { id: "k", name: "Karim Haddad" } })} />);
-    expect(screen.getByText("Karim Haddad")).toBeTruthy();
-    expect(screen.getByText(/Acknowledged by/)).toBeTruthy();
-  });
-
-  it("renders nothing before the first report or without detail access", () => {
-    const { container } = render(<StatusSection record={record(null)} />);
-    expect(container.textContent).toBe("");
   });
 });

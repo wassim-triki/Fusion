@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { act, useEffect, type ComponentType } from "react";
+import { act, useEffect } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +9,6 @@ import authEn from "@repo/auth/messages/en.json";
 import { englishMessages } from "@/i18n/messages";
 import { PlatformAccessBoundary } from "./platform-access-boundary";
 import { HomeSkeleton } from "@/features/home/home-page";
-import { CompanySkeleton } from "@/features/company/company-page";
 
 const route = vi.hoisted(() => ({ pathname: "" }));
 vi.mock("next/navigation", () => ({
@@ -63,13 +61,11 @@ afterEach(async () => {
 });
 
 describe("platform loading admission and hydration", () => {
-  it.each<[string, ComponentType]>([
-    ["/platform", HomeSkeleton],
-    ["/platform/companies/test-company", CompanySkeleton],
-  ])(
-    "keeps one pending shape through admission at %s",
-    async (pathname, Pending) => {
-      route.pathname = pathname;
+  it(
+    "keeps one pending shape through admission",
+    async () => {
+      route.pathname = "/platform";
+      const Pending = HomeSkeleton;
       store(viewer);
       const reads = vi.fn();
       const renders: { loading: boolean; user: string | undefined }[] = [];
@@ -120,11 +116,11 @@ describe("platform loading admission and hydration", () => {
       );
     }
   );
-  it.each<Partial<AuthUser>>([{ roles: ["Employee"], tenantId: "tenant-1" }])(
-    "never mounts protected queries for a denied session %j",
-    async (changes) => {
+  it(
+    "never mounts protected queries for a denied session",
+    async () => {
       route.pathname = "/platform";
-      store({ ...viewer, ...changes });
+      store({ ...viewer, roles: ["Employee"], tenantId: "tenant-1" });
       const reads = vi.fn();
       function ProtectedPage() {
         reads();

@@ -27,16 +27,4 @@ describe("Date range interaction", () => {
     expect(screen.getByTestId("value")).toHaveTextContent('{"from":"2026-01-08","to":"2026-01-22"}');
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
-
-  it("orders the first two clicks of an empty range", async () => {
-    const user = userEvent.setup();
-    render(<Picker initial={{}} />);
-    await user.click(screen.getByRole("button", { name: "Dates" }));
-    const now = new Date();
-    const pick = (d: number) => day(`${now.getMonth() + 1}/${d}/${now.getFullYear()}`);
-    await user.click(pick(20));
-    await user.click(pick(5));
-    const iso = (d: number) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    expect(screen.getByTestId("value")).toHaveTextContent(JSON.stringify({ from: iso(5), to: iso(20) }));
-  });
 });

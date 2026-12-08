@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DevelopmentGoalDto, DevelopmentPlanDto } from "@repo/api";
@@ -74,12 +73,6 @@ describe("DevelopmentSection", () => {
     expect(screen.queryByRole("button", { name: /Add a goal/ })).toBeNull();
   });
 
-  it("hides Add once five goals are set", () => {
-    state.query.data = plan({ goals: [1, 2, 3, 4, 5].map((n) => goal({ id: `g${n}`, title: `Goal ${n}` })), room: 0 });
-    render(<DevelopmentSection cycleId="c" employeeId="nour" />);
-    expect(screen.queryByRole("button", { name: /Add goal/ })).toBeNull();
-  });
-
   it("offers last cycle's open goals and brings over the chosen ones", async () => {
     state.query.data = plan({ goals: [], room: 5, carryOver: { fromCycleId: "old", fromCycleName: "FY2026", goals: [goal({ id: "old1" }), goal({ id: "old2", title: "Learn Rust" })] } });
     render(<DevelopmentSection cycleId="c" employeeId="nour" />);
@@ -95,13 +88,6 @@ describe("DevelopmentSection", () => {
     expect(state.mutations.carryOver.mutateAsync).toHaveBeenCalledWith({ goalIds: ["old1"], expectedVersion: 2 });
   });
 
-  it("marks a carried goal as history", () => {
-    state.query.data = plan({ goals: [goal({ carriedToCycleName: "FY2028" })] });
-    render(<DevelopmentSection cycleId="c" employeeId="nour" />);
-    expect(screen.getByText("Carried to FY2028")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /More for/ })).toBeNull();
-  });
-
   it("reports a conflict so the shared recovery reloads the goals", async () => {
     state.query.data = plan();
     state.mutations.dismiss.mutateAsync.mockRejectedValueOnce(new Error("Stale"));
@@ -111,13 +97,5 @@ describe("DevelopmentSection", () => {
       fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     });
     expect(state.failure).toHaveBeenCalled();
-  });
-
-  it("shows loading and failure in place", () => {
-    state.query.data = undefined;
-    state.query.error = new Error("Down");
-    render(<DevelopmentSection cycleId="c" employeeId="nour" />);
-    expect(screen.getByText("Development didn't load")).toBeTruthy();
-    state.query.error = null;
   });
 });

@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { AuthProvider, useAuth } from "../auth-context";
 import * as authService from "../auth-service";
 import { makeAuthResponse, makeApiError, makeStoredAuth } from "./helpers";
@@ -87,17 +86,6 @@ function renderWithProvider() {
 // ═════════════════════════════════════════════════════════════════════
 
 describe("AuthProvider – initial state", () => {
-  it("starts unauthenticated when nothing stored", async () => {
-    renderWithProvider();
-
-    await waitFor(() =>
-      expect(screen.getByTestId("loading").textContent).toBe("false")
-    );
-    expect(screen.getByTestId("authenticated").textContent).toBe("false");
-    expect(screen.getByTestId("user").textContent).toBe("none");
-    // A leftover sign-in hint is expired with the empty session.
-    expect(mockedService.clearAuth).toHaveBeenCalled();
-  });
 
   it("hydrates from localStorage when token is valid", async () => {
     const stored = makeStoredAuth();
@@ -152,25 +140,6 @@ describe("AuthProvider – initial state", () => {
     );
     expect(mockedService.clearAuth).toHaveBeenCalled();
   });
-
-  it("syncs auth state when storage changes in the same tab", async () => {
-    const stored = makeStoredAuth();
-    mockedService.loadAuth.mockReturnValue(stored);
-
-    renderWithProvider();
-
-    await waitFor(() =>
-      expect(screen.getByTestId("authenticated").textContent).toBe("true")
-    );
-
-    mockedService.loadAuth.mockReturnValue(null);
-    window.dispatchEvent(new CustomEvent(authService.AUTH_STORAGE_EVENT));
-
-    await waitFor(() =>
-      expect(screen.getByTestId("authenticated").textContent).toBe("false")
-    );
-    expect(screen.getByTestId("user").textContent).toBe("none");
-  });
 });
 
 describe("AuthProvider – login", () => {
@@ -215,46 +184,6 @@ describe("AuthProvider – login", () => {
   });
 });
 
-describe("AuthProvider – register", () => {
-  it("sets user on successful registration", async () => {
-    const user = userEvent.setup();
-    const authRes = makeAuthResponse({ fullName: "Jane Smith" });
-    mockedService.register.mockResolvedValue(authRes);
-
-    renderWithProvider();
-    await waitFor(() =>
-      expect(screen.getByTestId("loading").textContent).toBe("false")
-    );
-
-    await user.click(screen.getByTestId("register-btn"));
-
-    await waitFor(() =>
-      expect(screen.getByTestId("user").textContent).toBe("Jane Smith")
-    );
-    expect(screen.getByTestId("authenticated").textContent).toBe("true");
-  });
-
-  it("returns errors on failed registration", async () => {
-    const user = userEvent.setup();
-    mockedService.register.mockRejectedValue(
-      makeApiError(["Email already registered"])
-    );
-
-    renderWithProvider();
-    await waitFor(() =>
-      expect(screen.getByTestId("loading").textContent).toBe("false")
-    );
-
-    await user.click(screen.getByTestId("register-btn"));
-
-    await waitFor(() =>
-      expect(screen.getByTestId("errors").textContent).toBe(
-        "Email already registered"
-      )
-    );
-  });
-});
-
 describe("AuthProvider – logout", () => {
   it("clears auth state and calls server logout", async () => {
     const user = userEvent.setup();
@@ -294,17 +223,5 @@ describe("AuthProvider – logout", () => {
       expect(screen.getByTestId("authenticated").textContent).toBe("false")
     );
     expect(mockedService.clearAuth).toHaveBeenCalled();
-  });
-});
-
-describe("useAuth – outside provider", () => {
-  it("throws when used outside AuthProvider", () => {
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    expect(() => render(<AuthConsumer />)).toThrow(
-      "useAuth must be used within an AuthProvider"
-    );
-
-    spy.mockRestore();
   });
 });

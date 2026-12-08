@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { AssistantEvent, AssistantStartDto, CoreSearchDto } from "@repo/api";
 import { IntlTestProvider } from "@repo/ds/testing";
 import dsEn from "@repo/ds/messages/en.json";
 import authEn from "../messages/en.json";
 import { AskFusion } from "../components/ask-fusion";
-import { TopBarSearch } from "../components/top-bar-search";
-import { canAskFusion, groupRows, nextAnniversary, onOpenAskFusion, personKeyOn, readsAsQuestion, whenGroup } from "../components/ask-fusion-model";
+import { canAskFusion } from "../components/ask-fusion-model";
 
 const grant = (permissionKey: string, scope: string) => ({ permissionKey, scope, label: "", group: "", helperText: null, allowedScopes: [] });
 
@@ -82,26 +81,6 @@ beforeEach(() => {
 });
 
 describe("Ask Fusion's rules", () => {
-  it("reads a question by its mark, its first word or its length, in each language", () => {
-    expect(readsAsQuestion("who reports to omar")).toBe(true);
-    expect(readsAsQuestion("omar?")).toBe(true);
-    expect(readsAsQuestion("combien de personnes")).toBe(true);
-    expect(readsAsQuestion("كم عدد")).toBe(true);
-    expect(readsAsQuestion("omar")).toBe(false);
-    expect(readsAsQuestion("omar mansour")).toBe(false);
-  });
-
-  it("groups dated rows by when, from today, and finds the next anniversary", () => {
-    expect(whenGroup("2026-11-15", "2026-11-15")).toBe("today");
-    expect(whenGroup("2026-11-21", "2026-11-17")).toBe("thisWeek");
-    expect(whenGroup("2026-11-25", "2026-11-17")).toBe("nextWeek");
-    expect(whenGroup("2026-12-07", "2026-11-17")).toBe("later");
-    const row = (date: string) => ({ employeeKey: date, employeeId: null, name: date, photoUrl: null, jobTitle: null, unit: null, relation: null, moment: "anniversary" as const, date, years: 3, status: null, progress: null });
-    expect(groupRows([row("2026-11-14"), row("2026-11-15"), row("2026-12-07")], "2026-11-15").map((g) => [g.group, g.rows.length])).toEqual([["today", 1], ["later", 1]]);
-    expect(nextAnniversary("2022-01-06", "2026-11-15")).toEqual({ years: 5, date: "2027-01-06" });
-    expect(personKeyOn("/core/people/aicha")).toBe("aicha");
-    expect(personKeyOn("/core/people/add")).toBeNull();
-  });
 
   it("is there only in a company that has it, and never while seeing as someone", () => {
     const viewer = (moduleEntitlements: string[], tenantId: string | null = "t-1") => ({ tenantId, moduleEntitlements });
@@ -114,18 +93,6 @@ describe("Ask Fusion's rules", () => {
 });
 
 describe("Ask Fusion", () => {
-  it("says hello about the coming anniversary on other pages, never on Home, which shows it already", async () => {
-    state.around = [{ kind: "Anniversary", displayName: "Tarek Ayari", photoUrl: null, date: "2099-11-21", years: 4 }];
-    const at = (pathname: string) => Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, pathname } });
-    at("/people");
-    const first = wrap(<AskFusion />);
-    expect(await screen.findByText(/Tarek has 4 years on/)).toBeInTheDocument();
-    first.unmount();
-    at("/");
-    wrap(<AskFusion />);
-    await act(async () => {});
-    expect(screen.queryByText(/Tarek has 4 years/)).toBeNull();
-  });
 
   it("opens from the bubble, shows each lookup as it lands, then the answer as rows from the lookup", async () => {
     state.events = [
@@ -188,28 +155,6 @@ describe("Ask Fusion", () => {
     expect(screen.queryByRole("button", { name: "Show me" })).toBeNull();
   });
 
-  it("shows what people wrote as quotes saying what each is, who wrote it for whom, and when", async () => {
-    state.events = [
-      { type: "lookup", id: "L1", kind: "texts", state: "done", subject: "launch", count: 2, faces: null },
-      {
-        type: "answer", text: "Leila praised Rim for the launch.", pages: [], followups: [], asOf: "2026-11-15",
-        lookedAt: [{ kind: "texts", subject: "launch", count: 2 }],
-        blocks: [{ kind: "quotes", quotes: [
-          { kind: "praise", text: "Great launch, Rim!", who: "Leila Baccouche", about: "Rim Mahjoub", date: "2026-11-10", href: "/performance/feedback" },
-          { kind: "note", text: "Worried about the launch dates", who: null, about: "Rim Mahjoub", date: null, href: "/performance/one-on-ones/s-1" },
-        ] }],
-      },
-    ];
-    wrap(<AskFusion />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask Fusion, Ctrl J" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Whose work anniversaries are coming up?" }));
-
-    expect(await screen.findByText("Great launch, Rim!")).toBeInTheDocument();
-    expect(screen.getByText(/^Praise · Leila Baccouche to Rim Mahjoub · /)).toBeInTheDocument();
-    expect(screen.getByText("Your 1:1 note · Rim Mahjoub")).toBeInTheDocument();
-    expect(screen.getByText(/Looked at What people wrote/)).toBeInTheDocument();
-  });
-
   it("with answers off says so once and still finds people, with the way to turn them on for who may", async () => {
     state.start = { answers: "off", context: null };
     state.core = { people: [{ employeeKey: "omar", employeeId: "e-2", displayName: "Omar Mansour", photoUrl: null, jobTitle: "VP, Engineering", unitName: null, place: null, relation: "Report" }], peopleTotal: 1, units: [], places: [], jobs: [], reports: [], orgChart: false };
@@ -221,20 +166,6 @@ describe("Ask Fusion", () => {
     expect(await screen.findByText("Omar Mansour")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ask" })).not.toBeInTheDocument();
     expect(state.asked).toEqual([]);
-  });
-
-  it("from the top bar's search, a typed question puts Ask Fusion first and hands the question over", async () => {
-    state.core = { people: [], peopleTotal: 0, units: [], places: [], jobs: [], reports: [], orgChart: false };
-    const opened: (string | undefined)[] = [];
-    const stop = onOpenAskFusion((question) => opened.push(question));
-    wrap(<TopBarSearch />);
-    const box = screen.getByRole("combobox");
-    fireEvent.focus(box);
-    fireEvent.change(box, { target: { value: "who reports to omar" } });
-    await waitFor(() => expect(screen.getAllByRole("option")[0]).toHaveTextContent("Ask Fusion"));
-    fireEvent.keyDown(box, { key: "Enter" });
-    expect(opened).toEqual(["who reports to omar"]);
-    stop();
   });
 
   it("confirms a drafted change once, sending only the checked people to Core HR, and undoes it", async () => {

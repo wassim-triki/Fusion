@@ -47,19 +47,6 @@ describe("Core HR's pages", () => {
 });
 
 describe("Performance's pages", () => {
-  it("follows the server's destinations and carries the year being looked at, except into 1:1s and Feedback", () => {
-    state.destinations = { myPlan: true, oneOnOnes: true, feedback: true, reviews: false, settings: true };
-    const pages = renderHook(() => usePerformancePages("fy27")).result.current;
-    expect(pages.items.map((item) => [item.href, item.navigateHref])).toEqual([
-      ["/", "/?cycle=fy27"],
-      ["/goals", "/goals?cycle=fy27"],
-      ["/one-on-ones", undefined],
-      ["/feedback", undefined],
-    ]);
-    expect(pages.settings).toBe(true);
-    expect(pages.pending).toBe(false);
-  });
-
   it("holds its pages while the destinations load, and offers none to someone who can't enter", () => {
     state.destinations = null;
     expect(renderHook(() => usePerformancePages()).result.current.pending).toBe(true);

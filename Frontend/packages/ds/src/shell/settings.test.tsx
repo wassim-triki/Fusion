@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { FusionSidebar } from "./fusion-sidebar";
-import { LastChange, SettingsHistory, SettingsPage, SettingsSaveBar } from "./settings";
+import { LastChange, SettingsPage, SettingsSaveBar } from "./settings";
 import type { FusionSidebarProps, FusionSidebarSettings } from "./types";
-import { renderWithIntl } from "../testing/intl";
-import fr from "../messages/fr.json";
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -46,8 +44,8 @@ const settings: FusionSidebarSettings = {
   ],
 };
 
-function renderSettings(props: Partial<FusionSidebarProps> = {}, locale: "en" | "fr" = "en") {
-  return renderWithIntl(
+function renderSettings(props: Partial<FusionSidebarProps> = {}) {
+  return render(
     <FusionSidebar
       mode="settings"
       showSettings
@@ -59,7 +57,6 @@ function renderSettings(props: Partial<FusionSidebarProps> = {}, locale: "en" | 
       activePath="/settings/employee-fields"
       {...props}
     />,
-    locale === "fr" ? { locale, messages: fr } : {},
   );
 }
 
@@ -84,37 +81,6 @@ describe("FusionSidebar's Settings group (B-605)", () => {
     expect(fields).toHaveAttribute("href", "/settings/employee-fields");
     expect(screen.getByRole("link", { name: "Preferences" })).toHaveAttribute("href", "/settings");
   });
-
-  it("is folded outside Settings and opens with its chevron", () => {
-    renderSettings({ mode: "module", activePath: "/people" });
-    expect(screen.queryByRole("link", { name: "Preferences" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
-    expect(screen.getByRole("link", { name: "Preferences" })).toBeInTheDocument();
-  });
-
-  it("shows a module that didn't load with Try again, keeping the others", () => {
-    renderSettings();
-    expect(screen.getByText("Didn't load")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(settings.groups[2]!.retry).toHaveBeenCalledOnce();
-    expect(screen.getByRole("link", { name: "Fields" })).toBeInTheDocument();
-  });
-
-  it("speaks French when the person's language is French, naming known sections from the catalogue", () => {
-    renderSettings({}, "fr");
-    const nav = screen.getByRole("complementary", { name: "Navigation Fusion" });
-    expect(within(nav).getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual([
-      "Vous",
-      "Core HR, lecture seule",
-      "Performance",
-    ]);
-    expect(screen.getByRole("link", { name: "Préférences" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Champs" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Payroll export" })).toBeInTheDocument();
-    expect(screen.getByText("Échec du chargement")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
-    expect(screen.getByText("Vous").closest("[lang]")).toHaveAttribute("lang", "fr");
-  });
 });
 
 describe("Settings page parts", () => {
@@ -127,25 +93,6 @@ describe("Settings page parts", () => {
     expect(screen.getByText(/1 Sept?/)).toBeInTheDocument();
     rerender(<LastChange setUpAt="2026-10-20T09:00:00Z" now={now} />);
     expect(screen.getByText(/Set up on 20 Oct 2026/)).toBeInTheDocument();
-  });
-
-  it("says who changed it and when in French", () => {
-    const now = new Date("2026-10-24T10:00:00Z");
-    renderWithIntl(<LastChange change={{ actorName: "Amira Khelifi", at: "2026-10-24T09:48:00Z" }} now={now} />, {
-      locale: "fr",
-      messages: fr,
-    });
-    expect(screen.getByText(/Modifié par/)).toHaveTextContent("Modifié par Amira");
-    expect(screen.getByText("il y a 12 min")).toBeInTheDocument();
-  });
-
-  it("opens the section's history from the last change", () => {
-    render(
-      <SettingsHistory href="/core/settings/change-history?section=roles">
-        <SettingsPage title="Roles" lastChange={{ actorName: "Amira Khelifi", at: "2026-09-01T09:00:00Z" }}>rows</SettingsPage>
-      </SettingsHistory>,
-    );
-    expect(screen.getByRole("link", { name: /Amira changed it/ })).toHaveAttribute("href", "/core/settings/change-history?section=roles");
   });
 
   it("marks a view-only page and renders the title before values load", () => {
@@ -161,11 +108,6 @@ describe("Settings page parts", () => {
 
 describe("SettingsSaveBar", () => {
   const handlers = { onDiscard: vi.fn(), onSave: vi.fn(), onReload: vi.fn() };
-
-  it("stays away until something is staged", () => {
-    const { container } = render(<SettingsSaveBar changes={0} {...handlers} />);
-    expect(container).toBeEmptyDOMElement();
-  });
 
   it("counts the changes, names the consequence and offers Discard and Save", () => {
     render(
@@ -196,25 +138,5 @@ describe("SettingsSaveBar", () => {
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reload" }));
     expect(handlers.onReload).toHaveBeenCalled();
-  });
-
-  it("speaks French, naming the section from the catalogue", () => {
-    renderWithIntl(
-      <SettingsSaveBar
-        changes={2}
-        conflict={{ actorName: "Amira Khelifi", section: "Reviews", sectionId: "reviews", at: new Date().toISOString() }}
-        {...handlers}
-      />,
-      { locale: "fr", messages: fr },
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent("Amira Khelifi a enregistré « Évaluations » à l’instant.");
-    expect(screen.getByRole("button", { name: "Recharger" })).toBeInTheDocument();
-  });
-
-  it("counts staged changes in French", () => {
-    renderWithIntl(<SettingsSaveBar changes={2} {...handlers} />, { locale: "fr", messages: fr });
-    expect(screen.getByText("2 modifications")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Enregistrer" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Annuler" })).toBeInTheDocument();
   });
 });

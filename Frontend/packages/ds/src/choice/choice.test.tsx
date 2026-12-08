@@ -5,8 +5,6 @@ import { useState } from "react";
 import {
   ChoiceMatrix,
   FilterChips,
-  OptionCards,
-  QuickPicks,
   Segmented,
 } from "./choice";
 
@@ -63,32 +61,6 @@ describe("ChoiceMatrix", () => {
     { value: "off", label: "Off" },
   ] as const;
 
-  it("gives each row its own radio group named after it", async () => {
-    const onChange = vi.fn();
-    const modes: Record<string, string> = {
-      plans: "on",
-      deadlines: "required",
-    };
-    render(
-      <ChoiceMatrix
-        rowHeader="Group"
-        rows={rows}
-        columns={columns}
-        valueOf={(key) => modes[key] as "on"}
-        onChange={onChange}
-      />
-    );
-
-    expect(screen.getAllByRole("radiogroup")).toHaveLength(2);
-    expect(
-      screen.getByRole("radio", { name: "Deadline reminders: Required" })
-    ).toBeChecked();
-    await userEvent.click(
-      screen.getByRole("radio", { name: "Plans and goals: Off" })
-    );
-    expect(onChange).toHaveBeenCalledWith("plans", "off");
-  });
-
   it("shows the choices without letting a view-only reader change them", () => {
     render(
       <ChoiceMatrix
@@ -117,25 +89,6 @@ describe("FilterChips", () => {
     { value: "core", label: "Core HR", count: 3 },
   ] as const;
 
-  it("keeps one chip on when single, and never none", async () => {
-    const onChange = vi.fn();
-    render(
-      <FilterChips
-        type="single"
-        label="Show"
-        value="all"
-        options={options}
-        onChange={onChange}
-      />
-    );
-
-    await userEvent.click(screen.getByRole("radio", { name: /Core HR/ }));
-    expect(onChange).toHaveBeenCalledWith("core");
-    onChange.mockClear();
-    await userEvent.click(screen.getByRole("radio", { name: /All/ }));
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
   it("adds and removes chips when several can be on, in the options' order", async () => {
     const onChange = vi.fn();
     render(
@@ -154,58 +107,5 @@ describe("FilterChips", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: /Performance/ }));
     expect(onChange).toHaveBeenCalledWith(["performance", "core"]);
-  });
-});
-
-describe("QuickPicks", () => {
-  it("marks the pick the field already holds and fills the field with another", async () => {
-    const onPick = vi.fn();
-    render(
-      <QuickPicks
-        label="From"
-        value="2026-10-29"
-        options={[
-          { value: "2026-10-29", label: "Today" },
-          { value: "2026-11-01", label: "1 Nov" },
-        ]}
-        onPick={onPick}
-      />
-    );
-
-    expect(screen.getByRole("button", { name: "Today" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
-    await userEvent.click(screen.getByRole("button", { name: "1 Nov" }));
-    expect(onPick).toHaveBeenCalledWith("2026-11-01");
-  });
-});
-
-describe("OptionCards", () => {
-  it("is one radio group whose whole card picks the option", async () => {
-    const onChange = vi.fn();
-    render(
-      <OptionCards
-        label="Measured by"
-        value="number"
-        options={[
-          {
-            value: "number",
-            label: "A number",
-            description: "A start, a target, a unit",
-          },
-          {
-            value: "milestones",
-            label: "Milestones",
-            description: "Weighted steps",
-          },
-        ]}
-        onChange={onChange}
-      />
-    );
-
-    expect(screen.getByRole("radio", { name: /A number/ })).toBeChecked();
-    await userEvent.click(screen.getByText("Weighted steps"));
-    expect(onChange).toHaveBeenCalledWith("milestones");
   });
 });

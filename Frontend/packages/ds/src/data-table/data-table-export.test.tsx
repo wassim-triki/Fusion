@@ -24,16 +24,4 @@ describe("DataTableExport", () => {
     await waitFor(() => expect(click).toHaveBeenCalled());
     expect(screen.queryByRole("menu")).toBeNull();
   });
-
-  it("says the file didn't download when building it fails", async () => {
-    renderWithIntl(
-      <DataTableExport
-        formats={["csv"]}
-        onExport={() => Promise.reject(new Error("offline"))}
-      />
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Export as CSV" }));
-
-    expect(await screen.findByRole("alert")).toBeTruthy();
-  });
 });

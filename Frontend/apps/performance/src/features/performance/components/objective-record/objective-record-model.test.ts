@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GoalDetailDto, GoalNodeDto } from "@repo/api";
-import { mapFocusFor, resolveSections, toObjectiveRecord } from "./objective-record-model";
-import { parseObjectiveMode, parseObjectiveRef, withObjectiveRef } from "./objective-ref";
+import { resolveSections, toObjectiveRecord } from "./objective-record-model";
+import { parseObjectiveMode, parseObjectiveRef } from "./objective-ref";
 
 function node(overrides: Partial<GoalNodeDto> = {}): GoalNodeDto {
   return {
@@ -69,13 +69,6 @@ describe("objective reference", () => {
     expect(parseObjectiveMode(params)).toBe("record");
     expect(parseObjectiveRef(new URLSearchParams("objective=o-1"))).toBeNull();
   });
-
-  it("changes only its own parameters", () => {
-    const current = new URLSearchParams("focus=branch-9&scope=unit-2&mode=record");
-    expect(withObjectiveRef(current, { cycleId: "c", objectiveId: "o" })).toBe("?focus=branch-9&scope=unit-2&cycle=c&objective=o");
-    expect(withObjectiveRef(new URLSearchParams("focus=b&cycle=c&objective=o"), null)).toBe("?focus=b");
-    expect(withObjectiveRef(new URLSearchParams(), null)).toBe("");
-  });
 });
 
 describe("toObjectiveRecord", () => {
@@ -107,10 +100,6 @@ describe("toObjectiveRecord", () => {
 });
 
 describe("resolveSections", () => {
-  it("opens on the goal's year, and a draft has nothing more to say", () => {
-    expect(resolveSections(toObjectiveRecord(detail({ parent: null }, { state: "Draft", parentObjectiveId: null })))).toEqual(["hero"]);
-  });
-
   it("composes a published, calculated direction goal with the units carrying it", () => {
     const record = toObjectiveRecord(
       detail({ description: "Why it matters", children: [node({ id: "child-1" })] }, { progressSource: "Calculated" })
@@ -130,36 +119,11 @@ describe("resolveSections", () => {
 });
 
 describe("archived direction", () => {
-  it("retains the parent's identity and marks the retired alignment", () => {
-    const record = toObjectiveRecord(detail({ parent: node({ id: "retired", state: "Archived", isAlignmentBaseline: false }) }));
-    expect(record.parent?.ref.objectiveId).toBe("retired");
-    expect(record.parent?.archived).toBe(true);
-    expect(record.isAligned).toBe(true);
-  });
   it("keeps archived progress visible while omitting actions the server disallows", () => {
     const record = toObjectiveRecord(detail({}, { state: "Archived", hasProgress: true, derivedProgress: 65 }));
     expect(record.status.label).toBe("Archived");
     expect(record.isExecuting).toBe(true);
     expect(record.progress.derived).toBe(65);
     expect(record.can.archive).toBe(false);
-  });
-});
-
-describe("map focus", () => {
-  it("is the objective itself for published direction", () => {
-    expect(mapFocusFor(toObjectiveRecord(detail()))).toEqual({ focus: "obj-1", near: null });
-    expect(mapFocusFor(toObjectiveRecord(detail({}, { ownershipScope: "Company", parentObjectiveId: null })))).toEqual({ focus: "obj-1", near: null });
-  });
-
-  it("is nothing for a draft", () => {
-    expect(mapFocusFor(toObjectiveRecord(detail({}, { state: "Draft" })))).toBeNull();
-  });
-
-  it("is the personal objective near its parent, and nothing when standalone", () => {
-    expect(mapFocusFor(toObjectiveRecord(detail({}, { ownershipScope: "Employee", orgUnitId: null, orgUnitName: null }))))
-      .toEqual({ focus: "obj-1", near: "parent-1" });
-    expect(
-      mapFocusFor(toObjectiveRecord(detail({ parent: null }, { ownershipScope: "Employee", parentObjectiveId: null, orgUnitId: null })))
-    ).toBeNull();
   });
 });

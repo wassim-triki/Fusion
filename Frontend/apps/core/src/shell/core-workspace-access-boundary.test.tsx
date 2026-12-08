@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@repo/auth";
 import { CoreWorkspaceAccessBoundary } from "./core-workspace-access-boundary";
@@ -88,12 +87,5 @@ describe("CoreWorkspaceAccessBoundary", () => {
   it("renders allowed Core content", async () => {
     render(<CoreWorkspaceAccessBoundary><div>Protected Core content</div></CoreWorkspaceAccessBoundary>);
     expect(await screen.findByText("Protected Core content")).toBeTruthy();
-  });
-
-  it("holds children while authentication is resolving", async () => {
-    mocks.isLoading = true;
-    render(<CoreWorkspaceAccessBoundary><div>Protected Core content</div></CoreWorkspaceAccessBoundary>);
-    await waitFor(() => expect(screen.queryByText("Protected Core content")).toBeNull());
-    expect(screen.getAllByLabelText("Checking Core HR access").length).toBeGreaterThan(0);
   });
 });

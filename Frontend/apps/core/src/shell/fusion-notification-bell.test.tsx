@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@repo/auth";
 import { FusionNotificationBell } from "./fusion-notification-bell";
@@ -92,13 +91,5 @@ describe("FusionNotificationBell in Core HR", () => {
     mocks.user = { ...user, tenantId: null };
     const { container } = render(<FusionNotificationBell />);
     expect(container.innerHTML).toBe("");
-  });
-
-  it("marks an entry read and routes inside Core HR without a full navigation", async () => {
-    render(<FusionNotificationBell />);
-    fireEvent.click(screen.getByRole("button", { name: "Notifications, 2 unread" }));
-    fireEvent.click(await screen.findByText("A Core HR page"));
-    expect(mocks.markRead).toHaveBeenCalledWith(expect.objectContaining({ id: "n2" }));
-    expect(mocks.push).toHaveBeenCalledWith("/people/EMP-1");
   });
 });

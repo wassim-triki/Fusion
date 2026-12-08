@@ -36,18 +36,6 @@ function show(access: "view" | "manage" = "manage") {
 }
 beforeEach(() => { mocks.save.mockReset(); mocks.error = null; });
 afterEach(cleanup);
-it("stages the work week, discards it and saves with the current version", async () => {
-  const user = userEvent.setup(); show();
-  await user.click(screen.getByRole("button", { name: "Saturday" }));
-  expect(screen.getByRole("combobox", { name: "Common work weeks" })).toHaveTextContent("Custom week");
-  expect(screen.getByText("Sunday off")).toBeInTheDocument();
-  expect(mocks.save).not.toHaveBeenCalled();
-  await user.click(screen.getByRole("button", { name: "Discard" }));
-  expect(screen.getByRole("button", { name: "Saturday" })).toHaveAttribute("aria-pressed", "false");
-  await user.click(screen.getByRole("button", { name: "Sunday" }));
-  await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5, 7], country: "TN", assistantAnswers: true }));
-});
 it("stages the country with its next public holidays and saves it with the work week", async () => {
   const user = userEvent.setup(); show();
   await user.click(await screen.findByRole("combobox", { name: "Country" }));
@@ -65,27 +53,6 @@ it("stages Ask Fusion's switch and saves it with the rest of the details (B-147)
   expect(mocks.save).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Save changes" }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "TN", assistantAnswers: false }));
-});
-it("keeps at least one day selected and retains edits when saving fails", async () => {
-  mocks.save.mockRejectedValue(new Error("Offline")); const user = userEvent.setup(); show();
-  for (const name of ["Tuesday", "Wednesday", "Thursday", "Friday"]) await user.click(screen.getByRole("button", { name }));
-  expect(screen.getByRole("button", { name: "Monday" })).toBeDisabled();
-  await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(screen.getByText("These details were not saved.")).toBeInTheDocument());
-  expect(screen.getByRole("button", { name: "Tuesday" })).toHaveAttribute("aria-pressed", "false");
-});
-it("sets common weeks as staged edits and saves the exact Sunday–Thursday days", async () => {
-  const user = userEvent.setup(); show();
-  await user.click(screen.getByRole("combobox", { name: "Common work weeks" }));
-  await user.click(screen.getByRole("option", { name: "Every day" }));
-  expect(screen.getByText("No days off")).toBeInTheDocument();
-  expect(mocks.save).not.toHaveBeenCalled();
-  await user.click(screen.getByRole("combobox", { name: "Common work weeks" }));
-  await user.click(screen.getByRole("option", { name: "Sunday–Thursday" }));
-  expect(screen.getByRole("button", { name: "Sunday" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: "Friday" })).toHaveAttribute("aria-pressed", "false");
-  await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 7], country: "TN", assistantAnswers: true }));
 });
 it("renders a view-only work week without editing controls", () => {
   show("view"); expect(screen.getByText("Mon–Fri")).toBeInTheDocument();

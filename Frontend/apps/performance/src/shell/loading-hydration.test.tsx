@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { act, useEffect, type ComponentType } from "react";
+import { act, useEffect } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,10 +8,7 @@ import dsEn from "@repo/ds/messages/en.json";
 import authEn from "@repo/auth/messages/en.json";
 import { englishMessages } from "@/i18n/messages";
 import { PerformanceWorkspaceAccessBoundary } from "./performance-workspace-access-boundary";
-import {
-  OneOnOnesSkeleton,
-  SeriesSkeleton,
-} from "@/features/performance/components/one-on-ones/one-on-one-skeletons";
+import { OneOnOnesSkeleton } from "@/features/performance/components/one-on-ones/one-on-one-skeletons";
 
 const route = vi.hoisted(() => ({ pathname: "" }));
 vi.mock("@repo/api/query", async (importOriginal) => ({
@@ -78,13 +74,10 @@ afterEach(async () => {
 });
 
 describe("performance loading admission and hydration", () => {
-  it.each<[string, ComponentType]>([
-    ["/performance/one-on-ones", OneOnOnesSkeleton],
-    ["/performance/one-on-ones/test-series", SeriesSkeleton],
-  ])(
-    "keeps one pending shape through admission at %s",
-    async (pathname, Pending) => {
-      route.pathname = pathname;
+  it(
+    "keeps one pending shape through admission",
+    async () => {
+      route.pathname = "/performance/one-on-ones";
       store(viewer);
       const reads = vi.fn();
       const renders: { loading: boolean; user: string | undefined }[] = [];
@@ -94,7 +87,7 @@ describe("performance loading admission and hydration", () => {
         useEffect(() => {
           reads();
         }, []);
-        return <Pending />;
+        return <OneOnOnesSkeleton />;
       }
       const tree = (
         <IntlTestProvider

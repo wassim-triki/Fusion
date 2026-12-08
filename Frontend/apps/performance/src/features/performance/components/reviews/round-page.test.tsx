@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,17 +62,6 @@ beforeEach(() => {
 });
 
 describe("Round page", () => {
-  it("names the running round that blocks launch and keeps Launch off (B-060)", () => {
-    m.round = round({
-      readiness: { ready: false, launchCount: 12, subjectIssueCount: 0, issues: ["RoundRunning"],
-        runningRound: { id: "year-end", name: "Year-end review", launchedAt: "2099-09-01T08:00:00Z", reviewCount: 142, selfSubmitted: 88, selfRequired: 142, managerSubmitted: 11, managerRequired: 142 } },
-    });
-    render(<RoundPage />);
-    expect(screen.getByText("Launch this round once the Year-end review is closed.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Open Year-end review/ }).getAttribute("href")).toContain("/reviews/rounds/year-end");
-    expect((screen.getByRole("button", { name: /Launch round/ }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("62% self, 8% manager")).toBeTruthy();
-  });
 
   it("saves a component change straight away and launches a ready round", async () => {
     m.round = round({ readiness: { ready: true, launchCount: 12, subjectIssueCount: 0, issues: [], runningRound: null } });
@@ -111,22 +99,5 @@ describe("Round page", () => {
     expect(screen.getByText("Launched · 142 reviews opened")).toBeTruthy();
     expect(screen.getByText("Potential")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Due dates/ })).toBeTruthy();
-  });
-
-  it("reports a closed round's outcome", () => {
-    m.round = round({
-      name: "Year-end review", state: "Closed", launchedAt: "2099-09-01T08:00:00Z",
-      outcome: {
-        released: 140, total: 142, acknowledged: 128, calibratedChanged: 14, calibratedDown: 9, calibratedUp: 5,
-        closedWithoutResult: [{ reviewId: "r-sarra", subjectDisplayName: "Sarra Dridi", subjectEmployeeId: "e-sarra", reason: "Left Carthage on 10 Sep", closedAt: null }],
-        distribution: [{ value: 3, label: "Meets expectations", count: 71 }, { value: 4, label: "Exceeds expectations", count: 39 }],
-        notAcknowledged: [{ reviewId: "r-na", displayName: "Nabil A", employeeId: "e-nabil" }], nextAcknowledgementReminder: "2099-10-12", releasedAt: "2099-09-28T10:00:00Z",
-      },
-    });
-    render(<RoundPage />);
-    expect(screen.getByText("140")).toBeTruthy();
-    expect(screen.getByText("Ratings changed: 9 down, 5 up")).toBeTruthy();
-    expect(screen.getByText("Left Carthage on 10 Sep")).toBeTruthy();
-    expect(screen.getByText(/Next reminder/)).toBeTruthy();
   });
 });

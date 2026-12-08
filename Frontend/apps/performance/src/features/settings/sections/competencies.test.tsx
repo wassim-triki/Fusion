@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CompetenciesByJobDto, FusionSettingsSection } from "@repo/api";
@@ -95,39 +94,6 @@ describe("Settings › Competencies by job", () => {
       familyId: "eng",
       cells: [{ competencyId: "craft", levelId: "mid", text: "Writes tests first", source: "Drafted" }],
     }));
-  });
-
-  it("reads your own file and uses all it read at once", async () => {
-    m.data = grid([{ competencyId: "own", levelId: "mid", text: "Owns a feature" }]);
-    m.read.mockResolvedValue({
-      cells: [{ competencyId: "craft", levelId: "mid", text: "Writes tests first" }, { competencyId: "craft", levelId: "senior", text: "Sets the test strategy" }],
-      fileName: "framework.xlsx", of: 4, unread: ["Curiosity"],
-    });
-    m.save.mockResolvedValue([]);
-    const { container } = render(<CompetenciesSettings section={section("manage")} />);
-
-    const input = container.querySelector("input[type=file]") as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [new File(["x"], "framework.xlsx")] } });
-    await screen.findByText("2 of 4 read");
-    expect(screen.getByText("Not read: Curiosity")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Use all 2" }));
-
-    await waitFor(() => expect(m.save).toHaveBeenCalledWith({
-      familyId: "eng",
-      cells: [
-        { competencyId: "craft", levelId: "mid", text: "Writes tests first", source: "File" },
-        { competencyId: "craft", levelId: "senior", text: "Sets the test strategy", source: "File" },
-      ],
-    }));
-  });
-
-  it("offers the three ways to start when nothing is written yet", () => {
-    m.data = grid();
-    render(<CompetenciesSettings section={section("manage")} />);
-
-    expect(screen.getByRole("button", { name: "Draft them from your jobs" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Use your own framework" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Write them" })).toBeTruthy();
   });
 
   it("lets a viewer read without writing, drafting or reading files", () => {

@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { SignInPage } from "../components/signin-page";
 import { AuthProvider } from "../auth-context";
-import { InvitationFrame, InvitationHeading } from "../components/invitation-frame";
 
 const mockSearchParamGet = vi.fn<(key: string) => string | null>();
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: mockSearchParamGet }) }));
@@ -87,18 +85,6 @@ describe("a company's own address (B-542)", () => {
     expect(document.getElementById("fusion-brand")?.textContent).toContain("--primary:#2f5fd0");
   });
 
-  it("offers its ways in at once, with email and password below", async () => {
-    answer(COMPANY_WAYS);
-
-    renderPage("carthage");
-
-    expect(await screen.findByRole("button", { name: /Carthage Login/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Microsoft/ })).toBeInTheDocument();
-    expect(screen.getByLabelText("Email")).toBeInTheDocument();
-    expect(screen.getByLabelText("Password")).toBeInTheDocument();
-    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/identity/sso/discover"))).toBe(true);
-  });
-
   it("keeps the password behind the administrators' link when the company requires its provider", async () => {
     answer({ password: false, passwordForAdministratorsOnly: true, providers: [COMPANY_WAYS.providers[0]] });
 
@@ -108,45 +94,6 @@ describe("a company's own address (B-542)", () => {
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /password/i }));
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
-  });
-
-  it("takes the address Fusion's own sign-in handed over", async () => {
-    answer(COMPANY_WAYS);
-    mockSearchParamGet.mockImplementation((key) => (key === "email" ? "aicha@carthage.example" : null));
-
-    renderPage("carthage");
-
-    expect(await screen.findByLabelText("Email")).toHaveValue("aicha@carthage.example");
-  });
-
-  it("heads the form with the company's own headline and draws its photo cover (B-585)", async () => {
-    brand = {
-      ...BRAND,
-      signInHeadline: "Welcome to {company}",
-      cover: { kind: "photo", pattern: null, layout: "behind", photoUrl: "/api/identity/brand/covers/t/1" },
-    };
-    answer(COMPANY_WAYS);
-
-    const { container } = renderPage("carthage");
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to Carthage Digital Group" })).toBeInTheDocument();
-    expect(container.querySelector('img[src="/api/identity/brand/covers/t/1"]')).not.toBeNull();
-  });
-
-  it("keeps Fusion's heading when the company wrote none", async () => {
-    answer(COMPANY_WAYS);
-
-    renderPage("carthage");
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
-  });
-
-  it("shows Fusion's own side for a company that doesn't sign in", async () => {
-    answer(FUSION_WAYS);
-
-    renderPage("gone");
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Sign in to Fusion" })).toBeInTheDocument();
   });
 });
 
@@ -171,22 +118,5 @@ describe("Fusion's own address (B-542)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith(address));
-  });
-});
-
-describe("the company's invitation pages (B-585)", () => {
-  it("head the join form with the company's own heading, and only the join form", async () => {
-    brand = { ...BRAND, joinHeading: "Come build {company} with us" };
-    answer(COMPANY_WAYS);
-
-    render(
-      <InvitationFrame company="carthage">
-        <InvitationHeading join title="Join Carthage Digital Group" />
-        <InvitationHeading title="Restore access to Carthage Digital Group" />
-      </InvitationFrame>,
-    );
-
-    expect(await screen.findByRole("heading", { level: 1, name: "Come build Carthage Digital Group with us" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Restore access to Carthage Digital Group" })).toBeInTheDocument();
   });
 });

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -43,23 +42,6 @@ describe("Structure view", () => {
     expect(within(consulting).getByText("8")).toBeInTheDocument();
     const commercial = screen.getByRole("button", { name: /^Commercial/ }).closest("[data-unit-id]") as HTMLElement;
     expect(within(commercial).getByText("Nobody yet")).toBeInTheDocument();
-  });
-
-  it("opens a unit, folds it and adds a unit under it", () => {
-    const props = chart();
-    fireEvent.click(screen.getByRole("button", { name: /^Consulting/ }));
-    expect(props.onSelect).toHaveBeenCalledWith("consulting");
-    fireEvent.click(screen.getByRole("button", { name: "Collapse Consulting" }));
-    expect(props.onToggle).toHaveBeenCalledWith("consulting");
-    fireEvent.click(screen.getByRole("button", { name: "Add child to Consulting" }));
-    expect(props.onAddChild).toHaveBeenCalledWith("consulting");
-  });
-
-  it("hides what's folded and offers no editing on another date", () => {
-    chart({ collapsed: new Set(["consulting"]), readOnly: true });
-    expect(screen.queryByRole("button", { name: /^Technology/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Expand Consulting/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Add child/ })).not.toBeInTheDocument();
   });
 });
 

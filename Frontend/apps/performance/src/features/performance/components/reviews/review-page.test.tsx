@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -106,31 +105,6 @@ describe("Writing a review beside the year (H3)", () => {
     await waitFor(() => expect(m.submitSelf).toHaveBeenCalledWith(expect.objectContaining({ overallRating: 4 })));
   });
 
-  it("typing an answer keeps the field open past the first character (B-463)", () => {
-    m.record = review({});
-    render(<ReviewPage />);
-    const field = screen.getByRole("textbox", { name: "What went well this year?" });
-    fireEvent.change(field, { target: { value: "I" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "What went well this year?" }), { target: { value: "I ran" } });
-    expect((screen.getByRole("textbox", { name: "What went well this year?" }) as HTMLTextAreaElement).value).toBe("I ran");
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(screen.queryByRole("textbox", { name: "What went well this year?" })).toBeNull();
-    expect(screen.getByText("I ran")).toBeTruthy();
-  });
-
-  it("a draft that doesn't come says why and can be tried again (B-461)", async () => {
-    m.record = review({});
-    m.draft.mockResolvedValueOnce({ outcome: "Abstained", sentences: [], sourceCount: 4, privateSentenceCount: 0, sourceKinds: [] });
-    render(<ReviewPage />);
-    fireEvent.click(screen.getByRole("button", { name: /Draft from my year/ }));
-    expect(await screen.findByText("Too little in the year to draft this one")).toBeTruthy();
-    m.draft.mockRejectedValueOnce(new Error("503"));
-    fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
-    expect(await screen.findByText("The draft didn't come through")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
-    await waitFor(() => expect(m.draft).toHaveBeenCalledTimes(3));
-  });
-
   it("every goal says where it got and its state, graded as a share of its target (B-458, B-459)", () => {
     m.record = review({ items: [{ ...goal, status: "AtRisk" }, competency] });
     render(<ReviewPage />);
@@ -140,13 +114,6 @@ describe("Writing a review beside the year (H3)", () => {
     expect(screen.queryByText("0.71")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Change grade" }));
     expect((screen.getByRole("spinbutton", { name: "Grade" }) as HTMLInputElement).value).toBe("71");
-  });
-
-  it("the measure behind a grade shows on hover or focus (B-457)", async () => {
-    m.record = review({});
-    render(<ReviewPage />);
-    fireEvent.focus(screen.getByRole("img", { name: "66 % of 85 %" }));
-    expect((await screen.findByRole("tooltip")).textContent).toContain("66 % of 85 %");
   });
 
   it("a sent self-review can be taken back until the manager sends theirs", async () => {

@@ -44,16 +44,7 @@ describe("resolveFusionAttentionModules", () => {
     expect(resolveFusionAttentionModules(participant)).toEqual(["core", "performance"]);
   });
 
-  it("leaves out a module the tenant isn't entitled to", () => {
-    expect(resolveFusionAttentionModules({ ...participant, moduleEntitlements: ["CoreHR"] })).toEqual(["core"]);
-    expect(canEnterCoreHr({ ...participant, moduleEntitlements: ["Performance"] })).toBe(false);
-  });
-
   it("leaves out Core HR when the user can enter none of its workspaces", () => {
     expect(canEnterCoreHr({ ...participant, effectivePermissions: [grant("performance.objective.self.manage")] })).toBe(false);
-  });
-
-  it("is empty without a customer tenant", () => {
-    expect(resolveFusionAttentionModules({ ...participant, tenantId: null })).toEqual([]);
   });
 });

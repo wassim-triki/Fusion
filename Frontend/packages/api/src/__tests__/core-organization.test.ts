@@ -2,13 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "../types";
 import {
-  coreOrganizationQueryKeys,
   createCoreOrganizationApi,
   organizationCalendarDate,
   organizationIfMatch,
   translateOrganizationError,
   type OrganizationChangeDto,
-  type OrganizationReadinessDto,
 } from "../core-organization";
 import type { ApiClient } from "../types";
 
@@ -44,40 +42,6 @@ describe("canonical Organization read contracts", () => {
     expect(roundTrip.businessEventKinds).toEqual(["Moved"]);
     expect(roundTrip.before?.parent?.code).toBe("CONS");
     expect(roundTrip.after?.parent?.name).toBe("Commercial");
-  });
-
-  it("represents permanent-root initialization directly in readiness", () => {
-    const readiness: OrganizationReadinessDto = {
-      isReady: false,
-      reason: "The permanent root is not yet effective.",
-      hasPermanentRoot: true,
-      permanentRootId: "root-1",
-      permanentRootFirstEffectiveDate: "2026-09-01",
-      isPermanentRootEffective: false,
-    };
-
-    expect(readiness).toMatchObject({
-      hasPermanentRoot: true,
-      permanentRootId: "root-1",
-      isPermanentRootEffective: false,
-    });
-  });
-
-  it("keys every temporal query by the exact calendar date", () => {
-    expect(coreOrganizationQueryKeys.hierarchy("2026-08-09")).toEqual([
-      "coreOrganization",
-      "hierarchy",
-      "2026-08-09",
-    ]);
-    expect(coreOrganizationQueryKeys.search("ops", "2026-08-10")).toEqual([
-      "coreOrganization",
-      "search",
-      "2026-08-10",
-      "ops",
-    ]);
-    expect(coreOrganizationQueryKeys.upcomingChange("operation-7").at(-1)).toBe(
-      "operation-7"
-    );
   });
 
   it("rejects timestamps and impossible calendar dates", () => {

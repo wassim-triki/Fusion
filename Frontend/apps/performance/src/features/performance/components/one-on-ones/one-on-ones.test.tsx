@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OneOnOneMeetingDto, OneOnOneRowDto, OneOnOneSeriesDto, OneOnOnesDto } from "@repo/api";
@@ -92,42 +91,6 @@ describe("1:1s workspace", () => {
     expect(screen.getByRole("dialog").textContent).toContain("1:1s with Rim Mahjoub");
   });
 
-  it("lists what comes after the next 1:1, not the next 1:1 again", () => {
-    state.list = list({
-      withManager: row({ seriesId: "s3", with: karim, nextMeetingAt: later }),
-      reports: [row({ seriesId: "s1", with: nour, nextMeetingAt: soon })],
-    });
-    render(<OneOnOnesWorkspace />);
-    const comingUp = screen.getByRole("heading", { name: "Coming up" }).closest("section")!;
-    expect(within(comingUp).getByRole("link").getAttribute("href")).toBe("/one-on-ones/s3");
-    expect(within(comingUp).queryByText("Nour Trabelsi")).toBeNull();
-  });
-
-  it("shows an employee's one series once: the next meeting, not a second table or week list", () => {
-    state.list = list({
-      withManager: row({ seriesId: "s3", with: karim, nextMeetingAt: soon }),
-      myActions: [{ seriesId: "s3", actionId: "a1", text: "Send the estimate", with: karim, dueDate: "2020-01-01", overdue: true }],
-    });
-    render(<OneOnOnesWorkspace />);
-    expect(screen.getByRole("heading", { name: /^Karim\b/, level: 2 })).toBeTruthy();
-    expect(screen.queryByText("With your manager")).toBeNull();
-    expect(screen.queryByText("Coming up")).toBeNull();
-    expect(screen.queryByText(/open action/)).toBeNull();
-    expect(screen.getByText("Send the estimate")).toBeTruthy();
-  });
-
-  it("lists the actions the caller owes across series", () => {
-    state.list = list({
-      reports: [row()],
-      myActions: [{ seriesId: "s1", actionId: "a1", text: "Book the vendor review", with: nour, dueDate: "2020-01-01", overdue: true }],
-    });
-    render(<OneOnOnesWorkspace />);
-    expect(screen.getByText("Book the vendor review").closest("a")!.getAttribute("href")).toBe("/one-on-ones/s1");
-    expect(screen.getByText("Overdue")).toBeTruthy();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Mark “Book the vendor review” done" }));
-    expect(state.owedDone.mutateAsync).toHaveBeenCalledWith({ seriesId: "s1", actionId: "a1", done: true });
-  });
-
   it("makes starting with the manager the page, with the first agenda picked from the year", async () => {
     state.list = list({ startWithManager: { with: karim } });
     state.start = {
@@ -191,37 +154,5 @@ describe("the meeting page", () => {
     await vi.waitFor(() => expect(state.commands.setAgendaNote!.mutateAsync).toHaveBeenCalledWith({
       meetingId: "m1", itemId: "i1", text: "Approved, 2 courses", expectedRevision: 3,
     }));
-  });
-
-  it("opens a first 1:1 on the starter agenda and says who the person is", () => {
-    state.series = series({
-      first: true,
-      upcoming: meeting({ agenda: [item({ id: "s1", text: "howItsGoing", sourceKind: "Starter" }), item({ id: "s2", text: "feedbackStyle", sourceKind: "Starter" })] }),
-      context: { goals: [], planApproved: false, planDue: "2030-01-30", latestPraise: null, joinedOn: "2029-12-01", unit: "Engineering A Core" },
-    });
-    render(<SeriesRecord seriesId="s1" />);
-    expect(screen.getByText("A starter agenda for a first 1:1")).toBeTruthy();
-    expect(screen.getByText("How things are going")).toBeTruthy();
-    expect(screen.getByText("How you like to get feedback")).toBeTruthy();
-    expect(screen.getByText(`No plan yet, due ${formatDate("2030-01-30")}`)).toBeTruthy();
-    expect(screen.getByText("Engineering A Core")).toBeTruthy();
-    expect(screen.queryByText(/carries to/)).toBeNull();
-  });
-
-  it("shows an ended series as what was noted, with nothing to edit", () => {
-    state.series = series({
-      ended: true,
-      endedAt: "2030-01-10T10:00:00Z",
-      endReason: "ReportingLineEnded",
-      upcoming: null,
-      can: { write: false },
-      past: [meeting({ id: "m0", state: "Completed", notesWritable: false, agenda: [item({ discussed: true, note: "Agreed the plan" })] })],
-    });
-    render(<SeriesRecord seriesId="s1" />);
-    expect(screen.queryByText("Agenda")).toBeNull();
-    expect(screen.queryByText("Move it")).toBeNull();
-    expect(screen.getByText(/the reporting line changed/)).toBeTruthy();
-    fireEvent.click(screen.getByText("Training budget"));
-    expect(screen.getByText("Agreed the plan")).toBeTruthy();
   });
 });

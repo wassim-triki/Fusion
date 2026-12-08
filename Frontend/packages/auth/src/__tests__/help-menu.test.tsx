@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import {
   cleanup,
   fireEvent,
@@ -146,42 +145,4 @@ it("lists the tours of the person's pages, this page's first, those seen ticked"
     "Your team's year",
   ])
     expect(within(help).queryByText(name)).toBeNull();
-});
-
-it("gives a manager their team's tours and the how-to", () => {
-  mocks.manager = true;
-  const help = openHelp();
-  for (const name of [
-    "My team",
-    "Your team's year",
-    "Change someone's manager",
-  ])
-    expect(within(help).getByText(name)).toBeTruthy();
-});
-
-it("starts this page's tour here, another page's on its screen", () => {
-  let help = openHelp();
-  fireEvent.click(
-    within(help).getByRole("button", { name: /People.*Show me around/ })
-  );
-  expect(mocks.started).toEqual(["core.people"]);
-  cleanup();
-
-  help = openHelp();
-  fireEvent.click(within(help).getByRole("button", { name: /1:1s/ }));
-  expect(assign).toHaveBeenCalledWith(
-    "/performance/one-on-ones?tour=performance.one-on-ones"
-  );
-});
-
-it("starts the person's tours over and turns offers off, saying so", () => {
-  const help = openHelp();
-  fireEvent.click(
-    within(help).getByRole("button", { name: "Start my tours over" })
-  );
-  expect(mocks.guidance.tours).toEqual({});
-  expect(within(help).getByText("Your tours start over")).toBeTruthy();
-
-  fireEvent.click(within(help).getByRole("switch"));
-  expect(mocks.guidance.toursOff).toBe(true);
 });

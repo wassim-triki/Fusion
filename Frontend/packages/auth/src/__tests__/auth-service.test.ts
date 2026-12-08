@@ -1,16 +1,15 @@
+// @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { ApiError } from "@repo/api";
 import type { ApiClient } from "@repo/api";
 import {
   login,
-  register,
   refreshToken,
   logout,
   persistAuth,
   loadAuth,
   clearAuth,
 } from "../auth-service";
-import { makeAuthResponse, makeApiError, makeStoredAuth } from "./helpers";
+import { makeAuthResponse, makeStoredAuth } from "./helpers";
 
 // ── Mock the API client returned by createPlatformApiClient ──────────
 
@@ -53,56 +52,6 @@ describe("login", () => {
       { skipAuth: true }
     );
     expect(result.accessToken).toBe("access-token-123");
-  });
-
-  it("throws ApiError on failure", async () => {
-    mockPost.mockRejectedValueOnce(makeApiError(["Invalid credentials"], 401));
-
-    await expect(
-      login({ email: "bad@example.com", password: "wrong" })
-    ).rejects.toThrow(ApiError);
-  });
-});
-
-describe("register", () => {
-  it("calls POST /identity/auth/register and returns AuthResponse", async () => {
-    const authRes = makeAuthResponse({ fullName: "Jane Smith" });
-    mockPost.mockResolvedValueOnce(authRes);
-
-    const result = await register({
-      email: "jane@example.com",
-      password: "Str0ng!",
-      firstName: "Jane",
-      lastName: "Smith",
-      hireDate: "2025-01-15",
-    });
-
-    expect(mockPost).toHaveBeenCalledWith(
-      "/identity/auth/register",
-      {
-        email: "jane@example.com",
-        password: "Str0ng!",
-        firstName: "Jane",
-        lastName: "Smith",
-        hireDate: "2025-01-15",
-      },
-      { skipAuth: true }
-    );
-    expect(result.fullName).toBe("Jane Smith");
-  });
-
-  it("throws ApiError for duplicate email", async () => {
-    mockPost.mockRejectedValueOnce(makeApiError(["Email already registered"]));
-
-    await expect(
-      register({
-        email: "dup@example.com",
-        password: "P@ss1",
-        firstName: "A",
-        lastName: "B",
-        hireDate: "2025-01-01",
-      })
-    ).rejects.toThrow(ApiError);
   });
 });
 
@@ -150,20 +99,6 @@ describe("persistAuth / loadAuth / clearAuth", () => {
 
     const loaded = loadAuth();
     expect(loaded).toEqual(stored);
-  });
-
-  it("sets the ey_hr_authenticated cookie", () => {
-    persistAuth(makeStoredAuth());
-    expect(document.cookie).toContain("ey_hr_authenticated=true");
-  });
-
-  it("returns null when nothing is stored", () => {
-    expect(loadAuth()).toBeNull();
-  });
-
-  it("returns null for corrupted JSON", () => {
-    localStorage.setItem("ey_hr_auth", "NOT_JSON{{{");
-    expect(loadAuth()).toBeNull();
   });
 
   it("clearAuth removes localStorage entry and cookie", () => {

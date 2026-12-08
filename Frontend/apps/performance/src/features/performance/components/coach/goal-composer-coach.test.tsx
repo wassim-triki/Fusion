@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AlignmentTargetDto, CycleSummaryDto, ObjectiveCoachResultDto, PlanObjectiveDto } from "@repo/api";
@@ -73,12 +72,6 @@ describe("AI coach in the plan composer", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("is absent when AI is not available", () => {
-    capabilities.aiAssistance = false;
-    renderComposer();
-    expect(screen.queryByRole("button", { name: /Suggest improvements/ })).toBeNull();
-  });
-
   it("runs once on its own after the title settles, then only on request", async () => {
     coachObjective.mockResolvedValue({ outcome: "NothingToSuggest", title: null, measure: null, parentObjectiveId: null });
     renderComposer();
@@ -121,47 +114,5 @@ describe("AI coach in the plan composer", () => {
 
     expect(screen.getByRole("radio", { name: /Aligned to direction/ }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("combobox", { name: "Select organizational objective" }).textContent).toContain("Grow talent");
-  });
-
-  it("labels an applied title until the author edits it", async () => {
-    coachObjective.mockResolvedValue(suggested({ measure: null, parentObjectiveId: null }));
-    renderComposer();
-    await askCoach();
-
-    fireEvent.click(within(await screen.findByRole("group", { name: "Suggested title" })).getByRole("button", { name: "Apply suggested title" }));
-    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Cut new-joiner time to productivity to 20 days");
-    expect(screen.getByText("AI-suggested")).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: "Cut time to productivity to 18 days" } });
-    expect(screen.queryByText("AI-suggested")).toBeNull();
-  });
-
-  it("dismisses a suggestion without changing anything", async () => {
-    coachObjective.mockResolvedValue(suggested({ measure: null, parentObjectiveId: null }));
-    renderComposer();
-    await askCoach();
-
-    fireEvent.click(await screen.findByRole("button", { name: "Dismiss suggested title" }));
-
-    expect(screen.queryByRole("group", { name: "Suggested title" })).toBeNull();
-    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Improve onboarding");
-  });
-
-  it("says so in one line when there is nothing to suggest", async () => {
-    coachObjective.mockResolvedValue({ outcome: "NothingToSuggest", title: null, measure: null, parentObjectiveId: null });
-    renderComposer();
-    await askCoach();
-
-    expect(await screen.findByText("No suggestions for this objective")).toBeTruthy();
-  });
-
-  it("hides quietly when the coach fails", async () => {
-    coachObjective.mockRejectedValue(Object.assign(new Error("Suggestions are not available right now."), { status: 503 }));
-    renderComposer();
-    await askCoach();
-
-    await waitFor(() => expect(screen.queryByRole("button", { name: /Suggest improvements|Suggesting/ })).toBeNull());
-    expect(toast.error).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
   });
 });

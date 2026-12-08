@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ObjectiveRecord } from "../objective-record-model";
@@ -53,10 +52,5 @@ describe("objective record feedback", () => {
     expect(dialog.textContent).toContain("Integrate the vendor API");
     expect(screen.getByRole("button", { name: "Send to Aicha" })).toBeTruthy();
     expect(screen.queryByLabelText("To")).toBeNull();
-  });
-
-  it("is absent when there is nothing to read and nothing to do", () => {
-    const { container } = render(<FeedbackSection record={record({ give: false, ask: false })} />);
-    expect(container.textContent).toBe("");
   });
 });

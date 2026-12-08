@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { paceOn, positionIn } from "@repo/performance-ui";
-import { shareOf, signed, statusFromPace } from "./goal-updates";
+import { shareOf, statusFromPace } from "./goal-updates";
 
 describe("updating progress in the goal drawer (D-108)", () => {
   it("reads where a goal should be by a day from a straight pace across its window", () => {
@@ -20,11 +20,5 @@ describe("updating progress in the goal drawer (D-108)", () => {
     expect(shareOf(20, 85, 52.5)).toBe(50);
     expect(shareOf(25, 15, 20)).toBe(50);
     expect(shareOf(10, 10, 12)).toBe(0);
-  });
-
-  it("says each update's change with its sign and one decimal", () => {
-    expect(signed(4.14)).toBe("+4.1");
-    expect(signed(-2)).toBe("−2");
-    expect(signed(0.01)).toBe("0");
   });
 });

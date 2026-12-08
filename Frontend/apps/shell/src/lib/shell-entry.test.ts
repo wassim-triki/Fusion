@@ -30,18 +30,6 @@ function makeUser(roles: string[], overrides: Partial<AuthUser> = {}): AuthUser 
 }
 
 describe("resolveShellEntryState", () => {
-  it("keeps the destination hidden while the session resolves", () => {
-    expect(
-      resolveShellEntryState({
-        isLoading: true,
-        user: makeUser(["PlatformAdmin"], {
-          tenantId: null,
-          tenantMembershipId: null,
-          moduleEntitlements: [],
-        }),
-      }),
-    ).toEqual({ kind: "loading" });
-  });
 
   it("routes platform administrators to the control plane", () => {
     expect(
@@ -54,17 +42,6 @@ describe("resolveShellEntryState", () => {
         }),
       }),
     ).toEqual({ kind: "redirect", destination: "/platform" });
-  });
-
-  it("renders the Fusion home for a Tenant Administrator, where the setup guide lives", () => {
-    expect(
-      resolveShellEntryState({
-        isLoading: false,
-        user: makeUser(["HRAdmin"], {
-          effectivePermissions: [grant("access.assignments.view")],
-        }),
-      }),
-    ).toEqual({ kind: "home" });
   });
 
   it("renders the Fusion home for an employee who can enter a module", () => {

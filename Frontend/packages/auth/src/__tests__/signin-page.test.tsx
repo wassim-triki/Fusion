@@ -1,15 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { SignInPage } from "../components/signin-page";
 import { AuthProvider } from "../auth-context";
 import * as authService from "../auth-service";
 import { makeAuthResponse, makeApiError, makeStoredAuth } from "./helpers";
-import { ApiError, markSessionExpired } from "@repo/api";
-import { IntlTestProvider } from "@repo/ds/testing";
-import dsFr from "@repo/ds/messages/fr.json";
-import fr from "../messages/fr.json";
+import { ApiError } from "@repo/api";
 
 // Mock next/navigation
 const mockSearchParamGet = vi.fn<(key: string) => string | null>();
@@ -111,29 +107,6 @@ describe("SignInPage", () => {
     });
   });
 
-  describe("a session that ended on its own", () => {
-    it("says so, only then, and keeps the way back", async () => {
-      mockSearchParamGet.mockImplementation((key) => (key === "callbackUrl" ? "/core/people" : null));
-      markSessionExpired();
-      renderSignInPage();
-      expect(await screen.findByRole("heading", { name: "You've been signed out" })).toBeInTheDocument();
-      expect(screen.getByText("Sign in again to go back to where you were.")).toBeInTheDocument();
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    });
-
-    it("is a normal sign-in on a first visit", async () => {
-      renderSignInPage();
-      expect(await screen.findByRole("heading", { name: "Sign in to Fusion" })).toBeInTheDocument();
-    });
-
-    it("is marked when a stored session can't be restored", async () => {
-      mockedService.loadAuth.mockReturnValue(makeStoredAuth({ accessTokenExpiration: new Date(Date.now() - 5_000).toISOString() }));
-      mockedService.refreshToken.mockRejectedValue(makeApiError(401));
-      renderSignInPage();
-      expect(await screen.findByRole("heading", { name: "You've been signed out" })).toBeInTheDocument();
-    });
-  });
-
   describe("form submission", () => {
     it("calls login with email and password", async () => {
       mockedService.login.mockResolvedValue(makeAuthResponse());
@@ -149,45 +122,6 @@ describe("SignInPage", () => {
           password: "password123",
         });
       });
-    });
-
-    it("redirects to / on successful login by default", async () => {
-      mockedService.login.mockResolvedValue(makeAuthResponse());
-      renderSignInPage();
-
-      await continueAs("test@example.com");
-      await userEvent.type(await screen.findByLabelText(/password/i), "password123");
-      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-
-      await waitFor(() => {
-        expect(mockLocationAssign).toHaveBeenCalledWith("/");
-      });
-    });
-
-    it("routes a Tenant Administrator to Getting Started without an intended destination", async () => {
-      mockedService.login.mockResolvedValue(makeAuthResponse());
-      mockedService.loadAuth
-        .mockReturnValueOnce(null)
-        .mockReturnValue(makeStoredAuth({
-          user: {
-            ...makeStoredAuth().user,
-            effectivePermissions: [{
-              permissionKey: "access.assignments.view",
-              scope: "Tenant",
-              label: "View administrator access",
-              group: "Access",
-              helperText: null,
-              allowedScopes: ["Tenant"],
-            }],
-          },
-        }));
-      renderSignInPage();
-
-      await continueAs("admin@example.com");
-      await userEvent.type(await screen.findByLabelText(/password/i), "password123");
-      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-
-      await waitFor(() => expect(mockLocationAssign).toHaveBeenCalledWith("/"));
     });
 
     it("ignores an unsafe callback and uses the product fallback", async () => {
@@ -235,37 +169,6 @@ describe("SignInPage", () => {
       });
     });
 
-    it("uses next when callbackUrl is not present", async () => {
-      mockedService.login.mockResolvedValue(makeAuthResponse());
-      mockSearchParamGet.mockImplementation((key) =>
-        key === "next" ? "/core/welcome?activation=1" : null
-      );
-      renderSignInPage();
-
-      await continueAs("test@example.com");
-      await userEvent.type(await screen.findByLabelText(/password/i), "password123");
-      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-
-      await waitFor(() => {
-        expect(mockLocationAssign).toHaveBeenCalledWith("/core/welcome?activation=1");
-      });
-    });
-
-    it("calls onSuccess callback on successful login", async () => {
-      mockedService.login.mockResolvedValue(makeAuthResponse());
-      const onSuccess = vi.fn();
-      renderSignInPage({ onSuccess });
-
-      await continueAs("test@example.com");
-      await userEvent.type(await screen.findByLabelText(/password/i), "password123");
-      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-
-      await waitFor(() => {
-        expect(onSuccess).toHaveBeenCalled();
-        expect(mockLocationAssign).not.toHaveBeenCalled();
-      });
-    });
-
     it("displays errors on login failure", async () => {
       mockedService.login.mockRejectedValue(
         makeApiError(["Invalid email or password"])
@@ -294,90 +197,6 @@ describe("SignInPage", () => {
 
       await waitFor(() => expect(mockLocationAssign).toHaveBeenCalledWith(address));
       expect(mockedService.persistAuth).not.toHaveBeenCalled();
-    });
-
-    it("names wrong credentials in the catalogue's words", async () => {
-      mockedService.login.mockRejectedValue(makeApiError(["Invalid credentials."], 401));
-      renderSignInPage();
-
-      await continueAs("test@example.com");
-      await userEvent.type(await screen.findByLabelText(/password/i), "wrongpassword");
-      await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-
-      expect(await screen.findByText("Invalid credentials.")).toBeInTheDocument();
-    });
-
-    it("says a failed sign-in in French, never with the server's English", async () => {
-      mockedService.login.mockRejectedValueOnce(makeApiError(["Invalid credentials."], 401));
-      render(
-        <IntlTestProvider locale="fr" messages={{ ...dsFr, ...fr }}>
-          <AuthProvider>
-            <SignInPage />
-          </AuthProvider>
-        </IntlTestProvider>
-      );
-
-      expect(screen.getByRole("heading", { name: "Se connecter à Fusion" })).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Conditions d’utilisation" })).toBeInTheDocument();
-      await continueAs("test@example.com", { email: "Adresse e-mail", next: "Continuer" });
-      await userEvent.type(await screen.findByLabelText("Mot de passe"), "wrongpassword");
-      await userEvent.click(screen.getByRole("button", { name: "Se connecter" }));
-      expect(await screen.findByText("Adresse e-mail ou mot de passe incorrect.")).toBeInTheDocument();
-
-      mockedService.login.mockRejectedValueOnce(makeApiError(["Something exploded"], 500));
-      await userEvent.click(screen.getByRole("button", { name: "Se connecter" }));
-      expect(await screen.findByText("Impossible de vous connecter. Réessayez.")).toBeInTheDocument();
-      expect(screen.queryByText("Something exploded")).not.toBeInTheDocument();
-
-    });
-
-    it("resets isSubmitting after submission", async () => {
-      mockedService.login.mockResolvedValue(makeAuthResponse());
-      renderSignInPage();
-
-      await continueAs("test@example.com");
-      await userEvent.type(await screen.findByLabelText(/password/i), "password123");
-      
-      const submitButton = screen.getByRole("button", { name: "Sign in" });
-      await userEvent.click(submitButton);
-
-      await waitFor(() => {
-        expect(submitButton).not.toBeDisabled();
-      });
-    });
-  });
-
-  describe("already authenticated redirect", () => {
-    it("redirects to / when already authenticated", async () => {
-      mockedService.loadAuth.mockReturnValue(makeStoredAuth());
-      renderSignInPage();
-
-      await waitFor(() => {
-        expect(mockLocationReplace).toHaveBeenCalledWith("/");
-      });
-    });
-
-    it("redirects to callbackUrl when already authenticated", async () => {
-      mockedService.loadAuth.mockReturnValue(makeStoredAuth());
-      mockSearchParamGet.mockImplementation((key) =>
-        key === "callbackUrl" ? "/core/welcome?activation=1" : null
-      );
-      renderSignInPage();
-
-      await waitFor(() => {
-        expect(mockLocationReplace).toHaveBeenCalledWith("/core/welcome?activation=1");
-      });
-    });
-
-    it("calls onSuccess when already authenticated", async () => {
-      mockedService.loadAuth.mockReturnValue(makeStoredAuth());
-      const onSuccess = vi.fn();
-      renderSignInPage({ onSuccess });
-
-      await waitFor(() => {
-        expect(onSuccess).toHaveBeenCalled();
-        expect(mockLocationReplace).not.toHaveBeenCalled();
-      });
     });
   });
 

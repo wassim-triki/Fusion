@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { YourMenu } from "../components/your-menu";
 
@@ -44,37 +44,5 @@ describe("YourMenu", () => {
     expect(screen.getByRole("menuitem", { name: /Language/ })).toHaveTextContent("English");
     expect(screen.getByRole("switch", { name: "Dark mode" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
-  });
-
-  it("switches between dark and light from one switch (B-449)", async () => {
-    render(<YourMenu />);
-    await openMenu();
-    await userEvent.click(screen.getByRole("switch", { name: "Dark mode" }));
-    expect(mockSetTheme).toHaveBeenCalledWith("light");
-  });
-
-  it("saves the language on the account, then asks the bell again in it", async () => {
-    mockSetLanguage.mockResolvedValue(undefined);
-    render(<YourMenu />);
-    await openMenu();
-    await userEvent.click(screen.getByRole("menuitem", { name: /Language/ }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Français" }));
-
-    expect(mockSetLanguage).toHaveBeenCalledWith("fr");
-    await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
-  });
-
-  it("says when the save fails and leaves the bell alone", async () => {
-    mockSetLanguage.mockRejectedValue(new Error("offline"));
-    render(<YourMenu />);
-    await openMenu();
-    await userEvent.click(screen.getByRole("menuitem", { name: /Language/ }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Français" }));
-
-    // Picking closes the menu; reopened, the language row says the save failed.
-    await waitFor(() => expect(mockSetLanguage).toHaveBeenCalledWith("fr"));
-    await openMenu();
-    await waitFor(() => expect(screen.getByRole("menuitem", { name: /Language/ })).toHaveTextContent("Not saved, try again"));
-    expect(mockRefresh).not.toHaveBeenCalled();
   });
 });

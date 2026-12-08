@@ -1,9 +1,7 @@
-// @vitest-environment happy-dom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { EmployeePlanDto, PlanGoalChangeDto } from "@repo/api";
+import type { EmployeePlanDto } from "@repo/api";
 import { PlanDecision } from "./plan-decision";
-import { changeWords } from "./plan-panel";
 
 const review = vi.hoisted(() => ({
   returnForRevision: { mutateAsync: vi.fn(async () => ({})), isLoading: false },
@@ -37,13 +35,5 @@ describe("deciding on a team member's plan in the panel (D-109)", () => {
     });
     expect(review.approve.mutateAsync).toHaveBeenCalledWith(5);
     expect(onApproved).toHaveBeenCalled();
-  });
-
-  it("says what changed on a goal since the send-back", () => {
-    const t = (key: string, values?: Record<string, string>) => (values ? `${key}:${values.before}>${values.after}` : key);
-    const change = (c: Partial<PlanGoalChangeDto>): PlanGoalChangeDto => ({ objectiveId: "o1", title: "Goal", kind: "changed", fields: [], ...c });
-    expect(changeWords(change({ kind: "added" }), t)).toBe("chgAdded");
-    expect(changeWords(change({ fields: [{ field: "measure", before: null, after: "From 40% to 80%" }] }), t)).toBe("chgMeasure");
-    expect(changeWords(change({ fields: [{ field: "weight", before: "30%", after: "35%" }] }), t)).toBe("chgWeight:30%>35%");
   });
 });

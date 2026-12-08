@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { CompanyInvitation, CompanySummary } from "@/features/companies/api";
 import {
-  freeVariant,
   handoverOf,
   isTaken,
   slugOf,
-  splitName,
   validate,
   type OpenDraft,
 } from "./model";
@@ -73,18 +71,9 @@ describe("the address", () => {
     expect(isTaken("Carthage-Group!", roster)).toBe(true);
     expect(isTaken("Carthage Foods", roster)).toBe(false);
   });
-
-  it("offers the first free variant", () => {
-    expect(freeVariant("Carthage Group", roster)).toBe("Carthage Group TN");
-    const both = [...roster, company({ name: "Carthage Group TN", slug: "carthage-group-tn" })];
-    expect(freeVariant("Carthage Group", both)).toBe("Carthage Group TN 2");
-  });
 });
 
 describe("checking the form", () => {
-  it("passes a complete opening", () => {
-    expect(validate(draft({}), roster)).toEqual({});
-  });
 
   it("names each problem at its field", () => {
     expect(validate(draft({ name: "Carthage Group", admin: " ", email: "nope" }), roster)).toEqual({
@@ -96,11 +85,6 @@ describe("checking the form", () => {
       name: "nameLength",
       email: "emailRequired",
     });
-  });
-
-  it("splits the administrator's name as Identity keeps it", () => {
-    expect(splitName("  Yasmine  Ben Trabelsi ")).toEqual({ first: "Yasmine", last: "Ben Trabelsi" });
-    expect(splitName("Yasmine")).toEqual({ first: "Yasmine", last: "" });
   });
 });
 

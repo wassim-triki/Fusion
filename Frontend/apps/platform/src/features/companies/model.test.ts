@@ -2,14 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { CompanySummary } from "./api";
 import {
   companyLaneFor,
-  counted,
   groupCompanies,
-  laneFor,
   markOf,
   needsCount,
-  ribbonPoints,
   valueAt,
-  weekHolding,
 } from "./model";
 
 const NOW = new Date(2026, 10, 25, 12);
@@ -97,22 +93,6 @@ describe("who needs Platform", () => {
     );
   });
 
-  it("folds sandboxes away from every count, even one that would need Platform", () => {
-    const practice = company({
-      name: "Practice",
-      sandbox: true,
-      marks: [{ kind: "NoAdministrator", since: "2026-11-24T00:00:00Z" }],
-    });
-    const groups = groupCompanies([running, practice, archived]);
-    expect(groups.map((group) => group.key)).toEqual([
-      "running",
-      "sandbox",
-      "archived",
-    ]);
-    expect(needsCount([running, practice])).toBe(0);
-    expect(counted([running, practice, archived])).toEqual([running]);
-  });
-
   it("marks a lost administrator as bad, a wait as a hold and a pause as paused", () => {
     expect(markOf(nobody)).toEqual({ kind: "NoAdministrator", tone: "bad" });
     expect(markOf(waiting)).toEqual({
@@ -122,27 +102,9 @@ describe("who needs Platform", () => {
     expect(markOf(paused)).toEqual({ kind: "Paused", tone: "paused" });
     expect(markOf(running)).toBeNull();
   });
-
-  it("puts an undelivered invitation before the wait it belongs to", () => {
-    const failed = company({
-      marks: [
-        { kind: "WaitingOnAdministrator", since: "2026-11-18T00:00:00Z" },
-        { kind: "InvitationNotDelivered", since: "2026-11-18T00:00:00Z" },
-      ],
-    });
-    expect(markOf(failed)).toEqual({
-      kind: "InvitationNotDelivered",
-      tone: "bad",
-    });
-  });
 });
 
 describe("a week on the timeline", () => {
-  it("finds the shown week holding a moment", () => {
-    expect(weekHolding(WEEKS, NOW.getTime())).toBe(11);
-    expect(weekHolding(WEEKS, new Date(2026, 0, 1).getTime())).toBeNull();
-  });
-
   it("says what a company was doing that week", () => {
     const fresh = company({
       openedAt: "2026-11-10T09:00:00Z",
@@ -166,19 +128,6 @@ describe("a week on the timeline", () => {
     const paused = company({ pausedAt: "2026-11-20T00:00:00Z" });
     expect(valueAt(paused, NOW.getTime())).toEqual({ state: "paused" });
   });
-
-  it("draws the ribbon only once people are in, inside the lane", () => {
-    const lane = laneFor(WEEKS, 12, NOW);
-    expect(
-      ribbonPoints(company({ firstImportAt: null, people: 0 }), lane)
-    ).toBeNull();
-    const points = ribbonPoints(company({}), lane)!;
-    expect(points.length).toBeGreaterThan(2);
-    expect(points.every(([, height]) => height >= 0 && height <= 21)).toBe(
-      true
-    );
-    expect(points[points.length - 1]![0]).toBeCloseTo(480, 0);
-  });
 });
 
 describe("a company page's lane", () => {
@@ -191,11 +140,5 @@ describe("a company page's lane", () => {
     expect(lane.width).toBe(760);
     expect(lane.x(lane.end)).toBe(760);
     expect(lane.x("2026-11-18T09:00:00Z")).toBeGreaterThan(0);
-  });
-
-  it("starts at the first counted week when the company is older than them", () => {
-    const lane = companyLaneFor(company({}), NOW, 760);
-    expect(lane.x(new Date(`${WEEKS[0]}T00:00:00`).getTime())).toBe(0);
-    expect(lane.x("2026-09-01T09:00:00Z")).toBeLessThan(0);
   });
 });

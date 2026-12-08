@@ -1,10 +1,9 @@
-// @vitest-environment happy-dom
 import "@testing-library/jest-dom/vitest";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { TeamYearDto } from "@repo/api";
-import { TeamPeople, TeamTree } from "./team-year";
+import { TeamTree } from "./team-year";
 
 const m = vi.hoisted(() => ({ post: vi.fn(), invalidate: vi.fn() }));
 vi.mock("@tanstack/react-query", async (original) => ({ ...(await original<object>()), useQueryClient: () => ({ invalidateQueries: m.invalidate }) }));
@@ -58,19 +57,5 @@ describe("The Team page's year", () => {
     await userEvent.click(screen.getByRole("button", { name: /Automate the regression suite/ }));
     expect(onOpen).toHaveBeenCalledWith("a1");
     expect(screen.getByText("Tarek: their goals support other goals")).toBeInTheDocument();
-  });
-
-  it("answers what's due in the row and shows everyone else's plan", async () => {
-    render(<TeamPeople year={year} photos={new Map()} cycleId="c" />);
-    expect(screen.getByText("2 need you")).toBeInTheDocument();
-    expect(screen.getByText("1 goal off track")).toBeInTheDocument();
-    expect(screen.getByText("“Lost two people.”")).toBeInTheDocument();
-    expect(screen.getByText("2 on track")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Meriem Trabelsi/ })).toHaveAttribute("href", "/core/people/EMP-4?tab=performance");
-
-    await userEvent.click(screen.getByRole("button", { name: "Ask for an update" }));
-    await waitFor(() => expect(m.post).toHaveBeenCalledWith("/performance/cycles/c/plans/p/attention/ask-for-update", {}));
-    await userEvent.click(screen.getByRole("button", { name: /^Book / }));
-    await waitFor(() => expect(m.post).toHaveBeenCalledWith("/performance/one-on-ones/with/sami/book", { at: "2099-11-12T10:00:00Z" }));
   });
 });

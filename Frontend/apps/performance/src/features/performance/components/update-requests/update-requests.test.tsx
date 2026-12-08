@@ -1,9 +1,8 @@
-// @vitest-environment happy-dom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { setWriteLock } from "@repo/ds";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UpdateRequestDto } from "@repo/api";
-import { ObjectiveRequestMarker, RequestBand, RequestUpdateAction, RequestUpdateDialog } from "./update-requests";
+import { RequestBand, RequestUpdateAction } from "./update-requests";
 
 const state = vi.hoisted(() => ({
   requests: [] as UpdateRequestDto[],
@@ -50,11 +49,6 @@ describe("update requests", () => {
     expect(screen.getByText("Recording progress answers it.")).toBeTruthy();
   });
 
-  it("marks an objective card with the request", () => {
-    render(<ObjectiveRequestMarker request={request()} />);
-    expect(screen.getByText(/Karim asked/)).toBeTruthy();
-  });
-
   it("offers the requester a request, then Withdraw once asked", () => {
     const { rerender } = render(<RequestUpdateAction cycleId="c1" planId="p1" personName="Nour" objective={{ id: "o1", title: "Integrate the vendor API" }} />);
     expect(screen.getByRole("button", { name: /Request update/ })).toBeTruthy();
@@ -71,21 +65,5 @@ describe("update requests", () => {
     render(<RequestUpdateAction cycleId="c1" planId="p1" personName="Nour" objective={{ id: "o1", title: "Integrate the vendor API" }} />);
     expect((screen.getByRole("button", { name: /Request update/ }) as HTMLButtonElement).disabled).toBe(true);
     act(() => setWriteLock(null));
-  });
-
-  it("keeps a plan request apart from an objective request", () => {
-    state.requests = [request()];
-    render(<RequestUpdateAction cycleId="c1" planId="p1" personName="Nour" />);
-    expect(screen.getByRole("button", { name: /Request update/ })).toBeTruthy();
-  });
-
-  it("asks about a fixed target with no picker, and fits narrow screens", () => {
-    render(<RequestUpdateDialog cycleId="c1" planId="p1" personName="Nour" onClose={vi.fn()} />);
-    expect(screen.getByText("On the whole plan")).toBeTruthy();
-    expect(screen.queryByRole("radio")).toBeNull();
-    const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toContain("w-[min(32rem,calc(100vw-2rem))]");
-    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
-    expect(state.request.mutateAsync).toHaveBeenCalledWith({ objectiveId: null, note: null });
   });
 });

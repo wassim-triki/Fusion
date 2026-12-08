@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -45,11 +44,5 @@ describe("a change request", () => {
     fireEvent.change(screen.getByLabelText("Why not?"), { target: { value: "Next cycle" } });
     fireEvent.click(confirm);
     expect(decline).toHaveBeenCalledWith({ id: "r1", reason: "Next cycle" });
-  });
-
-  it("can't be approved once the person changed since it was asked", () => {
-    render(<RequestDetail request={request({ stale: "Aicha's job or manager changed since this was asked." })} onClose={vi.fn()} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("changed since");
-    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
   });
 });

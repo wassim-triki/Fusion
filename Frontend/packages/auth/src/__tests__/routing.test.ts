@@ -80,28 +80,6 @@ describe("default product destination", () => {
     expect(resolveDefaultProductDestination(admin())).toBe("/");
   });
 
-  it("lands an employee who can enter a module on the Fusion home", () => {
-    expect(resolveDefaultProductDestination(user({
-      moduleEntitlements: ["CoreHR", "Performance"],
-      effectivePermissions: [grant("core.employee.view")],
-    }))).toBe("/");
-    expect(resolveDefaultProductDestination(user({
-      employeeId: "emp-1",
-      effectivePermissions: [
-        { ...grant("core.team.view"), scope: "DirectReports", allowedScopes: ["DirectReports"] },
-      ],
-    }))).toBe("/");
-  });
-
-  it("lands a Performance-only tenant user on the Fusion home", () => {
-    expect(resolveDefaultProductDestination(user({
-      moduleEntitlements: ["Performance"],
-      effectivePermissions: [
-        { ...grant("performance.objective.self.manage"), scope: "Self", allowedScopes: ["Self"] },
-      ],
-    }))).toBe("/");
-  });
-
   it("returns no destination when no entitled module can be entered", () => {
     expect(resolveDefaultProductDestination(user({ moduleEntitlements: ["CoreHR"] }))).toBeNull();
     expect(resolveDefaultProductDestination(user({
@@ -127,22 +105,6 @@ describe("default product destination", () => {
       }),
       trustedOrigin: ORIGIN,
     })).toBe("/performance/plan");
-  });
-
-  it("lets a safe intended destination override the default", () => {
-    expect(resolvePostSignInDestination({
-      intendedDestination: "/core/settings/roles",
-      user: user({ effectivePermissions: [grant("core.employee.view")] }),
-      trustedOrigin: ORIGIN,
-    })).toBe("/core/settings/roles");
-  });
-
-  it("lets a safe callback win over the admin landing", () => {
-    expect(resolvePostSignInDestination({
-      intendedDestination: "/core/organization",
-      user: admin(),
-      trustedOrigin: ORIGIN,
-    })).toBe("/core/organization");
   });
 
   it("ignores an unsafe intended destination", () => {

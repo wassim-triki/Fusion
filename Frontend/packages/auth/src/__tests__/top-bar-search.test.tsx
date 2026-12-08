@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { CoreSearchDto, CoreSearchPersonDto, PerformanceSearchDto } from "@repo/api";
 import { IntlTestProvider } from "@repo/ds/testing";
-import { openTopBarSearch } from "@repo/ds/shell";
 import dsEn from "@repo/ds/messages/en.json";
 import authEn from "../messages/en.json";
 import { TopBarSearch } from "../components/top-bar-search";
-import { personActions, readVerb, searchRights } from "../components/top-bar-search-model";
+import { personActions, searchRights } from "../components/top-bar-search-model";
 
 const grant = (permissionKey: string, scope: string) => ({ permissionKey, scope, label: "", group: "", helperText: null, allowedScopes: [] });
 
@@ -78,19 +77,6 @@ describe("TopBarSearch", () => {
     localStorage.clear();
   });
 
-  it("opens from Ctrl K or a page, and before typing shows your people and places to go", async () => {
-    show();
-    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    expect(screen.getByRole("listbox")).toBeTruthy();
-    expect(screen.getByText("Your people")).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Aicha Bouazizi" })).toBeTruthy();
-    expect(screen.getByText("Go to")).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
-    expect(screen.queryByRole("listbox")).toBeNull();
-    act(() => openTopBarSearch());
-    expect(screen.getByRole("listbox")).toBeTruthy();
-  });
-
   it("finds people with what they are to you and opens the highlighted one", async () => {
     const input = show();
     fireEvent.focus(input);
@@ -113,24 +99,6 @@ describe("TopBarSearch", () => {
     fireEvent.keyDown(input, { key: "Enter" });
     expect(window.location.assign).toHaveBeenCalledWith("/performance/feedback?compose=praise&to=id-Aicha");
   });
-
-  it("strips a verb before asking who, and offers the action first", async () => {
-    const input = show();
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: "praise aicha" } });
-    await waitFor(() => expect(screen.getByText("Do")).toBeTruthy());
-    expect(state.asked).toContain("aicha");
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(window.location.assign).toHaveBeenCalledWith("/performance/feedback?compose=praise&to=id-Aicha");
-  });
-
-  it("says when nothing matches", async () => {
-    state.core = { ...state.core!, people: [], peopleTotal: 0 };
-    const input = show();
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: "zzz" } });
-    await waitFor(() => expect(screen.getByText(/Nothing matches/)).toBeTruthy());
-  });
 });
 
 describe("search rights", () => {
@@ -142,12 +110,5 @@ describe("search rights", () => {
 
     const managerRights = searchRights(manager as never, true, true);
     expect(personActions(person("Aicha Bouazizi", "Report"), managerRights).map((a) => a.id)).toEqual(["orgChart", "praise", "feedback", "oneOnOne"]);
-  });
-
-  it("reads a verb only before a name", () => {
-    const words = { praise: "praise thank", feedback: "feedback ask", oneOnOne: "1:1", hire: "hire" };
-    expect(readVerb("praise mariam", words)).toMatchObject({ verb: "praise", rest: "mariam" });
-    expect(readVerb("praise", words)).toMatchObject({ verb: null, bare: "praise" });
-    expect(readVerb("pra", words)).toMatchObject({ verb: null, bare: null });
   });
 });

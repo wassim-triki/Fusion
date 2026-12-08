@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GoalNodeDto } from "@repo/api";
-import { resolveWorkspace, rootOrgLabel, type UnitContext } from "./working-context-lib";
+import { resolveWorkspace, type UnitContext } from "./working-context-lib";
 
 /** Minimal node factory — only the fields the derivation reads. */
 function node(partial: Partial<GoalNodeDto> & Pick<GoalNodeDto, "id" | "ownershipScope">): GoalNodeDto {
@@ -124,21 +124,6 @@ describe("resolveWorkspace — own-unit context", () => {
     expect(result.candidates[0]!.ancestors).toHaveLength(0);
   });
 
-  it("prefers the parent unit's published objective as the empty-state direction (deeper level)", () => {
-    // Talent Pod sits under People Operations, which has a published objective → that is the natural
-    // direct parent, not company strategy.
-    const result = resolveWorkspace([strategic, peopleOpsObjective], { broad: false, ownUnit: talentUnit() });
-
-    expect(result.kind).toBe("unit-empty");
-    if (result.kind !== "unit-empty") return;
-    const primary = result.candidates[0]!;
-    expect(primary.node.id).toBe("obj-peopleops");
-    // Company strategy is preserved as quiet ancestry above the direct parent.
-    expect(primary.ancestors.map((a) => a.id)).toEqual(["strat-1"]);
-    // Company strategy remains available as an alternative direction.
-    expect(result.candidates.map((c) => c.node.id)).toContain("strat-1");
-  });
-
   it("does not attribute a sibling unit's objective to the acting scope", () => {
     const workplaceObjective = node({
       id: "obj-workplace",
@@ -150,32 +135,6 @@ describe("resolveWorkspace — own-unit context", () => {
     });
     const result = resolveWorkspace([strategic, workplaceObjective], { broad: false, ownUnit: talentUnit() });
     expect(result.kind).toBe("unit-empty");
-  });
-
-  it("surfaces the unit's own Draft objective with its true direct parent", () => {
-    const talentDraft = node({
-      id: "obj-talent-draft",
-      ownershipScope: "OrgUnit",
-      orgUnitId: TALENT_POD,
-      orgUnitName: "Talent Pod",
-      parentObjectiveId: "obj-peopleops", // aligned under People Operations, not company
-      state: "Draft",
-      isAlignmentBaseline: false,
-    });
-    const result = resolveWorkspace([strategic, peopleOpsObjective, talentDraft], {
-      broad: false,
-      ownUnit: talentUnit(),
-    });
-
-    expect(result.kind).toBe("unit");
-    if (result.kind !== "unit") return;
-    expect(result.blocks).toHaveLength(1);
-    const block = result.blocks[0]!;
-    expect(block.node.id).toBe("obj-talent-draft");
-    // The direct parent (prominent upstream) is People Operations — NOT company strategy.
-    expect(block.ancestors.at(-1)!.id).toBe("obj-peopleops");
-    // Company strategy is the quiet ancestor above the direct parent.
-    expect(block.ancestors.map((a) => a.id)).toEqual(["strat-1", "obj-peopleops"]);
   });
 });
 
@@ -207,20 +166,5 @@ describe("resolveWorkspace — drilled focus", () => {
     // Direct parent is People Operations; company is quiet ancestry above it.
     expect(result.block.ancestors.map((a) => a.id)).toEqual(["strat-1", "obj-peopleops"]);
     expect(result.block.children.map((c) => c.id)).toEqual(["obj-squad"]);
-  });
-
-  it("falls back to the default context when the focused id is stale", () => {
-    const result = resolveWorkspace([strategic], { broad: true, focusId: "does-not-exist" });
-    expect(result.kind).toBe("organization");
-  });
-});
-
-describe("rootOrgLabel", () => {
-  it("returns the root brand segment of a materialized path", () => {
-    expect(rootOrgLabel("Asteria Group / People Operations / Talent Pod")).toBe("Asteria Group");
-  });
-  it("returns null for a single-segment or empty path", () => {
-    expect(rootOrgLabel("Talent Pod")).toBeNull();
-    expect(rootOrgLabel(null)).toBeNull();
   });
 });

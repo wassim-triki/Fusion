@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -51,14 +50,5 @@ describe("useCurrentCycle", () => {
     expect(state.queryArgs?.[2]).toMatchObject({ enabled: true });
     await (state.queryArgs?.[1] as (signal: AbortSignal) => Promise<unknown>)(new AbortController().signal);
     expect(state.getCycle).toHaveBeenCalledWith("workspace-cycle", expect.any(AbortSignal));
-  });
-
-  it("keeps the workspace loading state until its selected Cycle is known", () => {
-    state.context = { data: undefined, isLoading: true };
-
-    const { result } = renderHook(() => useCurrentCycle());
-
-    expect(result.current.isLoading).toBe(true);
-    expect(state.queryArgs?.[2]).toMatchObject({ enabled: false });
   });
 });

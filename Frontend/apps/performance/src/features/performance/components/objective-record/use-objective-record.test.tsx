@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useObjectiveRecord } from "./use-objective-record";
@@ -38,16 +37,6 @@ describe("useObjectiveRecord navigation", () => {
     result.current.open({ cycleId: "cycle-1", objectiveId: "objective-2" }, { replace: true });
 
     expect(navigation.router.replace).toHaveBeenCalledWith("/cycles/cycle-1/objectives/objective-2", { scroll: false });
-    expect(navigation.router.push).not.toHaveBeenCalled();
-  });
-
-  it("replaces the current objective when switching into progress recording", () => {
-    navigation.pathname = "/cycles/cycle-1/objectives/objective-1";
-    const { result } = renderHook(() => useObjectiveRecord());
-
-    result.current.open({ cycleId: "cycle-1", objectiveId: "objective-1" }, { mode: "record" });
-
-    expect(navigation.router.replace).toHaveBeenCalledWith("/cycles/cycle-1/objectives/objective-1?mode=record", { scroll: false });
     expect(navigation.router.push).not.toHaveBeenCalled();
   });
 });

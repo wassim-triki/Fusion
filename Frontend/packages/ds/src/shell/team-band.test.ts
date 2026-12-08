@@ -7,10 +7,6 @@ const person = (over: Partial<TeamBandPerson>): TeamBandPerson => ({
 });
 
 describe("what's next on the team band", () => {
-  it("is a joiner's first day", () => {
-    const joins = { kind: "Joins" as const, date: "2026-11-04", years: null };
-    expect(teamNext(person({ joinsOn: "2026-11-04", events: [joins], oneOnOneAt: "2026-11-02T10:00:00" }), now)).toEqual(joins);
-  });
 
   it("is the soonest dated thing this week, before an objective at risk", () => {
     expect(teamNext(person({ oneOnOneAt: new Date(2026, 10, 1, 11).toISOString(), attention: "atRisk" }), now))

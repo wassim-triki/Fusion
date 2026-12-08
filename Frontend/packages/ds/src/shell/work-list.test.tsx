@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import { WorkList, dueLabel, type WorkListItem } from "./work-list";
-import { renderWithIntl } from "../testing/intl";
-import fr from "../messages/fr.json";
+import { WorkList, type WorkListItem } from "./work-list";
 
 const today = new Date(2026, 9, 15);
 const modules = [
@@ -32,26 +30,6 @@ const access: WorkListItem = {
   href: "/core/people?view=not-signed-in",
 };
 
-describe("WorkList in French", () => {
-  it("says what is due and what failed in French", () => {
-    renderWithIntl(<WorkList items={[selfAssessment]} modules={[modules[0]!, { ...modules[1]!, status: "error" }]} today={today} />, {
-      locale: "fr",
-      messages: fr,
-    });
-    expect(screen.getByText("2 jours restants")).toBeInTheDocument();
-    expect(screen.getByText("Impossible de charger les tâches Performance")).toBeInTheDocument();
-  });
-});
-
-describe("dueLabel", () => {
-  it("reads days left and late", () => {
-    expect(dueLabel("2026-10-15", today)).toBe("Due today");
-    expect(dueLabel("2026-10-16", today)).toBe("Due tomorrow");
-    expect(dueLabel("2026-10-17", today)).toBe("2 days left");
-    expect(dueLabel("2026-10-13", today)).toBe("2 days late");
-  });
-});
-
 describe("WorkList", () => {
   it("lists items from several modules in the given order, each opening its path", () => {
     render(<WorkList items={[selfAssessment, access, updateRequest]} modules={modules} today={today} />);
@@ -62,11 +40,6 @@ describe("WorkList", () => {
       "/performance/cycles/c/objectives/o?mode=record",
     ]);
     expect(within(links[0]!).getByText("2 days left")).toBeInTheDocument();
-  });
-
-  it("states that nothing needs the person", () => {
-    render(<WorkList items={[]} modules={modules} today={today} />);
-    expect(screen.getByText("Nothing needs you right now")).toBeInTheDocument();
   });
 
   it("keeps loaded items, a placeholder for a slow module and a line for a failed one", () => {

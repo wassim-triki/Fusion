@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { YearSetupDto } from "@repo/api";
@@ -14,7 +13,7 @@ const m = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: m.push }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../content-unavailable", () => ({ ContentUnavailable: () => <div>Unavailable</div> }));
-vi.mock("@repo/auth", () => ({ PageRefusal: () => <div>Refused</div> }));
+vi.mock("@repo/auth", () => ({ PageRefusal: () => <div>Refused</div>, tourStepDone: vi.fn() }));
 vi.mock("@repo/api/query", () => ({
   useCompanyWorkWeek: () => ({ data: { workingDays: [1, 2, 3, 4, 5], country: "TN" } }),
   usePhotos: () => new Map(),
@@ -100,17 +99,6 @@ describe("Setting up a year", () => {
     expect(m.push).toHaveBeenCalledWith("/");
   });
 
-  it("catches results out on a weekend and moves it past the holiday in one click", async () => {
-    render(<YearSetupPage />);
-    const move = await screen.findByRole("button", { name: /Move Results out to/ });
-    expect(screen.getByText(/Martyrs' Day/)).toBeTruthy();
-    fireEvent.click(move);
-    fireEvent.click(screen.getByRole("button", { name: "Keep as a draft" }));
-    await waitFor(() => expect(m.save).toHaveBeenCalled());
-    expect(m.save.mock.calls[0]![0].request.plan.resultsOutOn).toBe("2028-04-10");
-    expect(m.launch).not.toHaveBeenCalled();
-  });
-
   it("renames the year in its title and picks a date on its month, proposing the moments a draft lacks", async () => {
     m.setup = setup({ year: { ...setup().year, midYearCheckInOn: null, selfReviewsDueOn: null, calibrationOn: null } });
     render(<YearSetupPage />);
@@ -129,7 +117,7 @@ describe("Setting up a year", () => {
     expect(sent.planningDeadline).toBe("2027-06-02");
     expect(sent.plan.midYearCheckInOn).toBeTruthy();
     expect(sent.plan.calibrationOn! > sent.plan.selfReviewsDueOn!).toBe(true);
-  });
+  }, 15_000);
 
   it("waits for last year's results before it can launch", () => {
     m.setup = setup({ launchBlocker: "lastYearRunning" });

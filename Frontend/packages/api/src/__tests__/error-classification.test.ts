@@ -7,7 +7,6 @@ import {
 } from "../error-classification";
 import {
   createApiQueryDefaultOptions,
-  SHARED_QUERY_DEFAULTS,
 } from "../query/provider";
 
 function apiError(status: number, code: string | null = null): ApiError {
@@ -36,19 +35,11 @@ describe("classifyApiError", () => {
     );
   });
 
-  it("classifies an unexpected server error", () => {
-    expect(classifyApiError(apiError(500))).toBe("unexpected");
-  });
-
   it("classifies network and abort failures", () => {
     expect(classifyApiError(new TypeError("failed to fetch"))).toBe("network");
     expect(
       classifyApiError(new DOMException("aborted", "AbortError")),
     ).toBe("network");
-  });
-
-  it("treats an unknown throwable as unexpected", () => {
-    expect(classifyApiError({ nope: true })).toBe("unexpected");
   });
 });
 
@@ -78,19 +69,5 @@ describe("query retry policy", () => {
     expect(fn(0, apiError(400))).toBe(false);
     expect(fn(0, apiError(401))).toBe(false);
     expect(fn(0, apiError(500))).toBe(false);
-  });
-});
-
-describe("shared query defaults do not change unrelated consumers", () => {
-  it("keeps the raw baseline at staleTime 0 so adopting retry changes no caching", () => {
-    // The baseline that every non-opting consumer receives is unchanged.
-    expect(createApiQueryDefaultOptions().queries?.staleTime).toBe(0);
-  });
-
-  it("exposes the stale-while-revalidate baseline only as an opt-in", () => {
-    const queries = SHARED_QUERY_DEFAULTS.defaultOptions?.queries;
-    expect(queries?.staleTime).toBe(30_000);
-    // Previous data is retained during background revalidation.
-    expect(queries?.placeholderData).toBeDefined();
   });
 });

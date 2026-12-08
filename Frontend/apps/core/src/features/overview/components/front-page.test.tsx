@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import {
@@ -92,15 +91,6 @@ const data: FrontPageDto = {
 afterEach(cleanup);
 
 describe("Core HR's front page", () => {
-  it.each([
-    ["Division", "Divisions"],
-    ["Department", "Departments"],
-    ["Unit", "Units"],
-  ] as const)("calls a %s company's groups %s", (unitLevel, word) => {
-    render(<FrontPageContent data={{ ...data, unitLevel }} />);
-    expect(screen.getByLabelText(word)).toBeInTheDocument();
-  });
-
   it("keeps one selected date across Growth, People and department counts", () => {
     render(<FrontPageContent data={data} />);
     expect(screen.getByTestId("front-count")).toHaveTextContent("1");
@@ -158,29 +148,5 @@ describe("Core HR's front page", () => {
     expect(screen.getByText("Engineering · Bo Kim, Monday")).toBeInTheDocument();
     expect(screen.getByText("Engineering · Starts Monday")).toBeInTheDocument();
     expect(screen.getAllByText("Filled")).toHaveLength(2);
-  });
-  it("omits regrouping by fields that Reports did not make visible, and renders empty data", () => {
-    render(
-      <FrontPageContent
-        data={{
-          ...data,
-          fields: ["name"],
-          people: [],
-          recordsToComplete: [],
-          openRoles: [],
-        }}
-      />
-    );
-    fireEvent.click(screen.getByRole("radio", { name: "People" }));
-    expect(
-      screen.queryByRole("radio", { name: "Place" })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("radio", { name: "Time here" })
-    ).not.toBeInTheDocument();
-    // All done: one line, no empty boxes (D-141).
-    expect(screen.getByText("Every record complete")).toBeInTheDocument();
-    expect(screen.getByText("No open roles")).toBeInTheDocument();
-    expect(screen.queryByText("To complete")).not.toBeInTheDocument();
   });
 });

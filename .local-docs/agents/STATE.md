@@ -1,10 +1,10 @@
 # STATE - live handoff
 
-**Last finished:** 2026-12-08, B-664 Performance + Ask Fusion tests cut (○; 722 → 319 cases, 2:04 → 1:21; 15 → 8). Before: 2026-12-08, B-663 Core HR tests cut (○; 12:37 → 4:44, 502 → 253).
+**Last finished:** 2026-12-08, B-666 Frontend tests cut (○; 1,114 → 554, 18:49 → 10:53 summed). Before: 2026-12-08, B-664 Performance + Ask Fusion tests cut (○; 722 → 319).
 
 ## Active work
 
-None. Next: row 3 (B-665 Identity tests), only once B-597 (invitation email, its files staged) is committed; otherwise row 4 (B-666 Frontend tests). Plan and per-file verdicts: plans/B-661-test-gutting.md; reuse `TestHelpers/RelationalTemplate.cs` (Core HR, Performance) and check each trim's deletions for refusal/other-company tests before running.
+None. Next: row 3 (B-665 Identity tests), only once B-597 (invitation email, its files staged) is committed; otherwise row 5 (B-667 dead code). Plan and per-file verdicts: plans/B-661-test-gutting.md.
 
 ## Next
 
@@ -17,7 +17,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 | # | Session | Board items | Notes |
 |---|---|---|---|
 | 3 | Identity tests cut | B-665 | Only after B-597 is committed (its test files are staged). |
-| 4 | Frontend tests cut | B-666 | Per package; vitest node project for .ts. |
 | 5 | Dead code, deps, orphan keys | B-667 | Re-grep each before deleting. |
 | 6 | Working memory tidy | B-668 | |
 | 7 | Migrations squash | B-669 | Core HR + Performance only; re-run demo data scripts. |

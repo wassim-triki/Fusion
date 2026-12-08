@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { OrganizationHierarchyNodeDto } from "@repo/api";
 import { OrganizationTree } from "./organization-tree";
@@ -43,13 +42,6 @@ describe("OrganizationTree", () => {
     expect(screen.getByText("Customer Growth")).toBeInTheDocument();
   });
 
-  it("selects a unit by id", () => {
-    const onSelect = vi.fn();
-    render(<OrganizationTree roots={roots} selectedId={null} onSelect={onSelect} autoFocusSearch={false} />);
-    fireEvent.click(screen.getByText("Asteria Group"));
-    expect(onSelect).toHaveBeenCalledWith("root");
-  });
-
   it("searches across the whole tree with parent-path context, flattened", () => {
     render(<OrganizationTree roots={roots} selectedId={null} onSelect={() => {}} autoFocusSearch={false} />);
     fireEvent.change(screen.getByLabelText("Search organization"), { target: { value: "growth" } });
@@ -57,14 +49,5 @@ describe("OrganizationTree", () => {
     expect(screen.getByText("Customer Growth")).toBeInTheDocument();
     expect(screen.getByText("Asteria Group")).toBeInTheDocument();
     expect(screen.queryByText("Customer Success")).toBeNull();
-  });
-
-  it("offers an all-option that clears the selection", () => {
-    const onSelect = vi.fn();
-    render(
-      <OrganizationTree roots={roots} selectedId="root" onSelect={onSelect} allOption={{ label: "All organizations" }} autoFocusSearch={false} />
-    );
-    fireEvent.click(screen.getByText("All organizations"));
-    expect(onSelect).toHaveBeenCalledWith(null);
   });
 });

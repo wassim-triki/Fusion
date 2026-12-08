@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import {
   act,
   cleanup,
@@ -129,20 +128,6 @@ it("starts from the address, leaves out a spot that isn't on the page, and names
   expect(mocks.guidance.active).toEqual({ tour: "performance.goals", step: 0 });
 });
 
-it("gives a manager the fourth step, their team's plans", async () => {
-  page(true);
-
-  expect((await card()).textContent).toContain("1 of 4");
-  fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Next: Your team's plans" })
-  );
-  expect(screen.getByRole("dialog").getAttribute("aria-label")).toBe(
-    "Your team's plans"
-  );
-  expect(mocks.guidance.active).toEqual({ tour: "performance.goals", step: 2 });
-});
-
 it("waits for the real thing, says what changed, and records the finish", async () => {
   page();
   await card();
@@ -178,44 +163,6 @@ it("waits for the real thing, says what changed, and records the finish", async 
   expect(mocks.guidance.active).toBeNull();
 });
 
-it("closes on Esc and remembers it was closed, but a finished tour stays finished", async () => {
-  page();
-  await card();
-  fireEvent.keyDown(window, { key: "Escape" });
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(mocks.guidance.tours["performance.goals"]?.state).toBe("closed");
-  cleanup();
-
-  mocks.guidance = {
-    ...mocks.guidance,
-    tours: {
-      "performance.goals": { state: "finished", at: "2026-11-01T00:00:00Z" },
-    },
-  };
-  window.history.replaceState(
-    null,
-    "",
-    "/performance/goals?tour=performance.goals"
-  );
-  page();
-  await card();
-  fireEvent.click(screen.getByRole("button", { name: "Close the tour" }));
-  expect(mocks.guidance.tours["performance.goals"]?.state).toBe("finished");
-});
-
-it("picks up where it was after a full page load", async () => {
-  window.history.replaceState(null, "", "/performance/goals");
-  mocks.guidance = {
-    ...mocks.guidance,
-    active: { tour: "performance.goals", step: 1 },
-  };
-  page();
-
-  const dialog = await card();
-  expect(dialog.getAttribute("aria-label")).toBe("Each goal over the year");
-  expect(dialog.textContent).toContain("2 of 3");
-});
-
 it("runs nowhere else, and not while seeing Fusion as someone", async () => {
   window.history.replaceState(
     null,
@@ -236,70 +183,6 @@ it("runs nowhere else, and not while seeing Fusion as someone", async () => {
   page();
   await new Promise((resolve) => setTimeout(resolve, 300));
   expect(screen.queryByRole("dialog")).toBeNull();
-});
-
-it("counts its steps once the step it starts on is drawn, as a tab can draw before the data", async () => {
-  const view = render(
-    <>
-      <Tours tours={[GOALS]} />
-      <a data-tour="goals.team">Product B Core</a>
-    </>
-  );
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  expect(screen.queryByRole("dialog")).toBeNull();
-  view.rerender(
-    <>
-      <Tours tours={[GOALS]} />
-      <a data-tour="goals.team">Product B Core</a>
-      <section data-tour="goals.plan">44%</section>
-      <div data-tour="goals.lanes">Close the year's audit findings</div>
-      <button data-tour="goals.update-progress">Update progress</button>
-    </>
-  );
-
-  expect((await card()).textContent).toContain("1 of 4");
-});
-
-it("says where it came from, and ends with the notice when the last step's real thing leads away", async () => {
-  const YEAR: Tour = {
-    id: "performance.year-setup",
-    from: "Setup guide: your first year",
-    finished: "Your first year is set up",
-    path: /^\/performance\/year\/setup\/?$/,
-    steps: [
-      { anchor: "year.who", title: "Who's in", body: "Everyone, or the people you choose." },
-      {
-        anchor: "year.launch",
-        title: "Launch the year",
-        body: "Everyone in gets their plan to write.",
-        wait: "Use Launch",
-        did: { title: "Launched" },
-      },
-    ],
-  };
-  const ui = () => (
-    <>
-      <section data-tour="year.who">Everyone</section>
-      <button data-tour="year.launch">Launch for 100</button>
-      <Tours tours={[YEAR]} />
-    </>
-  );
-  window.history.replaceState(null, "", "/performance/year/setup?tour=performance.year-setup");
-  mocks.pathname = "/year/setup";
-  const view = render(ui());
-
-  expect((await card()).textContent).toContain("Setup guide: your first year");
-  fireEvent.click(screen.getByRole("button", { name: "Next: Launch the year" }));
-  act(() => tourStepDone("year.launch"));
-  // Kept as finished at once: the launch leads to another page right after.
-  expect(mocks.guidance.tours["performance.year-setup"]?.state).toBe("finished");
-  expect(mocks.guidance.active).toBeNull();
-
-  window.history.replaceState(null, "", "/performance");
-  mocks.pathname = "/";
-  view.rerender(ui());
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(screen.getByRole("status").textContent).toContain("Your first year is set up");
 });
 
 it("counts the steps of a tour's later pages, from the earlier ones too, and leaves out those it can't reach", () => {
@@ -362,29 +245,4 @@ it("runs a how-to from Ask Fusion across pages: a name opens the next page, the 
   act(() => tourStepDone("person.change", { item: "Omar Mansour now reports to Sami Ben Youssef" }));
   expect(mocks.guidance.tours["core.change-manager"]?.state).toBe("finished");
   expect(screen.getByRole("dialog").textContent).toContain("Omar Mansour now reports to Sami Ben Youssef");
-});
-
-it("picks a how-to up on its next page after a full page load", async () => {
-  mocks.guidance = { ...mocks.guidance, active: { tour: "core.change-manager", step: 0 } };
-  window.history.replaceState(null, "", "/core/people/omar");
-  mocks.pathname = "/people/omar";
-  render(
-    <>
-      <Tours
-        tours={[
-          {
-            id: "core.change-manager",
-            finished: "Done",
-            path: /^\/core\/people(?:\/[^/]+)?\/?$/,
-            steps: [
-              { anchor: "people.person", title: "Open their page", body: "", wait: "Click a name", leads: true },
-              { anchor: "person.facts", title: "Their manager today", body: "" },
-            ],
-          },
-        ]}
-      />
-      <section data-tour="person.facts">Reports to Mariam Gharbi</section>
-    </>
-  );
-  expect((await card()).textContent).toContain("Their manager today");
 });

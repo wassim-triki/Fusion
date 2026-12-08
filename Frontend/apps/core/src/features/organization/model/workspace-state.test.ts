@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   organizationLocalReducer,
-  organizationCodeSuggestion,
   readOrganizationUrlState,
-  todayCalendarDate,
   writeOrganizationUrlState,
 } from "./workspace-state";
 import { buildOrganizationHierarchy } from "./hierarchy";
@@ -23,23 +21,6 @@ describe("Organization workspace state", () => {
       search: "tech",
     });
     expect(writeOrganizationUrlState(state, today).toString()).toBe(input.toString());
-  });
-
-  it("keeps the Today URL quiet while preserving selected workspace context", () => {
-    const params = writeOrganizationUrlState({
-      representation: "chart",
-      asOf: today,
-      selectedId: "technology",
-      search: "",
-    }, today);
-
-    expect(params.toString()).toBe("unit=technology");
-  });
-
-  it("uses a UTC calendar date and stable editable code suggestions", () => {
-    expect(todayCalendarDate(new Date("2026-08-10T23:30:00-05:00"))).toBe("2026-08-11");
-    expect(organizationCodeSuggestion("Asteria Group")).toBe("AG");
-    expect(organizationCodeSuggestion("Operations 2026")).toBe("O2");
   });
 
   it("keeps disclosure and contextual surfaces in one predictable local reducer", () => {

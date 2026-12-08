@@ -1,10 +1,8 @@
-// @vitest-environment happy-dom
 import {
   cleanup,
   fireEvent,
   render,
   screen,
-  waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Guidance } from "@repo/api";
@@ -72,7 +70,6 @@ const PEOPLE: Tour = {
   ],
 };
 /** Started from the setup guide, never offered. */
-const INVITE: Tour = { ...PEOPLE, id: "core.setup.invite", offer: undefined };
 
 /** People as someone without Add sees it: three of the four spots. */
 function people(tours: Tour[] = [PEOPLE], setup = true) {
@@ -135,65 +132,4 @@ it("starts the tour from Show me around and leaves the foot while it runs", asyn
   );
   expect(screen.queryByRole("region", { name: /People in/ })).toBeNull();
   expect(mocks.guidance.tours["core.people"]?.state).toBe("seen");
-});
-
-it("Not now closes the offer for good", async () => {
-  people();
-
-  fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
-  expect(mocks.guidance.tours["core.people"]?.state).toBe("closed");
-  expect(screen.queryByRole("region", { name: /People in/ })).toBeNull();
-  cleanup();
-  people();
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  expect(screen.queryByRole("region", { name: /People in/ })).toBeNull();
-});
-
-it("offers nothing once the tour was seen, with tours off, or for a tour started from elsewhere", async () => {
-  mocks.guidance = {
-    ...mocks.guidance,
-    tours: { "core.people": { state: "finished", at: "2026-11-17T09:00:00Z" } },
-  };
-  const seen = people();
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  expect(screen.queryByRole("region", { name: /People in/ })).toBeNull();
-  seen.unmount();
-
-  mocks.guidance = { ...mocks.guidance, tours: {}, toursOff: true };
-  const off = people();
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  expect(screen.queryByRole("region", { name: /People in/ })).toBeNull();
-  off.unmount();
-
-  mocks.guidance = { ...mocks.guidance, toursOff: false };
-  people([INVITE]);
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  expect(screen.queryByRole("region", { name: /People in/ })).toBeNull();
-});
-
-it("takes the setup's place at the foot while it offers, and gives it back after", async () => {
-  mocks.setupShows = true;
-  people();
-
-  await offer();
-  expect(
-    screen.queryByRole("button", { name: /Setting up Carthage/ })
-  ).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Show me around" }));
-  await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: /Setting up Carthage/ })
-    ).toBeTruthy()
-  );
-});
-
-it("offers in Settings, where the setup stays out of the foot", async () => {
-  mocks.setupShows = true;
-  people([PEOPLE], false);
-
-  fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
-  expect(screen.queryByRole("region", { name: /People in/ })).toBeNull();
-  expect(
-    screen.queryByRole("button", { name: /Setting up Carthage/ })
-  ).toBeNull();
 });

@@ -11,8 +11,13 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "node",
-    include: ["src/**/*.test.{ts,tsx}"],
-    setupFiles: ["./src/test/setup.ts"],
+    // Pure .ts tests run in node with no catalogues; components get a DOM and English by default.
+    projects: [
+      { extends: true, test: { name: "node", environment: "node", include: ["src/**/*.test.ts"] } },
+      {
+        extends: true,
+        test: { name: "dom", environment: "happy-dom", include: ["src/**/*.test.tsx"], setupFiles: ["./src/test/setup.ts"] },
+      },
+    ],
   },
 });

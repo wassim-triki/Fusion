@@ -1,12 +1,11 @@
-// @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { PeopleProfileDto, PeopleTimelineEventDto } from "@repo/api";
 import { ProfileTimeline } from "./job-tab";
-import { nextAnniversary, performanceUpcoming } from "./overview-tab";
+import { performanceUpcoming } from "./overview-tab";
 import { WorkerProfile } from "./worker-profile";
-import { fromPeopleProfile, tenure } from "./worker-profile-view";
+import { fromPeopleProfile } from "./worker-profile-view";
 
 vi.mock("@repo/api/query", () => ({ usePhoto: () => null, useTenantSummary: () => ({ data: { name: "Carthage Digital Group" } }) }));
 
@@ -65,25 +64,6 @@ const tabs = [
 ];
 
 describe("WorkerProfile", () => {
-  it("draws the band (D-144): name, job and unit, the facts, who they report to and their team, and the tabs", () => {
-    const view = fromPeopleProfile(person(), undefined, null);
-    const mates = ["Fares Labidi", "Meriem Hamrouni", "Salah Jaziri"].map((name, index) => ({ name, href: `/people/CDG-10${index}` }));
-    render(<WorkerProfile view={view} tabs={tabs} currentTab="overview" teammates={mates} headerActions={<button type="button">More actions</button>} />);
-
-    expect(screen.getByRole("heading", { level: 1, name: "Aicha Bouazizi" })).toBeInTheDocument();
-    expect(screen.getByText("QA Automation Engineer · Consulting A Core, in Client Solutions")).toBeInTheDocument();
-    expect(screen.getByText("Ariana")).toBeInTheDocument();
-    expect(screen.getByTitle("With Carthage Digital Group since 15 Dec 2021")).toBeInTheDocument();
-    expect(screen.getByText("aicha.bouazizi@example.test")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Reports to Mariam Gharbi" })).toHaveAttribute("href", "/people/CDG-004");
-    expect(screen.getByText("Mariam's team")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "More actions" })).toBeInTheDocument();
-    // An active person carries no status chip; tabs are links, the current one marked.
-    expect(screen.queryByText("Active")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Job" })).not.toHaveAttribute("aria-current");
-  });
-
   it("shows a manager's own people as faces with how many more, and a former person's state", () => {
     const view = fromPeopleProfile(
       person({
@@ -141,15 +121,6 @@ describe("performanceUpcoming", () => {
   });
 });
 
-describe("nextAnniversary", () => {
-  it("is the next work anniversary within two months, never the first year", () => {
-    expect(nextAnniversary("2021-12-15", new Date(2026, 9, 31))).toEqual({ date: "2026-12-15", years: 5 });
-    expect(nextAnniversary("2021-03-15", new Date(2026, 9, 31))).toBeNull();
-    expect(nextAnniversary("2026-12-01", new Date(2026, 9, 31))).toBeNull();
-    expect(nextAnniversary(null)).toBeNull();
-  });
-});
-
 describe("ProfileTimeline", () => {
   it("names the sections of a contact details update, never values", () => {
     render(
@@ -190,13 +161,5 @@ describe("ProfileTimeline", () => {
       />
     );
     expect(screen.getByText("Annual leave, 15 working days")).toBeInTheDocument();
-  });
-});
-
-describe("tenure", () => {
-  it("counts whole years, months and days", () => {
-    expect(tenure("2020-06-06", new Date(2026, 9, 28))).toEqual({ years: 6, months: 4, days: 22 });
-    expect(tenure("2026-10-30", new Date(2026, 9, 28))).toBeNull();
-    expect(tenure(null)).toBeNull();
   });
 });

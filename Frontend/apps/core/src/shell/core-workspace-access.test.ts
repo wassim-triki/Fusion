@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuthUser } from "@repo/auth";
 import {
-  buildCoreCallbackUrl,
   resolveCoreWorkspaceAccessState,
 } from "./core-workspace-access";
 
@@ -36,12 +35,6 @@ function createUser(
 }
 
 describe("resolveCoreWorkspaceAccessState", () => {
-  it("waits for the authenticated session", () => {
-    expect(
-      resolveCoreWorkspaceAccessState({ isLoading: true, user: null })
-    ).toBe("loading");
-  });
-
   it("requires sign-in when no account is present", () => {
     expect(
       resolveCoreWorkspaceAccessState({ isLoading: false, user: null })
@@ -71,16 +64,6 @@ describe("resolveCoreWorkspaceAccessState", () => {
       isLoading: false,
       user: createUser(["Employee"], { moduleEntitlements: [] }),
     })).toBe("module-unavailable");
-  });
-
-  it("restores the Core base path for a direct root request", () => {
-    expect(buildCoreCallbackUrl("/", "")).toBe("/core");
-  });
-
-  it("preserves nested Core paths and their query", () => {
-    expect(buildCoreCallbackUrl("/people/person-1", "tab=job")).toBe(
-      "/core/people/person-1?tab=job"
-    );
   });
 
 });

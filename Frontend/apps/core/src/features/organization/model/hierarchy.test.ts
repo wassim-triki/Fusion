@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asteriaHierarchy, largeOrganizationHierarchy } from "../test/fixtures";
+import { asteriaHierarchy } from "../test/fixtures";
 import {
   buildOrganizationHierarchy,
   deepestBlockingUnit,
@@ -7,7 +7,6 @@ import {
   organizationAccessibleName,
   revealOrganizationUnit,
 } from "./hierarchy";
-import { organizationCodeSuggestion, readOrganizationUrlState, writeOrganizationUrlState } from "./workspace-state";
 
 describe("Organization hierarchy model", () => {
   it("indexes ancestry, descendants, depth, and duplicate-name context", () => {
@@ -33,27 +32,5 @@ describe("Organization hierarchy model", () => {
     expect(deepestBlockingUnit(model, "technology")).toBe("data-ai");
     // A leaf has no actionable descendant.
     expect(deepestBlockingUnit(model, "data-ai")).toBeNull();
-  });
-
-  it("builds a representative large hierarchy", () => {
-    const model = buildOrganizationHierarchy(largeOrganizationHierarchy());
-    expect(model.units).toHaveLength(421);
-  });
-});
-
-describe("Organization workspace state", () => {
-  it("round-trips representation, date, selection, and search", () => {
-    const state = readOrganizationUrlState(
-      new URLSearchParams("view=list&asOf=2026-09-01&unit=technology&q=tech"),
-      "2026-08-09"
-    );
-    expect(writeOrganizationUrlState(state, "2026-08-09").toString()).toBe(
-      "view=list&asOf=2026-09-01&unit=technology&q=tech"
-    );
-  });
-
-  it("suggests editable compact business codes", () => {
-    expect(organizationCodeSuggestion("Asteria Group")).toBe("AG");
-    expect(organizationCodeSuggestion("Technology")).toBe("TECHNOLO");
   });
 });

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { AlignmentMapNodeDto } from "@repo/api";
 import { byState, goalTree } from "./goals-company";
 import { goalsTab } from "./goals-place";
-import { nextToUpdate, planShares } from "./goals-you";
 
 function node(id: string, kind: AlignmentMapNodeDto["kind"], parentId: string | null, orgUnitId: string | null = null): AlignmentMapNodeDto {
   return {
@@ -34,21 +33,5 @@ describe("Goals", () => {
   it("lists a unit's people off track first, then at risk, on track and not yet reported", () => {
     const people = (["OnTrack", null, "OffTrack", "AtRisk"] as const).map((status, i) => ({ ...node(`p${i}`, "Personal", "u1"), status }));
     expect([...people].sort(byState).map((p) => p.status)).toEqual(["OffTrack", "AtRisk", "OnTrack", null]);
-  });
-
-  it("shares the plan's bar by weight, evenly before any weight exists", () => {
-    expect([...planShares([{ id: "a", planWeight: 40 }, { id: "b", planWeight: 60 }]).values()]).toEqual([40, 60]);
-    expect([...planShares([{ id: "a", planWeight: null }, { id: "b", planWeight: null }]).values()]).toEqual([50, 50]);
-  });
-
-  it("updates the goal never updated first, then the one updated longest ago", () => {
-    const goals = [
-      { id: "a", canUpdateProgress: true, lastProgressAt: "2026-10-10" },
-      { id: "b", canUpdateProgress: true, lastProgressAt: null },
-      { id: "c", canUpdateProgress: false, lastProgressAt: null },
-    ];
-    expect(nextToUpdate(goals)?.id).toBe("b");
-    expect(nextToUpdate([goals[0]!, goals[2]!])?.id).toBe("a");
-    expect(nextToUpdate([goals[2]!])).toBeNull();
   });
 });

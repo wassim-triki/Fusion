@@ -2,10 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { FusionWorkItem } from "../fusion-attention";
 import {
   countByModule,
-  countBySection,
-  countHome,
   createFusionNavigationApi,
-  findFusionModuleByLabel,
   FUSION_MODULE_REGISTRY,
   fusionNavigationPaths,
   fusionRecentStorageKey,
@@ -41,13 +38,6 @@ describe("FUSION_MODULE_REGISTRY", () => {
     ]);
     expect(FUSION_MODULE_REGISTRY.every((m) => m.description.length > 0 && m.href.startsWith("/"))).toBe(true);
   });
-
-  it("finds a module by the label other contributors pass, including the old 'Core'", () => {
-    expect(findFusionModuleByLabel("Learning")?.key).toBe("learning");
-    expect(findFusionModuleByLabel("Core")?.key).toBe("core");
-    expect(findFusionModuleByLabel("Core HR")?.key).toBe("core");
-    expect(findFusionModuleByLabel("Unknown")).toBeUndefined();
-  });
 });
 
 describe("visibleFusionModules", () => {
@@ -76,24 +66,11 @@ describe("counts", () => {
     item("performance", null),
   ];
 
-  it("Home counts every item", () => {
-    expect(countHome(items)).toBe(4);
-    expect(countHome([])).toBe(0);
-  });
-
   it("modules count their own items, only when they answered", () => {
     expect(countByModule(items, ["core", "performance"])).toEqual({ core: 1, performance: 3 });
     expect(countByModule([], ["core"])).toEqual({ core: 0 });
     // Performance failed: no count at all rather than zero.
     expect(countByModule(items.filter((i) => i.module === "core"), ["core"])).toEqual({ core: 1 });
-  });
-
-  it("sections count items naming their path; unknown sections and missing ones count nowhere", () => {
-    const counts = countBySection(
-      [...items, item("performance", "/performance/cycle"), item("performance", "/performance/team/")],
-      ["/performance", "/performance/plan", "/performance/team"],
-    );
-    expect(counts).toEqual({ "/performance": 0, "/performance/plan": 0, "/performance/team": 3 });
   });
 });
 
@@ -122,26 +99,6 @@ describe("recent records", () => {
     const storage = memoryStorage();
     rememberRecentRecord(storage, key, { label: "Plan", kind: "Plan", href: "/performance/plan" });
     expect(readRecentRecords(storage, fusionRecentStorageKey({ tenantId: "t1", userId: "u2" }, "performance"))).toEqual([]);
-  });
-
-  it("is empty, never throwing, when storage refuses or holds junk", () => {
-    const throwing = {
-      getItem: () => {
-        throw new Error("blocked");
-      },
-      setItem: () => {
-        throw new Error("blocked");
-      },
-    };
-    expect(readRecentRecords(throwing, key)).toEqual([]);
-    expect(() => rememberRecentRecord(throwing, key, { label: "x", kind: "y", href: "/x" })).not.toThrow();
-    expect(readRecentRecords(memoryStorage({ [key]: "not json" }), key)).toEqual([]);
-    expect(readRecentRecords(memoryStorage({ [key]: JSON.stringify([{ label: 1 }, { label: "a", kind: "b", href: "https://x" }]) }), key)).toEqual([]);
-    expect(readRecentRecords(undefined, key)).toEqual([]);
-    // Protocol-relative paths would leave Fusion: never stored, never read back.
-    const storage = memoryStorage({ [key]: JSON.stringify([{ label: "x", kind: "y", href: "//evil.example" }, { label: "z", kind: "y", href: "/\\evil.example" }]) });
-    expect(readRecentRecords(storage, key)).toEqual([]);
-    expect(rememberRecentRecord(memoryStorage(), key, { label: "x", kind: "y", href: "//evil.example" })).toEqual([]);
   });
 });
 

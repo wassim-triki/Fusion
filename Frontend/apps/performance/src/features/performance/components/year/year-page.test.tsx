@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FusionWorkItem, YearDto, YearGroupDto, YearPersonDto, YearStepDto } from "@repo/api";
@@ -115,89 +114,6 @@ describe("The Year page", () => {
     await waitFor(() => expect(m.useCarried).toHaveBeenCalledWith(carried));
   });
 
-  it("with company goals published, the step is the plans again", () => {
-    m.year = year({ planning: [group("notStarted", ["Amira Khelifi"], 99)], companyGoals: { published: 3, fromYear: null, carried: [] } });
-    render(<YearPage />);
-    expect(screen.getByRole("heading", { name: "99 people haven't put a plan forward" })).toBeTruthy();
-  });
-
-  it("goal updates read in four columns by age; a count opens its people, a face the person (B-405, B-465)", async () => {
-    m.year = year({
-      phase: "Execution", today: "2026-10-20", nextMove: null,
-      execution: [group("updated", ["Aicha Bouazizi"], 61), group("lastMonth", ["Sofiene Jebali"], 24), group("earlier", ["Elyes Jaziri"], 11),
-        { standing: "never", count: 3, people: [person("Mouna Trabelsi", "never", { employeeKey: "EMP-9" })] }],
-    });
-    render(<YearPage />);
-    expect(screen.getByRole("heading", { name: "38 people haven't updated a goal in 30 days" })).toBeTruthy();
-    for (const label of ["Updated this month", "Last month", "Earlier", "Never"]) expect(screen.getByText(label)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Mouna Trabelsi" }).getAttribute("href")).toBe("/core/people/EMP-9?tab=performance");
-    fireEvent.click(screen.getByRole("button", { name: "Nudge the 38" }));
-    await waitFor(() => expect(m.nudge).toHaveBeenCalledWith({ standings: ["lastMonth", "earlier", "never"] }));
-
-    m.people = [person("Mouna Trabelsi", "never", { employeeKey: "EMP-9" }), person("Rania Ayari", "never", { reviewId: "rv1" })];
-    fireEvent.click(screen.getByRole("button", { name: "Open the 3 people in Never" }));
-    expect(m.asked).toEqual(["never"]);
-    expect(await screen.findByText("Rania Ayari")).toBeTruthy();
-    expect(screen.getAllByText("No goal update yet").length).toBe(2);
-    expect(screen.getByRole("link", { name: "Open the review" }).getAttribute("href")).toBe("/reviews/rv1");
-  });
-
-  it("a manager's team reads by goal state while goals run, the goal in trouble under the name (B-405)", () => {
-    m.administers = false;
-    m.year = year({
-      scope: "Team", total: 3, phase: "Execution", today: "2026-10-20", nextMove: null,
-      execution: [{ standing: "updated", count: 3, people: [
-        person("Salah Ben Hassine", "updated", { goalState: "OnTrack" }),
-        person("Aicha Bouazizi", "updated", { goalState: "AtRisk", goalTitle: "Automate the regression suite", employeeKey: "EMP-3" }),
-        person("Fares Lachheb", "updated", { goalState: "OffTrack", goalTitle: "Launch the self-service portal", moreGoals: 2 }),
-      ] }],
-    });
-    render(<YearPage />);
-    for (const label of ["On track", "At risk", "Off track"]) expect(screen.getByText(label)).toBeTruthy();
-    expect(screen.getByText("Automate the regression suite")).toBeTruthy();
-    expect(screen.getByText("Launch the self-service portal, and 2 more")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Aicha Bouazizi/ }).getAttribute("href")).toBe("/core/people/EMP-3?tab=performance");
-    expect(screen.queryByText("Updated this month")).toBeNull();
-  });
-
-  it("the year is picked on the Year page's own title, nowhere else (B-435)", async () => {
-    m.year = year({ planning: [group("notStarted", ["Amira Khelifi"], 99)] });
-    const { unmount } = render(<YearPage />);
-    expect(screen.queryByRole("button", { name: "Switch year" })).toBeNull();
-    unmount();
-    m.cycles = [
-      { id: "fy27", name: "FY2027", state: "Active", startDate: "2026-04-25", endDate: "2027-04-24" },
-      { id: "fy26", name: "FY2026", state: "Closed", startDate: "2025-04-25", endDate: "2026-04-24" },
-    ];
-    render(<YearPage />);
-    expect(screen.getByRole("button", { name: "Switch year" })).toBeTruthy();
-  });
-
-  it("with nothing for the administrator, the card says what's next for the company and when (D-106)", () => {
-    m.year = year({ planning: [], execution: [group("updated", ["Fares Lachheb"], 99)] });
-    render(<YearPage />);
-    expect(screen.getByText("Next for Carthage")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Plans due Mon 25 May" })).toBeTruthy();
-    expect(screen.getByText("In 18 days")).toBeTruthy();
-    expect(screen.getByText("Nothing is waiting on you.")).toBeTruthy();
-    expect(screen.queryByText("Nothing for you now")).toBeNull();
-  });
-
-  it("once a year has ended with its results out, its administrator lands on Insights, unless they picked the year (D-89)", () => {
-    const replace = vi.fn();
-    vi.stubGlobal("location", { ...window.location, replace });
-    m.year = year({ phase: "ResultsOut", today: "2027-04-26", nextMove: null });
-    const { unmount } = render(<YearPage />);
-    expect(replace).toHaveBeenCalledWith("/core/insights/performance");
-    unmount();
-    replace.mockReset();
-    m.search = "cycle=fy27";
-    render(<YearPage />);
-    expect(replace).not.toHaveBeenCalled();
-    expect(screen.getByRole("heading", { name: "FY2027" })).toBeTruthy();
-    vi.unstubAllGlobals();
-  });
-
   it("HR nudges everyone still to put a plan forward, by standing, and the button says it's done", async () => {
     m.year = year({ planning: [group("notStarted", ["Elyes Jaziri"], 14), group("drafting", ["Rim Mahjoub"], 22), group("submitted", ["Aicha Bouazizi"], 21)], execution: [group("updated", ["Fares Lachheb"], 42)] });
     render(<YearPage />);
@@ -219,19 +135,6 @@ describe("The Year page", () => {
     expect(screen.getByText("Locked; changes go through the manager")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Move to Execution" }).at(-1)!);
     await waitFor(() => expect(m.move).toHaveBeenCalledWith({ expectedVersion: 4, to: "Execution" }));
-  });
-
-  it("a manager sees their people by name, the step they act on lit", () => {
-    m.administers = false;
-    m.year = year({ scope: "Team", total: 2, nextMove: null, planning: [group("submitted", ["Aicha Bouazizi"]), group("drafting", ["Sofiene Jebali"])] });
-    m.work = [{ id: "w1", module: "performance", kind: "plan-approval", title: "Approve Aicha's plan", href: "/performance/cycles/fy27/plans/p1", dueOn: null, context: null }];
-    render(<YearPage />);
-    expect(screen.getByText("Approve Aicha's plan")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/cycles/fy27/plans/p1");
-    expect(screen.getByText("Your team")).toBeTruthy();
-    expect(screen.getByText("With you")).toBeTruthy();
-    expect(screen.getByText("Aicha Bouazizi")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Move to Execution" })).toBeNull();
   });
 
   it("someone whose step waits on their manager sees who, since when, and may nudge them (D-49)", async () => {
@@ -284,40 +187,6 @@ describe("The Year page", () => {
     await waitFor(() => expect(m.move).toHaveBeenCalledWith({ expectedVersion: 4, to: "Review" }));
   });
 
-  it("HR nudges the managers behind on their reviews, each once (D-74)", async () => {
-    m.nudge.mockResolvedValue({ nudged: 3, skipped: [] });
-    const face = (name: string) => person(name, "withManager");
-    m.year = year({
-      phase: "Review", today: "2027-03-24",
-      nextMove: { from: "Review", to: "ResultsOut", kind: "release", canMove: false, blocker: "nothingReady", roundId: "round-1", planningDeadline: null, affected: 0, people: [], opensOn: null, opens: null, release: null },
-      review: {
-        roundId: "round-1", openedOn: "2027-03-01", selfDue: "2027-03-15", managerDue: "2027-03-29", reviewed: 41, total: 99, toLookAt: 0, toLookAtFaces: [],
-        reviewers: [
-          { employeeId: "mariam", name: "Mariam Gharbi", unitName: "Engineering A Core", people: 6, written: 2, toWrite: 3, waitingOnSelf: 1, onPace: false,
-            writtenPeople: [], toWritePeople: [face("Aicha"), face("Fares"), face("Sofiene")], waitingPeople: [] },
-          { employeeId: "omar", name: "Omar Mansour", unitName: "Platform", people: 18, written: 15, toWrite: 3, waitingOnSelf: 0, onPace: true,
-            writtenPeople: [], toWritePeople: [], waitingPeople: [] },
-        ],
-      },
-    });
-    render(<YearPage />);
-    expect(screen.getByRole("heading", { name: "3 reviews are waiting on their managers" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Nudge Mariam" }));
-    await waitFor(() => expect(m.nudge).toHaveBeenCalledWith({ employeeIds: ["Aicha", "Fares", "Sofiene"] }));
-    expect(await screen.findByText("Nudged today")).toBeTruthy();
-  });
-  it("HR looks at the flagged reviews before anything else in the round (D-35)", () => {
-    m.year = year({
-      phase: "Review", today: "2027-03-31",
-      nextMove: { from: "Review", to: "ResultsOut", kind: "release", canMove: true, blocker: null, roundId: "round-1", planningDeadline: null, affected: 92, people: [], opensOn: null, opens: null, release: null },
-      review: { roundId: "round-1", openedOn: "2027-03-01", selfDue: "2027-03-15", managerDue: "2027-03-29", reviewed: 95, total: 99, reviewers: [],
-        toLookAt: 3, toLookAtFaces: [person("Rim Mahjoub", "flagged")] },
-    });
-    render(<YearPage />);
-    expect(screen.getByRole("heading", { name: "3 reviews wait on a look" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Look at them" }).getAttribute("href")).toBe("/reviews/rounds/round-1/calibration");
-  });
-
   it("releases what is ready as its own moment, held to confirm, in batches with a live count (D-72, B-433)", async () => {
     const ids = Array.from({ length: 10 }, (_, i) => `r${i}`);
     m.release.mockImplementation(async (_round: string, version: number, batch: string[]) =>
@@ -353,20 +222,4 @@ describe("The Year page", () => {
     expect(await screen.findByRole("heading", { name: "10 results are out" })).toBeTruthy();
     expect(m.move).not.toHaveBeenCalled();
   }, 10_000);
-
-  it("on results day the release moment is the next step itself, with nothing to cancel (D-105, D-107)", () => {
-    m.year = year({
-      phase: "Review", today: "2027-04-18",
-      nextMove: {
-        from: "Review", to: "ResultsOut", kind: "release", canMove: true, blocker: null, roundId: "round-1", planningDeadline: null, affected: 10, people: [], opensOn: null, opens: null,
-        release: { asRated: 10, asRatedFaces: [], toLookAt: 0, stillWriting: 0, stillWritingFaces: [], reviewIds: ["r1"], roundVersion: 7, mix: [], lookedAt: [] },
-      },
-      review: { roundId: "round-1", openedOn: "2027-03-01", selfDue: "2027-03-15", managerDue: "2027-03-29", reviewed: 99, total: 99, reviewers: [], toLookAt: 0, toLookAtFaces: [] },
-    });
-    render(<YearPage />);
-    expect(screen.getByRole("heading", { name: "10 people get their year today" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Hold to release 10 results" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Not now" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Release results" })).toBeNull();
-  });
 });

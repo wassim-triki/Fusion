@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import {
@@ -9,7 +8,6 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { askedDefinition, defaultDefinition, ReportsWorkspace } from "./reports-workspace";
 import type { ReportFieldDto } from "@repo/api";
 
@@ -52,7 +50,8 @@ vi.mock("@repo/auth", () => ({
   canViewCoreReports: () => state.see,
   canBuildCoreReports: () => state.build,
 }));
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (original) => ({
+  ...(await original<object>()),
   useQueryClient: () => ({ invalidateQueries: vi.fn(), setQueryData: vi.fn() }),
 }));
 vi.mock("@repo/api", async (original) => ({
@@ -156,122 +155,6 @@ describe("Reports", () => {
       .toMatchObject({ groupBy: "unit", mode: "date", from: "2026-11-15", to: "2026-11-15" });
     expect(askedDefinition(base, new URLSearchParams("groupBy=field:salary&on=soon"), available)).toEqual(base);
   });
-  it("shows People loading until report data arrives and never presents an empty hint on error", () => {
-    state.runLoading = true;
-    const { rerender } = render(<ReportsWorkspace reportId="headcount" />);
-    expect(screen.getByRole("status", { name: "Loading people" })).toBeInTheDocument();
-    expect(screen.queryByText("Choose columns to show people.")).not.toBeInTheDocument();
-    state.runLoading = false;
-    rerender(<ReportsWorkspace reportId="headcount" />);
-    expect(screen.queryByRole("status", { name: "Loading people" })).not.toBeInTheDocument();
-    expect(screen.getByText("Choose columns to show people.")).toBeInTheDocument();
-    state.runError = true;
-    rerender(<ReportsWorkspace reportId="headcount" />);
-    expect(screen.queryByText("Choose columns to show people.")).not.toBeInTheDocument();
-  });
-
-  it("shows a single unit label and omits change for one period", () => {
-    state.unit = "years";
-    render(<ReportsWorkspace reportId="tenure" />);
-    const table = screen.getByRole("table");
-    expect(within(table).getAllByText("2")).toHaveLength(2);
-    expect(within(table).queryByText("2 years")).not.toBeInTheDocument();
-    expect(within(table).queryByText("Change")).not.toBeInTheDocument();
-    expect(screen.getByText("years")).toBeInTheDocument();
-  });
-
-  it("limits the legend and lets people page through the summary", async () => {
-    state.manySeries = true;
-    const user = userEvent.setup();
-    render(<ReportsWorkspace reportId="headcount" />);
-    const legend = screen.getByRole("group", { name: "Headcount" });
-    await user.click(within(legend).getByRole("button", { name: "Show 4 more" }));
-    expect(within(legend).queryByRole("button", { name: "Show 4 more" })).not.toBeInTheDocument();
-    await user.click(within(legend).getByRole("button", { name: "Show less" }));
-    expect(within(legend).getByRole("button", { name: "Show 4 more" })).toBeInTheDocument();
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("Everyone")).toBeInTheDocument();
-    expect(within(table).queryByText("Group 12")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Next page" }));
-    expect(within(table).getByText("Group 12")).toBeInTheDocument();
-  });
-
-  it("opens name search, a calendar for first day, and a numeric tenure range", async () => {
-    const user = userEvent.setup();
-    render(<ReportsWorkspace reportId="headcount" />);
-    const filters = screen.getByRole("button", { name: "Filters" });
-    expect(filters).toHaveAttribute("aria-expanded", "false");
-    await user.click(filters);
-    expect(filters).toHaveAttribute("aria-expanded", "true");
-    await user.click(screen.getByRole("button", { name: "Filter by Name" }));
-    expect(screen.getByRole("textbox", { name: "Name" })).toBeInTheDocument();
-    expect(await screen.findByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitemcheckbox", { name: "Pat Lee · Manager" })).toBeInTheDocument();
-    await user.click(screen.getByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" }));
-    expect(screen.getByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("menuitemcheckbox", { name: "Pat Lee · Manager" })).toHaveAttribute("aria-checked", "false");
-    await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Clear filters" }));
-    await user.click(screen.getByRole("button", { name: "Filter by First day" }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByRole("grid")).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Filter by Time with the company" }));
-    await user.type(screen.getByLabelText("From"), "1");
-    await user.type(screen.getByLabelText("To"), "3");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
-    expect(screen.getByRole("button", { name: "Time with the company: 1 to 3 years" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Remove Time with the company filter" }));
-    expect(screen.getByRole("button", { name: "Filter by Time with the company" })).toBeInTheDocument();
-  }, 15_000);
-
-  it("asks the server for a filter's choices only once its menu opens, then for what is typed (B-255)", async () => {
-    const user = userEvent.setup();
-    render(<ReportsWorkspace reportId="headcount" />);
-    await user.click(screen.getByRole("button", { name: "Filters" }));
-    expect(state.searches).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "Filter by Name" }));
-    await screen.findByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" });
-    expect(state.searches.at(-1)).toEqual(expect.arrayContaining(["name", ""]));
-    await user.type(screen.getByRole("textbox", { name: "Name" }), "nobody");
-    await waitFor(() => expect(state.searches.at(-1)).toEqual(expect.arrayContaining(["name", "nobody"])));
-    expect(screen.queryByRole("menuitemcheckbox", { name: "Pat Lee · Engineer" })).not.toBeInTheDocument();
-    expect(state.searches.every((key) => key[8] === "name")).toBe(true);
-  });
-
-  it("resets field search after the picker is closed", async () => {
-    const user = userEvent.setup();
-    render(<ReportsWorkspace reportId="headcount" />);
-    await user.click(screen.getByRole("button", { name: "Choose columns" }));
-    await user.type(screen.getByRole("textbox", { name: "Search fields" }), "division");
-    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Choose columns" }));
-    expect(screen.getByLabelText("Name")).toBeInTheDocument();
-  });
-
-  it("restores the selected range after switching to a single date and back", async () => {
-    const user = userEvent.setup();
-    render(<ReportsWorkspace reportId="headcount" />);
-    const original = screen.getByRole("button", { name: "Between two dates" }).textContent;
-    await user.click(screen.getByRole("radio", { name: "On a date" }));
-    await user.click(screen.getByRole("radio", { name: "Between two dates" }));
-    expect(screen.getByRole("button", { name: "Between two dates" })).toHaveTextContent(original!);
-  });
-
-  it("keeps multiple filter choices and clears them together", async () => {
-    const user = userEvent.setup();
-    render(<ReportsWorkspace reportId="headcount" />);
-    await user.click(screen.getByRole("button", { name: "Filters" }));
-    await user.click(screen.getByRole("button", { name: "Filter by Division" }));
-    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Engineering" }));
-    await user.click(screen.getByRole("menuitemcheckbox", { name: "Sales" }));
-    expect(screen.getByRole("menuitemcheckbox", { name: "Engineering" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("menuitemcheckbox", { name: "Sales" })).toHaveAttribute("aria-checked", "true");
-    await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Clear filters" }));
-    expect(screen.getByRole("button", { name: "Filter by Division" })).toBeInTheDocument();
-  });
 
   it("lets a See viewer run reports and export, with no build or sharing actions", () => {
     render(<ReportsWorkspace reportId="headcount" />);
@@ -300,22 +183,6 @@ describe("Reports", () => {
     expect(state.share).not.toHaveBeenCalled();
   });
 
-  it("lets the owner choose who sees a saved report, by role, from Save (D-142)", async () => {
-    state.build = true;
-    const user = userEvent.setup();
-    render(<ReportsWorkspace reportId="own" />);
-    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "More save options" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Who sees it" }));
-    await user.click(await screen.findByRole("button", { name: "Managers" }));
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Save for you and Managers" })
-    );
-    await waitFor(() =>
-      expect(state.share).toHaveBeenCalledWith("own", ["managers"])
-    );
-  });
-
   it("saves and shares a standard report in one flow", async () => {
     state.build = true;
     state.save.mockImplementation(async (name, definition) => ({
@@ -336,16 +203,6 @@ describe("Reports", () => {
       expect(state.share).toHaveBeenCalledWith("copy", ["managers"])
     );
     expect(state.save).toHaveBeenCalledTimes(1);
-  });
-
-  it("defaults to Save as when an owned report has no changes", async () => {
-    state.build = true;
-    const user = userEvent.setup();
-    render(<ReportsWorkspace reportId="own" />);
-    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save as" }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText("Name")).toHaveValue("Engineering");
   });
 
   it("saves changes to the existing report instead of creating a copy", async () => {
@@ -371,50 +228,6 @@ describe("Reports", () => {
         "own"
       )
     );
-  });
-
-  it("marks what changed and resets to the report as saved (D-142)", () => {
-    state.build = true;
-    render(<ReportsWorkspace reportId="own" />);
-    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Choose columns" }));
-    fireEvent.click(screen.getByLabelText("Name"));
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    expect(screen.getByRole("button", { name: "Choose columns" })).toHaveClass("bg-primary-tint");
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
-    expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Choose columns" })).not.toHaveClass("bg-primary-tint");
-  });
-
-  it("retries sharing after a failed share without creating another report", async () => {
-    state.build = true;
-    state.save.mockImplementation(async (name, definition) => ({
-      id: "copy",
-      name,
-      definition,
-      canEdit: true,
-      roleIds: [],
-    }));
-    state.share
-      .mockRejectedValueOnce(new Error("Unavailable"))
-      .mockResolvedValueOnce(undefined);
-    render(<ReportsWorkspace reportId="headcount" />);
-    fireEvent.click(screen.getByRole("button", { name: "Save as" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Managers" }));
-    fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Save for you and Managers" })
-    );
-    await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "Sharing could not be saved"
-      )
-    );
-    fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Save for you and Managers" })
-    );
-    await waitFor(() => expect(state.share).toHaveBeenCalledTimes(2));
-    expect(state.save).toHaveBeenCalledTimes(1);
   });
 
   it("shows no report content without Reports access", () => {

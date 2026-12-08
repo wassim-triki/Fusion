@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PropsWithChildren } from "react";
 import { useFusionSettings } from "../query/useFusionSettings";
-import { countChanges, useStagedSettings } from "../react/useStagedSettings";
+import { useStagedSettings } from "../react/useStagedSettings";
 import { FusionViewerProvider, type FusionViewerState } from "../react/fusion-viewer";
 import {
   type FusionSettingsApi,
@@ -71,23 +70,6 @@ describe("useFusionSettings", () => {
     expect(result.current.groups[2]!.viewOnly).toBe(true);
   });
 
-  it("keeps the other groups usable when one module fails, and retries it", async () => {
-    let fail = true;
-    const getSections = vi.fn(async (module: "core" | "performance") => {
-      if (module === "performance" && fail) throw new ApiError(502, "Bad Gateway", [], null);
-      return module === "core" ? [section("company", "manage")] : [section("planning", "manage")];
-    });
-    const { result } = renderHook(() => useFusionSettings({ api: api({ getSections }) }), {
-      wrapper: wrapper({ viewer: AMIRA, isLoading: false }),
-    });
-    await waitFor(() => expect(result.current.groups.find((g) => g.key === "performance")?.status).toBe("error"));
-    expect(result.current.groups.find((g) => g.key === "core")?.status).toBe("ready");
-
-    fail = false;
-    act(() => result.current.groups.find((g) => g.key === "performance")!.retry!());
-    await waitFor(() => expect(result.current.groups.find((g) => g.key === "performance")?.status).toBe("ready"));
-  });
-
   it("hides a module with no sections for the person", async () => {
     const { result } = renderHook(() => useFusionSettings({ api: api({ getSections: vi.fn(async () => []) }) }), {
       wrapper: wrapper({ viewer: AMIRA, isLoading: false }),
@@ -142,25 +124,5 @@ describe("useStagedSettings", () => {
     expect(result.current.conflict).toBe(false);
     expect(result.current.dirty).toBe(false);
     expect(onReload).toHaveBeenCalledOnce();
-  });
-
-  it("keeps other failures as errors, not conflicts", async () => {
-    const save = vi.fn(async () => {
-      throw new ApiError(400, "Bad Request", ["Days must be 1 to 60."], null);
-    });
-    const { result } = renderHook(() => useStagedSettings(saved, save));
-    act(() => result.current.update((draft) => ({ ...draft, selfAssessmentDueDays: 0 })));
-    await act(async () => {
-      await result.current.submit();
-    });
-    expect(result.current.conflict).toBe(false);
-    expect(result.current.error).toBeInstanceOf(ApiError);
-  });
-
-  it("counts a list of plain values as one value, and a list of records per record", () => {
-    expect(countChanges({ off: ["a"] }, { off: ["a", "b"] })).toBe(1);
-    const levels = [{ value: 1, description: null }, { value: 2, description: null }, { value: 3, description: null }];
-    const edited = levels.map((level) => (level.value < 3 ? { ...level, description: "Set" } : level));
-    expect(countChanges(levels, edited)).toBe(2);
   });
 });

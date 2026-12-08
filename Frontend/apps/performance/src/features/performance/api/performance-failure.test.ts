@@ -17,14 +17,6 @@ describe("Performance failure recovery", () => {
     expect(performanceFailure(new Error("Ordinary failure"))).toMatchObject({ refresh: false, kind: null, message: "Ordinary failure" });
   });
 
-  it("shows one notification when both the mutation hook and its composer report the same failure", () => {
-    const error = new ApiError(400, "Bad request", ["The weight must be a whole number"], null, { kind: "Validation" });
-    reportPerformanceFailure(error);
-    reportPerformanceFailure(error);
-    expect(toast.error).toHaveBeenCalledTimes(1);
-    expect(toast.error).toHaveBeenCalledWith("The weight must be a whole number");
-  });
-
   it("says a record changed under you in a quiet pill, not an error toast (B-456)", () => {
     vi.mocked(toast.error).mockClear();
     reportPerformanceFailure(new ApiError(409, "Conflict", ["Server stale message"], null, { kind: "Stale" }));

@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -81,25 +80,6 @@ describe("Settings › Sign-in › Single sign-on", () => {
     expect(screen.getByText("No password: Rim Gharbi.")).toBeInTheDocument();
   });
 
-  it("lets the requirement turn on once everything is in place", async () => {
-    settings = base({ checks: { tested: true, domainProved: true, freshOwnLink: true, administratorWithPassword: true } });
-    await renderBlock();
-
-    expect(screen.getByRole("switch", { name: "Require Carthage Digital" })).toBeEnabled();
-    expect(screen.getByText(/People at carthagedigital.tn sign in only with Carthage Digital/)).toBeInTheDocument();
-  });
-
-  it("shows who required it and how many password sessions ended", async () => {
-    settings = base();
-    settings.connection = { ...settings.connection!, requiredAt: "2026-11-05T14:05:00Z", requiredByName: "Amira Khelifi", requiredEndedSessions: 41 };
-    await renderBlock();
-
-    expect(screen.getByText(/On for carthagedigital.tn, by Amira Khelifi/)).toBeInTheDocument();
-    expect(screen.getByText(/41 password sessions ended/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Replace secret" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
-  });
-
   it("reads without controls for someone who can't change it", async () => {
     settings = base({ canManage: false });
     await renderBlock();
@@ -119,21 +99,5 @@ describe("Settings › Sign-in › Single sign-on", () => {
     expect(screen.getByRole("textbox", { name: "Value" })).toHaveValue("fusion-domain-verification=3f9a0c1d2e4b5a6978c0d1e2f3a4b5c6");
     fireEvent.click(screen.getByRole("button", { name: "Check DNS" }));
     expect(commands.checkDomain).toHaveBeenCalledWith("carthagedigital.tn");
-  });
-
-  it("hides the record once the domain is proved", async () => {
-    settings = base();
-    await renderBlock();
-
-    expect(screen.queryByRole("textbox", { name: "TXT record" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Check DNS" })).toBeNull();
-  });
-
-  it("offers to connect when the company has no provider", async () => {
-    settings = base({ connection: null, domains: [] });
-    await renderBlock();
-
-    expect(screen.getByText("Not connected")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Connect" })).toBeInTheDocument();
   });
 });

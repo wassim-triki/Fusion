@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { act, useEffect, type ComponentType } from "react";
+import { act, useEffect } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +9,6 @@ import authEn from "@repo/auth/messages/en.json";
 import { englishMessages } from "@/i18n/messages";
 import { CoreWorkspaceAccessBoundary } from "./core-workspace-access-boundary";
 import { EmployeesPageSkeleton } from "./route-skeletons";
-import { WorkerProfileSkeleton } from "@/features/people/components/worker-profile/worker-profile-skeleton";
 
 const route = vi.hoisted(() => ({ pathname: "" }));
 vi.mock("@repo/api/query", async (importOriginal) => ({
@@ -76,13 +74,10 @@ afterEach(async () => {
 });
 
 describe("core loading admission and hydration", () => {
-  it.each<[string, ComponentType]>([
-    ["/core/people", EmployeesPageSkeleton],
-    ["/core/people/E-TEST", WorkerProfileSkeleton],
-  ])(
-    "keeps one pending shape through admission at %s",
-    async (pathname, Pending) => {
-      route.pathname = pathname;
+  it(
+    "keeps one pending shape through admission",
+    async () => {
+      route.pathname = "/core/people";
       store(viewer);
       const reads = vi.fn();
       const renders: { loading: boolean; user: string | undefined }[] = [];
@@ -92,7 +87,7 @@ describe("core loading admission and hydration", () => {
         useEffect(() => {
           reads();
         }, []);
-        return <Pending />;
+        return <EmployeesPageSkeleton />;
       }
       const tree = (
         <IntlTestProvider

@@ -1,7 +1,6 @@
-// @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, type CycleSettingsDto, type FusionSettingsSection, type ReviewQuestionDto } from "@repo/api";
+import { type CycleSettingsDto, type FusionSettingsSection, type ReviewQuestionDto } from "@repo/api";
 
 const m = vi.hoisted(() => ({
   settings: undefined as CycleSettingsDto | undefined,
@@ -56,15 +55,9 @@ import {
   ReviewsSettings,
   aiAndDataConsequence,
   conversationsConsequence,
-  planningConsequence,
   reviewsConsequence,
 } from "./sections/cycle-sections";
 import { RatingScaleSettings } from "./sections/rating-scale";
-import { createTranslator } from "next-intl";
-import { IntlTestProvider } from "@repo/ds/testing";
-import dsFr from "@repo/ds/messages/fr.json";
-import { loadPerformanceMessages } from "@/i18n/messages";
-import type { Say } from "./say";
 import { ReviewQuestionsSettings } from "./sections/review-questions";
 
 const SETTINGS: CycleSettingsDto = {
@@ -138,28 +131,6 @@ describe("Reviews", () => {
     expect(request).toMatchObject({ managerAssessmentDueDays: 10, expectedVersion: 3 });
     expect(request.nineBoxBands).toBeUndefined();
   });
-
-  it("moves the top cut point with the keyboard and saves the bands", async () => {
-    m.settings = SETTINGS;
-    m.save.mockResolvedValue(SETTINGS);
-    render(<ReviewsSettings section={section("reviews", "Reviews", "manage")} />);
-    const thumbs = screen.getAllByRole("slider");
-    thumbs[1]!.focus();
-    fireEvent.keyDown(thumbs[1]!, { key: "ArrowRight" });
-    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
-    await waitFor(() => expect(m.save).toHaveBeenCalledWith(expect.objectContaining({ nineBoxBands: { lowTop: 2, midTop: 4 } })));
-  });
-
-  it("names whoever saved first and offers Reload", async () => {
-    m.settings = SETTINGS;
-    m.save.mockRejectedValue(new ApiError(409, "Conflict", ["This changed since you opened it."], null));
-    m.conflictSaver = { actorName: "Amira Khelifi", section: "Reviews", at: new Date(Date.now() - 60_000).toISOString() };
-    render(<ReviewsSettings section={section("reviews", "Reviews", "manage")} />);
-    fireEvent.change(screen.getByLabelText("Self-assessment due, in days after launch"), { target: { value: "21" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Amira Khelifi saved Reviews 1 min ago.");
-    expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
-  });
 });
 
 describe("AI and data", () => {
@@ -174,13 +145,6 @@ describe("AI and data", () => {
 });
 
 describe("Rating scale", () => {
-  it("lists every version with the rounds that used it", () => {
-    render(<RatingScaleSettings section={section("rating-scale", "Rating scale", "manage")} />);
-    expect(screen.getByText("Version 2")).toBeTruthy();
-    expect(screen.getByText(/Not used yet/)).toBeTruthy();
-    expect(screen.getByText(/Used by FY2026 · Year-end review/)).toBeTruthy();
-    expect(screen.getAllByText("Current")).toHaveLength(1);
-  });
 
   it("saves descriptions as the next version", async () => {
     m.saveScale.mockResolvedValue(undefined);
@@ -210,37 +174,5 @@ describe("Review questions", () => {
     expect(m.archive).toHaveBeenCalledWith({ id: "q1", version: 2 });
     fireEvent.click(screen.getByRole("button", { name: "Delete: How did they support the team?" }));
     expect(m.remove).toHaveBeenCalledWith({ id: "q2", version: 1 });
-  });
-});
-
-const fr = await loadPerformanceMessages("fr");
-
-describe("In French", () => {
-  const french = createTranslator({ locale: "fr", messages: fr, namespace: "settings" });
-  const sayInFrench: Say = (key, values) => french(key as never, values as never);
-
-  it("says what a save does in French", () => {
-    expect(reviewsConsequence(SETTINGS, { ...SETTINGS, managerAssessmentDueDays: 10 }, sayInFrench)).toBe(
-      "Les nouvelles campagnes d’évaluation laissent 10 jours aux managers. Les campagnes déjà créées gardent leurs dates."
-    );
-    expect(planningConsequence(SETTINGS, { ...SETTINGS, planAlignmentPolicy: "Optional" }, sayInFrench)).toBe(
-      "Dans les nouveaux cycles, les plans n’ont pas besoin d’être reliés aux objectifs de l’entreprise. Les cycles déjà actifs gardent les leurs."
-    );
-    expect(conversationsConsequence(SETTINGS, { ...SETTINGS, defaultOneOnOneCadence: "Monthly" }, sayInFrench)).toBe(
-      "Les nouvelles séries d’entretiens individuels démarrent chaque mois. Les séries en cours gardent leur rythme."
-    );
-  });
-
-  it("renders Reviews in French, named from the catalogue", () => {
-    m.settings = SETTINGS;
-    render(
-      <IntlTestProvider locale="fr" messages={{ ...dsFr, ...fr }}>
-        <ReviewsSettings section={section("reviews", "Reviews", "view")} />
-      </IntlTestProvider>
-    );
-    expect(screen.getByRole("heading", { level: 1, name: "Évaluations" })).toBeTruthy();
-    expect(screen.getByText("Ce que comprend une évaluation")).toBeTruthy();
-    expect(screen.getAllByText("Activé").length).toBeGreaterThan(0);
-    expect(screen.getByText("Bas")).toBeTruthy();
   });
 });

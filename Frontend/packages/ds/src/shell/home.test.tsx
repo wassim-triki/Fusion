@@ -98,10 +98,4 @@ describe("Coming up", () => {
     expect(agendaEntries({ moments: [later, selfDue, oneOnOne], today }).map((e) => e.title))
       .toEqual(["1:1 with Mariam Gharbi", "Your self-assessment due", "1:1 with Omar Mansour"]);
   });
-
-  it("leaves out what is past or beyond two weeks", () => {
-    const past = { ...selfDue, id: "past", date: "2026-10-10" };
-    const far = { ...selfDue, id: "far", date: "2026-11-30" };
-    expect(agendaEntries({ moments: [past, far], today })).toEqual([]);
-  });
 });

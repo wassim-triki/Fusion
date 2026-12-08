@@ -1,8 +1,5 @@
-// @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "@repo/api";
-import { ContentUnavailable } from "@/features/performance/components/content-unavailable";
 import { useLanding } from "./use-landing";
 
 function List({ ready, onMissing }: { ready: boolean; onMissing?: (id: string) => void }) {
@@ -38,21 +35,5 @@ describe("useLanding", () => {
     expect(screen.getByText("B").classList.contains("animate-land")).toBe(true);
     screen.getByText("B").dispatchEvent(new Event("animationend", { bubbles: true }));
     expect(screen.getByText("B").classList.contains("animate-land")).toBe(false);
-  });
-
-  it("hands over an item that isn't on the page", () => {
-    const onMissing = vi.fn();
-    window.history.replaceState(null, "", "/feedback#feedback-zz");
-    render(<List ready onMissing={onMissing} />);
-    expect(onMissing).toHaveBeenCalledWith("zz");
-  });
-});
-
-describe("ContentUnavailable", () => {
-  it("says plainly that something gone is no longer here and goes back to its list, without a retry", () => {
-    render(<ContentUnavailable error={new ApiError(404, "Not Found", ["Not found"], null)} onRetry={vi.fn()} list="oneOnOnes" />);
-    expect(screen.getByRole("heading", { name: "This is no longer here" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to 1:1s" }).getAttribute("href")).toBe("/performance/one-on-ones");
-    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

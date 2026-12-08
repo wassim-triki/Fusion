@@ -18,7 +18,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-670.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-671.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
@@ -30,7 +30,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
   - [x] **B-663** (done 2026-12-08, 502 → 253 tests, 12:37 → 4:44) Core HR tests 474 → ~235, template database per run, scale test out of the default run
   - [x] **B-664** (done 2026-12-08, 722 → 319 and 15 → 8 test cases, 2:04 → 1:21) Performance + Ask Fusion tests cut, template database; one host per class dropped (hosts weren't the cost)
   - [ ] **B-665** Identity tests 602 → ~273, template database (after B-597 commits)
-  - [ ] **B-666** Frontend tests ~1,080 → ~500; node project without catalogues for .ts tests
+  - [x] **B-666** (done 2026-12-08, 1,114 → 554 tests, 18:49 → 10:53 summed over 7 packages) Frontend tests cut; node project without catalogues for .ts tests
   - [ ] **B-667** Dead code, unused deps and orphan message keys out; unused-key check
   - [ ] **B-668** Working memory and repo tidy: .work ignored and pruned, November LOG archived, one-off data scripts archived
   - [ ] **B-669** Core HR and Performance migrations squashed to one each; demo data rebuilt
@@ -202,6 +202,7 @@ Each is a project of its own: a decision page first, then sessions.
 
 
 ### Cleanup and tooling
+- [ ] **B-670** Frontend test runs spend most of their time importing modules, not testing (core 994 s summed import vs 52 s of tests; performance 948 vs 39; one test file takes seconds to start). Find the heavy imports (icon set, `@repo/ds` barrels, next-intl) and try vitest's dependency optimizer or narrower imports; goal: each package under a minute. Found in B-666, 2026-12-08.
 - [ ] **B-565** Delete Identity's old Platform directory endpoints, unused since Home replaced the tenants list (B-561): `GET platform-admin/tenants` (list, counts, export) and `GET platform-admin/tenants/activity`, and since B-563 `GET platform-admin/tenants/{id}/access` (continuity health; the company page reads the summary), with their tests · Identity · 2026-11-25
 
 

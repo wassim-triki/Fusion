@@ -2,10 +2,6 @@ import { describe, expect, it } from "vitest";
 import { parseNumeric } from "./lib";
 
 describe("parseNumeric — measurement input validation", () => {
-  it("treats an empty string as neither a value nor invalid", () => {
-    expect(parseNumeric("")).toEqual({ num: null, invalid: false });
-    expect(parseNumeric("   ")).toEqual({ num: null, invalid: false });
-  });
 
   it("parses a plain number", () => {
     expect(parseNumeric("48")).toEqual({ num: 48, invalid: false });

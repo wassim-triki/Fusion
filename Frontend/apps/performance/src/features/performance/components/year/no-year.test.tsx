@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NoYear } from "./no-year";
@@ -63,18 +62,6 @@ it("draws the year it would be as three stops with their months, Set up the year
   expect(m.start).toHaveBeenCalledWith("performance.year");
 });
 
-it("while Show me how runs, Set up the year carries the tour on to the year's setup and says its step is done", () => {
-  m.running = "performance.year";
-  render(<NoYear draftName={null} administers />);
-
-  const setUp = screen.getByRole("link", { name: "Set up the year" });
-  expect(setUp.getAttribute("href")).toBe(
-    "/year/setup?tour=performance.year-setup"
-  );
-  fireEvent.click(setUp);
-  expect(m.done).toHaveBeenCalledWith("year.set-up");
-});
-
 it("someone who can't set it up reads why, sees the stops without dates, and has nothing to press", () => {
   render(<NoYear draftName={null} administers={false} />);
 
@@ -85,13 +72,4 @@ it("someone who can't set it up reads why, sees the stops without dates, and has
   expect(screen.getAllByRole("listitem")).toHaveLength(3);
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
-});
-
-it("a draft says it's being set up and continues it", () => {
-  render(<NoYear draftName="FY2027" administers />);
-
-  expect(
-    screen.getByRole("heading", { level: 1, name: "FY2027 is being set up" })
-  ).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Continue setup" })).toBeTruthy();
 });

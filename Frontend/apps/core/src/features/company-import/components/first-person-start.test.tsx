@@ -4,8 +4,6 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CheckDto, CompanyImportDto, CoreImportApi } from "@repo/api";
 import en from "../../../../messages/en/companyImport.json";
-import fr from "../../../../messages/fr/companyImport.json";
-import ar from "../../../../messages/ar/companyImport.json";
 import { Settle } from "./review";
 
 afterEach(cleanup);
@@ -39,26 +37,6 @@ function harness(messages: typeof en, locale: string) {
   );
   return { answer, view };
 }
-
-describe("the first person's import start choice", () => {
-  it.each([
-    ["en", en, "Change", "from the account", "from the file"], ["fr", fr, "Modifier", "d'après le compte", "d'après le fichier"], ["ar", ar, "تغيير", "من الحساب", "من الملف"],
-  ] as const)("takes the file's date by default and keeps the server's choice in %s", (locale, messages, changeIt, account, file) => {
-    const { answer, view } = harness(messages as typeof en, locale);
-    const { rerender } = render(view([offer]));
-    // The file's date by default (B-601), folded to one line; Change opens both dated choices.
-    expect(screen.queryByRole("button", { name: new RegExp(account) })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(changeIt) }));
-    expect(screen.getByRole("button", { name: new RegExp(file) })).toHaveAttribute("data-variant", "default");
-    const keep = screen.getByRole("button", { name: new RegExp(account) });
-    expect(keep).toHaveAttribute("data-variant", "outline");
-    fireEvent.click(keep);
-    expect(answer).toHaveBeenCalledWith("session", 17, offer.key, "keep");
-    rerender(view([{ ...offer, answer: "keep" }]));
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(changeIt) }));
-    expect(screen.getByRole("button", { name: new RegExp(account) })).toHaveAttribute("data-variant", "default");
-  });
-});
 
 describe("things to settle", () => {
   it("shows every item as a row, open ones with their answers, done ones folded to their answer (B-366, B-601)", () => {

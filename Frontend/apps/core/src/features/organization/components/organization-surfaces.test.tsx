@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -10,9 +9,7 @@ import { buildOrganizationHierarchy } from "../model/hierarchy";
 import type { MoveProposal } from "../model/workspace-state";
 import { asteriaHierarchy } from "../test/fixtures";
 import {
-  CorrectionPanel,
   InactivateDialog,
-  ManageTypesPanel,
   MoveReviewDialog,
   RootEstablishment,
   UnitFormPanel,
@@ -126,88 +123,6 @@ describe("UnitFormPanel", () => {
     expect(screen.getByText("Business code")).toBeInTheDocument();
     expect(screen.queryByText("Parent")).not.toBeInTheDocument();
   });
-
-  it("shows the parent picker for a global Add unit", () => {
-    render(
-      <UnitFormPanel
-        mode={{ kind: "add", parentId: null }}
-        today={TODAY}
-        model={model}
-        types={types}
-        createdTypeId={null}
-        mutations={makeMutations()}
-        onClose={vi.fn()}
-        onCreateType={vi.fn()}
-        onSaved={vi.fn()}
-      />
-    );
-    expect(screen.getByRole("button", { name: "Add unit" })).toBeInTheDocument();
-    expect(screen.getByText("Parent")).toBeInTheDocument();
-  });
-
-  it("edits name and type only, without business code or parent", () => {
-    render(
-      <UnitFormPanel
-        mode={{ kind: "edit", unit: unit("technology") }}
-        today={TODAY}
-        model={model}
-        types={types}
-        createdTypeId={null}
-        mutations={makeMutations()}
-        onClose={vi.fn()}
-        onCreateType={vi.fn()}
-        onSaved={vi.fn()}
-      />
-    );
-    expect(screen.getByText("Edit Technology")).toBeInTheDocument();
-    expect(screen.getByText("Type")).toBeInTheDocument();
-    expect(screen.queryByText("Business code")).not.toBeInTheDocument();
-    expect(screen.queryByText("Parent")).not.toBeInTheDocument();
-  });
-
-  it("limits root edit to name and effective date", () => {
-    render(
-      <UnitFormPanel
-        mode={{ kind: "edit", unit: unit("asteria") }}
-        today={TODAY}
-        model={model}
-        types={types}
-        createdTypeId={null}
-        mutations={makeMutations()}
-        onClose={vi.fn()}
-        onCreateType={vi.fn()}
-        onSaved={vi.fn()}
-      />
-    );
-    expect(screen.getByText("Edit organization")).toBeInTheDocument();
-    expect(screen.getByText("Name")).toBeInTheDocument();
-    expect(screen.getByText("Effective date")).toBeInTheDocument();
-    expect(screen.queryByText("Type")).not.toBeInTheDocument();
-    expect(screen.queryByText("Business code")).not.toBeInTheDocument();
-  });
-});
-
-describe("ManageTypesPanel", () => {
-  it("separates read-only built-ins from custom types and offers creation", () => {
-    const onCreateType = vi.fn();
-    render(
-      <ManageTypesPanel
-        types={[
-          { id: "division", displayName: "Division", isBuiltIn: true },
-          { id: "team", displayName: "Team", isBuiltIn: true },
-        ]}
-        mutations={makeMutations()}
-        onClose={vi.fn()}
-        onCreateType={onCreateType}
-      />
-    );
-    expect(screen.getByText("Built-in types")).toBeInTheDocument();
-    expect(screen.getByText("No custom types yet.")).toBeInTheDocument();
-    // Built-in labels are plain text, not actionable controls.
-    expect(screen.queryByRole("button", { name: "Division" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /New type/i }));
-    expect(onCreateType).toHaveBeenCalled();
-  });
 });
 
 describe("MoveReviewDialog", () => {
@@ -248,45 +163,9 @@ describe("MoveReviewDialog", () => {
       })
     );
   });
-
-  it("requires a destination when Move is started explicitly", () => {
-    render(
-      <MoveReviewDialog
-        proposal={{ ...dragProposal, entry: "explicit", toParentId: null }}
-        today={TODAY}
-        model={model}
-        mutations={makeMutations()}
-        onChange={vi.fn()}
-        onOpenChange={vi.fn()}
-        onMoved={vi.fn()}
-      />
-    );
-    expect(screen.getByText("New parent")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Move branch" })).toBeDisabled();
-  });
 });
 
 describe("InactivateDialog", () => {
-  it("routes a blocked unit to the deepest actionable descendant", () => {
-    const onSelectDescendant = vi.fn();
-    render(
-      <InactivateDialog
-        unit={unit("technology")}
-        today={TODAY}
-        model={model}
-        mutations={makeMutations()}
-        onOpenChange={vi.fn()}
-        onDone={vi.fn()}
-        onSelectDescendant={onSelectDescendant}
-      />
-    );
-    expect(
-      screen.getByText("Move the units under Technology first")
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Go to blocking unit/i }));
-    expect(onSelectDescendant).toHaveBeenCalledWith("data-ai");
-  });
-
   it("inactivates a leaf unit through the terminal confirmation", () => {
     const mutations = makeMutations();
     render(
@@ -305,32 +184,5 @@ describe("InactivateDialog", () => {
     expect(mutations.inactivateUnit.mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ id: "data-ai" })
     );
-  });
-});
-
-describe("CorrectionPanel", () => {
-  it("exposes the full correction fieldset and warns on business-code change", () => {
-    render(
-      <CorrectionPanel
-        unit={unit("technology")}
-        effectiveDate={TODAY}
-        model={model}
-        types={types}
-        mutations={makeMutations()}
-        onClose={vi.fn()}
-        onDone={vi.fn()}
-      />
-    );
-    expect(screen.getByText("Correct recorded data")).toBeInTheDocument();
-    expect(screen.getByText("Reason for correction")).toBeInTheDocument();
-    // Correcting the code raises a stable-reference warning.
-    fireEvent.change(screen.getByLabelText("Business code"), {
-      target: { value: "TECHX" },
-    });
-    expect(
-      screen.getByText(/Imports and integrations may still reference TECH/i)
-    ).toBeInTheDocument();
-    // Correction cannot be submitted without a reason.
-    expect(screen.getByRole("button", { name: "Correct data" })).toBeDisabled();
   });
 });

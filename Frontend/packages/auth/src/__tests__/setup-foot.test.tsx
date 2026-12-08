@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { IntlTestProvider } from "@repo/ds/testing";
@@ -62,24 +61,4 @@ it("carries the setup on every page: how far, the next step, and the checklist w
   expect(screen.getByRole("link", { name: "Your first year" }).getAttribute("href")).toBe("/performance/year/setup");
   fireEvent.click(screen.getByRole("button", { name: "Hide the setup" }));
   expect(mocks.setup.hide).toHaveBeenCalledOnce();
-});
-
-it("folds to an icon with the count, and is gone once the setup is done or hidden", () => {
-  const view = show(true);
-  expect(screen.getByRole("button", { name: "Setting up Carthage, 2 of 5" })).toBeTruthy();
-  mocks.setup.show = false;
-  view.rerender(
-    <IntlTestProvider locale="en" messages={{ ...dsEn, ...authEn }}>
-      <SetupFoot collapsed={false} />
-    </IntlTestProvider>,
-  );
-  expect(screen.queryByRole("button", { name: /Setting up/ })).toBeNull();
-});
-
-it("says All done once every step is, until the company's open view is closed", () => {
-  mocks.setup.show = false;
-  mocks.setup.finished = true;
-  mocks.setup.guide.open = null;
-  show();
-  expect(screen.getByRole("button", { name: /Setting up Carthage/ }).textContent).toContain("All done");
 });

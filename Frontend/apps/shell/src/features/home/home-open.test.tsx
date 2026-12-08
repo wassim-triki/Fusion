@@ -1,8 +1,7 @@
-// @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { renderWithIntl } from "@/test/intl";
-import { HomeOpen, arrivalColumns } from "./home-open";
+import { HomeOpen } from "./home-open";
 
 const today = (hour: number, minute: number) => {
   const at = new Date();
@@ -79,40 +78,4 @@ it("opens on the company with who's in, today's arrivals by name and time, and t
   expect(
     screen.getByRole("link", { name: /FY2027 opens/ }).getAttribute("href")
   ).toBe("/performance/year");
-});
-
-it("reminds everyone still waiting and says so, and closing hides it", () => {
-  const onClose = vi.fn();
-  const view = renderWithIntl(<HomeOpen onClose={onClose} />);
-  fireEvent.click(screen.getByRole("button", { name: "Remind the 93" }));
-  expect(mocks.remind.mutateAsync).toHaveBeenCalledTimes(1);
-  mocks.remind.data = { reminded: 93, failed: 0 };
-  view.rerender(<HomeOpen onClose={onClose} />);
-  expect(screen.getByRole("status").textContent).toBe("93 reminders sent");
-  fireEvent.click(screen.getByRole("button", { name: "Close" }));
-  expect(onClose).toHaveBeenCalled();
-});
-
-it("says everyone is in, with nothing to remind, once no invitation waits", () => {
-  mocks.summary = { activeAccountCount: 100, invitePendingCount: 0 };
-  renderWithIntl(<HomeOpen onClose={vi.fn()} />);
-  expect(screen.getByText("All 100 people are in.")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /^Remind/ })).toBeNull();
-});
-
-it("stacks arrivals close in time in one column and starts a new one further on", () => {
-  const at = (h: number, m: number) => new Date(2026, 10, 17, h, m);
-  const columns = arrivalColumns(
-    [
-      { key: "b", name: "Mariam", at: at(9, 10) },
-      { key: "a", name: "Amira", at: at(9, 2) },
-      { key: "c", name: "Tarek", at: at(11, 8) },
-    ],
-    8,
-    18
-  );
-  expect(columns.map((column) => column.people.map((p) => p.name))).toEqual([
-    ["Amira", "Mariam"],
-    ["Tarek"],
-  ]);
 });

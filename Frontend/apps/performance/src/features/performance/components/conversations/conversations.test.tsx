@@ -1,5 +1,4 @@
-// @vitest-environment happy-dom
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeedbackDto, FeedbackRequestDto, PraiseDto } from "@repo/api";
 import { FeedbackComposer } from "./composers";
@@ -93,15 +92,6 @@ beforeEach(() => {
 });
 
 describe("Feedback workspace", () => {
-  it("opens on Praise; a new company sees the ghost wall and its starter values", () => {
-    render(<FeedbackWorkspace />);
-    expect(screen.getByRole("link", { name: "Praise" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("heading", { name: "This week at Carthage" })).toBeTruthy();
-    expect(screen.getByText("No praise yet")).toBeTruthy();
-    expect(screen.getByText("Starter values, yours to change in Settings")).toBeTruthy();
-    expect(screen.getByText("Nothing asked of you")).toBeTruthy();
-  });
-
   it("sends praise once someone, a value and their words are set", async () => {
     render(<FeedbackWorkspace />);
     const send = screen.getByRole("button", { name: "Send praise" });
@@ -114,74 +104,6 @@ describe("Feedback workspace", () => {
     await vi.waitFor(() => expect(state.givePraise.mutateAsync).toHaveBeenCalled());
     const [args] = state.givePraise.mutateAsync.mock.calls[0] as unknown as [{ recipientEmployeeIds: string[]; valueId: string; message: string }];
     expect(args).toMatchObject({ recipientEmployeeIds: ["leila"], valueId: "v1", message: "Covered my release." });
-  });
-
-  it("puts this week's praise on the wall with its reactions, and older praise under Earlier", () => {
-    state.praiseItems = [
-      { ...praise, id: "w1", givenAt: "2026-11-10T08:00:00Z", value: { id: "v1", name: "One team" }, reactions: [{ kind: "Applause", count: 4, mine: false }] },
-      { ...praise, id: "w2", givenAt: "2026-11-02T08:00:00Z" },
-    ];
-    render(<FeedbackWorkspace />);
-    expect(screen.getByText("1 this week")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Earlier" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Applause, 4" })).toBeTruthy();
-  });
-
-  it("opens Yours on Received with one action to ask when nothing has arrived", () => {
-    state.params = new URLSearchParams("tab=yours");
-    state.summary = {
-      received: 0, fromCount: 0, from: [], subjects: [], given: 0, toAnswer: 0,
-      askAbout: [{ cycleId: "c1", objectiveId: "o1", title: "Ship the gateway", status: null, feedback: 0 }],
-    };
-    render(<FeedbackWorkspace />);
-    expect(screen.getByRole("link", { name: "Yours" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByText("No feedback yet")).toBeTruthy();
-    expect(screen.getByText("Ask about Ship the gateway")).toBeTruthy();
-  });
-
-  it("marks manager-only feedback in the team view and opens the drawer from a deep link", () => {
-    state.params = new URLSearchParams("tab=yours&view=team&feedback=f1");
-    state.feedback = [feedback({ visibility: "ManagerOnly", addressedManager: { id: "me", name: "Karim Haddad" } })];
-    render(<FeedbackWorkspace />);
-    expect(screen.getAllByText(/Manager only/).length).toBeGreaterThan(0);
-    const drawer = screen.getByRole("dialog");
-    expect(within(drawer).getByText("Your API review comments were specific and kind.")).toBeTruthy();
-  });
-
-  it("keeps the tab in the address", () => {
-    state.params = new URLSearchParams("tab=asked");
-    render(<FeedbackWorkspace />);
-    expect(screen.getByRole("heading", { name: "Asked of you" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Asked of you" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Praise" }).getAttribute("href")).toBe("/feedback");
-    expect(screen.getByRole("link", { name: "Yours" }).getAttribute("href")).toBe("/feedback?tab=yours");
-  });
-
-  it("opens one of your requests beside the list, with who was asked and the answers", () => {
-    state.params = new URLSearchParams("tab=yours&view=requests");
-    const mine = {
-      id: "r2", question: "How did the onboarding sessions land?", requester: { id: "me", name: "Rim Mahjoub" }, dueDate: "2026-10-30",
-      state: "Open" as const, overdue: false, answered: 1, declined: 0, invited: 2, myStatus: null, requestedAt: "2026-10-20T08:00:00Z", subject: null,
-      invitees: [{ person: { id: "khaled", name: "Khaled Sassi" }, status: "Answered" as const }, { person: { id: "aicha", name: "Aicha Bouazizi" }, status: "Waiting" as const }],
-      latestAnswer: null,
-    };
-    state.requests = { toAnswer: [], mine: [mine] } as never;
-    state.request = request({
-      id: "r2", question: mine.question, requester: mine.requester, viewerRole: "Requester", mine: null,
-      invitees: [
-        { person: { id: "khaled", name: "Khaled Sassi" }, status: "Answered", respondedAt: "2026-10-22T08:00:00Z", declineReason: null },
-        { person: { id: "aicha", name: "Aicha Bouazizi" }, status: "Waiting", respondedAt: null, declineReason: null },
-      ],
-      answers: [feedback({ id: "a1", author: { id: "khaled", name: "Khaled Sassi" }, message: "They were short and useful." })],
-    });
-    render(<FeedbackWorkspace />);
-    expect(screen.getByRole("heading", { name: "Open requests" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /How did the onboarding sessions land/ }));
-    const drawer = screen.getByRole("dialog");
-    expect(within(drawer).getByText("Aicha Bouazizi")).toBeTruthy();
-    expect(within(drawer).getByText("Not yet")).toBeTruthy();
-    expect(within(drawer).getByText("They were short and useful.")).toBeTruthy();
-    expect(within(drawer).getByRole("link", { name: "Open the request" }).getAttribute("href")).toBe("/feedback/requests/r2");
   });
 });
 

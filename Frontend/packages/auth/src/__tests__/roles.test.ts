@@ -7,12 +7,10 @@ import {
   canAccessCoreSetup,
   canAccessCoreTeam,
   canAccessOwnCoreProfile,
-  hasCorePermission,
   canSeeOwnCoreProfileNavigation,
   canSeeCorePeopleNavigation,
   canSeeCoreSettingsNavigation,
   canSeeCoreSetupNavigation,
-  canSeeCoreAccessNavigation,
   canSeeCoreTeamNavigation,
   canViewCoreAccessProfiles,
   canManageCoreAccessProfiles,
@@ -160,18 +158,6 @@ describe("role helpers", () => {
     expect(canSeeCoreTeamNavigation(user)).toBe(false);
   });
 
-  it("allows platform admins to access Platform but not Core", () => {
-    const user = makeUser(["PlatformAdmin"]);
-
-    expect(canAccessPlatform(user)).toBe(true);
-    expect(canAccessCorePeople(user)).toBe(false);
-    expect(canAccessCoreSettings(user)).toBe(false);
-    expect(canAccessCoreSetup(user)).toBe(false);
-    expect(canSeeCorePeopleNavigation(user)).toBe(false);
-    expect(canSeeCoreSettingsNavigation(user)).toBe(false);
-    expect(canSeeCoreSetupNavigation(user)).toBe(false);
-  });
-
   it("does not manufacture Core access from combined role names", () => {
     const user = makeUser(["PlatformAdmin", "HRAdmin"]);
 
@@ -184,48 +170,11 @@ describe("role helpers", () => {
     expect(canSeeCoreSetupNavigation(user)).toBe(false);
   });
 
-  it("allows linked employees to access only their own profile", () => {
-    const user = makeUser(["Employee"], "employee-1", [
-      grant("core.profile.self.view", "Self"),
-    ]);
-
-    expect(canAccessOwnCoreProfile(user)).toBe(true);
-    expect(canAccessCoreTeam(user)).toBe(false);
-    expect(canAccessCorePeople(user)).toBe(false);
-  });
-
-  it("allows linked managers to access team scope", () => {
-    const user = makeUser(["Manager"], "employee-1", [
-      grant("core.team.view", "DirectReports"),
-      grant("core.employee.view", "DirectReports"),
-    ]);
-
-    expect(canAccessOwnCoreProfile(user)).toBe(true);
-    expect(canAccessCoreTeam(user)).toBe(true);
-    expect(canAccessCorePeople(user)).toBe(false);
-  });
-
   it("blocks unlinked managers from team scope", () => {
     const user = makeUser(["Manager"]);
 
     expect(canAccessOwnCoreProfile(user)).toBe(false);
     expect(canAccessCoreTeam(user)).toBe(false);
-  });
-
-  it("uses effective permissions for tenant hr access", () => {
-    const user = makeUser([], "employee-1", [
-      {
-        permissionKey: "core.employee.view",
-        scope: "Tenant",
-        label: "View employees",
-        group: "Employees",
-        helperText: null,
-        allowedScopes: ["Self", "DirectReports", "Tenant"],
-      },
-    ]);
-
-    expect(hasCorePermission(user, "core.employee.view", "Tenant")).toBe(true);
-    expect(canAccessCorePeople(user)).toBe(true);
   });
 
   it("uses section settings permissions for settings access", () => {
@@ -264,19 +213,6 @@ describe("role helpers", () => {
     expect(canAccessCoreSettings(user)).toBe(false);
     expect(canManageCoreAccessProfiles(user)).toBe(false);
     expect(canSeeCoreSettingsNavigation(user)).toBe(false);
-  });
-
-  it("shows access navigation for access-only and profile managers", () => {
-    const accessViewer = makeUser([], null, [
-      grant("core.access.view", "Tenant"),
-    ]);
-    const profileManager = makeUser([], null, [
-      grant("core.accessprofiles.manage", "Tenant"),
-    ]);
-
-    expect(canSeeCoreAccessNavigation(accessViewer)).toBe(true);
-    expect(canSeeCoreAccessNavigation(profileManager)).toBe(true);
-    expect(canSeeCoreSettingsNavigation(profileManager)).toBe(true);
   });
 
   it("leaves the org chart to managers and HR when the company says so", () => {

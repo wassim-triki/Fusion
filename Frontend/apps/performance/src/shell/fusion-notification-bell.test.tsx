@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@repo/auth";
 import { FusionNotificationBell } from "./fusion-notification-bell";
@@ -92,20 +91,5 @@ describe("FusionNotificationBell in Performance", () => {
     mocks.user = { ...user, tenantId: null };
     const { container } = render(<FusionNotificationBell />);
     expect(container.innerHTML).toBe("");
-  });
-
-  it("routes inside Performance and fully navigates to another app after the read lands", async () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign });
-    render(<FusionNotificationBell />);
-    fireEvent.click(screen.getByRole("button", { name: "Notifications, 2 unread" }));
-    fireEvent.click(await screen.findByText("Your plan was approved"));
-    expect(mocks.push).toHaveBeenCalledWith("/cycles/c/plans/p");
-
-    fireEvent.click(screen.getByRole("button", { name: "Notifications, 2 unread" }));
-    fireEvent.click(await screen.findByText("A Core HR page"));
-    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/core/people/EMP-1"));
-    expect(mocks.markRead).toHaveBeenCalledWith(expect.objectContaining({ id: "n2" }));
-    vi.unstubAllGlobals();
   });
 });

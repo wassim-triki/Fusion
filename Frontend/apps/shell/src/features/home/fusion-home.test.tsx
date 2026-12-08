@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import type { Guidance, MyWelcomeDto } from "@repo/api";
 import { render as baseRender, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -41,10 +40,10 @@ vi.mock("@repo/api", async (importOriginal) => ({
   }),
 }));
 
-function render(ui: ReactElement, locale: "en" | "fr" = "en") {
+function render(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return baseRender(
-    <IntlTestProvider locale={locale} messages={shellMessages[locale]}>
+    <IntlTestProvider locale="en" messages={shellMessages.en}>
       <QueryClientProvider client={client}><HomeFrame>{ui}</HomeFrame></QueryClientProvider>
     </IntlTestProvider>,
   );
@@ -223,74 +222,6 @@ describe("FusionHome", () => {
     expect(mocks.requested).toEqual(["core", "performance"]);
   });
 
-  it("speaks French around the work, which keeps the server's words", () => {
-    mocks.work = {
-      modules: [ready[0]!, { key: "performance", label: "Performance", status: "error" }],
-      items: [{ id: "a", module: "core", kind: "access", title: "12 people don't have Fusion access yet", dueOn: "2099-01-02", href: "/core/people?view=not-signed-in" }],
-    };
-    render(<FusionHome />, "fr");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^(Bonjour|Bon après-midi|Bonsoir), Nour$/);
-    expect(screen.getByRole("link", { name: /^Accueil/ })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Pour vous" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Cette semaine" })).toBeTruthy();
-    expect(screen.getByText(/jours restants/)).toBeTruthy();
-    expect(screen.getByText("12 people don't have Fusion access yet")).toBeTruthy();
-    expect(screen.getByText(/^[A-Z][a-zé]+ \d{1,2} [a-zéû]+$/)).toBeTruthy();
-  });
-
-  it("on a quiet day says nothing needs the person in the band and pins what's next on the week (D-148)", () => {
-    const soon = new Date(Date.now() + 2 * 86_400_000);
-    soon.setHours(10, 0, 0, 0);
-    const date = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, "0")}-${String(soon.getDate()).padStart(2, "0")}`;
-    mocks.work = { modules: ready, items: [] };
-    mocks.upcoming.items = [{ id: "m", module: "performance", kind: "one-on-one", title: "1:1 with Mariam Gharbi", date, at: soon.toISOString(), href: "/performance/one-on-ones/s1" }];
-    render(<FusionHome />);
-    expect(screen.queryByRole("heading", { name: "Needs you" })).toBeNull();
-    expect(screen.getByText("Nothing needs you today")).toBeTruthy();
-    const week = screen.getByRole("region", { name: "This week" });
-    expect(week.querySelector("a")?.getAttribute("href")).toBe("/performance/one-on-ones/s1");
-    expect(week.textContent).toContain("1:1 with Mariam Gharbi");
-    expect(week.textContent).toContain("10:00");
-  });
-
-  it("says when nothing is on this week", () => {
-    mocks.work = { modules: ready, items: [] };
-    render(<FusionHome />);
-    expect(screen.getByText("Nothing on this week")).toBeTruthy();
-  });
-
-  it("reads late work as late first, and lists this week's moments by day", () => {
-    const day = (offset: number) => {
-      const d = new Date(Date.now() + offset * 86_400_000);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    };
-    mocks.work = {
-      modules: ready,
-      items: [
-        { id: "feedback", module: "performance", kind: "feedback-request", title: "Feedback for Rim", dueOn: day(5), href: "/performance/feedback/requests/r" },
-        { id: "late", module: "performance", kind: "manager-assessment", title: "Assess Omar", dueOn: day(-1), href: "/performance/reviews/3" },
-      ],
-    };
-    mocks.upcoming.items = [
-      { id: "plans", module: "performance", kind: "plans-due", title: "Plans due", date: day(2), href: "/performance/goals" },
-      { id: "far", module: "performance", kind: "cycle-end", title: "The year ends", date: day(10), href: "/performance" },
-    ];
-    render(<FusionHome />);
-    const needs = screen.getByRole("region", { name: "Needs you" }).textContent ?? "";
-    expect(needs.indexOf("Assess Omar")).toBeLessThan(needs.indexOf("Feedback for Rim"));
-    expect(screen.getByText("1 day late")).toBeTruthy();
-    const week = Array.from(screen.getByRole("region", { name: "This week" }).querySelectorAll("a")).map((a) => a.textContent ?? "");
-    expect(week).toEqual(["Plans due"]);
-  });
-
-  it("names the company and the day over the greeting", () => {
-    mocks.work = { modules: ready, items: [] };
-    render(<FusionHome />);
-    const band = screen.getByRole("region", { name: /, Nour$/ });
-    expect(band.textContent).toContain("Carthage Digital Group");
-    expect(band.textContent).toMatch(/[A-Z][a-z]+ \d{1,2} [A-Z][a-z]+/);
-  });
-
   it("opens an administrator's Home on the setup guide, its open step holding the import's drop", () => {
     mocks.user = { ...employee, effectivePermissions: [...employee.effectivePermissions, grant("access.assignments.view", "Tenant")] };
     mocks.work = { modules: ready, items: [] };
@@ -328,43 +259,6 @@ describe("FusionHome", () => {
     expect(screen.queryByText(/^Set up /)).toBeNull();
   });
 
-  it("shows the person's year: a draft plan with who approves it", async () => {
-    mocks.work = { modules: ready, items: [] };
-    mocks.summary = {
-      employeeId: "e", displayName: "Nour Ben Ali", jobTitle: null, orgUnitName: null, stableEmployeeKey: null, relation: "Self",
-      currentCycle: {
-        cycleId: "c", cycleName: "FY2027 Cycle", cycleState: "Active", phase: "Planning", isParticipant: true, planId: "p",
-        planStatus: "Draft", overallProgress: null, planHref: "/performance/goals",
-        objectives: [
-          { objectiveId: "o1", number: 1, title: "A", alignedTo: null, weight: 40, progress: null, href: "#", status: null },
-          { objectiveId: "o2", number: 2, title: "B", alignedTo: null, weight: 30, progress: null, href: "#", status: null },
-        ],
-        reviewerName: "Mariam Gharbi", weightTotal: 70, lastUpdateAt: null,
-      },
-      reviews: null, development: null, praise: null, feedback: null, oneOnOne: null,
-    } as unknown as PersonPerformanceSummaryDto;
-    render(<FusionHome />);
-    expect(await screen.findByText("Your plan is a draft")).toBeTruthy();
-    expect(screen.getByText("Mariam Gharbi approves it")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Continue your plan" }).getAttribute("href")).toBe("/performance/goals");
-  });
-
-  it("shows a year with no plan yet as the cycle, who approves, and the way to write it", async () => {
-    mocks.work = { modules: ready, items: [] };
-    mocks.summary = {
-      employeeId: "e", displayName: "Nour Ben Ali", jobTitle: null, orgUnitName: null, stableEmployeeKey: null, relation: "Self",
-      currentCycle: { cycleId: "c", cycleName: "FY2027 Cycle", cycleState: "Active", phase: "Review", isParticipant: true,
-        planId: null, planStatus: "NotStarted", overallProgress: null, planHref: null, objectives: [], reviewerName: "Sami Ben Youssef",
-        weightTotal: null, lastUpdateAt: null },
-      reviews: null, development: null, praise: null, feedback: null, oneOnOne: null,
-    } as unknown as PersonPerformanceSummaryDto;
-    render(<FusionHome />);
-    expect(await screen.findByText("No plan yet")).toBeTruthy();
-    expect(screen.getByText("Your year · FY2027 Cycle")).toBeTruthy();
-    expect(screen.getByText("Sami Ben Youssef approves it")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Write your plan" }).getAttribute("href")).toBe("/performance/goals");
-  });
-
   it("shows an approved year as each goal's line, state and measure, and Update a goal opens the one behind (D-112)", async () => {
     mocks.work = { modules: ready, items: [] };
     mocks.summary = {
@@ -387,30 +281,6 @@ describe("FusionHome", () => {
     expect(screen.getByText("At risk")).toBeTruthy();
     expect(screen.getByText("58% done")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Update a goal" }).getAttribute("href")).toBe("/performance/goals?cycle=c&objective=o2&mode=record");
-  });
-
-  it("shows no year for someone outside the current cycle", async () => {
-    mocks.work = { modules: ready, items: [] };
-    mocks.summary = {
-      employeeId: "e", displayName: "Nour Ben Ali", jobTitle: null, orgUnitName: null, stableEmployeeKey: null, relation: "Self",
-      currentCycle: { cycleId: "c", cycleName: "FY2027 Cycle", cycleState: "Active", phase: "Planning", isParticipant: false,
-        planId: null, planStatus: null, overallProgress: null, planHref: null, objectives: [] },
-      reviews: null, development: null, praise: null, feedback: null, oneOnOne: null,
-    } as unknown as PersonPerformanceSummaryDto;
-    render(<FusionHome />);
-    await screen.findByRole("heading", { name: "Around Carthage Digital Group" });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(screen.queryByRole("heading", { name: "Your year" })).toBeNull();
-  });
-
-  it("keeps Performance's work when Core HR fails, and says so in one line", () => {
-    mocks.work = {
-      modules: [{ key: "core", label: "Core HR", status: "error" }, ready[1]!],
-      items: [{ id: "a", module: "performance", kind: "plan-write", title: "Write your plan", dueOn: "2099-01-02", href: "/performance/goals" }],
-    };
-    render(<FusionHome />);
-    expect(screen.getByText("Write your plan")).toBeTruthy();
-    expect(screen.getByText("Core HR work couldn't be loaded")).toBeTruthy();
   });
 
   it("offers only the modules the person can enter and reads only their work", () => {
@@ -455,94 +325,11 @@ describe("FusionHome", () => {
     expect(mocks.react).toHaveBeenCalledWith({ praiseId: "p1", kind: "Celebrate", add: true });
   });
 
-  it("keeps the work when praise fails, with one quiet line", () => {
-    mocks.work = { modules: ready, items: [{ id: "a", module: "performance", kind: "plan-write", title: "Write your plan", dueOn: "2099-01-02", href: "/performance/goals" }] };
-    mocks.praise = { data: undefined, error: new Error("down") };
-    render(<FusionHome />);
-    expect(screen.getByText("Write your plan")).toBeTruthy();
-    expect(screen.getByText("Praise couldn't be loaded")).toBeTruthy();
-  });
-
-  it("gives an ordinary Core HR joiner their first week with their manager, and the company's week without answers, without Performance", () => {
-    mocks.user = { ...employee, moduleEntitlements: ["CoreHR"] };
-    mocks.welcome = welcomeOf({ startedOn: new Date().toISOString().slice(0, 10) }, { employeeKey: "E-MG", displayName: "Mariam Gharbi", jobTitle: "VP, Product", photoUrl: null });
-    mocks.work = { modules: [ready[0]!], items: [] };
-    mocks.around = [{ kind: "Joins", date: "2099-01-05", employeeId: "rs", employeeKey: "E-RS", displayName: "Rania Sahli", jobTitle: null, photoUrl: null, years: null, daysOff: null }];
-    render(<FusionHome />);
-    expect(screen.getByText("Your first week")).toBeTruthy();
-    expect(screen.getByText("Mariam Gharbi")).toBeTruthy();
-    expect(screen.getByText("Your manager")).toBeTruthy();
-    expect(screen.queryByText("Your plan for the year")).toBeNull();
-    expect(screen.getByText("Rania Sahli joins")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /with praise/ })).toBeNull();
-  });
-
-  it("keeps a long-time person off the first week the day they put the welcome off", () => {
-    mocks.user = { ...employee, moduleEntitlements: ["CoreHR"] };
-    mocks.guidance = { ...mocks.guidance, tours: { "core.welcome": { state: "closed", at: new Date().toISOString() } } };
-    mocks.work = { modules: [ready[0]!], items: [] };
-    render(<FusionHome />);
-    expect(screen.queryByText("Your first week")).toBeNull();
-    expect(screen.queryByText("New")).toBeNull();
-    expect(screen.queryByText(/your \d+\w+ day/)).toBeNull();
-  });
-
-  it("gives HR the next 30 days on one line, then Needs you, with Add a person beside Give praise (D-149)", () => {
-    mocks.user = { ...employee, effectivePermissions: [...employee.effectivePermissions, grant("core.employee.manage", "Tenant")] };
-    mocks.work = { modules: ready, items: [] };
-    render(<FusionHome />);
-    expect(screen.getByRole("heading", { name: "The next 30 days" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Add a person" }).getAttribute("href")).toBe("/core/people/add");
-    expect(screen.queryByRole("region", { name: "This week" })).toBeNull();
-  });
-
-  it("gives a manager their people on the org chart, with their own work still in Needs you (D-150)", () => {
-    mocks.user = { ...employee, effectivePermissions: [...employee.effectivePermissions, grant("core.team.view", "DirectReports" as "Self")] };
-    mocks.work = { modules: ready, items: [{ id: "a", module: "performance", kind: "self-assessment", title: "Complete your self-assessment", href: "/performance/reviews/1" }] };
-    render(<FusionHome />);
-    expect(screen.getByRole("button", { name: /Rim Bouaziz/ })).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Book a 1:1" })[0]!.getAttribute("href")).toBe("/performance/one-on-ones");
-    expect(screen.getByRole("region", { name: "Needs you" }).textContent).toContain("Complete your self-assessment");
-    expect(screen.getByRole("region", { name: "This week" })).toBeTruthy();
-  });
-
-  it("opens on the welcome in the greeting's place until it's finished or put off, and Not now keeps it off", () => {
-    mocks.guidance = { ...mocks.guidance, tours: {} };
-    mocks.work = { modules: ready, items: [] };
-    const view = render(<FusionHome />);
-    expect(screen.getByRole("heading", { name: "Welcome to Fusion, Nour" })).toBeTruthy();
-    expect(screen.queryByText(/^Good (morning|afternoon|evening)/)).toBeNull();
-    screen.getByRole("button", { name: "Not now" }).click();
-    const change = mocks.update.mock.calls[0]![0] as (current: Guidance) => Guidance;
-    expect(change(mocks.guidance).tours["core.welcome"]?.state).toBe("closed");
-    view.unmount();
-    mocks.guidance = { ...mocks.guidance, toursOff: true };
-    render(<FusionHome />);
-    expect(screen.queryByRole("heading", { name: "Welcome to Fusion, Nour" })).toBeNull();
-  });
-
   it("has no praise and asks for none without Performance", () => {
     mocks.user = { ...employee, moduleEntitlements: ["CoreHR"] };
     mocks.work = { modules: [ready[0]!], items: [] };
     render(<FusionHome />);
     expect(mocks.praiseEnabled.every((enabled) => !enabled)).toBe(true);
     expect(screen.queryByRole("link", { name: "Give praise" })).toBeNull();
-  });
-
-  it("lists the person's modules with their pages and waiting work in the sidebar, Home first", () => {
-    mocks.user = { ...employee, moduleEntitlements: ["CoreHR", "Performance", "Learning"] };
-    mocks.work = { modules: ready, items: [] };
-    render(<FusionHome />);
-    const nav = screen.getByRole("complementary", { name: "Fusion navigation" });
-    const links = Array.from(nav.querySelectorAll("a")).map((link) => [link.textContent, link.getAttribute("href")]);
-    expect(links).toEqual([
-      ["Home", "/"],
-      ["Core HR", "/core"],
-      ["People", "/core/people"],
-      ["Performance", "/performance"],
-      ["Year", "/performance"],
-      ["Learning", "/learning"],
-    ]);
-    expect(nav.textContent).toContain("Carthage Digital Group");
   });
 });

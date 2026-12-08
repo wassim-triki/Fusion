@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { ForgotPasswordPage, ResetPasswordPage } from "../components/password-reset-page";
 
 const params = new Map<string, string>();
@@ -99,20 +98,5 @@ describe("ResetPasswordPage", () => {
     expect(await screen.findByRole("heading", { name: "This link has expired" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /send a new link/i })).toHaveAttribute("href", "/auth/forgot-password");
     expect(screen.queryByLabelText("New password")).toBeNull();
-  });
-
-  it("ends on the reason when the link stops working while the form is open", async () => {
-    params.set("token", "raced-token");
-    answer({
-      "/password-reset/inspect": { status: 200, body: { state: "ready", email: "rim@carthage.example", passwordRequirements: REQUIREMENTS } },
-      "/password-reset/complete": { status: 409, body: { code: "used" } },
-    });
-    render(<ResetPasswordPage />);
-
-    await userEvent.type(await screen.findByLabelText("New password"), "Brand-new-42");
-    await userEvent.type(screen.getByLabelText("Confirm password"), "Brand-new-42");
-    await userEvent.click(screen.getByRole("button", { name: "Save password" }));
-
-    expect(await screen.findByRole("heading", { name: "This link was already used" })).toBeInTheDocument();
   });
 });

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -7,7 +6,6 @@ import { useFusionNavigation } from "../query/useFusionNavigation";
 import { FusionViewerProvider, useRecentRecord, useRecentRecords, type FusionViewerState } from "../react/fusion-viewer";
 import type { FusionAttentionApi, FusionWorkItem } from "../fusion-attention";
 import type { FusionNavigationApi, FusionNavigationViewer } from "../fusion-navigation";
-import { ApiError } from "../types";
 
 const MARIAM: FusionNavigationViewer = {
   userId: "u-mariam",
@@ -80,22 +78,6 @@ describe("useFusionNavigation", () => {
     expect(result.current.tenantName).toBe("Carthage Digital Group");
   });
 
-  it("drops a failing module's counts and keeps the others", async () => {
-    const api = attention({
-      getWork: vi.fn(async (key) => {
-        if (key === "performance") throw new ApiError(503, "Unavailable", ["down"], null);
-        return [item("c1", "core", "/core/people?view=not-signed-in")];
-      }),
-    });
-    const { result } = renderHook(
-      () => useFusionNavigation("performance", ["/performance/team"], { api: navigation(), attentionApi: api }),
-      { wrapper: wrapper({ viewer: MARIAM, isLoading: false }) },
-    );
-    await waitFor(() => expect(result.current.homeCount).toBe(1));
-    expect(result.current.modules.find((m) => m.key === "performance")?.count).toBeUndefined();
-    expect(result.current.modules.find((m) => m.key === "core")?.count).toBe(1);
-  });
-
   it("names the account type when the person has no employee record, without asking Core HR", async () => {
     const api = navigation();
     const admin = { ...MARIAM, fullName: "Sami Admin", employeeId: null, accountLabel: "Tenant Administrator" };
@@ -104,16 +86,6 @@ describe("useFusionNavigation", () => {
     });
     expect(result.current.person).toEqual({ name: "Sami Admin", photo: null, detail: "Tenant Administrator", detailPending: false });
     expect(api.getMyCard).not.toHaveBeenCalled();
-  });
-
-  it("falls back to the account type when Core HR has no card", async () => {
-    const api = navigation({ getMyCard: vi.fn(async () => Promise.reject(new ApiError(404, "Not found", [], null))) });
-    const { result } = renderHook(() => useFusionNavigation(null, [], { api, attentionApi: attention() }), {
-      wrapper: wrapper({ viewer: MARIAM, isLoading: false }),
-    });
-    expect(result.current.person.detailPending).toBe(true);
-    await waitFor(() => expect(result.current.person.detailPending).toBe(false));
-    expect(result.current.person.detail).toBe("Employee");
   });
 
   it("offers only modules the tenant has and the person can enter", () => {

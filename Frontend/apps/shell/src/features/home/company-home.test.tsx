@@ -1,10 +1,8 @@
-// @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, screen, fireEvent } from "@testing-library/react";
 import type { MyWelcomeDto } from "@repo/api";
 import { renderWithIntl } from "@/test/intl";
 import { FirstWeekLead } from "./home-cards";
-import { CompanyCard } from "./setup-guide";
 
 const welcome = (): MyWelcomeDto => ({
   message: null,
@@ -36,7 +34,6 @@ vi.mock("@repo/api/query", () => ({
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock("./your-year", () => ({ useMyYear: () => ({ data: mocks.year ? { currentCycle: mocks.year } : undefined }) }));
 vi.mock("@repo/auth", () => ({ resolveFusionAttentionModules: () => ["core", "performance"], PageFailure: ({ title, onRetry }: { title: string; onRetry: () => void }) => <div>{title}<button onClick={onRetry}>Try again</button></div>, useAuth: () => ({ user: { employeeId: "me" } }), canAccessCorePeople: () => mocks.people }));
-const guide = { people: 100, faces: [{ key: "E-AK", name: "Amira Khelifi", photoUrl: null }] };
 beforeEach(() => {
   mocks.welcome.data = welcome(); mocks.welcome.error = null; mocks.welcome.isLoading = false; mocks.planRead.mockClear(); mocks.people = true; mocks.year = null;
   mocks.week.error = null; mocks.week.isLoading = false; mocks.welcome.refetch.mockClear(); mocks.week.refetch.mockClear();
@@ -73,29 +70,4 @@ it("ticks what Fusion sees done: a photo, the About, a booked 1:1, the approved 
   expect(mocks.planRead).toHaveBeenCalledOnce();
   view.rerender(card(booked, true));
   expect(screen.getByText("5 of 5")).toBeTruthy();
-});
-it("says where an unwritten plan stands and leaves it out for someone outside the year", () => {
-  mocks.year = { isParticipant: true, cycleName: "FY2027", planStatus: "NotStarted", planHref: "/performance/goals?tab=you", reviewerName: "Mariam Gharbi" };
-  const view = renderWithIntl(card());
-  expect(screen.getByText("Your goals for FY2027, to write")).toBeTruthy();
-  expect(screen.getByRole("link", { name: /· Write your plan$/ }).getAttribute("href")).toBe("/performance/goals?tab=you");
-  mocks.year = { ...mocks.year, isParticipant: false }; view.rerender(card());
-  expect(screen.queryByText("Your plan for the year")).toBeNull();
-});
-it("shows the first week loading and a retry after failure", () => {
-  mocks.welcome.data = undefined; mocks.welcome.isLoading = true;
-  const view = renderWithIntl(card()); expect(screen.getByLabelText("Loading your first week")).toBeTruthy();
-  mocks.welcome.isLoading = false; mocks.welcome.error = new Error("offline"); view.rerender(card());
-  expect(screen.getByText("Your first week didn't load")).toBeTruthy(); fireEvent.click(screen.getByRole("button", { name: "Try again" })); expect(mocks.welcome.refetch).toHaveBeenCalledOnce();
-});
-it.each(["en", "fr", "ar"] as const)("sums the company up in one line with its people in %s", (locale) => {
-  renderWithIntl(<><CompanyCard guide={guide} />{card()}</>, { locale });
-  expect(screen.getByText(/Mariam/)).toBeTruthy();
-  expect(screen.getByText(/Tunis · /)).toBeTruthy();
-  expect(screen.getByText(locale === "en" ? "100 people" : locale === "fr" ? "100 collaborateurs" : "100 شخص")).toBeTruthy();
-});
-it("shows work-week loading and retries a failed read", () => {
-  mocks.week.isLoading = true; const view = renderWithIntl(<CompanyCard guide={guide} />); expect(screen.getByLabelText("Loading work week")).toBeTruthy();
-  mocks.week.isLoading = false; mocks.week.error = new Error("offline"); view.rerender(<CompanyCard guide={guide} />);
-  expect(screen.getByText("Work week did not load")).toBeTruthy(); fireEvent.click(screen.getByRole("button", { name: "Try again" })); expect(mocks.week.refetch).toHaveBeenCalledOnce();
 });

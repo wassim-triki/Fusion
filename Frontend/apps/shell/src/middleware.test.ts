@@ -38,10 +38,6 @@ describe("Shell middleware", () => {
     expect(isPublicRoute(path)).toBe(false);
   });
 
-  it("treats the cookie as an admission hint, not a destination decision", () => {
-    expect(middleware(request("/core/people", true)).headers.get("location")).toBeNull();
-  });
-
   it("shows the landing page at / signed out and Home signed in", () => {
     expect(middleware(request("/")).headers.get("x-middleware-rewrite")).toBe("http://localhost:3008/");
     const signedIn = middleware(request("/", true));
@@ -53,19 +49,5 @@ describe("Shell middleware", () => {
     const atCompany = middleware(new NextRequest("http://tms-consult.localhost:3000/", { headers: { host: "tms-consult.localhost:3000" } }));
     expect(atCompany.headers.get("x-middleware-rewrite")).toBeNull();
     expect(atCompany.headers.get("location")).toContain("/auth/signin");
-  });
-
-  it.each(["/fr", "/ar/terms", "/privacy"])("serves the landing page's %s signed in or out", (path) => {
-    expect(middleware(request(path)).headers.get("x-middleware-rewrite")).toBe(`http://localhost:3008${path}`);
-    expect(middleware(request(path, true)).headers.get("x-middleware-rewrite")).toBe(`http://localhost:3008${path}`);
-  });
-
-  it("does not hand the app's other routes to the landing page", () => {
-    expect(middleware(request("/france")).headers.get("location")).toContain("/auth/signin");
-  });
-
-  it("does not retain the dead force-sign-in convention", () => {
-    const response = middleware(request("/auth/signin?force=1", true));
-    expect(new URL(response.headers.get("location")!).pathname).toBe("/");
   });
 });

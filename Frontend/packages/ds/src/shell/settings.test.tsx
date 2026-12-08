@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { FusionSidebar } from "./fusion-sidebar";
-import { LastChange, SettingsPage, SettingsSaveBar } from "./settings";
+import { LastChange, SettingsHistory, SettingsPage, SettingsSaveBar } from "./settings";
 import type { FusionSidebarProps, FusionSidebarSettings } from "./types";
 import { renderWithIntl } from "../testing/intl";
 import fr from "../messages/fr.json";
@@ -123,8 +123,8 @@ describe("Settings page parts", () => {
     const { rerender } = render(
       <LastChange change={{ actorName: "Amira Khelifi", at: "2026-09-01T09:00:00Z" }} now={now} />,
     );
-    expect(screen.getByText(/changed it on 1 Sept? 2026/)).toBeInTheDocument();
-    expect(screen.getByText("Amira Khelifi")).toBeInTheDocument();
+    expect(screen.getByText(/changed it/)).toHaveTextContent("Amira changed it");
+    expect(screen.getByText(/1 Sept?/)).toBeInTheDocument();
     rerender(<LastChange setUpAt="2026-10-20T09:00:00Z" now={now} />);
     expect(screen.getByText(/Set up on 20 Oct 2026/)).toBeInTheDocument();
   });
@@ -135,8 +135,17 @@ describe("Settings page parts", () => {
       locale: "fr",
       messages: fr,
     });
-    expect(screen.getByText(/Dernière modification par/)).toHaveTextContent("Dernière modification par Amira Khelifi il y a 12 min");
-    expect(screen.getByText("Amira Khelifi")).toHaveClass("font-semibold");
+    expect(screen.getByText(/Modifié par/)).toHaveTextContent("Modifié par Amira");
+    expect(screen.getByText("il y a 12 min")).toBeInTheDocument();
+  });
+
+  it("opens the section's history from the last change", () => {
+    render(
+      <SettingsHistory href="/core/settings/change-history?section=roles">
+        <SettingsPage title="Roles" lastChange={{ actorName: "Amira Khelifi", at: "2026-09-01T09:00:00Z" }}>rows</SettingsPage>
+      </SettingsHistory>,
+    );
+    expect(screen.getByRole("link", { name: /Amira changed it/ })).toHaveAttribute("href", "/core/settings/change-history?section=roles");
   });
 
   it("marks a view-only page and renders the title before values load", () => {

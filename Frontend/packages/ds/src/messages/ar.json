@@ -35,7 +35,7 @@
         "conversations": "المحادثات",
         "ai-and-data": "الذكاء الاصطناعي والبيانات"
       },
-      "changedBy": "عدّله <b>{actor}</b> {when}",
+      "changedBy": "عدّله <b>{actor}</b>",
       "setUp": "أُعدّ {when}",
       "when": {
         "now": "الآن",

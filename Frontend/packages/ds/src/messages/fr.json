@@ -35,7 +35,7 @@
         "conversations": "Échanges",
         "ai-and-data": "IA et données"
       },
-      "changedBy": "Dernière modification par <b>{actor}</b> {when}",
+      "changedBy": "Modifié par <b>{actor}</b>",
       "setUp": "Configuré {when}",
       "when": {
         "now": "à l’instant",

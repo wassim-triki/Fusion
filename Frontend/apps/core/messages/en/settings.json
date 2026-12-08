@@ -468,10 +468,7 @@
       "notCancelled": "Couldn't change that. Try again.",
       "addedInvited": "{name} becomes an administrator on joining"
     },
-    "save": "Save changes",
     "saving": "Saving",
-    "discard": "Discard",
-    "unsaved": "Unsaved changes",
     "notSaved": "The role didn't save.",
     "stale": "Someone changed this role since you opened it. Reload to see their changes.",
     "reload": "Reload",
@@ -508,17 +505,30 @@
     },
     "list": {
       "nobodyYet": "Nobody yet",
-      "administratorsDoIt": "Administrators already do all of this",
       "secondRecommended": "A second one is recommended",
       "noAccess": "No access to anything yet"
     },
     "someone": "Someone",
     "invitedStarts": "invited, starts on joining",
-    "andMore": "and {count} more",
-    "peopleToday": "{count, plural, =0 {Nobody today} one {# person today} other {# people today}}",
-    "hasIt": "has it.",
     "byName": "By name",
-    "lockedAreas": "Administrators only: {areas}"
+    "lockedAreas": "Administrators only: {areas}",
+    "table": {
+      "what": "What each may do",
+      "choosePeople": "Choose people"
+    },
+    "panel": {
+      "eyebrow": "Role",
+      "close": "Close",
+      "givenTo": "Given to",
+      "holding": "{count, plural, =0 {<b>{name}</b> has it.} one {<b>{name}</b> and # more have it.} other {<b>{name}</b> and # more have it.}}",
+      "nobody": "Nobody has it yet.",
+      "theyCan": "They can",
+      "onTop": "On top of what everyone can, they can",
+      "cannot": "Can't",
+      "changes": "{count, plural, one {# change} other {# changes}}",
+      "undo": "Undo",
+      "saveFor": "{count, plural, =0 {Save} one {Save for # person} other {Save for # people}}"
+    }
   },
   "changeHistory": {
     "section": "Section",

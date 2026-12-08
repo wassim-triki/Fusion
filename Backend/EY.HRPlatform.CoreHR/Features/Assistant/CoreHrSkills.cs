@@ -89,9 +89,13 @@ public sealed class JobHistorySkill(FusionGateway gateway, CoreHrPeople people, 
         var key = await people.ResolveKeyAsync(Arg(arguments, "employee_key"), ct);
         if (key is null) return SkillResultDto.Ended(SkillStates.Empty);
         var timeline = await gateway.GetAsync($"api/corehr/employees/people/{Uri.EscapeDataString(key)}/timeline", ct);
-        if (timeline.Status != GatewayStatus.Ok) return SkillResultDto.Failed(timeline.Status);
+        if (timeline.Status == GatewayStatus.Refused) return SkillResultDto.Ended(SkillStates.Refused);
         var profile = await people.ProfileAsync(key, ct);
         if (profile.Status != GatewayStatus.Ok) return SkillResultDto.Failed(profile.Status);
+        // The timeline hides itself outside the asker's reach; someone whose profile they can open is there, so that is
+        // "not yours to see", never "no history" (it gives nothing away: the profile already said they exist).
+        if (timeline.Status == GatewayStatus.NotFound) return SkillResultDto.Ended(SkillStates.Refused);
+        if (timeline.Status != GatewayStatus.Ok) return SkillResultDto.Failed(timeline.Status);
         var person = CoreHrPeople.ProfileRow(profile.Data!, key);
 
         var events = Items(timeline.Data!["timeline"])

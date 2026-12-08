@@ -468,10 +468,7 @@
       "notCancelled": "Ce changement n'a pas abouti. Réessayez.",
       "addedInvited": "{name} devient administrateur à son arrivée"
     },
-    "save": "Enregistrer",
     "saving": "Enregistrement",
-    "discard": "Annuler les changements",
-    "unsaved": "Changements non enregistrés",
     "notSaved": "Le rôle n'a pas été enregistré.",
     "stale": "Quelqu'un a modifié ce rôle depuis son ouverture. Rechargez pour voir ses changements.",
     "reload": "Recharger",
@@ -508,17 +505,30 @@
     },
     "list": {
       "nobodyYet": "Personne pour l'instant",
-      "administratorsDoIt": "Les administrateurs font déjà tout cela",
       "secondRecommended": "Un deuxième est recommandé",
       "noAccess": "Aucun accès pour l'instant"
     },
     "someone": "Quelqu'un",
     "invitedStarts": "invité, commence à son arrivée",
-    "andMore": "et {count} de plus",
-    "peopleToday": "{count, plural, =0 {Personne aujourd'hui} one {# personne aujourd'hui} other {# personnes aujourd'hui}}",
-    "hasIt": "l'a.",
     "byName": "Par nom",
-    "lockedAreas": "Administrateurs uniquement : {areas}"
+    "lockedAreas": "Administrateurs uniquement : {areas}",
+    "table": {
+      "what": "Ce que chacun peut faire",
+      "choosePeople": "Choisir des personnes"
+    },
+    "panel": {
+      "eyebrow": "Rôle",
+      "close": "Fermer",
+      "givenTo": "Attribué à",
+      "holding": "{count, plural, =0 {<b>{name}</b> l'a.} one {<b>{name}</b> et # autre l'ont.} other {<b>{name}</b> et # autres l'ont.}}",
+      "nobody": "Personne ne l'a encore.",
+      "theyCan": "Ils peuvent",
+      "onTop": "En plus de ce que tout le monde peut, ils peuvent",
+      "cannot": "Ne peuvent pas",
+      "changes": "{count, plural, one {# modification} other {# modifications}}",
+      "undo": "Annuler",
+      "saveFor": "{count, plural, =0 {Enregistrer} one {Enregistrer pour # personne} other {Enregistrer pour # personnes}}"
+    }
   },
   "changeHistory": {
     "section": "Section",

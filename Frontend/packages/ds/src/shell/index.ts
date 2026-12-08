@@ -126,6 +126,7 @@ export {
   SettingsRow,
   SettingsRows,
   SettingsSaveBar,
+  SettingsHistory,
   SettingsSaved,
   SettingsSkeleton,
   SettingsValue,
@@ -136,6 +137,7 @@ export {
 export { NotificationModeList } from "./notification-modes";
 export type { NotificationModeGroup, NotificationModeValue } from "./notification-modes";
 export type {
+  SettingsAction,
   SettingsBlockProps,
   SettingsConflict,
   SettingsLastChangeValue,

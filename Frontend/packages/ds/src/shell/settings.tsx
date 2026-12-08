@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from "react";
 import { Check, Eye } from "../icons";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "../lib/utils";
@@ -9,6 +9,7 @@ import { Button } from "../components/ui/button";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "../components/ui/breadcrumb";
 import { Skeleton } from "../components/ui/skeleton";
 import { Spinner } from "../components/ui/spinner";
+import { PersonAvatar } from "../components/ui/person-avatar";
 import { useSettingsSectionName } from "./fusion-sidebar";
 import { Section } from "./section";
 
@@ -16,12 +17,6 @@ import { Section } from "./section";
 //
 // Every settings section is one centred column: the title in Lora, who changed it last, then blocks of rows.
 // A view-only reader gets the same rows with values as text, and no save bar.
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? `${parts[0]![0]}${parts[parts.length - 1]![0]}` : (parts[0] ?? "").slice(0, 2);
-  return letters.toUpperCase() || "?";
-}
 
 /** "a minute ago" within a day, else "on 2 Sep 2026". */
 export function settingsWhen(at: string, now: Date = new Date()): string {
@@ -63,35 +58,53 @@ export interface SettingsLastChangeValue {
   actorName: string;
 }
 
-/** Who changed the section last and when, or when it was set up. Nothing while neither is known. */
+/**
+ * Who changed the section last and when, or when it was set up. Nothing while neither is known. With `href` the whole
+ * line opens the section's history.
+ */
 export function LastChange({
   change,
   setUpAt,
+  href,
   now,
 }: {
   change?: SettingsLastChangeValue | null;
   setUpAt?: string | null;
+  href?: string;
   now?: Date;
 }) {
   const t = useTranslations("ds.settings");
   const locale = useLocale();
   const when = useSettingsWhen();
   if (change) {
-    return (
-      <p lang={locale} className="flex items-center gap-2 type-meta text-muted-foreground">
-        <span
-          aria-hidden
-          className="grid size-5 shrink-0 place-items-center rounded-full bg-inlay text-[9px] font-semibold text-foreground/85 ring-1 ring-border"
-        >
-          {initials(change.actorName)}
-        </span>
+    const at = new Date(change.at);
+    const recent = (now ?? new Date()).getTime() - at.getTime() < 86_400_000;
+    const line = (
+      <>
+        <PersonAvatar name={change.actorName} size="xs" className="size-5 text-[8px]" />
         <span>
           {t.rich("changedBy", {
-            actor: change.actorName,
-            when: when(change.at, now),
+            actor: change.actorName.split(/\s+/)[0] || change.actorName,
             b: (chunks) => <span className="font-semibold text-foreground">{chunks}</span>,
           })}
         </span>
+        <span aria-hidden className="text-muted-foreground/50">·</span>
+        <time dateTime={change.at} className="tabular-nums">
+          {recent ? when(change.at, now) : formatDate(at, { now, locale })}
+        </time>
+      </>
+    );
+    return href ? (
+      <a
+        lang={locale}
+        href={href}
+        className="group/last inline-flex items-center gap-1.5 self-start rounded-control-sm type-meta text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {line}
+      </a>
+    ) : (
+      <p lang={locale} className="flex items-center gap-1.5 type-meta text-muted-foreground">
+        {line}
       </p>
     );
   }
@@ -150,6 +163,15 @@ export function SettingsSaved({ at }: { at: number | null }) {
   );
 }
 
+/** A settings page's main action; see `SettingsPageProps.action`. */
+export interface SettingsAction {
+  label: string;
+  icon?: ReactNode;
+  onClick: () => void;
+  /** A setup tour's spot on the button. */
+  tour?: string;
+}
+
 export interface SettingsPageProps {
   title: string;
   /** Under the title: who changed it last (or when it was set up). */
@@ -161,6 +183,8 @@ export interface SettingsPageProps {
   viewOnly?: boolean;
   /** Right of the title, such as `SettingsSaved`. */
   aside?: ReactNode;
+  /** The page's one main action (New role, Add a job), drawn in the company's accent after `aside`. */
+  action?: SettingsAction;
   /** Roles: a list beside the role it opens needs 960px. */
   wide?: boolean;
   /** Brand: the controls beside a live preview need the full width. */
@@ -172,24 +196,38 @@ export interface SettingsPageProps {
   children?: ReactNode;
 }
 
+const SettingsHistoryContext = createContext<string | undefined>(undefined);
+
+/** Where the section's change history opens, for the last change line of every page under it; a host decides. */
+export function SettingsHistory({ href, children }: { href?: string; children: ReactNode }) {
+  return <SettingsHistoryContext.Provider value={href}>{children}</SettingsHistoryContext.Provider>;
+}
+
 /** One settings section: title, last change, then its blocks. The frame and title render before the values. */
-export function SettingsPage({ title, lastChange, setUpAt, note, viewOnly, aside, wide, studio, loading, skeleton, children }: SettingsPageProps) {
+export function SettingsPage({ title, lastChange, setUpAt, note, viewOnly, aside, action, wide, studio, loading, skeleton, children }: SettingsPageProps) {
+  const historyHref = useContext(SettingsHistoryContext);
   return (
     <div className={cn("mx-auto w-full px-6 pt-10 pb-16", studio ? "max-w-[1240px]" : wide ? "max-w-[960px]" : "max-w-[760px]")}>
-      <header className="mb-8 flex items-start justify-between gap-4">
-        <div data-tour={loading ? undefined : "settings.page"} className="flex min-w-0 flex-col gap-2">
-          <h1 className="type-page-title">{title}</h1>
+      <header className="mb-10 flex items-center justify-between gap-4">
+        <div data-tour={loading ? undefined : "settings.page"} className="flex min-w-0 flex-col gap-2.5">
+          <h1 className="type-display">{title}</h1>
           {note ? (
             <p className="type-meta text-muted-foreground">{note}</p>
           ) : loading && !lastChange && !setUpAt ? (
             <Skeleton className="h-4 w-60" />
           ) : (
-            <LastChange change={lastChange} setUpAt={setUpAt} />
+            <LastChange change={lastChange} setUpAt={setUpAt} href={historyHref} />
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2 pt-2">
+        <div className="flex shrink-0 items-center gap-2">
           {viewOnly ? <ViewOnlyBadge /> : null}
           {aside}
+          {action ? (
+            <Button writes data-tour={action.tour} onClick={action.onClick}>
+              {action.icon}
+              {action.label}
+            </Button>
+          ) : null}
         </div>
       </header>
       {loading ? (skeleton ?? <SettingsSkeleton />) : <div className="flex flex-col gap-10">{children}</div>}

@@ -468,10 +468,7 @@
       "notCancelled": "تعذّر ذلك. حاول مرة أخرى.",
       "addedInvited": "{name} يصبح مسؤولاً عند انضمامه"
     },
-    "save": "حفظ التغييرات",
     "saving": "جارٍ الحفظ",
-    "discard": "تجاهل",
-    "unsaved": "تغييرات غير محفوظة",
     "notSaved": "لم يُحفظ الدور.",
     "stale": "غيّر أحدهم هذا الدور منذ فتحه. أعد التحميل لرؤية تغييراته.",
     "reload": "إعادة التحميل",
@@ -508,17 +505,30 @@
     },
     "list": {
       "nobodyYet": "لا أحد بعد",
-      "administratorsDoIt": "المسؤولون يقومون بكل هذا بالفعل",
       "secondRecommended": "يُنصح بمسؤول ثانٍ",
       "noAccess": "لا وصول إلى أي شيء بعد"
     },
     "someone": "شخص",
     "invitedStarts": "مدعو، يبدأ عند انضمامه",
-    "andMore": "و{count} آخرون",
-    "peopleToday": "{count, plural, =0 {لا أحد اليوم} one {شخص واحد اليوم} other {# أشخاص اليوم}}",
-    "hasIt": "لديه.",
     "byName": "بالاسم",
-    "lockedAreas": "للمسؤولين فقط: {areas}"
+    "lockedAreas": "للمسؤولين فقط: {areas}",
+    "table": {
+      "what": "ما يمكن لكل دور فعله",
+      "choosePeople": "اختر أشخاصًا"
+    },
+    "panel": {
+      "eyebrow": "دور",
+      "close": "إغلاق",
+      "givenTo": "يُمنح لـ",
+      "holding": "{count, plural, =0 {<b>{name}</b> لديه هذا الدور.} other {<b>{name}</b> و# آخرون لديهم هذا الدور.}}",
+      "nobody": "لا أحد لديه هذا الدور بعد.",
+      "theyCan": "يمكنهم",
+      "onTop": "إضافةً إلى ما يمكن للجميع، يمكنهم",
+      "cannot": "لا يمكنهم",
+      "changes": "{count, plural, one {تغيير واحد} other {# تغييرات}}",
+      "undo": "تراجع",
+      "saveFor": "{count, plural, =0 {حفظ} one {حفظ لشخص واحد} other {حفظ لـ# أشخاص}}"
+    }
   },
   "changeHistory": {
     "section": "القسم",

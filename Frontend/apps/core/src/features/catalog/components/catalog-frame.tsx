@@ -2,21 +2,21 @@
 
 import type { ReactNode } from "react";
 import type { FusionSettingsSection } from "@repo/api";
-import { SettingsPage, useSettingsSectionName } from "@repo/ds/shell";
+import { SettingsPage, useSettingsSectionName, type SettingsAction } from "@repo/ds/shell";
 
 /** Settings › Jobs and Settings › Places: the company's catalogues, read by whoever works with the structure. */
 export function CatalogFrame({
   section,
-  actions,
+  action,
   children,
 }: {
   section: FusionSettingsSection;
-  actions?: ReactNode;
+  action?: SettingsAction;
   children: ReactNode;
 }) {
   const title = useSettingsSectionName()(section);
   return (
-    <SettingsPage title={title} lastChange={section.lastChange} setUpAt={section.setUpAt} viewOnly={section.access !== "manage"} aside={actions} wide>
+    <SettingsPage title={title} lastChange={section.lastChange} setUpAt={section.setUpAt} viewOnly={section.access !== "manage"} action={action} wide>
       {children}
     </SettingsPage>
   );

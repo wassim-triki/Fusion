@@ -188,14 +188,7 @@ export function JobsWorkspace({ section }: { section: FusionSettingsSection }) {
   return (
     <CatalogFrame
       section={section}
-      actions={
-        canManage ? (
-          <Button onClick={() => edit(null)}>
-            <Plus className="size-4" aria-hidden />
-            {t("job.add")}
-          </Button>
-        ) : undefined
-      }
+      action={canManage ? { label: t("job.add"), icon: <Plus className="size-4" aria-hidden />, onClick: () => edit(null) } : undefined}
     >
       <DataTable
         model={model}

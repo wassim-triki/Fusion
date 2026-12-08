@@ -171,7 +171,7 @@ export function getRoutePageSkeleton(corePath: string): ReactNode {
   if (corePath.startsWith("/organization/units/"))
     return <UnitPageSkeleton />;
   if (corePath === "/org-chart") return <OrganizationPageSkeleton />;
-  // A section's own page (/settings/brand) loads in its shape; a role's page and Administrators at the studio's width.
+  // A section's own page (/settings/brand) loads in its shape; Administrators at the studio's width.
   if (corePath.startsWith("/settings/roles/")) return <SettingsPageSkeleton studio />;
   if (corePath === "/settings" || corePath.startsWith("/settings/"))
     return <SettingsPageSkeleton section={corePath.split("/").length === 3 ? corePath.split("/")[2] : undefined} />;

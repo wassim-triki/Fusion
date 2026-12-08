@@ -142,9 +142,10 @@ export function useDeleteRole(roleId: string, opts?: { onSuccess?: () => void })
   const client = useClient();
   const queryClient = useApiQueryClient();
   return useApiMutation<void, void>(() => client.delete<void>(coreAccessPaths.role(roleId)), {
+    // Close first, so the deleted role's own query is no longer watched and isn't asked for again (a 404).
     onSuccess: async () => {
-      await invalidateRoleQueries(queryClient);
       await opts?.onSuccess?.();
+      await invalidateRoleQueries(queryClient);
     },
   });
 }

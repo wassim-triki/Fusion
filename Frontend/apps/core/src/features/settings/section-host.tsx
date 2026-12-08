@@ -3,10 +3,12 @@
 import { useEffect, type ReactNode } from "react";
 import type { FusionSettingsSection } from "@repo/api";
 import { useSettingsSections } from "@repo/api/query";
-import { SettingsPage } from "@repo/ds/shell";
+import { SettingsHistory, SettingsPage } from "@repo/ds/shell";
 import { useCoreSettingsLabel } from "./core-settings";
 import { PageFailure } from "@repo/auth";
 import { sectionShape, type SectionShape } from "./section-skeletons";
+
+const HISTORY_ID = "change-history";
 
 /**
  * Opens one Core HR section once the server says the person may see it. A section they can't view, or an unknown
@@ -26,6 +28,8 @@ export function CoreSettingsSectionHost({
   const coreSettingsLabel = useCoreSettingsLabel();
   const sections = useSettingsSections("core");
   const section = sections.data?.find((candidate) => candidate.id === id);
+  const history = sections.data?.find((candidate) => candidate.id === HISTORY_ID);
+  const historyHref = history && id !== HISTORY_ID ? `${history.path}?section=${encodeURIComponent(id)}` : undefined;
   const fallback = sections.data && !section ? (sections.data[0]?.path ?? "/settings") : null;
 
   useEffect(() => {
@@ -39,7 +43,7 @@ export function CoreSettingsSectionHost({
       </SettingsPage>
     );
   }
-  return section ? render(section) : (
+  return section ? <SettingsHistory href={historyHref}>{render(section)}</SettingsHistory> : (
     <SettingsPage title={coreSettingsLabel(id)} loading wide={shape.width === "wide"} studio={shape.width === "studio"} skeleton={shape.body} />
   );
 }

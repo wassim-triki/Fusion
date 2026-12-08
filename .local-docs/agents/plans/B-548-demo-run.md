@@ -62,7 +62,7 @@ Starts from: a running company (a preset), [Manager] (window C), [HR admin] (D),
 2. [HR admin]: Needs you shows the request; approves in place; it says when it applies.
 3. Org chart: slide the date to the 1st; [Employee] moves under [Manager]. `shot` 4.7 org chart. (2026-12-06, user: next pass plans two changes, not one, so Plan's two-column layout fills.)
 4. Who sees what: [Employee] sees their own page and team, not others' details; HR's Roles shows Managers held by rule from Core HR. `shot` 4.7 roles.
-5. [Manager] asks Ask Fusion about [Employee] (answers), then, a minute later, about someone outside their team (nothing).
+5. [Manager] asks Ask Fusion about [Employee] (answers), then, a minute later, about someone outside their team (nothing). (2026-12-07 rehearsal: the bubble was missing until the Assistant product was on, now on by default, B-659. Karim asked "how is yasmine doing on her goals?" → "no goals set yet" with her card and Show me: true on `fresh` but flat, so ask about something act 2 has, e.g. her team and her move. "what is ahmed ben slimane's salary?" → "Salary details are not available in employee profiles": nothing given away, but it reads as missing data rather than not his to see.)
 6. [Employee] switches to Arabic: the app flips right to left.
 
 ### Act 3 · The year starts (draft)
@@ -189,3 +189,13 @@ Rehearsal 2, 2026-11-27 (slow, one step at a time).
 - F7 Import table headers: theirs vs Fusion's unclear (user). B-600.
 - F8 "How the files fit together" redrawn as the column-to-Fusion flow (B-600, accepted).
 - F9 Review "to settle" box confusing (user). B-601, explorer first.
+
+**Index from act 1 step 5 on (2026-11-30 to 2026-12-07).** Each finding lives on the board with the user's words; this lists where. Act 1 rest: B-602, B-607, B-608, B-609, B-612, B-613, B-614, B-615, B-617 (local pages stall), beat 9 Settings › Changes and approvals B-643.
+- Act 2 setup: runs on the rebuilt `fresh` preset (B-636); sign-in and addresses B-630, B-634, B-635; profile and search B-631, B-632, B-633.
+- Step 1, Karim proposes Yasmine's move: first visit opens on Home B-637; a colleague's team on their profile B-638; relation tags B-639; the change drawer B-640; a manager can't take back a scheduled change B-642 (Ready); presets require HR approval (step notes).
+- Step 2, Nadia approves: a team move read as a job B-645; Needs you answers with a toast and Undo B-646; settings skeletons B-644.
+- Step 3, org chart on the 1st: chart top B-647; Organization › Plan B-655 (next pass plans two changes).
+- Step 4b, HR's Roles: redrawn B-656 on the shared settings frame B-657 (side by side, Sentences panel, accent main action, reach steps, hover, back from See as); per-rule sign-in counts B-658.
+- Step 5, Ask Fusion: the bubble missing, now on by default B-659; "not yours to see" vs "there isn't any" vs "can't look that up" (LOG 2026-12-07); ask about something act 2 has, not goals (step notes).
+- Step 6, Yasmine in Arabic: "seems fine" (user), no finding.
+- After act 2 (user notes): the guided tour never tried in a rehearsal yet (B-583); the Team page has found no use (B-660, Needs discussion).

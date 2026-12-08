@@ -35,7 +35,7 @@
         "conversations": "Conversations",
         "ai-and-data": "AI and data"
       },
-      "changedBy": "<b>{actor}</b> changed it {when}",
+      "changedBy": "<b>{actor}</b> changed it",
       "setUp": "Set up {when}",
       "when": {
         "now": "just now",

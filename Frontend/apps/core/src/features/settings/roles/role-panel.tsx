@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, ChevronDown, Lock, MoreHorizontal, Plus, X } from "@repo/ds/icons";
+import { useTranslations } from "next-intl";
+import { Check, ChevronDown, Lock, MoreHorizontal, Plus, Team, UserCheck, Users, Workflow, X } from "@repo/ds/icons";
 import {
   ApiError,
   type FusionSettingsSection,
@@ -50,12 +50,18 @@ import {
   PopoverTrigger,
   Skeleton,
 } from "@repo/ds";
-import { Segmented } from "@repo/ds/choice";
 import { canManageTenantAdministration, startViewAs, useAuth, PageFailure } from "@repo/auth";
-import { LastChange, ViewOnlyBadge } from "@repo/ds/shell";
+import {
+  RecordPanel,
+  RecordPanelBody,
+  RecordPanelFooter,
+  RecordPanelHeader,
+  RecordPanelMark,
+  useBreadcrumbLabel,
+  ViewOnlyBadge,
+} from "@repo/ds/shell";
 import { useDeleteRole, useRole, useRoleCandidates, useSaveRole } from "@/features/settings/api/use-core-access";
 import { useSaveFailure, useSettingsSay, type Say } from "@/features/settings/say";
-import { useBreadcrumbLabel } from "@repo/ds/shell";
 import { cellOf, cellsToSave, changedAreas, levelsOf, reachesOf, setCell, toCells, type Cells } from "./role-model";
 import { ADMINISTRATORS_PATH } from "./paths";
 import { useRuleValues, type RuleValue, type RuleValues } from "./role-words";
@@ -63,7 +69,11 @@ import { PersonFace } from "../../people/components/workforce-ui";
 
 const GROUPS = ["core", "performance", "company"] as const;
 const KINDS: RoleConditionKind[] = ["department", "job", "place", "unit"];
-const FACES = 8;
+const HOLDER_KINDS = ["everyone", "team", "rule", "chosen"] as const;
+const FACES = 6;
+
+/** The mark of how people come to hold a role, in the panel's header and the table's chip. */
+export const HOLDER_ICON: Record<RoleHolderKind, typeof Users> = { everyone: Users, team: Team, rule: Workflow, chosen: UserCheck };
 
 /** Someone chosen by name: an account, or someone only invited (D-137) whose role starts when they join. */
 interface ChosenPerson {
@@ -76,7 +86,7 @@ interface ChosenPerson {
 const keyOf = (person: { userId: string; employeeId: string | null; invited: boolean }) =>
   person.invited ? `invited:${person.employeeId}` : person.userId;
 
-/** What one save sends, kept as the page's draft. */
+/** What one save sends, kept as the panel's draft. */
 interface Draft {
   name: string;
   cells: Cells;
@@ -97,58 +107,49 @@ function draftOf(detail: RoleDetailDto): Draft {
   };
 }
 
-function sameDraft(a: Draft, b: Draft, areas: RoleAreaDto[]): boolean {
-  const key = (draft: Draft) =>
-    JSON.stringify({
-      name: draft.name,
-      cells: cellsToSave(areas, draft.cells),
-      holderKind: draft.holderKind,
-      conditions: [...draft.conditions].map((condition) => `${condition.kind}:${condition.targetId}`).sort(),
-      chosen: draft.chosen.map(keyOf).sort(),
-    });
-  return key(a) === key(b);
-}
+const holdersKey = (draft: Draft) =>
+  JSON.stringify({
+    holderKind: draft.holderKind,
+    conditions: draft.conditions.map((condition) => `${condition.kind}:${condition.targetId}`).sort(),
+    chosen: draft.chosen.map(keyOf).sort(),
+  });
 
-// The drawing's chip language (B-216): picks are 30px, condition chips and add buttons 32px, both plain-rounded
-// below the radius roles.
-// eslint-disable-next-line no-restricted-syntax -- the drawing's pick radius
-const PICK = "inline-flex h-[30px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-border bg-inlay ps-2.5 pe-[9px]";
+// A word in a sentence that opens a choice (the drawing's inline pick): inlay at rest, tinted with a ring and a dot
+// once it differs from what's saved.
+// eslint-disable-next-line no-restricted-syntax -- the drawing's inline pick radius
+const WORD = "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] bg-inlay px-2 align-middle font-sans type-control-strong text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-accent";
+const WORD_CHANGED = "bg-primary-tint text-primary-ink ring-1 ring-primary/60 hover:bg-primary-tint aria-expanded:bg-primary-tint";
 // eslint-disable-next-line no-restricted-syntax -- the drawing's condition chip radius
 const CHIP = "inline-flex h-8 max-w-full items-stretch overflow-hidden rounded-[11px] border border-border bg-inlay type-control text-foreground";
 // eslint-disable-next-line no-restricted-syntax -- the drawing's add button radius
 const ADD = "inline-flex h-8 shrink-0 items-center gap-[5px] rounded-[11px] border border-dashed border-input px-2.5 type-control text-muted-foreground outline-none transition-colors hover:border-ring hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground";
 const SEGMENT = "inline-flex min-w-0 items-center gap-1.5 border-s border-border px-2.5 first:border-s-0";
 
-function Pick({
+function Word({
   label,
   value,
-  shown,
   options,
   onChange,
+  changed,
   flash,
+  editable,
 }: {
   label: string;
   value: string;
-  /** What the pick reads when it differs from the option's menu label. */
-  shown?: string;
-  /** A line under an option's label in the menu, saying what it means. */
   options: { value: string; label: string; detail?: string }[];
   onChange: (value: string) => void;
+  changed?: boolean;
   flash?: boolean;
+  editable: boolean;
 }) {
-  const current = shown ?? options.find((option) => option.value === value)?.label ?? value;
+  const current = options.find((option) => option.value === value)?.label ?? value;
+  if (!editable) return <b className="font-semibold text-foreground">{current}</b>;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={label}
-        className={cn(
-          PICK,
-          "type-control-strong text-foreground outline-none transition-colors hover:border-input focus-visible:ring-2 focus-visible:ring-ring aria-expanded:border-input",
-          flash && "animate-pick-flash"
-        )}
-      >
+      <DropdownMenuTrigger aria-label={label} className={cn(WORD, changed && WORD_CHANGED, flash && "animate-pick-flash")}>
+        {changed ? <span aria-hidden className="size-1.5 rounded-full bg-primary" /> : null}
         {current}
-        <ChevronDown aria-hidden className="size-[13px] text-muted-foreground" />
+        <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-40">
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
@@ -170,11 +171,12 @@ function Pick({
   );
 }
 
-// ── What it can do: a track per area ──
+// ── What they may do: a sentence per area ──
 
-function Track({
+function AreaSentence({
   area,
   cell,
+  before,
   role,
   editable,
   flash,
@@ -183,13 +185,13 @@ function Track({
 }: {
   area: RoleAreaDto;
   cell: RoleCellDto;
+  before: RoleCellDto;
   role: string;
   editable: boolean;
   flash: boolean;
   onChange: (cell: RoleCellDto) => void;
   say: Say;
 }) {
-  const label = say(`roles.areas.${area.id}.label`);
   const what = say(`roles.areas.${area.id}.what`);
   const reaches = reachesOf(area, cell.level);
   const chooseLevel = (level: RoleLevel) => {
@@ -197,42 +199,33 @@ function Track({
     const reach = options.length === 0 ? null : options.includes(cell.reach as RoleReach) ? cell.reach : options[options.length - 1]!;
     onChange({ areaId: area.id, level, reach });
   };
-
   return (
-    <div className={cn("grid content-start gap-2.5 rounded-control bg-inlay px-4 py-3.5", flash && "animate-pick-flash")}>
-      <div className="flex min-h-[30px] flex-wrap items-center gap-2">
-        <b className="type-label text-foreground">{label}</b>
-        {cell.level !== "none" && cell.reach ? (
-          <span className="ms-auto flex items-center gap-1.5 type-meta">
-            <span className="text-muted-foreground">{say("roles.for")}</span>
-            {editable && reaches.length > 1 ? (
-              <Pick
-                label={say("roles.reachOf", { what })}
-                value={cell.reach}
-                options={reaches.map((reach) => ({
-                  value: reach,
-                  label: say(`roles.reaches.${reach}`),
-                  detail: say(`roles.reachDetails.${reach}`),
-                }))}
-                onChange={(reach) => onChange({ ...cell, reach: reach as RoleReach })}
-              />
-            ) : (
-              <span className={cn(PICK, "type-control-strong text-foreground")}>{say(`roles.reaches.${cell.reach}`)}</span>
-            )}
-          </span>
-        ) : null}
-      </div>
-      <Segmented<RoleLevel>
-        tone="quiet"
-        size="sm"
+    <li className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-editorial text-[17px] leading-8 text-foreground">
+      <Word
         label={say("roles.levelOf", { role, what })}
         value={cell.level}
-        disabled={!editable}
-        className="justify-self-start bg-card"
+        editable={editable}
+        changed={cell.level !== before.level}
+        flash={flash}
         options={levelsOf(area).map((level) => ({ value: level, label: say(`roles.levels.${level}`) }))}
-        onChange={chooseLevel}
+        onChange={(level) => chooseLevel(level as RoleLevel)}
       />
-    </div>
+      <span>{what}</span>
+      {cell.reach ? (
+        <>
+          <span className="text-muted-foreground">{say("roles.for")}</span>
+          <Word
+            label={say("roles.reachOf", { what })}
+            value={cell.reach}
+            editable={editable && reaches.length > 1}
+            changed={cell.reach !== before.reach}
+            flash={flash}
+            options={reaches.map((reach) => ({ value: reach, label: say(`roles.reaches.${reach}`), detail: say(`roles.reachDetails.${reach}`) }))}
+            onChange={(reach) => onChange({ ...cell, reach: reach as RoleReach })}
+          />
+        </>
+      ) : null}
+    </li>
   );
 }
 
@@ -379,14 +372,12 @@ function ValueMenu({ kind, values, onPick, say }: { kind: RoleConditionKind; val
   );
 }
 
-const HOLDER_KINDS = ["everyone", "team", "rule", "chosen"] as const;
-
-/** Who has it, as one full-width band (D-136): the rule as a sentence with its faces, then the people added by name. */
+/** Who has it, as sentences: how people come to hold it (and the rule), the people added by name, then the faces. */
 function WhoHasIt({
   detail,
   draft,
+  saved,
   editable,
-  dirtyHolders,
   values,
   names,
   onChange,
@@ -394,8 +385,8 @@ function WhoHasIt({
 }: {
   detail: RoleDetailDto;
   draft: Draft;
+  saved: Draft;
   editable: boolean;
-  dirtyHolders: boolean;
   values: RuleValues;
   names: Map<string, string>;
   onChange: (change: Partial<Draft>) => void;
@@ -405,6 +396,7 @@ function WhoHasIt({
   const kindsInRule = KINDS.filter((kind) => draft.conditions.some((condition) => condition.kind === kind));
   const holding = detail.holders.filter((holder) => !holder.invited);
   const taken = new Set(draft.chosen.map(keyOf));
+  const dirty = holdersKey(draft) !== holdersKey(saved);
 
   const setKind = (kind: RoleHolderKind) =>
     onChange({
@@ -421,90 +413,61 @@ function WhoHasIt({
     });
   };
 
-  const kindPick = editable ? (
-    <Pick
-      label={say("roles.holderKind", { kind: say(`roles.holders.${draft.holderKind}`) })}
-      value={draft.holderKind}
-      options={HOLDER_KINDS.map((kind) => ({ value: kind, label: say(`roles.holders.${kind}`) }))}
-      onChange={(kind) => setKind(kind as RoleHolderKind)}
-    />
-  ) : (
-    <span className={cn(PICK, "type-control-strong text-foreground")}>{say(`roles.holders.${draft.holderKind}`)}</span>
-  );
-
-  const rule = draft.holderKind === "rule" ? (
-    <>
-      {kindsInRule.map((kind, index) => {
-        const inKind = draft.conditions.filter((condition) => condition.kind === kind).map((condition) => condition.targetId);
-        const kindName = say(`roles.conditionKinds.${kind}`);
-        return (
-          <span key={kind} className="inline-flex max-w-full items-center gap-2">
-            {index > 0 ? <span className="type-control text-muted-foreground">{say("roles.and")}</span> : null}
-            <span className={CHIP}>
-              <span className={cn(SEGMENT, "text-muted-foreground")}>{kindName}</span>
-              <span className={cn(SEGMENT, "text-muted-foreground")}>{say("roles.is")}</span>
-              <ValueToggle kind={kind} values={values[kind]} chosen={inKind} editable={editable} names={names} onToggle={(id) => toggleValue(kind, id)} say={say} />
-              {editable ? (
-                <RemoveSegment
-                  label={say("roles.remove", { name: kindName })}
-                  onRemove={() => onChange({ conditions: draft.conditions.filter((condition) => condition.kind !== kind) })}
-                />
-              ) : null}
-            </span>
-          </span>
-        );
-      })}
-      {editable && kindsInRule.length < KINDS.length ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger className={ADD}>
-            <Plus aria-hidden className="size-[13px]" />
-            {say("roles.condition")}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {KINDS.filter((kind) => !kindsInRule.includes(kind)).map((kind) => (
-              <ValueMenu key={kind} kind={kind} values={values[kind]} say={say}
-                onPick={(targetId) => onChange({ conditions: [...draft.conditions, { kind, targetId }] })} />
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
-    </>
-  ) : null;
-
-  const more = holding.length - FACES;
-  const faces = holding.length ? (
-    <span className={cn("flex items-center gap-2", dirtyHolders && "opacity-60")}>
-      <span className="flex">
-        {holding.slice(0, FACES).map((holder, index) => (
-          <PersonFace key={holder.userId} employeeId={holder.employeeId} name={holder.name} size="sm" className={cn("size-7 text-[10px] ring-2 ring-card", index > 0 && "-ms-2")} />
-        ))}
-      </span>
-      <button
-        type="button"
-        aria-expanded={showAll}
-        onClick={() => setShowAll((value) => !value)}
-        className="rounded-control-sm type-meta text-muted-foreground tabular-nums outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {showAll ? say("roles.hideThem") : more > 0 ? say("roles.andMore", { count: more }) : say("roles.showThem")}
-      </button>
-    </span>
-  ) : null;
+  const t = useTranslations("settings.roles.panel");
+  const first = holding[0];
 
   return (
-    <section aria-labelledby="role-holders" className="grid gap-3.5 rounded-surface bg-card px-[22px] py-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 id="role-holders" className="type-section-title">{say("roles.whoHasIt")}</h2>
-        <span className="ms-auto type-meta text-muted-foreground tabular-nums">
-          {dirtyHolders ? say("roles.updatesOnSave") : say("roles.peopleToday", { count: holding.length })}
-        </span>
-      </div>
+    <section aria-label={say("roles.whoHasIt")} className="grid gap-3.5">
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-editorial text-[19px] leading-9 text-foreground">
+        <span>{say("roles.panel.givenTo")}</span>
+        <Word
+          label={say("roles.holderKind", { kind: say(`roles.holders.${draft.holderKind}`) })}
+          value={draft.holderKind}
+          editable={editable}
+          changed={draft.holderKind !== saved.holderKind}
+          options={HOLDER_KINDS.map((kind) => ({ value: kind, label: say(`roles.holders.${kind}`) }))}
+          onChange={(kind) => setKind(kind as RoleHolderKind)}
+        />
+      </p>
 
-      <div className="flex flex-wrap items-center gap-2 type-body">
-        {kindPick}
-        {rule}
-        <span className="text-foreground">{say("roles.hasIt")}</span>
-        {faces}
-      </div>
+      {draft.holderKind === "rule" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {kindsInRule.map((kind, index) => {
+            const inKind = draft.conditions.filter((condition) => condition.kind === kind).map((condition) => condition.targetId);
+            const kindName = say(`roles.conditionKinds.${kind}`);
+            return (
+              <span key={kind} className="inline-flex max-w-full items-center gap-2">
+                {index > 0 ? <span className="type-control text-muted-foreground">{say("roles.and")}</span> : null}
+                <span className={CHIP}>
+                  <span className={cn(SEGMENT, "text-muted-foreground")}>{kindName}</span>
+                  <span className={cn(SEGMENT, "text-muted-foreground")}>{say("roles.is")}</span>
+                  <ValueToggle kind={kind} values={values[kind]} chosen={inKind} editable={editable} names={names} onToggle={(id) => toggleValue(kind, id)} say={say} />
+                  {editable ? (
+                    <RemoveSegment
+                      label={say("roles.remove", { name: kindName })}
+                      onRemove={() => onChange({ conditions: draft.conditions.filter((condition) => condition.kind !== kind) })}
+                    />
+                  ) : null}
+                </span>
+              </span>
+            );
+          })}
+          {editable && kindsInRule.length < KINDS.length ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger className={ADD}>
+                <Plus aria-hidden className="size-[13px]" />
+                {say("roles.condition")}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {KINDS.filter((kind) => !kindsInRule.includes(kind)).map((kind) => (
+                  <ValueMenu key={kind} kind={kind} values={values[kind]} say={say}
+                    onPick={(targetId) => onChange({ conditions: [...draft.conditions, { kind, targetId }] })} />
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
+      ) : null}
 
       {draft.holderKind !== "everyone" && (editable || draft.chosen.length > 0) ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -528,8 +491,41 @@ function WhoHasIt({
         </div>
       ) : null}
 
+      <div className={cn("flex items-center gap-3", dirty && "opacity-60")}>
+        {holding.length ? (
+          <button
+            type="button"
+            aria-expanded={showAll}
+            aria-label={showAll ? say("roles.hideThem") : say("roles.showThem")}
+            onClick={() => setShowAll((value) => !value)}
+            className="flex shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {holding.slice(0, FACES).map((holder, index) => (
+              <PersonFace
+                key={holder.userId}
+                employeeId={holder.employeeId}
+                name={holder.name}
+                size="sm"
+                className={cn("ring-2 ring-popover", index === 0 ? "size-10" : "-ms-2.5 size-8 self-center opacity-80")}
+              />
+            ))}
+          </button>
+        ) : null}
+        <p className="min-w-0 type-body text-muted-foreground">
+          {dirty
+            ? say("roles.updatesOnSave")
+            : first
+              ? t.rich("holding", {
+                  name: first.name,
+                  count: holding.length - 1,
+                  b: (chunks: ReactNode) => <b className="font-semibold text-foreground">{chunks}</b>,
+                })
+              : say("roles.panel.nobody")}
+        </p>
+      </div>
+
       {showAll ? (
-        <ul className="grid gap-x-6 gap-y-2 border-t border-border pt-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-2 rounded-control bg-inlay px-3.5 py-3">
           {holding.map((holder) => (
             <li key={holder.userId} className="flex min-w-0 items-center gap-2">
               <PersonFace employeeId={holder.employeeId} name={holder.name} size="xs" />
@@ -544,8 +540,6 @@ function WhoHasIt({
     </section>
   );
 }
-
-// ── The page ──
 
 function RenameDialog({ open, name, onOpenChange, onRename, say }: { open: boolean; name: string; onOpenChange: (open: boolean) => void; onRename: (name: string) => void; say: Say }) {
   const [value, setValue] = useState(name);
@@ -578,35 +572,43 @@ function RenameDialog({ open, name, onOpenChange, onRename, say }: { open: boole
   );
 }
 
-function Frame({ back, title, meta, aside, children }: { back: string; title: ReactNode; meta?: ReactNode; aside?: ReactNode; children: ReactNode }) {
+function PanelSkeleton({ onClose, say }: { onClose: () => void; say: Say }) {
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-6 pt-8 pb-16">
-      <Link href="/settings/roles" className="mb-3 inline-flex items-center gap-1.5 rounded-control-sm type-meta text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-        <ArrowLeft aria-hidden className="size-3.5 rtl:rotate-180" />
-        {back}
-      </Link>
-      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="type-page-title">{title}</h1>
-          {meta}
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 pt-2">{aside}</div>
-      </header>
-      {children}
-    </div>
+    <>
+      <RecordPanelHeader mark={<Skeleton className="size-11 rounded-control" />} title={<Skeleton className="h-6 w-32" />} onClose={onClose} closeLabel={say("roles.panel.close")} />
+      <RecordPanelBody>
+        <Skeleton className="h-7 w-64" />
+        <Skeleton className="h-10 w-56" />
+        {[0, 1, 2, 3].map((line) => <Skeleton key={line} className="h-7 w-full" />)}
+      </RecordPanelBody>
+    </>
   );
 }
 
-function RoleEditor({ roleId, section }: { roleId: string; section: FusionSettingsSection }) {
+/**
+ * One role, opened over the roles table (B-656): who has it and what they may do, as sentences whose words are the
+ * choices. Edits preview in the table's column through `onPreview` until they're saved or undone.
+ */
+export function RolePanel({
+  roleId,
+  section,
+  onClose,
+  onPreview,
+}: {
+  roleId: string;
+  section: FusionSettingsSection;
+  onClose: () => void;
+  onPreview: (cells: Cells | null) => void;
+}) {
   const say = useSettingsSay();
   const failure = useSaveFailure();
   const router = useRouter();
   const role = useRole(roleId);
   const save = useSaveRole(roleId);
-  const remove = useDeleteRole(roleId, { onSuccess: () => router.push("/settings/roles") });
+  const remove = useDeleteRole(roleId, { onSuccess: onClose });
   const { values, names } = useRuleValues();
   const detail = role.data;
-  useBreadcrumbLabel(roleId, detail ? (detail.role.isAdministrators ? say("roles.administrators.name") : detail.role.name) : undefined);
+  useBreadcrumbLabel(roleId, detail?.role.name);
   const editable = section.access === "manage" && Boolean(detail) && !detail!.role.isAdministrators && !detail!.role.isLocked;
 
   const saved = useMemo(() => (detail ? draftOf(detail) : null), [detail]);
@@ -619,57 +621,63 @@ function RoleEditor({ roleId, section }: { roleId: string; section: FusionSettin
   const [seeAsFailed, setSeeAsFailed] = useState(false);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    setDraft(saved);
-  }, [saved]);
+  useEffect(() => setDraft(saved), [saved]);
   useEffect(() => {
     if (detail?.role.isAdministrators) router.replace(ADMINISTRATORS_PATH);
   }, [detail?.role.isAdministrators, router]);
   useEffect(() => () => {
     if (flashTimer.current) clearTimeout(flashTimer.current);
   }, []);
+  const moved = draft && saved ? changedAreas(saved.cells, draft.cells) : [];
+  useEffect(() => {
+    onPreview(moved.length && draft ? draft.cells : null);
+  }, [moved.length, draft, onPreview]);
+  useEffect(() => () => onPreview(null), [onPreview]);
 
   if (role.error && !detail) {
     return (
-      <PageFailure
-        error={role.error}
-        onRetry={() => void role.refetch()}
-        back={{ href: "/core/settings/roles", label: say("roles.title") }}
-      />
+      <RecordPanel>
+        <RecordPanelHeader mark={<RecordPanelMark><Users /></RecordPanelMark>} eyebrow={say("roles.panel.eyebrow")} title={say("roles.title")} onClose={onClose} closeLabel={say("roles.panel.close")} />
+        <RecordPanelBody>
+          <PageFailure error={role.error} onRetry={() => void role.refetch()} headingLevel={2} />
+        </RecordPanelBody>
+      </RecordPanel>
     );
   }
-
   if (!detail || !draft || !saved) {
     return (
-      <Frame back={say("roles.back")} title={<Skeleton className="h-9 w-48" />}>
-        <div className="grid gap-5">
-          <Skeleton className="h-36 w-full rounded-surface" />
-          <Skeleton className="h-[26rem] w-full rounded-surface" />
-        </div>
-      </Frame>
+      <RecordPanel>
+        <PanelSkeleton onClose={onClose} say={say} />
+      </RecordPanel>
     );
   }
 
   const areas = detail.areas;
-  const roleName = draft.name;
-  const dirty = !sameDraft(draft, saved, areas);
-  const dirtyHolders =
-    draft.holderKind !== saved.holderKind
-    || JSON.stringify(draft.conditions) !== JSON.stringify(saved.conditions)
-    || JSON.stringify(draft.chosen.map(keyOf)) !== JSON.stringify(saved.chosen.map(keyOf));
+  const holdersChanged = holdersKey(draft) !== holdersKey(saved);
+  const changes = moved.length + (holdersChanged ? 1 : 0) + (draft.name !== saved.name ? 1 : 0);
   const update = (change: Partial<Draft>) => setDraft((current) => (current ? { ...current, ...change } : current));
   const changeCell = (cell: RoleCellDto) => {
     const next = setCell(areas, draft.cells, cell);
-    const moved = changedAreas(draft.cells, next).filter((id) => id !== cell.areaId);
+    const linked = changedAreas(draft.cells, next).filter((id) => id !== cell.areaId);
     update({ cells: next });
-    if (moved.length) {
-      setFlash(new Set(moved));
+    if (linked.length) {
+      setFlash(new Set(linked));
       if (flashTimer.current) clearTimeout(flashTimer.current);
       flashTimer.current = setTimeout(() => setFlash(new Set()), 1600);
     }
   };
   const stale = save.error instanceof ApiError && save.error.status === 409;
   const chosen = draft.holderKind === "everyone" ? [] : draft.chosen;
+  // Who will hold it once saved: the chosen accounts, plus today's holders by rule while the rule stands. A new rule
+  // or kind is counted by the server, so the button then just says Save.
+  const chosenAccounts = chosen.filter((person) => !person.invited).map((person) => person.userId);
+  const ruleStands = draft.holderKind === detail.role.holderKind && JSON.stringify(draft.conditions) === JSON.stringify(saved.conditions);
+  const holding =
+    draft.holderKind === "chosen"
+      ? chosenAccounts.length
+      : ruleStands
+        ? new Set([...detail.holders.filter((holder) => holder.byRule && !holder.invited).map((holder) => holder.userId), ...chosenAccounts]).size
+        : 0;
   const submit = () =>
     save.mutate({
       version: detail.role.version,
@@ -688,117 +696,148 @@ function RoleEditor({ roleId, section }: { roleId: string; section: FusionSettin
   const seeAs = canManageTenantAdministration(user)
     ? detail.holders.find((holder) => !holder.invited && holder.employeeId && holder.userId !== user?.userId) ?? null
     : null;
-  const seeAsItem = seeAs ? (
-    <DropdownMenuItem
-      disabled={opening}
-      onSelect={() => {
-        setOpening(true);
-        setSeeAsFailed(false);
-        startViewAs(seeAs.userId, `/core/settings/roles/${roleId}`).catch(() => {
-          setOpening(false);
-          setSeeAsFailed(true);
-        });
-      }}
-    >
-      {say("roles.seeAs", { name: seeAs.name })}
-    </DropdownMenuItem>
-  ) : null;
   const custom = editable && !detail.role.isBuiltIn;
   const menu =
-    seeAsItem || custom ? (
+    seeAs || custom ? (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" aria-label={say("roles.more")}>
             <MoreHorizontal aria-hidden className="size-4" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {seeAsItem}
+        <DropdownMenuContent align="start">
+          {seeAs ? (
+            <DropdownMenuItem
+              disabled={opening}
+              onSelect={() => {
+                setOpening(true);
+                setSeeAsFailed(false);
+                startViewAs(seeAs.userId, `/core/settings/roles?role=${roleId}`).catch(() => {
+                  setOpening(false);
+                  setSeeAsFailed(true);
+                });
+              }}
+            >
+              {say("roles.seeAs", { name: seeAs.name })}
+            </DropdownMenuItem>
+          ) : null}
           {custom ? <DropdownMenuItem onSelect={() => setRenaming(true)}>{say("roles.rename")}</DropdownMenuItem> : null}
           {custom ? <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}>{say("roles.delete")}</DropdownMenuItem> : null}
         </DropdownMenuContent>
       </DropdownMenu>
     ) : null;
 
-  const actions = editable ? (
-    <>
-      {dirty ? <span className="type-meta text-muted-foreground">{say("roles.unsaved")}</span> : null}
-      {dirty ? (
-        <Button variant="ghost" disabled={save.isLoading} onClick={() => { save.reset(); setDraft(saved); }}>
-          {say("roles.discard")}
-        </Button>
-      ) : null}
-      <Button disabled={!dirty || save.isLoading || (draft.holderKind === "rule" && draft.conditions.length === 0)} onClick={submit}>
-        {save.isLoading ? say("roles.saving") : say("roles.save")}
-      </Button>
-      {menu}
-    </>
-  ) : (
-    <>
-      {section.access !== "manage" ? <ViewOnlyBadge /> : null}
-      {menu}
-    </>
-  );
-
-  const tracks = GROUPS.flatMap((group) => areas.filter((area) => area.group === group && !area.administratorsOnly));
+  const allowed = GROUPS.flatMap((group) => areas.filter((area) => area.group === group && !area.administratorsOnly));
+  const can = allowed.filter((area) => cellOf(draft.cells, area.id).level !== "none");
+  const cannot = allowed.filter((area) => cellOf(draft.cells, area.id).level === "none");
   const locked = areas.filter((area) => area.administratorsOnly);
+  const Icon = HOLDER_ICON[draft.holderKind];
 
   return (
-    <Frame
-      back={say("roles.back")}
-      title={roleName}
-      meta={section.lastChange ? <LastChange change={section.lastChange} /> : null}
-      aside={actions}
-    >
-      {seeAsFailed ? <p role="alert" className="-mt-4 mb-6 type-body text-destructive">{say("roles.seeAsFailed")}</p> : null}
-      {save.error ? (
-        <div role="alert" className="-mt-4 mb-6 flex flex-wrap items-center gap-3 type-body text-destructive">
-          {stale ? say("roles.stale") : failure(save.error, say("roles.notSaved"))}
-          {stale ? (
-            <Button variant="outline" size="sm" onClick={() => { save.reset(); void role.refetch(); }}>
-              {say("roles.reload")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+    <RecordPanel aria-label={draft.name}>
+      <RecordPanelHeader
+        mark={<RecordPanelMark><Icon /></RecordPanelMark>}
+        eyebrow={say("roles.panel.eyebrow")}
+        title={<span className="text-2xl">{draft.name}</span>}
+        onClose={onClose}
+        closeLabel={say("roles.panel.close")}
+      />
+      <RecordPanelBody className="gap-6">
+        <WhoHasIt detail={detail} draft={draft} saved={saved} editable={editable} values={values} names={names} onChange={update} say={say} />
 
-      {detail.role.isAdministrators ? null : (
-        <div className="grid gap-5">
-          <WhoHasIt
-            detail={detail}
-            draft={draft}
-            editable={editable}
-            dirtyHolders={dirtyHolders}
-            values={values}
-            names={names}
-            onChange={update}
-            say={say}
-          />
-          <section aria-labelledby="role-areas" className="grid gap-4 rounded-surface bg-card px-[22px] py-5">
-            <h2 id="role-areas" className="type-section-title">{say("roles.whatItCanDo", { role: roleName })}</h2>
-            <div className="grid gap-3 md:grid-cols-2">
-              {tracks.map((area) => (
-                <Track
+        <section aria-label={say("roles.whatItCanDo", { role: draft.name })} className="grid gap-3 border-t border-border pt-5">
+          <h3 className="type-meta text-muted-foreground">
+            {draft.holderKind === "everyone" ? say("roles.panel.theyCan") : say("roles.panel.onTop")}
+          </h3>
+          {can.length ? (
+            <ul className="grid gap-1">
+              {can.map((area) => (
+                <AreaSentence
                   key={area.id}
                   area={area}
                   cell={cellOf(draft.cells, area.id)}
-                  role={roleName}
+                  before={cellOf(saved.cells, area.id)}
+                  role={draft.name}
                   editable={editable}
                   flash={flash.has(area.id)}
                   onChange={changeCell}
                   say={say}
                 />
               ))}
+            </ul>
+          ) : (
+            <p className="type-body text-muted-foreground">{say("roles.list.noAccess")}</p>
+          )}
+          {cannot.length ? (
+            <div className="grid gap-2 pt-2">
+              <h3 className="type-meta text-muted-foreground">{say("roles.panel.cannot")}</h3>
+              <div className="flex flex-wrap gap-2">
+                {cannot.map((area) =>
+                  editable ? (
+                    <button
+                      key={area.id}
+                      type="button"
+                      className={ADD}
+                      onClick={() => {
+                        const level = levelsOf(area).find((candidate) => candidate !== "none")!;
+                        const reaches = reachesOf(area, level);
+                        changeCell({ areaId: area.id, level, reach: reaches[0] ?? null });
+                      }}
+                    >
+                      <Plus aria-hidden className="size-[13px]" />
+                      {say(`roles.areas.${area.id}.label`)}
+                    </button>
+                  ) : (
+                    <span key={area.id} className="inline-flex h-8 items-center rounded-control-sm border border-border px-2.5 type-control text-muted-foreground">
+                      {say(`roles.areas.${area.id}.label`)}
+                    </span>
+                  )
+                )}
+              </div>
             </div>
-            {locked.length ? (
-              <p className="flex items-center gap-1.5 type-meta text-muted-foreground">
-                <Lock aria-hidden className="size-3.5" />
-                {say("roles.lockedAreas", { areas: locked.map((area) => say(`roles.areas.${area.id}.label`)).join(", ") })}
-              </p>
+          ) : null}
+          {locked.length ? (
+            <p className="flex items-center gap-1.5 pt-1 type-meta text-muted-foreground">
+              <Lock aria-hidden className="size-3.5" />
+              {say("roles.lockedAreas", { areas: locked.map((area) => say(`roles.areas.${area.id}.label`)).join(", ") })}
+            </p>
+          ) : null}
+        </section>
+
+        {seeAsFailed ? <p role="alert" className="type-body text-destructive">{say("roles.seeAsFailed")}</p> : null}
+        {save.error ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3 type-body text-destructive">
+            {stale ? say("roles.stale") : failure(save.error, say("roles.notSaved"))}
+            {stale ? (
+              <Button variant="outline" size="sm" onClick={() => { save.reset(); void role.refetch(); }}>
+                {say("roles.reload")}
+              </Button>
             ) : null}
-          </section>
-        </div>
-      )}
+          </div>
+        ) : null}
+      </RecordPanelBody>
+
+      {editable || menu || section.access !== "manage" ? (
+        <RecordPanelFooter>
+          {menu}
+          {section.access !== "manage" ? <ViewOnlyBadge /> : null}
+          {editable ? (
+            <>
+              <span className="ms-auto type-meta text-muted-foreground tabular-nums">
+                {changes ? say("roles.panel.changes", { count: changes }) : null}
+              </span>
+              {changes ? (
+                <Button variant="ghost" disabled={save.isLoading} onClick={() => { save.reset(); setDraft(saved); }}>
+                  {say("roles.panel.undo")}
+                </Button>
+              ) : null}
+              <Button writes disabled={!changes || save.isLoading || (draft.holderKind === "rule" && draft.conditions.length === 0)} onClick={submit}>
+                {save.isLoading ? say("roles.saving") : say("roles.panel.saveFor", { count: holding })}
+              </Button>
+            </>
+          ) : null}
+        </RecordPanelFooter>
+      ) : null}
 
       {editable ? (
         <>
@@ -807,7 +846,7 @@ function RoleEditor({ roleId, section }: { roleId: string; section: FusionSettin
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>{say("roles.deleteTitle", { role: draft.name })}</AlertDialogTitle>
-                <AlertDialogDescription>{say("roles.deleteBody", { count: detail.holders.filter((holder) => !holder.invited).length })}</AlertDialogDescription>
+                <AlertDialogDescription>{say("roles.deleteBody", { count: holding })}</AlertDialogDescription>
               </AlertDialogHeader>
               {remove.error ? <p role="alert" className="type-meta text-destructive">{failure(remove.error, say("roles.notDeleted"))}</p> : null}
               <AlertDialogFooter>
@@ -826,11 +865,6 @@ function RoleEditor({ roleId, section }: { roleId: string; section: FusionSettin
           </AlertDialog>
         </>
       ) : null}
-    </Frame>
+    </RecordPanel>
   );
-}
-
-/** Settings › Roles › one role (D-136): who has it on top, then each area as a track of its levels and whose records. */
-export function RolePage({ roleId, section }: { roleId: string; section: FusionSettingsSection }) {
-  return <RoleEditor roleId={roleId} section={section} />;
 }

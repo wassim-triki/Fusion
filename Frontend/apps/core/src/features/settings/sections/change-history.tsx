@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { ArrowRight, ChevronRight, Search } from "@repo/ds/icons";
 import type { AccessAuditEventDto, FusionSettingsSection, RoleCellDto, SettingsAuditEventDto } from "@repo/api";
@@ -506,7 +507,8 @@ export function ChangeHistorySettings({ section }: { section: FusionSettingsSect
   const settings = useSettingsAudit();
   const access = useAccessAudit();
   const directory = usePeopleDirectory();
-  const [sectionFilter, setSectionFilter] = useState<string>(ALL);
+  const asked = useSearchParams().get("section");
+  const [sectionFilter, setSectionFilter] = useState<string>(asked ?? ALL);
   const [actorFilter, setActorFilter] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 

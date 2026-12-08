@@ -83,6 +83,20 @@ public sealed class CoreHrSkillTests
     }
 
     [Fact]
+    public async Task A_history_hidden_from_someone_who_can_open_the_person_is_not_theirs_to_see_and_an_unknown_person_has_none()
+    {
+        fake.Answer("/api/corehr/employees/people/E-0000000000000000000000000000000a/timeline", "{}", HttpStatusCode.NotFound);
+        fake.Answer("/api/corehr/employees/people/E-0000000000000000000000000000000a", Profile("E-0000000000000000000000000000000a", "e-0a", "Ahmed Ben Slimane"));
+        var hidden = await Host().RunAsync(new ClaimsPrincipal(), "job_history", new JsonObject { ["employee_key"] = "E-0000000000000000000000000000000a" }, CancellationToken.None);
+        Assert.Equal(SkillStates.Refused, hidden!.State);
+
+        fake.Answer("/api/corehr/employees/people/E-0000000000000000000000000000000b/timeline", "{}", HttpStatusCode.NotFound);
+        fake.Answer("/api/corehr/employees/people/E-0000000000000000000000000000000b", "{}", HttpStatusCode.NotFound);
+        var unknown = await Host().RunAsync(new ClaimsPrincipal(), "job_history", new JsonObject { ["employee_key"] = "E-0000000000000000000000000000000b" }, CancellationToken.None);
+        Assert.Equal(SkillStates.Empty, unknown!.State);
+    }
+
+    [Fact]
     public async Task A_change_is_checked_person_by_person_as_the_asker_and_nothing_is_made()
     {
         fake.Answer("/api/corehr/employees/people/tarek", Profile("tarek", "m-tarek", "Tarek Ayari", null, "lina"));

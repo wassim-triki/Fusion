@@ -204,14 +204,7 @@ export function PlacesWorkspace({ section }: { section: FusionSettingsSection })
   return (
     <CatalogFrame
       section={section}
-      actions={
-        canManage ? (
-          <Button onClick={() => edit(null)}>
-            <Plus className="size-4" aria-hidden />
-            {t("place.add")}
-          </Button>
-        ) : undefined
-      }
+      action={canManage ? { label: t("place.add"), icon: <Plus className="size-4" aria-hidden />, onClick: () => edit(null) } : undefined}
     >
       <DataTable
         model={model}

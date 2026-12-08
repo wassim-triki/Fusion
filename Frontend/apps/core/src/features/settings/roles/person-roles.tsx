@@ -32,7 +32,7 @@ function RoleRow({ role, names, say }: { role: PersonRoleDto; names: Map<string,
         {role.isAdministrators ? <Crown className="size-4" /> : <Shield className="size-4" />}
       </span>
       <Link
-        href={`/settings/roles/${role.roleId}`}
+        href={`/settings/roles?role=${role.roleId}`}
         aria-label={say("roles.access.open", { role: name })}
         className="rounded-control-sm type-label text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
       >

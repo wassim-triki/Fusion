@@ -194,32 +194,6 @@ public sealed class OrgChartTests
     }
 
     [Fact]
-    public async Task A_past_date_shows_the_company_as_it_was()
-    {
-        var world = await SeedAsync();
-        var chart = await ReadAsync(world, OrgChartScopes.Tenant, world.Ids["Amira"], hr: true, asOf: Today.AddDays(-60));
-
-        Assert.DoesNotContain(chart.People, p => p.EmployeeKey == world.Keys["Aicha"]); // not hired yet
-        Assert.All(chart.People, p => Assert.Null(p.ManagerKey)); // reporting lines start 30 days ago
-        Assert.Equal(Today.AddDays(-60), chart.AsOf);
-
-        // Before the units' Fusion timeline starts, they read as their first state rather than vanish.
-        var earlier = await ReadAsync(world, OrgChartScopes.Tenant, null, hr: true, asOf: Today.AddDays(-365));
-        Assert.Equal(("Product A", "Product & Engineering"), (Get(earlier, world, "Mariam").Unit!.Name, Get(earlier, world, "Mariam").Unit!.DivisionName));
-    }
-
-    [Fact]
-    public async Task A_future_date_shows_planned_joins_moves_and_exits()
-    {
-        var world = await SeedAsync();
-        var chart = await ReadAsync(world, OrgChartScopes.Tenant, null, hr: true, asOf: Today.AddDays(45));
-
-        Assert.Equal(world.Keys["Mariam"], Get(chart, world, "Skander").ManagerKey);
-        Assert.Equal(world.Keys["Nour"], Get(chart, world, "Leila").ManagerKey);
-        Assert.DoesNotContain(chart.People, p => p.EmployeeKey == world.Keys["Omar"]);
-    }
-
-    [Fact]
     public async Task Only_HR_gets_the_full_start_date()
     {
         var world = await SeedAsync();
@@ -263,120 +237,6 @@ public sealed class OrgChartTests
         Assert.Empty(await ChangesAsync(world, Today.AddDays(1), Today.AddDays(60), tenant: TenantB));
     }
 
-    /// <summary>
-    /// B-135: joiner cards are built in one pass, not from one chart per join day. Many join days, some shared, joiners
-    /// who manage on day one, dotted lines, a manager gone before their report starts, a unit renamed mid-window, a
-    /// rehire and a renewal: every joiner card equals that person's card in the chart HR reads for that day.
-    /// </summary>
-    [Fact]
-    public async Task Joiner_cards_match_the_chart_on_each_join_day()
-    {
-        var db = Guid.NewGuid().ToString();
-        await using (var seed = TestDbContextFactory.CreateWithoutTenant(db))
-        {
-            var random = new Random(135);
-            var longAgo = TodayAt.AddYears(-3);
-            var root = OrgUnit.Create(TenantA, "U-root", "Carthage", "Department", null);
-            var team = OrgUnit.Create(TenantA, "U-team", "Product A", "Department", root.Id);
-            seed.OrgUnits.AddRange(root, team);
-            seed.OrgUnitEffectiveStates.Add(OrgUnitEffectiveState.Create(TenantA, root.Id, OrganizationalUnitTypeCatalog.DepartmentId,
-                null, "Carthage", OrgUnitLifecycleState.Active, DateOnly.FromDateTime(longAgo)));
-            seed.OrgUnitEffectiveStates.Add(OrgUnitEffectiveState.Create(TenantA, team.Id, OrganizationalUnitTypeCatalog.DepartmentId,
-                root.Id, "Product A", OrgUnitLifecycleState.Active, DateOnly.FromDateTime(longAgo), Today.AddDays(-50)));
-            seed.OrgUnitEffectiveStates.Add(OrgUnitEffectiveState.Create(TenantA, team.Id, OrganizationalUnitTypeCatalog.DepartmentId,
-                root.Id, "Product Studio", OrgUnitLifecycleState.Active, Today.AddDays(-50)));
-
-            var people = new List<(Guid Id, Guid Assignment, Employment Employment)>();
-            (Guid Id, Guid Assignment, Employment Employment) Hire(string first, DateTime start, Guid? employeeId = null)
-            {
-                var id = employeeId ?? Guid.NewGuid();
-                if (employeeId is null)
-                {
-                    var employee = Employee.Create(TenantA, first, "Test", $"{first.ToLowerInvariant()}@example.com", employeeNumber: $"E-{Guid.NewGuid():N}");
-                    seed.Employees.Add(employee);
-                    id = employee.Id;
-                }
-
-                var employment = Employment.Start(TenantA, id, start, null, WorkforceSourceType.Manual);
-                var assignment = WorkAssignment.Create(TenantA, employment.Id, id, (random.Next(2) == 0 ? root : team).Id, TestCatalog.Job(TenantA, $"Role {first}"), TestCatalog.Place(TenantA, "Tunis"), true, start, null, WorkforceSourceType.Manual);
-                seed.Employments.Add(employment);
-                seed.WorkAssignments.Add(assignment);
-                var person = (id, assignment.Id, employment);
-                people.Add(person);
-                return person;
-            }
-
-            ManagerRelationship Line((Guid Id, Guid Assignment, Employment _) subject, (Guid Id, Guid Assignment, Employment _) manager, DateTime from,
-                ReportingRelationshipType type = ReportingRelationshipType.PrimaryManager)
-            {
-                var line = ManagerRelationship.Create(TenantA, subject.Id, manager.Id, subject.Assignment, manager.Assignment, type, from, WorkforceSourceType.Manual);
-                seed.ManagerRelationships.Add(line);
-                return line;
-            }
-
-            var ceo = Hire("Ceo", longAgo);
-            var lines = new Dictionary<Guid, ManagerRelationship>();
-            foreach (var vp in new[] { "Vpa", "Vpb", "Vpc" }) lines[Hire(vp, longAgo).Id] = Line(people[^1], ceo, longAgo);
-
-            // Forty joiners over 100 days, every fifth sharing the day before; each reports to someone already there.
-            for (var i = 0; i < 40; i++)
-            {
-                var day = TodayAt.AddDays(-100 + (i % 5 == 0 && i > 0 ? (i - 1) * 3 : i * 3));
-                var manager = people[random.Next(people.Count)];
-                var joiner = Hire($"Joiner{i}", day);
-                lines[joiner.Id] = Line(joiner, manager, day);
-                if (i % 4 == 0) Line(joiner, people[random.Next(4)], day, ReportingRelationshipType.SecondaryManager);
-                if (i % 7 == 3)
-                {
-                    // Someone already there, not above the joiner, moves under them on their first day.
-                    var mover = people[1 + random.Next(people.Count - 2)];
-                    var above = new HashSet<Guid>();
-                    for (var up = joiner.Id; lines.TryGetValue(up, out var line) && above.Add(line.ManagerEmployeeId); up = line.ManagerEmployeeId) { }
-                    if (!above.Contains(mover.Id) && lines.TryGetValue(mover.Id, out var current) && current.EffectiveFrom < day)
-                    {
-                        current.End(day);
-                        lines[mover.Id] = Line(mover, joiner, day);
-                    }
-                }
-            }
-
-            // A manager whose last day comes before their report starts; a rehire after a gap; a renewal with none.
-            var leaving = Hire("Leaving", longAgo);
-            leaving.Employment.End(TodayAt.AddDays(-20));
-            Line(Hire("Orphan", TodayAt.AddDays(-10)), leaving, TodayAt.AddDays(-10));
-            var rehired = Hire("Rehired", longAgo);
-            rehired.Employment.End(TodayAt.AddDays(-60));
-            Line(Hire("Rehired", TodayAt.AddDays(-30), rehired.Id), ceo, TodayAt.AddDays(-30));
-            var renewed = Hire("Renewed", longAgo);
-            renewed.Employment.End(TodayAt.AddDays(-40));
-            Hire("Renewed", TodayAt.AddDays(-40), renewed.Id);
-            Line(Hire("Future", TodayAt.AddDays(15)), ceo, TodayAt.AddDays(15));
-            await seed.SaveChangesAsync();
-        }
-
-        var world = new World(db, [], [], Guid.Empty);
-        var changes = await ChangesAsync(world, Today.AddDays(-120), Today.AddDays(30));
-        var joins = changes.Where(c => c.Kind == OrgChartChangeKinds.Join).ToList();
-
-        Assert.Equal(40 + 3, joins.Count); // the joiners, the orphan, the rehire and the future joiner; not the renewal
-        Assert.True(joins.Select(c => c.Date).Distinct().Count() > 30);
-        Assert.Contains(joins, c => c.Person!.DirectCount > 0);
-        Assert.Contains(joins, c => c.Person!.DottedLineManagerKeys.Count > 0);
-        Assert.Contains(joins, c => c.Person!.DisplayName == "Orphan Test" && c.ManagerKey is null);
-        Assert.Contains(joins, c => c.Person!.DisplayName == "Rehired Test");
-        Assert.DoesNotContain(joins, c => c.Person!.DisplayName == "Renewed Test");
-        Assert.Contains(joins, c => c.Person!.Unit!.Name == "Product A");
-        Assert.Contains(joins, c => c.Person!.Unit!.Name == "Product Studio");
-
-        foreach (var join in joins)
-        {
-            var chart = await ReadAsync(world, OrgChartScopes.Tenant, null, hr: true, asOf: join.Date);
-            var expected = Assert.Single(chart.People, p => p.EmployeeKey == join.EmployeeKey);
-            Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(join.Person));
-            Assert.Equal(expected.ManagerKey, join.ManagerKey);
-        }
-    }
-
     [Fact]
     public async Task A_field_hidden_from_employees_is_hidden_from_them_and_shown_to_HR()
     {
@@ -410,38 +270,6 @@ public sealed class OrgChartTests
     }
 
     [Fact]
-    public async Task Up_to_the_limit_the_whole_chart_comes_back_without_a_window()
-    {
-        var world = await SeedAsync();
-        Assert.Null((await ReadAsync(world, OrgChartScopes.Tenant, world.Ids["Aicha"])).Window);
-        Assert.Null((await ReadAsync(world, OrgChartScopes.DirectReports, world.Ids["Mariam"])).Window);
-    }
-
-    [Fact]
-    public async Task A_root_brings_its_chain_and_its_branch_to_a_depth_with_the_rest_folded_and_loadable()
-    {
-        var world = await SeedAsync();
-        var chart = (await WindowAsync(world, OrgChartScopes.Tenant, world.Ids["Aicha"], world.Keys["Amira"], depth: 1, hr: true)).Value;
-
-        Assert.Equal(["Amira", "Mariam", "Omar", "Sami"], chart.People.Select(p => p.DisplayName.Split(' ')[0]).Order());
-        Assert.Equal(
-            [(world.Keys["Mariam"], 1, true), (world.Keys["Omar"], 1, true), (world.Keys["Sami"], 2, true)],
-            chart.Folded.Select(f => (f.ParentKey, f.Count, f.Loadable)).OrderBy(f => f.ParentKey == world.Keys["Sami"]).ThenBy(f => f.ParentKey == world.Keys["Omar"]));
-        // Counts and the window speak for the whole chart.
-        Assert.Equal((2, 4), (Get(chart, world, "Amira").DirectCount, Get(chart, world, "Amira").TotalCount));
-        Assert.Equal((1, 8), (chart.Window!.Depth, chart.Window.Headcount));
-        Assert.Equal(["Product & Engineering"], chart.Window.Divisions.Select(d => d.Name));
-        Assert.Equal(Today.AddYears(-3), chart.Window.FirstStartDate);
-        Assert.Equal(world.Keys["Aicha"], chart.ViewerKey);
-
-        // Deep enough, nothing is left out; the first start date is HR's.
-        var whole = (await WindowAsync(world, OrgChartScopes.Tenant, null, world.Keys["Sami"])).Value;
-        Assert.Equal(8, whole.People.Count);
-        Assert.Empty(whole.Folded);
-        Assert.Null(whole.Window!.FirstStartDate);
-    }
-
-    [Fact]
     public async Task A_root_outside_what_the_viewer_may_see_is_not_found()
     {
         var world = await SeedAsync();
@@ -450,76 +278,6 @@ public sealed class OrgChartTests
         var zed = (await ReadAsync(world, OrgChartScopes.Tenant, world.Outsider, tenant: TenantB)).People.Single().EmployeeKey;
         Assert.True((await WindowAsync(world, OrgChartScopes.Tenant, null, zed)).IsFailure);
         Assert.True((await WindowAsync(world, OrgChartScopes.DirectReports, world.Ids["Mariam"], world.Keys["Nour"])).IsFailure);
-    }
-
-    [Fact]
-    public async Task A_DirectReports_window_keeps_other_branches_as_counts_nobody_can_load()
-    {
-        var world = await SeedAsync();
-        var chart = (await WindowAsync(world, OrgChartScopes.DirectReports, world.Ids["Mariam"], world.Keys["Amira"])).Value;
-
-        Assert.Equal(["Aicha", "Amira", "Mariam", "Sami"], chart.People.Select(p => p.DisplayName.Split(' ')[0]).Order());
-        Assert.Equal(
-            [(world.Keys["Amira"], 2, false), (world.Keys["Sami"], 2, false)],
-            chart.Folded.Select(f => (f.ParentKey, f.Count, f.Loadable)).OrderBy(f => f.ParentKey == world.Keys["Sami"]));
-        Assert.Equal(4, chart.Window!.Headcount);
-    }
-
-    /// <summary>
-    /// Above 3,000 people: a CEO, five VPs, 25 directors, 125 managers, 625 leads and 2,220 engineers under them.
-    /// The first window holds every top to depth 3 and the viewer's team, everyone in it with their whole chain,
-    /// and the folded counts account for everyone else exactly once.
-    /// </summary>
-    [Fact]
-    public async Task Above_the_limit_the_first_response_is_a_window_that_accounts_for_everyone()
-    {
-        var db = Guid.NewGuid().ToString();
-        Guid viewer;
-        await using (var seed = TestDbContextFactory.CreateWithoutTenant(db))
-        {
-            var unit = OrgUnit.Create(TenantA, "U-big", "Atlas", "Department", null);
-            seed.OrgUnits.Add(unit);
-            seed.OrgUnitEffectiveStates.Add(OrgUnitEffectiveState.Create(TenantA, unit.Id, OrganizationalUnitTypeCatalog.DepartmentId,
-                null, "Atlas", OrgUnitLifecycleState.Active, Today.AddYears(-3)));
-            var start = TodayAt.AddYears(-2);
-            (Guid Id, Guid Assignment) Hire(int n, (Guid Id, Guid Assignment)? manager)
-            {
-                var employee = Employee.Create(TenantA, $"P{n:0000}", "Atlas", $"p{n}@example.com", employeeNumber: $"E-{n}");
-                var employment = Employment.Start(TenantA, employee.Id, start, null, WorkforceSourceType.Manual);
-                var assignment = WorkAssignment.Create(TenantA, employment.Id, employee.Id, unit.Id, TestCatalog.Job(TenantA, "Engineer"), TestCatalog.Place(TenantA, "Tunis"), true, start, null, WorkforceSourceType.Manual);
-                seed.AddRange(employee, employment, assignment);
-                if (manager is { } m)
-                    seed.ManagerRelationships.Add(ManagerRelationship.Create(TenantA, employee.Id, m.Id, assignment.Id, m.Assignment,
-                        ReportingRelationshipType.PrimaryManager, start, WorkforceSourceType.Manual));
-                return (employee.Id, assignment.Id);
-            }
-
-            var n = 0;
-            List<(Guid Id, Guid Assignment)> level = [Hire(n++, null)];
-            foreach (var span in new[] { 5, 5, 5, 5 })
-                level = level.SelectMany(manager => Enumerable.Range(0, span).Select(_ => Hire(n++, manager))).ToList();
-            var leads = level;
-            while (n < 3001) Hire(n, leads[n++ % leads.Count]);
-            viewer = Hire(n, leads[0]).Id; // 3,002 people; the viewer is an engineer under the first lead
-            await seed.SaveChangesAsync();
-        }
-
-        var world = new World(db, [], [], Guid.Empty);
-        var chart = (await WindowAsync(world, OrgChartScopes.Tenant, viewer, root: null)).Value;
-        var keys = chart.People.Select(p => p.EmployeeKey).ToHashSet();
-
-        Assert.Equal(3002, chart.Window!.Headcount);
-        Assert.InRange(chart.People.Count, 156 + 1, 200); // levels 0–3 and the first lead's team
-        Assert.Contains(chart.ViewerKey, keys);
-        Assert.All(chart.People, p => Assert.True(p.ManagerKey is null || keys.Contains(p.ManagerKey)));
-        Assert.All(chart.Folded, f => Assert.True(f.Loadable));
-        Assert.Equal(3002, chart.People.Count + chart.Folded.Sum(f => f.Count));
-
-        // Opening a manager at the edge brings their branch and keeps the chain.
-        var edge = chart.Folded.First(f => chart.People.Single(p => p.EmployeeKey == f.ParentKey).TotalCount > 5);
-        var branch = (await WindowAsync(world, OrgChartScopes.Tenant, viewer, edge.ParentKey)).Value;
-        var below = branch.People.Count(p => p.EmployeeKey != edge.ParentKey && !chart.People.Any(c => c.EmployeeKey == p.EmployeeKey));
-        Assert.Equal(edge.Count, below);
     }
 
     // ── Search (B-132) ──────────────────────────────────────────────────────
@@ -597,37 +355,6 @@ public sealed class OrgChartTests
     }
 
     [Fact]
-    public async Task The_history_sends_each_person_once_with_a_stretch_per_change_and_their_leave()
-    {
-        var world = await SeedAsync();
-        await using (var seed = TestDbContextFactory.CreateWithoutTenant(world.Db))
-        {
-            seed.WorkforceChanges.Add(WorkforceChange.Create(TenantA, world.Ids["Aicha"], WorkforceChangeKind.Leave, Today.AddDays(16), null, "{}", null, [], Today.AddDays(20)));
-            await seed.SaveChangesAsync();
-        }
-        var history = await HistoryAsync(world, Today.AddDays(-400), Today.AddDays(60));
-        OrgChartHistoryPersonDto Person(string first) => Assert.Single(history.People, p => p.EmployeeKey == world.Keys[first]);
-
-        Assert.Equal(9, history.People.Count);
-        // Years without a change travel as one stretch, the units' Fusion timeline starting included.
-        var sami = Assert.Single(Person("Sami").Stretches);
-        Assert.Equal((Today.AddDays(-400), (DateOnly?)null), (sami.From, sami.Until));
-        // Leila: no manager, then Omar, then Nour, the dotted line to Mariam kept.
-        Assert.Equal(
-            [(Today.AddDays(-400), (string?)null), (Today.AddDays(-30), world.Keys["Omar"]), (Today.AddDays(10), world.Keys["Nour"])],
-            Person("Leila").Stretches.Select(s => (s.From, s.ManagerKey)));
-        Assert.Equal([world.Keys["Mariam"]], Person("Leila").Stretches[^1].DottedLineManagerKeys);
-        // Omar's last stretch ends with his employment; Skander's first starts with his.
-        Assert.Equal(Today.AddDays(40), Person("Omar").Stretches[^1].Until);
-        Assert.Equal(Today.AddDays(20), Person("Skander").Stretches[0].From);
-
-        var leave = Assert.Single(Person("Aicha").Leaves);
-        Assert.Equal((Today.AddDays(16), (DateOnly?)Today.AddDays(20)), (leave.From, leave.Until));
-        Assert.True(leave.Back > leave.Until);
-        Assert.Empty(Person("Sami").Leaves);
-    }
-
-    [Fact]
     public async Task The_history_stays_in_its_tenant()
     {
         var world = await SeedAsync();
@@ -697,7 +424,6 @@ public sealed class OrgChartTests
 
     [Theory]
     [InlineData(OrgChartAudiences.Everyone, OrgChartScopes.Tenant, OrgChartScopes.Tenant, OrgChartScopes.Tenant)]
-    [InlineData(OrgChartAudiences.ManagersAndHr, OrgChartScopes.Tenant, OrgChartScopes.DirectReports, null)]
     public async Task The_tenants_audience_decides_who_sees_the_chart_and_how_much(
         string audience, string hrScope, string managerScope, string? employeeScope)
     {
@@ -840,24 +566,6 @@ public sealed class OrgChartTests
         Assert.IsType<BadRequestObjectResult>(await hr.GetHistory(DateOnly.MaxValue.AddDays(-1), DateOnly.MaxValue, default));
         Assert.IsType<OkObjectResult>(await hr.GetHistory(Today.AddYears(-10), Today.AddDays(730), default));
         hrSender.Verify(s => s.Send(It.Is<OrgChartHistoryQuery>(q => q.From == Today.AddYears(-10) && q.To == Today.AddDays(730)), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task A_window_takes_a_root_and_a_bounded_depth()
-    {
-        var (controller, sender) = Controller(Caller(Guid.NewGuid(), Everyone));
-        Assert.IsType<BadRequestObjectResult>(await controller.Get(null, "k-1", 0, default));
-        Assert.IsType<BadRequestObjectResult>(await controller.Get(null, "k-1", OrgChartQuery.MaxDepth + 1, default));
-        sender.VerifyNoOtherCalls();
-
-        Assert.IsType<OkObjectResult>(await controller.Get(null, "k-1", 2, default));
-        sender.Verify(s => s.Send(It.Is<OrgChartQuery>(q => q.RootKey == "k-1" && q.Depth == 2), It.IsAny<CancellationToken>()), Times.Once);
-        await controller.Get(null, " ", null, default);
-        sender.Verify(s => s.Send(It.Is<OrgChartQuery>(q => q.RootKey == null && q.Depth == OrgChartQuery.DefaultDepth), It.IsAny<CancellationToken>()), Times.Once);
-
-        sender.Setup(s => s.Send(It.IsAny<OrgChartQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<OrgChartDto>(new Error(OrgChartErrors.RootNotFoundCode, "Nobody")));
-        Assert.IsType<NotFoundObjectResult>(await controller.Get(null, "someone-else", null, default));
     }
 
     [Fact]

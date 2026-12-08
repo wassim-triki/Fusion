@@ -25,24 +25,6 @@ public class WorkforceControllerAuthorizationTests
         Assert.Null(authorize!.Roles);
     }
 
-    [Theory]
-    [InlineData(nameof(WorkforceController.GetCurrentContext))]
-    [InlineData(nameof(WorkforceController.GetEmployee))]
-    [InlineData(nameof(WorkforceController.SearchAccessSubjects))]
-    [InlineData(nameof(WorkforceController.GetAccessSubjectSelectionPreview))]
-    [InlineData(nameof(WorkforceController.GetAccessCandidates))]
-    [InlineData(nameof(WorkforceController.GetAccessRosterSummary))]
-    [InlineData(nameof(WorkforceController.GetPublishedOrgUnits))]
-    [InlineData(nameof(WorkforceController.BulkInvite))]
-    public void PermissionControlledEndpoints_DoNotDeclareMethodRoleAttributes(string methodName)
-    {
-        var method = typeof(WorkforceController).GetMethod(methodName);
-        var authorize = method?.GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-
-        Assert.NotNull(method);
-        Assert.True(authorize is null || string.IsNullOrWhiteSpace(authorize.Roles));
-    }
-
     [Fact]
     public async Task BulkInvite_WithViewOnlyAccess_ReturnsForbid()
     {

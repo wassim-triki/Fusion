@@ -27,11 +27,10 @@ public sealed class PeopleSliceRelationalTests
 
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             var tenantId = Guid.NewGuid();
             var today = DateTime.UtcNow.Date;
             await using var db = CreateDb(connectionString, tenantId);
-            await db.Database.MigrateAsync();
 
             var tenant = TestTenantContext.WithTenant(tenantId);
             var organization = new OrganizationService(db, tenant);
@@ -184,19 +183,6 @@ public sealed class PeopleSliceRelationalTests
         => new(
             new DbContextOptionsBuilder<CoreHRDbContext>().UseNpgsql(connectionString).Options,
             TestTenantContext.WithTenant(tenantId));
-
-    private static async Task CreateDatabaseAsync(string baseConnectionString, string databaseName)
-    {
-        var adminConnection = new NpgsqlConnectionStringBuilder(baseConnectionString)
-        {
-            Database = "postgres",
-            Pooling = false,
-        }.ConnectionString;
-        await using var connection = new NpgsqlConnection(adminConnection);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", connection);
-        await command.ExecuteNonQueryAsync();
-    }
 
     private static async Task DropDatabaseAsync(string baseConnectionString, string databaseName)
     {

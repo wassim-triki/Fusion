@@ -78,66 +78,6 @@ public sealed class InternalWorkforceSnapshotServiceTests
         Assert.Equal("Maya Lead", snapshot.Manager.DisplayName);
     }
 
-    [Fact]
-    public async Task GetAllActiveAsOfAsync_ReturnsActiveEmployeeWithNoPrimaryAssignment_WithNullOrgUnit()
-    {
-        var tenantId = Guid.NewGuid();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantId));
-        var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var asOf = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
-
-        var engineering = OrgUnit.Create(tenantId, "ENG", "Engineering", "Department", null);
-        var assigned = Employee.Create(tenantId, "Ava", "Assigned", "ava@example.com", start, employeeNumber: TestEmployeeNumbers.Next());
-        var unassigned = Employee.Create(tenantId, "Ben", "Broken", "ben@example.com", start, employeeNumber: TestEmployeeNumbers.Next());
-        db.AddRange(engineering, assigned, unassigned);
-        await db.SaveChangesAsync();
-
-        var assignedEmployment = Employment.Start(tenantId, assigned.Id, start, null, WorkforceSourceType.Manual);
-        var unassignedEmployment = Employment.Start(tenantId, unassigned.Id, start, null, WorkforceSourceType.Manual);
-        db.AddRange(assignedEmployment, unassignedEmployment);
-        await db.SaveChangesAsync();
-
-        // Only the first employee has a primary assignment; the second has active employment but none.
-        var assignment = WorkAssignment.Create(tenantId, assignedEmployment.Id, assigned.Id, engineering.Id, TestCatalog.Job(tenantId, "Engineer"), TestCatalog.Place(tenantId, null), true, start, null, WorkforceSourceType.Manual);
-        db.Add(assignment);
-        await db.SaveChangesAsync();
-
-        var snapshots = await new InternalWorkforceSnapshotService(db)
-            .GetAllActiveAsOfAsync(asOf, includeInactive: false, CancellationToken.None);
-
-        // The broken-assignment employee is still returned so the gap can be surfaced as a
-        // readiness issue, with a null org unit rather than dropping out of the population.
-        Assert.Equal(2, snapshots.Count);
-        var broken = snapshots.Single(snapshot => snapshot.EmployeeId == unassigned.Id);
-        Assert.True(broken.IsActive);
-        Assert.Null(broken.OrgUnit);
-        var ok = snapshots.Single(snapshot => snapshot.EmployeeId == assigned.Id);
-        Assert.NotNull(ok.OrgUnit);
-    }
-
-    [Fact]
-    public async Task Snapshot_carries_the_employment_type_in_effect_on_the_as_of_date()
-    {
-        var tenantId = Guid.NewGuid();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantId));
-        var unit = await UnitAsync(db, tenantId);
-        var fullTime = CompanyListValue.Create(tenantId, CompanyList.EmploymentTypes, "Full-time", "full-time", 0, null);
-        var contractor = CompanyListValue.Create(tenantId, CompanyList.EmploymentTypes, "Contractor", "contractor", 1, null);
-        db.AddRange(fullTime, contractor);
-        await db.SaveChangesAsync();
-        var lotfi = await HireAsync(db, tenantId, unit, "Lotfi", "Bouhlel");
-        var employment = db.Employments.Single(e => e.EmployeeId == lotfi.Employee.Id);
-        // Full-time when he started, a contractor since a month before the as-of date, full-time again after it.
-        db.AddRange(EmploymentTypePeriod.Start(tenantId, lotfi.Employee.Id, employment.Id, Start, fullTime, null),
-            EmploymentTypePeriod.Start(tenantId, lotfi.Employee.Id, employment.Id, AsOf.AddMonths(-1), contractor, null),
-            EmploymentTypePeriod.Start(tenantId, lotfi.Employee.Id, employment.Id, AsOf.AddMonths(1), fullTime, null));
-        await db.SaveChangesAsync();
-
-        var snapshot = Assert.Single(await new InternalWorkforceSnapshotService(db).GetAllActiveAsOfAsync(AsOf, includeInactive: false, CancellationToken.None));
-
-        Assert.Equal("Contractor", snapshot.EmploymentType);
-    }
-
     private static readonly DateTime Start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime AsOf = new(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -180,29 +120,6 @@ public sealed class InternalWorkforceSnapshotServiceTests
     }
 
     [Fact]
-    public async Task GetDirectReportsAsync_ReturnsActiveReportsByCurrentPrimaryManager()
-    {
-        var tenantId = Guid.NewGuid();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantId));
-        var unit = await UnitAsync(db, tenantId);
-        var karim = await HireAsync(db, tenantId, unit, "Karim", "Haddad");
-        var sana = await HireAsync(db, tenantId, unit, "Sana", "Other");
-        var nour = await HireAsync(db, tenantId, unit, "Nour", "Trabelsi", karim);
-        var amine = await HireAsync(db, tenantId, unit, "Amine", "Jaziri", karim);
-        await HireAsync(db, tenantId, unit, "Moved", "Away", karim, managerUntil: new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc));
-        await HireAsync(db, tenantId, unit, "Left", "Company", karim, endedAt: new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc));
-        await HireAsync(db, tenantId, unit, "Elsewhere", "Report", sana);
-
-        var service = new InternalWorkforceSnapshotService(db);
-        var reports = await service.GetDirectReportsAsync(AsOf, [karim.Employee.Id], CancellationToken.None);
-
-        Assert.Equal(new[] { amine.Employee.Id, nour.Employee.Id }.Order(), reports.Select(r => r.EmployeeId).Order());
-        Assert.All(reports, r => Assert.Equal(karim.Employee.Id, r.Manager!.EmployeeId));
-        Assert.Empty(await service.GetDirectReportsAsync(AsOf, [Guid.NewGuid()], CancellationToken.None));
-        Assert.Empty(await service.GetDirectReportsAsync(AsOf, [], CancellationToken.None));
-    }
-
-    [Fact]
     public async Task GetDirectReportsAsync_DoesNotCrossTenants()
     {
         var databaseName = Guid.NewGuid().ToString();
@@ -220,28 +137,6 @@ public sealed class InternalWorkforceSnapshotServiceTests
         await using var dbA = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantA), databaseName);
         Assert.Empty(await new InternalWorkforceSnapshotService(dbA).GetDirectReportsAsync(AsOf, [managerInB], CancellationToken.None));
         Assert.Empty(await new InternalWorkforceSnapshotService(dbA).SearchActiveAsync(AsOf, "bella", 20, CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task SearchActiveAsync_MatchesNamesAmongActiveEmployeesWithinTheLimit()
-    {
-        var tenantId = Guid.NewGuid();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(tenantId));
-        var unit = await UnitAsync(db, tenantId);
-        await HireAsync(db, tenantId, unit, "Rim", "Mahjoub");
-        await HireAsync(db, tenantId, unit, "Rim", "Bouaziz");
-        await HireAsync(db, tenantId, unit, "Karim", "Haddad");
-        await HireAsync(db, tenantId, unit, "Rima", "Gone", endedAt: new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc));
-        await HireAsync(db, tenantId, unit, "Leila", "Baccouche");
-
-        var service = new InternalWorkforceSnapshotService(db);
-        var found = await service.SearchActiveAsync(AsOf, "rim", 20, CancellationToken.None);
-
-        Assert.Equal(["Karim Haddad", "Rim Bouaziz", "Rim Mahjoub"], found.Select(f => f.DisplayName).ToArray());
-        Assert.Equal(2, (await service.SearchActiveAsync(AsOf, "rim", 2, CancellationToken.None)).Count);
-        Assert.Single(await service.SearchActiveAsync(AsOf, "Rim Mah", 20, CancellationToken.None));
-        Assert.Empty(await service.SearchActiveAsync(AsOf, "r", 20, CancellationToken.None));
-        Assert.Empty(await service.SearchActiveAsync(AsOf, "zzz", 20, CancellationToken.None));
     }
 
     [Fact]

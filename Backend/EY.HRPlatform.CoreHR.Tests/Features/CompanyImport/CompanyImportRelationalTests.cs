@@ -335,6 +335,7 @@ public sealed class CompanyImportRelationalTests(ITestOutputHelper output)
     }
 
     [RelationalDatabaseFact]
+    [Trait("Category", "Slow")]
     public async Task Scale_two_thousand_people_in_eighty_units()
     {
         await WithDatabaseAsync(async (cs, tenant) =>
@@ -483,11 +484,10 @@ public sealed class CompanyImportRelationalTests(ITestOutputHelper output)
         var name = $"fusion_company_import_{Guid.NewGuid():N}";
         var connectionString = new NpgsqlConnectionStringBuilder(baseConnection) { Database = name, Pooling = false }.ConnectionString;
         var admin = new NpgsqlConnectionStringBuilder(baseConnection) { Database = "postgres", Pooling = false }.ConnectionString;
-        await Execute(admin, $"CREATE DATABASE \"{name}\"");
+        await RelationalTemplate.CreateDatabaseAsync(baseConnection, name);
         try
         {
             var tenantId = Guid.NewGuid();
-            await using (var db = Db(connectionString, tenantId)) await db.Database.MigrateAsync();
             await body(connectionString, tenantId);
         }
         finally

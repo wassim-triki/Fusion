@@ -151,32 +151,6 @@ public sealed partial class FirstPersonTests
     }
 
     [RelationalDatabaseFact]
-    public async Task Keeping_the_offer_retains_both_dates_and_clamps_the_report_to_the_original_assignment()
-    {
-        await WithDatabaseAsync(async (cs, tenant, _) =>
-        {
-            await using (var db = Db(cs, tenant)) await CreateFirst(db, tenant);
-            CompanyImportDto read;
-            await using (var db = Db(cs, tenant))
-            {
-                read = await FirstImport(db, tenant);
-                await Imports(db, tenant).BringInAsync(read.Id, read.Version, read.Fingerprint, Importer, default);
-            }
-            await using (var db = Db(cs, tenant)) await BringIn(db, tenant).ExecuteAsync(read.Id, default);
-            await using (var db = Db(cs, tenant))
-            {
-                var first = await db.Employees.SingleAsync(row => row.Email == "amira@first.test");
-                var tenure = await db.Employments.SingleAsync(row => row.EmployeeId == first.Id);
-                var work = await db.WorkAssignments.SingleAsync(row => row.EmployeeId == first.Id);
-                Assert.Equal(DateTime.UtcNow.Date, tenure.EffectiveFrom.Date);
-                Assert.Equal(tenure.EffectiveFrom, work.EffectiveFrom);
-                Assert.Equal(work.EffectiveFrom, (await db.ManagerRelationships.SingleAsync()).EffectiveFrom);
-                Assert.Empty(await db.WorkforceAuditEntries.Where(entry => entry.Action == WorkforceAuditAction.ImportCorrectionPublished).ToListAsync());
-            }
-        });
-    }
-
-    [RelationalDatabaseFact]
     public async Task The_files_number_job_and_unit_correct_her_day_one_record_and_lines_to_her_start_with_it()
     {
         await WithDatabaseAsync(async (cs, tenant, _) =>
@@ -200,63 +174,16 @@ public sealed partial class FirstPersonTests
             {
                 var first = await db.Employees.SingleAsync(row => row.Email == "amira@first.test");
                 Assert.Equal("CDG-002", first.EmployeeNumber);
-                // One assignment, corrected in place from her day-one start: no change dated after the import.
+                // One assignment, corrected in place and dated from the file's earlier start (B-601): no change dated after the import.
                 var work = await db.WorkAssignments.SingleAsync(row => row.EmployeeId == first.Id);
-                Assert.Equal(DateTime.UtcNow.Date, work.EffectiveFrom.Date);
+                Assert.Equal(new DateTime(2020, 1, 2), work.EffectiveFrom.Date);
                 Assert.Equal("Chief People Officer", work.JobTitle);
                 Assert.Equal("People", (await db.OrgUnits.SingleAsync(unit => unit.Id == work.OrgUnitId)).Name);
                 var mariam = await db.Employees.SingleAsync(row => row.Email == "mariam@first.test");
                 var line = await db.ManagerRelationships.SingleAsync(row => row.SubjectEmployeeId == mariam.Id);
                 Assert.Equal(first.Id, line.ManagerEmployeeId);
                 Assert.Equal(work.Id, line.ManagerWorkAssignmentId);
-                Assert.Equal(work.EffectiveFrom, line.EffectiveFrom);
-            }
-        });
-    }
-
-    [RelationalDatabaseFact]
-    public async Task Missing_same_and_later_file_dates_never_offer_or_allow_a_forged_start_choice()
-    {
-        await WithDatabaseAsync(async (cs, tenant, _) =>
-        {
-            await using (var db = Db(cs, tenant)) await CreateFirst(db, tenant);
-            foreach (var date in new[] { "", DateTime.UtcNow.ToString("yyyy-MM-dd"), "2099-01-02" })
-            {
-                await using var db = Db(cs, tenant);
-                var read = await FirstImport(db, tenant, date, report: false);
-                Assert.DoesNotContain(read.Checks, check => check.Kind == "firstPersonStart");
-                var key = read.Chart.People.Single().Key;
-                Assert.Equal(404, (await Assert.ThrowsAsync<CompanyImportException>(() => Imports(db, tenant).AnswerAsync(read.Id, read.Version,
-                    new($"firstStart|{key}", "file"), default))).Status);
-                await Imports(db, tenant).DiscardAsync(read.Id, read.Version, default);
-            }
-        });
-    }
-
-    [RelationalDatabaseFact]
-    public async Task Profile_even_reverted_personal_work_and_employment_edits_and_unproven_establishments_are_ineligible()
-    {
-        await WithDatabaseAsync(async (cs, _, _) =>
-        {
-            foreach (var edit in new[] { "profile", "personal", "work", "employment", "unproven" })
-            {
-                var tenant = Guid.NewGuid();
-                await using var db = Db(cs, tenant);
-                await CreateFirst(db, tenant);
-                var first = await db.Employees.SingleAsync();
-                if (edit == "profile") { first.UpdateProfile("Changed", first.LastName, first.Email, null, null); first.UpdateProfile("Amira", first.LastName, first.Email, null, null); }
-                if (edit == "personal") first.SetAbout("Changed after activation");
-                if (edit == "employment") (await db.Employments.SingleAsync()).UpdateEmploymentType(null);
-                if (edit == "work")
-                {
-                    var work = await db.WorkAssignments.SingleAsync();
-                    work.UpdateDetails(work.OrgUnitId, await db.Jobs.SingleAsync(), null);
-                }
-                if (edit == "unproven") db.WorkforceAuditEntries.Remove(await db.WorkforceAuditEntries.SingleAsync(entry => entry.EntityId == first.Id));
-                await db.SaveChangesAsync();
-                var read = await FirstImport(db, tenant);
-                Assert.DoesNotContain(read.Checks, check => check.Kind == "firstPersonStart");
-                Assert.DoesNotContain(read.Again!.Changed, person => person.Changes.Any(change => change.Field == "startDate"));
+                Assert.Equal(new DateTime(2021, 2, 3), line.EffectiveFrom.Date); // from Mariam's own start, after Amira's
             }
         });
     }

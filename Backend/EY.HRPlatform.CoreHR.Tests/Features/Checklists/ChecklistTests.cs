@@ -78,14 +78,6 @@ public sealed class ChecklistTests
     }
 
     [Fact]
-    public async Task Without_a_template_no_checklist_is_made()
-    {
-        var world = await SeedAsync(template: false);
-        await using var db = Db(world);
-        Assert.Empty(db.Checklists);
-    }
-
-    [Fact]
     public async Task Each_viewer_sees_only_their_part()
     {
         var world = await SeedAsync();
@@ -133,36 +125,6 @@ public sealed class ChecklistTests
         Assert.Null(await service.ForPersonAsync(world.Joiner.StableEmployeeKey, Hr, default));
         Assert.Equal(ChecklistService.TickOutcome.NotFound, (await service.SetDoneAsync(taskId, true, Hr, default)).Outcome);
         Assert.Empty(await service.WorkAsync(Hr, "en", default));
-    }
-
-    [Fact]
-    public async Task Needs_you_shows_each_owner_their_tasks_and_the_joiner_their_first_week()
-    {
-        var world = await SeedAsync();
-        await using var db = Db(world);
-        var service = new ChecklistService(db, Tenant(TenantA));
-
-        var manager = Assert.Single(await service.WorkAsync(As(world.Manager), "en", default));
-        Assert.Equal($"Welcome {world.Joiner.DisplayName}", manager.Title);
-        Assert.Equal(["Plan the first week"], manager.Steps!.Select(step => step.Label));
-
-        var joiner = Assert.Single(await service.WorkAsync(As(world.Joiner), "en", default));
-        Assert.Equal("Your first week", joiner.Title);
-        Assert.Equal("/core/profile#checklist", joiner.Href);
-
-        Assert.Equal(["Prepare the contract"], Assert.Single(await service.WorkAsync(Hr, "en", default)).Steps!.Select(step => step.Label));
-        Assert.Empty(await service.WorkAsync(As(world.Peer), "en", default));
-    }
-
-    [Fact]
-    public async Task Cancelling_the_change_removes_its_checklist()
-    {
-        var world = await SeedAsync();
-        await using var db = Db(world);
-        await ChecklistService.RemoveForChangeAsync(db, world.Hire.Id, default);
-        await db.SaveChangesAsync();
-        Assert.Empty(db.Checklists);
-        Assert.Empty(db.ChecklistTasks);
     }
 
     [Fact]

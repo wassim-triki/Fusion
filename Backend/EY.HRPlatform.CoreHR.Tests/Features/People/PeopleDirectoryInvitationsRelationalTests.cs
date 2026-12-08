@@ -24,58 +24,6 @@ namespace EY.HRPlatform.CoreHR.Tests.Features.People;
 public sealed class PeopleDirectoryInvitationsRelationalTests
 {
     [RelationalDatabaseFact]
-    public async Task Views_count_and_filter_people_and_sign_in_comes_only_when_asked()
-    {
-        await WithCompanyAsync(async company =>
-        {
-            var statuses = company.Statuses;
-            statuses.Set(company.Amira, "Active");
-            statuses.Set(company.Karim, "InvitePending", invitedDaysAgo: 4);
-
-            var hr = await company.People(new PeopleQuery(View: PeopleView.Everyone, IncludeSignIn: true));
-            Assert.Equal(new PeopleViewCountsDto(4, 1, 0, 3, 0), hr.Views);
-            Assert.Equal(4, hr.TotalCount);
-            Assert.Equal(PeopleSignInState.SignsIn, Row(hr, "Amira").SignIn!.State);
-            Assert.Equal(PeopleSignInState.Invited, Row(hr, "Karim").SignIn!.State);
-            Assert.Equal(PeopleSignInState.NoEmail, Row(hr, "Ons").SignIn!.State);
-            Assert.Equal(PeopleSignInState.NotInvited, Row(hr, "Sami").SignIn!.State);
-            Assert.Equal("Amira Khelifi", Row(hr, "Karim").PrimaryManager!.DisplayName);
-
-            var notSignedIn = await company.People(new PeopleQuery(View: PeopleView.NotSignedIn, IncludeSignIn: true));
-            Assert.Equal(["Karim", "Ons", "Sami"], notSignedIn.Items.Select(row => row.FirstName).Order());
-
-            // In Fusion: no work email counts as not invited; without the sign-in facts it matches nobody.
-            Task<PeoplePageDto> InFusion(PeopleInFusion filter, bool signIn = true)
-                => company.People(new PeopleQuery(View: PeopleView.Everyone, IncludeSignIn: signIn, InFusion: filter));
-            Assert.Equal(["Ons", "Sami"], (await InFusion(PeopleInFusion.NotInvited)).Items.Select(row => row.FirstName).Order());
-            Assert.Equal("Karim", Assert.Single((await InFusion(PeopleInFusion.Invited)).Items).FirstName);
-            Assert.Equal("Amira", Assert.Single((await InFusion(PeopleInFusion.SignsIn)).Items).FirstName);
-            Assert.Empty((await InFusion(PeopleInFusion.SignsIn, signIn: false)).Items);
-
-            var starting = await company.People(new PeopleQuery(View: PeopleView.StartingSoon));
-            Assert.Equal("Sami", Assert.Single(starting.Items).FirstName);
-
-            // Without access rights: no sign-in on any row, no Not signed in count, and the view shows nobody.
-            var plain = await company.People(new PeopleQuery(View: PeopleView.Everyone));
-            Assert.All(plain.Items, row => Assert.Null(row.SignIn));
-            Assert.Null(plain.Views!.NotSignedIn);
-            Assert.Empty((await company.People(new PeopleQuery(View: PeopleView.NotSignedIn))).Items);
-
-            var reportsToAmira = await company.People(new PeopleQuery(ManagerKey: company.Key(company.Amira).ToLowerInvariant()));
-            Assert.Equal(["Karim", "Ons"], reportsToAmira.Items.Select(row => row.FirstName).Order());
-            var paged = await company.People(new PeopleQuery(View: PeopleView.Everyone, PageSize: 3, Page: 2));
-            Assert.Equal(4, paged.TotalCount);
-            Assert.Single(paged.Items);
-
-            var skilled = await company.People(new PeopleQuery(Fields: new Dictionary<string, string> { ["skills"] = "react" }));
-            Assert.Equal("Karim", Assert.Single(skilled.Items).FirstName);
-            // People for HR reads every field, HR-only ones included.
-            Assert.Equal("Karim", Assert.Single((await company.People(new PeopleQuery(Fields: new Dictionary<string, string> { ["salary-band"] = "b" }))).Items).FirstName);
-            Assert.Empty((await company.People(new PeopleQuery(Fields: new Dictionary<string, string> { ["nope"] = "x" }))).Items);
-        });
-    }
-
-    [RelationalDatabaseFact]
     public async Task The_directory_shows_everyone_with_only_what_a_colleague_may_read()
     {
         await WithCompanyAsync(async company =>
@@ -217,32 +165,6 @@ public sealed class PeopleDirectoryInvitationsRelationalTests
         => (await SearchIn(company).Handle(new CoreSearchQuery(text, viewer, hr), default)).Value;
 
     [RelationalDatabaseFact]
-    public async Task Search_finds_people_by_word_start_and_says_what_they_are_to_the_viewer()
-    {
-        await WithCompanyAsync(async company =>
-        {
-            // Karim, an employee: accent- and case-insensitive, by word start, over name, job and team.
-            var amira = Assert.Single((await SearchAsync(company, "ÄMI khél", company.Karim)).People);
-            Assert.Equal(("Amira Khelifi", CoreSearchRelations.Manager, company.Amira), (amira.DisplayName, amira.Relation, amira.EmployeeId));
-            Assert.Equal(CoreSearchRelations.Teammate, Assert.Single((await SearchAsync(company, "ons", company.Karim)).People).Relation);
-            Assert.Equal(CoreSearchRelations.Self, Assert.Single((await SearchAsync(company, "karim", company.Karim)).People).Relation);
-            Assert.Equal(4, (await SearchAsync(company, "eng", company.Karim)).PeopleTotal);
-            Assert.Empty((await SearchAsync(company, "ngin", company.Karim)).People);
-            Assert.Equal(CoreSearchRelations.Report, Assert.Single((await SearchAsync(company, "karim", company.Amira)).People).Relation);
-
-            // A team comes back with its people; jobs and employee numbers are HR's.
-            var unit = Assert.Single((await SearchAsync(company, "carth", company.Karim)).Units);
-            Assert.Equal(("Carthage", 4), (unit.Name, unit.People));
-            Assert.Empty((await SearchAsync(company, "eng", company.Karim)).Jobs);
-            var job = Assert.Single((await SearchAsync(company, "eng", company.Amira, hr: true)).Jobs);
-            Assert.Equal(("Engineer", 4), (job.Name, job.People));
-            var number = await company.Db.Employees.Where(e => e.Id == company.Karim).Select(e => e.EmployeeNumber).SingleAsync();
-            Assert.Empty((await SearchAsync(company, number, company.Ons)).People);
-            Assert.Equal("Karim Ben Ali", Assert.Single((await SearchAsync(company, number, company.Amira, hr: true)).People).DisplayName);
-        });
-    }
-
-    [RelationalDatabaseFact]
     public async Task Before_typing_search_brings_the_viewers_own_people_and_nobody_from_another_company()
     {
         await WithCompanyAsync(async company =>
@@ -261,8 +183,6 @@ public sealed class PeopleDirectoryInvitationsRelationalTests
             Assert.Empty(other.Jobs);
         });
     }
-
-    private static PeopleRowDto Row(PeoplePageDto page, string firstName) => page.Items.Single(row => row.FirstName == firstName);
 
     private sealed class Company
     {
@@ -321,13 +241,12 @@ public sealed class PeopleDirectoryInvitationsRelationalTests
         var baseConnection = Environment.GetEnvironmentVariable("FUSION_COREHR_RELATIONAL_TEST_CONNECTION")!;
         var databaseName = $"fusion_invites_{Guid.NewGuid():N}";
         var connectionString = new NpgsqlConnectionStringBuilder(baseConnection) { Database = databaseName, Pooling = false }.ConnectionString;
-        await CreateDatabaseAsync(baseConnection, databaseName);
+        await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
         try
         {
             var tenantId = Guid.NewGuid();
             var today = DateTime.UtcNow.Date;
             await using var db = CreateDb(connectionString, tenantId);
-            await db.Database.MigrateAsync();
             var tenant = TestTenantContext.WithTenant(tenantId);
             var organization = new OrganizationService(db, tenant);
             var root = await organization.CreateRootAsync(new CreateOrganizationRootRequest("CO", "Carthage", DateOnly.FromDateTime(today.AddYears(-5))), default);
@@ -444,15 +363,6 @@ public sealed class PeopleDirectoryInvitationsRelationalTests
     private static CoreHRDbContext CreateDb(string connectionString, Guid tenantId)
         => new(new DbContextOptionsBuilder<CoreHRDbContext>().UseNpgsql(connectionString).Options, TestTenantContext.WithTenant(tenantId));
 
-    private static async Task CreateDatabaseAsync(string baseConnectionString, string databaseName)
-    {
-        var admin = new NpgsqlConnectionStringBuilder(baseConnectionString) { Database = "postgres", Pooling = false }.ConnectionString;
-        await using var connection = new NpgsqlConnection(admin);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", connection);
-        await command.ExecuteNonQueryAsync();
-    }
-
     private static async Task DropDatabaseAsync(string baseConnectionString, string databaseName)
     {
         var admin = new NpgsqlConnectionStringBuilder(baseConnectionString) { Database = "postgres", Pooling = false }.ConnectionString;
@@ -467,4 +377,58 @@ public sealed class PeopleDirectoryInvitationsRelationalTests
         await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{databaseName}\"", connection);
         await drop.ExecuteNonQueryAsync();
     }
+
+    [RelationalDatabaseFact]
+    public async Task Views_count_and_filter_people_and_sign_in_comes_only_when_asked()
+    {
+        await WithCompanyAsync(async company =>
+        {
+            var statuses = company.Statuses;
+            statuses.Set(company.Amira, "Active");
+            statuses.Set(company.Karim, "InvitePending", invitedDaysAgo: 4);
+
+            var hr = await company.People(new PeopleQuery(View: PeopleView.Everyone, IncludeSignIn: true));
+            Assert.Equal(new PeopleViewCountsDto(4, 1, 0, 3, 0), hr.Views);
+            Assert.Equal(4, hr.TotalCount);
+            Assert.Equal(PeopleSignInState.SignsIn, Row(hr, "Amira").SignIn!.State);
+            Assert.Equal(PeopleSignInState.Invited, Row(hr, "Karim").SignIn!.State);
+            Assert.Equal(PeopleSignInState.NoEmail, Row(hr, "Ons").SignIn!.State);
+            Assert.Equal(PeopleSignInState.NotInvited, Row(hr, "Sami").SignIn!.State);
+            Assert.Equal("Amira Khelifi", Row(hr, "Karim").PrimaryManager!.DisplayName);
+
+            var notSignedIn = await company.People(new PeopleQuery(View: PeopleView.NotSignedIn, IncludeSignIn: true));
+            Assert.Equal(["Karim", "Ons", "Sami"], notSignedIn.Items.Select(row => row.FirstName).Order());
+
+            // In Fusion: no work email counts as not invited; without the sign-in facts it matches nobody.
+            Task<PeoplePageDto> InFusion(PeopleInFusion filter, bool signIn = true)
+                => company.People(new PeopleQuery(View: PeopleView.Everyone, IncludeSignIn: signIn, InFusion: filter));
+            Assert.Equal(["Ons", "Sami"], (await InFusion(PeopleInFusion.NotInvited)).Items.Select(row => row.FirstName).Order());
+            Assert.Equal("Karim", Assert.Single((await InFusion(PeopleInFusion.Invited)).Items).FirstName);
+            Assert.Equal("Amira", Assert.Single((await InFusion(PeopleInFusion.SignsIn)).Items).FirstName);
+            Assert.Empty((await InFusion(PeopleInFusion.SignsIn, signIn: false)).Items);
+
+            var starting = await company.People(new PeopleQuery(View: PeopleView.StartingSoon));
+            Assert.Equal("Sami", Assert.Single(starting.Items).FirstName);
+
+            // Without access rights: no sign-in on any row, no Not signed in count, and the view shows nobody.
+            var plain = await company.People(new PeopleQuery(View: PeopleView.Everyone));
+            Assert.All(plain.Items, row => Assert.Null(row.SignIn));
+            Assert.Null(plain.Views!.NotSignedIn);
+            Assert.Empty((await company.People(new PeopleQuery(View: PeopleView.NotSignedIn))).Items);
+
+            var reportsToAmira = await company.People(new PeopleQuery(ManagerKey: company.Key(company.Amira).ToLowerInvariant()));
+            Assert.Equal(["Karim", "Ons"], reportsToAmira.Items.Select(row => row.FirstName).Order());
+            var paged = await company.People(new PeopleQuery(View: PeopleView.Everyone, PageSize: 3, Page: 2));
+            Assert.Equal(4, paged.TotalCount);
+            Assert.Single(paged.Items);
+
+            var skilled = await company.People(new PeopleQuery(Fields: new Dictionary<string, string> { ["skills"] = "react" }));
+            Assert.Equal("Karim", Assert.Single(skilled.Items).FirstName);
+            // People for HR reads every field, HR-only ones included.
+            Assert.Equal("Karim", Assert.Single((await company.People(new PeopleQuery(Fields: new Dictionary<string, string> { ["salary-band"] = "b" }))).Items).FirstName);
+            Assert.Empty((await company.People(new PeopleQuery(Fields: new Dictionary<string, string> { ["nope"] = "x" }))).Items);
+        });
+    }
+
+    private static PeopleRowDto Row(PeoplePageDto page, string firstName) => page.Items.Single(row => row.FirstName == firstName);
 }

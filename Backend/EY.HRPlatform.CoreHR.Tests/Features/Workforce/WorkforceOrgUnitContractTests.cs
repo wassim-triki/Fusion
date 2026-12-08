@@ -23,52 +23,6 @@ public class WorkforceOrgUnitContractTests
     private static readonly Guid TenantId = Guid.NewGuid();
     private const string SettingsJson = """{"employeeFieldConfig":{"jobTitle":{"visible":true,"required":false,"visibleToEmployee":true,"visibleToManager":true}},"orgUnitTypes":["Department","Team"]}""";
 
-    [Fact]
-    public async Task GetOrgUnitDetailAsync_ReturnsNull_WhenOrgUnitNotFound()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedContext.TenantSettings.Add(DomainTenantSettings.Create(TenantId, SettingsJson));
-            await seedContext.SaveChangesAsync();
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var service = CreateService(context, tenantContext);
-
-        var detail = await service.GetOrgUnitDetailAsync(Guid.NewGuid(), CancellationToken.None);
-
-        Assert.Null(detail);
-    }
-
-    [Fact]
-    public async Task GetOrgUnitDetailAsync_ReturnsNullResponsibleManager_WhenNoneDesignated()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-        Guid orgUnitId;
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedContext.TenantSettings.Add(DomainTenantSettings.Create(TenantId, SettingsJson));
-
-            // Create without a responsible manager
-            var orgUnit = OrgUnit.Create(TenantId, "HR", "Human Resources", "Department", null);
-            seedContext.OrgUnits.Add(orgUnit);
-            await seedContext.SaveChangesAsync();
-            orgUnitId = orgUnit.Id;
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var service = CreateService(context, tenantContext);
-
-        var detail = await service.GetOrgUnitDetailAsync(orgUnitId, CancellationToken.None);
-
-        Assert.NotNull(detail);
-    }
-
     // ────────────────────────────────────────────────────────────────────────
     // Seam #2b: GetOrgUnitMembersAsync returns effective-today members
     // ────────────────────────────────────────────────────────────────────────
@@ -109,30 +63,6 @@ public class WorkforceOrgUnitContractTests
         // Only the active membership should be returned
         Assert.Single(members);
         Assert.Equal(activeEmployeeId, members[0].EmployeeId);
-    }
-
-    [Fact]
-    public async Task GetOrgUnitMembersAsync_ReturnsEmptyList_WhenNoEffectiveMembers()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-        Guid orgUnitId;
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedContext.TenantSettings.Add(DomainTenantSettings.Create(TenantId, SettingsJson));
-            var orgUnit = OrgUnit.Create(TenantId, "EMPTY", "Empty Dept", "Department", null);
-            seedContext.OrgUnits.Add(orgUnit);
-            await seedContext.SaveChangesAsync();
-            orgUnitId = orgUnit.Id;
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var service = CreateService(context, tenantContext);
-
-        var members = await service.GetOrgUnitMembersAsync(orgUnitId, includeDescendants: false, CreateHrAdminPrincipal(), CancellationToken.None);
-
-        Assert.Empty(members);
     }
 
     // ────────────────────────────────────────────────────────────────────────
@@ -235,46 +165,6 @@ public class WorkforceOrgUnitContractTests
 
         // Document ordering for the routing engine: chain[^1] is the direct superior
         Assert.Equal(directManagerId, chain[chain.Count - 1].EmployeeId);
-    }
-
-    [Fact]
-    public async Task GetManagerChainAsync_SingleManager_ChainHasOneElement()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-        var now = new DateTime(2026, 6, 27, 0, 0, 0, DateTimeKind.Utc);
-        Guid employeeId;
-        Guid managerId;
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedContext.TenantSettings.Add(DomainTenantSettings.Create(TenantId, SettingsJson));
-            var orgUnit = OrgUnit.Create(TenantId, "ENG", "Engineering", "Department", null);
-            seedContext.OrgUnits.Add(orgUnit);
-            await seedContext.SaveChangesAsync();
-
-            var manager = Employee.Create(TenantId, "Solo", "Manager", "solo.mgr@test.local", now, jobTitle: "Manager", employeeNumber: "E-B01");
-            var employee = Employee.Create(TenantId, "Solo", "Employee", "solo.emp@test.local", now, jobTitle: "Analyst", employeeNumber: "E-B02");
-            seedContext.Employees.AddRange(manager, employee);
-            await seedContext.SaveChangesAsync();
-
-            var (_, managerAssignment) = await AddActiveEmploymentWithAssignmentAsync(seedContext, manager.Id, orgUnit.Id, "Manager", now);
-            var (_, employeeAssignment) = await AddActiveEmploymentWithAssignmentAsync(seedContext, employee.Id, orgUnit.Id, "Analyst", now);
-            await AddPrimaryManagerRelationshipAsync(seedContext, employee.Id, manager.Id, employeeAssignment.Id, managerAssignment.Id, now);
-
-            employeeId = employee.Id;
-            managerId = manager.Id;
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var service = CreateService(context, tenantContext);
-
-        var chain = await service.GetManagerChainAsync(employeeId, CreateHrAdminPrincipal(), CancellationToken.None);
-
-        Assert.Single(chain);
-        Assert.Equal(managerId, chain[0].EmployeeId);
-        // With one element, chain[^1] == chain[0] — still the direct manager
-        Assert.Equal(managerId, chain[^1].EmployeeId);
     }
 
     // ────────────────────────────────────────────────────────────────────────

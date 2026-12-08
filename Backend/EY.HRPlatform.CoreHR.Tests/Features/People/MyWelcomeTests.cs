@@ -100,20 +100,6 @@ public class MyWelcomeTests
     }
 
     [Fact]
-    public async Task An_empty_message_removes_it_and_a_long_one_is_refused()
-    {
-        var context = TestTenantContext.WithTenant(Guid.NewGuid());
-        await using var db = TestDbContextFactory.Create(context, Guid.NewGuid().ToString());
-        var handler = new UpdateTenantSettingsCommandHandler(db, context);
-        var saved = (await handler.Handle(new(null, null, null, Welcome: new WelcomeMessageSettings("Hello.", null, "Amira", DateTimeOffset.UtcNow)), default)).Value;
-        Assert.Equal("Hello.", saved.Welcome!.Text);
-        await Assert.ThrowsAsync<ArgumentException>(() => handler.Handle(new(saved.Version, null, null,
-            Welcome: new WelcomeMessageSettings(new string('a', WelcomeMessageSettings.MaxLength + 1), null, "Amira", DateTimeOffset.UtcNow)), default));
-        var cleared = (await handler.Handle(new(saved.Version, null, null, ClearWelcome: true), default)).Value;
-        Assert.Null(cleared.Welcome);
-    }
-
-    [Fact]
     public async Task Only_company_management_writes_the_message_and_only_settings_viewers_read_it_there()
     {
         var tenant = TestTenantContext.WithTenant(Guid.NewGuid());

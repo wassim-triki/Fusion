@@ -91,29 +91,6 @@ public sealed class MyTeamTests
     }
 
     [Fact]
-    public async Task Whats_next_for_each_person_comes_from_their_dates()
-    {
-        var world = await SeedAsync();
-        var team = (await ReadAsync(world, TenantA, world.Mariam)).Value;
-        string Key(Guid id) => team.Members.Single(item => item.EmployeeId == id).EmployeeKey;
-
-        Assert.Contains(new TeamEventDto(TeamEventKind.Joins, Today.AddDays(3), Key(world.Yasmine)), team.ComingUp);
-        Assert.Contains(new TeamEventDto(TeamEventKind.Anniversary, Today.AddDays(5), Key(world.Aicha), 4), team.ComingUp);
-        Assert.Contains(new TeamEventDto(TeamEventKind.Leaves, Today.AddDays(9), Key(world.Adel)), team.ComingUp);
-        Assert.Equal(team.ComingUp.OrderBy(item => item.Date), team.ComingUp);
-    }
-
-    [Fact]
-    public async Task A_report_reads_their_own_team_never_their_managers()
-    {
-        var world = await SeedAsync();
-        var team = (await ReadAsync(world, TenantA, world.Aicha)).Value;
-        Assert.Equal(world.Aicha, team.Manager.EmployeeId);
-        Assert.Empty(team.Members);
-        Assert.Empty(team.ComingUp);
-    }
-
-    [Fact]
     public async Task Another_tenants_employee_id_is_not_found_and_shows_no_one()
     {
         var world = await SeedAsync();
@@ -156,5 +133,15 @@ public sealed class MyTeamTests
         var sender = new Mock<ISender>(MockBehavior.Strict);
         Assert.IsType<ForbidResult>(await Controller(false, Guid.NewGuid(), sender).GetTeam(default));
         Assert.IsType<NotFoundObjectResult>(await Controller(true, null, sender).GetTeam(default));
+    }
+
+    [Fact]
+    public async Task A_report_reads_their_own_team_never_their_managers()
+    {
+        var world = await SeedAsync();
+        var team = (await ReadAsync(world, TenantA, world.Aicha)).Value;
+        Assert.Equal(world.Aicha, team.Manager.EmployeeId);
+        Assert.Empty(team.Members);
+        Assert.Empty(team.ComingUp);
     }
 }

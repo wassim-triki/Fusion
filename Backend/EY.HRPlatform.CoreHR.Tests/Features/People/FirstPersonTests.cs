@@ -204,11 +204,10 @@ public sealed partial class FirstPersonTests
         var name = $"fusion_first_person_{Guid.NewGuid():N}";
         var connectionString = new NpgsqlConnectionStringBuilder(baseConnection) { Database = name, Pooling = false }.ConnectionString;
         var admin = new NpgsqlConnectionStringBuilder(baseConnection) { Database = "postgres", Pooling = false }.ConnectionString;
-        await Execute(admin, $"CREATE DATABASE \"{name}\"");
+        await RelationalTemplate.CreateDatabaseAsync(baseConnection, name);
         try
         {
             var tenantId = Guid.NewGuid();
-            await using (var db = Db(connectionString, tenantId)) await db.Database.MigrateAsync();
             await body(connectionString, tenantId, Guid.NewGuid());
         }
         finally

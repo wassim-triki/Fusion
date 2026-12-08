@@ -142,44 +142,6 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public async Task Front_page_keeps_the_whole_monthly_history_and_future_boundaries()
-    {
-        var world = await Seed();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
-        var unit = db.OrgUnits.Single();
-        var person = Employee.Create(Tenant, "Future", "Joiner", "future@example.test", employeeNumber: "FUTURE");
-        var first = Today.AddDays(7).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var employment = Employment.Start(Tenant, person.Id, first, null, WorkforceSourceType.Manual);
-        db.Employees.Add(person); db.Employments.Add(employment);
-        db.WorkAssignments.Add(WorkAssignment.Create(Tenant, employment.Id, person.Id, unit.Id, TestCatalog.Job(Tenant, "Engineer"),
-            TestCatalog.Place(Tenant, "Tunis"), true, first, null, WorkforceSourceType.Manual));
-        var company = OrgUnit.Create(Tenant, "COMPANY", "Company", "Organization", null);
-        db.OrgUnits.Add(company);
-        db.OrgUnitEffectiveStates.Add(OrgUnitEffectiveState.Create(Tenant, company.Id, OrganizationalUnitTypeCatalog.OrganizationId, null,
-            company.Name, OrgUnitLifecycleState.Active, Today.AddYears(-15)));
-        var old = Employee.Create(Tenant, "First", "Person", "first@example.test", employeeNumber: "FIRST");
-        db.Employees.Add(old);
-        var oldEmployment = Employment.Start(Tenant, old.Id, Today.AddYears(-15).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), null, WorkforceSourceType.Manual);
-        db.Employments.Add(oldEmployment);
-        db.WorkAssignments.Add(WorkAssignment.Create(Tenant, oldEmployment.Id, old.Id, company.Id, TestCatalog.Job(Tenant, "CEO"), null,
-            true, oldEmployment.EffectiveFrom, null, WorkforceSourceType.Manual));
-        await db.SaveChangesAsync();
-        var engine = new ReportEngine(db, Settings().Object);
-        var fields = new EY.HRPlatform.CoreHR.Features.EmployeeFields.EmployeeFieldService(db, TestTenantContext.WithTenant(Tenant));
-        var front = await engine.FrontPageAsync(Hr, fields, default);
-        Assert.Equal(Today.AddYears(-15), front.FirstDate);
-        // Fifteen unchanged years travel as one stretch, not one copy per month.
-        var ceo = Assert.Single(front.People.Single(p => p.Name == "First Person").Spans);
-        Assert.Equal((Today.AddYears(-15), (DateOnly?)null), (ceo.From, ceo.To));
-        Assert.Null(ceo.Department);
-        Assert.Equal("Company", ceo.Parent);
-        Assert.DoesNotContain(On(front, Today), p => p.Person.Name == "Future Joiner");
-        Assert.Contains(On(front, Today.AddDays(7)), p => p.Person.Name == "Future Joiner");
-        var report = await engine.RunAsync(Definition() with { Mode = "date" }, Hr, default);
-        Assert.Equal(report.Totals[0], On(front, Today).Count);
-    }
-
-    [Fact]
     public async Task Front_page_omits_hidden_job_fields_and_missing_details_before_serializing()
     {
         var world = await Seed();
@@ -212,8 +174,7 @@ public sealed class ReportTests
     }
 
     [Theory]
-    [InlineData("headcount")][InlineData("joiners-leavers")][InlineData("turnover")][InlineData("tenure")]
-    [InlineData("places")][InlineData("jobs")][InlineData("open-roles")]
+    [InlineData("headcount")]
     public async Task Standard_reports_run_on_a_date_and_in_periods_without_other_tenants(string measure)
     {
         var world = await Seed();
@@ -234,109 +195,6 @@ public sealed class ReportTests
             if (measure == "joiners-leavers" && mode == "range") Assert.Equal(2m, run.Totals.Sum());
             if (measure == "turnover" && mode == "range") Assert.Contains(run.Totals, value => value > 0);
         }
-    }
-
-    [Fact]
-    public void A_company_without_divisions_or_departments_says_unit()
-    {
-        Assert.Equal(CompanyUnitLevel.Department, CompanyUnitLevel.Of([OrganizationalUnitTypeCatalog.DepartmentId]));
-        Assert.Equal(CompanyUnitLevel.Division,
-            CompanyUnitLevel.Of([OrganizationalUnitTypeCatalog.DepartmentId, OrganizationalUnitTypeCatalog.DivisionId]));
-        Assert.Equal(CompanyUnitLevel.Unit, CompanyUnitLevel.Of([Guid.NewGuid()]));
-    }
-
-    [Fact]
-    public async Task Turnover_without_population_is_unavailable_and_open_roles_are_current()
-    {
-        var world = await Seed();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
-        var engine = new ReportEngine(db, Settings().Object);
-        var empty = await engine.RunAsync(Definition("turnover") with { Filters = [new("name", ["no match"])] }, Hr, default);
-        Assert.All(empty.Totals, Assert.Null);
-        var roles = await engine.RunAsync(Definition("open-roles") with { To = Today.AddYears(2) }, Hr, default);
-        Assert.Single(roles.Periods);
-        Assert.Equal(Today, roles.Periods[0].To);
-        Assert.Equal(1m, roles.Totals[0]);
-    }
-
-    [Fact]
-    public async Task Filter_choices_include_earlier_periods_and_survive_an_empty_filtered_result()
-    {
-        var world = await Seed();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
-        var engine = new ReportEngine(db, Settings().Object);
-        var definition = Definition() with { Filters = [new("name", ["no match"])] };
-        var run = await engine.RunAsync(definition, Hr, default);
-        Assert.All(run.Totals, total => Assert.Equal(0m, total));
-        var names = await Values(engine, definition, "name", Hr);
-        Assert.Contains(names, name => name.Contains("Person2"));
-        Assert.Contains(names, name => name.Contains("Person1"));
-    }
-
-    [Fact]
-    public async Task Filter_choices_are_searched_and_capped_on_the_server()
-    {
-        var world = await Seed();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
-        var engine = new ReportEngine(db, Settings().Object);
-        var found = await engine.OptionsAsync(new(Definition(), "name", "person1"), Hr, default);
-        Assert.Equal(1, found.Total);
-        Assert.Contains("Person1", Assert.Single(found.Options).Label);
-        Assert.Empty((await engine.OptionsAsync(new(Definition(), "name", "nobody"), Hr, default)).Options);
-        await Assert.ThrowsAsync<ArgumentException>(() => engine.OptionsAsync(new(Definition(), "name", new string('a', 101)), Hr, default));
-        var team = new ReportViewer(Guid.NewGuid(), world.Manager, PermissionScopes.DirectReports, false, false);
-        Assert.All(await Options(engine, Definition(), "name", team), option => Assert.Contains("Person1", option.Label));
-    }
-
-    [Fact]
-    public async Task Tag_filters_match_individual_tags()
-    {
-        var world = await Seed();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
-        var field = EmployeeFieldDefinition.Create(Tenant, Guid.NewGuid(), "skills", "Skills", EmployeeFieldArea.About,
-            EmployeeFieldType.Tags, EmployeeFieldEditor.Employee, true, true, true, false, false, 1, null, null, "test");
-        var employee = db.Employees.ToList().Single(person => person.DisplayName.Contains("Person1"));
-        db.EmployeeFieldDefinitions.Add(field);
-        db.EmployeeFieldValues.Add(EmployeeFieldValue.Create(Tenant, employee.Id, field.Id, "[\"React\",\"SQL\"]", "test"));
-        await db.SaveChangesAsync();
-        var engine = new ReportEngine(db, Settings().Object);
-        var run = await engine.RunAsync(Definition() with { Filters = [new("field:skills", ["SQL"])] }, Hr, default);
-        Assert.Equal(1m, run.Totals[^1]);
-        var tags = await Values(engine, Definition(), "field:skills", Hr);
-        Assert.Contains("SQL", tags);
-        Assert.Contains("React", tags);
-    }
-
-    [Fact]
-    public async Task Person_filters_select_one_identity_when_names_match()
-    {
-        var world = await Seed();
-        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
-        foreach (var employee in db.Employees.ToList().Where(p => p.DisplayName.Contains("Person0") || p.DisplayName.Contains("Person1")))
-            employee.UpdatePreferredName("Same name");
-        await db.SaveChangesAsync();
-        var engine = new ReportEngine(db, Settings().Object);
-        var onDate = Definition() with { Mode = "date" };
-        var all = await engine.RunAsync(onDate, Hr, default);
-        var allPeople = await Options(engine, onDate, "name", Hr);
-        Assert.Equal(2, allPeople.Count(option => option.Label == "Same name Test"));
-        var person = all.People.First();
-        var selected = await engine.RunAsync(onDate with { Filters = [new("name", [person.EmployeeKey])] }, Hr, default);
-        Assert.Single(selected.People);
-        Assert.Equal(person.EmployeeKey, selected.People[0].EmployeeKey);
-        var viewer = new ReportViewer(Guid.NewGuid(), world.Manager, PermissionScopes.DirectReports, false, false);
-        var visible = await engine.RunAsync(onDate, viewer, default);
-        Assert.All(await Options(engine, onDate, "name", viewer), option => Assert.Contains(visible.People, p => p.EmployeeKey == option.Value));
-        Assert.DoesNotContain(allPeople, option => option.Label.Contains("Other"));
-        var departed = (await Options(engine, Definition(), "name", Hr)).First(option => option.Label.Contains("Person2"));
-        var absent = await engine.RunAsync(onDate with { Filters = [new("name", [departed.Value])] }, Hr, default);
-        Assert.Empty(absent.People);
-        Assert.Contains(absent.ChosenPeople, option => option.Value == departed.Value && option.Label == departed.Label);
-        var config = TenantSettingsDto.DefaultEmployeeFieldConfig;
-        config["jobTitle"] = new FieldConfig(Visible: true, Required: false, VisibleToEmployee: false, VisibleToManager: false);
-        var settings = Settings();
-        settings.Setup(s => s.GetCurrentAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new TenantSettingsDto { EmployeeFieldConfig = config });
-        Assert.All(await Options(new ReportEngine(db, settings.Object), onDate with { Fields = ["name"] }, "name", viewer), option => Assert.Null(option.Detail));
     }
 
     [Fact]

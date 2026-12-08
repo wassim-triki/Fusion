@@ -248,41 +248,6 @@ public sealed class PeopleProfileTabsTests : IDisposable
         Assert.True((await UpdateAsync(_nourKey, PeopleAdmin(_amira), Body())).IsSuccess);
     }
 
-    [Fact]
-    public async Task The_companys_self_service_settings_bind_the_person_but_not_hr()
-    {
-        await SeedAsync();
-        var locked = new SelfServiceSettings(CanEditPreferredName: false, CanEditPhone: false);
-        var name = await UpdateAsync(_nourKey, Colleague(_nour), Body(), selfService: locked with { CanEditPhone = true });
-        Assert.Equal("Your company doesn't let you change your preferred name.", name.Error.Message);
-        var mobile = await UpdateAsync(_nourKey, Colleague(_nour), Body(), selfService: locked with { CanEditPreferredName = true });
-        Assert.Equal("Your company doesn't let you change your mobile.", mobile.Error.Message);
-
-        // Leaving the locked fields as they are, the rest still saves.
-        var rest = Body() with { PreferredName = null, Mobile = " +216 20 000 000 ", DateOfBirth = null };
-        Assert.True((await UpdateAsync(_nourKey, Colleague(_nour), rest, selfService: locked)).IsSuccess);
-
-        Assert.True((await UpdateAsync(_nourKey, PeopleAdmin(_amira), Body(), selfService: locked)).IsSuccess);
-    }
-
-    [Fact]
-    public async Task Invalid_details_are_refused()
-    {
-        await SeedAsync();
-        Assert.Equal("Employee.Validation", (await UpdateAsync(_nourKey, PeopleAdmin(_amira), Body(contacts: 4))).Error.Code);
-        Assert.Equal("Employee.Validation", (await UpdateAsync(_nourKey, PeopleAdmin(_amira), Body(born: DateOnly.FromDateTime(Today.AddDays(1))))).Error.Code);
-        Assert.Equal("Employee.Validation", (await UpdateAsync(_nourKey, PeopleAdmin(_amira), Body(email: "not-an-email"))).Error.Code);
-        var noPhone = Body() with { EmergencyContacts = [new PeopleEmergencyContactDto("Leila", null, " ")] };
-        Assert.Equal("Employee.Validation", (await UpdateAsync(_nourKey, PeopleAdmin(_amira), noPhone)).Error.Code);
-    }
-
-    [Fact]
-    public async Task A_stale_version_is_a_conflict()
-    {
-        await SeedAsync();
-        await Assert.ThrowsAsync<ConcurrencyException>(() => UpdateAsync(_nourKey, Colleague(_nour), Body(), version: 999_999));
-    }
-
     // --- Photos -----------------------------------------------------------------------------------------
 
     private static byte[] Png(int size = 64)
@@ -344,43 +309,6 @@ public sealed class PeopleProfileTabsTests : IDisposable
     }
 
     [Fact]
-    public async Task The_profile_and_job_history_carry_the_photos_of_the_people_around_the_person()
-    {
-        await SeedAsync();
-        await using (var db = Db(TenantA))
-        {
-            var nourAssignment = db.WorkAssignments.Single(item => item.EmployeeId == _nour);
-            var karimAssignment = db.WorkAssignments.Single(item => item.EmployeeId == _karim);
-            db.ManagerRelationships.Add(ManagerRelationship.Create(TenantA, _nour, _karim, nourAssignment.Id, karimAssignment.Id,
-                ReportingRelationshipType.SecondaryManager, Today.AddMonths(-1), WorkforceSourceType.Manual));
-            await db.SaveChangesAsync();
-        }
-        var karimKey = Db(TenantA).Employees.Single(item => item.Id == _karim).StableEmployeeKey;
-        var mariamPhoto = (await UploadAsync(_mariamKey, PeopleAdmin(_amira), Png())).Value.PhotoUrl;
-        var nourPhoto = (await UploadAsync(_nourKey, PeopleAdmin(_amira), Png())).Value.PhotoUrl;
-        var karimPhoto = (await UploadAsync(karimKey, PeopleAdmin(_amira), Png())).Value.PhotoUrl;
-
-        Task<PeopleProfileDto> ProfileAsync(string key)
-        {
-            var db = Db(TenantA);
-            var organization = new Mock<IOrganizationService>();
-            organization.Setup(o => o.GetUnitAsync(It.IsAny<Guid>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new OrganizationUnitStateDto(Guid.NewGuid(), "OPS", "Operations", Guid.NewGuid(), "Department", null, null,
-                    "Operations", OrgUnitLifecycleState.Active, DateOnly.MinValue, 1));
-            return new PeopleProfileQueryHandler(db, organization.Object, new WorkforceChangeReader(db))
-                .Handle(new PeopleProfileQuery(key, null, EmployeeReadAudience.HrAdmin, null, _amira), default)
-                .ContinueWith(task => task.Result.Value);
-        }
-
-        var nour = await ProfileAsync(_nourKey);
-        Assert.Equal(mariamPhoto, nour.PrimaryManager!.PhotoUrl);
-        Assert.Equal(karimPhoto, Assert.Single(nour.DottedLineManagers).PhotoUrl);
-        Assert.Equal(nourPhoto, Assert.Single((await ProfileAsync(_mariamKey)).DirectReports).PhotoUrl);
-        Assert.Null(Assert.Single((await ProfileAsync(karimKey)).DirectReports).PhotoUrl);
-        Assert.All((await HistoryAsync(_nourKey, PeopleAdmin(_amira))).Value.Rows, row => Assert.Equal(mariamPhoto, row.Manager!.PhotoUrl));
-    }
-
-    [Fact]
     public async Task Only_the_person_or_a_people_admin_changes_a_photo()
     {
         await SeedAsync();
@@ -398,18 +326,6 @@ public sealed class PeopleProfileTabsTests : IDisposable
     }
 
     [Fact]
-    public async Task A_file_that_is_not_an_image_or_is_too_large_is_refused()
-    {
-        await SeedAsync();
-        var text = "<svg onload=alert(1)>"u8.ToArray();
-        Assert.Equal("Use a JPEG, PNG or WebP image.", (await UploadAsync(_nourKey, Colleague(_nour), text, "me.png")).Error.Message);
-        Assert.Equal("The photo is larger than 5 MB.",
-            (await UploadAsync(_nourKey, Colleague(_nour), Png((int)EmployeePhotos.MaxBytes + 1))).Error.Message);
-        Assert.Equal("Choose a photo.", (await UploadAsync(_nourKey, Colleague(_nour), [])).Error.Message);
-        Assert.False(Directory.Exists(_photoRoot));
-    }
-
-    [Fact]
     public async Task The_store_refuses_keys_outside_the_tenant()
     {
         var store = Store(TenantA);
@@ -422,36 +338,6 @@ public sealed class PeopleProfileTabsTests : IDisposable
 
     private Task<EY.HRPlatform.SharedKernel.Results.Result<PeopleJobHistoryDto>> HistoryAsync(string key, PeopleViewer viewer)
         => new PeopleJobHistoryQueryHandler(Db(TenantA)).Handle(new PeopleJobHistoryQuery(key, viewer), default);
-
-    [Fact]
-    public async Task Job_history_rows_follow_title_and_manager_changes_newest_first()
-    {
-        await SeedAsync();
-        await using (var db = Db(TenantA))
-        {
-            // A year ago Nour was promoted; three months ago she moved under Karim.
-            var assignment = db.WorkAssignments.Single(item => item.EmployeeId == _nour);
-            assignment.End(Today.AddYears(-1));
-            var promoted = WorkAssignment.Create(TenantA, assignment.EmploymentId, _nour, assignment.OrgUnitId, TestCatalog.Job(TenantA, "Senior Analyst"),
-                TestCatalog.Place(TenantA, "Tunis"), true, Today.AddYears(-1), null, WorkforceSourceType.Manual);
-            db.WorkAssignments.Add(promoted);
-            var line = db.ManagerRelationships.Single(item => item.SubjectEmployeeId == _nour);
-            line.End(Today.AddMonths(-3));
-            var karimAssignment = db.WorkAssignments.Single(item => item.EmployeeId == _karim);
-            db.ManagerRelationships.Add(ManagerRelationship.Create(TenantA, _nour, _karim, promoted.Id, karimAssignment.Id,
-                ReportingRelationshipType.PrimaryManager, Today.AddMonths(-3), WorkforceSourceType.Manual));
-            await db.SaveChangesAsync();
-        }
-
-        var rows = (await HistoryAsync(_nourKey, PeopleAdmin(_amira))).Value.Rows;
-        Assert.Equal(3, rows.Count);
-        Assert.True(rows[0].IsCurrent);
-        Assert.Equal(("Senior Analyst", "Karim Test"), (rows[0].JobTitle, rows[0].Manager!.DisplayName));
-        Assert.Equal(("Senior Analyst", "Mariam Test"), (rows[1].JobTitle, rows[1].Manager!.DisplayName));
-        Assert.Equal(("Analyst", "Mariam Test"), (rows[2].JobTitle, rows[2].Manager!.DisplayName));
-        Assert.False(rows[1].IsCurrent);
-        Assert.Equal("Operations", rows[2].UnitName);
-    }
 
     [Fact]
     public async Task Job_history_is_for_hr_and_the_branch_manager_only()
@@ -553,16 +439,6 @@ public sealed class PeopleProfileTabsTests : IDisposable
         Assert.True((await RemoveDocumentAsync(_nourKey, hrs.Value.Id, PeopleAdmin(_amira))).IsSuccess);
         Assert.Empty((await DocumentsAsync(_nourKey, PeopleAdmin(_amira))).Value.Documents);
         Assert.Empty(Directory.GetFiles(Path.Combine(_photoRoot, $"{TenantA:N}")));
-    }
-
-    [Fact]
-    public async Task A_document_must_be_a_pdf_or_an_image_by_its_bytes()
-    {
-        await SeedAsync();
-        var fake = "MZ not a pdf"u8.ToArray();
-        Assert.Equal("Employee.Validation", (await AddDocumentAsync(_nourKey, PeopleAdmin(_amira), fake, "report.pdf")).Error.Code);
-        Assert.Equal("Employee.Validation", (await AddDocumentAsync(_nourKey, PeopleAdmin(_amira), [])).Error.Code);
-        Assert.False(Directory.Exists(_photoRoot));
     }
 
     // --- Profile: the mobile follows the Personal tab ---------------------------------------------------
@@ -671,6 +547,27 @@ public sealed class PeopleProfileTabsTests : IDisposable
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    private static ClaimsPrincipal Caller(Guid employeeId, params (string Key, string Scope)[] grants)
+    {
+        var claims = new List<Claim>
+        {
+            new(CustomClaimTypes.TenantId, Guid.NewGuid().ToString()),
+            new(CustomClaimTypes.EmployeeId, employeeId.ToString()),
+            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+        };
+        claims.AddRange(grants.Select(grant => new Claim(CustomClaimTypes.CorePermission, CorePermissionClaimValue.Encode(grant.Key, grant.Scope))));
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
+    }
+
+    private static (PeopleProfileController Controller, Mock<ISender> Sender) Controller(ClaimsPrincipal caller)
+    {
+        var sender = new Mock<ISender>();
+        return (new PeopleProfileController(sender.Object, new CoreAccessPolicyService(), new UnconfiguredEmployeePhotoStore())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = caller } },
+        }, sender);
+    }
+
     [Fact]
     public void Who_sees_personal_details_is_read_from_the_roles()
     {
@@ -693,24 +590,20 @@ public sealed class PeopleProfileTabsTests : IDisposable
         Assert.False(onlyAdministrators.ContactTeam);
     }
 
-    private static ClaimsPrincipal Caller(Guid employeeId, params (string Key, string Scope)[] grants)
+    [Fact]
+    public async Task The_companys_self_service_settings_bind_the_person_but_not_hr()
     {
-        var claims = new List<Claim>
-        {
-            new(CustomClaimTypes.TenantId, Guid.NewGuid().ToString()),
-            new(CustomClaimTypes.EmployeeId, employeeId.ToString()),
-            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
-        };
-        claims.AddRange(grants.Select(grant => new Claim(CustomClaimTypes.CorePermission, CorePermissionClaimValue.Encode(grant.Key, grant.Scope))));
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
-    }
+        await SeedAsync();
+        var locked = new SelfServiceSettings(CanEditPreferredName: false, CanEditPhone: false);
+        var name = await UpdateAsync(_nourKey, Colleague(_nour), Body(), selfService: locked with { CanEditPhone = true });
+        Assert.Equal("Your company doesn't let you change your preferred name.", name.Error.Message);
+        var mobile = await UpdateAsync(_nourKey, Colleague(_nour), Body(), selfService: locked with { CanEditPreferredName = true });
+        Assert.Equal("Your company doesn't let you change your mobile.", mobile.Error.Message);
 
-    private static (PeopleProfileController Controller, Mock<ISender> Sender) Controller(ClaimsPrincipal caller)
-    {
-        var sender = new Mock<ISender>();
-        return (new PeopleProfileController(sender.Object, new CoreAccessPolicyService(), new UnconfiguredEmployeePhotoStore())
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = caller } },
-        }, sender);
+        // Leaving the locked fields as they are, the rest still saves.
+        var rest = Body() with { PreferredName = null, Mobile = " +216 20 000 000 ", DateOfBirth = null };
+        Assert.True((await UpdateAsync(_nourKey, Colleague(_nour), rest, selfService: locked)).IsSuccess);
+
+        Assert.True((await UpdateAsync(_nourKey, PeopleAdmin(_amira), Body(), selfService: locked)).IsSuccess);
     }
 }

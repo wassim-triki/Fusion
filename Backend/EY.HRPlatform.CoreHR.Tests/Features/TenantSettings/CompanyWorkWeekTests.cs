@@ -15,14 +15,6 @@ namespace EY.HRPlatform.CoreHR.Tests.Features.TenantSettings;
 
 public class CompanyWorkWeekTests
 {
-    [Theory]
-    [InlineData(new int[] {})] [InlineData(new[] { 0 })] [InlineData(new[] { 8 })] [InlineData(new[] { 1, 1 })]
-    public async Task Working_days_must_be_a_nonempty_set_of_ISO_weekdays(int[] days)
-    {
-        var tenant = TestTenantContext.WithTenant(Guid.NewGuid()); await using var db = TestDbContextFactory.Create(tenant);
-        await Assert.ThrowsAsync<ArgumentException>(() => new UpdateTenantSettingsCommandHandler(db, tenant).Handle(new(null, null, null, WorkingDays: days), default));
-    }
-
     [Fact]
     public async Task Defaults_round_trip_partial_save_and_concurrency_keep_other_company_settings()
     {
@@ -62,23 +54,4 @@ public class CompanyWorkWeekTests
         Assert.IsType<ForbidResult>(await controller.Patch(new(null, null, null, null, Country: "FR"), null, default));
     }
 
-    [Theory]
-    [InlineData("")] [InlineData("T")] [InlineData("TUN")] [InlineData("ZZ")] [InlineData("1A")]
-    public async Task Country_must_be_a_known_two_letter_code(string country)
-    {
-        var tenant = TestTenantContext.WithTenant(Guid.NewGuid()); await using var db = TestDbContextFactory.Create(tenant);
-        await Assert.ThrowsAsync<ArgumentException>(() => new UpdateTenantSettingsCommandHandler(db, tenant).Handle(new(null, null, null, Country: country), default));
-    }
-
-    [Fact]
-    public async Task Country_defaults_to_Tunisia_and_saves_on_its_own()
-    {
-        Assert.Equal("TN", TenantSettingsMerger.Merge(null).Country);
-        var tenant = TestTenantContext.WithTenant(Guid.NewGuid()); await using var db = TestDbContextFactory.Create(tenant);
-        var handler = new UpdateTenantSettingsCommandHandler(db, tenant);
-        var saved = (await handler.Handle(new(null, null, null, WorkingDays: [1, 2, 3, 4, 5, 6]), default)).Value;
-        Assert.Equal("TN", saved.Country);
-        saved = (await handler.Handle(new(saved.Version, null, null, Country: "fr"), default)).Value;
-        Assert.Equal("FR", saved.Country); Assert.Equal([1, 2, 3, 4, 5, 6], saved.WorkingDays);
-    }
 }

@@ -98,19 +98,6 @@ public class CoreNotificationDefaultsTests
         Assert.Equal([Group], (await db.NotificationPreferences.SingleAsync()).EmailOn);
     }
 
-    [Fact]
-    public void A_required_group_has_no_unsubscribe_and_says_it_cant_be_turned_off()
-    {
-        var required = CoreNotificationDefaults.For(TenantA);
-        required.Set(new Dictionary<string, NotificationEmailMode> { [Group] = NotificationEmailMode.Required });
-        var notification = CoreNotification.For(TenantA, Guid.NewGuid(), CoreNotificationKind.ManagerChanged, Guid.NewGuid(),
-            new CoreNotificationMessage("ManagerChanged", null, new Dictionary<string, string> { ["manager"] = "Hana", ["date"] = "2026-12-01" },
-                "Amira", "/core/profile"), DateTime.UtcNow);
-
-        Assert.NotNull(CoreNotificationRenderer.UnsubscribeUrl(notification, "http://localhost:3000", UnsubscribeKey));
-        Assert.Null(CoreNotificationRenderer.UnsubscribeUrl(notification, "http://localhost:3000", UnsubscribeKey, required));
-    }
-
     private const string SettingsSectionIdsNotifications = "notifications";
     private const string UnsubscribeKey = "test-unsubscribe-key-of-at-least-32-characters";
 

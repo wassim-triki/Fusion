@@ -27,42 +27,6 @@ public sealed class CoreWorkItemsTests
             new OrganizationReadinessDto(organizationReady, organizationReady ? null : "NoPermanentRoot", organizationReady, null, null, organizationReady),
             new CoreHRWorkforceReadinessDto(activeEmployees, withoutAssignment, 0, 0, 0, false));
 
-    private static WorkforceAccessRosterSummaryDto Access(int notInvited, int needsReview = 0)
-        => new(20, notInvited, 0, 20 - notInvited - needsReview, needsReview, 0);
-
-    [Fact]
-    public void An_unready_organization_is_one_item_opening_the_organization()
-    {
-        var item = Assert.Single(CoreWorkItems.Compose(TenantId, Readiness(organizationReady: false), null));
-        Assert.Equal($"core:setup-organization:{TenantId}", item.Id);
-        Assert.Equal("core", item.Module);
-        Assert.Equal("/core/organization", item.Href);
-        Assert.Equal("/core/organization", item.Section);
-    }
-
-    [Fact]
-    public void An_unready_workforce_states_its_first_gap()
-    {
-        var item = Assert.Single(CoreWorkItems.Compose(TenantId, Readiness(true, withoutAssignment: 3), null));
-        Assert.Equal("setup-workforce", item.Kind);
-        Assert.Equal("3 people without a current assignment", item.Context);
-        Assert.Equal("/core/people", item.Href);
-        Assert.Equal("/core/people", item.Section);
-    }
-
-    [Fact]
-    public void Everything_ready_and_everyone_invited_gives_no_items()
-        => Assert.Empty(CoreWorkItems.Compose(TenantId, Readiness(true), Access(0)));
-
-    [Fact]
-    public void Workers_without_access_and_needing_review_are_counted_items()
-    {
-        var items = CoreWorkItems.Compose(TenantId, null, Access(12, needsReview: 1));
-        Assert.Equal(["12 people don't have Fusion access yet", "1 person needs an access review"], items.Select(i => i.Title));
-        Assert.Equal(["/core/people?fusion=not-invited", "/core/people?fusion=invited"], items.Select(i => i.Href));
-        Assert.All(items, item => Assert.Equal(item.Href, item.Section));
-    }
-
     // ── Controller: permissions and tenant ──────────────────────────────────
 
     private static ClaimsPrincipal Caller(Guid tenantId, params (string Key, string Scope)[] grants)

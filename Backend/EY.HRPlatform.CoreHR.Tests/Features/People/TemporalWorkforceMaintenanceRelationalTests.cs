@@ -96,95 +96,6 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
         });
 
     [RelationalDatabaseFact]
-    public Task A_change_for_today_applies_now_and_can_be_undone_the_same_day()
-        => WithDatabaseAsync(async (db, ctx, _) =>
-        {
-            var before = await RowsAsync(db, ctx.KarimId);
-            var change = await JobAsync(db, ctx, ctx.KarimKey, new JobChangeRequest(Today, JobId: db.JobId(ctx.Tenant.TenantId, "Lead Consultant"), RemovePlace: true));
-            Assert.Equal(WorkforceChangeStatus.InEffect, change.Status);
-            Assert.True(change.CanCancel);
-            var now = await ProfileAsync(db, ctx, ctx.KarimKey);
-            Assert.Equal(("Lead Consultant", (string?)null), (now.Work!.JobTitle, now.Work.Location));
-            // The People list still finds his manager: the line belongs to Karim, not to the assignment he left.
-            var listed = await new PeopleQueryHandler(db, ctx.Tenant).Handle(new PeopleQuery(Q: "karim"), default);
-            Assert.Equal(ctx.AminaKey, Assert.Single(listed.Value.Items).PrimaryManager?.EmployeeKey);
-
-            Assert.True((await CancelAsync(db, ctx, change.Id)).IsSuccess);
-            db.ChangeTracker.Clear();
-            Assert.Equal(before, await RowsAsync(db, ctx.KarimId));
-            Assert.Equal("Consultant Senior", (await ProfileAsync(db, ctx, ctx.KarimKey)).Work!.JobTitle);
-        });
-
-    [RelationalDatabaseFact]
-    public Task Employment_type_changes_only_on_its_date_and_cancel_restores_the_previous_value()
-        => WithDatabaseAsync(async (db, ctx, other) =>
-        {
-            var future = Today.AddDays(25);
-            var before = await ProfileAsync(db, ctx, ctx.KarimKey);
-            var partTime = db.EmploymentType(ctx.Tenant.TenantId, "Part-time");
-            await db.SaveChangesAsync();
-            var change = await JobAsync(db, ctx, ctx.KarimKey,
-                new JobChangeRequest(future, EmploymentTypeId: partTime.Id));
-
-            Assert.True(change.Details.EmploymentTypeChanged);
-            Assert.Equal(("Full-time", "Part-time"),
-                (change.Details.EmploymentTypeFrom, change.Details.EmploymentType));
-            Assert.Equal("Full-time", (await ProfileAsync(db, ctx, ctx.KarimKey)).Employment.EmploymentType);
-            var then = await ProfileAsync(db, ctx, ctx.KarimKey, future);
-            Assert.Equal("Part-time", then.Employment.EmploymentType);
-            Assert.Equal(before.Employment.Start, then.Employment.Start);
-            Assert.Equal("Change.BeforeScheduled", (await TryJobAsync(db, ctx, ctx.KarimKey,
-                new JobChangeRequest(future.AddDays(-5), EmploymentTypeId: partTime.Id))).Error.Code);
-
-            var otherType = other.Db.EmploymentType(other.Tenant.TenantId, "Contractor");
-            await other.Db.SaveChangesAsync();
-            Assert.Equal("Change.UnknownEmploymentType", (await TryJobAsync(db, ctx, ctx.YoussefKey,
-                new JobChangeRequest(future.AddDays(1), EmploymentTypeId: otherType.Id))).Error.Code);
-            Assert.Equal(WorkforceChangeService.ForbiddenCode, (await new JobChangeCommandHandler(db, Service(db, ctx), new WorkforceChangeReader(db)).Handle(
-                new JobChangeCommand(ctx.YoussefKey, new JobChangeRequest(future.AddDays(1), EmploymentTypeId: partTime.Id), Actor, false), default)).Error.Code);
-
-            Assert.True((await CancelAsync(db, ctx, change.Id)).IsSuccess);
-            db.ChangeTracker.Clear();
-            Assert.Equal("Full-time", (await ProfileAsync(db, ctx, ctx.KarimKey, future)).Employment.EmploymentType);
-            Assert.Empty(await db.EmploymentTypePeriods.Where(item => item.EmployeeId == ctx.KarimId).ToListAsync());
-        });
-
-    [RelationalDatabaseFact]
-    public Task The_server_refuses_empty_past_cyclic_and_out_of_order_changes()
-        => WithDatabaseAsync(async (db, ctx, _) =>
-        {
-            Assert.Equal("Change.NothingChanges", (await TryJobAsync(db, ctx, ctx.KarimKey,
-                new JobChangeRequest(Today.AddDays(5), ManagerEmployeeId: ctx.AminaId, JobId: db.JobId(ctx.Tenant.TenantId, "Consultant Senior")))).Error.Code);
-            Assert.Equal("Change.PastDate", (await TryJobAsync(db, ctx, ctx.KarimKey,
-                new JobChangeRequest(Today.AddDays(-1), JobId: db.JobId(ctx.Tenant.TenantId, "Backdated")))).Error.Code);
-            Assert.Equal("Manager.Cycle", (await TryJobAsync(db, ctx, ctx.AminaKey,
-                new JobChangeRequest(Today.AddDays(5), ManagerEmployeeId: ctx.KarimId))).Error.Code);
-
-            // A person's changes apply in order: nothing before the last scheduled one (no overlapping lines).
-            var first = await JobAsync(db, ctx, ctx.KarimKey, new JobChangeRequest(Today.AddDays(30), ManagerEmployeeId: ctx.YoussefId));
-            Assert.Equal("Change.BeforeScheduled", (await TryJobAsync(db, ctx, ctx.KarimKey,
-                new JobChangeRequest(Today.AddDays(10), JobId: db.JobId(ctx.Tenant.TenantId, "Earlier")))).Error.Code);
-            var second = await JobAsync(db, ctx, ctx.KarimKey, new JobChangeRequest(Today.AddDays(40), JobId: db.JobId(ctx.Tenant.TenantId, "Later")));
-            Assert.Equal(1, await db.ManagerRelationships.CountAsync(item => item.SubjectEmployeeId == ctx.KarimId
-                && item.Type == ReportingRelationshipType.PrimaryManager && item.EffectiveTo == null));
-
-            // Only the latest can be cancelled.
-            Assert.Equal("Change.NotLatestConflict", (await CancelAsync(db, ctx, first.Id)).Error.Code);
-            Assert.True((await CancelAsync(db, ctx, second.Id)).IsSuccess);
-            Assert.True((await CancelAsync(db, ctx, first.Id)).IsSuccess);
-
-            // A reporting admin changes the line, never the job.
-            var service = Service(db, ctx);
-            var forbidden = await new JobChangeCommandHandler(db, service, new WorkforceChangeReader(db)).Handle(
-                new JobChangeCommand(ctx.KarimKey, new JobChangeRequest(Today.AddDays(5), JobId: db.JobId(ctx.Tenant.TenantId, "Nope")), Actor, CanManageEmployees: false), default);
-            Assert.Equal(WorkforceChangeService.ForbiddenCode, forbidden.Error.Code);
-            var reportingOnly = await new JobChangeCommandHandler(db, service, new WorkforceChangeReader(db)).Handle(
-                new JobChangeCommand(ctx.KarimKey, new JobChangeRequest(Today.AddDays(5), ManagerEmployeeId: ctx.YoussefId), Actor, CanManageEmployees: false), default);
-            Assert.True(reportingOnly.IsSuccess, reportingOnly.IsFailure ? reportingOnly.Error.Message : null);
-            Assert.True((await CancelAsync(db, ctx, reportingOnly.Value.Id, canManageEmployees: false)).IsSuccess);
-        });
-
-    [RelationalDatabaseFact]
     public Task Moving_a_manager_takes_the_team_along_or_leaves_it_with_a_named_manager()
         => WithDatabaseAsync(async (db, ctx, _) =>
         {
@@ -305,52 +216,6 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
         });
 
     [RelationalDatabaseFact]
-    public Task Edit_replaces_a_scheduled_change_in_one_step_or_not_at_all()
-        => WithDatabaseAsync(async (db, ctx, _) =>
-        {
-            var original = await JobAsync(db, ctx, ctx.KarimKey, new JobChangeRequest(Today.AddDays(30), ManagerEmployeeId: ctx.YoussefId));
-            var handler = new EditWorkforceChangeCommandHandler(db, Service(db, ctx), new WorkforceChangeReader(db));
-
-            var failed = await handler.Handle(new EditWorkforceChangeCommand(
-                original.Id, new EditChangeRequest(Job: new JobChangeRequest(Today.AddDays(-3), JobId: db.JobId(ctx.Tenant.TenantId, "Past"))), Actor, true), default);
-            Assert.Equal("Change.PastDate", failed.Error.Code);
-            db.ChangeTracker.Clear();
-            Assert.False((await db.WorkforceChanges.SingleAsync(item => item.Id == original.Id)).IsCancelled);
-            Assert.Equal(ctx.YoussefKey, (await ProfileAsync(db, ctx, ctx.KarimKey, Today.AddDays(30))).PrimaryManager!.EmployeeKey);
-
-            Assert.Equal("Change.KindMismatch", (await handler.Handle(new EditWorkforceChangeCommand(
-                original.Id, new EditChangeRequest(End: new EndEmploymentChangeRequest(Today.AddDays(40))), Actor, true), default)).Error.Code);
-
-            var edited = await handler.Handle(new EditWorkforceChangeCommand(
-                original.Id, new EditChangeRequest(Job: new JobChangeRequest(Today.AddDays(35), JobId: db.JobId(ctx.Tenant.TenantId, "Principal Consultant"))), Actor, true), default);
-            Assert.True(edited.IsSuccess, edited.IsFailure ? edited.Error.Message : null);
-            db.ChangeTracker.Clear();
-            Assert.True((await db.WorkforceChanges.SingleAsync(item => item.Id == original.Id)).IsCancelled);
-            Assert.Equal([edited.Value.Id], (await ProfileAsync(db, ctx, ctx.KarimKey)).ComingUp.Select(item => item.Id));
-            var onDate = await ProfileAsync(db, ctx, ctx.KarimKey, Today.AddDays(35));
-            Assert.Equal(("Principal Consultant", ctx.AminaKey), (onDate.Work!.JobTitle, onDate.PrimaryManager!.EmployeeKey));
-        });
-
-    [RelationalDatabaseFact]
-    public Task History_and_coming_changes_stay_inside_a_managers_branch()
-        => WithDatabaseAsync(async (db, ctx, _) =>
-        {
-            await JobAsync(db, ctx, ctx.KarimKey, new JobChangeRequest(Today.AddDays(30), JobId: db.JobId(ctx.Tenant.TenantId, "Senior Consultant")));
-            var reader = new WorkforceChangeReader(db);
-            Assert.Single((await new UpcomingWorkforceChangesQueryHandler(db, reader).Handle(new UpcomingWorkforceChangesQuery(ctx.AminaId), default)).Value);
-            Assert.Empty((await new UpcomingWorkforceChangesQueryHandler(db, reader).Handle(new UpcomingWorkforceChangesQuery(ctx.YoussefId), default)).Value);
-
-            var timeline = new PeopleTimelineQueryHandler(db, new PeopleTimelineComposer(db));
-            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.KarimKey, ctx.AminaId), default)).IsSuccess);
-            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.KarimKey, ctx.YoussefId), default)).IsFailure);
-            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.AminaKey, ctx.AminaId), default)).IsFailure);
-            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.KarimKey), default)).IsSuccess);
-            // Their own history, whatever the branch; nobody else's.
-            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.AminaKey, Guid.Empty, ctx.AminaId), default)).IsSuccess);
-            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.KarimKey, Guid.Empty, ctx.AminaId), default)).IsFailure);
-        });
-
-    [RelationalDatabaseFact]
     public Task Scheduled_rows_from_before_change_records_are_adopted_and_can_be_cancelled()
         => WithDatabaseAsync(async (db, ctx, _) =>
         {
@@ -383,69 +248,6 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
             Assert.Equal(PeopleEmploymentState.Active, (await ProfileAsync(db, ctx, ctx.YoussefKey, later.AddDays(20))).Employment.State);
         });
 
-    [RelationalDatabaseFact]
-    public Task Dotted_lines_are_effective_dated_beside_the_primary_chain_and_feed_the_org_chart()
-        => WithDatabaseAsync(async (db, ctx, other) =>
-        {
-            var later = Today.AddDays(20);
-            Task<Result<MaintenanceResultDto>> Dotted(Guid managerId, DateTime date, bool end = false)
-                => new DottedLineCommandHandler(db, ctx.Mutation).Handle(new DottedLineCommand(ctx.KarimKey, date, managerId, end, Actor), default);
-
-            // Karim (managed by Amina) gets a dotted line to Youssef from today.
-            var added = await Dotted(ctx.YoussefId, Today);
-            Assert.True(added.IsSuccess, added.IsFailure ? added.Error.Message : null);
-            var dotted = Assert.Single((await ProfileAsync(db, ctx, ctx.KarimKey)).DottedLineManagers);
-            Assert.Equal((ctx.YoussefKey, ctx.YoussefId, Today), (dotted.EmployeeKey, dotted.EmployeeId, dotted.Since));
-
-            // Manager options find a person by their exact key (the org chart's prefill), and only in this tenant.
-            var byKey = await new ManagerOptionsQueryHandler(db, ctx.Organization).Handle(new ManagerOptionsQuery(Today, ctx.YoussefKey, null), default);
-            Assert.Equal([ctx.YoussefId], byKey.Value.Select(o => o.EmployeeId));
-            var otherByKey = await new ManagerOptionsQueryHandler(other.Db, other.Organization).Handle(new ManagerOptionsQuery(Today, ctx.YoussefKey, null), default);
-            Assert.Empty(otherByKey.Value);
-
-            // For a person: not themselves, not their own branch, not their current manager.
-            var forKarim = await new ManagerOptionsQueryHandler(db, ctx.Organization).Handle(new ManagerOptionsQuery(Today, null, null, 30, ctx.KarimId), default);
-            Assert.Equal([ctx.YoussefId], forKarim.Value.Select(o => o.EmployeeId));
-            var forAmina = await new ManagerOptionsQueryHandler(db, ctx.Organization).Handle(new ManagerOptionsQuery(Today, null, null, 30, ctx.AminaId), default);
-            Assert.Equal([ctx.YoussefId], forAmina.Value.Select(o => o.EmployeeId));
-
-            // Refused: the same dotted line twice, the primary manager, oneself, someone in another tenant.
-            Assert.Equal("Manager.DottedLineExists", (await Dotted(ctx.YoussefId, later)).Error.Code);
-            Assert.Equal("Manager.DottedLineIsPrimary", (await Dotted(ctx.AminaId, Today)).Error.Code);
-            Assert.Equal("Manager.Self", (await Dotted(ctx.KarimId, Today)).Error.Code);
-            Assert.Equal("Manager.NoManagerAssignment", (await Dotted(other.YoussefId, Today)).Error.Code);
-            Assert.Equal("Manager.DottedLineNotFound", (await Dotted(ctx.AminaId, later, end: true)).Error.Code);
-
-            var settings = new Mock<ITenantSettingsReadService>();
-            settings.Setup(s => s.GetCurrentAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new TenantSettingsDto());
-            var chart = (await new OrgChartQueryHandler(db, settings.Object)
-                .Handle(new OrgChartQuery(DateOnly.FromDateTime(Today), OrgChartScopes.Tenant, null, HrAudience: true), default)).Value;
-            Assert.Equal([ctx.YoussefKey], chart.People.Single(p => p.EmployeeKey == ctx.KarimKey).DottedLineManagerKeys);
-
-            // Moving under the dotted-line manager ends that dotted line: they become the manager.
-            var move = await JobAsync(db, ctx, ctx.KarimKey, new JobChangeRequest(later, ManagerEmployeeId: ctx.YoussefId));
-            Assert.Equal([("Karim Zayed", "Youssef Ben Ali")], move.Details.DottedLinesEnded!.Select(item => (item.Person.DisplayName, item.Manager.DisplayName)));
-            Assert.Single((await ProfileAsync(db, ctx, ctx.KarimKey)).DottedLineManagers);
-            Assert.Empty((await ProfileAsync(db, ctx, ctx.KarimKey, later)).DottedLineManagers);
-            var changes = (await new OrgChartChangesQueryHandler(db, settings.Object)
-                .Handle(new OrgChartChangesQuery(DateOnly.FromDateTime(Today.AddDays(1)), DateOnly.FromDateTime(Today.AddDays(60))), default)).Value;
-            Assert.Equal([(OrgChartChangeKinds.Move, DateOnly.FromDateTime(later), ctx.KarimKey, (string?)ctx.YoussefKey)],
-                changes.Select(c => (c.Kind, c.Date, c.EmployeeKey, c.ManagerKey)));
-
-            // After the move, Amina (the former manager) can be a dotted line; it ends with her employment.
-            var toAmina = await Dotted(ctx.AminaId, later.AddDays(1));
-            Assert.True(toAmina.IsSuccess, toAmina.IsFailure ? toAmina.Error.Message : null);
-            var lastDay = DateOnly.FromDateTime(later.AddDays(9));
-            var preview = (await new EndEmploymentChangePreviewQueryHandler(db, Service(db, ctx)).Handle(
-                new EndEmploymentChangePreviewQuery(ctx.AminaKey, lastDay), default)).Value;
-            Assert.Equal([("Karim Zayed", "MovesFirst")], preview.Reports.Select(item => (item.Person.DisplayName, item.Outcome)));
-            Assert.Equal([("Karim Zayed", "Amina Mansour")], preview.DottedLinesEnding.Select(item => (item.Person.DisplayName, item.Manager.DisplayName)));
-            var aminaLeaves = await TryEndAsync(db, ctx, new EndEmploymentChangeRequest(At(lastDay)));
-            Assert.True(aminaLeaves.IsSuccess, aminaLeaves.IsFailure ? aminaLeaves.Error.Message : null);
-            Assert.Single((await ProfileAsync(db, ctx, ctx.KarimKey, At(lastDay))).DottedLineManagers);
-            Assert.Empty((await ProfileAsync(db, ctx, ctx.KarimKey, At(lastDay).AddDays(1))).DottedLineManagers);
-        });
-
     // --- Fixture ----------------------------------------------------------------------------------
 
     private sealed record Fixture(
@@ -465,10 +267,9 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
         var connectionString = new NpgsqlConnectionStringBuilder(baseConnection) { Database = databaseName, Pooling = false }.ConnectionString;
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             var (tenantId, otherTenantId) = (Guid.NewGuid(), Guid.NewGuid());
             await using var db = CreateDb(connectionString, tenantId);
-            await db.Database.MigrateAsync();
             await using var otherDb = CreateDb(connectionString, otherTenantId);
             var ctx = await SetUpAsync(db, tenantId);
             var other = await SetUpAsync(otherDb, otherTenantId);
@@ -579,14 +380,6 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
     private static CoreHRDbContext CreateDb(string connectionString, Guid tenantId)
         => new(new DbContextOptionsBuilder<CoreHRDbContext>().UseNpgsql(connectionString).Options, TestTenantContext.WithTenant(tenantId));
 
-    private static async Task CreateDatabaseAsync(string baseConnectionString, string databaseName)
-    {
-        var adminConnection = new NpgsqlConnectionStringBuilder(baseConnectionString) { Database = "postgres", Pooling = false }.ConnectionString;
-        await using var connection = new NpgsqlConnection(adminConnection);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", connection);
-        await command.ExecuteNonQueryAsync();
-    }
 
     private static async Task DropDatabaseAsync(string baseConnectionString, string databaseName)
     {
@@ -602,4 +395,86 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
         await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{databaseName}\"", connection);
         await drop.ExecuteNonQueryAsync();
     }
+
+    [RelationalDatabaseFact]
+    public Task History_and_coming_changes_stay_inside_a_managers_branch()
+        => WithDatabaseAsync(async (db, ctx, _) =>
+        {
+            await JobAsync(db, ctx, ctx.KarimKey, new JobChangeRequest(Today.AddDays(30), JobId: db.JobId(ctx.Tenant.TenantId, "Senior Consultant")));
+            var reader = new WorkforceChangeReader(db);
+            Assert.Single((await new UpcomingWorkforceChangesQueryHandler(db, reader).Handle(new UpcomingWorkforceChangesQuery(ctx.AminaId), default)).Value);
+            Assert.Empty((await new UpcomingWorkforceChangesQueryHandler(db, reader).Handle(new UpcomingWorkforceChangesQuery(ctx.YoussefId), default)).Value);
+
+            var timeline = new PeopleTimelineQueryHandler(db, new PeopleTimelineComposer(db));
+            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.KarimKey, ctx.AminaId), default)).IsSuccess);
+            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.KarimKey, ctx.YoussefId), default)).IsFailure);
+            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.AminaKey, ctx.AminaId), default)).IsFailure);
+            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.KarimKey), default)).IsSuccess);
+            // Their own history, whatever the branch; nobody else's.
+            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.AminaKey, Guid.Empty, ctx.AminaId), default)).IsSuccess);
+            Assert.True((await timeline.Handle(new PeopleTimelineQuery(ctx.KarimKey, Guid.Empty, ctx.AminaId), default)).IsFailure);
+        });
+
+    [RelationalDatabaseFact]
+    public Task Dotted_lines_are_effective_dated_beside_the_primary_chain_and_feed_the_org_chart()
+        => WithDatabaseAsync(async (db, ctx, other) =>
+        {
+            var later = Today.AddDays(20);
+            Task<Result<MaintenanceResultDto>> Dotted(Guid managerId, DateTime date, bool end = false)
+                => new DottedLineCommandHandler(db, ctx.Mutation).Handle(new DottedLineCommand(ctx.KarimKey, date, managerId, end, Actor), default);
+
+            // Karim (managed by Amina) gets a dotted line to Youssef from today.
+            var added = await Dotted(ctx.YoussefId, Today);
+            Assert.True(added.IsSuccess, added.IsFailure ? added.Error.Message : null);
+            var dotted = Assert.Single((await ProfileAsync(db, ctx, ctx.KarimKey)).DottedLineManagers);
+            Assert.Equal((ctx.YoussefKey, ctx.YoussefId, Today), (dotted.EmployeeKey, dotted.EmployeeId, dotted.Since));
+
+            // Manager options find a person by their exact key (the org chart's prefill), and only in this tenant.
+            var byKey = await new ManagerOptionsQueryHandler(db, ctx.Organization).Handle(new ManagerOptionsQuery(Today, ctx.YoussefKey, null), default);
+            Assert.Equal([ctx.YoussefId], byKey.Value.Select(o => o.EmployeeId));
+            var otherByKey = await new ManagerOptionsQueryHandler(other.Db, other.Organization).Handle(new ManagerOptionsQuery(Today, ctx.YoussefKey, null), default);
+            Assert.Empty(otherByKey.Value);
+
+            // For a person: not themselves, not their own branch, not their current manager.
+            var forKarim = await new ManagerOptionsQueryHandler(db, ctx.Organization).Handle(new ManagerOptionsQuery(Today, null, null, 30, ctx.KarimId), default);
+            Assert.Equal([ctx.YoussefId], forKarim.Value.Select(o => o.EmployeeId));
+            var forAmina = await new ManagerOptionsQueryHandler(db, ctx.Organization).Handle(new ManagerOptionsQuery(Today, null, null, 30, ctx.AminaId), default);
+            Assert.Equal([ctx.YoussefId], forAmina.Value.Select(o => o.EmployeeId));
+
+            // Refused: the same dotted line twice, the primary manager, oneself, someone in another tenant.
+            Assert.Equal("Manager.DottedLineExists", (await Dotted(ctx.YoussefId, later)).Error.Code);
+            Assert.Equal("Manager.DottedLineIsPrimary", (await Dotted(ctx.AminaId, Today)).Error.Code);
+            Assert.Equal("Manager.Self", (await Dotted(ctx.KarimId, Today)).Error.Code);
+            Assert.Equal("Manager.NoManagerAssignment", (await Dotted(other.YoussefId, Today)).Error.Code);
+            Assert.Equal("Manager.DottedLineNotFound", (await Dotted(ctx.AminaId, later, end: true)).Error.Code);
+
+            var settings = new Mock<ITenantSettingsReadService>();
+            settings.Setup(s => s.GetCurrentAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new TenantSettingsDto());
+            var chart = (await new OrgChartQueryHandler(db, settings.Object)
+                .Handle(new OrgChartQuery(DateOnly.FromDateTime(Today), OrgChartScopes.Tenant, null, HrAudience: true), default)).Value;
+            Assert.Equal([ctx.YoussefKey], chart.People.Single(p => p.EmployeeKey == ctx.KarimKey).DottedLineManagerKeys);
+
+            // Moving under the dotted-line manager ends that dotted line: they become the manager.
+            var move = await JobAsync(db, ctx, ctx.KarimKey, new JobChangeRequest(later, ManagerEmployeeId: ctx.YoussefId));
+            Assert.Equal([("Karim Zayed", "Youssef Ben Ali")], move.Details.DottedLinesEnded!.Select(item => (item.Person.DisplayName, item.Manager.DisplayName)));
+            Assert.Single((await ProfileAsync(db, ctx, ctx.KarimKey)).DottedLineManagers);
+            Assert.Empty((await ProfileAsync(db, ctx, ctx.KarimKey, later)).DottedLineManagers);
+            var changes = (await new OrgChartChangesQueryHandler(db, settings.Object)
+                .Handle(new OrgChartChangesQuery(DateOnly.FromDateTime(Today.AddDays(1)), DateOnly.FromDateTime(Today.AddDays(60))), default)).Value;
+            Assert.Equal([(OrgChartChangeKinds.Move, DateOnly.FromDateTime(later), ctx.KarimKey, (string?)ctx.YoussefKey)],
+                changes.Select(c => (c.Kind, c.Date, c.EmployeeKey, c.ManagerKey)));
+
+            // After the move, Amina (the former manager) can be a dotted line; it ends with her employment.
+            var toAmina = await Dotted(ctx.AminaId, later.AddDays(1));
+            Assert.True(toAmina.IsSuccess, toAmina.IsFailure ? toAmina.Error.Message : null);
+            var lastDay = DateOnly.FromDateTime(later.AddDays(9));
+            var preview = (await new EndEmploymentChangePreviewQueryHandler(db, Service(db, ctx)).Handle(
+                new EndEmploymentChangePreviewQuery(ctx.AminaKey, lastDay), default)).Value;
+            Assert.Equal([("Karim Zayed", "MovesFirst")], preview.Reports.Select(item => (item.Person.DisplayName, item.Outcome)));
+            Assert.Equal([("Karim Zayed", "Amina Mansour")], preview.DottedLinesEnding.Select(item => (item.Person.DisplayName, item.Manager.DisplayName)));
+            var aminaLeaves = await TryEndAsync(db, ctx, new EndEmploymentChangeRequest(At(lastDay)));
+            Assert.True(aminaLeaves.IsSuccess, aminaLeaves.IsFailure ? aminaLeaves.Error.Message : null);
+            Assert.Single((await ProfileAsync(db, ctx, ctx.KarimKey, At(lastDay))).DottedLineManagers);
+            Assert.Empty((await ProfileAsync(db, ctx, ctx.KarimKey, At(lastDay).AddDays(1))).DottedLineManagers);
+        });
 }

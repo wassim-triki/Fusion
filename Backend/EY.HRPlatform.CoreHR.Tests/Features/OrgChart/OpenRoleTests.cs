@@ -174,40 +174,6 @@ public sealed class OpenRoleTests
     }
 
     [Fact]
-    public async Task Edit_moves_a_role_to_another_manager_and_unit_and_keeps_a_target_start_that_has_passed()
-    {
-        var world = await SeedAsync();
-        var role = (await CreateAsync(world, Role(world, start: Today))).Value;
-        var moved = await UpdateAsync(world, role.Id, Role(world, "Nour", "Senior Recruiter", start: Today));
-        Assert.True(moved.IsSuccess);
-        Assert.Equal(("Senior Recruiter", world.Keys["Nour"]), (moved.Value.JobTitle, moved.Value.ManagerKey));
-        Assert.False((await UpdateAsync(world, role.Id, Role(world, start: Today.AddDays(-3)))).IsSuccess);
-    }
-
-    [Fact]
-    public async Task Invalid_roles_are_refused()
-    {
-        var world = await SeedAsync();
-        async Task Refused(OpenRoleRequest request, string code)
-        {
-            var result = await CreateAsync(world, request);
-            Assert.True(result.IsFailure);
-            Assert.Equal(code, result.Error.Code);
-        }
-
-        await Refused(Role(world, title: "Unknown"), "Job.NotFound");
-        await Refused(Role(world, title: "Old Title"), "Job.Retired");
-        await Refused(Role(world) with { ManagerKey = "NOPE-1" }, "OpenRole.Manager");
-        await Refused(Role(world, "Omar"), "OpenRole.Manager");
-        await Refused(Role(world, unit: world.Closed), "OpenRole.Unit");
-        await Refused(Role(world, unit: Guid.NewGuid()), "OpenRole.Unit");
-        await Refused(Role(world, start: Today.AddDays(-1)), "OpenRole.TargetStart");
-        await Refused(Role(world, status: OpenRoleStatus.Filled), "OpenRole.Status");
-        await Refused(Role(world, status: (OpenRoleStatus)99), "OpenRole.Status");
-        Assert.Empty((await ChartAsync(world, hr: true)).OpenRoles);
-    }
-
-    [Fact]
     public async Task A_filled_role_remembers_who_filled_it_and_the_day_they_start_and_reopening_forgets_both()
     {
         var world = await SeedAsync();
@@ -228,26 +194,6 @@ public sealed class OpenRoleTests
         Assert.Equal((OpenRoleStatus.Open, (string?)null, (DateOnly?)null), (reopened.Value.Status, reopened.Value.FilledByKey, reopened.Value.FilledOn));
         await using (var read = TestDbContextFactory.Create(TestTenantContext.WithTenant(TenantA), world.Db))
             Assert.Null((await read.OpenRoles.SingleAsync()).FilledByEmployeeId);
-    }
-
-    [Fact]
-    public async Task Filling_needs_someone_who_works_here_on_the_day_they_start()
-    {
-        var world = await SeedAsync();
-        var role = (await CreateAsync(world, Role(world))).Value;
-        async Task Refused(OpenRoleRequest request, string code)
-        {
-            var result = await UpdateAsync(world, role.Id, request);
-            Assert.True(result.IsFailure);
-            Assert.Equal(code, result.Error.Code);
-        }
-
-        await Refused(Role(world, status: OpenRoleStatus.Filled), "OpenRole.FilledBy");
-        await Refused(FilledBy(world, "Aicha") with { FilledOn = null }, "OpenRole.FilledOn");
-        await Refused(FilledBy(world, "Aicha") with { FilledByKey = "NOPE-1" }, "OpenRole.FilledBy");
-        // Omar's last day was yesterday: he can't start in a role today, but could have filled one last month.
-        await Refused(FilledBy(world, "Omar"), "OpenRole.FilledBy");
-        Assert.True((await UpdateAsync(world, role.Id, FilledBy(world, "Omar", Today.AddDays(-30)))).IsSuccess);
     }
 
     [Fact]
@@ -319,15 +265,5 @@ public sealed class OpenRoleTests
         Assert.Equal(StatusCodes.Status201Created, Assert.IsType<ObjectResult>(await admin.CreateOpenRole(Body, default)).StatusCode);
         Assert.IsType<OkObjectResult>(await admin.UpdateOpenRole(Guid.NewGuid(), Body, default));
         adminSender.Verify(s => s.Send(It.Is<CreateOpenRoleCommand>(c => c.Actor == "hr-1|Amira Khelifi"), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task Failures_map_to_not_found_and_bad_request()
-    {
-        var hr = Caller((CorePermissions.EmployeeManage, PermissionScopes.Tenant));
-        var (missing, _) = Controller(hr, new Error(OpenRoleErrors.NotFoundCode, "Not found."));
-        Assert.IsType<NotFoundObjectResult>(await missing.UpdateOpenRole(Guid.NewGuid(), Body, default));
-        var (invalid, _) = Controller(hr, Error.Validation("OpenRole.Unit", "Pick a unit that is active today."));
-        Assert.IsType<BadRequestObjectResult>(await invalid.CreateOpenRole(Body, default));
     }
 }

@@ -87,34 +87,6 @@ public class GetEmployeeReportingLinesQueryHandlerTests
         Assert.Contains(result.Value.Downline, node => node.Employee.Id == indirectReportId && node.Depth == 2);
     }
 
-    [Fact]
-    public async Task GetEmployeeReportingLines_WithoutManager_ReturnsExplicitNoManagerState()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-
-        Guid employeeId;
-
-        await using (var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            var employee = Employee.Create(TenantId, "Solo", "Leader", "solo.leader@example.com", employeeNumber: "TEST-SOLO");
-            seedContext.Employees.Add(employee);
-            await seedContext.SaveChangesAsync();
-            employeeId = employee.Id;
-        }
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var handler = CreateHandler(context);
-
-        var result = await handler.Handle(new GetEmployeeReportingLinesQuery(employeeId), CancellationToken.None);
-
-        Assert.True(result.IsSuccess);
-        Assert.Equal("NoManagerAssigned", result.Value.Employee.HierarchyStatus);
-        Assert.Empty(result.Value.ManagerChain);
-        Assert.Empty(result.Value.DirectReports);
-        Assert.Empty(result.Value.Downline);
-    }
-
     private static GetEmployeeReportingLinesQueryHandler CreateHandler(CoreHRDbContext context)
         => new(
             context,

@@ -27,13 +27,11 @@ public sealed class HireOpenRoleRelationalTests
         var connectionString = new NpgsqlConnectionStringBuilder(baseConnection) { Database = databaseName, Pooling = false }.ConnectionString;
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             var tenantA = Guid.NewGuid();
             var tenantB = Guid.NewGuid();
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var firstDay = today.AddDays(10);
-            await using (var migrate = CreateDb(connectionString, tenantA))
-                await migrate.Database.MigrateAsync();
 
             var a = await SeedAsync(connectionString, tenantA, "ALPHA", today);
             var b = await SeedAsync(connectionString, tenantB, "BETA", today);
@@ -134,15 +132,6 @@ public sealed class HireOpenRoleRelationalTests
 
     private static CoreHRDbContext CreateDb(string connectionString, Guid tenantId)
         => new(new DbContextOptionsBuilder<CoreHRDbContext>().UseNpgsql(connectionString).Options, TestTenantContext.WithTenant(tenantId));
-
-    private static async Task CreateDatabaseAsync(string baseConnectionString, string databaseName)
-    {
-        var admin = new NpgsqlConnectionStringBuilder(baseConnectionString) { Database = "postgres", Pooling = false }.ConnectionString;
-        await using var connection = new NpgsqlConnection(admin);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", connection);
-        await command.ExecuteNonQueryAsync();
-    }
 
     private static async Task DropDatabaseAsync(string baseConnectionString, string databaseName)
     {

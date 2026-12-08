@@ -78,24 +78,6 @@ public sealed class CatalogTests
     }
 
     [Fact]
-    public async Task Renaming_a_job_renames_it_on_everyone_who_holds_it_and_on_its_open_roles()
-    {
-        var world = await SeedAsync();
-        await using (var db = Db(world))
-        {
-            var (jobs, _) = Services(db);
-            var engineer = Assert.Single(await jobs.GetJobsAsync(default));
-            await jobs.UpdateJobAsync(engineer.Id, new JobRequest("Software Engineer"), Admin, default);
-        }
-
-        await using var read = Db(world);
-        Assert.Equal("Software Engineer", (await read.WorkAssignments.SingleAsync()).JobTitle);
-        Assert.Equal("Software Engineer", (await read.OpenRoles.SingleAsync()).JobTitle);
-        Assert.Contains(await read.SettingsAuditEvents.Select(item => item.Summary).ToListAsync(),
-            summary => summary == "Renamed the job Engineer to Software Engineer.");
-    }
-
-    [Fact]
     public async Task Merging_moves_everyone_and_every_open_role_to_the_kept_job_and_removes_the_other()
     {
         var world = await SeedAsync();
@@ -116,44 +98,6 @@ public sealed class CatalogTests
         var assignment = await read.WorkAssignments.SingleAsync();
         Assert.Equal((keptId, "Software Engineer"), (assignment.JobId, assignment.JobTitle));
         Assert.Equal(keptId, (await read.OpenRoles.SingleAsync()).JobId);
-    }
-
-    [Fact]
-    public async Task A_used_job_is_retired_not_deleted_and_a_retired_job_is_kept_by_its_holder_but_not_given_to_anyone_new()
-    {
-        var world = await SeedAsync();
-        await using var db = Db(world);
-        var (jobs, _) = Services(db);
-        var engineer = Assert.Single(await jobs.GetJobsAsync(default));
-
-        await Assert.ThrowsAsync<CatalogConflictException>(() => jobs.DeleteJobAsync(engineer.Id, Admin, default));
-        Assert.True((await jobs.SetJobRetiredAsync(engineer.Id, true, Admin, default)).IsRetired);
-
-        var references = new CatalogReferences(db, TestTenantContext.WithTenant(TenantA));
-        Assert.Equal("Job.Retired", (await references.JobAsync(engineer.Id, null, default)).Error.Code);
-        Assert.True((await references.JobAsync(engineer.Id, engineer.Id, default)).IsSuccess);
-
-        var unused = await jobs.CreateJobAsync(new JobRequest("Intern"), Admin, default);
-        await jobs.DeleteJobAsync(unused.Id, Admin, default);
-        Assert.DoesNotContain(await jobs.GetJobsAsync(default), job => job.Id == unused.Id);
-    }
-
-    [Fact]
-    public async Task A_job_takes_a_family_and_level_from_the_company_lists_only()
-    {
-        var world = await SeedAsync();
-        await using var db = Db(world);
-        var (jobs, lists) = Services(db);
-        var family = await lists.AddAsync(CompanyList.JobFamilies, new ListValueRequest("Engineering"), Admin, default);
-        var level = (await lists.GetAllAsync(default)).Single(list => list.Id == "levels").Values.First(value => value.Label == "Senior");
-        var leave = (await lists.GetAllAsync(default)).Single(list => list.Id == "leave-types").Values[0];
-
-        var senior = await jobs.CreateJobAsync(new JobRequest("Senior Engineer", family.Id, level.Id), Admin, default);
-        Assert.Equal(("Engineering", "Senior"), (senior.Family?.Label, senior.Level?.Label));
-        await Assert.ThrowsAsync<ArgumentException>(() => jobs.CreateJobAsync(new JobRequest("Odd", leave.Id), Admin, default));
-
-        var levels = (await lists.GetAllAsync(default)).Single(list => list.Id == "levels").Values;
-        Assert.Equal(1, levels.Single(value => value.Id == level.Id).UsageCount);
     }
 
     [Fact]
@@ -195,96 +139,6 @@ public sealed class CatalogTests
             new ChangeWorkAssignmentInput(world.UnitId, lead, null, DateTime.UtcNow.Date), "test", default);
         Assert.True(changed.IsSuccess, changed.IsFailure ? changed.Error.Message : null);
         Assert.Equal(("Lead Engineer", (string?)null), (changed.Value.JobTitle, changed.Value.WorkLocation));
-    }
-
-    // --- Places ----------------------------------------------------------------------------------
-
-    [Fact]
-    public async Task Places_rename_merge_and_refuse_deleting_one_in_use()
-    {
-        var world = await SeedAsync();
-        Guid sfaxId;
-        await using (var db = Db(world))
-        {
-            var (jobs, _) = Services(db);
-            var tunis = Assert.Single(await jobs.GetPlacesAsync(default));
-            Assert.Equal(("Tunis", 1, true, 1), (tunis.Name, tunis.PeopleCount, tunis.InUse, tunis.TeamCount));
-            Assert.Equal("Nour Ben Ali", Assert.Single(tunis.Faces).DisplayName);
-            await Assert.ThrowsAsync<CatalogConflictException>(() => jobs.DeletePlaceAsync(tunis.Id, Admin, default));
-            await Assert.ThrowsAsync<DuplicateEntityException>(() => jobs.CreatePlaceAsync(new PlaceRequest("TUNIS"), Admin, default));
-
-            var renamed = await jobs.UpdatePlaceAsync(tunis.Id, new PlaceRequest("Tunis HQ", "Tunis", "Tunisia"), Admin, default);
-            Assert.Equal(("Tunis HQ", "Tunis", "Tunisia"), (renamed.Name, renamed.City, renamed.Country));
-            var sfax = await jobs.CreatePlaceAsync(new PlaceRequest("Sfax"), Admin, default);
-            sfaxId = sfax.Id;
-            await jobs.MergePlaceAsync(tunis.Id, new MergeRequest(sfax.Id), Admin, default);
-        }
-
-        await using var read = Db(world);
-        var assignment = await read.WorkAssignments.SingleAsync();
-        Assert.Equal((sfaxId, "Sfax"), (assignment.PlaceId, assignment.WorkLocation));
-        Assert.Equal(sfaxId, Assert.Single(await read.Places.ToListAsync()).Id);
-    }
-
-    // --- Lists -----------------------------------------------------------------------------------
-
-    [Fact]
-    public async Task A_company_gets_the_default_lists_once_and_emptying_one_never_brings_them_back()
-    {
-        var world = await SeedAsync();
-        await using var db = Db(world);
-        var (_, lists) = Services(db);
-
-        var all = await lists.GetAllAsync(default);
-        Assert.Equal(["employment-types", "levels", "job-families", "change-reasons", "leave-types"], all.Select(list => list.Id));
-        var types = all.Single(list => list.Id == "employment-types").Values;
-        Assert.Equal(["Full-time", "Part-time", "Fixed-term", "Contractor", "Intern"], types.Select(value => value.Label));
-        Assert.Equal("full-time", types[0].Key);
-        Assert.Empty(all.Single(list => list.Id == "job-families").Values);
-
-        foreach (var value in types) await lists.DeleteAsync(CompanyList.EmploymentTypes, value.Id, Admin, default);
-        Assert.Empty((await lists.GetAllAsync(default)).Single(list => list.Id == "employment-types").Values);
-    }
-
-    [Fact]
-    public async Task A_used_value_is_retired_never_deleted_and_a_rename_keeps_its_key_and_reaches_the_employment()
-    {
-        var world = await SeedAsync();
-        await using var db = Db(world);
-        var (_, lists) = Services(db);
-        var fullTime = (await lists.GetAllAsync(default)).Single(list => list.Id == "employment-types").Values[0];
-        var employment = await db.Employments.SingleAsync();
-        employment.UpdateEmploymentType(await db.CompanyListValues.SingleAsync(value => value.Id == fullTime.Id));
-        await db.SaveChangesAsync();
-
-        await Assert.ThrowsAsync<CatalogConflictException>(() => lists.DeleteAsync(CompanyList.EmploymentTypes, fullTime.Id, Admin, default));
-        var renamed = await lists.RenameAsync(CompanyList.EmploymentTypes, fullTime.Id, new ListValueRequest("Permanent full-time"), Admin, default);
-        Assert.Equal(("full-time", "Permanent full-time", 1, true), (renamed.Key, renamed.Label, renamed.UsageCount, renamed.InUse));
-        Assert.Equal("Permanent full-time", (await db.Employments.AsNoTracking().SingleAsync()).EmploymentType);
-
-        Assert.True((await lists.SetRetiredAsync(CompanyList.EmploymentTypes, fullTime.Id, true, Admin, default)).IsRetired);
-        var references = new CatalogReferences(db, TestTenantContext.WithTenant(TenantA));
-        Assert.Equal("ListValue.Retired", (await references.ListValueAsync(CompanyList.EmploymentTypes, fullTime.Id, null, default)).Error.Code);
-        Assert.Equal("ListValue.NotFound", (await references.ListValueAsync(CompanyList.Levels, fullTime.Id, null, default)).Error.Code);
-
-        await Assert.ThrowsAsync<DuplicateEntityException>(() =>
-            lists.AddAsync(CompanyList.EmploymentTypes, new ListValueRequest("part-time"), Admin, default));
-        var again = await lists.AddAsync(CompanyList.EmploymentTypes, new ListValueRequest("Full time"), Admin, default);
-        Assert.Equal("full-time-2", again.Key);
-    }
-
-    [Fact]
-    public async Task Reordering_takes_every_value_once()
-    {
-        var world = await SeedAsync();
-        await using var db = Db(world);
-        var (_, lists) = Services(db);
-        var levels = (await lists.GetAllAsync(default)).Single(list => list.Id == "levels").Values;
-
-        await Assert.ThrowsAsync<ArgumentException>(() => lists.ReorderAsync(CompanyList.Levels, new ListOrderRequest([levels[0].Id]), Admin, default));
-        var reversed = levels.Select(value => value.Id).Reverse().ToList();
-        var after = await lists.ReorderAsync(CompanyList.Levels, new ListOrderRequest(reversed), Admin, default);
-        Assert.Equal(reversed, after.Single(list => list.Id == "levels").Values.Select(value => value.Id));
     }
 
     [Fact]

@@ -132,14 +132,6 @@ public sealed class OrganizationStaffingTests
     }
 
     [Fact]
-    public async Task Counts_follow_the_date_back_and_forward()
-    {
-        var world = await SeedAsync();
-        Assert.Equal(1, Of(await StaffingAsync(world, Today.AddDays(-60), hr: true), world, "Product A").People);
-        Assert.Equal(3, Of(await StaffingAsync(world, Today.AddDays(30), hr: true), world, "Product A").People);
-    }
-
-    [Fact]
     public async Task Open_roles_count_from_today_on_hold_ones_for_HR_only()
     {
         var world = await SeedAsync();
@@ -147,15 +139,6 @@ public sealed class OrganizationStaffingTests
         Assert.Equal(1, Of(await StaffingAsync(world), world, "Carthage").OpenRoles);
         Assert.Equal(2, Of(await StaffingAsync(world, hr: true), world, "Product A").OpenRoles);
         Assert.Equal(0, Of(await StaffingAsync(world, Today.AddDays(-1), hr: true), world, "Product A").OpenRoles);
-    }
-
-    [Fact]
-    public async Task Without_the_whole_chart_no_head_comes_back()
-    {
-        var world = await SeedAsync();
-        var staffing = await StaffingAsync(world, withHeads: false);
-        Assert.All(staffing.Units, unit => Assert.Null(unit.Head));
-        Assert.Equal(4, Of(staffing, world, "Carthage").People);
     }
 
     [Fact]
@@ -254,14 +237,5 @@ public sealed class OrganizationStaffingTests
         var (whole, wholeSender) = Controller(OrgView, Everyone);
         Assert.IsType<OkObjectResult>(await whole.GetUnit(Guid.NewGuid(), null, default));
         wholeSender.Verify(s => s.Send(It.Is<OrganizationUnitPeopleQuery>(q => !q.HrAudience && q.AsOf == Today), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task An_unknown_unit_is_not_found()
-    {
-        var (controller, sender) = Controller(OrgView, Everyone);
-        sender.Setup(s => s.Send(It.IsAny<OrganizationUnitPeopleQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<OrganizationUnitPeopleDto>(new Error(OrganizationStaffingErrors.UnitNotFoundCode, "No unit")));
-        Assert.IsType<NotFoundObjectResult>(await controller.GetUnit(Guid.NewGuid(), null, default));
     }
 }

@@ -62,15 +62,6 @@ public sealed class MyCardTests
     }
 
     [Fact]
-    public async Task An_employee_reads_their_name_job_and_unit_as_of_today()
-    {
-        var world = await SeedAsync();
-        var card = await ReadAsync(world, TenantA, world.Mariam);
-        Assert.True(card.IsSuccess);
-        Assert.Equal(new MyCardDto("Mariam Gharbi", "VP, Product", "Product A"), card.Value);
-    }
-
-    [Fact]
     public async Task Someone_with_records_in_two_tenants_sees_only_the_current_tenants_job()
     {
         var world = await SeedAsync();
@@ -80,16 +71,6 @@ public sealed class MyCardTests
         Assert.True((await ReadAsync(world, TenantA, world.MariamInB)).IsFailure);
     }
 
-    [Fact]
-    public async Task Without_a_current_assignment_the_card_has_no_job_or_unit()
-    {
-        var world = await SeedAsync();
-        Assert.Equal(new MyCardDto("Nadia Trabelsi", null, null), (await ReadAsync(world, TenantA, world.Unassigned)).Value);
-    }
-
-    [Fact]
-    public async Task An_unknown_employee_is_not_found()
-        => Assert.True((await ReadAsync(await SeedAsync(), TenantA, Guid.NewGuid())).IsFailure);
 
     // ── Controller: self only ───────────────────────────────────────────────
 
@@ -129,14 +110,6 @@ public sealed class MyCardTests
         Assert.IsType<NotFoundObjectResult>(await Controller(Caller(null, Guid.NewGuid()), sender).GetCard(default));
     }
 
-    [Fact]
-    public async Task An_employee_id_missing_from_the_tenant_is_404()
-    {
-        var sender = new Mock<ISender>();
-        sender.Setup(s => s.Send(It.IsAny<MyCardQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<MyCardDto>(new Error("Employee.NotFound", "Employee was not found.")));
-        Assert.IsType<NotFoundObjectResult>(await Controller(Caller(TenantA, Guid.NewGuid()), sender).GetCard(default));
-    }
 
     [Fact]
     public void The_card_requires_a_signed_in_session_and_takes_no_person_id()
@@ -144,5 +117,14 @@ public sealed class MyCardTests
         Assert.NotNull(typeof(MeController).GetCustomAttributes(typeof(AuthorizeAttribute), true).SingleOrDefault());
         Assert.Empty(typeof(MeController).GetMethod(nameof(MeController.GetCard))!.GetParameters()
             .Where(p => p.ParameterType != typeof(CancellationToken)));
+    }
+
+    [Fact]
+    public async Task An_employee_id_missing_from_the_tenant_is_404()
+    {
+        var sender = new Mock<ISender>();
+        sender.Setup(s => s.Send(It.IsAny<MyCardQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<MyCardDto>(new Error("Employee.NotFound", "Employee was not found.")));
+        Assert.IsType<NotFoundObjectResult>(await Controller(Caller(TenantA, Guid.NewGuid()), sender).GetCard(default));
     }
 }

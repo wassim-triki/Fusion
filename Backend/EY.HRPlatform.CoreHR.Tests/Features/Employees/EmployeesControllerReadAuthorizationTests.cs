@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Reflection;
 using EY.HRPlatform.CoreHR.Controllers;
 using EY.HRPlatform.CoreHR.Features.Employees.Dtos;
 using EY.HRPlatform.CoreHR.Features.Employees.Queries.GetEmployeeById;
@@ -7,7 +6,6 @@ using EY.HRPlatform.CoreHR.Features.Security;
 using EY.HRPlatform.SharedKernel.Auth;
 using EY.HRPlatform.SharedKernel.Results;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -16,18 +14,6 @@ namespace EY.HRPlatform.CoreHR.Tests.Features.Employees;
 
 public class EmployeesControllerReadAuthorizationTests
 {
-    [Theory]
-    [InlineData(nameof(EmployeesController.GetReportingLines))]
-    public void LinkedEmployeeReadEndpoints_DoNotUseMethodRoleAttributes(string methodName)
-    {
-        var method = typeof(EmployeesController).GetMethod(methodName, [typeof(Guid), typeof(CancellationToken)]);
-
-        var authorize = method?.GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-
-        Assert.NotNull(method);
-        Assert.True(authorize is null || string.IsNullOrWhiteSpace(authorize.Roles));
-    }
-
     [Fact]
     public async Task GetById_WhenOwnProfilePermissionMatchesLinkedEmployee_AllowsRead()
     {

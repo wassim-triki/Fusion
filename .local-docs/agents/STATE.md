@@ -1,10 +1,10 @@
 # STATE - live handoff
 
-**Last finished:** 2026-12-08, B-662 hook and scripts fast (○; B-661 slice 1). Before: 2026-12-08, rehearsal act 2 done (B-656 + B-657 In review, Ask Fusion answers ○, B-659 ○).
+**Last finished:** 2026-12-08, B-663 Core HR tests cut (○; 12:37 → 4:44, 502 → 253). Before: 2026-12-08, B-662 hook and scripts fast (○; B-661 slice 1).
 
 ## Active work
 
-None. Next: row 1 (B-661 slice 2, Core HR tests). Plan and per-file verdicts: plans/B-661-test-gutting.md.
+None. Next: row 1 (B-664 Performance + Ask Fusion tests). Plan and per-file verdicts: plans/B-661-test-gutting.md; reuse Core HR's `TestHelpers/RelationalTemplate.cs` pattern, and check each trim's deletions for refusal/other-company tests before running (B-663's first cut lost several).
 
 ## Next
 
@@ -16,7 +16,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 1 | Core HR tests cut | B-663 | Baseline time first (trx); verdicts in plans/B-661-test-gutting.md. |
 | 2 | Performance + Ask Fusion tests cut | B-664 | One host per class. |
 | 3 | Identity tests cut | B-665 | Only after B-597 is committed (its test files are staged). |
 | 4 | Frontend tests cut | B-666 | Per package; vitest node project for .ts. |

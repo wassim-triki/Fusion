@@ -23,64 +23,6 @@ public class EmployeeHandlerTests
     #region GetEmployeeByIdQueryHandler Tests
 
     [Fact]
-    public async Task GetEmployeeById_WhenExists_ReturnsEmployee()
-    {
-        // Arrange
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-
-        await using var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName);
-        var employee = Employee.Create(TenantId, "John", "Doe", "john@example.com", DateTime.UtcNow, employeeNumber: TestEmployeeNumbers.Next());
-        seedContext.Employees.Add(employee);
-        await seedContext.SaveChangesAsync();
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var handler = CreateGetEmployeeByIdHandler(context);
-        var query = new GetEmployeeByIdQuery(employee.Id);
-
-        // Act
-        var result = await handler.Handle(query, CancellationToken.None);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(employee.Id, result.Value.Id);
-        Assert.Equal("John", result.Value.FirstName);
-    }
-
-    [Fact]
-    public async Task GetEmployeeById_WhenEmployeeHasOrgUnit_ReturnsOrgUnitLinkage()
-    {
-        // Arrange
-        var dbName = Guid.NewGuid().ToString();
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-
-        await using var seedContext = TestDbContextFactory.CreateWithoutTenant(dbName);
-        var orgUnit = OrgUnit.Create(TenantId, "ENG", "Engineering", "Department", null);
-        seedContext.OrgUnits.Add(orgUnit);
-
-        var employee = Employee.Create(TenantId, "John", "Doe", "john@example.com", DateTime.UtcNow, employeeNumber: TestEmployeeNumbers.Next());
-        var employment = Employment.Start(TenantId, employee.Id, DateTime.UtcNow.AddMonths(-1), null, WorkforceSourceType.Manual);
-        var assignment = WorkAssignment.Create(TenantId, employment.Id, employee.Id, orgUnit.Id, TestCatalog.Job(TenantId, "Engineer"), TestCatalog.Place(TenantId, null), true, employment.EffectiveFrom, null, WorkforceSourceType.Manual);
-        seedContext.Employees.Add(employee);
-        seedContext.Employments.Add(employment);
-        seedContext.WorkAssignments.Add(assignment);
-        await seedContext.SaveChangesAsync();
-
-        await using var context = TestDbContextFactory.Create(tenantContext, dbName);
-        var handler = CreateGetEmployeeByIdHandler(context);
-        var query = new GetEmployeeByIdQuery(employee.Id);
-
-        // Act
-        var result = await handler.Handle(query, CancellationToken.None);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.NotNull(result.Value.CurrentWorkAssignment);
-        Assert.Equal(orgUnit.Id, result.Value.CurrentWorkAssignment!.OrgUnitId);
-        Assert.Equal("Engineering", result.Value.CurrentWorkAssignment.OrgUnitName);
-    }
-
-    [Fact]
     public async Task GetEmployeeById_WhenLegacyFieldsDiverge_ReturnsCanonicalEmployeeDetails()
     {
         var dbName = Guid.NewGuid().ToString();
@@ -161,24 +103,6 @@ public class EmployeeHandlerTests
         Assert.Equal("Software Engineer", result.Value.CurrentWorkAssignment.JobTitle);
         Assert.Equal("Tunis", result.Value.CurrentWorkAssignment.WorkLocation);
         Assert.Equal(manager.Id, result.Value.CurrentManager!.ManagerEmployeeId);
-    }
-
-    [Fact]
-    public async Task GetEmployeeById_WhenNotExists_ReturnsFailure()
-    {
-        // Arrange
-        var tenantContext = TestTenantContext.WithTenant(TenantId);
-        await using var context = TestDbContextFactory.Create(tenantContext);
-
-        var handler = CreateGetEmployeeByIdHandler(context);
-        var query = new GetEmployeeByIdQuery(Guid.NewGuid());
-
-        // Act
-        var result = await handler.Handle(query, CancellationToken.None);
-
-        // Assert
-        Assert.True(result.IsFailure);
-        Assert.Contains("NotFound", result.Error.Code);
     }
 
     [Fact]

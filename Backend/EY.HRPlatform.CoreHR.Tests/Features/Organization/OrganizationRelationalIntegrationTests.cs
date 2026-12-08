@@ -27,7 +27,7 @@ public sealed class OrganizationRelationalIntegrationTests
 
         try
         {
-            await CreateDatabaseAsync(baseConnectionString, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnectionString, databaseName);
 
             var tenantA = Guid.NewGuid();
             var tenantB = Guid.NewGuid();
@@ -36,7 +36,6 @@ public sealed class OrganizationRelationalIntegrationTests
 
             await using (var tenantADb = CreateDb(connectionString, tenantA))
             {
-                await tenantADb.Database.MigrateAsync();
                 var organization = new OrganizationService(tenantADb, TestTenantContext.WithTenant(tenantA));
                 await organization.GetTypesAsync(default);
 
@@ -78,19 +77,6 @@ public sealed class OrganizationRelationalIntegrationTests
         => new(
             new DbContextOptionsBuilder<CoreHRDbContext>().UseNpgsql(connectionString).Options,
             TestTenantContext.WithTenant(tenantId));
-
-    private static async Task CreateDatabaseAsync(string baseConnectionString, string databaseName)
-    {
-        var adminConnectionString = new NpgsqlConnectionStringBuilder(baseConnectionString)
-        {
-            Database = "postgres",
-            Pooling = false,
-        }.ConnectionString;
-        await using var connection = new NpgsqlConnection(adminConnectionString);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", connection);
-        await command.ExecuteNonQueryAsync();
-    }
 
     private static async Task DropDatabaseAsync(string baseConnectionString, string databaseName)
     {

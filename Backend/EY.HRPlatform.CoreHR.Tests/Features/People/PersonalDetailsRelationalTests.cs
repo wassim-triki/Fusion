@@ -23,10 +23,9 @@ public sealed class PersonalDetailsRelationalTests
 
         try
         {
-            await ExecuteAdminAsync(baseConnection, $"CREATE DATABASE \"{databaseName}\"");
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             await using (var db = CreateDb(connectionString, tenantId))
             {
-                await db.Database.MigrateAsync();
                 db.Employees.Add(Employee.Create(tenantId, "Nour", "Ben Ali", "nour@example.test", employeeNumber: "E-1"));
                 await db.SaveChangesAsync();
             }

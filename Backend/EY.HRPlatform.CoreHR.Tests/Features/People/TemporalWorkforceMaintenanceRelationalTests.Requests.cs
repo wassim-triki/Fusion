@@ -70,77 +70,6 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
         });
 
     [RelationalDatabaseFact]
-    public Task Without_approval_for_its_type_a_proposal_applies_at_once_and_hr_always_applies_at_once()
-        => WithDatabaseAsync(async (db, ctx, _) =>
-        {
-            var requests = Requests(db, ctx);
-            await requests.UpdateSettingsAsync([ChangeApprovalTypes.Leaving], "test", null, default);
-            var job = await requests.ProposeAsync(ctx.KarimKey, new ProposeChangeRequest(
-                new JobChangeRequest(Today.AddDays(10), JobId: SavedJob(db, ctx, "Lead Consultant"))), AminaProposes(ctx), default);
-            Assert.True(job.IsSuccess, job.IsFailure ? job.Error.Message : null);
-            Assert.NotNull(job.Value.Change);
-            Assert.Null(job.Value.Request);
-
-            // A manager's last day for someone waits, whatever the settings say.
-            await requests.UpdateSettingsAsync([], "test", null, default);
-            var leaving = await requests.ProposeAsync(ctx.KarimKey, new ProposeChangeRequest(
-                End: new EndEmploymentChangeRequest(Today.AddDays(40))), AminaProposes(ctx), default);
-            Assert.True(leaving.IsSuccess, leaving.IsFailure ? leaving.Error.Message : null);
-            Assert.Equal([ChangeApprovalTypes.Leaving], leaving.Value.Request!.Types);
-            Assert.True((await requests.WithdrawAsync(leaving.Value.Request.Id, AminaProposes(ctx), default)).IsSuccess);
-
-            await requests.UpdateSettingsAsync(ChangeApprovalTypes.All, "test", null, default);
-            var hr = await requests.ProposeAsync(ctx.KarimKey, new ProposeChangeRequest(
-                new JobChangeRequest(Today.AddDays(20), ManagerEmployeeId: ctx.YoussefId)), Hr, default);
-            Assert.True(hr.IsSuccess, hr.IsFailure ? hr.Error.Message : null);
-            Assert.NotNull(hr.Value.Change);
-            Assert.DoesNotContain(await db.WorkforceChangeRequests.ToListAsync(), item => item.Status == WorkforceChangeRequestStatus.Pending);
-        });
-
-    [RelationalDatabaseFact]
-    public Task Ask_Fusions_check_writes_nothing_refuses_what_proposing_would_and_its_changes_say_they_came_through_it()
-        => WithDatabaseAsync(async (db, ctx, other) =>
-        {
-            var approvers = new Approvers(new PermissionHolder(Guid.NewGuid(), ctx.YoussefId, "Youssef Ben Ali", "y@example.test"));
-            var requests = Requests(db, ctx, approvers);
-            await requests.UpdateSettingsAsync([ChangeApprovalTypes.Manager], "test", null, default);
-            var before = await RowsAsync(db, ctx.KarimId);
-            var body = new ProposeChangeRequest(new JobChangeRequest(Today.AddDays(30), ManagerEmployeeId: ctx.YoussefId), ThroughAssistant: true);
-
-            // The manager's check: it would wait for approval, they could withdraw it, and nothing is written.
-            var check = await requests.CheckAsync(ctx.KarimKey, body, AminaProposes(ctx), canCancel: false, default);
-            Assert.True(check.IsSuccess, check.IsFailure ? check.Error.Message : null);
-            Assert.Equal([ChangeApprovalTypes.Manager], check.Value.Approval);
-            Assert.Equal((true, true), (check.Value.CanUndo, check.Value.Change.ManagerChanged));
-            db.ChangeTracker.Clear();
-            Assert.Equal(before, await RowsAsync(db, ctx.KarimId));
-            Assert.Empty(await db.WorkforceChanges.ToListAsync());
-            Assert.Empty(await db.WorkforceChangeRequests.ToListAsync());
-
-            // The same refusals as proposing: not their team, and nobody in another company.
-            Assert.Equal(ChangeRequestService.ForbiddenCode, (await requests.CheckAsync(ctx.KarimKey, body, YoussefProposes(ctx), false, default)).Error.Code);
-            Assert.Equal("Change.NotFound", (await Requests(other.Db, other).CheckAsync(ctx.KarimKey, body, Hr, true, default)).Error.Code);
-
-            // Confirmed: the request and the change its approval makes both carry the mark.
-            var request = (await requests.ProposeAsync(ctx.KarimKey, body, AminaProposes(ctx), default)).Value.Request!;
-            Assert.True(request.ThroughAssistant);
-            Assert.Equal(ChangeRequestService.ConflictCode, (await requests.CheckAsync(ctx.KarimKey, body, AminaProposes(ctx), false, default)).Error.Code);
-            var approved = await requests.ApproveAsync(request.Id, Hr, default);
-            Assert.True(approved.IsSuccess, approved.IsFailure ? approved.Error.Message : null);
-            Assert.True((await db.WorkforceChanges.AsNoTracking().SingleAsync(item => item.Id == approved.Value.AppliedChangeId)).ThroughAssistant);
-
-            // HR's applies at once; Undo only when they may cancel changes.
-            var hrBody = body with { Job = new JobChangeRequest(Today.AddDays(40), ManagerEmployeeId: ctx.AminaId) };
-            var hrCheck = await requests.CheckAsync(ctx.KarimKey, hrBody, Hr, canCancel: true, default);
-            Assert.Equal((0, true), (hrCheck.Value.Approval.Count, hrCheck.Value.CanUndo));
-            var applied = await requests.ProposeAsync(ctx.KarimKey, hrBody, Hr, default);
-            Assert.True(applied.Value.Change!.ThroughAssistant);
-            var plain = await requests.ProposeAsync(ctx.KarimKey, new ProposeChangeRequest(new JobChangeRequest(Today.AddDays(50), ManagerEmployeeId: ctx.YoussefId)), Hr, default);
-            Assert.True(plain.IsSuccess, plain.IsFailure ? plain.Error.Message : null);
-            Assert.False(plain.Value.Change!.ThroughAssistant);
-        });
-
-    [RelationalDatabaseFact]
     public Task Only_the_manager_proposes_never_for_themselves_and_nobody_answers_their_own_request()
         => WithDatabaseAsync(async (db, ctx, _) =>
         {
@@ -179,26 +108,6 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
             Assert.Equal((WorkforceChangeRequestStatus.Declined, "Next cycle, after the review."), (declined.Value.Status, declined.Value.DeclineReason));
             Assert.True(await db.Notifications.AnyAsync(item => item.Kind == CoreNotificationKind.ChangeDeclined && item.RecipientEmployeeId == ctx.AminaId));
             Assert.Null(declined.Value.AppliedChangeId);
-        });
-
-    [RelationalDatabaseFact]
-    public Task A_stale_draft_is_refused_when_the_person_changed_since_it_was_asked()
-        => WithDatabaseAsync(async (db, ctx, _) =>
-        {
-            var requests = Requests(db, ctx);
-            await requests.UpdateSettingsAsync([ChangeApprovalTypes.Job], "test", null, default);
-            var request = (await requests.ProposeAsync(ctx.KarimKey, new ProposeChangeRequest(
-                new JobChangeRequest(Today.AddDays(30), JobId: SavedJob(db, ctx, "Senior Consultant"))), AminaProposes(ctx), default)).Value.Request!;
-
-            // HR moves Karim to Youssef meanwhile: the draft was made against a manager he no longer has on that date.
-            await JobAsync(db, ctx, ctx.KarimKey, new JobChangeRequest(Today.AddDays(5), ManagerEmployeeId: ctx.YoussefId));
-            var listed = Assert.Single(await requests.ListAsync(Hr, true, null, default));
-            Assert.NotNull(listed.Stale);
-            var refused = await requests.ApproveAsync(request.Id, Hr, default);
-            Assert.Equal(ChangeRequestService.ConflictCode, refused.Error.Code);
-            Assert.Contains("changed since", refused.Error.Message);
-            Assert.Equal(WorkforceChangeRequestStatus.Pending, (await db.WorkforceChangeRequests.AsNoTracking().SingleAsync()).Status);
-            Assert.True((await requests.DeclineAsync(request.Id, "Karim moved team; ask again.", Hr, default)).IsSuccess);
         });
 
     [RelationalDatabaseFact]

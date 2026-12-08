@@ -16,10 +16,8 @@ public sealed class WorkforceFoundationRelationalTests
         var (baseConnection, databaseName, connectionString) = Connection("allocator");
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             var tenantId = Guid.NewGuid();
-            await using (var migrated = CreateDb(connectionString, tenantId))
-                await migrated.Database.MigrateAsync();
 
             var allocations = await Task.WhenAll(
                 AllocateAndCommitAsync(connectionString, tenantId),
@@ -54,10 +52,9 @@ public sealed class WorkforceFoundationRelationalTests
         var (baseConnection, databaseName, connectionString) = Connection("occupancy");
         try
         {
-            await CreateDatabaseAsync(baseConnection, databaseName);
+            await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             var tenantId = Guid.NewGuid();
             await using var db = CreateDb(connectionString, tenantId);
-            await db.Database.MigrateAsync();
             var tenant = TestTenantContext.WithTenant(tenantId);
             var resolver = new WorkforceCanonicalResolver(db);
             var mutation = new WorkforceMutationService(db, tenant, resolver);
@@ -135,19 +132,6 @@ public sealed class WorkforceFoundationRelationalTests
         => new(
             new DbContextOptionsBuilder<CoreHRDbContext>().UseNpgsql(connectionString).Options,
             TestTenantContext.WithTenant(tenantId));
-
-    private static async Task CreateDatabaseAsync(string baseConnectionString, string databaseName)
-    {
-        var admin = new NpgsqlConnectionStringBuilder(baseConnectionString)
-        {
-            Database = "postgres",
-            Pooling = false,
-        }.ConnectionString;
-        await using var connection = new NpgsqlConnection(admin);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", connection);
-        await command.ExecuteNonQueryAsync();
-    }
 
     private static async Task DropDatabaseAsync(string baseConnectionString, string databaseName)
     {

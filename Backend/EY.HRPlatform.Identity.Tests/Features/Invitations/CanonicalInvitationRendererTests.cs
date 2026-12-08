@@ -16,8 +16,8 @@ public sealed class CanonicalInvitationRendererTests
         => new(purpose, tenant, url, Expiry, recipient);
 
     [Theory]
-    [InlineData(InvitationPurpose.OrganizationBootstrap, "Set up Atlas Group on Fusion",
-        "Casey, you're Atlas Group's first administrator. Set your password to get started.", "Set up your account",
+    [InlineData(InvitationPurpose.OrganizationBootstrap, "Casey, Atlas Group is ready for you",
+        "Fusion has opened Atlas Group. You're its first administrator: set your password, then bring your people in from the spreadsheet you already keep.", "Set up Atlas Group",
         "You received an invitation to join Atlas Group.")]
     [InlineData(InvitationPurpose.TenantAdministratorRecovery, "Restore administrator access to Atlas Group",
         "Casey, use this link to get your administrator access back.", "Restore access",
@@ -30,7 +30,7 @@ public sealed class CanonicalInvitationRendererTests
     {
         var rendered = CanonicalInvitationRenderer.Render(Invite(purpose, recipient: "Casey"));
 
-        Assert.Equal(heading, rendered.Subject);
+        Assert.EndsWith(rendered.Subject, heading); // the subject leaves out the name
         Assert.StartsWith(heading, rendered.Text);
         Assert.Contains(lead, rendered.Text);
         Assert.Contains(System.Net.WebUtility.HtmlEncode(lead), rendered.Html);

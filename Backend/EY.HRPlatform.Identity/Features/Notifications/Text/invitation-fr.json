@@ -1,8 +1,9 @@
 {
-  "OrganizationBootstrap.subject": "Configurez {company} sur Fusion",
-  "OrganizationBootstrap.lead": "Vous êtes la première personne à administrer {company}. Choisissez un mot de passe pour commencer.",
-  "OrganizationBootstrap.personalized": "{name}, vous êtes la première personne à administrer {company}. Choisissez un mot de passe pour commencer.",
-  "OrganizationBootstrap.cta": "Configurer mon compte",
+  "OrganizationBootstrap.subject": "{company} vous attend",
+  "OrganizationBootstrap.heading": "{name}, {company} vous attend",
+  "OrganizationBootstrap.lead": "Fusion a ouvert {company}. Vous en êtes le premier administrateur : choisissez votre mot de passe, puis importez vos collaborateurs depuis le tableur que vous tenez déjà.",
+  "OrganizationBootstrap.personalized": "Fusion a ouvert {company}. Vous en êtes le premier administrateur : choisissez votre mot de passe, puis importez vos collaborateurs depuis le tableur que vous tenez déjà.",
+  "OrganizationBootstrap.cta": "Configurer {company}",
   "TenantAdministratorRecovery.subject": "Rétablissez l'accès administrateur à {company}",
   "TenantAdministratorRecovery.lead": "Utilisez ce lien pour retrouver votre accès administrateur.",
   "TenantAdministratorRecovery.personalized": "{name}, utilisez ce lien pour retrouver votre accès administrateur.",

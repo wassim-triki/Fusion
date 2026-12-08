@@ -25,7 +25,7 @@ public sealed class BootstrapInvitationTemplateTests
     {
         var rendered = BootstrapInvitationTemplate.Render(AMessage());
 
-        Assert.Equal("Set up Atlas Group on Fusion", rendered.Subject);
+        Assert.Equal("Atlas Group is ready for you", rendered.Subject);
 
         foreach (var body in new[] { rendered.Html, rendered.Text })
         {
@@ -45,8 +45,8 @@ public sealed class BootstrapInvitationTemplateTests
         // The button and fallback link open the same destination.
         var anchors = rendered.Html.Split("<a ").Length - 1;
         Assert.Equal(2, anchors);
-        Assert.Contains("Set up your account", rendered.Html);
-        Assert.Contains("Set up your account", rendered.Text);
+        Assert.Contains("Set up Atlas Group", rendered.Html);
+        Assert.Contains("Set up Atlas Group", rendered.Text);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class BootstrapInvitationTemplateTests
         // only visible to someone reading the message as plain text — which is
         // exactly why it is asserted here rather than left to inspection.
         Assert.False(mail.IsBodyHtml);
-        Assert.StartsWith("Set up Atlas Group on Fusion", mail.Body);
+        Assert.StartsWith("Atlas Group is ready for you", mail.Body);
         Assert.DoesNotContain("<html", mail.Body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<table", mail.Body, StringComparison.OrdinalIgnoreCase);
 
@@ -125,6 +125,6 @@ public sealed class BootstrapInvitationTemplateTests
 
         Assert.Equal("admin@atlas.example", Assert.Single(mail.To).Address);
         Assert.Equal("Atlas Group via Fusion", mail.From!.DisplayName);
-        Assert.Equal("Set up Atlas Group on Fusion", mail.Subject);
+        Assert.Equal("Atlas Group is ready for you", mail.Subject);
     }
 }

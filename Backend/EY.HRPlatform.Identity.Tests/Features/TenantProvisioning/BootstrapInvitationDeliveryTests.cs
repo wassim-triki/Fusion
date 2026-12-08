@@ -61,10 +61,10 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
         var captured = CapturedBootstrapInvitationEmailSender.LastFor(InvitedEmail);
         Assert.NotNull(captured);
 
-        Assert.Equal("Set up Atlas Group on Fusion", captured!.Subject);
+        Assert.Equal("Atlas Group is ready for you", captured!.Subject);
         Assert.Contains("Atlas Group", captured.Html);
         Assert.Equal(InvitedEmail, captured.Email);
-        Assert.Contains("Casey, you're Atlas Group's first administrator.", captured.Text);
+        Assert.Contains("Casey, Atlas Group is ready for you", captured.Text);
         Assert.Contains("cid:company-logo", captured.Html);
         Assert.Contains("background:#3e63dd; color:#ffffff;", captured.Html);
         Assert.Contains("/activate-invitation?credential=", captured.ActivationLink);
@@ -138,7 +138,7 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
         var captured = CapturedBootstrapInvitationEmailSender.LastFor(replacement);
         Assert.NotNull(captured);
         Assert.Equal(replacement, captured!.Email);
-        Assert.Equal("Set up Atlas Group on Fusion", captured.Subject);
+        Assert.Equal("Atlas Group is ready for you", captured.Subject);
     }
 
     [SkippableFact]

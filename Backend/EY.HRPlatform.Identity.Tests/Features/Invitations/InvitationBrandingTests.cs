@@ -161,7 +161,7 @@ public class InvitationBrandingTests
         Assert.Contains(">welcome to Atlas Group</h1>", rendered.Html);
         Assert.Contains("text-align:center;", rendered.Html);
         Assert.Contains("<table role=\"presentation\" align=\"center\"", rendered.Html);
-        Assert.Equal("Set up Atlas Group on Fusion", rendered.Subject);
+        Assert.Equal("Atlas Group is ready for you", rendered.Subject);
     }
 
     [Fact]

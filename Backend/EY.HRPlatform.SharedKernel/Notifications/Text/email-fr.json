@@ -5,5 +5,6 @@
   "footer.sentWith": "Envoyé avec Fusion",
   "footer.settings": "Paramètres de notification",
   "footer.fallback": "Copiez ce lien",
-  "sender.default": "{company} via Fusion"
+  "sender.default": "{company} via Fusion",
+  "header.via": "via Fusion"
 }

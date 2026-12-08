@@ -1,8 +1,9 @@
 {
-  "OrganizationBootstrap.subject": "إعداد {company} على Fusion",
-  "OrganizationBootstrap.lead": "أنت أول من يتولى إدارة {company}. اختر كلمة مرور للبدء.",
-  "OrganizationBootstrap.personalized": "{name}، أنت أول من يتولى إدارة {company}. اختر كلمة مرور للبدء.",
-  "OrganizationBootstrap.cta": "إعداد حسابك",
+  "OrganizationBootstrap.subject": "{company} جاهزة لك",
+  "OrganizationBootstrap.heading": "{name}، {company} جاهزة لك",
+  "OrganizationBootstrap.lead": "فتحت Fusion {company}. أنت أول مسؤول عنها: عيّن كلمة المرور، ثم أدخل موظفيك من الجدول الذي تحتفظ به.",
+  "OrganizationBootstrap.personalized": "فتحت Fusion {company}. أنت أول مسؤول عنها: عيّن كلمة المرور، ثم أدخل موظفيك من الجدول الذي تحتفظ به.",
+  "OrganizationBootstrap.cta": "إعداد {company}",
   "TenantAdministratorRecovery.subject": "استعادة صلاحيات الإدارة في {company}",
   "TenantAdministratorRecovery.lead": "استخدم هذا الرابط لاستعادة صلاحيات الإدارة.",
   "TenantAdministratorRecovery.personalized": "{name}، استخدم هذا الرابط لاستعادة صلاحيات الإدارة.",

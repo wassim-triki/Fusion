@@ -1,8 +1,9 @@
 {
-  "OrganizationBootstrap.subject": "Set up {company} on Fusion",
-  "OrganizationBootstrap.lead": "You're {company}'s first administrator. Set your password to get started.",
-  "OrganizationBootstrap.personalized": "{name}, you're {company}'s first administrator. Set your password to get started.",
-  "OrganizationBootstrap.cta": "Set up your account",
+  "OrganizationBootstrap.subject": "{company} is ready for you",
+  "OrganizationBootstrap.heading": "{name}, {company} is ready for you",
+  "OrganizationBootstrap.lead": "Fusion has opened {company}. You're its first administrator: set your password, then bring your people in from the spreadsheet you already keep.",
+  "OrganizationBootstrap.personalized": "Fusion has opened {company}. You're its first administrator: set your password, then bring your people in from the spreadsheet you already keep.",
+  "OrganizationBootstrap.cta": "Set up {company}",
   "TenantAdministratorRecovery.subject": "Restore administrator access to {company}",
   "TenantAdministratorRecovery.lead": "Use this link to get your administrator access back.",
   "TenantAdministratorRecovery.personalized": "{name}, use this link to get your administrator access back.",

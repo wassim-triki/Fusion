@@ -45,7 +45,8 @@ public static class CanonicalInvitationRenderer
         string Own(string? text, string fusion) => own ? Fill(text, invitation.TenantName, name) ?? fusion : fusion;
 
         var subject = Own(look?.InvitationSubject, Purpose("subject"));
-        var heading = Own(look?.InvitationHeading, Purpose("subject"));
+        var fusionHeading = string.IsNullOrEmpty(name) ? null : Copy.Text(language, $"{invitation.Purpose}.heading", values);
+        var heading = Own(look?.InvitationHeading, fusionHeading ?? Purpose("subject"));
         var lead = Own(look?.InvitationIntro, Purpose(string.IsNullOrEmpty(name) ? "lead" : "personalized"));
         var logo = invitation.Brand?.LogoPng is { Length: > 0 } png
             ? new FusionEmailImage(FusionEmailLayout.LogoContentId, png)

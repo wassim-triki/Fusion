@@ -132,9 +132,15 @@ public static class FusionEmailLayout
         var companyName = content.Brand?.CompanyName.Trim() ?? string.Empty;
         var band = header == FusionEmailLook.Headers.Band && companyName.Length > 0;
         var headAlign = header == FusionEmailLook.Headers.Center ? "center" : align;
-        var logoMarkup = logo is null || band ? string.Empty : $"""
-            <table role="presentation" align="{headAlign}" cellpadding="0" cellspacing="0" border="0"><tr>
-            <td style="padding:0 0 20px;"><img src="cid:{E(logo.ContentId)}" width="36" height="36" alt="{E(companyName)}" style="display:block; width:36px; height:36px; border:0; border-radius:8px;" /></td>
+        // The company's row above the heading, as Open a company previews it: logo, name, "via Fusion" (B-597).
+        var headLogo = logo is null ? string.Empty
+            : $"""<td style="padding:0 0 14px; padding-{(rtl ? "left" : "right")}:10px; width:36px;"><img src="cid:{E(logo.ContentId)}" width="36" height="36" alt="" style="display:block; width:36px; height:36px; border:0; border-radius:8px;" /></td>""";
+        var centred = header == FusionEmailLook.Headers.Center;
+        var via = centred ? string.Empty
+            : $"""<td class="email-muted" align="{(rtl ? "left" : "right")}" style="padding:0 0 14px; color:#545e70; font-size:12px; line-height:36px; white-space:nowrap;">{E(Copy.Text(language, "header.via")!)}</td>""";
+        var logoMarkup = band || companyName.Length == 0 ? string.Empty : $"""
+            <table role="presentation" {(centred ? "align=\"center\"" : "width=\"100%\"")} cellpadding="0" cellspacing="0" border="0" dir="{direction}" style="margin:0 0 20px;{(centred ? "" : " border-bottom:1px solid #e5e7eb;")}"><tr>
+            {headLogo}<td class="email-heading" style="padding:0 0 14px; color:#1b2230; font-size:15px; line-height:36px; font-weight:700;">{E(companyName)}</td>{via}
             </tr></table>
             """;
         var bandLogo = logo is null ? string.Empty

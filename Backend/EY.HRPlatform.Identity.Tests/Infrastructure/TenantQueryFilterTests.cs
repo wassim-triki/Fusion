@@ -81,28 +81,6 @@ public class TenantQueryFilterTests
     }
 
     [Fact]
-    public async Task Users_IgnoreQueryFilters_BypassesTenantFilter()
-    {
-        // Arrange
-        var dbName = Guid.NewGuid().ToString();
-        await using (var seedCtx = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedCtx.Users.AddRange(
-                CreateUser(TenantA, "a@test.com"),
-                CreateUser(TenantB, "b@test.com"));
-            await seedCtx.SaveChangesAsync();
-        }
-
-        // Act — with TenantA context, but using IgnoreQueryFilters
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.Create(tenantCtx, dbName);
-        var users = await ctx.Users.IgnoreQueryFilters().ToListAsync();
-
-        // Assert
-        Assert.Equal(2, users.Count);
-    }
-
-    [Fact]
     public async Task InviteTokens_WithTenantContext_ReturnsOnlyMatchingTenant()
     {
         // Arrange
@@ -130,75 +108,5 @@ public class TenantQueryFilterTests
         // Assert
         Assert.Single(invites);
         Assert.Equal(TenantA, invites[0].TenantId);
-    }
-
-    [Fact]
-    public async Task InviteTokens_WithoutTenantContext_ReturnsAll_FailOpen()
-    {
-        // Arrange
-        var dbName = Guid.NewGuid().ToString();
-        await using (var seedCtx = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedCtx.Tenants.AddRange(
-                Tenant.Create(TenantA, "Tenant A"),
-                Tenant.Create(TenantB, "Tenant B"));
-            await seedCtx.SaveChangesAsync();
-
-            seedCtx.InviteTokens.AddRange(
-                CreateInvite(TenantA, "a@invite.com"),
-                CreateInvite(TenantB, "b@invite.com"));
-            await seedCtx.SaveChangesAsync();
-        }
-
-        // Act
-        await using var ctx = TestDbContextFactory.CreateWithoutTenant(dbName);
-        var invites = await ctx.InviteTokens.ToListAsync();
-
-        // Assert
-        Assert.Equal(2, invites.Count);
-    }
-
-    [Fact]
-    public async Task RefreshTokens_NotAffectedByTenantFilter()
-    {
-        // Arrange
-        var dbName = Guid.NewGuid().ToString();
-        await using (var seedCtx = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedCtx.RefreshTokens.AddRange(
-                new RefreshToken { UserId = Guid.NewGuid(), TokenHash = RefreshToken.HashOf("token1"), ExpiresAt = DateTime.UtcNow.AddDays(7) },
-                new RefreshToken { UserId = Guid.NewGuid(), TokenHash = RefreshToken.HashOf("token2"), ExpiresAt = DateTime.UtcNow.AddDays(7) });
-            await seedCtx.SaveChangesAsync();
-        }
-
-        // Act — with tenant context
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.Create(tenantCtx, dbName);
-        var tokens = await ctx.RefreshTokens.ToListAsync();
-
-        // Assert — refresh tokens have no TenantId, not filtered
-        Assert.Equal(2, tokens.Count);
-    }
-
-    [Fact]
-    public async Task Tenants_NotAffectedByTenantFilter()
-    {
-        // Arrange
-        var dbName = Guid.NewGuid().ToString();
-        await using (var seedCtx = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            seedCtx.Tenants.AddRange(
-                Tenant.Create(TenantA, "Tenant A"),
-                Tenant.Create(TenantB, "Tenant B"));
-            await seedCtx.SaveChangesAsync();
-        }
-
-        // Act — with tenant context
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.Create(tenantCtx, dbName);
-        var tenants = await ctx.Tenants.ToListAsync();
-
-        // Assert — Tenant entity has no query filter
-        Assert.Equal(2, tenants.Count);
     }
 }

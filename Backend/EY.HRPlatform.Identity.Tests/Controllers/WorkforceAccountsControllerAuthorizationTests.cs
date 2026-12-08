@@ -67,22 +67,4 @@ public class WorkforceAccountsControllerAuthorizationTests
         var withdrawal = await controller.WithdrawInvite(Guid.NewGuid(), CancellationToken.None);
         Assert.IsType<UnauthorizedResult>(withdrawal.Result);
     }
-
-    [Theory]
-    [InlineData(nameof(WorkforceAccountsController.GetSummary))]
-    [InlineData(nameof(WorkforceAccountsController.GetStatuses))]
-    [InlineData(nameof(WorkforceAccountsController.BulkProvision))]
-    [InlineData(nameof(WorkforceAccountsController.ProvisionInvite))]
-    [InlineData(nameof(WorkforceAccountsController.ResendInvite))]
-    [InlineData(nameof(WorkforceAccountsController.Reactivate))]
-    [InlineData(nameof(WorkforceAccountsController.Deactivate))]
-    public void Endpoints_do_not_declare_method_role_attributes(string methodName)
-    {
-        var method = typeof(WorkforceAccountsController).GetMethod(methodName)
-            ?? throw new InvalidOperationException($"Could not find WorkforceAccountsController.{methodName}.");
-
-        var authorize = method.GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-
-        Assert.True(authorize is null || string.IsNullOrWhiteSpace(authorize.Roles));
-    }
 }

@@ -1,10 +1,10 @@
 # STATE - live handoff
 
-**Last finished:** 2026-12-08, B-666 Frontend tests cut (○; 1,114 → 554, 18:49 → 10:53 summed). Before: 2026-12-08, B-664 Performance + Ask Fusion tests cut (○; 722 → 319).
+**Last finished:** 2026-12-08, B-665 Identity tests cut (○; 705 → 323, 5:28 → 2:48). Before: 2026-12-08, B-666 Frontend tests cut (○; 1,114 → 554).
 
 ## Active work
 
-None. Next: row 3 (B-665 Identity tests), only once B-597 (invitation email, its files staged) is committed; otherwise row 5 (B-667 dead code). Plan and per-file verdicts: plans/B-661-test-gutting.md.
+None. Next: row 5 (B-667 dead code, deps, orphan keys). Plan: plans/B-661-test-gutting.md § Dead code found.
 
 ## Next
 
@@ -16,7 +16,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 3 | Identity tests cut | B-665 | Only after B-597 is committed (its test files are staged). |
 | 5 | Dead code, deps, orphan keys | B-667 | Re-grep each before deleting. |
 | 6 | Working memory tidy | B-668 | |
 | 7 | Migrations squash | B-669 | Core HR + Performance only; re-run demo data scripts. |

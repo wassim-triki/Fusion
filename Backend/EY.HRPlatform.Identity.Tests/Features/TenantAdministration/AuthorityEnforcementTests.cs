@@ -15,19 +15,6 @@ namespace EY.HRPlatform.Identity.Tests.Features.TenantAdministration;
 public sealed class GatewayOnlyBindingGuardTests
 {
     [Theory]
-    [InlineData("http://localhost:5301")]
-    [InlineData("https://localhost:5300;http://localhost:5301")]
-    [InlineData("http://127.0.0.1:5301")]
-    [InlineData("http://[::1]:5301")]
-    public void A_loopback_binding_starts(string urls)
-    {
-        var exception = Record.Exception(() =>
-            GatewayOnlyBindingGuard.Verify("Core HR", urls, Configuration()));
-
-        Assert.Null(exception);
-    }
-
-    [Theory]
     [InlineData("http://0.0.0.0:5301")]
     [InlineData("http://*:5301")]
     [InlineData("http://+:5301")]
@@ -54,15 +41,6 @@ public sealed class GatewayOnlyBindingGuardTests
             Configuration((GatewayOnlyBindingGuard.AllowNonLoopbackKey, "true"))));
 
         Assert.Null(exception);
-    }
-
-    [Fact]
-    public void An_unconfigured_binding_is_not_treated_as_external()
-    {
-        // No configured URL means the host default applies. Failing here would
-        // block every developer run without evidence of a real exposure.
-        Assert.Null(Record.Exception(() =>
-            GatewayOnlyBindingGuard.Verify("Core HR", null, Configuration())));
     }
 
     private static IConfiguration Configuration(params (string Key, string Value)[] values)

@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using EY.HRPlatform.Identity.Tests.TestHelpers;
 
 namespace EY.HRPlatform.Identity.Tests.Features.SingleSignOn;
 
@@ -43,8 +44,6 @@ public sealed class SsoFixture : IAsyncLifetime
 
         _database = await CreateDatabaseAsync(_admin, "fusion_sso");
         Factory = new SsoApiFactory(new NpgsqlConnectionStringBuilder(_admin) { Database = _database }.ConnectionString, "Testing");
-        using var scope = Factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>().Database.MigrateAsync();
     }
 
     public async Task DisposeAsync()
@@ -56,11 +55,7 @@ public sealed class SsoFixture : IAsyncLifetime
     public static async Task<string> CreateDatabaseAsync(string admin, string prefix)
     {
         var name = $"{prefix}_{Guid.NewGuid():N}";
-        await using var connection = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(admin) { Database = "postgres" }.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = $"CREATE DATABASE \"{name}\";";
-        await command.ExecuteNonQueryAsync();
+        await RelationalTemplate.CreateDatabaseAsync(admin, name);
         return name;
     }
 

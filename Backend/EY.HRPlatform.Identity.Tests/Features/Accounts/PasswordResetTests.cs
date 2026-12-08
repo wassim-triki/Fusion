@@ -160,23 +160,6 @@ public sealed class PasswordResetTests(SsoFixture fixture) : IAsyncLifetime
         await _sso.LoginAsync(email);
     }
 
-    [SkippableFact]
-    public async Task A_password_the_rules_refuse_leaves_the_link_usable()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var tenantId = await _sso.AddTenantAsync();
-        var email = $"hana.{Guid.NewGuid():N}@atlas.example";
-        await _sso.AddMemberAsync(tenantId, email);
-        var token = await RequestLinkAsync(email, email);
-
-        var weak = await CompleteAsync(token, "short");
-        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
-        Assert.Equal("invalid-password", await CodeAsync(weak));
-
-        Assert.Equal("ready", (await InspectAsync(token)).GetProperty("state").GetString());
-        Assert.Equal(HttpStatusCode.OK, (await CompleteAsync(token, NewPassword)).StatusCode);
-    }
-
     private HttpClient Api() => _api!.CreateClient();
 
     /// <summary>Asks for a link and reads the token out of the one new mail to <paramref name="inbox"/>.</summary>

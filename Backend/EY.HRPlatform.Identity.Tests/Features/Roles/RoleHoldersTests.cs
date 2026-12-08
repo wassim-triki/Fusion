@@ -81,13 +81,6 @@ public sealed class RoleHoldersTests
         public required Dictionary<string, Guid> Roles { get; init; }
         public required Request Http { get; init; }
 
-        /// <summary>Saves from now on are made by this person, signed in.</summary>
-        public void SignIn(string name)
-            => Http.HttpContext = new DefaultHttpContext
-            {
-                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, People[name].UserId.ToString())], "Test")),
-            };
-
         public async Task<List<WorkforceAccountHistoryEventDto>> HistoryAsync(string name, Guid tenantId)
         {
             var context = new DefaultHttpContext();
@@ -202,47 +195,6 @@ public sealed class RoleHoldersTests
     }
 
     [Fact]
-    public async Task Access_history_tells_roles_given_and_removed_by_someone_or_by_rule_inside_its_company()
-    {
-        await using var world = await ArrangeAsync();
-        var service = world.Service();
-        world.SignIn("admin");
-
-        // Nour is in People & Growth: HR comes by rule; then the administrator chooses her for Managers and takes it back.
-        await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
-        async Task ChooseForManagers(params Guid[] chosen)
-        {
-            var managers = await service.GetRoleAsync(TenantA, world.Roles["Managers"], CancellationToken.None);
-            await service.SaveRoleAsync(TenantA, world.Roles["Managers"], managers.Role.Version, new SaveRoleRequest(
-                "Managers", null, managers.Role.Cells, AccessProfileHolderKinds.Team, [], chosen), CancellationToken.None);
-            world.Db.ChangeTracker.Clear();
-        }
-        await ChooseForManagers(world.People["nour"].UserId);
-        await ChooseForManagers();
-        // She moves to Engineering: the rule lets HR go.
-        world.Facts.ByTenant[TenantA][0] = new(world.People["nour"].EmployeeId, [Engineering, Company], null, Tunis, 0);
-        await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
-
-        var grants = (await world.HistoryAsync("nour", TenantA))
-            .Where(item => item.Kind is WorkforceAccountHistoryKinds.RoleGiven or WorkforceAccountHistoryKinds.RoleRemoved)
-            .Select(item => (item.Kind, item.RoleName, item.ByRule, item.ActorName))
-            .ToHashSet();
-        Assert.Equal(new HashSet<(string, string?, bool, string?)>
-        {
-            (WorkforceAccountHistoryKinds.RoleGiven, "Employees", true, null),
-            (WorkforceAccountHistoryKinds.RoleGiven, "HR", true, null),
-            (WorkforceAccountHistoryKinds.RoleGiven, "Managers", false, "admin Test"),
-            (WorkforceAccountHistoryKinds.RoleRemoved, "Managers", false, "admin Test"),
-            (WorkforceAccountHistoryKinds.RoleRemoved, "HR", true, null),
-        }, grants);
-
-        // Another company's signed caller hears nothing of it, and the tenant's settings feed isn't flooded with grants.
-        Assert.Empty(await world.HistoryAsync("nour", TenantB));
-        var feed = await new AccessAuditService(world.Db, world.Http).GetRecentAsync(TenantA, 100, CancellationToken.None);
-        Assert.DoesNotContain(feed, item => item.Action.StartsWith("access.grant.", StringComparison.Ordinal));
-    }
-
-    [Fact]
     public async Task A_job_or_unit_change_moves_the_rule_holders()
     {
         await using var world = await ArrangeAsync();
@@ -259,69 +211,6 @@ public sealed class RoleHoldersTests
 
         Assert.Equal(["aicha", "nour"], (await world.HoldersOfAsync("HR")).Order());
         Assert.Empty(await world.HoldersOfAsync("Managers"));
-    }
-
-    [Fact]
-    public async Task Someone_chosen_keeps_the_role_when_the_rule_lets_go()
-    {
-        await using var world = await ArrangeAsync();
-        var service = world.Service();
-        await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
-
-        var hr = await service.GetRoleAsync(TenantA, world.Roles["HR"], CancellationToken.None);
-        await service.SaveRoleAsync(TenantA, world.Roles["HR"], hr.Role.Version, new SaveRoleRequest(
-            "HR", null, hr.Role.Cells, AccessProfileHolderKinds.Rule,
-            [new RoleConditionDto(AccessProfileRuleKinds.Department, PeopleAndGrowth)],
-            [world.People["mariam"].UserId]), CancellationToken.None);
-
-        world.Facts.ByTenant[TenantA][0] = new(world.People["nour"].EmployeeId, [Engineering, Company], null, Tunis, 0);
-        await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
-
-        Assert.Equal(["mariam"], await world.HoldersOfAsync("HR"));
-    }
-
-    [Fact]
-    public async Task Conditions_of_different_kinds_must_all_match()
-    {
-        await using var world = await ArrangeAsync();
-        var service = world.Service();
-        var role = await service.CreateRoleAsync(TenantA, new CreateRoleRequest("Data in Tunis", null), CancellationToken.None);
-
-        await service.SaveRoleAsync(TenantA, role.Role.Id, role.Role.Version, new SaveRoleRequest(
-            "Data in Tunis", null, [], AccessProfileHolderKinds.Rule,
-            [new RoleConditionDto(AccessProfileRuleKinds.Job, DataEngineer), new RoleConditionDto(AccessProfileRuleKinds.Place, Tunis)],
-            []), CancellationToken.None);
-        world.Roles["Data in Tunis"] = role.Role.Id;
-
-        Assert.Equal(["mariam"], await world.HoldersOfAsync("Data in Tunis"));
-    }
-
-    [Fact]
-    public async Task A_person_sees_each_role_and_why()
-    {
-        await using var world = await ArrangeAsync();
-        await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
-
-        var roles = await world.Service().GetPersonRolesAsync(TenantA, world.People["nour"].EmployeeId, CancellationToken.None);
-
-        Assert.NotNull(roles);
-        var hr = Assert.Single(roles, role => role.Name == "HR");
-        var reason = Assert.Single(hr.Reasons);
-        Assert.Equal(PersonRoleReasons.Rule, reason.Kind);
-        Assert.Equal([new RoleConditionDto(AccessProfileRuleKinds.Department, PeopleAndGrowth)], reason.Conditions);
-        Assert.Equal(PersonRoleReasons.Everyone, Assert.Single(roles, role => role.Name == "Employees").Reasons.Single().Kind);
-    }
-
-    [Fact]
-    public async Task Core_HR_down_changes_nothing()
-    {
-        await using var world = await ArrangeAsync();
-        await world.Holders().RecomputeAsync(TenantA, CancellationToken.None);
-        world.Facts.Down = true;
-
-        await Assert.ThrowsAsync<HttpRequestException>(() => world.Holders().RecomputeAsync(TenantA, CancellationToken.None));
-
-        Assert.Equal(["mariam"], await world.HoldersOfAsync("Managers"));
     }
 
     [Fact]
@@ -496,23 +385,6 @@ public sealed class RoleHoldersTests
         var after = await world.Service().GetRoleAsync(TenantA, world.Roles["Managers"], CancellationToken.None);
         Assert.Contains(after.Holders, holder => holder.UserId == accepted.AccountId && !holder.Invited);
         Assert.DoesNotContain(after.Holders, holder => holder.Invited);
-    }
-
-    [Fact]
-    public async Task Unchoosing_someone_invited_takes_the_role_off_their_invitation()
-    {
-        await using var world = await ArrangeAsync();
-        var salma = await InviteAsync(world, TenantA, "Salma", world.Roles["Employees"]);
-        await ChooseAsync(world, "Managers", AccessProfileHolderKinds.Team, [salma.EmployeeId]);
-
-        var saved = await ChooseAsync(world, "Managers", AccessProfileHolderKinds.Team, []);
-
-        Assert.DoesNotContain(saved.Holders, holder => holder.Invited);
-        Assert.False(await world.Db.InviteAccessProfiles.IgnoreQueryFilters()
-            .AnyAsync(row => row.InviteTokenId == salma.InviteId && row.AccessProfileId == world.Roles["Managers"]));
-        // The invitation's own baseline is untouched.
-        Assert.True(await world.Db.InviteAccessProfiles.IgnoreQueryFilters()
-            .AnyAsync(row => row.InviteTokenId == salma.InviteId && row.AccessProfileId == world.Roles["Employees"]));
     }
 
     [Fact]

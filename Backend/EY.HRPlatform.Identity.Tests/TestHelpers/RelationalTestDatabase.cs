@@ -14,8 +14,7 @@ namespace EY.HRPlatform.Identity.Tests.TestHelpers;
 /// prove: row locking, filtered unique indexes, transactional rollback, and
 /// concurrent commands racing for the same tenant.
 /// <para>
-/// Each database is created fresh and migrated, so every test also exercises the
-/// migration path from empty schema forward.
+/// Each database is a copy of one template migrated once per run (<see cref="RelationalTemplate"/>).
 /// </para>
 /// </summary>
 public sealed class RelationalTestDatabase : IAsyncDisposable
@@ -62,23 +61,16 @@ public sealed class RelationalTestDatabase : IAsyncDisposable
         }
     }
 
-    /// <summary>Creates and migrates a new database, returning a context on it.</summary>
+    /// <summary>Creates a new migrated database, returning a context on it.</summary>
     public async Task<AppIdentityDbContext> CreateAsync(string prefix = "fusion_test")
     {
         var name = $"{prefix}_{Guid.NewGuid():N}";
 
-        await using (var connection = new NpgsqlConnection(AdminConnectionString))
-        {
-            await connection.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = $"CREATE DATABASE \"{name}\";";
-            await command.ExecuteNonQueryAsync();
-        }
+        await RelationalTemplate.CreateDatabaseAsync(AdminConnectionString!, name);
 
         _databases.Add(name);
 
         var context = new AppIdentityDbContext(OptionsFor(name));
-        await context.Database.MigrateAsync();
 
         // Compatibility roles are derived output of authority, but they are still
         // written, so they have to exist for any flow that establishes an account.

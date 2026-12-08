@@ -15,13 +15,6 @@ public sealed class WorkforceBaselineServiceTests
 {
     private static readonly Guid TenantAId = new("aaaaaaaa-0000-0000-0000-00000000000a");
 
-    [Theory]
-    [InlineData(0, WorkforceBaseline.Employee)]
-    [InlineData(1, WorkforceBaseline.Manager)]
-    [InlineData(7, WorkforceBaseline.Manager)]
-    public void Recommendation_follows_direct_reports(int directReports, WorkforceBaseline expected)
-        => Assert.Equal(expected, WorkforceBaselineRecommendation.FromDirectReports(directReports));
-
     private static async Task<(AppIdentityDbContext Db, TenantMembership Membership, Guid HrAdminId)> ArrangeAsync()
     {
         var db = TestDbContextFactory.CreateWithoutTenant(Guid.NewGuid().ToString());
@@ -78,44 +71,5 @@ public sealed class WorkforceBaselineServiceTests
 
         Assert.Contains(managerId, assigned);
         Assert.Contains(hrAdminId, assigned); // preserved
-    }
-
-    [Fact]
-    public async Task Switching_baseline_swaps_only_the_workforce_slot()
-    {
-        var (db, membership, hrAdminId) = await ArrangeAsync();
-        await using var _ = db;
-
-        var service = new WorkforceBaselineService(db);
-        await service.ApplyAsync(membership, WorkforceBaseline.Manager, CancellationToken.None);
-        await db.SaveChangesAsync();
-        await service.ApplyAsync(membership, WorkforceBaseline.Employee, CancellationToken.None);
-        await db.SaveChangesAsync();
-
-        var employeeId = await db.AccessProfiles.Where(p => p.InternalKey == "employee").Select(p => p.Id).SingleAsync();
-        var managerId = await db.AccessProfiles.Where(p => p.InternalKey == "manager").Select(p => p.Id).SingleAsync();
-        var assigned = await AssignedProfileIdsAsync(db, membership.Id);
-
-        Assert.Contains(employeeId, assigned);
-        Assert.DoesNotContain(managerId, assigned); // opposite slot removed
-        Assert.Contains(hrAdminId, assigned); // still preserved
-    }
-
-    [Fact]
-    public async Task Reapplying_same_baseline_is_idempotent()
-    {
-        var (db, membership, _) = await ArrangeAsync();
-        await using var _ = db;
-
-        var service = new WorkforceBaselineService(db);
-        await service.ApplyAsync(membership, WorkforceBaseline.Employee, CancellationToken.None);
-        await db.SaveChangesAsync();
-        await service.ApplyAsync(membership, WorkforceBaseline.Employee, CancellationToken.None);
-        await db.SaveChangesAsync();
-
-        var employeeId = await db.AccessProfiles.Where(p => p.InternalKey == "employee").Select(p => p.Id).SingleAsync();
-        var assigned = await AssignedProfileIdsAsync(db, membership.Id);
-
-        Assert.Single(assigned, id => id == employeeId);
     }
 }

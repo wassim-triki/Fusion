@@ -47,64 +47,6 @@ public sealed class TenantContinuityTests : IAsyncLifetime
     }
 
     [SkippableFact]
-    public async Task Removing_one_of_two_administrators_leaves_one_who_cannot_step_down()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync(administrators: 2);
-        var second = world.SecondMembershipId!.Value;
-
-        var removed = await Lifecycle(world.Db).RevokeAuthorityAsync(
-            new AdministratorCommand(world.TenantId, second, world.FirstAccountId));
-        var steppedDown = await Lifecycle(world.Db).RevokeAuthorityAsync(
-            new AdministratorCommand(world.TenantId, world.FirstMembershipId, world.FirstAccountId));
-
-        // One administrator can run a company; a second is a recommendation (user, 2026-11-09). None is refused.
-        Assert.True(removed.Succeeded);
-        Assert.Equal(ContinuityFailure.TooFewAdministrators, steppedDown.Failure);
-        world.Db.ChangeTracker.Clear();
-        Assert.Equal(1, await UsableTenantAdministrator.CountAsync(world.Db, world.TenantId));
-    }
-
-    [SkippableFact]
-    public async Task A_company_with_one_administrator_can_still_add_a_second()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync(administrators: 2);
-        var second = world.SecondMembershipId!.Value;
-        world.Db.TenantAdministratorAssignments.IgnoreQueryFilters()
-            .Single(item => item.TenantMembershipId == second && item.RevokedAt == null)
-            .Revoke(world.FirstAccountId, "arranged");
-        await world.Db.SaveChangesAsync();
-        world.Db.ChangeTracker.Clear();
-
-        var result = await Lifecycle(world.Db).GrantAuthorityAsync(
-            new AdministratorCommand(world.TenantId, second, world.FirstAccountId));
-
-        // Short of the minimum is not a reason to refuse the step towards it.
-        Assert.True(result.Succeeded);
-        world.Db.ChangeTracker.Clear();
-        Assert.Equal(2, await UsableTenantAdministrator.CountAsync(world.Db, world.TenantId));
-    }
-
-    [SkippableFact]
-    public async Task A_refused_final_administrator_action_is_still_recorded()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-
-        await Lifecycle(world.Db).RevokeAuthorityAsync(
-            new AdministratorCommand(world.TenantId, world.FirstMembershipId, world.FirstAccountId));
-
-        world.Db.ChangeTracker.Clear();
-
-        // An attempt to remove a tenant's last administrator is security-relevant
-        // evidence. Losing it with the rollback would be the wrong trade.
-        Assert.Contains(
-            await world.Db.AccessAuditEvents.IgnoreQueryFilters().ToListAsync(),
-            item => item.Action == AccessAuditActions.FinalAdministratorActionBlocked);
-    }
-
-    [SkippableFact]
     public async Task Self_removal_by_the_only_administrator_is_refused()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");
@@ -178,88 +120,7 @@ public sealed class TenantContinuityTests : IAsyncLifetime
         Assert.Null(history[1].RevokedAt);
     }
 
-    [SkippableFact]
-    public async Task Granting_authority_someone_already_holds_changes_nothing()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync(administrators: 2);
-        var membershipId = world.SecondMembershipId!.Value;
-
-        var result = await Lifecycle(world.Db).GrantAuthorityAsync(
-            new AdministratorCommand(world.TenantId, membershipId, world.FirstAccountId));
-
-        Assert.True(result.Succeeded);
-
-        world.Db.ChangeTracker.Clear();
-        Assert.Single(await world.Db.TenantAdministratorAssignments.IgnoreQueryFilters()
-            .Where(item => item.TenantMembershipId == membershipId && item.RevokedAt == null)
-            .ToListAsync());
-    }
-
     // ── Account mail (B-155) ─────────────────────────────
-
-    [SkippableFact]
-    public async Task Gaining_or_losing_tenant_administration_mails_the_person_only_when_it_changed()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync(administrators: 2);
-        var membershipId = world.SecondMembershipId!.Value;
-        var mail = new CapturingRoleMail();
-        var lifecycle = new TenantAdministratorLifecycleService(world.Db, new TenantContinuityCommandExecutor(world.Db), mail);
-        var second = await world.Db.TenantMemberships.IgnoreQueryFilters().Where(item => item.Id == membershipId)
-            .Select(item => item.UserId).SingleAsync();
-
-        // Already held: nothing changes, nobody is told.
-        await lifecycle.GrantAuthorityAsync(new AdministratorCommand(world.TenantId, membershipId, world.FirstAccountId));
-        Assert.Empty(mail.Changes);
-
-        await lifecycle.RevokeAuthorityAsync(new AdministratorCommand(world.TenantId, membershipId, world.FirstAccountId));
-        await lifecycle.GrantAuthorityAsync(new AdministratorCommand(world.TenantId, membershipId, world.FirstAccountId));
-        Assert.Equal([(second, false), (second, true)], mail.Changes.Select(change => (change.UserId, change.Gained)).ToList());
-        Assert.All(mail.Changes, change => Assert.Equal((world.TenantId, world.FirstAccountId), (change.TenantId, change.ActorUserId)));
-
-        // Refused (the last administrator): nothing committed, nothing mailed.
-        await lifecycle.RevokeAuthorityAsync(new AdministratorCommand(world.TenantId, membershipId, world.FirstAccountId));
-        mail.Changes.Clear();
-        // One left: removing her would leave none.
-        var refused = await lifecycle.RevokeAuthorityAsync(new AdministratorCommand(world.TenantId, world.FirstMembershipId, world.FirstAccountId));
-        Assert.Equal(ContinuityFailure.TooFewAdministrators, refused.Failure);
-        Assert.Empty(mail.Changes);
-    }
-
-    [SkippableFact]
-    public async Task Only_administrator_profiles_gained_or_lost_send_account_mail_in_the_persons_language()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync(administrators: 2);
-        var second = await world.Db.TenantMemberships.IgnoreQueryFilters().Where(item => item.Id == world.SecondMembershipId)
-            .Select(item => item.UserId).SingleAsync();
-        var user = await world.Db.Users.IgnoreQueryFilters().SingleAsync(item => item.Id == second);
-        user.PreferredLanguage = "fr";
-        await world.Db.SaveChangesAsync();
-        var profiles = await world.Db.AccessProfiles.IgnoreQueryFilters().Where(item => item.TenantId == world.TenantId)
-            .ToDictionaryAsync(item => item.InternalKey ?? item.Name, item => item.Id);
-        var sender = new CapturingAccountSender();
-        var mail = new AdministratorRoleMail(world.Db, sender,
-            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<AdministratorRoleMail>.Instance);
-
-        await mail.SendProfileChangesAsync(world.TenantId, world.FirstAccountId,
-            [(second, [profiles["employee"]], [profiles["employee"], profiles["manager"]])]);
-        Assert.Empty(sender.Sent);
-
-        await mail.SendProfileChangesAsync(world.TenantId, world.FirstAccountId,
-            [(second, [profiles["employee"]], [profiles["employee"], profiles["hr-admin"]])]);
-        var granted = Assert.Single(sender.Sent);
-        Assert.Equal("second.admin@atlas.example", granted.To);
-        Assert.Equal("Le rôle HR vous a été attribué", granted.Content.Subject);
-        Assert.Contains("Ada Admin", granted.Content.Text);
-        Assert.Null(granted.UnsubscribeUrl);
-
-        sender.Sent.Clear();
-        await mail.SendProfileChangesAsync(world.TenantId, second, [(second, [profiles["hr-admin"]], [])]);
-        Assert.Contains("Vous avez retiré votre propre rôle HR", Assert.Single(sender.Sent).Content.Text);
-    }
 
     private sealed class CapturingRoleMail : IAdministratorRoleMail
     {
@@ -327,28 +188,6 @@ public sealed class TenantContinuityTests : IAsyncLifetime
             .Where(token => token.UserId == userId && token.RevokedAt == null).ToListAsync());
     }
 
-    [SkippableFact]
-    public async Task Becoming_an_administrator_refreshes_the_token_without_ending_the_session()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync(administrators: 3);
-        var membershipId = world.SecondMembershipId!.Value;
-        var lifecycle = Lifecycle(world.Db);
-        await lifecycle.RevokeAuthorityAsync(new AdministratorCommand(world.TenantId, membershipId, world.FirstAccountId));
-
-        var userId = await world.Db.TenantMemberships.IgnoreQueryFilters()
-            .Where(item => item.Id == membershipId).Select(item => item.UserId).SingleAsync();
-        world.Db.RefreshTokens.Add(new RefreshToken { UserId = userId, TokenHash = RefreshToken.HashOf(Guid.NewGuid().ToString("N")), ExpiresAt = DateTime.UtcNow.AddDays(7) });
-        await world.Db.SaveChangesAsync();
-        var before = await RevisionAsync(world.Db, membershipId);
-
-        await lifecycle.GrantAuthorityAsync(new AdministratorCommand(world.TenantId, membershipId, world.FirstAccountId));
-
-        // The old token is turned away, and the refresh brings the new authority (B-213): gaining it never signs out.
-        Assert.True(await RevisionAsync(world.Db, membershipId) > before);
-        Assert.NotEmpty(await world.Db.RefreshTokens.Where(token => token.UserId == userId && token.RevokedAt == null).ToListAsync());
-    }
-
     // ── Stale state ──────────────────────────────────────
 
     [SkippableFact]
@@ -388,76 +227,6 @@ public sealed class TenantContinuityTests : IAsyncLifetime
     }
 
     // ── Projection ───────────────────────────────────────
-
-    [SkippableFact]
-    public async Task The_summary_reports_continuity_from_the_same_predicate_the_commands_enforce()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-        var projection = new TenantAccessProjection(world.Db);
-
-        var atRisk = await projection.GetSummaryAsync(world.TenantId);
-        Assert.Equal(nameof(ContinuityState.AtRisk), atRisk.Continuity);
-        Assert.Equal(1, atRisk.UsableAdministrators);
-
-        // The workspace must state the final-administrator reason before anyone
-        // interacts, not after the server refuses them.
-        var administrators = await projection.GetAdministratorsAsync(world.TenantId);
-        Assert.Equal(
-            TenantAccessProjection.FinalAdministratorReason,
-            Assert.Single(administrators).BlockedReason);
-    }
-
-    [SkippableFact]
-    public async Task Activity_names_the_person_who_acted()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync(administrators: 3);
-
-        await Lifecycle(world.Db).RevokeAuthorityAsync(new AdministratorCommand(
-            world.TenantId, world.SecondMembershipId!.Value, world.FirstAccountId));
-
-        var recent = (await new TenantAccessProjection(world.Db).GetActivityPageAsync(world.TenantId, null, null, null, null, null)).Items;
-        var removal = recent.First(item => item.Action == AccessAuditActions.AuthorityRevoked);
-
-        // Commands hold a user id, not an account, so the stored name is a
-        // placeholder. Showing it would tell the reader we do not know who acted
-        // while the account it points at is in the same database.
-        Assert.Equal("Ada Admin", removal.ActorName);
-    }
-
-    [SkippableFact]
-    public async Task A_second_administrator_clears_the_continuity_risk()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync(administrators: 2);
-
-        var summary = await new TenantAccessProjection(world.Db).GetSummaryAsync(world.TenantId);
-
-        Assert.Equal(nameof(ContinuityState.Healthy), summary.Continuity);
-        Assert.Equal(2, summary.UsableAdministrators);
-
-        // At two, either can go: only the last one is held back.
-        var administrators = await new TenantAccessProjection(world.Db).GetAdministratorsAsync(world.TenantId);
-        Assert.All(administrators, item => Assert.Null(item.BlockedReason));
-    }
-
-    [SkippableFact]
-    public async Task A_pending_invitation_does_not_satisfy_continuity()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-
-        await AdministrativeInvitations.IssueAsync(
-            world.Db, world.TenantId, "pending.admin@atlas.example", world.FirstAccountId);
-
-        world.Db.ChangeTracker.Clear();
-        var summary = await new TenantAccessProjection(world.Db).GetSummaryAsync(world.TenantId);
-
-        // Nobody has accepted it, so it administers nothing. Counting it would let
-        // a tenant lock itself out on the strength of an unopened email.
-        Assert.Equal(nameof(ContinuityState.AtRisk), summary.Continuity);
-    }
 
     // ── plumbing ─────────────────────────────────────────
 

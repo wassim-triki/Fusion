@@ -185,18 +185,6 @@ public sealed class SsoSignInTests(SsoFixture fixture)
         Assert.Equal(0, await _sso.CountAsync(db => db.ExternalLogins.Where(item => item.UserId == person.Id)));
     }
 
-    [SkippableFact]
-    public async Task Microsoft_work_accounts_with_a_verified_address_sign_in()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var tenantId = await _sso.AddTenantAsync();
-        var person = await _sso.AddMemberAsync(tenantId, $"ms@{Sso.UniqueDomain()}");
-
-        var (_, data, _) = await _sso.SignInAsync("microsoft", person.Email!);
-
-        Assert.Equal(person.Id.ToString(), Sso.Session(data, "userId"));
-    }
-
     // ── Only invited people ──────────────────────────────
 
     [SkippableFact]

@@ -46,37 +46,6 @@ public sealed class SsoCompanyAddressTests(SsoFixture fixture)
     }
 
     [SkippableFact]
-    public async Task A_company_that_requires_its_provider_offers_only_it_with_the_password_for_administrators()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (_, slug, _) = await CompanyAsync(required: true);
-
-        var ways = await DiscoverAsync(null, slug);
-
-        Assert.False(ways.GetProperty("password").GetBoolean());
-        Assert.True(ways.GetProperty("passwordForAdministratorsOnly").GetBoolean());
-        Assert.Equal(["company"], Keys(ways));
-    }
-
-    [SkippableFact]
-    public async Task A_domain_a_company_proved_continues_at_that_companys_address()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (_, slug, domain) = await CompanyAsync();
-        var (_, otherSlug, _) = await CompanyAsync();
-        var email = $"aicha@{domain}";
-
-        var own = await DiscoverAsync(email, null);
-        var elsewhere = await DiscoverAsync(email, otherSlug);
-
-        var expected = $"http://{slug}.localhost:3000/auth/signin?email={Uri.EscapeDataString(email)}";
-        Assert.Equal(expected, own.GetProperty("address").GetString());
-        Assert.Empty(Keys(own));
-        Assert.False(own.GetProperty("password").GetBoolean());
-        Assert.Equal(expected, elsewhere.GetProperty("address").GetString());
-    }
-
-    [SkippableFact]
     public async Task A_flow_started_on_a_company_address_is_carried_back_there_and_collected_by_its_browser()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");
@@ -107,46 +76,6 @@ public sealed class SsoCompanyAddressTests(SsoFixture fixture)
 
         // The answer is never carried twice: a replay at Fusion's address isn't forwarded.
         Assert.DoesNotContain("hop=", (await _sso.CallbackAsync(browser, callback)).ToString());
-    }
-
-    [SkippableFact]
-    public async Task A_flow_that_ran_late_is_still_carried_back_to_its_company_address_and_refused_there_as_expired()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (acme, slug, domain) = await CompanyAsync();
-        var person = await _sso.AddMemberAsync(acme, $"late@{domain}");
-        var browser = At(slug);
-        var (authorize, _) = await _sso.StartAsync(browser, new { purpose = "signIn", provider = "google", email = person.Email });
-        var callback = await _sso.AtProviderAsync(browser, authorize!, Sso.Person(person.Email!));
-        var state = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(callback.Query)["state"].ToString();
-        await _sso.WithDbAsync(db => db.Database.ExecuteSqlRawAsync(
-            "UPDATE identity.\"SsoFlows\" SET \"ExpiresAt\" = now() - interval '1 minute' WHERE \"State\" = {0}", state));
-
-        // Only the company's address holds the browser's flow: the late answer goes there, not to a bare sign-in.
-        var forwarded = await _sso.CallbackAsync(browser, callback);
-        Assert.Equal($"http://{slug}.localhost:3000{callback.PathAndQuery}&hop=1", forwarded.ToString());
-
-        var landing = await _sso.CallbackAsync(browser, forwarded);
-        Assert.Equal($"http://{slug}.localhost:3000/auth/sso/complete", landing.ToString());
-        Assert.Equal(SsoRefusals.Expired, Sso.RefusalCode((await _sso.ResultAsync(browser)).Data));
-    }
-
-    [SkippableFact]
-    public async Task A_company_address_starts_its_own_provider_without_an_address_and_Fusions_own_cannot()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (acme, slug, domain) = await CompanyAsync();
-        var person = await _sso.AddMemberAsync(acme, $"rim@{domain}");
-
-        var (refused, response) = await _sso.StartAsync(_sso.Browser(), new { purpose = "signIn", provider = "company" });
-        Assert.Null(refused);
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-
-        var browser = At(slug);
-        var (authorize, _) = await _sso.StartAsync(browser, new { purpose = "signIn", provider = "company" });
-        var callback = await _sso.AtProviderAsync(browser, authorize!, Sso.Person(person.Email!));
-        await _sso.CallbackAsync(browser, await _sso.CallbackAsync(browser, callback));
-        Assert.Equal(person.Id.ToString(), Sso.Session((await _sso.ResultAsync(browser)).Data, "userId"));
     }
 
     [SkippableFact]
@@ -189,29 +118,6 @@ public sealed class SsoCompanyAddressTests(SsoFixture fixture)
         // Its own company's address and Fusion's own sign it in.
         Assert.Equal(HttpStatusCode.OK, (await LoginAtAsync(slug, person.Email!)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await LoginAtAsync(null, person.Email!)).StatusCode);
-    }
-
-    [SkippableFact]
-    public async Task An_operator_on_a_company_address_is_sent_to_Fusions_own()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (_, slug, _) = await CompanyAsync();
-        var operatorAccount = await _sso.AddMemberAsync(await _sso.AddTenantAsync(), $"ops@{Sso.UniqueDomain()}");
-        await _sso.WithDbAsync(async db =>
-        {
-            db.TenantMemberships.RemoveRange(db.TenantMemberships.IgnoreQueryFilters().Where(item => item.UserId == operatorAccount.Id));
-            if (!await db.Roles.AnyAsync(role => role.Name == PlatformRole.PlatformAdmin))
-                db.Roles.Add(new IdentityRole<Guid> { Id = Guid.NewGuid(), Name = PlatformRole.PlatformAdmin, NormalizedName = PlatformRole.PlatformAdmin.ToUpperInvariant() });
-            await db.SaveChangesAsync();
-            var role = await db.Roles.SingleAsync(item => item.Name == PlatformRole.PlatformAdmin);
-            db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = operatorAccount.Id, RoleId = role.Id });
-            await db.SaveChangesAsync();
-        });
-
-        var refused = await LoginAtAsync(slug, operatorAccount.Email!);
-        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-        Assert.Equal(SsoRefusals.OtherCompany, await Sso.ProblemCode(refused));
-        Assert.Equal(HttpStatusCode.OK, (await LoginAtAsync(null, operatorAccount.Email!)).StatusCode);
     }
 
     [SkippableFact]

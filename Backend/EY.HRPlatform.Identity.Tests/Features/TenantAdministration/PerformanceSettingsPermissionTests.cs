@@ -54,46 +54,6 @@ public sealed class PerformanceSettingsPermissionTests : IAsyncLifetime
     }
 
     [Fact]
-    public void The_performance_catalogue_has_exactly_eight_permissions()
-    {
-        Assert.Equal(
-            [
-                PerformancePermissions.CycleView,
-                PerformancePermissions.CycleManage,
-                PerformancePermissions.StrategyPublish,
-                PerformancePermissions.ObjectiveSelfManage,
-                PerformancePermissions.ObjectiveOrgManage,
-                PerformancePermissions.ReviewCalibrate,
-                PerformancePermissions.SettingsView,
-                PerformancePermissions.SettingsManage,
-            ],
-            PerformancePermissionCatalog.Definitions.Select(definition => definition.Key));
-        Assert.Equal(8, PerformancePermissions.All.Count);
-
-        foreach (var key in SettingsKeys)
-        {
-            var definition = Assert.Single(PerformancePermissionCatalog.Definitions, item => item.Key == key);
-            Assert.Equal([PermissionScopes.Tenant], definition.AllowedScopes);
-            Assert.False(string.IsNullOrWhiteSpace(definition.HelperText));
-            Assert.NotNull(PermissionCatalog.NormalizeGrant(key, PermissionScopes.Tenant));
-        }
-    }
-
-    [Fact]
-    public void Settings_are_seeded_to_HR_only_among_the_standard_roles()
-    {
-        var profiles = AccessProfileTemplates.ComposeSeeded(performanceEnabled: true)
-            .ToDictionary(profile => profile.InternalKey);
-
-        Assert.All(SettingsKeys, key =>
-        {
-            Assert.Contains(profiles["hr-admin"].Grants, grant => grant.PermissionKey == key && grant.Scope == PermissionScopes.Tenant);
-            Assert.DoesNotContain(profiles["employee"].Grants, grant => grant.PermissionKey == key);
-            Assert.DoesNotContain(profiles["manager"].Grants, grant => grant.PermissionKey == key);
-        });
-    }
-
-    [Fact]
     public void Tenant_administrator_composes_settings_only_when_performance_is_enabled()
     {
         var disabled = AccessProfileTemplates.BuildTenantAdministrator([]).Grants;

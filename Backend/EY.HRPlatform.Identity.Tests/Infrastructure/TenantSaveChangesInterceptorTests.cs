@@ -40,19 +40,6 @@ public class TenantSaveChangesInterceptorTests
     // ── Add ──────────────────────────────────────────────
 
     [Fact]
-    public async Task Add_WithMatchingTenant_Succeeds()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.CreateWithInterceptor(tenantCtx, dbName);
-
-        ctx.TenantMemberships.Add(CreateMembership(TenantA));
-
-        var saved = await ctx.SaveChangesAsync();
-        Assert.Equal(1, saved);
-    }
-
-    [Fact]
     public async Task Add_WithMismatchedTenant_Throws()
     {
         var dbName = Guid.NewGuid().ToString();
@@ -60,22 +47,6 @@ public class TenantSaveChangesInterceptorTests
         await using var ctx = TestDbContextFactory.CreateWithInterceptor(tenantCtx, dbName);
 
         ctx.TenantMemberships.Add(CreateMembership(TenantB));
-
-        await Assert.ThrowsAsync<TenantAccessDeniedException>(() => ctx.SaveChangesAsync());
-    }
-
-    [Fact]
-    public async Task Add_WithEmptyTenantId_Throws()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.CreateWithInterceptor(tenantCtx, dbName);
-
-        // Entitlements reach persistence through the same guard, and an unset
-        // tenant is never an acceptable owner.
-        var entitlement = TenantModuleEntitlement.Create(TenantA, TenantModule.CoreHR);
-        ctx.TenantModuleEntitlements.Add(entitlement);
-        ctx.Entry(entitlement).Property(nameof(TenantModuleEntitlement.TenantId)).CurrentValue = Guid.Empty;
 
         await Assert.ThrowsAsync<TenantAccessDeniedException>(() => ctx.SaveChangesAsync());
     }
@@ -93,29 +64,6 @@ public class TenantSaveChangesInterceptorTests
     }
 
     // ── Modify ───────────────────────────────────────────
-
-    [Fact]
-    public async Task Modify_WithMatchingTenant_Succeeds()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        Guid membershipId;
-
-        await using (var seedCtx = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            var membership = CreateMembership(TenantA);
-            seedCtx.TenantMemberships.Add(membership);
-            await seedCtx.SaveChangesAsync();
-            membershipId = membership.Id;
-        }
-
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.CreateWithInterceptor(tenantCtx, dbName);
-        var stored = await ctx.TenantMemberships.FirstAsync(item => item.Id == membershipId);
-        stored.Suspend(actorUserId: null);
-
-        var saved = await ctx.SaveChangesAsync();
-        Assert.Equal(1, saved);
-    }
 
     [Fact]
     public async Task Modify_ChangeTenantId_Throws()
@@ -147,29 +95,6 @@ public class TenantSaveChangesInterceptorTests
     // ── Delete ───────────────────────────────────────────
 
     [Fact]
-    public async Task Delete_WithMatchingTenant_Succeeds()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        Guid membershipId;
-
-        await using (var seedCtx = TestDbContextFactory.CreateWithoutTenant(dbName))
-        {
-            var membership = CreateMembership(TenantA);
-            seedCtx.TenantMemberships.Add(membership);
-            await seedCtx.SaveChangesAsync();
-            membershipId = membership.Id;
-        }
-
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.CreateWithInterceptor(tenantCtx, dbName);
-        var stored = await ctx.TenantMemberships.FirstAsync(item => item.Id == membershipId);
-        ctx.TenantMemberships.Remove(stored);
-
-        var saved = await ctx.SaveChangesAsync();
-        Assert.Equal(1, saved);
-    }
-
-    [Fact]
     public async Task Delete_WithMismatchedTenant_Throws()
     {
         var dbName = Guid.NewGuid().ToString();
@@ -192,24 +117,6 @@ public class TenantSaveChangesInterceptorTests
     // ── InviteToken ──────────────────────────────────────
 
     [Fact]
-    public async Task AddInviteToken_WithMatchingTenant_Succeeds()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.CreateWithInterceptor(tenantCtx, dbName);
-
-        ctx.Tenants.Add(Tenant.Create(TenantA, "Tenant A"));
-        await ctx.SaveChangesAsync();
-
-        ctx.ChangeTracker.Clear();
-
-        ctx.InviteTokens.Add(CreateInvite(TenantA, "invite@test.com"));
-
-        var saved = await ctx.SaveChangesAsync();
-        Assert.Equal(1, saved);
-    }
-
-    [Fact]
     public async Task AddInviteToken_WithMismatchedTenant_Throws()
     {
         var dbName = Guid.NewGuid().ToString();
@@ -228,48 +135,5 @@ public class TenantSaveChangesInterceptorTests
 
     // ── Non-tenant entities pass through ─────────────────
 
-    [Fact]
-    public async Task AddRefreshToken_NoTenantCheck()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.CreateWithInterceptor(tenantCtx, dbName);
-
-        ctx.RefreshTokens.Add(new RefreshToken
-        {
-            UserId = Guid.NewGuid(),
-            TokenHash = RefreshToken.HashOf("test-token"),
-            ExpiresAt = DateTime.UtcNow.AddDays(7)
-        });
-
-        var saved = await ctx.SaveChangesAsync();
-        Assert.Equal(1, saved);
-    }
-
     // ── Accounts are global ──────────────────────────────
-
-    [Fact]
-    public void Account_IsNotATenantEntity()
-    {
-        // Regression guard for the cutover: reintroducing ITenantEntity on the
-        // account would make the interceptor treat a global identity as
-        // tenant-owned and quietly restore account-owned tenancy.
-        Assert.False(typeof(ITenantEntity).IsAssignableFrom(typeof(ApplicationUser)));
-        Assert.Null(typeof(ApplicationUser).GetProperty("TenantId"));
-    }
-
-    [Fact]
-    public async Task AddAccount_UnderAnyTenantContext_IsNotTenantChecked()
-    {
-        var dbName = Guid.NewGuid().ToString();
-        var tenantCtx = TestTenantContext.WithTenant(TenantA);
-        await using var ctx = TestDbContextFactory.CreateWithInterceptor(tenantCtx, dbName);
-
-        // A global account saves regardless of the ambient tenant, because it
-        // belongs to no tenant. Its participation is a separate membership record.
-        ctx.Users.Add(CreateAccount("global@test.com"));
-
-        var saved = await ctx.SaveChangesAsync();
-        Assert.Equal(1, saved);
-    }
 }

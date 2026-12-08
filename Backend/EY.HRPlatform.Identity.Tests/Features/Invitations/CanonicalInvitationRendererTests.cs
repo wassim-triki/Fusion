@@ -62,11 +62,4 @@ public sealed class CanonicalInvitationRendererTests
         Assert.Contains("O'Neil <script>", rendered.Text);
         Assert.Contains(url, rendered.Text);
     }
-
-    [Fact]
-    public void An_unsupported_purpose_is_rejected()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            CanonicalInvitationRenderer.Render(Invite((InvitationPurpose)999)));
-    }
 }

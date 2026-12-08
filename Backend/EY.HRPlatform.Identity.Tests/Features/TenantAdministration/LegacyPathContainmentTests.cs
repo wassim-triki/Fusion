@@ -34,34 +34,6 @@ public sealed class LegacyPathContainmentTests
         Assert.False(InvitationPurposes.IsAdministrative(invitation.Purpose));
     }
 
-    [Theory]
-    [InlineData(InvitationPurpose.WorkforceAccount)]
-    [InlineData(InvitationPurpose.OrganizationBootstrap)]
-    public void The_administrative_factory_refuses_every_other_purpose(InvitationPurpose purpose)
-    {
-        var failure = Assert.Throws<ArgumentException>(() => InviteToken.CreateAdministrative(
-            "admin@atlas.example", Guid.NewGuid(), Guid.NewGuid(), purpose));
-
-        Assert.Contains("administrative", failure.Message, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void The_canonical_workforce_factory_uses_a_hash_only_credential_and_no_raw_token()
-    {
-        var invitation = InviteToken.CreateWorkforce(
-            "member@atlas.example", Guid.NewGuid(), "Employee", Guid.NewGuid(), employeeId: Guid.NewGuid());
-
-        // Workforce joined the hash-only scheme in workforce-access-activation: the
-        // canonical factory carries no reusable raw secret at rest, exactly like the
-        // administrative journeys, and issues a selector/digest credential instead.
-        Assert.Null(invitation.Token);
-        Assert.True(InvitationPurposes.IsCredentialBearing(invitation.Purpose));
-
-        var exception = Record.Exception(() => invitation.IssueCredential("selector", "digest"));
-        Assert.Null(exception);
-        Assert.Equal("selector", invitation.CredentialSelector);
-    }
-
     // ── Write-site gate ──────────────────────────────────
 
     [Fact]
@@ -95,43 +67,6 @@ public sealed class LegacyPathContainmentTests
         Assert.True(offenders.Count == 0, Explain("canonical authority", offenders));
     }
 
-    [Fact]
-    public void No_endpoint_flips_global_account_status_outside_the_continuity_boundary()
-    {
-        // Disabling an account can make a Tenant Administrator unusable, so any
-        // file that does it has to run inside the boundary. Matched on the
-        // account variable rather than the property alone, because a tenant's own
-        // IsActive is a different fact with a different lifecycle.
-        var offenders = SourceFilesWith(@"(?:account|user)\.IsActive\s*=\s*(?:true|false)")
-            .Where(file => !IsContinuityOwned(file))
-
-            // Account creation, not a status change: there is no prior
-            // administrator to protect when the account does not exist yet.
-            .Where(file => !EstablishesNewAccounts(file))
-
-            // B-557's Development-only demo history leaves a company without an administrator on
-            // purpose; it is mapped nowhere outside Development and Testing.
-            .Where(file => Path.GetFileName(file) != "DevCompanyHistory.cs")
-
-            // The remaining files must reach the boundary themselves.
-            .Where(file => !UsesContinuityBoundary(file))
-            .ToList();
-
-        Assert.True(offenders.Count == 0, Explain("global account status", offenders));
-    }
-
-    [Fact]
-    public void Role_mutation_endpoints_no_longer_exist()
-    {
-        var controller = Path.Combine(IdentityRoot, "Controllers", "UsersController.cs");
-        Skip.IfNot(File.Exists(controller), "Identity source not present next to the test binary.");
-
-        // Global roles are derived output of canonical authority. An endpoint that
-        // set them by hand could put a person's role and their real authority into
-        // disagreement, outside the boundary that keeps a tenant administered.
-        Assert.DoesNotContain("roles/{role}", File.ReadAllText(controller), StringComparison.Ordinal);
-    }
-
     // ── plumbing ─────────────────────────────────────────
 
     /// <summary>
@@ -163,12 +98,6 @@ public sealed class LegacyPathContainmentTests
     /// </summary>
     private static bool EstablishesFirstAdministrator(string path)
         => Path.GetFileName(path) is "BootstrapActivationService.cs" or "IdentitySeeder.cs";
-
-    private static bool EstablishesNewAccounts(string path)
-        => Path.GetFileName(path) is "BootstrapActivationService.cs"
-            or "AdministrativeInvitationAcceptanceService.cs"
-            or "IdentitySeeder.cs"
-            or "UsersController.cs";
 
     private static IEnumerable<string> SourceFilesWith(string pattern)
     {

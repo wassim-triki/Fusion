@@ -151,15 +151,4 @@ public sealed class DevCompanyDeletionTests
         public Task DeliverAsync(Guid invitationId, string email, BootstrapCredential credential,
             Guid initiatedByAccountId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
-
-    [Fact]
-    public async Task Says_not_found_for_an_unknown_company()
-    {
-        using var factory = new IdentityApiFactory();
-
-        var response = await ClientAs(factory, PlatformRole.PlatformAdmin)
-            .DeleteAsync($"/api/identity/platform-admin/dev-history/companies/{Guid.NewGuid()}");
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
 }

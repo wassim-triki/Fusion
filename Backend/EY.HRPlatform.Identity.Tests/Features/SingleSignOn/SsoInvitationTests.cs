@@ -62,37 +62,6 @@ public sealed class SsoInvitationTests(SsoFixture fixture)
     }
 
     [SkippableFact]
-    public async Task A_recovery_invitation_and_a_first_activation_accept_through_Microsoft()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var tenantId = await _sso.AddTenantAsync();
-        var adminEmail = $"youssef@{Sso.UniqueDomain()}";
-        var adminCredential = await AdministrativeInvitationAsync(tenantId, adminEmail, InvitationPurpose.TenantAdministratorRecovery);
-
-        var administrator = await AcceptAsync("administrator", adminCredential, "microsoft", Sso.Person(adminEmail));
-        var adminId = Guid.Parse(Sso.Session(administrator.Data, "userId")!);
-        Assert.True(await _sso.WithDbAsync(db => db.TenantAdministratorAssignments.IgnoreQueryFilters().AnyAsync(item => item.UserId == adminId && item.RevokedAt == null)));
-
-        // A freshly provisioned company, waiting for its first administrator.
-        var fresh = await _sso.WithDbAsync(async db =>
-        {
-            var tenant = Tenant.Create($"New {Guid.NewGuid():N}"[..14]);
-            tenant.SetFusionSignIn(allowMicrosoft: true, allowGoogle: true);
-            db.Tenants.Add(tenant);
-            await db.SaveChangesAsync();
-            return tenant.Id;
-        });
-        var firstEmail = $"first@{Sso.UniqueDomain()}";
-        var bootstrap = await BootstrapInvitationAsync(fresh, firstEmail);
-
-        var activated = await AcceptAsync("bootstrap", bootstrap, "microsoft", Sso.Person(firstEmail));
-
-        Assert.Equal(fresh.ToString(), Sso.Session(activated.Data, "tenantId"));
-        Assert.Equal(TenantAdministratorActivationStatus.Active,
-            await _sso.WithDbAsync(db => db.Tenants.Where(item => item.Id == fresh).Select(item => item.AdministratorActivationStatus).SingleAsync()));
-    }
-
-    [SkippableFact]
     public async Task An_address_that_already_has_an_account_is_refused()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");
@@ -106,38 +75,6 @@ public sealed class SsoInvitationTests(SsoFixture fixture)
         Assert.Null(refused);
         Assert.Equal(SsoRefusals.ExistingAccount, await Sso.ProblemCode(response));
         Assert.Equal(0, await _sso.CountAsync(db => db.ExternalLogins.Where(item => item.UserId == existing.Id)));
-    }
-
-    [SkippableFact]
-    public async Task Where_the_company_requires_its_provider_a_workforce_invitation_accepts_only_through_it()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var tenantId = await _sso.AddTenantAsync();
-        var domain = Sso.UniqueDomain();
-        var admin = await _sso.AddMemberAsync(tenantId, $"admin@{domain}", administrator: true);
-        await _sso.ConnectAsync(tenantId, admin.Id, [domain], required: true);
-        var email = $"sara@{domain}";
-        var (credential, _) = await WorkforceInvitationAsync(tenantId, email);
-
-        // The invitation page offers only the company's provider.
-        var invite = await _sso.Browser().GetFromJsonAsync<JsonElement>($"/api/identity/invites/{Uri.EscapeDataString(credential)}");
-        var ways = invite.GetProperty("data").GetProperty("waysIn");
-        Assert.False(ways.GetProperty("password").GetBoolean());
-        Assert.Equal("company", Assert.Single(ways.GetProperty("providers").EnumerateArray()).GetProperty("key").GetString());
-
-        var password = await _sso.Browser().PostAsJsonAsync($"/api/identity/invites/{Uri.EscapeDataString(credential)}/accept",
-            new { password = "Choose@123456", firstName = "Sara", lastName = "Person" });
-        Assert.Equal(HttpStatusCode.Conflict, password.StatusCode);
-        Assert.Equal(SsoRefusals.SsoRequired, await Sso.ProblemCode(password));
-
-        var (refusedStart, google) = await _sso.StartAsync(_sso.Browser(),
-            new { purpose = "invitation", provider = "google", invitation = new { kind = "workforce", credential } });
-        Assert.Null(refusedStart);
-        Assert.Equal(SsoRefusals.CompanyRequires, await Sso.ProblemCode(google));
-
-        var (status, data) = await AcceptAsync("workforce", credential, "company", Sso.Person(email));
-        Assert.Equal(HttpStatusCode.OK, status);
-        Assert.NotNull(Sso.Session(data));
     }
 
     // ── plumbing ─────────────────────────────────────────

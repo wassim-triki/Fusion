@@ -39,48 +39,6 @@ public sealed class WorkforceAccountStatusReadPurityTests
     }
 
     [Fact]
-    public async Task MatchingSameTenantInvitation_ReturnsConflictWithoutLinking()
-    {
-        var tenantId = Guid.NewGuid();
-        var employeeId = Guid.NewGuid();
-        await using var db = CreateDb(tenantId);
-        var invite = InviteToken.Create(
-            "invite@example.com", tenantId, PlatformRole.Employee, Guid.NewGuid());
-        db.InviteTokens.Add(invite);
-        await db.SaveChangesAsync();
-        db.ChangeTracker.Clear();
-
-        var response = await ReadAsync(db, tenantId, Subject(employeeId, "invite@example.com"));
-
-        Assert.Equal("Conflict", response.ProvisioningState);
-        Assert.Equal("MatchingInvitationRequiresExplicitLink", response.Conflict?.Kind);
-        Assert.Null(await db.InviteTokens.IgnoreQueryFilters()
-            .Where(x => x.Id == invite.Id).Select(x => x.EmployeeId).SingleAsync());
-        Assert.False(db.ChangeTracker.HasChanges());
-    }
-
-    [Fact]
-    public async Task ExplicitlyLinkedUser_RemainsAuthoritativeAndReadOnly()
-    {
-        var tenantId = Guid.NewGuid();
-        var employeeId = Guid.NewGuid();
-        await using var db = CreateDb(tenantId);
-        var user = AddUser(db, tenantId, "linked@example.com", employeeId);
-        await db.SaveChangesAsync();
-        db.ChangeTracker.Clear();
-
-        var response = await ReadAsync(db, tenantId, Subject(employeeId, "linked@example.com"));
-
-        Assert.Equal("Active", response.ProvisioningState);
-        Assert.Equal(user.Id, response.UserId);
-        Assert.Equal(employeeId, await db.TenantMemberships.IgnoreQueryFilters()
-            .Where(x => x.UserId == user.Id && x.TenantId == tenantId)
-            .Select(x => x.EmployeeId)
-            .SingleAsync());
-        Assert.False(db.ChangeTracker.HasChanges());
-    }
-
-    [Fact]
     public async Task StaleGlobalEmployeeId_IsIgnoredInFavorOfTenantMembershipBinding()
     {
         var tenantId = Guid.NewGuid();
@@ -119,46 +77,6 @@ public sealed class WorkforceAccountStatusReadPurityTests
         Assert.Null(response.UserId);
         Assert.Null(response.Conflict);
         Assert.Null(await db.Users.IgnoreQueryFilters().Where(x => x.Id == user.Id).Select(x => x.EmployeeId).SingleAsync());
-        Assert.False(db.ChangeTracker.HasChanges());
-    }
-
-    [Fact]
-    public async Task BlankEmailBatch_IsRejectedWithoutIdentityMutation()
-    {
-        var tenantId = Guid.NewGuid();
-        await using var db = CreateDb(tenantId);
-        var controller = CreateController(db, tenantId);
-
-        var result = await controller.GetStatuses(new WorkforceAccountStatusesRequest
-        {
-            Subjects = [Subject(Guid.NewGuid(), string.Empty)]
-        }, CancellationToken.None);
-
-        Assert.IsType<BadRequestObjectResult>(result.Result);
-        Assert.False(db.ChangeTracker.HasChanges());
-    }
-
-    [Fact]
-    public async Task Large_status_batch_returns_one_read_only_result_per_subject_in_order()
-    {
-        var tenantId = Guid.NewGuid();
-        await using var db = CreateDb(tenantId);
-        var subjects = Enumerable.Range(0, 420)
-            .Select(index => Subject(Guid.NewGuid(), $"status-{index:D3}@example.com"))
-            .ToList();
-        var controller = CreateController(db, tenantId);
-
-        var result = await controller.GetStatuses(new WorkforceAccountStatusesRequest
-        {
-            Subjects = subjects
-        }, CancellationToken.None);
-
-        var ok = Assert.IsType<OkObjectResult>(result.Result);
-        var envelope = Assert.IsType<ApiResponse<List<WorkforceAccountStatusDto>>>(ok.Value);
-        Assert.NotNull(envelope.Data);
-        Assert.Equal(subjects.Count, envelope.Data.Count);
-        Assert.Equal(subjects.Select(subject => subject.EmployeeId), envelope.Data.Select(status => status.EmployeeId));
-        Assert.All(envelope.Data, status => Assert.Equal("Unprovisioned", status.ProvisioningState));
         Assert.False(db.ChangeTracker.HasChanges());
     }
 

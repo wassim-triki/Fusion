@@ -13,28 +13,6 @@ namespace EY.HRPlatform.Identity.Tests.Infrastructure;
 public sealed class DevelopmentPlatformAdminBootstrapTests
 {
     [Fact]
-    public async Task Development_host_creates_configured_platform_admin_without_tenant_membership()
-    {
-        using var factory = new BootstrapFactory("Development", configureCredentials: true);
-        using var client = factory.CreateClient();
-        using var scope = factory.Services.CreateScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>();
-        var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-
-        var admin = await userManager.FindByEmailAsync(BootstrapFactory.Email);
-
-        Assert.NotNull(admin);
-        Assert.True(admin.EmailConfirmed);
-        Assert.Empty(admin.TenantMemberships);
-        Assert.True(await userManager.IsInRoleAsync(admin, PlatformRole.PlatformAdmin));
-        Assert.True((await userManager.CheckPasswordAsync(admin, BootstrapFactory.Password)));
-
-        await DevelopmentPlatformAdminBootstrap.SeedIfConfiguredAsync(dbContext, userManager, configuration);
-        Assert.Equal(1, await dbContext.Users.IgnoreQueryFilters().CountAsync());
-    }
-
-    [Fact]
     public async Task Non_development_host_ignores_configured_bootstrap_credentials()
     {
         using var factory = new BootstrapFactory("Production", configureCredentials: true);

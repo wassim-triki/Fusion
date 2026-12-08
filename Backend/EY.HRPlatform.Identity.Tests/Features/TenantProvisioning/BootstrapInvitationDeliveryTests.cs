@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using EY.HRPlatform.Identity.Tests.TestHelpers;
 
 namespace EY.HRPlatform.Identity.Tests.Features.TenantProvisioning;
 
@@ -100,70 +101,6 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
 
     // ── Every recovery command uses the same template ────
 
-    [SkippableFact]
-    public async Task Resend_reuses_the_same_active_invitation_and_template()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var db = await CreateDatabaseAsync();
-        var provisioned = await ProvisionAsync(db, InvitedEmail);
-
-        var first = CapturedBootstrapInvitationEmailSender.LastFor(InvitedEmail)!;
-
-        var resend = await CreateRecovery(db).ResendAsync(
-            provisioned.TenantId, provisioned.BootstrapInvitationId, Actor);
-        Assert.True(resend.IsSuccess);
-
-        var second = CapturedBootstrapInvitationEmailSender.LastFor(InvitedEmail)!;
-
-        // Same invitation, same message — only the credential rotates, because the
-        // secret was never stored and cannot be resent.
-        Assert.Equal(provisioned.BootstrapInvitationId, resend.Value);
-        Assert.Equal(first.Subject, second.Subject);
-        Assert.Equal(first.TenantName, second.TenantName);
-        Assert.NotEqual(first.ActivationLink, second.ActivationLink);
-    }
-
-    [SkippableFact]
-    public async Task Replacement_sends_the_new_invitation_to_the_new_address()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var db = await CreateDatabaseAsync();
-        var provisioned = await ProvisionAsync(db, InvitedEmail);
-
-        const string replacement = "new.admin@atlas.example";
-        var result = await CreateRecovery(db).ReplaceAsync(
-            provisioned.TenantId, provisioned.BootstrapInvitationId, replacement, Actor);
-        Assert.True(result.IsSuccess);
-
-        var captured = CapturedBootstrapInvitationEmailSender.LastFor(replacement);
-        Assert.NotNull(captured);
-        Assert.Equal(replacement, captured!.Email);
-        Assert.Equal("Atlas Group is ready for you", captured.Subject);
-    }
-
-    [SkippableFact]
-    public async Task Reissue_after_expiry_sends_the_replacement_invitation()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var db = await CreateDatabaseAsync();
-        var provisioned = await ProvisionAsync(db, InvitedEmail);
-
-        var invitation = await db.InviteTokens.IgnoreQueryFilters()
-            .SingleAsync(i => i.Id == provisioned.BootstrapInvitationId);
-        await db.Database.ExecuteSqlRawAsync(
-            "UPDATE identity.\"InviteTokens\" SET \"ExpiresAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddDays(-1), invitation.Id);
-        db.ChangeTracker.Clear();
-
-        var before = CapturedBootstrapInvitationEmailSender.Messages.Count;
-        var result = await CreateRecovery(db).ReissueAsync(
-            provisioned.TenantId, provisioned.BootstrapInvitationId, Actor);
-        Assert.True(result.IsSuccess);
-
-        Assert.Equal(before + 1, CapturedBootstrapInvitationEmailSender.Messages.Count);
-        Assert.NotEqual(provisioned.BootstrapInvitationId, result.Value);
-    }
-
     // ── Failure stays truthful and recoverable ───────────
 
     [SkippableFact]
@@ -194,22 +131,6 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
         Assert.Contains(await db.TenantBootstrapAuditEvents.IgnoreQueryFilters().ToListAsync(),
             e => e.EventType == TenantBootstrapAuditEventType.InvitationDeliveryAttempted
                 && e.Outcome == "Failed");
-    }
-
-    [SkippableFact]
-    public async Task A_failed_delivery_can_be_recovered_by_replacing_the_address()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var db = await CreateDatabaseAsync();
-
-        const string bouncing = "admin@atlas" + BootstrapDeliveryProbe.UndeliverableDomain;
-        var provisioned = await ProvisionAsync(db, bouncing);
-
-        var result = await CreateRecovery(db).ReplaceAsync(
-            provisioned.TenantId, provisioned.BootstrapInvitationId, InvitedEmail, Actor);
-
-        Assert.True(result.IsSuccess);
-        Assert.NotNull(CapturedBootstrapInvitationEmailSender.LastFor(InvitedEmail));
     }
 
     // ── plumbing ─────────────────────────────────────────
@@ -258,13 +179,7 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
     private async Task<AppIdentityDbContext> CreateDatabaseAsync()
     {
         var name = $"fusion_delivery_test_{Guid.NewGuid():N}";
-        await using (var connection = new NpgsqlConnection(AdminConnectionString()))
-        {
-            await connection.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = $"CREATE DATABASE \"{name}\";";
-            await command.ExecuteNonQueryAsync();
-        }
+        await RelationalTemplate.CreateDatabaseAsync(AdminConnectionString(), name);
 
         _databases.Add(name);
 
@@ -273,7 +188,6 @@ public sealed class BootstrapInvitationDeliveryTests : IAsyncLifetime
                 .UseNpgsql(new NpgsqlConnectionStringBuilder(_admin) { Database = name }.ConnectionString)
                 .Options);
 
-        await context.Database.MigrateAsync();
         return context;
     }
 

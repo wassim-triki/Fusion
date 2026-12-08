@@ -31,41 +31,6 @@ public sealed class AdministratorInvitationTests : IAsyncLifetime
 
     // ── What a link opens onto ───────────────────────────
 
-    [SkippableFact]
-    public async Task A_revoked_invitation_is_terminal_and_says_so()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (db, tenantId, actor, sent) = await ArrangeAsync();
-        var service = Service(db, sent);
-
-        var issued = await service.IssueAsync(tenantId, InvitedEmail, actor);
-        var link = sent.Credential!.RawValue;
-
-        await service.RevokeAsync(issued.InvitationId);
-
-        Assert.Equal(
-            AdministrativeInvitationEntryState.Revoked,
-            (await service.InspectAsync(link)).State);
-    }
-
-    [SkippableFact]
-    public async Task An_expired_invitation_reports_expiry_rather_than_invalidity()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (db, tenantId, actor, sent) = await ArrangeAsync();
-        var service = Service(db, sent);
-
-        var issued = await service.IssueAsync(tenantId, InvitedEmail, actor);
-        var link = sent.Credential!.RawValue;
-        await ExpireAsync(db, issued.InvitationId);
-
-        // Expired and invalid mean different things to the recipient: one can be
-        // resolved by asking for another invitation, the other cannot.
-        Assert.Equal(
-            AdministrativeInvitationEntryState.Expired,
-            (await service.InspectAsync(link)).State);
-    }
-
     // ── Purpose separation ───────────────────────────────
 
     [SkippableFact]
@@ -213,82 +178,6 @@ public sealed class AdministratorInvitationTests : IAsyncLifetime
     }
 
     [SkippableFact]
-    public async Task A_refused_acceptance_leaves_no_partial_access()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (db, tenantId, actor, sent) = await ArrangeAsync();
-
-        var issued = await Service(db, sent).IssueAsync(tenantId, InvitedEmail, actor);
-        var link = sent.Credential!.RawValue;
-
-        await Service(db, sent).RevokeAsync(issued.InvitationId);
-        db.ChangeTracker.Clear();
-
-        var result = await Acceptance(db).AcceptAsync(new AdministrativeAcceptanceRequest
-        {
-            Credential = link, Email = InvitedEmail, Password = "Administrator@123456",
-            FirstName = "Bea", LastName = "Admin",
-        });
-
-        Assert.Equal(AdministrativeAcceptanceOutcome.NotAcceptable, result.Outcome);
-
-        db.ChangeTracker.Clear();
-        Assert.Empty(await db.Users.IgnoreQueryFilters()
-            .Where(user => user.NormalizedEmail == InvitedEmail.ToUpperInvariant()).ToListAsync());
-        Assert.Empty(await db.TenantAdministratorAssignments.IgnoreQueryFilters()
-            .Where(item => item.GrantedByActorType == TenantAdministratorGrantActor.PlatformRecovery)
-            .ToListAsync());
-    }
-
-    [SkippableFact]
-    public async Task An_acceptance_refused_for_an_existing_account_still_records_why()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var (db, tenantId, actor, sent) = await ArrangeAsync();
-
-        var issued = await Service(db, sent).IssueAsync(tenantId, InvitedEmail, actor);
-        var link = sent.Credential!.RawValue;
-
-        // The address is claimed after the invitation was issued — the realistic
-        // race, and the only case where an administrator sees a valid invitation
-        // simply never complete.
-        await db.Database.ExecuteSqlRawAsync($"""
-            INSERT INTO identity."AspNetUsers"
-                ("Id","UserName","NormalizedUserName","Email","NormalizedEmail","EmailConfirmed",
-                 "PasswordHash","SecurityStamp","ConcurrencyStamp","PhoneNumberConfirmed",
-                 "TwoFactorEnabled","LockoutEnabled","AccessFailedCount",
-                 "FirstName","LastName","IsActive","HireDate","CreatedAt")
-            VALUES ('{Guid.NewGuid()}','{InvitedEmail}','{InvitedEmail.ToUpperInvariant()}','{InvitedEmail}',
-                    '{InvitedEmail.ToUpperInvariant()}',true,'x','{Guid.NewGuid()}','{Guid.NewGuid()}',false,
-                    false,true,0,'Someone','Else',true,now(),now());
-            """);
-        db.ChangeTracker.Clear();
-
-        var result = await Acceptance(db).AcceptAsync(new AdministrativeAcceptanceRequest
-        {
-            Credential = link, Email = InvitedEmail, Password = "Administrator@123456",
-            FirstName = "Bea", LastName = "Admin",
-        });
-
-        Assert.Equal(AdministrativeAcceptanceOutcome.ExistingAccountConflict, result.Outcome);
-
-        db.ChangeTracker.Clear();
-
-        // The refusal must survive the rolled-back acceptance. Without it, the
-        // administrator who issued the invitation has no way to learn why it
-        // never completed.
-        Assert.Single(await db.AccessAuditEvents.IgnoreQueryFilters()
-            .Where(item => item.Action == AccessAuditActions.InvitationRejectedExistingAccount)
-            .ToListAsync());
-
-        // And the invitation itself is untouched, so replacing the email is still
-        // an available recovery.
-        var invitation = await db.InviteTokens.IgnoreQueryFilters()
-            .SingleAsync(item => item.Id == issued.InvitationId);
-        Assert.Equal(InvitationState.Pending, invitation.State);
-    }
-
-    [SkippableFact]
     public async Task The_invited_address_cannot_be_altered_by_editing_the_request()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");
@@ -335,14 +224,6 @@ public sealed class AdministratorInvitationTests : IAsyncLifetime
                 && !item.IsRevoked
                 && item.SupersededAt == null)
             .ToListAsync();
-
-    private static async Task ExpireAsync(AppIdentityDbContext db, Guid invitationId)
-    {
-        await db.Database.ExecuteSqlRawAsync(
-            "UPDATE identity.\"InviteTokens\" SET \"ExpiresAt\" = now() - interval '1 day' WHERE \"Id\" = {0}",
-            invitationId);
-        db.ChangeTracker.Clear();
-    }
 
     private static Invitations Service(AppIdentityDbContext db, SentLink sent) => new(db, sent);
 

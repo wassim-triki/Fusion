@@ -66,19 +66,6 @@ public class GuidanceControllerTests
         => Assert.IsType<ApiResponse<GuidanceDto>>(Assert.IsType<OkObjectResult>(result.Result).Value).Data!;
 
     [Fact]
-    public async Task Nothing_saved_reads_as_nothing_seen()
-    {
-        var arranged = await SeedAsync();
-
-        var body = Body(await Controller(arranged.Db, arranged.Leila).Get(CancellationToken.None));
-
-        Assert.False(body.GuideHidden);
-        Assert.False(body.ToursOff);
-        Assert.Empty(body.Tours);
-        Assert.Null(body.Active);
-    }
-
-    [Fact]
     public async Task A_save_is_read_back_with_when_each_tour_got_there()
     {
         var arranged = await SeedAsync();
@@ -98,18 +85,6 @@ public class GuidanceControllerTests
         Assert.Equal(first.Tours["performance.goals"].At, second.Tours["performance.goals"].At);
         Assert.Equal("closed", second.Tours["core.people"].State);
         Assert.Null(second.Active);
-    }
-
-    [Fact]
-    public async Task Turning_tours_off_ends_the_one_running()
-    {
-        var arranged = await SeedAsync();
-
-        var body = Body(await Controller(arranged.Db, arranged.Leila)
-            .Save(Request(active: new ActiveTourDto("performance.goals", 1), off: true), CancellationToken.None));
-
-        Assert.True(body.ToursOff);
-        Assert.Null(body.Active);
     }
 
     [Fact]
@@ -157,29 +132,5 @@ public class GuidanceControllerTests
 
         Assert.IsType<ForbidResult>((await Controller(arranged.Db, arranged.Suspended).Save(Request(), CancellationToken.None)).Result);
         Assert.IsType<ForbidResult>((await Controller(arranged.Db, arranged.Leila, membership: false).Get(CancellationToken.None)).Result);
-    }
-
-    [Theory]
-    [InlineData("Performance.Goals", "seen")]
-    [InlineData("performance.goals", "done")]
-    [InlineData("performance..goals", "seen")]
-    public async Task A_tour_Fusion_would_not_send_is_refused(string id, string state)
-    {
-        var arranged = await SeedAsync();
-
-        var result = await Controller(arranged.Db, arranged.Leila).Save(Request(new() { [id] = state }), CancellationToken.None);
-
-        Assert.IsType<BadRequestObjectResult>(result.Result);
-    }
-
-    [Fact]
-    public async Task A_step_beyond_four_or_too_many_tours_is_refused()
-    {
-        var arranged = await SeedAsync();
-        var controller = Controller(arranged.Db, arranged.Leila);
-
-        Assert.IsType<BadRequestObjectResult>((await controller.Save(Request(active: new ActiveTourDto("performance.goals", 4)), CancellationToken.None)).Result);
-        var many = Enumerable.Range(0, MembershipGuidance.MaxTours + 1).ToDictionary(index => $"tour.t{index}", _ => "seen");
-        Assert.IsType<BadRequestObjectResult>((await controller.Save(Request(many), CancellationToken.None)).Result);
     }
 }

@@ -20,17 +20,6 @@ public sealed class CustomerAuthorityClaimsTests
     private static readonly Guid Membership = Guid.NewGuid();
 
     [Fact]
-    public void A_token_with_no_tenancy_is_not_a_customer_request()
-    {
-        // The normal Platform Administrator shape, and the shape of an account
-        // with zero or several active memberships.
-        var read = CustomerAuthorityClaims.Read(Principal(
-            (ClaimTypes.NameIdentifier, User.ToString())));
-
-        Assert.Equal(CustomerClaimsKind.None, read.Kind);
-    }
-
-    [Fact]
     public void A_complete_token_carries_the_authority_to_be_checked()
     {
         var read = CustomerAuthorityClaims.Read(Principal(
@@ -57,44 +46,6 @@ public sealed class CustomerAuthorityClaimsTests
 
         Assert.Equal(CustomerClaimsKind.Incomplete, read.Kind);
         Assert.Null(read.Claims);
-    }
-
-    [Theory]
-    [InlineData("not-a-number")]
-    [InlineData("")]
-    public void A_token_whose_revision_cannot_be_read_is_incomplete(string revision)
-    {
-        var read = CustomerAuthorityClaims.Read(Principal(
-            (ClaimTypes.NameIdentifier, User.ToString()),
-            (CustomClaimTypes.TenantId, Tenant.ToString()),
-            (CustomClaimTypes.TenantMembershipId, Membership.ToString()),
-            (CustomClaimTypes.MembershipAccessRevision, revision)));
-
-        Assert.Equal(CustomerClaimsKind.Incomplete, read.Kind);
-    }
-
-    [Fact]
-    public void A_token_naming_a_tenant_but_no_membership_is_incomplete()
-    {
-        // Half a customer context is still a claim of customer authority, and it
-        // cannot be verified — so it is not waved through.
-        var read = CustomerAuthorityClaims.Read(Principal(
-            (ClaimTypes.NameIdentifier, User.ToString()),
-            (CustomClaimTypes.TenantId, Tenant.ToString())));
-
-        Assert.Equal(CustomerClaimsKind.Incomplete, read.Kind);
-    }
-
-    [Fact]
-    public void A_token_with_an_unreadable_tenant_identifier_is_incomplete()
-    {
-        var read = CustomerAuthorityClaims.Read(Principal(
-            (ClaimTypes.NameIdentifier, User.ToString()),
-            (CustomClaimTypes.TenantId, "not-a-guid"),
-            (CustomClaimTypes.TenantMembershipId, Membership.ToString()),
-            (CustomClaimTypes.MembershipAccessRevision, "1")));
-
-        Assert.Equal(CustomerClaimsKind.Incomplete, read.Kind);
     }
 
     private static ClaimsPrincipal Principal(params (string Type, string Value)[] claims)

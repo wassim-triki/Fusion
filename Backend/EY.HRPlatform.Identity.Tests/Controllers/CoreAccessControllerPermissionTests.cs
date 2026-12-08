@@ -70,16 +70,6 @@ public class CoreAccessControllerPermissionTests
     }
 
     [Fact]
-    public async Task SaveRole_without_a_version_is_a_conflict()
-    {
-        var controller = CreateController((CorePermissions.AccessProfilesManageV2, PermissionScopes.Tenant));
-
-        var result = await controller.SaveRole(Guid.NewGuid(), SaveRequest(), null, CancellationToken.None);
-
-        Assert.IsType<ConflictObjectResult>(result.Result);
-    }
-
-    [Fact]
     public async Task Changing_roles_is_refused_to_a_platform_operator()
     {
         var controller = CreateController(roles: [PlatformRole.PlatformAdmin]);
@@ -107,30 +97,6 @@ public class CoreAccessControllerPermissionTests
 
         Assert.IsType<BadRequestObjectResult>((await controller.GetRoles(CancellationToken.None)).Result);
         Assert.IsType<BadRequestObjectResult>((await controller.SaveRole(Guid.NewGuid(), SaveRequest(), "\"1\"", CancellationToken.None)).Result);
-    }
-
-    [Fact]
-    public async Task A_role_save_records_who_is_chosen_by_name()
-    {
-        var audit = new StubAccessAuditService();
-        var chosen = Guid.NewGuid();
-        var roles = new StubRoleService
-        {
-            Saved = [new RoleHolderDto(chosen, Guid.NewGuid(), "Aicha Bouazizi", null, IsChosen: true, ByRule: false),
-                new RoleHolderDto(Guid.NewGuid(), Guid.NewGuid(), "Mariam Gharbi", null, IsChosen: false, ByRule: true)],
-        };
-        var controller = CreateController(null, null, null, (CorePermissions.AccessProfilesManageV2, PermissionScopes.Tenant));
-        controller = new CoreAccessController(new StubAccessProfileService(), audit, roles, TestTenantContext.WithTenant(Guid.NewGuid()), new SilentRoleMail())
-        {
-            ControllerContext = controller.ControllerContext,
-        };
-
-        Assert.IsType<OkObjectResult>((await controller.SaveRole(Guid.NewGuid(), SaveRequest(), "\"1\"", CancellationToken.None)).Result);
-
-        var after = System.Text.Json.JsonSerializer.Serialize(audit.After);
-        Assert.Contains($"\"chosen\":[{{\"userId\":\"{chosen}\",\"name\":\"Aicha Bouazizi\",\"invited\":false}}]", after);
-        Assert.Contains("\"name\":\"Recruiters\"", after);
-        Assert.Contains("\"chosen\":[]", System.Text.Json.JsonSerializer.Serialize(audit.Before));
     }
 
     private static SaveRoleRequest SaveRequest()

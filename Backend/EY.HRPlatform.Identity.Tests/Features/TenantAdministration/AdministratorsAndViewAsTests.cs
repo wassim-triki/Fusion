@@ -185,33 +185,6 @@ public sealed class AdministratorsAndViewAsTests : IAsyncLifetime
         Assert.Single(await new TenantAccessProjection(world.Db).GetInvitedAdministratorsAsync(world.TenantId));
     }
 
-    [SkippableFact]
-    public async Task Cancelled_or_left_by_whoever_chose_them_they_join_without_becoming_one()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-        var salma = await InviteAsync(world.Db, world.TenantId, "salma@atlas.example", "Salma");
-        var omar = await InviteAsync(world.Db, world.TenantId, "omar@atlas.example", "Omar");
-        foreach (var invited in new[] { salma, omar })
-        {
-            Assert.IsType<OkObjectResult>(await Administrators(world, Admin(world))
-                .AddAdministrator(new AddAdministratorRequest(Guid.Empty, AdminPassword, EmployeeId: invited.EmployeeId), default));
-        }
-
-        // Salma is cancelled; Omar's chooser, Ada, stops being an administrator (Mo stays one) before he joins.
-        Assert.IsType<NoContentResult>(await Administrators(world, Admin(world)).CancelInvitedAdministrator(salma.EmployeeId, default));
-        Assert.IsType<OkObjectResult>(await Administrators(world, Admin(world)).AddAdministrator(new AddAdministratorRequest(world.Member.Id, AdminPassword), default));
-        var ada = await world.Db.TenantMemberships.IgnoreQueryFilters().AsNoTracking().SingleAsync(item => item.TenantId == world.TenantId && item.UserId == world.AdminId);
-        Assert.IsType<OkObjectResult>(await Administrators(world, Admin(world)).RevokeAuthority(ada.Id, null, default));
-        Assert.Empty(await new TenantAccessProjection(world.Db).GetInvitedAdministratorsAsync(world.TenantId));
-
-        var salmaId = await AcceptAsync(world.Db, salma.Credential, "Salma");
-        var omarId = await AcceptAsync(world.Db, omar.Credential, "Omar");
-
-        Assert.False(await IsAdministratorAsync(world, salmaId));
-        Assert.False(await IsAdministratorAsync(world, omarId));
-    }
-
     // ── Seeing Fusion as someone ─────────────────────────
 
     [SkippableFact]
@@ -335,35 +308,6 @@ public sealed class AdministratorsAndViewAsTests : IAsyncLifetime
         var answer = Assert.IsType<ApiResponse<CompanyAdministratorsDto>>(Assert.IsType<OkObjectResult>(result.Result).Value).Data!;
         Assert.DoesNotContain(answer.Administrators, item => item.Email == "out@elsewhere.example");
         Assert.Equal(["first.admin@atlas.example"], answer.Administrators.Select(item => item.Email));
-    }
-
-    [SkippableFact]
-    public async Task A_platform_administrator_has_no_company_to_read()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-        var platform = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, PlatformRole.PlatformAdmin)], "test"));
-        var controller = new TenantContextController(new TestTenantContext(), world.Db)
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = platform } },
-        };
-
-        var refused = Assert.IsType<ObjectResult>((await controller.GetAdministrators(default)).Result);
-        Assert.Equal(403, refused.StatusCode);
-    }
-
-    [SkippableFact]
-    public async Task An_administrator_is_told_they_are_one_and_is_never_pointed_at_anyone()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync();
-        var users = RelationalTestDatabase.CreateUserManager(world.Db);
-        await MakeAdministratorAsync(world, users, "second@atlas.example", "Second");
-
-        var answer = await Contacts(world, Admin(world));
-        Assert.True(answer.CallerIsAdministrator);
-        Assert.Empty(answer.Administrators);
     }
 
     private static async Task<ApplicationUser> MakeAdministratorAsync(

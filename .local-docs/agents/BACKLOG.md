@@ -29,7 +29,7 @@ Open work only. Agents keep it current from the conversation; closed items leave
   - [x] **B-662** (done 2026-12-08, hook 8:23 → 3:18 cold) Commit hook, CI and stack/test scripts fast: hook skips backend-only commits, lint without type info and unchained, eslint cache, CI on our apps with turbo cache, test-backend keeps the compiler warm, stack doesn't restart a warm frontend, site opt-in
   - [x] **B-663** (done 2026-12-08, 502 → 253 tests, 12:37 → 4:44) Core HR tests 474 → ~235, template database per run, scale test out of the default run
   - [x] **B-664** (done 2026-12-08, 722 → 319 and 15 → 8 test cases, 2:04 → 1:21) Performance + Ask Fusion tests cut, template database; one host per class dropped (hosts weren't the cost)
-  - [ ] **B-665** Identity tests 602 → ~273, template database (after B-597 commits)
+  - [x] **B-665** (done 2026-12-08, 705 → 323 tests, 5:28 → 2:48) Identity tests cut, template database
   - [x] **B-666** (done 2026-12-08, 1,114 → 554 tests, 18:49 → 10:53 summed over 7 packages) Frontend tests cut; node project without catalogues for .ts tests
   - [ ] **B-667** Dead code, unused deps and orphan message keys out; unused-key check
   - [ ] **B-668** Working memory and repo tidy: .work ignored and pruned, November LOG archived, one-off data scripts archived

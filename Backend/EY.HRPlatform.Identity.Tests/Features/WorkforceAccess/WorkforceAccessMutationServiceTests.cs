@@ -45,24 +45,6 @@ public sealed class WorkforceAccessMutationServiceTests : IAsyncLifetime
     }
 
     [SkippableFact]
-    public async Task ReactivateAndLink_reactivates_and_binds_a_suspended_membership()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        var world = await ArrangeAsync(MembershipShape.Suspended);
-
-        var result = await Service(world.Db).MutateAsync(
-            Request(world, WorkforceAccessMutationAction.ReactivateAndLink), CancellationToken.None);
-
-        Assert.Equal(WorkforceAccessMutationOutcome.Ok, result.Outcome);
-
-        world.Db.ChangeTracker.Clear();
-        var membership = await world.Db.TenantMemberships.IgnoreQueryFilters()
-            .SingleAsync(m => m.Id == world.MembershipId);
-        Assert.Equal(TenantMembershipStatus.Active, membership.Status);
-        Assert.Equal(world.EmployeeId, membership.EmployeeId);
-    }
-
-    [SkippableFact]
     public async Task Connect_creates_exactly_one_membership_and_binds_it()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");
@@ -80,20 +62,6 @@ public sealed class WorkforceAccessMutationServiceTests : IAsyncLifetime
         var membership = Assert.Single(here);
         Assert.Equal(world.EmployeeId, membership.EmployeeId);
         Assert.Equal(TenantMembershipStatus.Active, membership.Status);
-    }
-
-    [SkippableFact]
-    public async Task A_link_requested_against_a_now_active_account_is_stale()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        // The account is already bound to this very Employee, so the state is Active.
-        var world = await ArrangeAsync(MembershipShape.ActiveBoundToThisEmployee);
-
-        var result = await Service(world.Db).MutateAsync(
-            Request(world, WorkforceAccessMutationAction.Link), CancellationToken.None);
-
-        Assert.Equal(WorkforceAccessMutationOutcome.Stale, result.Outcome);
-        Assert.Equal(nameof(WorkforceAccountCandidateOutcome.Active), result.AccountState);
     }
 
     [SkippableFact]

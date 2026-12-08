@@ -29,8 +29,6 @@ public sealed class SsoRateLimitTests : IAsyncLifetime
         var connection = new NpgsqlConnectionStringBuilder(admin) { Database = _database }.ConnectionString;
         _host = new SsoApiFactory(connection, "Testing");
         _factory = _host.WithWebHostBuilder(builder => builder.UseSetting("Sso:RateLimitPerMinute", Permits.ToString()));
-        using var scope = _factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>().Database.MigrateAsync();
     }
 
     public async Task DisposeAsync()

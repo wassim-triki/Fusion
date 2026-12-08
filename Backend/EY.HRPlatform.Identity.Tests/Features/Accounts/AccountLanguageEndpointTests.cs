@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using EY.HRPlatform.Identity.Tests.TestHelpers;
 
 namespace EY.HRPlatform.Identity.Tests.Features.Accounts;
 
@@ -66,62 +67,6 @@ public sealed class AccountLanguageEndpointTests : IAsyncLifetime
         var session = await LoginAsync(factory.CreateClient(), "rim@atlas.example");
 
         Assert.Equal("fr", session.GetProperty("language").GetString());
-    }
-
-    [SkippableFact]
-    public async Task The_persons_own_choice_wins_over_the_tenant_language()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        var tenantId = await AddTenantAsync(factory, "fr-FR");
-        await AddMemberAsync(factory, "khaled@atlas.example", tenantId, preferredLanguage: "en");
-
-        var session = await LoginAsync(factory.CreateClient(), "khaled@atlas.example");
-
-        Assert.Equal("en", session.GetProperty("language").GetString());
-    }
-
-    [SkippableFact]
-    public async Task An_unsupported_tenant_locale_falls_back_to_English()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        var tenantId = await AddTenantAsync(factory, "de-DE");
-        await AddMemberAsync(factory, "lena@atlas.example", tenantId);
-
-        var session = await LoginAsync(factory.CreateClient(), "lena@atlas.example");
-
-        Assert.Equal("en", session.GetProperty("language").GetString());
-    }
-
-    [SkippableFact]
-    public async Task A_Platform_Administrator_without_a_choice_gets_English()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        await AddPlatformAdministratorAsync(factory, "platform@fusion.example");
-
-        var session = await LoginAsync(factory.CreateClient(), "platform@fusion.example");
-
-        Assert.Equal("en", session.GetProperty("language").GetString());
-    }
-
-    [SkippableFact]
-    public async Task Refresh_reports_the_language_as_sign_in_does()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        var tenantId = await AddTenantAsync(factory, "fr-FR");
-        await AddMemberAsync(factory, "rim@atlas.example", tenantId);
-        var client = factory.CreateClient();
-        var session = await LoginAsync(client, "rim@atlas.example");
-
-        var response = await client.PostAsJsonAsync("/api/identity/auth/refresh",
-            new { refreshToken = session.GetProperty("refreshToken").GetString() });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var refreshed = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
-        Assert.Equal("fr", refreshed.GetProperty("language").GetString());
     }
 
     // ── Refresh tokens are stored as hashes (B-294) ──────
@@ -218,28 +163,6 @@ public sealed class AccountLanguageEndpointTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [SkippableTheory]
-    [InlineData("de")]
-    [InlineData("FR")]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task An_unsupported_language_is_refused_and_the_account_is_unchanged(string? language)
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        var tenantId = await AddTenantAsync(factory, "en-US");
-        var aicha = await AddMemberAsync(factory, "aicha@atlas.example", tenantId);
-        var client = await SignedInClientAsync(factory, "aicha@atlas.example");
-
-        var response = await client.PutAsJsonAsync("/api/identity/account/language", new { language });
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(AccountController.UnsupportedLanguageCode,
-            body.GetProperty("details").GetProperty("code").GetString());
-        Assert.Null(await PreferredLanguageAsync(factory, aicha));
-    }
-
     [SkippableFact]
     public async Task A_chosen_language_is_returned_and_survives_a_new_sign_in()
     {
@@ -261,21 +184,6 @@ public sealed class AccountLanguageEndpointTests : IAsyncLifetime
     }
 
     [SkippableFact]
-    public async Task A_Platform_Administrator_without_a_tenant_can_choose_a_language()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        await AddPlatformAdministratorAsync(factory, "platform@fusion.example");
-        var client = await SignedInClientAsync(factory, "platform@fusion.example");
-
-        var response = await client.PutAsJsonAsync("/api/identity/account/language", new { language = "fr" });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var session = await LoginAsync(factory.CreateClient(), "platform@fusion.example");
-        Assert.Equal("fr", session.GetProperty("language").GetString());
-    }
-
-    [SkippableFact]
     public async Task Setting_changes_only_the_callers_own_account()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");
@@ -292,23 +200,6 @@ public sealed class AccountLanguageEndpointTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("fr", await PreferredLanguageAsync(factory, amira));
-        Assert.Null(await PreferredLanguageAsync(factory, khaled));
-    }
-
-    [SkippableFact]
-    public async Task The_route_accepts_no_account_id()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        var tenantId = await AddTenantAsync(factory, "en-US");
-        await AddMemberAsync(factory, "amira@atlas.example", tenantId);
-        var khaled = await AddMemberAsync(factory, "khaled@atlas.example", tenantId);
-        var client = await SignedInClientAsync(factory, "amira@atlas.example");
-
-        var response = await client.PutAsJsonAsync(
-            $"/api/identity/account/{khaled}/language", new { language = "fr" });
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Null(await PreferredLanguageAsync(factory, khaled));
     }
 
@@ -350,22 +241,6 @@ public sealed class AccountLanguageEndpointTests : IAsyncLifetime
     }
 
     [SkippableFact]
-    public async Task Alerts_without_a_choice_are_refused()
-    {
-        Skip.IfNot(Available, "No PostgreSQL connection configured.");
-        await using var factory = await NewApiAsync();
-        var tenantId = await AddTenantAsync(factory, "en-US");
-        await AddMemberAsync(factory, "aicha@atlas.example", tenantId);
-        var client = await SignedInClientAsync(factory, "aicha@atlas.example");
-
-        var response = await client.PutAsJsonAsync("/api/identity/account/alerts", new { });
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(AccountController.NothingToChangeCode, body.GetProperty("details").GetProperty("code").GetString());
-    }
-
-    [SkippableFact]
     public async Task Alerts_change_only_the_callers_own_account()
     {
         Skip.IfNot(Available, "No PostgreSQL connection configured.");
@@ -394,21 +269,14 @@ public sealed class AccountLanguageEndpointTests : IAsyncLifetime
     private async Task<LanguageApiFactory> NewApiAsync()
     {
         var name = $"fusion_language_api_{Guid.NewGuid():N}";
-        await using (var connection = new NpgsqlConnection(AdminConnectionString()))
-        {
-            await connection.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = $"CREATE DATABASE \"{name}\";";
-            await command.ExecuteNonQueryAsync();
-        }
+        await RelationalTemplate.CreateDatabaseAsync(AdminConnectionString(), name);
 
         _databases.Add(name);
 
         var factory = new LanguageApiFactory(
             new NpgsqlConnectionStringBuilder(_admin) { Database = name }.ConnectionString);
 
-        using var scope = factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>().Database.MigrateAsync();
+
         return factory;
     }
 
@@ -438,26 +306,6 @@ public sealed class AccountLanguageEndpointTests : IAsyncLifetime
         db.TenantMemberships.Add(TenantMembership.Create(account.Id, tenantId));
         await db.SaveChangesAsync();
         return account.Id;
-    }
-
-    private static async Task AddPlatformAdministratorAsync(LanguageApiFactory factory, string email)
-    {
-        using var scope = factory.Services.CreateScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var db = scope.ServiceProvider.GetRequiredService<AppIdentityDbContext>();
-        var account = NewAccount(email, null);
-        Assert.True((await users.CreateAsync(account, Password)).Succeeded);
-        // The schema may already seed the platform role; add it only where it is missing.
-        if (!await db.Roles.AnyAsync(role => role.NormalizedName == PlatformRole.PlatformAdmin.ToUpperInvariant()))
-        {
-            db.Roles.Add(new IdentityRole<Guid>
-            {
-                Name = PlatformRole.PlatformAdmin,
-                NormalizedName = PlatformRole.PlatformAdmin.ToUpperInvariant(),
-            });
-            await db.SaveChangesAsync();
-        }
-        Assert.True((await users.AddToRoleAsync(account, PlatformRole.PlatformAdmin)).Succeeded);
     }
 
     private static ApplicationUser NewAccount(string email, string? preferredLanguage) => new()

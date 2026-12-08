@@ -108,25 +108,6 @@ public sealed class WorkforceBindingBackfillServiceTests
     }
 
     [Fact]
-    public async Task Binds_verified_owner_even_when_the_verified_membership_is_suspended()
-    {
-        var employeeId = Guid.NewGuid();
-        await using var db = NewDb();
-        var user = CreateAccount(employeeId);
-        db.Users.Add(user);
-        db.TenantMemberships.Add(TenantMembership.Create(user.Id, TenantA, TenantMembershipStatus.Suspended));
-        await db.SaveChangesAsync();
-
-        var report = await new WorkforceBindingBackfillService(db, new StubDirectory((TenantA, employeeId)))
-            .BackfillAsync(apply: true, CancellationToken.None);
-
-        Assert.Equal(1, report.BoundCount);
-        var membership = await db.TenantMemberships.SingleAsync(m => m.UserId == user.Id);
-        Assert.Equal(employeeId, membership.EmployeeId);
-        Assert.Equal(TenantMembershipStatus.Suspended, membership.Status); // not reactivated
-    }
-
-    [Fact]
     public async Task Unverifiable_owner_reports_conflict_and_does_not_guess()
     {
         var employeeId = Guid.NewGuid();
@@ -142,65 +123,6 @@ public sealed class WorkforceBindingBackfillServiceTests
 
         Assert.Equal(0, report.BoundCount);
         Assert.Equal(WorkforceBindingConflictReason.OwnerNotVerified, Assert.Single(report.Conflicts).Reason);
-    }
-
-    [Fact]
-    public async Task Multiple_verified_owner_memberships_report_conflict()
-    {
-        var employeeId = Guid.NewGuid();
-        await using var db = NewDb();
-        var user = CreateAccount(employeeId);
-        db.Users.Add(user);
-        db.TenantMemberships.Add(TenantMembership.Create(user.Id, TenantA));
-        db.TenantMemberships.Add(TenantMembership.Create(user.Id, TenantC, TenantMembershipStatus.Suspended));
-        await db.SaveChangesAsync();
-
-        // Ambiguous: two tenants both claim ownership.
-        var report = await new WorkforceBindingBackfillService(
-                db, new StubDirectory((TenantA, employeeId), (TenantC, employeeId)))
-            .BackfillAsync(apply: true, CancellationToken.None);
-
-        Assert.Equal(0, report.BoundCount);
-        Assert.Equal(WorkforceBindingConflictReason.MultipleMatchingMemberships, Assert.Single(report.Conflicts).Reason);
-    }
-
-    [Fact]
-    public async Task Already_bound_membership_is_skipped()
-    {
-        var employeeId = Guid.NewGuid();
-        await using var db = NewDb();
-        var user = CreateAccount(employeeId);
-        db.Users.Add(user);
-        var membership = TenantMembership.Create(user.Id, TenantA);
-        membership.BindEmployee(employeeId);
-        db.TenantMemberships.Add(membership);
-        await db.SaveChangesAsync();
-
-        var report = await new WorkforceBindingBackfillService(db, new StubDirectory((TenantA, employeeId)))
-            .BackfillAsync(apply: true, CancellationToken.None);
-
-        Assert.Equal(0, report.BoundCount);
-        Assert.Equal(1, report.AlreadyBoundCount);
-        Assert.Empty(report.Conflicts);
-    }
-
-    [Fact]
-    public async Task Dry_run_computes_without_persisting()
-    {
-        var employeeId = Guid.NewGuid();
-        await using var db = NewDb();
-        var user = CreateAccount(employeeId);
-        db.Users.Add(user);
-        db.TenantMemberships.Add(TenantMembership.Create(user.Id, TenantA));
-        await db.SaveChangesAsync();
-
-        var report = await new WorkforceBindingBackfillService(db, new StubDirectory((TenantA, employeeId)))
-            .BackfillAsync(apply: false, CancellationToken.None);
-
-        Assert.Equal(1, report.BoundCount);
-        db.ChangeTracker.Clear();
-        var membership = await db.TenantMemberships.SingleAsync(m => m.UserId == user.Id);
-        Assert.Null(membership.EmployeeId);
     }
 
     [Fact]

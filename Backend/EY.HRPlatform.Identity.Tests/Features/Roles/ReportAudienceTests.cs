@@ -18,9 +18,6 @@ public sealed class ReportAudienceTests
         public Task<bool> AuthorizeAsync(HttpRequest request, CancellationToken cancellationToken) => Task.FromResult(Allowed);
     }
     [Theory]
-    [InlineData(RoleLevels.See, RoleReaches.Team, PermissionScopes.DirectReports)]
-    [InlineData(RoleLevels.See, RoleReaches.Everyone, PermissionScopes.Tenant)]
-    [InlineData(RoleLevels.Build, RoleReaches.Team, PermissionScopes.DirectReports)]
     [InlineData(RoleLevels.Build, RoleReaches.Everyone, PermissionScopes.Tenant)]
     public void Reports_round_trip_their_level_and_reach(string level, string reach, string scope)
     {

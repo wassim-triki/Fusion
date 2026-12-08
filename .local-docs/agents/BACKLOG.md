@@ -18,12 +18,22 @@ Open work only. Agents keep it current from the conversation; closed items leave
 ```
 
 - **Hierarchy:** a parent is an outcome the user would recognise; children are its pieces. Two levels by default, three only when it helps. Agents split, merge, reparent, reorder and retitle freely; IDs never change.
-- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-596.**
+- **IDs:** unique, never reused; next is one above the highest ever used (check `LOG.md`). **Next ID: B-670.**
 - **Review gate:** only noticeable, judgment-dependent work goes to In review. Evidence-settled work (backend, refactors, config, small or as-asked fixes) closes straight to `LOG.md` with ○.
 - **Closing:** user approval in conversation (or a ticked box) closes ✓; a complaint becomes a Ready child and the parent stays In review.
 
 ## In progress
 
+- [ ] **B-661** Only the tests that matter, checks that take seconds, and no dead weight · All our modules · 2026-12-08
+      User 2026-12-08: "i wanna gut that shit, so we only actual needed tests remain", then "orchestrate and plan the full gutting, clean up and tidying and optimizing", scope "all my modules". Picked: moderate cut (every refusal and cross-tenant check stays), squash Core HR + Performance migrations (not Identity), now before rehearsal act 3. Per-file verdicts and slices: [plan](plans/B-661-test-gutting.md).
+  - [x] **B-662** (done 2026-12-08, hook 8:23 → 3:18 cold) Commit hook, CI and stack/test scripts fast: hook skips backend-only commits, lint without type info and unchained, eslint cache, CI on our apps with turbo cache, test-backend keeps the compiler warm, stack doesn't restart a warm frontend, site opt-in
+  - [ ] **B-663** Core HR tests 474 → ~235, template database per run, scale test out of the default run
+  - [ ] **B-664** Performance + Ask Fusion tests 594 → ~273 and 15 → 8, one host per class
+  - [ ] **B-665** Identity tests 602 → ~273, template database (after B-597 commits)
+  - [ ] **B-666** Frontend tests ~1,080 → ~500; node project without catalogues for .ts tests
+  - [ ] **B-667** Dead code, unused deps and orphan message keys out; unused-key check
+  - [ ] **B-668** Working memory and repo tidy: .work ignored and pruned, November LOG archived, one-off data scripts archived
+  - [ ] **B-669** Core HR and Performance migrations squashed to one each; demo data rebuilt
 - [ ] **B-548** The app is finished and confirmed locally: a walkthrough of every surface on the demo data, signed off before any hosting work starts · All our modules · 2026-11-19
       User 2026-11-19: "We think about the actual app now, what it needs fixing, what it needs doing ... Once we ... finish our tasks ... we make sure the app is demoable locally. Not because we're going to demo it locally, just to know that we can stop messing around with the actual code. We do our walkthrough, we confirm everything, and then we know we can start hosting with trust". Hosting (B-547) and its children wait for this.
       User 2026-11-23: a live demo on the hosted app; this walkthrough rehearses it locally first. Everything lives in [plans/B-548-demo-run.md](plans/B-548-demo-run.md).

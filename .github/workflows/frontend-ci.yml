@@ -14,6 +14,7 @@ on:
 
 env:
   TURBO_TELEMETRY_DISABLED: 1
+  OURS: --filter=shell... --filter=site... --filter=core... --filter=performance... --filter=platform...
 
 jobs:
   ci:
@@ -27,7 +28,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 9.15.4
+          version: 10.33.0
 
       - uses: actions/setup-node@v4
         with:
@@ -37,8 +38,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - uses: actions/cache@v4
+        with:
+          path: Frontend/.turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+
+      # Our apps and the packages they use; the colleague modules have their own owners.
       - name: Lint + Type Check + Test
-        run: pnpm turbo lint type-check test
+        run: pnpm turbo run lint type-check test $OURS
 
       - name: Build
-        run: pnpm build
+        run: pnpm turbo run build $OURS

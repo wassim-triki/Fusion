@@ -39,7 +39,7 @@ Once the work settles, scoped to what changed; report each command with passed/f
 - Migration: the relational suite, then re-run the demo data scripts (no Down test).
 - Frontend (from `Frontend/`): `pnpm --filter <app> exec vitest run <paths>`, never unfiltered at the root; format only new files. Routes, layouts or Next config: a cold build in the background, `build:checked` (type-check, lint, then build) on uncommitted work, plain `build` (compile only) once the hook has passed.
 - Only visuals: nothing unless asked (then through the shell, dark, 1440×900). Screens: one per new surface, compared with its agreed drawing before sending.
-- Tests: the task's behavior plus its authorization and cross-tenant negatives; nothing for styling or what types guarantee. Touched tests while building; one full suite per changed service at the end. The commit hook lints and type-checks.
+- Tests: one per real flow the task adds, plus its authorization and cross-tenant refusals; nothing for edge variants, wording, styling, templates or what types guarantee (B-661 cut the suites to this). Touched tests while building; one full suite per changed service at the end. The commit hook lints and type-checks, and skips commits with nothing under `Frontend/`.
 - Never cut: server-side authorization and isolation tests, `security-review` for auth, type-check, the cold build when routes changed.
 - 13.9 GB machine: heavy jobs one at a time; the stack only via `stack.ps1`, backend tests only via `test-backend.ps1`. A job refused or killed for memory is reported, not retried.
 

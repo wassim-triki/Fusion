@@ -1,3 +1,5 @@
+# Nothing under Frontend/ staged (a backend or docs commit): nothing for this hook to check.
+git diff --cached --quiet -- Frontend && exit 0
 # Where the fusion-dev memory check can run (Windows with PowerShell 7), refuse up front when RAM is
 # short and lint and type-check two packages at a time. Elsewhere (no pwsh, e.g. a cloud session), the
 # hook runs as before. Only our apps and the packages they use: the colleague modules are checked once, in B-192.
@@ -7,5 +9,5 @@ if [ -f "$check" ] && command -v pwsh >/dev/null 2>&1; then
   FUSION_HOOK_CONCURRENCY=${FUSION_HOOK_CONCURRENCY:-2}
 fi
 ours='--filter=shell... --filter=site... --filter=core... --filter=performance... --filter=platform...'
-cd Frontend && pnpm exec turbo lint $ours ${FUSION_HOOK_CONCURRENCY:+--concurrency=$FUSION_HOOK_CONCURRENCY} \
-  && pnpm exec turbo type-check $ours ${FUSION_HOOK_CONCURRENCY:+--concurrency=$FUSION_HOOK_CONCURRENCY}
+# One run, so lint and type-check share the concurrency instead of waiting on each other.
+cd Frontend && pnpm exec turbo run lint type-check $ours ${FUSION_HOOK_CONCURRENCY:+--concurrency=$FUSION_HOOK_CONCURRENCY}

@@ -35,7 +35,7 @@
     "./icons": "./src/icons.tsx"
   },
   "scripts": {
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --max-warnings 0 --cache --cache-location node_modules/.cache/eslint/",
     "type-check": "tsc --noEmit",
     "test": "node scripts/check-messages.cjs src/messages && vitest run"
   },

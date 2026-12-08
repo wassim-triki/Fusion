@@ -11,9 +11,7 @@
       "persistent": true,
       "passThroughEnv": ["FUSION_DEV_APPS"]
     },
-    "lint": {
-      "dependsOn": ["^lint"]
-    },
+    "lint": {},
     "type-check": {
       "dependsOn": ["^build"]
     },

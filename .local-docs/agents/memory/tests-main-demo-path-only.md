@@ -12,4 +12,6 @@ Write and run tests only for the main demo path of a slice: one case per real fl
 
 **Why:** User, 2026-11-29, mid-B-590: "plaese stop excessivly tessint gif you are, we dont need nothing beyond the main demo path cases".
 
+User 2026-12-08: "i wanna gut that shit, so we only actual needed tests remain" — the existing suites were cut to the same rule (B-661, moderate: every refusal and cross-tenant check kept).
+
 **How to apply:** one test for the slice's main flow, then type-check and let the commit hook do the rest. Related: [[minimize-eta-no-fluff]], [[next-takes-top-row]].

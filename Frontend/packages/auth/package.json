@@ -14,7 +14,7 @@
     "./messages/ar.json": "./src/messages/ar.json"
   },
   "scripts": {
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --max-warnings 0 --cache --cache-location node_modules/.cache/eslint/",
     "test": "node scripts/check-messages.cjs && vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

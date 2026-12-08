@@ -1,10 +1,10 @@
 # STATE - live handoff
 
-**Last finished:** 2026-12-08, rehearsal act 2 done (steps 4b–6): B-656 + B-657 Roles side by side and the settings frame (In review), Ask Fusion's "not yours to see" vs "none" vs "can't look up" (○), B-659 Ask Fusion on by default (○). Before: 2026-12-06, B-655 Organization › Plan polished (✓).
+**Last finished:** 2026-12-08, B-662 hook and scripts fast (○; B-661 slice 1). Before: 2026-12-08, rehearsal act 2 done (B-656 + B-657 In review, Ask Fusion answers ○, B-659 ○).
 
 ## Active work
 
-None. Next: row 8 (B-548 local walkthrough, rehearsal act 3 from step 1 on `nextcycle`; the Performance app must be running).
+None. Next: row 1 (B-661 slice 2, Core HR tests). Plan and per-file verdicts: plans/B-661-test-gutting.md.
 
 ## Next
 
@@ -16,6 +16,13 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
+| 1 | Core HR tests cut | B-663 | Baseline time first (trx); verdicts in plans/B-661-test-gutting.md. |
+| 2 | Performance + Ask Fusion tests cut | B-664 | One host per class. |
+| 3 | Identity tests cut | B-665 | Only after B-597 is committed (its test files are staged). |
+| 4 | Frontend tests cut | B-666 | Per package; vitest node project for .ts. |
+| 5 | Dead code, deps, orphan keys | B-667 | Re-grep each before deleting. |
+| 6 | Working memory tidy | B-668 | |
+| 7 | Migrations squash | B-669 | Core HR + Performance only; re-run demo data scripts. |
 | 8 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 
 In review: B-656 + B-657 (Roles side by side, settings title line), B-597 (invitation email), B-595 (Platform sidebar folds), B-594 (glass top bar, breadcrumb), B-592 (the scrollbar), B-585 with B-588 (what the brand editor sets; Look at on the board), B-566 (the walkthrough's company; Look at on the board), B-557 (Platform's demo roster; Look at on the board), B-563 (a company's page; Look at on the board), B-562 (opening a company; Look at on the board), B-561 (Platform's sidebar and Home; Look at on the board), B-553 (the 1:1s right column; Look at on the board), B-552 (the old tagline retired; Look at on the board), B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

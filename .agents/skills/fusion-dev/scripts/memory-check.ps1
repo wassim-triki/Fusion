@@ -3,7 +3,7 @@
  Refuses a heavy job up front when RAM is short, instead of letting it be killed halfway.
    pwsh -File <skill>/scripts/memory-check.ps1 [-NeedGB 2.5] [-Job "the pre-commit hook"]
  Exit 0 = enough available memory; exit 1 = not enough (prints the biggest processes).
- Called by test-backend.ps1, stack.ps1 and the local husky init (~/.config/husky/init.sh).
+ Called by test-backend.ps1 and the pre-commit hook (~/.config/husky/init.sh).
 #>
 param(
     [double]$NeedGB = 2.5,

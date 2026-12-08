@@ -6,10 +6,11 @@
    - Plans of items no longer on the board move to archive/plans/.
    - data/: only the newest build folder per demo preset (demo-presets/.work/<preset>-<n>) is kept,
      and the importer's *.inspect.ndjson dumps are deleted.
+   - .work/ (scratch: screenshot scripts, shots, commit messages) keeps only what changed in the last 7 days.
    pwsh -File <skill>/scripts/prune-local-docs.ps1 [-DryRun]
  stack.ps1 runs it on every start; it is quiet when there is nothing to do.
- .local-docs/agents is tracked in git, except archive/, screen images and data's *.local.json and
- .work/: a plan it moves to archive/ shows as a deletion, to be committed with the next change.
+ .local-docs/agents is tracked in git, except archive/, .work/, screen images and data's *.local.json and
+ data's .work/: a plan it moves to archive/ shows as a deletion, to be committed with the next change.
 #>
 param([switch]$DryRun)
 
@@ -75,12 +76,21 @@ if (Test-Path $work) {
         ForEach-Object { $outputs += $_ }
 }
 if (Test-Path $data) { $outputs += Get-ChildItem $data -Recurse -File -Filter '*.inspect.ndjson' | Where-Object { $outputs.FullName -notcontains $_.Directory.FullName } }
+# Scratch: anything in .work/ untouched for 7 days.
+$scratch = Join-Path $Agents '.work'
+if (Test-Path $scratch) {
+    $cutoff = (Get-Date).AddDays(-7)
+    foreach ($entry in Get-ChildItem $scratch -Force) {
+        $newest = if ($entry.PSIsContainer) { (Get-ChildItem $entry.FullName -Recurse -File -Force | Measure-Object LastWriteTime -Maximum).Maximum } else { $entry.LastWriteTime }
+        if (-not $newest -or $newest -lt $cutoff) { $outputs += $entry }
+    }
+}
 foreach ($item in $outputs) {
     $freed += ($item.PSIsContainer ? (Get-ChildItem $item.FullName -Recurse -File | Measure-Object Length -Sum).Sum : $item.Length)
     if (-not $DryRun) { Remove-Item $item.FullName -Recurse -Force }
 }
 
 if ($deleted -or $moved.Count -or $outputs.Count) {
-    Write-Host ("prune-local-docs: {0} delete {1} screen image(s) and {2} old data output(s), {3:N1} MB in all; {0} archive {4} closed plan(s){5}" -f `
+    Write-Host ("prune-local-docs: {0} delete {1} screen image(s) and {2} old data or scratch item(s), {3:N1} MB in all; {0} archive {4} closed plan(s){5}" -f `
         $verb, $deleted, $outputs.Count, ($freed / 1MB), $moved.Count, $(if ($moved.Count) { ': ' + ($moved -join ', ') } else { '' }))
 }

@@ -20,6 +20,7 @@ external-skills/
 .local-docs/*
 !.local-docs/agents/
 .local-docs/agents/archive/
+.local-docs/agents/.work/
 .local-docs/agents/data/*.local.json
 .local-docs/agents/data/**/.work/
 .local-docs/agents/plans/*screens*/**/*.png

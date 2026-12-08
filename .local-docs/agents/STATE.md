@@ -1,10 +1,10 @@
 # STATE - live handoff
 
-**Last finished:** 2026-12-08, B-667 Dead code, deps and orphan keys out (○; 134 files, ~4,300 lines, 280 keys, unused-key check). Before: 2026-12-08, B-665 Identity tests cut (○; 705 → 323, 5:28 → 2:48).
+**Last finished:** 2026-12-08, B-668 Working memory tidy (○; LOG archived to November, 15 items closed, 32 to In review, 179 data scripts archived). Before: 2026-12-08, B-667 Dead code, deps and orphan keys out (○).
 
 ## Active work
 
-None. Next: row 6 (B-668 working memory tidy). Plan: plans/B-661-test-gutting.md § 7.
+None. Next: row 7 (B-669 migrations squash). Plan: plans/B-661-test-gutting.md § 8.
 
 ## Next
 
@@ -16,7 +16,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 6 | Working memory tidy | B-668 | |
 | 7 | Migrations squash | B-669 | Core HR + Performance only; re-run demo data scripts. |
 | 8 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
 

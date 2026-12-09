@@ -76,6 +76,11 @@ public class AuthController : ControllerBase
         if (verificationResult == PasswordVerificationResult.Failed)
             return Unauthorized(ApiResponse<AuthResponse>.Failure("Invalid credentials."));
 
+        // A paused or archived company's people get no session; only the right password learns why (B-690).
+        if (await _ssoPolicy.ClosedCompanyAsync(user.Id, HttpContext.RequestAborted) is { } closed)
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<AuthResponse>.Failure(
+                SsoPolicy.ClosedCompanyMessage(closed), new { code = SsoRefusals.CompanyClosed }));
+
         // Where the company requires its own provider, only its administrators keep the password, and their use of
         // it is recorded. Everyone else gets the same answer as a wrong password, so it gives nothing away.
         var membership = await _ssoPolicy.ActiveMembershipAsync(user.Id, HttpContext.RequestAborted);
@@ -164,6 +169,11 @@ public class AuthController : ControllerBase
         if (user is null || !user.IsActive)
             return Unauthorized(ApiResponse<AuthResponse>.Failure(
                 "User not found or deactivated."));
+
+        // A session of a company paused or archived since is not renewed, so the page signs the person out (B-690).
+        if (await _ssoPolicy.ClosedCompanyAsync(user.Id, HttpContext.RequestAborted) is { } closed)
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<AuthResponse>.Failure(
+                SsoPolicy.ClosedCompanyMessage(closed), new { code = SsoRefusals.CompanyClosed }));
 
         // A password session ends once the company requires its own provider for this person (B-191).
         if (SessionMethods.IsPassword(storedToken.Method) && await _ssoPolicy.PasswordRefusedAsync(user, HttpContext.RequestAborted))

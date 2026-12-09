@@ -1,10 +1,10 @@
 # STATE - live handoff
 
-**Last finished:** 2026-12-09, B-673 + B-688 the copies rebuilt as a first year on Fusion's proposed dates (○). Before: 2026-12-09, B-686 Goals' grip on its end (→ In review) and B-687 proposed dates on working days (○).
+**Last finished:** 2026-12-09, B-690 a closed company's sessions end instead of failing every page (○). Before: 2026-12-09, B-673 + B-688 the copies rebuilt as a first year on Fusion's proposed dates (○).
 
 ## Active work
 
-B-548 rehearsal, chapter 3 (queue row 8). The copies are done (B-673, B-688: `fresh-10` fronted as TMS Consult, `planning-14`, `midyear-21`, `lateyear-7`; `demo-preset.mjs list` prints each copy's dates). **Next:** 3.1 on `fresh` as Nadia, opening on Performance's settings, every section looked at and polished like a feature; then Set up the year (B-676, B-686 still In review: the user looks at the When step again), 3.1 step 3 Who's in and the launch, 3.2 `planning`, 3.3 `midyear` (from 2026-12-10 its leaver is out of the year), 3.4–4 `lateyear`, one step at a time; findings become board items. Frontend runs core,performance only (low RAM).
+B-548 rehearsal, chapter 3 (queue row 8). Resume at step 3.1.1 (Performance settings, Rating scale, as Nadia on `fresh-10`, signed in fresh). The copies are done (B-673, B-688: `fresh-10` fronted as TMS Consult, `planning-14`, `midyear-21`, `lateyear-7`; `demo-preset.mjs list` prints each copy's dates). **Next:** 3.1 on `fresh` as Nadia, opening on Performance's settings, every section looked at and polished like a feature; then Set up the year (B-676, B-686 still In review: the user looks at the When step again), 3.1 step 3 Who's in and the launch, 3.2 `planning`, 3.3 `midyear` (from 2026-12-10 its leaver is out of the year), 3.4–4 `lateyear`, one step at a time; findings become board items. Frontend runs core,performance only (low RAM).
 
 ## Next
 

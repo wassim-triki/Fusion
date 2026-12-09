@@ -184,3 +184,4 @@ Rehearsal 2, 2026-11-27 (slow, one step at a time).
 Rehearsal, act 3, 2026-12-09.
 - Beat 1, Nadia's Home on `nextcycle` opened on "TMS Consult is open" with the build's own sign-ins (user: "wtf am i looking at"): the presets finished the setup guide but never closed the opening-day moment (B-514). Fixed in `demo-presets/company.mjs` (HR closes it at build), and closed through the API on the six copies built now.
 
+- 3.1.1 Rating scale (2026-12-09): "This page didn't load", only 401s. The browser still held Nadia's session on yesterday's `fresh-9`, retired when the copies were rebuilt: Identity kept renewing it while the gateway refused every request. Fixed (B-690): a paused or archived company's sessions are not renewed (the page lands on sign-in) and its people can't sign in. Before each rehearsal, sign in fresh on the current copy.

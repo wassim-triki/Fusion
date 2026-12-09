@@ -27,6 +27,8 @@ public static class SsoRefusals
     public const string SsoRequired = "sso_required";
     /// <summary>The account belongs to another company than the address names (B-545); it signs in at its own.</summary>
     public const string OtherCompany = "other_company";
+    /// <summary>The account's company is paused or archived (B-690): no session is issued or renewed.</summary>
+    public const string CompanyClosed = "company_closed";
 }
 
 /// <summary>Access-activity actions for single sign-on (B-191).</summary>
@@ -159,6 +161,27 @@ public sealed class SsoPolicy(AppIdentityDbContext dbContext, SsoProviderCatalog
             .ToListAsync(cancellationToken);
         return memberships.Count == 1 && memberships[0].Tenant is { IsActive: true, IsArchived: false } ? memberships[0] : null;
     }
+
+    /// <summary>
+    /// The paused or archived company this account belongs to, or null. Such an account gets no session: the gateway
+    /// refuses everything it would ask for (B-690).
+    /// </summary>
+    public async Task<Tenant?> ClosedCompanyAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var memberships = await dbContext.TenantMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Include(membership => membership.Tenant)
+            .Where(membership => membership.UserId == userId && membership.Status == TenantMembershipStatus.Active)
+            .Take(2)
+            .ToListAsync(cancellationToken);
+        return memberships.Count == 1 && memberships[0].Tenant is { } tenant && (!tenant.IsActive || tenant.IsArchived)
+            ? tenant
+            : null;
+    }
+
+    /// <summary>What a person of a closed company is told when they sign in.</summary>
+    public static string ClosedCompanyMessage(Tenant company) => company.IsArchived
+        ? $"{company.Name} no longer uses Fusion."
+        : $"{company.Name} is paused on Fusion. Ask your HR team.";
 
     /// <summary>Whether this account must now use its company's provider instead of its password.</summary>
     public async Task<bool> PasswordRefusedAsync(ApplicationUser user, CancellationToken cancellationToken = default)

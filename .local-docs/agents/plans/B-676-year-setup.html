@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up the year explorer</title>
+<meta name="claude:search" content="Working drawing of the first step of an HR app's performance-year setup: the year as three chapters (goals, check-in, reviews) with pictures. Dates are picked on a small month calendar that dims weekends, marks holidays and refuses days that would cross another date; the year's start moves everything; phases drag along the year band; the check-in can be removed; one click moves every date off a day off; a reset brings back the proposed dates.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap">
+<style>
+/* VOICE: calm, sure; Fusion's dark tokens. IDEA: the year as three chapters; every change is made on the picture of time itself (a month calendar, the year band), never in a form.
+   COLOUR and TYPE: one hue per phase (blue goals, green check-in, violet reviews), amber only for a day off; Lora for the question and phase names; Geist for dates.
+   LAYOUT: one screen at 1440x900, no scroll. */
+:root{color-scheme:dark;--canvas:#1B1B21;--section:#202027;--card:#24242C;--inlay:#2C2C35;--raise:#34343F;--fg:#F2F2F6;--muted:#A6A6B5;--faint:#5A5A68;--ring:#30303B;--line:rgba(255,255,255,.07);--primary:#3B6EF0;--amber:#F2B84B;--amber-tint:rgba(242,184,75,.13);--xbar:#111117;--sans:"Geist",system-ui,sans-serif;--voice:"Lora",Georgia,serif;
+--plan:oklch(.72 .14 262);--check:oklch(.76 .12 165);--rev:oklch(.74 .13 305)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--canvas);color:var(--fg);font:14px/1.5 var(--sans)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.xbar{position:sticky;top:0;z-index:40;background:var(--xbar);padding:9px 20px;display:flex;gap:18px;align-items:center;min-height:50px}
+.xbar b{font-weight:600;font-size:13px}.xnote{color:#8A8A98;font-size:12.5px}
+.app{display:grid;grid-template-columns:232px 1fr;height:calc(100vh - 50px)}
+.side{background:#2E2E38;padding:16px 12px;display:grid;align-content:start;gap:4px}
+.side .co{display:flex;gap:10px;align-items:center;padding:4px 8px 16px;font-weight:600}
+.side .co i{width:28px;height:28px;border-radius:9px;background:var(--primary);display:block}
+.side a{display:block;padding:8px 10px;border-radius:12px;color:#C2C2CE;font-size:13.5px}
+.side a.on{background:#3C3C48;color:#fff}
+.main{display:grid;grid-template-rows:48px 1fr;min-height:0}
+.top{display:flex;align-items:center;padding:0 24px;color:var(--muted);font-size:13px;gap:8px}.top b{color:var(--fg);font-weight:500}
+.page{padding:0 48px 28px;display:grid;grid-template-rows:56px auto auto 1fr auto;gap:18px;max-width:1200px;width:100%;margin:0 auto;min-height:0;position:relative}
+.bar{display:flex;align-items:center}
+.yname{font:500 18px var(--voice);width:200px}
+.steps{display:flex;align-items:center;gap:10px;margin:0 auto}
+.steps span{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;font-weight:500}
+.steps span i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.steps span.on{color:var(--fg)}.steps span.on i{background:var(--primary);box-shadow:0 0 0 4px rgba(59,110,240,.16)}
+.steps .ln{width:48px;height:1px;background:var(--ring)}
+.draft{width:200px;text-align:right;font-weight:600}
+.hd{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+h1{font:500 40px/1.1 var(--voice);margin:0}
+.range{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:16px;padding-bottom:3px}
+.range button{color:var(--fg);font-weight:500;padding:2px 8px;border-radius:10px;margin:0 -2px}
+.range button:hover{background:var(--inlay)}
+.acts{margin-left:auto;display:flex;gap:8px;padding-bottom:2px}
+.pill{height:32px;padding:0 13px;border-radius:14px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.pill.warn{background:var(--amber-tint);color:var(--amber)}.pill.warn:hover{background:rgba(242,184,75,.2)}
+.pill.reset{color:var(--muted)}.pill.reset:hover{background:var(--inlay);color:var(--fg)}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.foot{display:flex;justify-content:flex-end}
+.btn{height:40px;padding:0 20px;border-radius:18px;font-weight:600;font-size:14px;background:var(--primary);color:#fff}
+
+/* the year band: drag a phase along it */
+.yband{position:relative;height:14px;border-radius:7px;background:var(--ring);margin:4px 0 22px;user-select:none}
+.yband .seg{position:absolute;top:0;height:14px;border-radius:7px;cursor:grab;touch-action:none;transition:box-shadow .15s}
+.yband .seg.point{width:14px!important;margin-left:-7px}
+.yband .seg.hot{box-shadow:0 0 0 4px color-mix(in oklab,var(--c) 30%,transparent)}
+.yband .seg.dragging{cursor:grabbing}
+.yband .mo{position:absolute;top:22px;color:var(--faint);font-size:11.5px}
+.yband .today{position:absolute;top:-6px;width:2px;height:26px;background:var(--fg);border-radius:1px}
+.yband .tip{position:absolute;top:-34px;transform:translateX(-50%);background:var(--fg);color:#1A1A21;border-radius:9px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}
+
+/* chapters */
+.chapters{display:grid;grid-template-columns:1fr 92px 1fr 92px 1fr;align-items:start}
+.ch{background:var(--section);border-radius:28px;padding:20px;display:grid;gap:14px;transition:box-shadow .2s;position:relative}
+.ch.hot{box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--c) 55%,transparent)}
+.pic{height:116px;border-radius:20px;background:color-mix(in oklab,var(--c) 9%,var(--card));display:grid;place-items:center}
+.ch .t{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ch h2{font:500 24px var(--voice);margin:0}
+.ch .span{color:var(--muted);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ms{display:grid;gap:2px}
+.m{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px}
+.m .k{display:flex;align-items:center;gap:9px}
+.m .k i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.m .k i.t{background:none;box-shadow:inset 0 0 0 1.5px var(--c)}
+.date.t{background:none;box-shadow:inset 0 0 0 1.5px var(--inlay)}
+.date.t:hover,.date.t.open{background:var(--inlay)}
+.date{height:30px;padding:0 11px;border-radius:12px;background:var(--inlay);font-weight:600;font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap;transition:background .15s}
+.date:hover,.date.open{background:var(--raise)}
+.date.off{background:var(--amber-tint);color:var(--amber)}
+.date.flash{animation:flash .7s ease}
+@keyframes flash{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--c) 70%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
+.drop{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:11px;color:var(--muted);font-size:18px;opacity:0;transition:opacity .15s;background:var(--card)}
+.ch:hover .drop{opacity:1}.drop:hover{color:var(--fg);background:var(--raise)}
+.ch.none{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.ch.none .pic{background:transparent;opacity:.25;filter:grayscale(1)}
+.ch.none h2{color:var(--muted)}
+.add{height:32px;padding:0 13px;border-radius:14px;background:var(--inlay);font-size:13px;font-weight:600;justify-self:start}
+.add:hover{background:var(--raise)}
+.between{margin-top:150px;display:grid;place-items:center;gap:6px;color:var(--faint);font-size:12.5px;text-align:center;font-variant-numeric:tabular-nums}
+.between .dash{width:60px;height:2px;background:repeating-linear-gradient(90deg,var(--faint) 0 3px,transparent 3px 8px)}
+
+/* the date picker: a month of days */
+.pop{position:absolute;z-index:30;width:320px;background:var(--card);border-radius:22px;padding:14px;box-shadow:0 18px 48px rgba(0,0,0,.55),0 0 0 1px var(--line);display:grid;gap:10px;animation:in .18s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.pop .nm{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.pop .nm i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pop .mh{display:flex;align-items:center;justify-content:space-between}
+.pop .mh b{font:500 16px var(--voice)}
+.pop .mh button{width:30px;height:30px;border-radius:10px;color:var(--muted);font-size:16px}.pop .mh button:hover{background:var(--inlay);color:var(--fg)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal .wd{color:var(--faint);font-size:11px;text-align:center;height:18px}
+.cal button,.cal span.c{height:34px;border-radius:11px;display:grid;place-items:center;font-size:13px;font-variant-numeric:tabular-nums;position:relative}
+.cal button:hover{background:var(--inlay)}
+.cal .we{color:var(--faint)}
+.cal .hol::after{content:"";position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--amber)}
+.cal .no{color:#3A3A46;cursor:not-allowed}
+.cal .other{box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--c2) 70%,transparent)}
+.cal .sel{background:var(--c);color:#14141A;font-weight:700}
+.cal .sel:hover{background:var(--c)}
+.cal .sel.offsel{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--amber)}
+.pop .catch{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--amber-tint);border-radius:12px;padding:6px 6px 6px 12px;font-size:13px;color:var(--amber)}
+.pop .catch button{height:28px;padding:0 10px;border-radius:9px;background:var(--amber);color:#2A1E05;font-weight:600;font-size:12.5px;white-space:nowrap}
+.pop .shift{color:var(--muted);font-size:12.5px;text-align:center}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#F2F2F6;color:#1A1A21;border-radius:16px;padding:10px 16px;font-weight:500;box-shadow:0 12px 32px rgba(0,0,0,.4);z-index:50;animation:pop .2s ease}
+</style>
+</head>
+<body>
+<div class="xbar" role="toolbar" aria-label="Explorer"><b>When does FY2027 run? · working drawing</b><span class="xnote">Click any date. Drag a phase on the band. Hover a chapter for × to drop the check-in. Change the year's start to move everything.</span></div>
+<div class="app">
+  <nav class="side" aria-label="Fusion"><div class="co"><i></i>TMS Consult</div><a>Home</a><a class="on">Year</a><a>Goals</a><a>Team</a><a>1:1s</a><a>Feedback</a><a>Reviews</a></nav>
+  <div class="main"><div class="top">Performance <span>›</span> Year <span>›</span> <b>Set up FY2027</b></div><main class="page" id="out"></main></div>
+</div>
+<script>
+{
+const TODAY="2026-12-09";
+const PROPOSED={startDate:"2026-12-09",planningEndsOn:"2027-01-08",midYearCheckInOn:"2027-06-09",reviewOpensOn:"2027-10-24",selfReviewsDueOn:"2027-11-07",managerReviewsDueOn:"2027-11-15",calibrationOn:"2027-11-17",resultsOutOn:"2027-11-24"};
+const PHASES=[
+  {k:"plan",name:"Goals",c:"var(--plan)",moments:[{k:"startDate",name:"The year starts"},{k:"planningEndsOn",name:"Goals agreed"}]},
+  {k:"check",name:"Check-in",c:"var(--check)",optional:true,moments:[{k:"midYearCheckInOn",name:"Mid-year check-in"}]},
+  {k:"rev",name:"Reviews",c:"var(--rev)",moments:[{k:"reviewOpensOn",name:"Reviews open"},{k:"selfReviewsDueOn",name:"Self-reviews due"},{k:"managerReviewsDueOn",name:"Manager reviews due"},{k:"calibrationOn",name:"Calibration",target:1},{k:"resultsOutOn",name:"Results out",target:1}]},
+];
+const HOLIDAYS={"2027-01-01":"New Year's Day","2027-01-14":"Revolution and Youth Day","2027-03-10":"Eid al-Fitr","2027-03-20":"Independence Day","2027-04-09":"Martyrs' Day","2027-05-01":"Labour Day","2027-05-17":"Eid al-Adha","2027-06-06":"Islamic New Year","2027-07-25":"Republic Day","2027-08-13":"Women's Day","2027-08-15":"The Prophet's Birthday","2027-10-15":"Evacuation Day","2026-12-25":"","2028-01-01":"New Year's Day"};
+delete HOLIDAYS["2026-12-25"];
+const d=iso=>new Date(iso+"T12:00:00Z");const toIso=dt=>dt.toISOString().slice(0,10);
+const add=(s,n)=>{const x=d(s);x.setUTCDate(x.getUTCDate()+n);return toIso(x)};
+const between=(a,b)=>Math.round((d(b)-d(a))/864e5);
+const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],LMO=["January","February","March","April","May","June","July","August","September","October","November","December"],LWD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const short=s=>`${WD[d(s).getUTCDay()]} ${d(s).getUTCDate()} ${MO[d(s).getUTCMonth()]}`;
+const dmy=s=>`${d(s).getUTCDate()} ${MO[d(s).getUTCMonth()]} ${d(s).getUTCFullYear()}`;
+const weekend=s=>{const w=d(s).getUTCDay();return w===0||w===6};
+const offName=s=>HOLIDAYS[s]??(weekend(s)?`A ${LWD[d(s).getUTCDay()]}`:null);
+const nextWorking=s=>{let x=s;while(offName(x))x=add(x,1);return x};
+const span=(a,b)=>{const n=between(a,b);if(n<14)return `${n} days`;if(n<70)return `${Math.round(n/7)} weeks`;return `${Math.round(n/30.4)} months`};
+
+// State: the dates, whether the year has a check-in, what's open.
+const S={dates:{...PROPOSED},check:true,pop:null,month:null,hot:null,flash:null};
+const endOf=()=>add(add(S.dates.startDate,0).replace(/^(\d{4})/,y=>String(+y+1)),-1);
+const phases=()=>PHASES.filter(p=>p.k!=="check"||S.check);
+const order=()=>phases().flatMap(p=>p.moments.map(m=>m.k));
+const pct=s=>between(S.dates.startDate,s)/(between(S.dates.startDate,endOf())+1)*100;
+// A date sits strictly between its neighbours; the year's start moves everything with it.
+const bounds=k=>{const o=order(),i=o.indexOf(k);return [i>0?add(S.dates[o[i-1]],1):null,i<o.length-1?add(S.dates[o[i+1]],-1):add(endOf(),0)]};
+const setDate=(k,s)=>{if(k==="startDate"){const n=between(S.dates.startDate,s);for(const key in S.dates)S.dates[key]=add(S.dates[key],n);return}
+  const [lo,hi]=bounds(k);if(lo&&s<lo)s=lo;if(s>hi)s=hi;S.dates[k]=s};
+const offs=()=>order().filter(k=>k!=="startDate"&&offName(S.dates[k]));
+const changed=()=>S.check===false||Object.keys(PROPOSED).some(k=>S.dates[k]!==PROPOSED[k]&&!(k!=="startDate"&&false));
+const PIC={
+plan:(s=1)=>`<svg width="${150*s}" height="${80*s}" viewBox="0 0 150 80" aria-hidden="true">${[[.9,10],[.55,34],[.75,58]].map(([f,y])=>`<rect x="10" y="${y}" width="130" height="12" rx="6" style="fill:var(--ring)"/><rect x="10" y="${y}" width="${130*f}" height="12" rx="6" style="fill:var(--plan)"/>`).join("")}</svg>`,
+ check:(s=1)=>`<svg width="${150*s}" height="${80*s}" viewBox="0 0 150 80" aria-hidden="true"><circle cx="38" cy="40" r="22" style="fill:color-mix(in oklab,var(--check) 18%,var(--card));stroke:var(--check)" stroke-width="2.5"/><text x="38" y="45" text-anchor="middle" font-size="14" font-weight="600" style="fill:var(--check)" font-family="Geist">KM</text><circle cx="112" cy="40" r="22" style="fill:color-mix(in oklab,var(--plan) 18%,var(--card));stroke:var(--plan)" stroke-width="2.5"/><text x="112" y="45" text-anchor="middle" font-size="14" font-weight="600" style="fill:var(--plan)" font-family="Geist">YH</text><line x1="64" y1="40" x2="86" y2="40" stroke-dasharray="2 5" stroke-linecap="round" stroke-width="3" style="stroke:var(--muted)"/></svg>`,
+ rev:(s=1)=>`<svg width="${150*s}" height="${80*s}" viewBox="0 0 150 80" aria-hidden="true">${[0,1,2,3,4].map(i=>`<path transform="translate(${8+i*28},26) scale(1.1)" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" style="fill:${i<4?"var(--rev)":"var(--faint)"}"/>`).join("")}</svg>`
+};
+
+const segs=()=>phases().map(p=>{const ks=p.moments.map(m=>S.dates[m.k]);const win=p.k==="check";const a=pct(ks[0]),b=win?pct(add(ks[0],14)):pct(ks[ks.length-1]);
+  return `<span class="seg${ks.length===1&&!win?" point":""}${S.hot===p.k?" hot":""}" data-seg="${p.k}" style="--c:${p.c};left:${a}%;width:${b-a}%;background:${p.c}"></span>`}).join("");
+const months=()=>{let html="";const s0=S.dates.startDate;for(let i=0;i<13;i++){const dt=d(s0);dt.setUTCDate(1);dt.setUTCMonth(dt.getUTCMonth()+i);const iso=toIso(dt);const l=i===0?0:pct(iso);if(l<=97)html+=`<span class="mo" style="left:${l}%">${MO[dt.getUTCMonth()]}</span>`}return html};
+const dateBtn=(m,p)=>{const s=S.dates[m.k],off=m.k!=="startDate"&&offName(s);return `<button class="date${m.target?" t":""}${off?" off":""}${S.pop?.k===m.k?" open":""}${S.flash?.includes(m.k)?" flash":""}" data-date="${m.k}">${short(s)}</button>`};
+const chapter=p=>{if(p.k==="check"&&!S.check)return `<div class="ch none" style="--c:${p.c}"><div class="pic">${PIC.check(1)}</div><div class="t"><h2>No check-in</h2></div><button class="add" data-check="on">Add a mid-year check-in</button></div>`;
+  const ks=p.moments.map(m=>S.dates[m.k]);
+  return `<div class="ch${S.hot===p.k?" hot":""}" data-hot="${p.k}" style="--c:${p.c}">${p.optional?`<button class="drop" data-check="off" aria-label="No mid-year check-in this year" title="No check-in this year">×</button>`:""}<div class="pic">${PIC[p.k](1)}</div>
+   <div class="t"><h2>${p.name}</h2><span class="span">${p.k==="check"?"2 weeks":ks.length===1?"one day":span(ks[0],ks[ks.length-1])}</span></div>
+   <div class="ms">${p.moments.map(m=>`<div class="m"><span class="k"><i${m.target?" class=\"t\"":""}></i>${m.name}</span>${dateBtn(m,p)}</div>`).join("")}</div></div>`};
+const gap=(x,y)=>{const a=S.dates[x.moments[x.moments.length-1].k],b=S.dates[y.moments[0].k];return `<div class="between"><span class="dash"></span>${span(a,b)}<span class="dash"></span></div>`};
+
+// The picker: one month of days, weekends dim, holidays dotted, other dates ringed, days that would cross a neighbour refused.
+const picker=()=>{if(!S.pop)return "";const k=S.pop.k,ph=PHASES.find(p=>p.moments.some(m=>m.k===k)),m=ph.moments.find(x=>x.k===k),cur=S.dates[k];
+  const [lo,hi]=k==="startDate"?[add(TODAY,-60),add(TODAY,120)]:bounds(k);
+  const [y,mo]=S.month;const first=`${y}-${String(mo+1).padStart(2,"0")}-01`;const lead=(d(first).getUTCDay()+6)%7;const n=new Date(Date.UTC(y,mo+1,0)).getUTCDate();
+  const others={};for(const p of phases())for(const x of p.moments)if(x.k!==k)others[S.dates[x.k]]=p.c;
+  let cells=["M","T","W","T","F","S","S"].map(x=>`<span class="wd">${x}</span>`).join("")+"<span></span>".repeat(lead);
+  for(let day=1;day<=n;day++){const s=`${y}-${String(mo+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;const no=(lo&&s<lo)||(hi&&s>hi);
+    const cls=[weekend(s)?"we":"",HOLIDAYS[s]?"hol":"",no?"no":"",s===cur?"sel":"",s===cur&&k!=="startDate"&&offName(s)?"offsel":"",others[s]?"other":""].join(" ");
+    cells+=no?`<span class="c ${cls}" title="${HOLIDAYS[s]??""}">${day}</span>`:`<button class="${cls}" data-pick="${s}" title="${HOLIDAYS[s]??""}" ${others[s]?`style="--c2:${others[s]}"`:""}>${day}</button>`}
+  const off=k!=="startDate"&&offName(cur);
+  return `<div class="pop" id="pop" style="--c:${ph.c};left:${S.pop.x}px;top:${S.pop.y}px"><span class="nm"><i></i>${m.name}</span>
+   <div class="mh"><button data-mon="-1" aria-label="Previous month">‹</button><b>${LMO[mo]} ${y}</b><button data-mon="1" aria-label="Next month">›</button></div>
+   <div class="cal">${cells}</div>
+   ${off?`<div class="catch">${off}, a day off<button data-pick="${nextWorking(cur)}">Move to ${short(nextWorking(cur))}</button></div>`:""}
+   ${k==="startDate"?`<span class="shift">Every date moves with it</span>`:""}</div>`};
+
+const out=document.getElementById("out");
+const draw=()=>{const ps=phases();const o=offs();
+  out.innerHTML=`<div class="bar"><span class="yname">FY2027</span><span class="steps"><span class="on"><i></i>When</span><span class="ln"></span><span><i></i>Who</span><span class="ln"></span><span><i></i>Launch</span></span><span class="draft">Keep as a draft</span></div>
+  <div class="hd"><h1>When does FY2027 run?</h1><span class="range"><button data-date="startDate" title="Move the whole year">${dmy(S.dates.startDate)}</button>–<span style="padding:2px 8px">${dmy(endOf())}</span></span>
+   <span class="acts">${o.length?`<button class="pill warn" data-fixall>● ${o.length===1?"1 date":o.length+" dates"} on a day off · Move</button>`:""}${changed()?`<button class="pill reset" data-reset>↺ Fusion's dates</button>`:""}</span></div>
+  <div class="yband" id="band"><span class="today" style="left:${Math.max(0,pct(TODAY))}%"></span>${segs()}${months()}${S.drag?.tip?`<span class="tip" style="left:${S.drag.tipx}%">${S.drag.tip}</span>`:""}</div>
+  <div class="chapters">${chapter(PHASES[0])}${S.check?gap(PHASES[0],PHASES[1]):gap(PHASES[0],PHASES[2])}${chapter(PHASES[1])}${S.check?gap(PHASES[1],PHASES[2]):`<div class="between"><span class="dash"></span></div>`}${chapter(PHASES[2])}</div>
+  <div class="foot"><button class="btn">Next</button></div>${picker()}`;
+  S.flash=null};
+const toast=t=>{const n=document.createElement("div");n.className="toast";n.textContent=t;document.body.append(n);setTimeout(()=>n.remove(),1800)};
+
+// Drag a phase along the band: all its dates move together, never past their neighbours.
+out.addEventListener("pointerdown",e=>{const g=e.target.closest("[data-seg]");if(!g)return;const p=PHASES.find(x=>x.k===g.dataset.seg);S.drag={p,x:e.clientX,base:{...S.dates},days:0};S.pop=null;e.preventDefault()});
+window.addEventListener("pointermove",e=>{
+  if(S.drag){const band=document.getElementById("band").getBoundingClientRect();const total=between(S.dates.startDate,endOf())+1;let n=Math.round((e.clientX-S.drag.x)/band.width*total);
+    const ks=S.drag.p.moments.map(m=>m.k).filter(k=>k!=="startDate");if(!ks.length)return;const o=order();const lo=o[o.indexOf(ks[0])-1],hi=o[o.indexOf(ks[ks.length-1])+1];
+    const b=S.drag.base;if(lo)n=Math.max(n,between(b[ks[0]],b[lo])+1);n=Math.min(n,between(b[ks[ks.length-1]],hi?b[hi]:endOf())-(hi?1:0));
+    if(n!==S.drag.days){for(const k of ks)S.dates[k]=add(b[k],n);S.drag.days=n;S.drag.tip=`${n>0?"+":""}${n} days · ${short(S.dates[ks[0]])}`;S.drag.tipx=pct(S.dates[ks[0]]);S.hot=S.drag.p.k;draw()}return}
+  const h=e.target.closest?.("[data-hot],[data-seg]");const k=h?(h.dataset.hot??h.dataset.seg):null;if(k!==S.hot){S.hot=k;for(const el of out.querySelectorAll("[data-hot],[data-seg]"))el.classList.toggle("hot",(el.dataset.hot??el.dataset.seg)===k)}});
+window.addEventListener("pointerup",()=>{if(S.drag){S.drag=null;draw()}});
+
+out.addEventListener("click",e=>{const q=s=>e.target.closest(s);let el;
+  if(el=q("[data-pick]")){const k=S.pop.k;setDate(k,el.dataset.pick);S.flash=k==="startDate"?Object.keys(S.dates):[k];if(k==="startDate")toast("Every date moved with the year");S.pop=null;return draw()}
+  if(el=q("[data-mon]")){let [y,m]=S.month;m+=+el.dataset.mon;if(m<0){m=11;y--}if(m>11){m=0;y++}S.month=[y,m];return draw()}
+  if(q("#pop"))return;
+  if(el=q("[data-date]")){const k=el.dataset.date;if(S.pop?.k===k){S.pop=null;return draw()}const r=el.getBoundingClientRect(),o=out.getBoundingClientRect();const cur=d(S.dates[k]);S.month=[cur.getUTCFullYear(),cur.getUTCMonth()];
+    const card=(el.closest(".ch")??el).getBoundingClientRect();const left=card.left-o.left-336;const x=left>0?left:card.right-o.left+16<o.width-330?card.right-o.left+16:Math.min(r.left-o.left,o.width-330);const y=(left>0||el.closest(".ch"))?Math.max(0,Math.min(r.top-o.top-60,o.height-440)):r.bottom-o.top+8;S.pop={k,x,y};return draw()}
+  if(q("[data-fixall]")){const ks=offs();for(const k of ks)setDate(k,nextWorking(S.dates[k]));S.flash=ks;toast(`${ks.length===1?"1 date":ks.length+" dates"} moved to the next working day`);return draw()}
+  if(q("[data-reset]")){S.dates={...PROPOSED};S.check=true;S.flash=Object.keys(S.dates);return draw()}
+  if(el=q("[data-check]")){S.check=el.dataset.check==="on";if(S.check&&!(S.dates.midYearCheckInOn>S.dates.planningEndsOn&&S.dates.midYearCheckInOn<S.dates.reviewOpensOn))S.dates.midYearCheckInOn=nextWorking(add(S.dates.planningEndsOn,Math.round(between(S.dates.planningEndsOn,S.dates.reviewOpensOn)/2)));S.flash=["midYearCheckInOn"];return draw()}
+  if(S.pop){S.pop=null;draw()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.pop){S.pop=null;draw()}});
+draw();
+}
+</script>
+</body>
+</html>

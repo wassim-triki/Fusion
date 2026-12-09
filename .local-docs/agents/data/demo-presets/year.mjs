@@ -215,19 +215,16 @@ export function companySetup(t, ctx, when) {
 const cycleVersion = async (session, cycle) => (await session.get(`/api/performance/cycles/${cycle.id}`)).cycle.version;
 
 /** Draft with its steps planned and company objectives: ready to launch (everyone in Core HR with a manager is in). */
-function prepareCycle(t, ctx, cycle, when) {
-  t.add(moment(when, 9), `HR prepares ${cycle.name}`, async () => {
+function prepareCycle(t, ctx, cycle, when, hour = 9) {
+  t.add(moment(when, hour), `HR prepares ${cycle.name}`, async () => {
     const hr = ctx.admin();
     const created = await hr.post("/api/performance/cycles", {
       name: cycle.name, startDate: ymd(cycle.start), endDate: ymd(cycle.end), planningDeadline: ymd(cycle.deadline),
       description: `Annual performance and growth cycle for ${FIRM.name}.`,
+      // Fusion's proposed year (B-688, proposed-year.mjs); the round follows the plan (B-678).
       plan: {
-        // The round follows the plan (B-678): its opening and due dates are the year's own.
-        reviewOpensOn: ymd(cycle.round?.launch ?? cycle.round?.opensOn ?? addDays(cycle.end, -45)),
-        resultsOutOn: ymd(cycle.round?.release ?? addDays(cycle.end, -14)),
-        midYearCheckInOn: ymd(cycle.checkInOn ?? addDays(cycle.start, 182)),
-        selfReviewsDueOn: cycle.round?.selfDue ? ymd(cycle.round.selfDue) : null,
-        managerReviewsDueOn: cycle.round?.managerDue ? ymd(cycle.round.managerDue) : null, calibrationOn: null,
+        reviewOpensOn: ymd(cycle.plan.reviewOpensOn), resultsOutOn: ymd(cycle.plan.resultsOutOn), midYearCheckInOn: ymd(cycle.plan.midYearCheckInOn),
+        selfReviewsDueOn: ymd(cycle.plan.selfReviewsDueOn), managerReviewsDueOn: ymd(cycle.plan.managerReviewsDueOn), calibrationOn: ymd(cycle.plan.calibrationOn),
         joinersJoin: true, droppedCompanyGoalIds: [],
       },
     });
@@ -245,21 +242,14 @@ function prepareCycle(t, ctx, cycle, when) {
   });
 }
 
-/** A Draft for next year, its steps planned, so it launches with one click. */
-export function draftCycle(t, ctx, cycle, when) {
-  ctx.cycles[cycle.key] = cycle;
-  prepareCycle(t, ctx, cycle, when);
-}
-
 /**
  * One cycle from preparation to wherever `until` stops it.
- * cycle: { key, name, start, end, deadline, cadence: 30|90, round?: { launch, selfDue, managerDue, calibration, release? },
- *          askUpdateAt? }. Nobody closes a year: it ends when the next one launches.
+ * cycle: { key, name, start, end, deadline, cadence: 30|90, plan (proposed-year.mjs), askUpdateAt? }. Set up and launched on its first day, as Nadia does on `fresh`.
  */
 export function runCycle(t, ctx, cycle) {
   ctx.cycles[cycle.key] = cycle;
   cycle.plans = {};
-  prepareCycle(t, ctx, cycle, addDays(cycle.start, -10));
+  prepareCycle(t, ctx, cycle, cycle.start, 7);
   // Launching ends the year before it (D-57), carrying its unfinished goals into their owners' drafts.
   t.add(moment(cycle.start, 8), `HR launches ${cycle.name}`, async () => {
     const hr = ctx.admin();
@@ -270,7 +260,6 @@ export function runCycle(t, ctx, cycle) {
   checkIns(t, ctx, cycle);
   development(t, ctx, cycle);
   if (cycle.askUpdateAt) askForUpdate(t, ctx, cycle, cycle.askUpdateAt);
-  if (cycle.round) reviewRound(t, ctx, cycle);
 }
 
 function teamObjectives(t, ctx, cycle, when) {
@@ -481,20 +470,9 @@ function askForUpdate(t, ctx, cycle, when) {
 }
 
 // ── The Year-end round ─────────────────────────────────────────────────────────────────────────────────────────────
-const PEERS = { [P.EMPLOYEE]: [P.PEER_A, P.PEER_B, P.PEER_C], [P.PEER_A]: [P.PEER_C, P.EMPLOYEE, P.PEER_B], [P.MANAGER]: [P.GENEROUS, P.PEER_A, P.PEER_C] };
-const PEER_WORDS = [
-  "Turns vague client comments into clear design changes.",
-  "Share plans earlier; we found out about the survey delay from the client.",
-  "Calm in submission week; the one people ask when the model breaks.",
-];
-
 /**
- * Round dates: launch, selfDue, managerDue; `release` (when set) runs calibration, release, acknowledgements and the
- * round's close; without it the round is left running (the year-end preset).
- */
-/**
- * Drafts the Year-end round with its questions, competencies and peers; `r` carries selfDue/managerDue (or opensOn, when
- * the round opens by itself and its due dates follow from that day). Anyone without an active reviewer is left out.
+ * Drafts the Year-end round with its questions, competencies and peers; `r` carries opensOn, selfDue and managerDue,
+ * the year's own. Anyone without an active reviewer is left out.
  */
 async function setUpRound(ctx, cycle, r, periodEnd) {
   const hr = ctx.admin();
@@ -521,110 +499,10 @@ async function setUpRound(ctx, cycle, r, periodEnd) {
 }
 
 /** A Year-end round drafted ahead, opening by itself on `opensOn` (or the day HR opens it): the one-sitting preset's. */
-export function draftRound(t, ctx, cycle, when, opensOn) {
-  cycle.round = { opensOn };
+export function draftRound(t, ctx, cycle, when) {
+  const opensOn = cycle.plan.reviewOpensOn;
+  cycle.round = { opensOn, selfDue: cycle.plan.selfReviewsDueOn, managerDue: cycle.plan.managerReviewsDueOn };
   t.add(moment(when, 10), `HR drafts the Year-end review of ${cycle.name}`, () => setUpRound(ctx, cycle, cycle.round, opensOn));
-}
-
-function reviewRound(t, ctx, cycle) {
-  const r = cycle.round;
-  const hr = () => ctx.admin();
-  r.reviews = {};
-  t.add(moment(addDays(r.launch, -2), 10), `HR sets up the Year-end review of ${cycle.name}`, () => setUpRound(ctx, cycle, r, r.launch));
-  t.add(moment(r.launch, 9), "HR launches the Year-end review", async () => {
-    const round = await hr().get(`/api/performance/review-rounds/${r.id}`);
-    await hr().post(`/api/performance/review-rounds/${r.id}/launch`, { expectedVersion: round.version });
-  });
-
-  const reviewOf = async (person) => (r.reviews[person.index] ??= (await as(person.email).get(`/api/performance/reviews/workspace?cycle=${cycle.id}`)).own?.reviewId);
-
-  // Peers: Fusion asks three at launch (D-40); for the personas the manager sets who the story needs the day after.
-  for (const [subjectIndex, peers] of Object.entries(PEERS)) {
-    const subject = ctx.byIndex(Number(subjectIndex));
-    t.add(moment(addDays(r.launch, 1), 10), `${ctx.reviewerOf(subject).name} sets ${subject.name}'s peers`, async () => {
-      const reviewer = as(ctx.reviewerOf(subject).email);
-      const review = await reviewer.get(`/api/performance/reviews/${await reviewOf(subject)}`);
-      if (review.canChangePeers) await reviewer.put(`/api/performance/reviews/${review.id}/peers`,
-        { expectedVersion: review.version, employeeIds: peers.map((p) => ctx.byIndex(p).employeeId) });
-    });
-    peers.forEach((peerIndex, n) => {
-      const peer = ctx.byIndex(peerIndex);
-      t.add(moment(addDays(r.launch, 3 + n), 15), `${peer.name} answers about ${subject.name}`, async () => {
-        const ask = (await as(peer.email).get(`/api/performance/reviews/workspace?cycle=${cycle.id}`)).askedOfYou
-          .find((a) => a.subjectDisplayName === subject.name && a.state === "Open");
-        if (!ask) return;
-        const request = await as(peer.email).get(`/api/performance/peer-requests/${ask.requestId}`);
-        await as(peer.email).post(`/api/performance/peer-requests/${request.id}/send`,
-          { answers: request.questions.map((q, i) => ({ questionId: q.questionId, text: PEER_WORDS[(i + n) % PEER_WORDS.length] })) });
-      });
-    });
-  }
-
-  // Self-assessments over the window; while the round is still running, about one in five is left to write, the employee's
-  // among them. Each reviewer writes the review the same afternoon.
-  const window = Math.max(2, daysBetween(r.launch, r.selfDue) - 1);
-  for (const person of ctx.participants) {
-    const holdBack = !r.release && (person.index === P.EMPLOYEE || hash("selfLate", person.index) % 100 < 19);
-    const selfDay = holdBack ? addDays(r.selfDue, 1) : addDays(r.launch, 1 + (hash("self", person.index) % Math.min(window, 9)));
-    const me = as(person.email);
-    t.add(moment(selfDay, 10 + (person.index % 6)), `${person.name} self-assesses`, async () => {
-      const id = await reviewOf(person);
-      if (!id) return;
-      const review = await me.get(`/api/performance/reviews/${id}`);
-      if (!review.canEditSelfAssessment) return;
-      const own = Math.min(5, rating(ctx, person) + (hash("selfHigh", person.index) % 3 === 0 ? 1 : 0));
-      await me.post(`/api/performance/reviews/${id}/self-assessment`, {
-        expectedVersion: review.version, summary: "Most of what I set out to do landed; one objective moves to next year.", overallRating: own,
-        items: review.items.map((item) => ({ kind: item.kind, itemId: item.itemId, rating: own,
-          ...(item.kind === "Objective" ? { reflection: "Delivered the main milestones; the last one waits on another team." } : {}) })),
-        answers: review.questions.filter((q) => q.audience === "Person").map((q, i) => ({ questionId: q.questionId, text: pickWords(SELF_WORDS, `self${i}`, person.index) })),
-      });
-    });
-    // In a round that runs to release, a few reviews come in the day after they were due, still before calibration.
-    const late = r.release && !Object.values(P).includes(person.index) && hash("managerLate", person.index) % 100 < 7;
-    t.add(late ? moment(addDays(r.managerDue, 1), 8) : moment(selfDay, 17, 30), `${ctx.reviewerOf(person).name} reviews ${person.name}`, async () => {
-      const reviewer = as(ctx.reviewerOf(person).email);
-      const id = await reviewOf(person);
-      if (!id) return;
-      const review = await reviewer.get(`/api/performance/reviews/${id}`);
-      if (!review.canEditManagerAssessment) return;
-      const value = rating(ctx, person);
-      await reviewer.post(`/api/performance/reviews/${id}/manager-assessment`, {
-        expectedVersion: review.version, overallRating: value,
-        summary: pickWords(value >= 4 ? MANAGER_SUMMARY_HIGH : MANAGER_SUMMARY_MID, "summary", person.index),
-        potential: review.potentialEnabled ? POTENTIAL[hash("potential", person.index) % POTENTIAL.length] : null,
-        items: review.items.map((item) => ({ kind: item.kind, itemId: item.itemId, rating: value, assessment: "Consistent across the year." })),
-        answers: review.questions.filter((q) => q.audience === "Manager").map((q, i) => ({ questionId: q.questionId, text: pickWords(MANAGER_WORDS, `manager${i}`, person.index) })),
-      });
-    });
-  }
-  if (!r.release) return;
-
-  // Calibration by exception (D-35): HR looks only at the flagged reviews, brings the generous manager's flagged top ratings down
-  // with a reason and keeps the rest; then releases every review, people acknowledge over a week, and the round closes.
-  const R = r.release;
-  const calibration = () => `/api/performance/review-rounds/${r.id}/calibration`;
-  t.add(moment(addDays(R, -4), 14), "HR looks at the flagged reviews", async () => {
-    const { flagged } = await hr().get(calibration());
-    for (const card of flagged.filter((c) => !c.decision)) {
-      const generous = card.reviewerEmployeeId === ctx.byIndex(P.GENEROUS).employeeId && card.rating === 5;
-      await hr().put(`${calibration()}/subjects/${card.reviewId}/decision`, generous
-        ? { rating: 4, reason: "Strong delivery, but the year's main goal is behind; 4 reflects it.", expectedVersion: card.version }
-        : { rating: card.rating, reason: null, expectedVersion: card.version });
-    }
-  });
-  t.add(moment(R, 9), "HR releases the results", async () => {
-    const round = await hr().get(`/api/performance/review-rounds/${r.id}`);
-    await hr().post(`/api/performance/review-rounds/${r.id}/finalize`, { expectedVersion: round.version });
-  });
-  for (const person of ctx.participants) {
-    if (hash("noAck", person.index) % 10 === 0 && person.index !== P.EMPLOYEE) continue; // about one in ten never acknowledges
-    t.add(moment(addDays(R, 1 + (hash("ack", person.index) % 6)), 11), `${person.name} acknowledges`, async () => {
-      const id = await reviewOf(person);
-      if (id) await as(person.email).post(`/api/performance/reviews/${id}/acknowledge`, { comment: hash("ackNote", person.index) % 3 ? null : "Thanks. Agreed on the focus for next year." });
-    });
-  }
-  // The round closes itself once results are out (B-405 slice 2); nothing to close by hand.
 }
 
 // ── Meanwhile (B-395 act 2) ──────────────────────────────────────────────────────────────────────────────────────────

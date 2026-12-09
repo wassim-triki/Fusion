@@ -1,5 +1,5 @@
 {
-  "_": "The walkthrough's company (B-566): the presets and the act 1 workbook read it. Rename anything freely (keep it realistic): scripts key on codes, indexes and roles, never on a name. `people` places the story's cast at fixed indexes (roles: admin = the HR administrator, manager = the employee's manager, generous = the manager who rates high, director = the two managers' manager, employee = the act's employee, peerA/B/C = the employee's peers); every team's other people are made from the name pools up to its `size`.",
+  "_": "The walkthrough's company (B-566): the presets and the act 1 workbook read it. Rename anything freely (keep it realistic): scripts key on codes, indexes and roles, never on a name. `people` places the story's cast at fixed indexes (roles: admin = the HR administrator, manager = the employee's manager, generous = the manager who rates high, director = the two managers' manager, employee = the act's employee, peerA/B/C = the employee's peers, moved = the person Karim moves to Thomas's team in chapter 2); every team's other people are made from the name pools up to its `size`.",
   "name": "TMS Consult",
   "code": "TMS",
   "domain": "tms-consult.test",
@@ -100,7 +100,8 @@
     { "index": 27, "first": "Yasmine", "last": "Hamdi", "title": "Structural Engineer", "unit": "TMS-BLD-STR-T1", "manager": 5, "role": "employee" },
     { "index": 28, "first": "Houda", "last": "Zaafrane", "title": "Environmental Studies Lead", "unit": "TMS-INF-WAT-T2", "manager": 12 },
     { "index": 29, "first": "Anis", "last": "Bargaoui", "title": "Site Supervision Lead, South", "unit": "TMS-PRJ-SIT-T2", "manager": 16 },
-    { "index": 30, "first": "Wiem", "last": "Chebil", "title": "Quality and HSE Lead", "unit": "TMS-COR-IT-T2", "manager": 19 }
+    { "index": 30, "first": "Wiem", "last": "Chebil", "title": "Quality and HSE Lead", "unit": "TMS-COR-IT-T2", "manager": 19 },
+    { "index": 31, "first": "Oussama", "last": "Gharbi", "title": "Structural Engineer", "unit": "TMS-BLD-STR-T1", "manager": 5, "role": "moved" }
   ],
   "firstNames": [
     "Aymen", "Sarra", "Bilel", "Eya", "Oussama", "Rania", "Hichem", "Mariem", "Zied", "Nesrine", "Firas", "Amira", "Ghassen",

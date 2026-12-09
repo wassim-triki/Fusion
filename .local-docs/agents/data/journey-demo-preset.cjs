@@ -1,6 +1,6 @@
 // The demo preset journey (B-095, demo-seed-verification "Preset journey verification"): read-only checks, through
 // :3000/api as the preset's personas, that a preset reached its intended state; plus the demo clock's refusals.
-//   node .local-docs/agents/data/journey-demo-preset.cjs <fresh|planning|midyear|yearend|nextcycle>
+//   node .local-docs/agents/data/journey-demo-preset.cjs <fresh|planning|midyear|lateyear>
 // Reads demo-presets.local.json. Exits non-zero on any failed check.
 const fs = require("fs");
 const path = require("path");
@@ -32,13 +32,15 @@ const daysAgo = (n) => new Date(runDay.getTime() - n * 86_400_000);
 const cycle = (k) => preset.cycles[k];
 const base = (k) => `/api/performance/cycles/${cycle(k).id}`;
 
-async function lastYear() {
-  const last = await get("admin", base("last"));
-  check("Last year's cycle is closed", last.cycle.state === "Closed", last.cycle.state);
-  const own = (await get("employee", `/api/performance/reviews/workspace?cycle=${cycle("last").id}`)).own;
-  const review = own && await get("employee", `/api/performance/reviews/${own.reviewId}`);
-  check("The employee sees last year's released result (Strong) and when they acknowledged it",
-    review?.finalRating === 4 && Boolean(review?.acknowledgement?.at), `${review?.finalRating} ${review?.acknowledgement?.at ?? "not acknowledged"}`);
+/** The year runs on the dates Fusion proposed (B-688), as the build recorded them. */
+async function onProposedDates() {
+  const plan = cycle("current").plan;
+  const current = await get("admin", base("current"));
+  const deadline = String(current.cycle.planningDeadline).slice(0, 10);
+  check("The year runs from its proposed start to its proposed end, planning closing on the proposed day",
+    String(current.cycle.startDate).slice(0, 10) === plan.startDate && String(current.cycle.endDate).slice(0, 10) === plan.endDate && deadline === plan.planningEndsOn,
+    `${current.cycle.startDate} to ${current.cycle.endDate}, planning ${deadline}`);
+  return current;
 }
 
 async function bell() {
@@ -62,8 +64,7 @@ const CHECKS = {
   },
 
   async planning() {
-    await lastYear();
-    const current = await get("admin", base("current"));
+    const current = await onProposedDates();
     check("This year is Active in Planning", current.cycle.state === "Active" && current.phase === "Planning", `${current.cycle.state} ${current.phase}`);
     const states = Object.fromEntries(await Promise.all(["employee", "peerA", "peerB", "peerC"].map(async (n) => [n, await myPlan(n)])));
     check("The employee's plan is submitted", states.employee?.state === "Submitted", states.employee?.state);
@@ -77,17 +78,14 @@ const CHECKS = {
     });
     const token = await login(notStarted.email);
     const none = (await call("GET", `${base("current")}/plan`, null, token)).json?.data;
-    // Launching the year carries last year's unfinished goals into their owner's draft (D-57): that isn't a start.
-    const untouched = !none?.hasPlan || (none.plan.state === "Draft" && none.plan.objectives.every((o) => o.carriedFrom));
-    check(`${notStarted.name} hasn't started a plan (at most last year's carried goals)`, untouched, none?.hasPlan ? `${none.plan.state}, ${none.plan.objectives.length} carried` : "no plan");
+    check(`${notStarted.name} hasn't started a plan`, !none?.hasPlan, none?.hasPlan ? none.plan.state : "no plan");
     const work = await get("manager", "/api/performance/work");
     check("The manager has the employee's plan to approve", work.some((w) => /plan/i.test(w.kind) && w.title.includes(persona("employee").name.split(" ")[0])), work.map((w) => w.kind).join(", "));
     await bell();
   },
 
   async midyear() {
-    await lastYear();
-    const current = await get("admin", base("current"));
+    const current = await onProposedDates();
     check("This year is Active in Execution", current.cycle.state === "Active" && current.phase === "Execution", `${current.cycle.state} ${current.phase}`);
     const plan = await myPlan("employee");
     check("The employee's plan is approved", plan?.state === "Approved", plan?.state);
@@ -104,48 +102,12 @@ const CHECKS = {
     await bell();
   },
 
-  async yearend() {
-    await lastYear();
+  async lateyear() {
+    const current = await onProposedDates();
+    check("This year is Active in Execution, reviews not open yet", current.cycle.state === "Active" && current.phase === "Execution", `${current.cycle.state} ${current.phase}`);
     const round = await get("admin", `/api/performance/review-rounds/${cycle("current").roundId}`);
-    const self = round.progress.stages.find((s) => /self/i.test(s.stage));
-    const share = self.done / self.total;
-    check("About 81% of self-assessments are in", share > 0.72 && share < 0.9, `${self.done}/${self.total}`);
-    const manager = round.progress.stages.find((s) => /manager/i.test(s.stage));
-    check("Managers wrote every review whose self-assessment is in", manager.done === self.done, `${manager.done} manager, ${self.done} self`);
-    const own = (await get("employee", `/api/performance/reviews/workspace?cycle=${cycle("current").id}`)).own;
-    const forMariam = await get("manager", `/api/performance/reviews/${own.reviewId}`);
-    check("The employee's self-assessment isn't in", !forMariam.selfAssessment?.submittedAt);
-    const answered = (forMariam.peers?.people ?? []).filter((p) => p.state === "Answered").length;
-    check("Three peers answered about the employee", answered === 3, `${answered}`);
-    const ratings = async (name) => {
-      const rows = (await get(name, `/api/performance/reviews/workspace?cycle=${cycle("current").id}`)).toWrite ?? [];
-      const values = [];
-      for (const row of rows) {
-        const review = await get(name, `/api/performance/reviews/${row.reviewId}`);
-        if (review.managerAssessment?.submittedAt) values.push(review.managerAssessment.overallRating);
-      }
-      return values;
-    };
-    const avg = (xs) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
-    const [generousRatings, managerRatings] = [await ratings("generous"), await ratings("manager")];
-    check("The generous manager rates above the manager", avg(generousRatings) > avg(managerRatings) + 0.4, `the generous manager ${avg(generousRatings).toFixed(2)}, the manager ${avg(managerRatings).toFixed(2)}`);
-    check("One of the manager's ratings is a 5", managerRatings.includes(5), managerRatings.join(","));
-    const next = await get("admin", base("next"));
-    check("Next year's cycle waits in Draft", next.cycle.state === "Draft", next.cycle.state);
-    await bell();
-  },
-
-  async nextcycle() {
-    await lastYear();
-    const current = await get("admin", base("current"));
-    // Nobody closes a year (D-57): it ended on its date with results out, and ends for good when the next one launches.
-    check("This year has ended with its results out", current.cycle.state === "Active" && current.phase === "ResultsOut", `${current.cycle.state} ${current.phase}`);
-    const own = (await get("employee", `/api/performance/reviews/workspace?cycle=${cycle("current").id}`)).own;
-    const review = await get("employee", `/api/performance/reviews/${own.reviewId}`);
-    check("The employee sees this year's released result", review.finalRating != null && Boolean(review.finalizedAt), `${review.finalRating}`);
-    const setup = await get("admin", "/api/performance/cycles/setup");
-    check("Next year is set up and can launch now", setup.draftId === cycle("next").id && setup.launchBlocker === null,
-      `${setup.year.name} blocker=${setup.launchBlocker}`);
+    check("The Year-end round is drafted, opening on the year's proposed day", round.state === "Draft" && String(round.opensOn).slice(0, 10) === cycle("current").plan.reviewOpensOn,
+      `${round.state}, opens ${round.opensOn}`);
     await bell();
   },
 };

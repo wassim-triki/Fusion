@@ -13,7 +13,7 @@ The one place for the demo: plan, story, acts, shots, open questions. The board 
 8. Findings — from rehearsals (step 2 on)
 
 ## 1. Status
-Restarted 2026-12-09: the run is five chapters (§4, §6); chapters 1 and 2 rehearsed (findings §8, fixes on the board), chapter 3 next from 3.1 on `fresh`, then chapter 4 and the sweep. Preset changes the new run needs: B-673.
+Restarted 2026-12-09: the run is five chapters (§4, §6); chapters 1 and 2 rehearsed (findings §8, fixes on the board), chapter 3 next from 3.1 on `fresh`, then chapter 4 and the sweep. The copies were rebuilt for the new run 2026-12-09 (B-673, B-688).
 
 ## 2. Brief
 User 2026-11-23: a live demo on the hosted app in a couple of days, online, ≤10 min, supervisor and a technical jury who will ask questions. Local confirmation first, then hosting. "no half assing ... step by step with a good discussed plan, we discuss everything". One full run we're happy with regardless of time, timed, then carved.
@@ -60,7 +60,7 @@ Starts from: Fusion's admin on `/platform` (window A), Mailpit (B), the workbook
 9. Settings, a brush over how much the company can shape (user 2026-12-05: "configurability is a big part of demoability ... just brush over how much configuration a tenant can do"). About a minute: Nadia opens Settings and the sections scroll past (brand, details, employee fields, lists, jobs, places, roles, approvals, checklists, sign-in, notifications), each opened for a second; she changes one thing live, the one act 2 needs: Approvals, Job and Manager on, so a manager's move waits for HR. Brand and sign-in were already shown (steps 1 and 8); Roles comes back in act 2 step 4; Performance's own settings are act 3 step 1. The presets carry the same approvals (`company.mjs`).
 
 ### Chapter 2 · The people side, "three weeks later" (rehearsed)
-Card now "Three weeks later": most people have signed in (Platform's company page, Nadia's Home). Recast 2026-12-09: Karim moves another of his people to Thomas's team, not Yasmine, who stays with Karim all year.
+Card now "Three weeks later": most people have signed in (Platform's company page, Nadia's Home). Recast 2026-12-09: Karim moves Oussama Gharbi, a structural engineer in his team (cast role `moved`, B-673), to Thomas's team, not Yasmine, who stays with Karim all year.
 Card: "[Employee] moves to another team on the 1st, and everything has to follow." Who: [Manager], [HR admin], then [Employee].
 Starts from: a running company (a preset), [Manager] (window C), [HR admin] (D), [Employee] (E).
 1. [Manager] (Karim) opens [Employee]'s page (Yasmine, his own engineer), Propose a change, writes it in plain words ("Yasmine joins Thomas Lefèvre's team from 1 January"); Fusion fills the change (AI, Core HR `ChangeDrafter`, Groq); sends it. `shot` 4.7 person page. (Recast 2026-12-04: a manager proposes only for their own people, by design; asking for another team's person was the script's error. "Request someone" stays an idea, not for the demo.) (2026-12-05: `fresh` asked approval for nothing, so Karim's change was scheduled at once and Nadia had nothing; presets now require HR approval for job and manager changes; act 1 shows Nadia setting it, beat 9.)
@@ -73,10 +73,10 @@ Starts from: a running company (a preset), [Manager] (window C), [HR admin] (D),
 ### Chapter 3 · The first performance year (never rehearsed)
 **3.1 Setup, same day as chapter 2** (`fresh`). Card: "First year on Fusion: everyone needs goals." Nadia: Performance settings brushed over (rating scale, competencies, review questions, how goals are measured, 1:1 cadence, values, AI); set up the year (dates, who's in with "Who joins during the year" on, company objectives); Launch; everyone told (in-app and email).
   - First beat, before any feature (user 2026-12-09: "the settings part and the little eye on the configurability before we jump into actual features ... a chance to look at what we have there and polish it"): Performance's settings, as chapter 1 beat 9 does for Core HR. On stage a brush, about a minute, one live change the chapter needs; in the rehearsal every section opened and used in depth, findings to §8 and the board like any feature.
-  - The When step: Fusion's dates kept, no day-off fix on stage (B-687); the later copies use those same dates and the cards say their month (B-688).
+  - The When step: Fusion's dates kept, no day-off fix on stage (B-687); every later copy runs a year on the same proposal from its own start (B-688, `data/demo-presets/proposed-year.mjs`), and the cards name the month the copy shows (`demo-preset.mjs list` prints each copy's dates).
 **3.2 Goals, "12 days later"** (`planning`). Yasmine: her plan, goals suggested from her job and the company's objectives (AI), the coach sharpens one (AI), weights, aligned to a company objective, a development goal, submits. Nadia: the Year page, who hasn't sent a plan, Nudge (the email). Karim: Yasmine's plan in Needs you, approves (or asks for a change); his team's goals under the unit's. Nadia: closes planning, the preview names who it affects, the year at Execution.
 **3.3 During the year, "six months later"** (`midyear`). Yasmine: monthly check-in, one goal at risk; asks a colleague for feedback. Karim: sees it on his team, asks her for an update; their 1:1 (agenda, actions owed, ticked); praise with a company value, shown Around the company; Ask Fusion "how is my team doing on goals?". Nadia: a joiner already in the year, a leaver out of it (prepared in the copy).
-**3.4 Reviews, "September"** (`lateyear`). Nadia opens the round, the year at Review. Yasmine: self-review from a draft of her year (AI). Peers asked, one answers. Karim: her review beside her year, from its draft (AI). Off screen: about 80% of the company write theirs (`meanwhile-lateyear.mjs`). Nadia in calibration: Thomas's 5s and a 5 against missed goals flagged, one brought to 4 with a reason, the rest kept; the grid; release.
+**3.4 Reviews, "<the month reviews open>"** (`lateyear`; its proposed review opening, about 3 days after the build). Nadia opens the round, the year at Review. Yasmine: self-review from a draft of her year (AI). Peers asked, one answers. Karim: her review beside her year, from its draft (AI). Off screen: about 80% of the company write theirs (`meanwhile-lateyear.mjs`). Nadia in calibration: Thomas's 5s and a 5 against missed goals flagged, one brought to 4 with a reason, the rest kept; the grid; release.
 **3.5 The result** (`lateyear`). Yasmine: her result on Home, opens it (rating, Karim's words, the calibrated outcome), acknowledges; her year in one place.
 
 ### Chapter 4 · What HR sees
@@ -92,9 +92,9 @@ What no beat touches: Platform's other pages, profile, notification settings, Se
 | 1 | opened live (archived after each run) | Fusion's operator on `/platform`; Mailpit | the workbook and logo |
 | 2, 3.1 | `fresh`: most people signed in, a few invitations open | Nadia, Karim, the person moved | — |
 | 3.2 | `planning` | Yasmine, Nadia, Karim | Mailpit for the nudge |
-| 3.3 | `midyear`, a joiner and a leaver in the year | Yasmine, Karim, Nadia | — |
+| 3.3 | `midyear`, a joiner and a leaver in the year (built the day before: the leaver leaves the year the day after their last day) | Yasmine, Karim, Nadia | — |
 | 3.4, 3.5, 4 | `lateyear` | Nadia, Yasmine, Karim | the meanwhile, off screen |
-Preset changes (board B-673): no previous year in any copy; `fresh` leaves a few invitations open; `midyear` holds a joiner and a leaver. `yearend` and `nextcycle` leave the demo (launching the next year and carrying goals over: Q&A).
+Preset changes done 2026-12-09 (B-673, B-688): no previous year in any copy, each on Fusion's proposed dates; `fresh` leaves 12 invitations open; `midyear` holds a joiner (Selim Haddad, Karim's team) and a leaver (one of Thomas's people); `yearend` and `nextcycle` dropped (launching the next year and carrying goals over: Q&A).
 
 ## 7. Decisions and open questions
 Decided (mine, 2026-11-24):

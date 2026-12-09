@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const COMPANY = JSON.parse(fs.readFileSync(path.join(here, "..", "demo-company.json"), "utf8"));
 
-const ROLE_KEYS = { admin: "ADMIN", director: "DIRECTOR", manager: "MANAGER", generous: "GENEROUS", employee: "EMPLOYEE", peerA: "PEER_A", peerB: "PEER_B", peerC: "PEER_C" };
+const ROLE_KEYS = { admin: "ADMIN", director: "DIRECTOR", manager: "MANAGER", generous: "GENEROUS", employee: "EMPLOYEE", peerA: "PEER_A", peerB: "PEER_B", peerC: "PEER_C", moved: "MOVED" };
 export const P = Object.fromEntries(COMPANY.people.filter((p) => p.role).map((p) => [ROLE_KEYS[p.role], p.index]));
 for (const key of Object.values(ROLE_KEYS)) if (!P[key]) throw new Error(`demo-company.json has nobody with the ${key} role.`);
 
@@ -15,4 +15,5 @@ for (const key of Object.values(ROLE_KEYS)) if (!P[key]) throw new Error(`demo-c
 export const ROLE_ACCESS = {
   admin: "Tenant administrator, HR, manager", manager: "Manager (reviews the employee)", generous: "Manager, rates generously",
   director: "Director, manager of both managers", employee: "Employee", peerA: "Employee (peer)", peerB: "Employee (peer)", peerC: "Employee (peer)",
+  moved: "Employee (moves to the generous manager's team in chapter 2)",
 };

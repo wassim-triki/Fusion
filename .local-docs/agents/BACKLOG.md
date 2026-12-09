@@ -24,17 +24,6 @@ Open work only. Agents keep it current from the conversation; closed items leave
 
 ## In progress
 
-- [ ] **B-661** Only the tests that matter, checks that take seconds, and no dead weight · All our modules · 2026-12-08
-      User 2026-12-08: "i wanna gut that shit, so we only actual needed tests remain", then "orchestrate and plan the full gutting, clean up and tidying and optimizing", scope "all my modules". Picked: moderate cut (every refusal and cross-tenant check stays), squash Core HR + Performance migrations (not Identity), now before rehearsal act 3. Per-file verdicts and slices: [plan](plans/B-661-test-gutting.md).
-  - [x] **B-662** (done 2026-12-08, hook 8:23 → 3:18 cold) Commit hook, CI and stack/test scripts fast: hook skips backend-only commits, lint without type info and unchained, eslint cache, CI on our apps with turbo cache, test-backend keeps the compiler warm, stack doesn't restart a warm frontend, site opt-in
-  - [x] **B-663** (done 2026-12-08, 502 → 253 tests, 12:37 → 4:44) Core HR tests 474 → ~235, template database per run, scale test out of the default run
-  - [x] **B-664** (done 2026-12-08, 722 → 319 and 15 → 8 test cases, 2:04 → 1:21) Performance + Ask Fusion tests cut, template database; one host per class dropped (hosts weren't the cost)
-  - [x] **B-665** (done 2026-12-08, 705 → 323 tests, 5:28 → 2:48) Identity tests cut, template database
-  - [x] **B-666** (done 2026-12-08, 1,114 → 554 tests, 18:49 → 10:53 summed over 7 packages) Frontend tests cut; node project without catalogues for .ts tests
-  - [x] **B-667** (done 2026-12-08, 134 files, ~4,300 lines, 280 keys) Dead code, unused deps and orphan message keys out; unused-key check
-  - [x] **B-668** (done 2026-12-08, LOG 1,208 → ~40 lines, 179 data scripts archived, 15 items closed) Working memory and repo tidy: .work ignored and pruned, November LOG archived, one-off data scripts archived
-  - [x] **B-669** (done 2026-12-09, Core HR 65 → 1 and Performance 47 → 1 migrations; both databases rebuilt) Core HR and Performance migrations squashed to one each; demo data rebuilt
-  - [ ] **B-672** The four presets the B-669 rebuild didn't reach built again: `demo-preset.mjs reset` lateyear, yearend, nextcycle, sitting, one at a time (the run was stopped for low memory inside lateyear; its "· build" tenant is retired by the next build). Their current copies stand empty since Core HR and Performance were rebuilt.
 - [ ] **B-548** The app is finished and confirmed locally: a walkthrough of every surface on the demo data, signed off before any hosting work starts · All our modules · 2026-11-19
       User 2026-11-19: "We think about the actual app now, what it needs fixing, what it needs doing ... Once we ... finish our tasks ... we make sure the app is demoable locally. Not because we're going to demo it locally, just to know that we can stop messing around with the actual code. We do our walkthrough, we confirm everything, and then we know we can start hosting with trust". Hosting (B-547) and its children wait for this.
       User 2026-11-23: a live demo on the hosted app; this walkthrough rehearses it locally first. Everything lives in [plans/B-548-demo-run.md](plans/B-548-demo-run.md).

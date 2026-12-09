@@ -1,6 +1,6 @@
 # Local demo data
 
-Core HR and Performance databases dropped and recreated 2026-12-08 (B-669, migrations squashed to one each); Identity kept. The roster was rebuilt with `reset-platform-roster.mjs` then `seed-platform-roster.mjs --tidy`, the presets with `demo-preset.mjs reset` (fresh, planning, midyear; the other four wait on B-672). Backups of the old two databases: `.work/b669/` (local, `pg_restore`-able, pruned with `.work/` after 7 days).
+Core HR and Performance databases dropped and recreated 2026-12-08 (B-669, migrations squashed to one each); Identity kept. The roster was rebuilt with `reset-platform-roster.mjs` then `seed-platform-roster.mjs --tidy`, the presets with `demo-preset.mjs reset` (fresh, planning, midyear 2026-12-08; lateyear, yearend, nextcycle 2026-12-09, B-672). Backups of the old two databases: `.work/b669/` (local, `pg_restore`-able, pruned with `.work/` after 7 days).
 
 Reset completed 2026-10-16 (previously 2026-10-14). With the user's go-ahead, the local Identity, CoreHR, and Performance databases were dropped and recreated so Carthage could be rebuilt with its foundation dated 2026-09-01, before the FY2027 Cycle starts (B-074). The platform administrator was re-created on the empty Identity database through the Development bootstrap settings (`DevelopmentBootstrap__PlatformAdmin__Email` / `__Password`, set only for that one Identity start). The local Interview and Training databases are preserved. All ids changed; scripts read them from the manifest through `carthage-ids.cjs`.
 

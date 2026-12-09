@@ -59,20 +59,53 @@ public static class YearSetup
             cycle.ReviewOpensOn ?? cycle.EndDate.AddDays(-45), cycle.ResultsOutOn ?? cycle.EndDate.AddDays(-14),
             cycle.MidYearCheckInOn, cycle.SelfReviewsDueOn, cycle.ManagerReviewsDueOn, cycle.CalibrationOn, cycle.JoinersJoin, cycle.DroppedCompanyGoalIds);
 
-    /// <summary>Next year: last year's name and steps a year on, or a first year starting today.</summary>
-    public static YearPlanDto Propose(YearPlanDto? last, DateOnly today)
+    /// <summary>
+    /// Next year: last year's name and steps a year on, or a first year starting today. Every date inside the year lands
+    /// on one of the company's working days (ISO: Monday = 1, Sunday = 7), each still after the one before it.
+    /// </summary>
+    public static YearPlanDto Propose(YearPlanDto? last, DateOnly today, IReadOnlyCollection<int> workingDays)
     {
+        YearPlanDto year;
         if (last is null)
         {
             var end = today.AddYears(1).AddDays(-1);
             var review = end.AddDays(-45);
-            return new YearPlanDto($"FY{today.Year + 1}", today, end, today.AddDays(30), review, end.AddDays(-14),
+            year = new YearPlanDto($"FY{today.Year + 1}", today, end, today.AddDays(30), review, end.AddDays(-14),
                 today.AddMonths(6), review.AddDays(14), review.AddDays(21), end.AddDays(-21), true, []);
         }
-        static DateOnly On(DateOnly d) => d.AddYears(1);
-        return new YearPlanDto(NextName(last.Name), On(last.StartDate), On(last.EndDate), On(last.PlanningEndsOn), On(last.ReviewOpensOn),
-            On(last.ResultsOutOn), last.MidYearCheckInOn is { } m ? On(m) : null, last.SelfReviewsDueOn is { } s ? On(s) : null,
-            last.ManagerReviewsDueOn is { } r ? On(r) : null, last.CalibrationOn is { } c ? On(c) : null, last.JoinersJoin, []);
+        else
+        {
+            static DateOnly On(DateOnly d) => d.AddYears(1);
+            year = new YearPlanDto(NextName(last.Name), On(last.StartDate), On(last.EndDate), On(last.PlanningEndsOn), On(last.ReviewOpensOn),
+                On(last.ResultsOutOn), last.MidYearCheckInOn is { } m ? On(m) : null, last.SelfReviewsDueOn is { } s ? On(s) : null,
+                last.ManagerReviewsDueOn is { } r ? On(r) : null, last.CalibrationOn is { } c ? On(c) : null, last.JoinersJoin, []);
+        }
+        return OnWorkingDays(year, workingDays);
+    }
+
+    private static YearPlanDto OnWorkingDays(YearPlanDto year, IReadOnlyCollection<int> workingDays)
+    {
+        if (workingDays.Count == 0) return year;
+        var after = year.StartDate;
+        DateOnly Next(DateOnly day)
+        {
+            if (day <= after) day = after.AddDays(1);
+            while (!workingDays.Contains(day.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)day.DayOfWeek)) day = day.AddDays(1);
+            return after = day;
+        }
+        DateOnly? Maybe(DateOnly? day) => day is { } d ? Next(d) : null;
+        var planning = Next(year.PlanningEndsOn);
+        var checkIn = Maybe(year.MidYearCheckInOn);
+        var opens = Next(year.ReviewOpensOn);
+        var self = Maybe(year.SelfReviewsDueOn);
+        var managers = Maybe(year.ManagerReviewsDueOn);
+        var calibration = Maybe(year.CalibrationOn);
+        var results = Next(year.ResultsOutOn);
+        return year with
+        {
+            PlanningEndsOn = planning, MidYearCheckInOn = checkIn, ReviewOpensOn = opens, SelfReviewsDueOn = self,
+            ManagerReviewsDueOn = managers, CalibrationOn = calibration, ResultsOutOn = results,
+        };
     }
 
     /// <summary>"FY2027" becomes "FY2028": the last four-digit year in the name moves on one; a name without one gets the year.</summary>
@@ -120,7 +153,7 @@ public sealed class GetYearSetupHandler(PerformanceDbContext db, ITenantContext 
             .OrderByDescending(c => c.CreatedAt).FirstOrDefaultAsync(token);
         var last = await YearSetup.LastYearAsync(db, token);
         var lastPlan = last is null ? null : await YearSetup.AsRunAsync(db, last, token);
-        var year = draft is not null ? YearSetup.Plan(draft) : YearSetup.Propose(lastPlan, PerformanceClock.Today);
+        var year = draft is not null ? YearSetup.Plan(draft) : YearSetup.Propose(lastPlan, PerformanceClock.Today, await WorkingDaysAsync(token));
 
         // Who's in, from Core HR on the year's first day: everyone active with a place and a manager, less the Leave out
         // rules and with the exceptions by name (D-104).
@@ -160,6 +193,13 @@ public sealed class GetYearSetupHandler(PerformanceDbContext db, ITenantContext 
             resolution.Candidates.Where(c => !c.IsEligible).Select(Face).ToList(),
             goals.Select(g => new YearSetupGoalDto(g.Id, g.Title, g.AccountablePersonId, Name(g.AccountablePersonId))).ToList(),
             unfinished.Count, ownerFaces);
+    }
+
+    /// <summary>The company's work week from Core HR; Monday to Friday while Core HR can't answer.</summary>
+    private async Task<IReadOnlyList<int>> WorkingDaysAsync(CancellationToken token)
+    {
+        try { return await workforce.GetWorkingDaysAsync(token); }
+        catch (HttpRequestException) { return [1, 2, 3, 4, 5]; }
     }
 }
 

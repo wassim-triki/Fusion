@@ -50,12 +50,20 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
   const router = useRouter();
   const save = useSaveYear();
   const launch = useLaunchYear();
-  const proposed = useMemo(() => withMoments(setup.year), [setup.year]);
-  const [year, setYear] = useState<YearPlanDto>(proposed);
+  const fromServer = useMemo(() => withMoments(setup.year), [setup.year]);
+  const [year, setYear] = useState<YearPlanDto>(fromServer);
   const [who, setWho] = useState<WhoIsIn>(() => ({ leaveOut: setup.leaveOut, exceptions: setup.exceptions }));
   const [step, setStep] = useState<Step>("when");
   const [busy, setBusy] = useState<"draft" | "launch" | null>(null);
   const days = useDaysOff(year.startDate, year.endDate);
+  // Fusion's proposal lands on working days (B-687); public holidays are only known here, so a new year's dates step
+  // off them once they load, while HR hasn't touched the year.
+  const fresh = setup.draftId ? fromServer : offHolidays(fromServer, days);
+  const [proposed, setProposed] = useState(fresh);
+  if (JSON.stringify(fresh) !== JSON.stringify(proposed)) {
+    setProposed(fresh);
+    if (year === proposed) setYear(fresh);
+  }
   const count = setup.everyone.filter((person) => isIn(who, person)).length;
   const pair = setup.everyone.length >= 2 ? ([setup.everyone[0]!.name, setup.everyone[1]!.name] as [string, string]) : null;
 
@@ -196,6 +204,20 @@ function YearName({ name, fallback, onName }: { name: string; fallback: string; 
       onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
       className="-mx-1 cursor-text rounded-detail px-1 outline-none hover:shadow-[inset_0_-2px_0_color-mix(in_oklab,var(--muted-foreground)_45%,transparent)] focus:shadow-[inset_0_0_0_1.5px_var(--primary)]" />
   );
+}
+
+/** The year's dates inside it moved forward off days off, each still after the one before. */
+function offHolidays(year: YearPlanDto, days: DaysOff): YearPlanDto {
+  const keys = ["planningEndsOn", "midYearCheckInOn", "reviewOpensOn", "selfReviewsDueOn", "managerReviewsDueOn", "calibrationOn", "resultsOutOn"] as const;
+  const next = { ...year };
+  let after = year.startDate;
+  for (const key of keys) {
+    const on = next[key];
+    if (!on) continue;
+    after = days.nextWorkingDay(on > after ? on : addDays(after, 1));
+    next[key] = after;
+  }
+  return keys.every((k) => next[k] === year[k]) ? year : next;
 }
 
 /** Every review moment needs a date: one missing is proposed inside its step. No check-in date is a year without one. */

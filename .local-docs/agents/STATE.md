@@ -1,6 +1,6 @@
 # STATE - live handoff
 
-**Last finished:** 2026-12-09, B-683–B-685 the When step polished (B-676 stays In review). Before: 2026-12-09, B-676 Set up the year as three steps, When drawn as three chapters (→ In review).
+**Last finished:** 2026-12-09, B-686 Goals' grip on its end (→ In review) and B-687 proposed dates on working days (○). Before: 2026-12-09, B-683–B-685 the When step polished (B-676 stays In review).
 
 ## Active work
 
@@ -16,7 +16,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 7 | The band says how each phase moves; Fusion proposes working days (B-676) | B-686, B-687 | Proposed dates never on a day off (backend proposal, its test). Goals' grip on its right end with a resize cursor (its start is the year's start, pinned); Check-in and Reviews keep the centre grip and slide whole. Screen as Nadia on `fresh`; B-676 stays In review. |
 | 8 | Rehearsal, chapter 3 onward (B-548) | B-548, B-673, B-688 | First the copies: B-673 and B-688 (copies on Fusion's proposed dates, cards name their month), rebuilt through the API. Run restarted 2026-12-09 as five chapters (`plans/B-548-demo-run.md` §4, §6). Next: 3.1 on `fresh`, opening on Performance's settings, every section looked at and polished like a feature (the rehearsal is extensive, not only the big features), then Nadia sets up and launches the first year, 3.2 `planning`, 3.3 `midyear`, 3.4–4 `lateyear`, one step at a time; findings become board items. Then the sweep and sign-off. |
 
 In review: B-656 + B-657 (Roles side by side, settings title line), B-597 (invitation email), B-595 (Platform sidebar folds), B-594 (glass top bar, breadcrumb), B-592 (the scrollbar), B-585 with B-588 (what the brand editor sets; Look at on the board), B-566 (the walkthrough's company; Look at on the board), B-557 (Platform's demo roster; Look at on the board), B-563 (a company's page; Look at on the board), B-562 (opening a company; Look at on the board), B-561 (Platform's sidebar and Home; Look at on the board), B-553 (the 1:1s right column; Look at on the board), B-552 (the old tagline retired; Look at on the board), B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

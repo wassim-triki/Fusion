@@ -274,6 +274,9 @@ export function YearWhen({
 
   const segment = (phase: Phase) => {
     const from = at(year, phase.moments[0]!);
+    // Goals starts on the year's first day, pinned: it only stretches, so its grip sits on its moving end.
+    const stretches = phase.moments[0] === "startDate";
+    const moving = at(year, phase.moments.find((k) => k !== "startDate")!);
     const to =
       phase.key === "checkIn"
         ? addDays(from, CHECK_IN_DAYS)
@@ -284,15 +287,18 @@ export function YearWhen({
         role="slider"
         tabIndex={0}
         aria-label={t("dragPhase", { phase: t(`chapter.${phase.key}`) })}
-        aria-valuetext={day(from, locale)}
+        aria-valuetext={day(moving, locale)}
         aria-valuemin={0}
         aria-valuemax={total}
-        aria-valuenow={daysBetween(year.startDate, from)}
+        aria-valuenow={daysBetween(year.startDate, moving)}
         {...grab(phase)}
         onPointerEnter={() => setHot(phase.key)}
         onPointerLeave={() => setHot(null)}
         className={cn(
-          "absolute -top-[5px] grid h-6 min-w-6 cursor-grab touch-none place-items-center rounded-full outline-none transition-[box-shadow,transform] active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-primary",
+          "absolute -top-[5px] grid h-6 min-w-6 touch-none place-items-center rounded-full outline-none transition-[box-shadow,transform] focus-visible:ring-2 focus-visible:ring-primary",
+          stretches
+            ? "cursor-ew-resize justify-items-end pe-2"
+            : "cursor-grab active:cursor-grabbing",
           "shadow-[0_1px_3px_rgb(0_0_0/0.25)] hover:scale-y-110",
           hot === phase.key &&
             "shadow-[0_0_0_4px_color-mix(in_oklab,var(--c)_30%,transparent),0_1px_3px_rgb(0_0_0/0.25)]"

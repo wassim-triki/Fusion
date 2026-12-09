@@ -3,6 +3,7 @@ using EY.HRPlatform.Performance.Domain.Conversations;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Population;
 using EY.HRPlatform.Performance.Domain.Settings;
+using EY.HRPlatform.Performance.Features.Cycles;
 using EY.HRPlatform.Performance.Features.OneOnOnes;
 using EY.HRPlatform.Performance.Features.Reviews;
 using EY.HRPlatform.Performance.Features.Work;
@@ -24,6 +25,18 @@ public sealed class YearPlanDrivesTheYearTests
         var cycle = PerformanceCycle.CreateDraft(tenant, "FY2026", Start, End, Start.AddDays(30));
         cycle.PlanYear(ReviewOpens, End.AddDays(-14), CheckIn, End.AddDays(-30), End.AddDays(-25), End.AddDays(-20), true, []);
         return cycle.Activated();
+    }
+
+    [Fact]
+    public void Fusion_proposes_the_years_dates_on_working_days_only()
+    {
+        // A Sunday start puts three of the plain offsets on a Sunday (B-687).
+        var year = YearSetup.Propose(null, new DateOnly(2026, 12, 6), [1, 2, 3, 4, 5]);
+        DateOnly?[] dates = [year.PlanningEndsOn, year.MidYearCheckInOn, year.ReviewOpensOn, year.SelfReviewsDueOn,
+            year.ManagerReviewsDueOn, year.CalibrationOn, year.ResultsOutOn];
+        Assert.All(dates, d => Assert.InRange((int)d!.Value.DayOfWeek, 1, 5));
+        Assert.Equal(dates.Order(), dates);
+        Assert.Equal(dates.Length, dates.Distinct().Count());
     }
 
     [Fact]

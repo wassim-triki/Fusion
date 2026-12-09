@@ -114,12 +114,12 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
   const blocked = setup.launchBlocker === "lastYearRunning";
   const go = (to: Step) => { setStep(to); window.scrollTo?.({ top: 0 }); };
   const next = (to: Step) => (
-    <Button onClick={() => go(to)}>
+    <Button size="lg" className="px-4" onClick={() => go(to)}>
       {t("nextTo", { step: t(`step.${to}`) })}
       <ArrowRight aria-hidden className="size-4" />
     </Button>
   );
-  const back = (to: Step) => <Button variant="ghost" onClick={() => go(to)}>{t("back")}</Button>;
+  const back = (to: Step) => <Button variant="ghost" size="lg" onClick={() => go(to)}>{t("back")}</Button>;
 
   return (
     <PageContainer>
@@ -128,41 +128,35 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
           <span className="type-section-title text-foreground">
             <YearName name={year.name} fallback={setup.year.name} onName={(name) => set({ name })} />
           </span>
-          <AsyncButton variant="ghost" className="ms-auto" pending={busy === "draft"} disabled={busy !== null} onClick={() => void keepDraft()}>
+          {step === "launch" && blocked ? <span className="ms-auto type-control text-muted-foreground">{t("lastYearRunning", { name: setup.lastYearName ?? "" })}</span> : null}
+          <AsyncButton variant="ghost" size="lg" className={step === "launch" && blocked ? undefined : "ms-auto"} pending={busy === "draft"} disabled={busy !== null} onClick={() => void keepDraft()}>
             {t("keepDraft")}
           </AsyncButton>
-        </div>
-
-        {step === "when" ? (
-          <>
-            <div data-tour={YEAR_SETUP_SPOTS.when}>
-              <YearWhen year={year} proposed={proposed} days={days} pair={pair} onYear={setYear} />
-            </div>
-            <div className="flex justify-end">{next("who")}</div>
-          </>
-        ) : step === "who" ? (
-          <>
-            <Section title={t("whosIn")} tour={YEAR_SETUP_SPOTS.who}>
-              <WhosIn setup={setup} startDate={year.startDate} who={who} onWho={setWho}
-                joinersJoin={year.joinersJoin} onJoiners={(joinersJoin) => set({ joinersJoin })} />
-            </Section>
-            <div className="flex justify-end gap-2">{back("when")}{next("launch")}</div>
-          </>
-        ) : (
-          <>
-            <WhatComesAlong setup={setup} dropped={year.droppedCompanyGoalIds}
-              onToggle={(id) => set({ droppedCompanyGoalIds: year.droppedCompanyGoalIds.includes(id)
-                ? year.droppedCompanyGoalIds.filter((d) => d !== id) : [...year.droppedCompanyGoalIds, id] })} />
-            <div className="flex items-center justify-end gap-2">
-              {blocked ? <span className="me-auto type-control text-muted-foreground">{t("lastYearRunning", { name: setup.lastYearName ?? "" })}</span> : null}
+          {step === "when" ? next("who") : step === "who" ? <>{back("when")}{next("launch")}</> : (
+            <>
               {back("who")}
-              <AsyncButton writes data-tour={YEAR_SETUP_SPOTS.launch} pending={busy === "launch"} disabled={busy !== null || blocked || count === 0}
+              <AsyncButton writes size="lg" className="px-4" data-tour={YEAR_SETUP_SPOTS.launch} pending={busy === "launch"} disabled={busy !== null || blocked || count === 0}
                 onClick={() => void launchYear()} title={t("launchTitle", { count, name: year.name })}>
                 <Rocket aria-hidden className="size-4" />
                 {t("launchFor", { count })}
               </AsyncButton>
-            </div>
-          </>
+            </>
+          )}
+        </div>
+
+        {step === "when" ? (
+          <div data-tour={YEAR_SETUP_SPOTS.when}>
+            <YearWhen year={year} proposed={proposed} days={days} pair={pair} onYear={setYear} />
+          </div>
+        ) : step === "who" ? (
+          <Section title={t("whosIn")} tour={YEAR_SETUP_SPOTS.who}>
+            <WhosIn setup={setup} startDate={year.startDate} who={who} onWho={setWho}
+              joinersJoin={year.joinersJoin} onJoiners={(joinersJoin) => set({ joinersJoin })} />
+          </Section>
+        ) : (
+          <WhatComesAlong setup={setup} dropped={year.droppedCompanyGoalIds}
+            onToggle={(id) => set({ droppedCompanyGoalIds: year.droppedCompanyGoalIds.includes(id)
+              ? year.droppedCompanyGoalIds.filter((d) => d !== id) : [...year.droppedCompanyGoalIds, id] })} />
         )}
       </div>
     </PageContainer>

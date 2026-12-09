@@ -292,9 +292,10 @@ export function YearWhen({
         onPointerEnter={() => setHot(phase.key)}
         onPointerLeave={() => setHot(null)}
         className={cn(
-          "absolute top-0 h-3.5 cursor-grab touch-none rounded-full outline-none transition-shadow active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-primary",
+          "absolute -top-[5px] grid h-6 min-w-6 cursor-grab touch-none place-items-center rounded-full outline-none transition-[box-shadow,transform] active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-primary",
+          "shadow-[0_1px_3px_rgb(0_0_0/0.25)] hover:scale-y-110",
           hot === phase.key &&
-            "shadow-[0_0_0_4px_color-mix(in_oklab,var(--c)_30%,transparent)]"
+            "shadow-[0_0_0_4px_color-mix(in_oklab,var(--c)_30%,transparent),0_1px_3px_rgb(0_0_0/0.25)]"
         )}
         style={
           {
@@ -304,7 +305,16 @@ export function YearWhen({
             width: `${pct(to) - pct(from)}%`,
           } as CSSProperties
         }
-      />
+      >
+        <span aria-hidden className="pointer-events-none flex gap-[3px]">
+          {[0, 1, 2].map((i) => (
+            <i
+              key={i}
+              className="h-2.5 w-0.5 rounded-full bg-[color-mix(in_oklab,var(--c)_45%,black)]"
+            />
+          ))}
+        </span>
+      </span>
     );
   };
 
@@ -404,7 +414,7 @@ export function YearWhen({
             onPointerLeave={() => setHot(null)}
             style={{ "--c": phase.hue } as CSSProperties}
             className={cn(
-              "group relative grid gap-3.5 rounded-surface bg-section p-5 transition-shadow",
+              "group relative grid gap-3.5 rounded-surface bg-card p-5 transition-shadow",
               hot === phase.key &&
                 "shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--c)_55%,transparent)]"
             )}
@@ -415,12 +425,12 @@ export function YearWhen({
                 onClick={() => checkIn(false)}
                 aria-label={t("dropCheckIn")}
                 title={t("dropCheckIn")}
-                className="absolute end-3.5 top-3.5 grid size-[30px] place-items-center rounded-control-sm bg-card text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                className="absolute end-3.5 top-3.5 grid size-[30px] place-items-center rounded-control-sm bg-inlay text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
               >
                 <X aria-hidden className="size-4" />
               </button>
             ) : null}
-            <div className="grid h-[116px] place-items-center rounded-inset bg-[color-mix(in_oklab,var(--c)_9%,var(--card))]">
+            <div className="grid h-[116px] place-items-center rounded-inset bg-[color-mix(in_oklab,var(--c)_12%,var(--inlay))]">
               <Picture phase={phase.key} pair={pair} />
             </div>
             <div className="flex items-baseline justify-between gap-2">
@@ -568,11 +578,11 @@ export function YearWhen({
 
       <div
         ref={band}
-        className="relative mb-[22px] mt-1 h-3.5 select-none rounded-full bg-inlay"
+        className="relative mb-[22px] mt-2 h-3.5 select-none rounded-full bg-inlay"
       >
         <span
           aria-hidden
-          className="absolute -top-1.5 h-[26px] w-0.5 rounded-full bg-foreground"
+          className="pointer-events-none absolute -top-2 h-[30px] w-0.5 rounded-full bg-foreground"
           style={{ insetInlineStart: `${pct(today)}%` }}
         />
         {phasesOf(year).map(segment)}

@@ -4,7 +4,7 @@
 
 ## Active work
 
-None. Next: row 8 (B-548, the local walkthrough).
+None. Next: row 8 (B-548 rehearsal, act 3).
 
 ## Next
 
@@ -16,6 +16,6 @@ Session queue (the user opens a fresh session with "next"): it takes the first o
 
 | # | Session | Board items | Notes |
 |---|---|---|---|
-| 8 | Local walkthrough, the gate before hosting | B-548 | Every surface on the demo data, one step at a time; what it finds becomes rows before sign-off. |
+| 8 | Rehearsal resumes at act 3 (B-548) | B-548 | Prologue, act 1 and act 2 rehearsed (2026-11-24 to 12-07, findings in `plans/B-548-demo-run.md` §8). Next: act 3 beat 1 on `nextcycle`, then beats 2–5 on `planning`, 3b `midyear`, 4 and 5 `lateyear`, one step at a time; findings become board items. After act 5, the sweep of surfaces the run doesn't touch, then sign-off. |
 
 In review: B-656 + B-657 (Roles side by side, settings title line), B-597 (invitation email), B-595 (Platform sidebar folds), B-594 (glass top bar, breadcrumb), B-592 (the scrollbar), B-585 with B-588 (what the brand editor sets; Look at on the board), B-566 (the walkthrough's company; Look at on the board), B-557 (Platform's demo roster; Look at on the board), B-563 (a company's page; Look at on the board), B-562 (opening a company; Look at on the board), B-561 (Platform's sidebar and Home; Look at on the board), B-553 (the 1:1s right column; Look at on the board), B-552 (the old tagline retired; Look at on the board), B-535 (the landing page; Look at on the board), B-537 and B-541 (colours and sign-in; Look at on the board), B-542 (company addresses; Look at on the board), B-534 (sign-in and platform; Look at on the board), B-538 (icons, link preview, email; Look at on the board). Left out of the hosting batch: B-053 (evidence storage; no provider chosen yet, Needs discussion). The Groq key was replaced 2026-11-15 (B-485); AI features run live again.

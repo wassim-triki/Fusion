@@ -16,3 +16,5 @@ B-166 Home, 2026-10-30, five drafts. v1 (a setup guide card with a vertical step
 **2026-11-28 (B-573), second rejection:** turning cards into gadgets (dark graphite band with big figures and day-mark strips, donut rings, a 7-day calendar strip of chips) to cut text was rejected outright ("nah fuck no"). "Less text, more variety" means plainer structure, not dashboard ornaments.
 
 **2026-12-06 (B-648 unit cards):** round 1 (head face with a colour dot, chip rows with amber "open roles" pills, icon wells, faces + tinted footer, a hatched composition bar, caption lines under each board) got "too vibecoded and sloppy, we need something with taste". Round 2 took the accepted people chart's card grammar (`org-chart.css`) instead of inventing parts.
+
+**2026-12-09 (B-675, Performance with no year yet):** "polish and redesign a bit" of a page that already worked; three redraws (the year as a month line with pinned stops, a 12-tile calendar, a drafted-year review list) got "all trash, no taste at all ... our current one is better". A "redesign a bit" on a decent page means polishing what's there (spacing, type, one detail), not new structures.

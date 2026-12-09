@@ -121,8 +121,9 @@ export function FusionHomeContent() {
   const weekday = (iso: string) => dateFormatter({ weekday: "short" }, locale).format(new Date(`${iso}T12:00:00`));
   const title = name ? t("greetingNamed", { greeting: t(`greeting.${greeting(now)}`), name }) : t(`greeting.${greeting(now)}`);
   const today = capitalized(dateFormatter(DAY, locale).format(now).replace(",", ""));
-  // An administrator's Home may open on the guide: while it's read, the frame is the guide's (B-337).
-  if (setup.guide.pending || welcomeWaits) return <HomeSkeleton setup={administrator} />;
+  // An administrator's Home may open on the guide: while it's read, the frame is the guide's (B-337), but only once their
+  // guidance says the guide wasn't closed; a closed guide (setup done) loads in Today's frame.
+  if (setup.guide.pending || welcomeWaits) return <HomeSkeleton setup={administrator && setup.hidden === false} />;
   // Every step done: the company open replaces the greeting until it's closed (B-514).
   if (setup.finished)
     return (

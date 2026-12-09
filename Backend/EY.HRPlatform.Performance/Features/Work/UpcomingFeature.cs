@@ -94,6 +94,10 @@ public sealed class GetUpcomingHandler(PerformanceDbContext db)
             if (participates && InRange(cycle.PlanningDeadline, today, horizon))
                 items.Add(new(Id("plans-due", cycle.Id), Module, "plans-due", "Plans due", $"{cycle.Name} planning closes",
                     cycle.PlanningDeadline, null, "/performance/goals", ["plan-write", "plan-revise"]));
+            // The mid-year check-in (B-680): a moment for everyone in the year; managers act on it from Needs you.
+            if ((participates || actor.ReviewsReports) && cycle.MidYearCheckInOn is { } checkIn && InRange(checkIn, today, horizon))
+                items.Add(new(Id("mid-year-check-in", cycle.Id), Module, "mid-year-check-in", "Mid-year check-in",
+                    "How the year is going, in your next 1:1", checkIn, null, PerformanceNotificationTemplates.OneOnOnesPath, ["mid-year-check-in"]));
             if ((participates || actor.Administers) && InRange(cycle.EndDate, today, horizon))
             {
                 var context = participates

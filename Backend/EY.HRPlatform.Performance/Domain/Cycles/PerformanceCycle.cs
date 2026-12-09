@@ -77,9 +77,11 @@ public sealed class PerformanceCycle : PerformanceAggregate
     /// <summary>The day results go out, as planned.</summary>
     public DateOnly? ResultsOutOn { get; private set; }
 
-    /// <summary>The year's moments pinned on it as planned (D-91): shown on the year, never gates anything.</summary>
+    /// <summary>The year's moments as planned (D-91). The review round takes its opening and due dates from them (B-678);
+    /// the mid-year check-in reaches managers on its day (B-680); calibration and results out are targets.</summary>
     public DateOnly? MidYearCheckInOn { get; private set; }
     public DateOnly? SelfReviewsDueOn { get; private set; }
+    public DateOnly? ManagerReviewsDueOn { get; private set; }
     public DateOnly? CalibrationOn { get; private set; }
 
     /// <summary>Whether people who join during the year come in from their first day, or wait for the next year.</summary>
@@ -93,7 +95,7 @@ public sealed class PerformanceCycle : PerformanceAggregate
     /// review opens, Review to results out, Results out to the year's end. Each step has at least a day.
     /// </summary>
     public void PlanYear(DateOnly reviewOpensOn, DateOnly resultsOutOn, DateOnly? midYearCheckInOn, DateOnly? selfReviewsDueOn,
-        DateOnly? calibrationOn, bool joinersJoin, IEnumerable<Guid> droppedCompanyGoalIds)
+        DateOnly? managerReviewsDueOn, DateOnly? calibrationOn, bool joinersJoin, IEnumerable<Guid> droppedCompanyGoalIds)
     {
         RequireDraft();
         if (reviewOpensOn <= PlanningDeadline)
@@ -102,16 +104,21 @@ public sealed class PerformanceCycle : PerformanceAggregate
             throw new ArgumentException("Results go out after the review opens.", nameof(resultsOutOn));
         if (resultsOutOn > EndDate)
             throw new ArgumentException("Results go out before the year ends.", nameof(resultsOutOn));
-        foreach (var (moment, label) in new[] { (midYearCheckInOn, "mid-year check-in"), (selfReviewsDueOn, "self-reviews"), (calibrationOn, "calibration") })
+        foreach (var (moment, label) in new[] { (midYearCheckInOn, "mid-year check-in"), (selfReviewsDueOn, "self-reviews"), (managerReviewsDueOn, "manager reviews"), (calibrationOn, "calibration") })
         {
             if (moment is { } on && (on < StartDate || on > EndDate))
                 throw new ArgumentException($"The {label} falls inside the year.", nameof(midYearCheckInOn));
         }
+        if (selfReviewsDueOn is { } self && self <= reviewOpensOn)
+            throw new ArgumentException("Self-reviews are due after the review opens.", nameof(selfReviewsDueOn));
+        if (managerReviewsDueOn is { } manager && (manager <= reviewOpensOn || selfReviewsDueOn is { } before && manager < before))
+            throw new ArgumentException("Manager reviews are due after the review opens, and not before self-reviews.", nameof(managerReviewsDueOn));
 
         ReviewOpensOn = reviewOpensOn;
         ResultsOutOn = resultsOutOn;
         MidYearCheckInOn = midYearCheckInOn;
         SelfReviewsDueOn = selfReviewsDueOn;
+        ManagerReviewsDueOn = managerReviewsDueOn;
         CalibrationOn = calibrationOn;
         JoinersJoin = joinersJoin;
         DroppedCompanyGoalIds = droppedCompanyGoalIds.Distinct().ToList();

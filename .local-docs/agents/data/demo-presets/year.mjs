@@ -222,9 +222,12 @@ function prepareCycle(t, ctx, cycle, when) {
       name: cycle.name, startDate: ymd(cycle.start), endDate: ymd(cycle.end), planningDeadline: ymd(cycle.deadline),
       description: `Annual performance and growth cycle for ${FIRM.name}.`,
       plan: {
-        reviewOpensOn: ymd(cycle.round?.launch ?? addDays(cycle.end, -45)),
+        // The round follows the plan (B-678): its opening and due dates are the year's own.
+        reviewOpensOn: ymd(cycle.round?.launch ?? cycle.round?.opensOn ?? addDays(cycle.end, -45)),
         resultsOutOn: ymd(cycle.round?.release ?? addDays(cycle.end, -14)),
-        midYearCheckInOn: ymd(addDays(cycle.start, 182)), selfReviewsDueOn: null, calibrationOn: null,
+        midYearCheckInOn: ymd(cycle.checkInOn ?? addDays(cycle.start, 182)),
+        selfReviewsDueOn: cycle.round?.selfDue ? ymd(cycle.round.selfDue) : null,
+        managerReviewsDueOn: cycle.round?.managerDue ? ymd(cycle.round.managerDue) : null, calibrationOn: null,
         joinersJoin: true, droppedCompanyGoalIds: [],
       },
     });
@@ -495,8 +498,9 @@ const PEER_WORDS = [
  */
 async function setUpRound(ctx, cycle, r, periodEnd) {
   const hr = ctx.admin();
-  const created = await hr.post(`${cycle.base}/review-rounds`, { name: "Year-end review", periodStart: ymd(cycle.start), periodEnd: ymd(periodEnd) });
-  r.id = created.id;
+  // The year drafts its own round two weeks ahead (B-678); one the scanner already drafted is the one set up.
+  const drafted = (await hr.get(`${cycle.base}/review-rounds`)).find((x) => x.state === "Draft");
+  r.id = drafted?.id ?? (await hr.post(`${cycle.base}/review-rounds`, { name: "Year-end review", periodStart: ymd(cycle.start), periodEnd: ymd(periodEnd) })).id;
   const library = await hr.get("/api/performance/settings/review-questions");
   const pick = (audience, n) => library.filter((q) => q.audience === audience && q.state === "Active").slice(0, n).map((q) => q.id);
   const competencies = (await hr.get("/api/performance/settings/competencies")).filter((c) => c.state === "Active").map((c) => c.id);

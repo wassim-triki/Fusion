@@ -154,6 +154,20 @@ public sealed class ReviewRound : PerformanceAggregate
     }
 
     /// <summary>
+    /// The year's plan as the Draft's own dates (B-678): it opens on the day the year planned for the review, and
+    /// self- and manager reviews fall due when planned (unplanned ones keep their offsets). HR can still move them.
+    /// </summary>
+    public void FollowPlan(PerformanceCycle cycle)
+    {
+        RequireDraft();
+        if (cycle.Id != CycleId) throw new ArgumentException("The cycle does not own this round.", nameof(cycle));
+        if (cycle.ReviewOpensOn is { } opens && opens >= cycle.StartDate && opens <= cycle.EndDate) OpensOn = opens;
+        SelfAssessmentDueDate = cycle.SelfReviewsDueOn;
+        ManagerAssessmentDueDate = cycle.ManagerReviewsDueOn;
+        MarkUpdated();
+    }
+
+    /// <summary>
     /// Replaces the picked questions: active library questions, at most five per audience, in the given order
     /// within each audience. Returns false when nothing changed.
     /// </summary>

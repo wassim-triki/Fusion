@@ -75,7 +75,7 @@ public sealed class CreateCycleHandler(PerformanceDbContext db, ITenantContext t
     }
 
     internal static void Apply(PerformanceCycle cycle, YearPlanInput plan)
-        => cycle.PlanYear(plan.ReviewOpensOn, plan.ResultsOutOn, plan.MidYearCheckInOn, plan.SelfReviewsDueOn, plan.CalibrationOn,
+        => cycle.PlanYear(plan.ReviewOpensOn, plan.ResultsOutOn, plan.MidYearCheckInOn, plan.SelfReviewsDueOn, plan.ManagerReviewsDueOn, plan.CalibrationOn,
             plan.JoinersJoin, plan.DroppedCompanyGoalIds ?? []);
 
     /// <summary>Who's in as set up (D-104): the Leave out rules and the exceptions by name, kept on the year's population.</summary>

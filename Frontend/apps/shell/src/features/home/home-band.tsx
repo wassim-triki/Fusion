@@ -55,9 +55,10 @@ export function HomeBand({
 }
 
 /** What a person's work for the viewer is called on their face, by kind. */
-const WORK_WORDS: Record<string, "plan" | "book" | "review" | "change"> = {
+const WORK_WORDS: Record<string, "plan" | "book" | "review" | "change" | "checkIn"> = {
   "plan-decision": "plan",
   "one-on-one-book": "book",
+  "mid-year-check-in": "checkIn",
   "manager-assessment": "review",
   "change-request": "change",
 };

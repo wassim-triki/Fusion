@@ -75,7 +75,7 @@
       "reviewsOpen": "Reviews open {day}",
       "selfReviewsDue": "Self-reviews due {day}",
       "reviewsDue": "Reviews due {day}",
-      "resultsOut": "Results out {day}",
+      "resultsOut": "Results planned for {day}",
       "yearEnds": "{name} ends {day}"
     },
     "nudgeManagers": "Nudge the {count} managers",
@@ -251,6 +251,7 @@
       "goalsAgreed": "Goals agreed",
       "midYearCheckInOn": "Mid-year check-in",
       "selfReviewsDueOn": "Self-reviews due",
+      "managerReviewsDueOn": "Manager reviews due",
       "calibrationOn": "Calibration",
       "resultsOut": "Results out",
       "reviewsOpen": "Reviews open",
@@ -363,19 +364,17 @@
     "name": "Year setup"
   },
   "NoYear": {
-    "dates": "{name} · {start} – {end}",
-    "showMeHow": "Show me how",
+    "dates": "{start} – {end}",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "today": "Today",
     "goals": {
-      "title": "Goals",
-      "body": "Everyone writes a plan"
+      "title": "Goals"
     },
     "checkIns": {
-      "title": "Check-ins",
-      "body": "Halfway, with their manager"
+      "title": "Check-ins"
     },
     "reviews": {
-      "title": "Reviews",
-      "body": "How the year went"
+      "title": "Reviews"
     }
   }
 }

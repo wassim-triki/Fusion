@@ -40,6 +40,13 @@ public sealed class OneOnOnesController(IMediator mediator, IPerformanceAccessPo
             ? MapResult(await mediator.Send(new StartOneOnOneCommand(new StartOneOnOneRequest(employeeId, null, request.At), Viewer), cancellationToken))
             : CapabilityForbidden();
 
+    /// <summary>The year's mid-year check-in, put on the next 1:1 with the person from Home or Team (B-680); managers only.</summary>
+    [HttpPost("with/{employeeId:guid}/mid-year-check-in")]
+    public async Task<ActionResult<ApiResponse<bool>>> PutMidYearCheckInOnAgenda(Guid employeeId, CancellationToken cancellationToken)
+        => Allowed && Viewer.ReviewsReports
+            ? MapResult(await mediator.Send(new PutMidYearCheckInOnAgendaCommand(employeeId, Viewer.EmployeeId), cancellationToken))
+            : CapabilityForbidden();
+
     /// <summary>
     /// Development's demo clock only (performance-demo-clock): completes this series' meetings that are over at the
     /// simulated instant, as the background job does at the real one, so seeded 1:1 history follows its own dates

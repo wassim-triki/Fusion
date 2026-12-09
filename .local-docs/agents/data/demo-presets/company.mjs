@@ -68,5 +68,11 @@ export async function finishCompanySetup(hr, name, log) {
   }, { headers: { "If-Match": `"${role.version}"` } });
   // A manager's move waits for HR (act 2: Karim proposes, Nadia approves).
   await hr.put("/api/corehr/changes/approvals", { required: ["job", "manager"] });
-  log("company set up: its logo and colour, the Managers role described, job and manager changes approved by HR");
+  // The company opened long ago in every preset's story: HR has closed the opening-day moment on Home (B-514).
+  const guidance = await hr.get("/api/identity/guidance");
+  await hr.put("/api/identity/guidance", {
+    guideHidden: true, toursOff: guidance.toursOff, active: guidance.active,
+    tours: Object.fromEntries(Object.entries(guidance.tours).map(([id, mark]) => [id, mark.state])),
+  });
+  log("company set up: its logo and colour, the Managers role described, job and manager changes approved by HR, the opening moment closed");
 }

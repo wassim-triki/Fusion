@@ -54,6 +54,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
             {
                 await PlanDecisionsAsync(cycle, actor.EmployeeId, items, token);
                 await OffTrackAsync(cycle, actor.EmployeeId, items, token);
+                await MidYearCheckInAsync(cycle, actor.EmployeeId, today, items, token);
             }
             await UpdateRequestsAsync(cycle, actor.EmployeeId, items, token);
         }
@@ -96,6 +97,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         ["plan-decision"] = "Read it",
         ["goals-off-track"] = "Open the plan",
         ["one-on-one-book"] = "Open 1:1s",
+        ["mid-year-check-in"] = "Open the 1:1",
         ["update-request"] = "Record progress",
         ["feedback-request"] = "Answer",
         ["one-on-one-action"] = "Open the 1:1",
@@ -278,6 +280,41 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
     private static string Day(DateTime at) => at.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture);
 
     private static string Goals(int count) => count == 1 ? "1 goal" : $"{count} goals";
+
+    /// <summary>
+    /// The year's mid-year check-in (B-680): for two weeks from its day, each person the caller has 1:1s with, until the
+    /// check-in is on a 1:1 of theirs on or after that day. Put on the next 1:1's agenda in place. People without 1:1s
+    /// already have their own row to book one.
+    /// </summary>
+    private async Task MidYearCheckInAsync(PerformanceCycle cycle, Guid employeeId, DateOnly today, List<FusionWorkItemDto> items,
+        CancellationToken token)
+    {
+        if (MidYearCheckIn.Window(cycle, today) is not { } window) return;
+        var (opens, due) = window;
+        var series = await db.OneOnOneSeries.AsNoTracking()
+            .Where(s => s.ManagerEmployeeId == employeeId && s.EndedAt == null).ToListAsync(token);
+        if (series.Count == 0) return;
+        var ids = series.Select(s => s.Id).ToList();
+        var from = opens.ToDateTime(TimeOnly.MinValue);
+        var meetings = (await db.OneOnOneMeetings.AsNoTracking().Include(m => m.Agenda)
+            .Where(m => ids.Contains(m.SeriesId) && m.ScheduledAt >= from).ToListAsync(token)).ToLookup(m => m.SeriesId);
+        foreach (var one in series.OrderBy(s => s.ReportName))
+        {
+            if (meetings[one.Id].Any(m => MidYearCheckIn.Covers(m, opens))) continue;
+            var name = FirstName(one.ReportName);
+            var next = meetings[one.Id].Where(m => m.State == Domain.Conversations.OneOnOneMeetingState.Upcoming).MinBy(m => m.ScheduledAt);
+            items.Add(new FusionWorkItemDto(Id("mid-year-check-in", one.Id), Module, "mid-year-check-in", $"Mid-year check-in with {name}",
+                next is null ? "No 1:1 coming up" : $"Next 1:1 {Day(next.ScheduledAt)}", due, PerformanceNotificationTemplates.OneOnOnePath(one.Id),
+                new FusionWorkSubjectDto(one.ReportName, one.ReportEmployeeId), Sections.OneOnOnes)
+            {
+                Actions = next is null ? null :
+                [
+                    new("Put it on the agenda", $"/one-on-ones/with/{one.ReportEmployeeId}/mid-year-check-in", Primary: true,
+                        Done: new($"On the agenda for your 1:1 with {name} on {Day(next.ScheduledAt)}")),
+                ],
+            });
+        }
+    }
 
     /// <summary>
     /// The caller's direct reports, by Core HR, with no 1:1s together yet (D-39, D-84): booked in place at a time both are

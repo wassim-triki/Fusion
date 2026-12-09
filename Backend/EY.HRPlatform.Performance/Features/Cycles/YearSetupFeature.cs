@@ -57,7 +57,7 @@ public static class YearSetup
     public static YearPlanDto Plan(PerformanceCycle cycle)
         => new(cycle.Name, cycle.StartDate, cycle.EndDate, cycle.PlanningDeadline,
             cycle.ReviewOpensOn ?? cycle.EndDate.AddDays(-45), cycle.ResultsOutOn ?? cycle.EndDate.AddDays(-14),
-            cycle.MidYearCheckInOn, cycle.SelfReviewsDueOn, cycle.CalibrationOn, cycle.JoinersJoin, cycle.DroppedCompanyGoalIds);
+            cycle.MidYearCheckInOn, cycle.SelfReviewsDueOn, cycle.ManagerReviewsDueOn, cycle.CalibrationOn, cycle.JoinersJoin, cycle.DroppedCompanyGoalIds);
 
     /// <summary>Next year: last year's name and steps a year on, or a first year starting today.</summary>
     public static YearPlanDto Propose(YearPlanDto? last, DateOnly today)
@@ -67,12 +67,12 @@ public static class YearSetup
             var end = today.AddYears(1).AddDays(-1);
             var review = end.AddDays(-45);
             return new YearPlanDto($"FY{today.Year + 1}", today, end, today.AddDays(30), review, end.AddDays(-14),
-                today.AddMonths(6), review.AddDays(14), end.AddDays(-21), true, []);
+                today.AddMonths(6), review.AddDays(14), review.AddDays(21), end.AddDays(-21), true, []);
         }
         static DateOnly On(DateOnly d) => d.AddYears(1);
         return new YearPlanDto(NextName(last.Name), On(last.StartDate), On(last.EndDate), On(last.PlanningEndsOn), On(last.ReviewOpensOn),
             On(last.ResultsOutOn), last.MidYearCheckInOn is { } m ? On(m) : null, last.SelfReviewsDueOn is { } s ? On(s) : null,
-            last.CalibrationOn is { } c ? On(c) : null, last.JoinersJoin, []);
+            last.ManagerReviewsDueOn is { } r ? On(r) : null, last.CalibrationOn is { } c ? On(c) : null, last.JoinersJoin, []);
     }
 
     /// <summary>"FY2027" becomes "FY2028": the last four-digit year in the name moves on one; a name without one gets the year.</summary>

@@ -1,17 +1,15 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NoYear } from "./no-year";
 
 const m = vi.hoisted(() => ({
   running: null as string | null,
-  start: vi.fn(),
   done: vi.fn(),
   asked: [] as boolean[],
 }));
 vi.mock("@repo/auth", async (original) => ({
   ...(await original<object>()),
   useTourBoard: () => ({ offer: null, running: m.running }),
-  startTour: m.start,
   tourStepDone: m.done,
 }));
 vi.mock("../../api/use-performance", () => ({
@@ -35,31 +33,26 @@ vi.mock("../../api/use-performance", () => ({
 
 beforeEach(() => {
   m.running = null;
-  m.start.mockReset();
   m.done.mockReset();
   m.asked = [];
 });
 afterEach(cleanup);
 
-it("draws the year it would be as three stops with their months, Set up the year beside Show me how", () => {
+it("draws the year it would be as its dial, with each stop's month, and Set up the year", () => {
   render(<NoYear draftName={null} administers />);
 
   expect(
     screen.getByRole("heading", { level: 1, name: "No year yet" })
   ).toBeTruthy();
-  expect(screen.getByText(/^FY2027 · .*2026 – .*2027$/)).toBeTruthy();
-  const stops = screen.getAllByRole("listitem").map((item) => item.textContent);
-  expect(stops).toEqual([
-    "GoalsEveryone writes a planDecember",
-    "Check-insHalfway, with their managerJune",
-    "ReviewsHow the year wentNovember",
-  ]);
+  expect(
+    screen.getByRole("img", {
+      name: "FY2027, Goals December, Check-ins June, Reviews November",
+    })
+  ).toBeTruthy();
+  expect(screen.getByText(/^1 Dec 2026 – 30 Nov 2027$/)).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "Set up the year" }).getAttribute("href")
   ).toBe("/year/setup");
-
-  fireEvent.click(screen.getByRole("button", { name: "Show me how" }));
-  expect(m.start).toHaveBeenCalledWith("performance.year");
 });
 
 it("someone who can't set it up reads why, sees the stops without dates, and has nothing to press", () => {
@@ -69,7 +62,9 @@ it("someone who can't set it up reads why, sees the stops without dates, and has
   expect(
     screen.getByText("Your company hasn't started its performance year yet.")
   ).toBeTruthy();
-  expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  expect(
+    screen.getByRole("img", { name: "Goals, Check-ins, Reviews" })
+  ).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
 });

@@ -336,7 +336,8 @@
         "plan": "Plan à approuver",
         "book": "Pas encore de 1:1",
         "review": "Évaluation à écrire",
-        "change": "Changement à approuver"
+        "change": "Changement à approuver",
+        "checkIn": "Point de mi-année"
       },
       "joinsOn": "Arrive {day}",
       "nothing": "Rien pour l'instant"

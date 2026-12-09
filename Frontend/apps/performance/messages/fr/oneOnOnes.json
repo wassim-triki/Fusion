@@ -149,7 +149,8 @@
       "howItsGoing": "Comment ça se passe",
       "theYearsPlan": "Un plan pour le reste de l'année",
       "feedbackStyle": "Comment vous aimez recevoir des retours",
-      "whatWouldHelp": "Ce qui aiderait le plus en ce moment"
+      "whatWouldHelp": "Ce qui aiderait le plus en ce moment",
+      "midYearCheckIn": "Point de mi-année : où en est l'année"
     }
   },
   "Meeting": {

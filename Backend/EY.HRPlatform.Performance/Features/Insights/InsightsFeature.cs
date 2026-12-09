@@ -428,7 +428,7 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
         InsightsReviewsDto? reviews = null;
         if (year.Round is { } round)
         {
-            var opened = round.OpensOn ?? DateOnly.FromDateTime(round.LaunchedAt!.Value);
+            var opened = round.LaunchedAt is { } at ? DateOnly.FromDateTime(at) : round.OpensOn!.Value;
             IReadOnlyList<InsightsDayPointDto> Line(InsightsData.Year y, IEnumerable<InsightsData.Person> group, DateOnly from)
             {
                 var due = group.Where(p => p.Review is not null).Select(p => p.Review!).ToList();
@@ -443,7 +443,7 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
             }
             IReadOnlyList<InsightsDayPointDto>? lastLine = null;
             if (last?.Round is { } lastRound)
-                lastLine = Line(last, lastPeople, lastRound.OpensOn ?? DateOnly.FromDateTime(lastRound.LaunchedAt!.Value));
+                lastLine = Line(last, lastPeople, lastRound.LaunchedAt is { } lastAt ? DateOnly.FromDateTime(lastAt) : lastRound.OpensOn!.Value);
             reviews = new InsightsReviewsDto(opened, year.Cycle.ResultsOutOn, people.Count(p => p.Review is not null), Line(year, people, opened), lastLine);
         }
 

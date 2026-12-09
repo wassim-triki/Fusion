@@ -81,6 +81,7 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
           resultsOutOn: year.resultsOutOn,
           midYearCheckInOn: year.midYearCheckInOn,
           selfReviewsDueOn: year.selfReviewsDueOn,
+          managerReviewsDueOn: year.managerReviewsDueOn,
           calibrationOn: year.calibrationOn,
           joinersJoin: year.joinersJoin,
           droppedCompanyGoalIds: year.droppedCompanyGoalIds,
@@ -166,6 +167,7 @@ const MOMENT_WORD = {
   midYearCheckInOn: "midYearCheckInOn",
   reviewOpensOn: "reviewsOpen",
   selfReviewsDueOn: "selfReviewsDueOn",
+  managerReviewsDueOn: "managerReviewsDueOn",
   calibrationOn: "calibrationOn",
   resultsOutOn: "resultsOut",
   endDate: "yearEnds",
@@ -213,6 +215,7 @@ function withMoments(year: YearPlanDto): YearPlanDto {
     ...year,
     midYearCheckInOn: year.midYearCheckInOn ?? within(year.planningEndsOn, year.reviewOpensOn, 0.5),
     selfReviewsDueOn: year.selfReviewsDueOn ?? within(year.reviewOpensOn, year.resultsOutOn, 0.35),
+    managerReviewsDueOn: year.managerReviewsDueOn ?? within(year.reviewOpensOn, year.resultsOutOn, 0.55),
     calibrationOn: year.calibrationOn ?? within(year.reviewOpensOn, year.resultsOutOn, 0.7),
   };
 }

@@ -75,7 +75,7 @@
       "reviewsOpen": "تفتح التقييمات {day}",
       "selfReviewsDue": "التقييمات الذاتية مستحقة {day}",
       "reviewsDue": "التقييمات مستحقة {day}",
-      "resultsOut": "النتائج {day}",
+      "resultsOut": "النتائج متوقعة {day}",
       "yearEnds": "تنتهي {name} {day}"
     },
     "nudgeManagers": "تذكير المديرين الـ{count}",
@@ -251,6 +251,7 @@
       "goalsAgreed": "اعتماد الأهداف",
       "midYearCheckInOn": "مراجعة منتصف السنة",
       "selfReviewsDueOn": "التقييمات الذاتية",
+      "managerReviewsDueOn": "تقييمات المديرين",
       "calibrationOn": "المعايرة",
       "resultsOut": "صدور النتائج",
       "reviewsOpen": "فتح التقييمات",
@@ -363,19 +364,17 @@
     "name": "إعداد السنة"
   },
   "NoYear": {
-    "dates": "{name} · {start} – {end}",
-    "showMeHow": "أرني كيف",
+    "dates": "{start} – {end}",
+    "people": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
+    "today": "اليوم",
     "goals": {
-      "title": "الأهداف",
-      "body": "يكتب كل واحد خطته"
+      "title": "الأهداف"
     },
     "checkIns": {
-      "title": "اللقاءات الدورية",
-      "body": "في منتصف السنة، مع مديره"
+      "title": "اللقاءات الدورية"
     },
     "reviews": {
-      "title": "التقييمات",
-      "body": "كيف مضت السنة"
+      "title": "التقييمات"
     }
   }
 }

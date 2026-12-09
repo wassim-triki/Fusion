@@ -64,6 +64,8 @@ export const PRESETS = {
     plan: (D) => {
       const { last, current, asOf } = years(addDays(D, -180));
       current.askUpdateAt = addDays(D, -4);
+      // The mid-year check-in came two days ago (B-680): managers' faces say so on Home.
+      current.checkInOn = addDays(D, -2);
       return { asOf, schedule: (t, ctx) => history(t, ctx, D, last, current) };
     },
   },

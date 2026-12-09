@@ -31,6 +31,7 @@
     "atRisk": "{count, plural, one {1 objectif à risque} other {# objectifs à risque}}",
     "offAndRisk": "{off} en retard, {risk} à risque",
     "noOneOnOnes": "Pas encore de tête-à-tête",
+    "checkIn": "Point de mi-année",
     "bothFree": "Vous êtes tous deux libres",
     "planWaiting": "Plan en attente de vous",
     "book": "Réserver {time}",

@@ -31,6 +31,7 @@
     "atRisk": "{count, plural, one {1 goal at risk} other {# goals at risk}}",
     "offAndRisk": "{off} off track, {risk} at risk",
     "noOneOnOnes": "No 1:1s yet",
+    "checkIn": "Mid-year check-in",
     "bothFree": "You're both free then",
     "planWaiting": "Plan waiting for you",
     "book": "Book {time}",

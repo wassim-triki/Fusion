@@ -75,7 +75,7 @@
       "reviewsOpen": "Évaluations ouvertes le {day}",
       "selfReviewsDue": "Auto-évaluations attendues le {day}",
       "reviewsDue": "Évaluations attendues le {day}",
-      "resultsOut": "Résultats le {day}",
+      "resultsOut": "Résultats prévus le {day}",
       "yearEnds": "{name} se termine le {day}"
     },
     "nudgeManagers": "Relancer les {count} managers",
@@ -251,6 +251,7 @@
       "goalsAgreed": "Objectifs validés",
       "midYearCheckInOn": "Point de mi-année",
       "selfReviewsDueOn": "Auto-évaluations",
+      "managerReviewsDueOn": "Évaluations des managers",
       "calibrationOn": "Calibrage",
       "resultsOut": "Résultats publiés",
       "reviewsOpen": "Ouverture des évaluations",
@@ -363,19 +364,17 @@
     "name": "Préparation de l’année"
   },
   "NoYear": {
-    "dates": "{name} · {start} – {end}",
-    "showMeHow": "Montrez-moi",
+    "dates": "{start} – {end}",
+    "people": "{count, plural, one {# personne} other {# personnes}}",
+    "today": "Aujourd’hui",
     "goals": {
-      "title": "Objectifs",
-      "body": "Chacun écrit son plan"
+      "title": "Objectifs"
     },
     "checkIns": {
-      "title": "Points d’étape",
-      "body": "À mi-parcours, avec son manager"
+      "title": "Points d’étape"
     },
     "reviews": {
-      "title": "Évaluations",
-      "body": "Le bilan de l’année"
+      "title": "Évaluations"
     }
   }
 }

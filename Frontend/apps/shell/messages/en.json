@@ -336,7 +336,8 @@
         "plan": "Plan to approve",
         "book": "No 1:1 yet",
         "review": "Review to write",
-        "change": "Change to approve"
+        "change": "Change to approve",
+        "checkIn": "Mid-year check-in"
       },
       "joinsOn": "Joins {day}",
       "nothing": "Nothing for now"

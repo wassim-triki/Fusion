@@ -22,7 +22,7 @@ public sealed class BehaviorTests
     private static readonly DateOnly End = new(2026, 12, 31);
 
     private static YearPlanInput Plan(DateOnly start, DateOnly end, IReadOnlyList<Guid>? dropped = null)
-        => new(end.AddDays(-45), end.AddDays(-14), start.AddMonths(6), end.AddDays(-30), end.AddDays(-20), true, dropped ?? []);
+        => new(end.AddDays(-45), end.AddDays(-14), start.AddMonths(6), end.AddDays(-30), end.AddDays(-25), end.AddDays(-20), true, dropped ?? []);
 
     /// <summary>A planned draft year that runs from <paramref name="start"/> for a year.</summary>
     private static PerformanceCycle Draft(Guid tenant, string name, DateOnly start, IReadOnlyList<Guid>? dropped = null)
@@ -30,7 +30,7 @@ public sealed class BehaviorTests
         var end = start.AddYears(1).AddDays(-1);
         var cycle = PerformanceCycle.CreateDraft(tenant, name, start, end, start.AddDays(30));
         var plan = Plan(start, end, dropped);
-        cycle.PlanYear(plan.ReviewOpensOn, plan.ResultsOutOn, plan.MidYearCheckInOn, plan.SelfReviewsDueOn, plan.CalibrationOn, plan.JoinersJoin,
+        cycle.PlanYear(plan.ReviewOpensOn, plan.ResultsOutOn, plan.MidYearCheckInOn, plan.SelfReviewsDueOn, plan.ManagerReviewsDueOn, plan.CalibrationOn, plan.JoinersJoin,
             plan.DroppedCompanyGoalIds!);
         return cycle;
     }
@@ -161,7 +161,7 @@ public sealed class BehaviorTests
         workforce.Add("Nour", orgUnitId: Guid.NewGuid(), managerId: lina);
         var year = PerformanceCycle.CreateDraft(store.TenantId, "FY2026", Start, End, Start.AddDays(30));
         var plan = Plan(Start, End);
-        year.PlanYear(plan.ReviewOpensOn, plan.ResultsOutOn, plan.MidYearCheckInOn, plan.SelfReviewsDueOn, plan.CalibrationOn, joinersJoin, []);
+        year.PlanYear(plan.ReviewOpensOn, plan.ResultsOutOn, plan.MidYearCheckInOn, plan.SelfReviewsDueOn, plan.ManagerReviewsDueOn, plan.CalibrationOn, joinersJoin, []);
         await using (var db = store.NewContext())
         {
             db.Cycles.Add(year);

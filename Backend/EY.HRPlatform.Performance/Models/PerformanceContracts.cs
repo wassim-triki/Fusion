@@ -172,6 +172,7 @@ public sealed record YearPlanInput(
     DateOnly ResultsOutOn,
     DateOnly? MidYearCheckInOn,
     DateOnly? SelfReviewsDueOn,
+    DateOnly? ManagerReviewsDueOn,
     DateOnly? CalibrationOn,
     bool JoinersJoin,
     IReadOnlyList<Guid>? DroppedCompanyGoalIds,
@@ -195,6 +196,7 @@ public sealed record YearPlanDto(
     DateOnly ResultsOutOn,
     DateOnly? MidYearCheckInOn,
     DateOnly? SelfReviewsDueOn,
+    DateOnly? ManagerReviewsDueOn,
     DateOnly? CalibrationOn,
     bool JoinersJoin,
     IReadOnlyList<Guid> DroppedCompanyGoalIds);

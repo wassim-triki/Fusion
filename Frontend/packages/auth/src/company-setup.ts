@@ -35,6 +35,8 @@ export function useCompanySetup(): {
   /** Every step done and the guide not yet closed: Home shows the company open (Today's arrivals, B-514). */
   finished: boolean;
   guide: SetupGuide;
+  /** Whether the guide was closed, once the person's guidance is read (undefined until then). */
+  hidden: boolean | undefined;
   /** When each step's tour was finished, by step. */
   toursFinished: Partial<Record<SetupStepKey, string>>;
   hide: () => void;
@@ -61,6 +63,7 @@ export function useCompanySetup(): {
     show: admin && !hidden && (guide.pending || guide.open !== null),
     finished: admin && !hidden && !guide.pending && guide.open === null,
     guide,
+    hidden: pending ? undefined : hidden,
     toursFinished,
     hide,
   };

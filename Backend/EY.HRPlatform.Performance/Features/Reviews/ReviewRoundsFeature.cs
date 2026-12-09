@@ -140,6 +140,7 @@ public sealed class CreateReviewRoundHandler(PerformanceDbContext db, ITenantCon
         {
             round = ReviewRound.CreateDraft(tenant.TenantId, cycle, command.Request.Name,
                 command.Request.PeriodStart, command.Request.PeriodEnd, settings);
+            round.FollowPlan(cycle);
         }
         catch (InvalidOperationException ex)
         {
@@ -150,6 +151,18 @@ public sealed class CreateReviewRoundHandler(PerformanceDbContext db, ITenantCon
             return Result.Failure<ReviewRoundDto>(PerformanceErrors.Validation(PerformanceErrors.Codes.ReviewRoundInvalid, ex.Message));
         }
 
+        var rows = await ReviewRoundDrafts.AddAsync(db, audit, tenant.TenantId, cycle, round, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success(await ReviewRoundReads.ComposeAsync(db, workforce, round, rows, cancellationToken, tolerateCore: true));
+    }
+}
+
+/// <summary>A new Draft round added with everyone in the year as its subjects, each reviewed by their responsible manager.</summary>
+internal static class ReviewRoundDrafts
+{
+    public static async Task<List<ReviewRoundSubject>> AddAsync(PerformanceDbContext db, IPerformanceAudit audit, Guid tenantId,
+        PerformanceCycle cycle, ReviewRound round, CancellationToken cancellationToken)
+    {
         var participants = await db.Participants.AsNoTracking().Where(p => p.CycleId == cycle.Id).ToListAsync(cancellationToken);
         var participantIds = participants.Select(p => p.Id).ToArray();
         var plans = await db.EmployeePlans.AsNoTracking().Where(p => p.CycleId == cycle.Id && participantIds.Contains(p.ParticipantId)).ToDictionaryAsync(p => p.ParticipantId, cancellationToken);
@@ -158,14 +171,13 @@ public sealed class CreateReviewRoundHandler(PerformanceDbContext db, ITenantCon
             plans.TryGetValue(p.Id, out var plan);
             var reviewerId = plan?.ResponsibleManagerId ?? p.ManagerEmployeeId;
             var reviewerName = plan?.ResponsibleManagerName ?? p.ManagerDisplayName;
-            return ReviewRoundSubject.Create(tenant.TenantId, round.Id, p, reviewerId, reviewerName);
+            return ReviewRoundSubject.Create(tenantId, round.Id, p, reviewerId, reviewerName);
         }).ToList();
         db.ReviewRounds.Add(round);
         db.ReviewRoundSubjects.AddRange(rows);
-        audit.Record(tenant.TenantId, "ReviewRound", round.Id, cycle.Id, PerformanceAuditActions.ReviewRoundCreated,
+        audit.Record(tenantId, "ReviewRound", round.Id, cycle.Id, PerformanceAuditActions.ReviewRoundCreated,
             new { round.Name, round.PeriodStart, round.PeriodEnd, subjectCount = rows.Count });
-        await db.SaveChangesAsync(cancellationToken);
-        return Result.Success(await ReviewRoundReads.ComposeAsync(db, workforce, round, rows, cancellationToken, tolerateCore: true));
+        return rows;
     }
 }
 

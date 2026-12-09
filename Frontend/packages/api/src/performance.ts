@@ -1660,6 +1660,7 @@ export interface YearPlanInput {
   resultsOutOn: string;
   midYearCheckInOn: string | null;
   selfReviewsDueOn: string | null;
+  managerReviewsDueOn: string | null;
   calibrationOn: string | null;
   joinersJoin: boolean;
   droppedCompanyGoalIds: string[];
@@ -1692,6 +1693,7 @@ export interface YearPlanDto {
   resultsOutOn: string;
   midYearCheckInOn: string | null;
   selfReviewsDueOn: string | null;
+  managerReviewsDueOn: string | null;
   calibrationOn: string | null;
   joinersJoin: boolean;
   droppedCompanyGoalIds: string[];

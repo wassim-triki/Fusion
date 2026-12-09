@@ -31,6 +31,7 @@
     "atRisk": "{count, plural, one {هدف واحد في خطر} other {# أهداف في خطر}}",
     "offAndRisk": "{off} متأخر، {risk} في خطر",
     "noOneOnOnes": "لا لقاءات فردية بعد",
+    "checkIn": "مراجعة منتصف السنة",
     "bothFree": "كلاكما متاح حينها",
     "planWaiting": "خطة بانتظارك",
     "book": "احجز {time}",

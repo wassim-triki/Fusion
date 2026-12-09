@@ -10,16 +10,16 @@ import { day, daysBetween } from "./year-words";
 
 /** The year's dated moments in order: its first day, Planning's end, the moments within, results out, its last day. */
 export type MomentKey =
-  | "startDate" | "planningEndsOn" | "midYearCheckInOn" | "reviewOpensOn" | "selfReviewsDueOn" | "calibrationOn" | "resultsOutOn" | "endDate";
+  | "startDate" | "planningEndsOn" | "midYearCheckInOn" | "reviewOpensOn" | "selfReviewsDueOn" | "managerReviewsDueOn" | "calibrationOn" | "resultsOutOn" | "endDate";
 export const ORDER: MomentKey[] = [
-  "startDate", "planningEndsOn", "midYearCheckInOn", "reviewOpensOn", "selfReviewsDueOn", "calibrationOn", "resultsOutOn", "endDate",
+  "startDate", "planningEndsOn", "midYearCheckInOn", "reviewOpensOn", "selfReviewsDueOn", "managerReviewsDueOn", "calibrationOn", "resultsOutOn", "endDate",
 ];
 /** The year's own dates are set where it starts and ends, not here. */
 const FIXED = new Set<MomentKey>(["startDate", "endDate"]);
 const STEPS: { phase: CyclePhase; from: MomentKey; to: MomentKey; rows: MomentKey[] }[] = [
   { phase: "Planning", from: "startDate", to: "planningEndsOn", rows: ["startDate", "planningEndsOn"] },
   { phase: "Execution", from: "planningEndsOn", to: "reviewOpensOn", rows: ["midYearCheckInOn"] },
-  { phase: "Review", from: "reviewOpensOn", to: "resultsOutOn", rows: ["reviewOpensOn", "selfReviewsDueOn", "calibrationOn"] },
+  { phase: "Review", from: "reviewOpensOn", to: "resultsOutOn", rows: ["reviewOpensOn", "selfReviewsDueOn", "managerReviewsDueOn", "calibrationOn"] },
   { phase: "ResultsOut", from: "resultsOutOn", to: "endDate", rows: ["resultsOutOn", "endDate"] },
 ];
 const WORD = {
@@ -28,6 +28,7 @@ const WORD = {
   midYearCheckInOn: "midYearCheckInOn",
   reviewOpensOn: "reviewsOpen",
   selfReviewsDueOn: "selfReviewsDueOn",
+  managerReviewsDueOn: "managerReviewsDueOn",
   calibrationOn: "calibrationOn",
   resultsOutOn: "resultsOut",
   endDate: "yearEnds",

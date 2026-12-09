@@ -1145,6 +1145,9 @@ namespace EY.HRPlatform.Performance.Infrastructure.Persistence.Migrations
                     b.Property<bool>("JoinersJoin")
                         .HasColumnType("boolean");
 
+                    b.Property<DateOnly?>("ManagerReviewsDueOn")
+                        .HasColumnType("date");
+
                     b.Property<DateOnly?>("MidYearCheckInOn")
                         .HasColumnType("date");
 

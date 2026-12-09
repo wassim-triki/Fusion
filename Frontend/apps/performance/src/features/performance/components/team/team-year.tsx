@@ -256,6 +256,8 @@ function dueWords(due: FusionWorkItem, t: Say) {
       return { title: t("noOneOnOnes"), sub: due.booking ? t("bothFree") : null, bad: false };
     case "plan-decision":
       return { title: t("planWaiting"), sub: due.context, bad: false };
+    case "mid-year-check-in":
+      return { title: t("checkIn"), sub: due.context, bad: false };
     default:
       return { title: due.title, sub: due.context, bad: false };
   }

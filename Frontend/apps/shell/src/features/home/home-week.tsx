@@ -15,6 +15,7 @@ const WEEK_DAYS = 6;
 
 const ICONS: Record<string, IconComponent> = {
   "one-on-one": OneOnOnes,
+  "mid-year-check-in": OneOnOnes,
   anniversary: Party,
   Anniversary: Party,
   birthday: Cake,

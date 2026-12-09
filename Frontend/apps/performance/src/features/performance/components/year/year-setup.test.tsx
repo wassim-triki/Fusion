@@ -47,7 +47,7 @@ function setup(overrides: Partial<YearSetupDto> = {}): YearSetupDto {
     year: {
       name: "FY2028", startDate: "2027-04-26", endDate: "2028-04-24", planningEndsOn: "2027-05-26", reviewOpensOn: "2028-03-01",
       // Saturday 8 April 2028, the day before Martyrs' Day.
-      resultsOutOn: "2028-04-08", midYearCheckInOn: "2027-11-15", selfReviewsDueOn: "2028-03-15", calibrationOn: "2028-03-29",
+      resultsOutOn: "2028-04-08", midYearCheckInOn: "2027-11-15", selfReviewsDueOn: "2028-03-15", managerReviewsDueOn: "2028-03-22", calibrationOn: "2028-03-29",
       joinersJoin: true, droppedCompanyGoalIds: [],
     },
     lastYearName: "FY2027",

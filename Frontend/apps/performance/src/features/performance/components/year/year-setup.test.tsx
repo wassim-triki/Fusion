@@ -81,10 +81,15 @@ beforeEach(() => {
   m.push.mockReset();
 });
 
+/** No stepper: each step's button names the next one. */
+const goTo = (step: string) => fireEvent.click(screen.getByRole("button", { name: `Next: ${step}` }));
+
 describe("Setting up a year", () => {
   it("launches what was set up, leaving a dropped company goal behind, and lands on the Year", async () => {
     render(<YearSetupPage />);
-    expect(screen.getByRole("heading", { name: "Set up FY2028" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "When does FY2028 run?" })).toBeTruthy();
+    goTo("Who's in");
+    goTo("Launch");
     expect(screen.getByText("41 unfinished goals")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("checkbox", { name: /Grow repeat business/ }));
@@ -99,44 +104,49 @@ describe("Setting up a year", () => {
     expect(m.push).toHaveBeenCalledWith("/");
   });
 
-  it("renames the year in its title and picks a date on its month, proposing the moments a draft lacks", async () => {
+  it("renames the year, picks a date on its month and drops the check-in, proposing the review moments a draft lacks", async () => {
     m.setup = setup({ year: { ...setup().year, midYearCheckInOn: null, selfReviewsDueOn: null, calibrationOn: null } });
     render(<YearSetupPage />);
     const name = screen.getByRole("textbox", { name: "The year's name" });
     name.textContent = "FY2028 pilot";
     fireEvent.blur(name);
-    expect(screen.getByRole("heading", { name: "Set up FY2028 pilot" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "When does FY2028 pilot run?" })).toBeTruthy();
 
     const row = screen.getByText("Goals agreed").parentElement!;
     fireEvent.click(row.querySelector("button[aria-expanded]")!);
-    fireEvent.click(await screen.findByRole("button", { name: /^Wed 2 Jun/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next month" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Wed 2 Jun/ }));
+    expect(screen.getByRole("heading", { name: "No check-in" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep as a draft" }));
     await waitFor(() => expect(m.save).toHaveBeenCalled());
     const sent = m.save.mock.calls[0]![0].request;
     expect(sent.name).toBe("FY2028 pilot");
     expect(sent.planningDeadline).toBe("2027-06-02");
-    expect(sent.plan.midYearCheckInOn).toBeTruthy();
+    expect(sent.plan.midYearCheckInOn).toBeNull();
     expect(sent.plan.calibrationOn! > sent.plan.selfReviewsDueOn!).toBe(true);
   }, 15_000);
 
   it("waits for last year's results before it can launch", () => {
     m.setup = setup({ launchBlocker: "lastYearRunning" });
     render(<YearSetupPage />);
+    goTo("Who's in");
+    goTo("Launch");
     expect((screen.getByRole("button", { name: /Launch for/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("FY2027 is still running; launch once its results are out")).toBeTruthy();
   });
 
   it("leaves out by a rule and one person by name, and launches for the people left", async () => {
     render(<YearSetupPage />);
+    goTo("Who's in");
     fireEvent.click(screen.getByRole("button", { name: "Leave out…" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Contractor/ }));
-    expect(screen.getByRole("button", { name: /Launch for 3 people/ })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("button", { name: /^A unit/ })).toBeNull());
 
     fireEvent.click(screen.getByRole("button", { name: /^Hichem Ben Romdhane, In/ }));
     fireEvent.change(await screen.findByRole("textbox", { name: "Why they sit this year out" }), { target: { value: "On secondment until June" } });
     fireEvent.click(screen.getByRole("button", { name: "Leave Hichem out" }));
     expect(screen.getByText("“On secondment until June”")).toBeTruthy();
+    goTo("Launch");
 
     fireEvent.click(screen.getByRole("button", { name: /Launch for 2 people/ }));
     await waitFor(() => expect(m.launch).toHaveBeenCalled());

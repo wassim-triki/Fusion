@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Button } from "@repo/ds/components/ui/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -9,24 +10,23 @@ import type { YearPlanDto, YearSetupDto } from "@repo/api";
 import { useCompanyWorkWeek } from "@repo/api/query";
 import { PageRefusal, tourStepDone } from "@repo/auth";
 import { cn } from "@repo/ds";
-import { dateFormatter } from "@repo/ds/lib/dates";
-import { Check, Rocket, Settings } from "@repo/ds/icons";
+import { ArrowRight, Check, Rocket, Settings } from "@repo/ds/icons";
 import { AsyncButton, PageContainer, PageSkeleton, useBreadcrumbLabel } from "@repo/ds/shell";
 import { AvatarStack } from "@repo/performance-ui";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { useLaunchYear, useSaveYear, useYearSetup } from "../../api/use-performance";
 import { useWorkspaceContext } from "../../api/use-workspace";
 import { ContentUnavailable } from "../content-unavailable";
-import { addDays, YearDates, type DaysOff, type Holiday, type MomentKey } from "./year-dates";
+import { addDays, YearWhen, type DaysOff, type Holiday } from "./year-when";
 import { isIn, WhosIn, type WhoIsIn } from "./year-whos-in";
-import { day, daysBetween } from "./year-words";
+import { daysBetween } from "./year-words";
 import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
 
 /**
- * Setting up a year (D-91; its dates redrawn in D-103, who's in in D-104): one page whose object is the year. Its name
- * is edited in the title; when each step happens is a row per date, every date proposed from last year's a year on;
- * who's in is everyone in Core HR less the Leave out rules and the exceptions by name; then what comes along. Kept as
- * a draft (nobody is told) or launched for the people counted (D-84).
+ * Setting up a year (D-91; who's in in D-104; its dates redrawn as three chapters in B-676): three steps on the year.
+ * When it runs, every date proposed; who's in, everyone in Core HR less the Leave out rules and the exceptions by name;
+ * then what comes along and the launch. No stepper: each step's button names the next. Its name is edited at the top;
+ * kept as a draft (nobody is told) from any step, or launched for the people counted (D-84).
  */
 export function YearSetupPage() {
   const t = useTranslations("year.YearSetup");
@@ -43,29 +43,23 @@ export function YearSetupPage() {
   return <SetUp key={setup.data.draftId ?? "new"} setup={setup.data} />;
 }
 
+type Step = "when" | "who" | "launch";
+
 function SetUp({ setup }: { setup: YearSetupDto }) {
   const t = useTranslations("year.YearSetup");
-  const locale = useLocale();
   const router = useRouter();
   const save = useSaveYear();
   const launch = useLaunchYear();
-  const [year, setYear] = useState<YearPlanDto>(() => withMoments(setup.year));
+  const proposed = useMemo(() => withMoments(setup.year), [setup.year]);
+  const [year, setYear] = useState<YearPlanDto>(proposed);
   const [who, setWho] = useState<WhoIsIn>(() => ({ leaveOut: setup.leaveOut, exceptions: setup.exceptions }));
+  const [step, setStep] = useState<Step>("when");
   const [busy, setBusy] = useState<"draft" | "launch" | null>(null);
   const days = useDaysOff(year.startDate, year.endDate);
-  const long = dateFormatter({ day: "numeric", month: "long", year: "numeric" }, locale);
-  const longDay = (iso: string) => long.format(new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))));
   const count = setup.everyone.filter((person) => isIn(who, person)).length;
+  const pair = setup.everyone.length >= 2 ? ([setup.everyone[0]!.name, setup.everyone[1]!.name] as [string, string]) : null;
 
   const set = (patch: Partial<YearPlanDto>) => setYear((current) => ({ ...current, ...patch }));
-  const move = (key: MomentKey, iso: string) => setYear((current) => ({ ...current, [key]: iso }));
-  const pick = (key: MomentKey, iso: string) => {
-    const was = year[key];
-    move(key, iso);
-    toast.success(t("movedToast", { moment: t(`moment.${MOMENT_WORD[key]}`), day: day(iso, locale) }), {
-      action: { label: t("undo"), onClick: () => { if (was) move(key, was); } },
-    });
-  };
 
   const persist = () =>
     save.mutateAsync({
@@ -118,60 +112,62 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
   };
 
   const blocked = setup.launchBlocker === "lastYearRunning";
+  const go = (to: Step) => { setStep(to); window.scrollTo?.({ top: 0 }); };
+  const next = (to: Step) => (
+    <Button onClick={() => go(to)}>
+      {t("nextTo", { step: t(`step.${to}`) })}
+      <ArrowRight aria-hidden className="size-4" />
+    </Button>
+  );
+  const back = (to: Step) => <Button variant="ghost" onClick={() => go(to)}>{t("back")}</Button>;
 
   return (
     <PageContainer>
-      <div className="grid max-w-[1180px] gap-[18px]">
-        <div className="flex flex-wrap items-end gap-4 pt-2">
-          <div className="grid gap-1">
-            <h1 className="type-moment text-foreground">
-              {t.rich("titleEditable", { name: () => <YearName name={year.name} fallback={setup.year.name} onName={(name) => set({ name })} /> })}
-            </h1>
-            <span className="text-muted-foreground">{t("dates", { start: longDay(year.startDate), end: longDay(year.endDate) })}</span>
-          </div>
-          <div className="ms-auto flex items-center gap-2">
-            <AsyncButton variant="ghost" pending={busy === "draft"} disabled={busy !== null} onClick={() => void keepDraft()}>
-              {t("keepDraft")}
-            </AsyncButton>
-            <AsyncButton writes data-tour={YEAR_SETUP_SPOTS.launch} pending={busy === "launch"} disabled={busy !== null || blocked || count === 0} onClick={() => void launchYear()}
-              title={t("launchTitle", { count, name: year.name })}>
-              <Rocket aria-hidden className="size-4" />
-              {t("launchFor", { count })}
-            </AsyncButton>
-          </div>
+      <div className="mx-auto grid w-full max-w-[1200px] gap-[18px]">
+        <div className="flex items-center gap-3">
+          <span className="type-section-title text-foreground">
+            <YearName name={year.name} fallback={setup.year.name} onName={(name) => set({ name })} />
+          </span>
+          <AsyncButton variant="ghost" className="ms-auto" pending={busy === "draft"} disabled={busy !== null} onClick={() => void keepDraft()}>
+            {t("keepDraft")}
+          </AsyncButton>
         </div>
-        {blocked ? (
-          <p className="-mt-2 text-end type-control text-muted-foreground">{t("lastYearRunning", { name: setup.lastYearName ?? "" })}</p>
-        ) : null}
 
-        <Section title={t("when")} tour={YEAR_SETUP_SPOTS.when} aside={setup.lastYearName ? t("fromLastYear", { name: setup.lastYearName }) : null}>
-          <YearDates year={year} lastYear={setup.lastYear} lastYearName={setup.lastYearName} days={days} onMove={move} onPick={pick} />
-        </Section>
-
-        <Section title={t("whosIn")} tour={YEAR_SETUP_SPOTS.who}>
-          <WhosIn setup={setup} startDate={year.startDate} who={who} onWho={setWho}
-            joinersJoin={year.joinersJoin} onJoiners={(joinersJoin) => set({ joinersJoin })} />
-        </Section>
-
-        <WhatComesAlong setup={setup} dropped={year.droppedCompanyGoalIds}
-          onToggle={(id) => set({ droppedCompanyGoalIds: year.droppedCompanyGoalIds.includes(id)
-            ? year.droppedCompanyGoalIds.filter((d) => d !== id) : [...year.droppedCompanyGoalIds, id] })} />
+        {step === "when" ? (
+          <>
+            <div data-tour={YEAR_SETUP_SPOTS.when}>
+              <YearWhen year={year} proposed={proposed} days={days} pair={pair} onYear={setYear} />
+            </div>
+            <div className="flex justify-end">{next("who")}</div>
+          </>
+        ) : step === "who" ? (
+          <>
+            <Section title={t("whosIn")} tour={YEAR_SETUP_SPOTS.who}>
+              <WhosIn setup={setup} startDate={year.startDate} who={who} onWho={setWho}
+                joinersJoin={year.joinersJoin} onJoiners={(joinersJoin) => set({ joinersJoin })} />
+            </Section>
+            <div className="flex justify-end gap-2">{back("when")}{next("launch")}</div>
+          </>
+        ) : (
+          <>
+            <WhatComesAlong setup={setup} dropped={year.droppedCompanyGoalIds}
+              onToggle={(id) => set({ droppedCompanyGoalIds: year.droppedCompanyGoalIds.includes(id)
+                ? year.droppedCompanyGoalIds.filter((d) => d !== id) : [...year.droppedCompanyGoalIds, id] })} />
+            <div className="flex items-center justify-end gap-2">
+              {blocked ? <span className="me-auto type-control text-muted-foreground">{t("lastYearRunning", { name: setup.lastYearName ?? "" })}</span> : null}
+              {back("who")}
+              <AsyncButton writes data-tour={YEAR_SETUP_SPOTS.launch} pending={busy === "launch"} disabled={busy !== null || blocked || count === 0}
+                onClick={() => void launchYear()} title={t("launchTitle", { count, name: year.name })}>
+                <Rocket aria-hidden className="size-4" />
+                {t("launchFor", { count })}
+              </AsyncButton>
+            </div>
+          </>
+        )}
       </div>
     </PageContainer>
   );
 }
-
-const MOMENT_WORD = {
-  startDate: "yearStarts",
-  planningEndsOn: "goalsAgreed",
-  midYearCheckInOn: "midYearCheckInOn",
-  reviewOpensOn: "reviewsOpen",
-  selfReviewsDueOn: "selfReviewsDueOn",
-  managerReviewsDueOn: "managerReviewsDueOn",
-  calibrationOn: "calibrationOn",
-  resultsOutOn: "resultsOut",
-  endDate: "yearEnds",
-} as const satisfies Record<MomentKey, string>;
 
 /** A section of the page: its serif heading large over what it holds (B-467). */
 function Section({ title, aside, tour, children }: { title: string; aside?: ReactNode; tour?: string; children: ReactNode }) {
@@ -208,12 +204,11 @@ function YearName({ name, fallback, onName }: { name: string; fallback: string; 
   );
 }
 
-/** With no date fields, every moment needs a date: one missing is proposed inside its step. */
+/** Every review moment needs a date: one missing is proposed inside its step. No check-in date is a year without one. */
 function withMoments(year: YearPlanDto): YearPlanDto {
   const within = (from: string, to: string, share: number) => addDays(from, Math.round(daysBetween(from, to) * share));
   return {
     ...year,
-    midYearCheckInOn: year.midYearCheckInOn ?? within(year.planningEndsOn, year.reviewOpensOn, 0.5),
     selfReviewsDueOn: year.selfReviewsDueOn ?? within(year.reviewOpensOn, year.resultsOutOn, 0.35),
     managerReviewsDueOn: year.managerReviewsDueOn ?? within(year.reviewOpensOn, year.resultsOutOn, 0.55),
     calibrationOn: year.calibrationOn ?? within(year.reviewOpensOn, year.resultsOutOn, 0.7),

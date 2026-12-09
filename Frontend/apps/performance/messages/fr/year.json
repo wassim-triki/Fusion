@@ -237,7 +237,6 @@
   "YearSetup": {
     "loading": "Chargement de la préparation de l'année",
     "title": "Préparer {name}",
-    "dates": "Du {start} au {end}",
     "keepDraft": "Garder en brouillon",
     "keptToast": "Gardé en brouillon ; personne n'est prévenu",
     "saveFailed": "Impossible de garder l'année",
@@ -245,8 +244,6 @@
     "launchedToast": "{name} est lancé ; {count, plural, one {# personne prévenue} other {# personnes prévenues}}",
     "lastYearRunning": "{name} est encore en cours ; lancez une fois ses résultats publiés",
     "yearName": "Nom de l'année",
-    "days": "{count, plural, one {# jour} other {# jours}}",
-    "andHoliday": ", et le {day} est {holiday}",
     "moment": {
       "goalsAgreed": "Objectifs validés",
       "midYearCheckInOn": "Point de mi-année",
@@ -272,16 +269,7 @@
     "intoDrafts": " dans les brouillons de leurs propriétaires",
     "settingsAsTheyAre": "Échelle de notation, valeurs et compétences telles quelles",
     "settings": "Paramètres",
-    "titleEditable": "Préparer <name></name>",
-    "when": "Quand",
-    "fromLastYear": "Chaque date reprise de {name}, un an plus tard",
-    "aWeekday": "un {weekday}",
-    "landsOn": "{moment} tombe le {day}",
-    "moveMoment": "Déplacer {moment} au {day}",
-    "movedToast": "{moment} déplacé au {day}",
-    "dragAlong": "{moment}, sur l'année",
-    "dragAlongTitle": "Glisser sur l'année",
-    "lastYearsOn": "{moment} l'an dernier, {day}",
+    "aWeekday": "Un {weekday}",
     "undo": "Annuler",
     "cancel": "Annuler",
     "launchFor": "Lancer pour {count, plural, one {# personne} other {# personnes}}",
@@ -324,6 +312,40 @@
       "byNameHint": "Cliquez sur un visage, avec une raison",
       "pickDate": "Choisir une date",
       "leaveOutCount": "Exclure {count, plural, one {# personne} other {# personnes}}"
+    },
+    "whenTitle": "Quand se déroule {name} ?",
+    "moveYear": "Déplacer toute l'année",
+    "everyDateMoves": "Toutes les dates suivent",
+    "yearMovedToast": "Toutes les dates ont suivi l'année",
+    "offDays": "{count, plural, one {# date} other {# dates}} sur un jour off · Déplacer",
+    "offMovedToast": "{count, plural, one {# date déplacée} other {# dates déplacées}} au jour ouvré suivant",
+    "fusionsDates": "Dates de Fusion",
+    "dayOff": "{why}, un jour off",
+    "moveTo": "Déplacer au {day}",
+    "noCheckIn": "Pas de point mi-année",
+    "addCheckIn": "Ajouter un point mi-année",
+    "dropCheckIn": "Pas de point mi-année cette année",
+    "dragPhase": "{phase}, le long de l'année",
+    "dragTip": "{sign}{count, plural, one {# jour} other {# jours}} · {day}",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "nextTo": "Suivant : {step}",
+    "back": "Retour",
+    "chapter": {
+      "goals": "Objectifs",
+      "checkIn": "Point mi-année",
+      "reviews": "Évaluations"
+    },
+    "span": {
+      "oneDay": "un jour",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "weeks": "{count, plural, one {# semaine} other {# semaines}}",
+      "months": "{count, plural, one {# mois} other {# mois}}"
+    },
+    "step": {
+      "when": "Quand",
+      "who": "Qui participe",
+      "launch": "Lancement"
     }
   },
   "People": {

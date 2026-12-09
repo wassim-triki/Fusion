@@ -1,10 +1,10 @@
 # STATE - live handoff
 
-**Last finished:** 2026-12-09, B-678 The year's review follows its plan (○), with B-679 and B-680 to review. Before: 2026-12-09, B-672 Presets left from the squash (○).
+**Last finished:** 2026-12-09, B-676 Set up the year as three steps, When drawn as three chapters (→ In review). Before: 2026-12-09, B-678 The year's review follows its plan (○).
 
 ## Active work
 
-B-548 rehearsal, chapter 3 moment 3.1 (2026-12-09): the run was restarted (five chapters, `plans/B-548-demo-run.md` §4, §6). `fresh` fronted as TMS Consult; Nadia sets up the first year and launches it. Frontend runs core,performance only (low RAM). Findings to the board and §8; then 3.2 on `planning`, 3.3 `midyear`, 3.4–4 `lateyear` (front each first). 3.1 step 1 done (Performance opens on No year yet, redrawn as the dial, B-675 In review). Step 2, Set up the year (B-676). **Next: build the When step** from `plans/B-676-year-setup.html` (take A, "Three chapters"; user 2026-12-09: "good enough base, we can implement it"). Port it closely: title with the year's start clickable, the year band with phase stretches (drag a phase), three chapter cards with their pictures (goals bars, KM–YH check-in, stars) and dated moments, month-calendar picker beside the card, "N dates on a day off · Move", "Fusion's dates" reset, check-in removable and re-addable, check-in drawn as a two-week stretch, Calibration and Results out hollow (targets), Manager reviews due in Reviews. **No stepper** (user: the When · Who · Launch line is "too ai slop obvious"): the Next button names the next step. Who and Launch keep the current page's sections until redrawn. The backend already carries every date (B-678/B-680, committed). The drawing's source is self-contained HTML; keep the file (it vanished once from `plans/` and was rebuilt).
+B-548 rehearsal, chapter 3 moment 3.1 (2026-12-09): the run was restarted (five chapters, `plans/B-548-demo-run.md` §4, §6). `fresh` fronted as TMS Consult; Nadia sets up the first year and launches it. Frontend runs core,performance only (low RAM). Findings to the board and §8; then 3.2 on `planning`, 3.3 `midyear`, 3.4–4 `lateyear` (front each first). 3.1 step 1 done (B-675 In review); step 2, Set up the year, built (B-676 In review: When as three chapters, steps with no stepper; Who's in and Launch keep the old sections). **Next:** the user looks at `/performance/year/setup` as Nadia on `fresh`; then 3.1 step 3, Who's in and the launch (redraw those steps only if the user asks).
 
 ## Next
 

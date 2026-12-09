@@ -237,7 +237,6 @@
   "YearSetup": {
     "loading": "Loading the year's setup",
     "title": "Set up {name}",
-    "dates": "{start} to {end}",
     "keepDraft": "Keep as a draft",
     "keptToast": "Kept as a draft; nobody is told",
     "saveFailed": "Couldn't keep the year",
@@ -245,8 +244,6 @@
     "launchedToast": "{name} launched; {count, plural, one {# person told} other {# people told}}",
     "lastYearRunning": "{name} is still running; launch once its results are out",
     "yearName": "The year's name",
-    "days": "{count, plural, one {# day} other {# days}}",
-    "andHoliday": ", and {day} is {holiday}",
     "moment": {
       "goalsAgreed": "Goals agreed",
       "midYearCheckInOn": "Mid-year check-in",
@@ -272,16 +269,7 @@
     "intoDrafts": " into their owners' drafts",
     "settingsAsTheyAre": "Rating scale, values and competencies as they are",
     "settings": "Settings",
-    "titleEditable": "Set up <name></name>",
-    "when": "When",
-    "fromLastYear": "Every date from {name}'s, a year on",
-    "aWeekday": "a {weekday}",
-    "landsOn": "{moment} lands on {day}",
-    "moveMoment": "Move {moment} to {day}",
-    "movedToast": "{moment} moved to {day}",
-    "dragAlong": "{moment}, along the year",
-    "dragAlongTitle": "Drag along the year",
-    "lastYearsOn": "{moment} last year, {day}",
+    "aWeekday": "A {weekday}",
     "undo": "Undo",
     "cancel": "Cancel",
     "launchFor": "Launch for {count, plural, one {# person} other {# people}}",
@@ -324,6 +312,40 @@
       "byNameHint": "Click a face, with a reason",
       "pickDate": "Pick a date",
       "leaveOutCount": "Leave out {count, plural, one {# person} other {# people}}"
+    },
+    "whenTitle": "When does {name} run?",
+    "moveYear": "Move the whole year",
+    "everyDateMoves": "Every date moves with it",
+    "yearMovedToast": "Every date moved with the year",
+    "offDays": "{count, plural, one {# date} other {# dates}} on a day off · Move",
+    "offMovedToast": "{count, plural, one {# date} other {# dates}} moved to the next working day",
+    "fusionsDates": "Fusion's dates",
+    "dayOff": "{why}, a day off",
+    "moveTo": "Move to {day}",
+    "noCheckIn": "No check-in",
+    "addCheckIn": "Add a mid-year check-in",
+    "dropCheckIn": "No mid-year check-in this year",
+    "dragPhase": "{phase}, along the year",
+    "dragTip": "{sign}{count, plural, one {# day} other {# days}} · {day}",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "nextTo": "Next: {step}",
+    "back": "Back",
+    "chapter": {
+      "goals": "Goals",
+      "checkIn": "Check-in",
+      "reviews": "Reviews"
+    },
+    "span": {
+      "oneDay": "one day",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "weeks": "{count, plural, one {# week} other {# weeks}}",
+      "months": "{count, plural, one {# month} other {# months}}"
+    },
+    "step": {
+      "when": "When",
+      "who": "Who's in",
+      "launch": "Launch"
     }
   },
   "People": {

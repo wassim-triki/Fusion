@@ -237,7 +237,6 @@
   "YearSetup": {
     "loading": "جارٍ تحميل إعداد السنة",
     "title": "إعداد {name}",
-    "dates": "من {start} إلى {end}",
     "keepDraft": "الاحتفاظ كمسودة",
     "keptToast": "حُفظت كمسودة؛ لم يُبلَّغ أحد",
     "saveFailed": "تعذّر حفظ السنة",
@@ -245,8 +244,6 @@
     "launchedToast": "أُطلق {name}؛ {count, plural, one {أُبلغ شخص واحد} other {أُبلغ # أشخاص}}",
     "lastYearRunning": "{name} لا يزال جاريًا؛ أطلق بعد صدور نتائجه",
     "yearName": "اسم السنة",
-    "days": "{count, plural, one {يوم واحد} other {# يومًا}}",
-    "andHoliday": "، و{day} هو {holiday}",
     "moment": {
       "goalsAgreed": "اعتماد الأهداف",
       "midYearCheckInOn": "مراجعة منتصف السنة",
@@ -272,16 +269,7 @@
     "intoDrafts": " إلى مسودات أصحابها",
     "settingsAsTheyAre": "سلم التقييم والقيم والكفاءات كما هي",
     "settings": "الإعدادات",
-    "titleEditable": "إعداد <name></name>",
-    "when": "متى",
-    "fromLastYear": "كل تاريخ مأخوذ من {name} بعد سنة",
     "aWeekday": "يوم {weekday}",
-    "landsOn": "{moment} يوافق {day}",
-    "moveMoment": "نقل {moment} إلى {day}",
-    "movedToast": "نُقل {moment} إلى {day}",
-    "dragAlong": "{moment} على السنة",
-    "dragAlongTitle": "اسحب على السنة",
-    "lastYearsOn": "{moment} في السنة الماضية، {day}",
     "undo": "تراجع",
     "cancel": "إلغاء",
     "launchFor": "الإطلاق لـ {count, plural, one {شخص واحد} other {# أشخاص}}",
@@ -324,6 +312,40 @@
       "byNameHint": "انقر على وجه، مع السبب",
       "pickDate": "اختر تاريخًا",
       "leaveOutCount": "استبعاد {count, plural, one {شخص واحد} other {# أشخاص}}"
+    },
+    "whenTitle": "متى تجري {name}؟",
+    "moveYear": "نقل السنة كلها",
+    "everyDateMoves": "تنتقل كل التواريخ معها",
+    "yearMovedToast": "انتقلت كل التواريخ مع السنة",
+    "offDays": "{count, plural, one {تاريخ واحد} other {# تواريخ}} في يوم عطلة · نقل",
+    "offMovedToast": "{count, plural, one {نُقل تاريخ واحد} other {نُقلت # تواريخ}} إلى يوم العمل التالي",
+    "fusionsDates": "تواريخ Fusion",
+    "dayOff": "{why}، يوم عطلة",
+    "moveTo": "نقل إلى {day}",
+    "noCheckIn": "بلا مراجعة منتصف السنة",
+    "addCheckIn": "إضافة مراجعة منتصف السنة",
+    "dropCheckIn": "بلا مراجعة منتصف السنة هذا العام",
+    "dragPhase": "{phase}، على امتداد السنة",
+    "dragTip": "{sign}{count, plural, one {يوم واحد} other {# أيام}} · {day}",
+    "previousMonth": "الشهر السابق",
+    "nextMonth": "الشهر التالي",
+    "nextTo": "التالي: {step}",
+    "back": "رجوع",
+    "chapter": {
+      "goals": "الأهداف",
+      "checkIn": "مراجعة منتصف السنة",
+      "reviews": "التقييمات"
+    },
+    "span": {
+      "oneDay": "يوم واحد",
+      "days": "{count, plural, one {يوم واحد} other {# أيام}}",
+      "weeks": "{count, plural, one {أسبوع واحد} other {# أسابيع}}",
+      "months": "{count, plural, one {شهر واحد} other {# أشهر}}"
+    },
+    "step": {
+      "when": "متى",
+      "who": "من يشارك",
+      "launch": "الإطلاق"
     }
   },
   "People": {

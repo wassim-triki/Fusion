@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rating scale, A</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Lora:wght@500;600&amp;display=swap">
+<style>
+body{margin:0;background:#1B1B21}
+input{font:inherit;color:inherit}
+.ed{background:transparent;border:0;outline:0;border-radius:10px;padding:3px 8px;margin-left:-8px;width:100%;box-sizing:border-box}
+.ed:hover{background:#2C2C35}.ed:focus{background:#2C2C35;box-shadow:0 0 0 2px rgba(59,110,240,.5)}
+.ed::placeholder{color:#6E6E7C}
+.row .x{opacity:0}.row:hover .x{opacity:1}
+.pl:hover{background:#34343F}
+</style>
+</helmet>
+<div style="display:flex;min-height:900px;background:#1B1B21;color:#F2F2F6;font:14px/1.5 Geist,system-ui,sans-serif">
+  <nav style="width:232px;flex:none;background:#2E2E38;padding:16px 12px;display:flex;flex-direction:column;gap:2px;box-sizing:border-box">
+    <div style="display:flex;gap:10px;align-items:center;padding:4px 8px 18px"><span style="width:30px;height:30px;border-radius:9px;background:#1D4ED8;color:#fff;font:700 11px Geist;display:grid;place-items:center">TMS</span><span style="font-weight:600">TMS Consult</span></div>
+    <div style="font-size:11.5px;letter-spacing:.06em;color:#8A8A98;padding:8px 10px 4px">PERFORMANCE</div>
+    <a style="padding:8px 10px;border-radius:12px;background:#3C3C48;color:#fff;font-size:13.5px;font-weight:500">Rating scale</a>
+    <a style="padding:8px 10px;color:#C2C2CE;font-size:13.5px">Competencies</a>
+    <a style="padding:8px 10px;color:#C2C2CE;font-size:13.5px">Values</a>
+    <a style="padding:8px 10px;color:#C2C2CE;font-size:13.5px">Review questions</a>
+    <a style="padding:8px 10px;color:#C2C2CE;font-size:13.5px">Reviews</a>
+    <a style="padding:8px 10px;color:#C2C2CE;font-size:13.5px">Planning</a>
+    <a style="padding:8px 10px;color:#C2C2CE;font-size:13.5px">Conversations</a>
+    <a style="padding:8px 10px;color:#C2C2CE;font-size:13.5px">AI and data</a>
+    <a style="padding:8px 10px;color:#C2C2CE;font-size:13.5px">Notifications</a>
+  </nav>
+  <main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <div style="height:48px;display:flex;align-items:center;gap:8px;padding:0 28px;color:#A6A6B5;font-size:13px">Settings <span>›</span> Performance <span>›</span> <span style="color:#F2F2F6">Rating scale</span></div>
+    <div style="max-width:1120px;width:100%;margin:0 auto;padding:20px 48px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:26px">
+      <div style="display:flex;align-items:flex-end;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <h1 style="margin:0;font:500 40px/1.1 Lora,serif">Rating scale</h1>
+          <span style="color:#A6A6B5;font-size:13.5px">{{status}}</span>
+        </div>
+        <sc-if value="{{dirty}}" hint-placeholder-val="{{false}}">
+          <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+            <span style="color:#A6A6B5;font-size:13px">Reviews already started keep version 1</span>
+            <button onClick="{{discard}}" style="height:36px;padding:0 14px;border-radius:16px;border:0;background:transparent;color:#C2C2CE;font:600 13.5px Geist;cursor:pointer">Discard</button>
+            <button style="height:36px;padding:0 16px;border-radius:16px;border:0;background:#3B6EF0;color:#fff;font:600 13.5px Geist;cursor:pointer">Save as version 2</button>
+          </div>
+        </sc-if>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start">
+        <section style="background:#202027;border-radius:28px;padding:10px">
+          <sc-for list="{{levels}}" as="item" hint-placeholder-count="5">
+            <div class="row" style="display:grid;grid-template-columns:44px minmax(0,1fr) 32px;gap:16px;align-items:start;padding:14px 14px;border-radius:20px">
+              <span style="width:44px;height:44px;border-radius:50%;background:{{item.chip}};color:{{item.chipInk}};display:grid;place-items:center;font:600 19px Lora,serif">{{item.value}}</span>
+              <div style="display:flex;flex-direction:column;gap:1px;padding-top:1px">
+                <input class="ed" aria-label="Level name" value="{{item.label}}" onChange="{{item.onLabel}}" style="font:500 20px/1.35 Lora,serif">
+                <input class="ed" aria-label="What it means" placeholder="What it means, in a line" value="{{item.description}}" onChange="{{item.onDesc}}" style="font-size:14px;color:#A6A6B5">
+              </div>
+              <button class="x" aria-label="Remove this level" onClick="{{item.remove}}" style="width:32px;height:32px;border-radius:12px;border:0;background:transparent;color:#8A8A98;cursor:pointer;margin-top:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+          </sc-for>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px 8px">
+            <button onClick="{{add}}" style="height:36px;padding:0 14px;border-radius:16px;border:0;background:#2C2C35;color:#F2F2F6;font:600 13.5px Geist;cursor:pointer;display:flex;align-items:center;gap:8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a level</button>
+            <span style="color:#8A8A98;font-size:13px">{{countLine}}</span>
+          </div>
+        </section>
+        <aside style="display:flex;flex-direction:column;gap:14px;position:sticky;top:20px">
+          <span style="font-size:13px;color:#A6A6B5;font-weight:500;padding-left:4px">Where people meet it</span>
+          <div style="background:#202027;border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="width:28px;height:28px;border-radius:50%;background:#2F5F4F;color:#BFEBDA;font:600 11px Geist;display:grid;place-items:center">KB</span>
+              <span style="font-size:13.5px;color:#A6A6B5"><b style="color:#F2F2F6;font-weight:600">Karim</b> rates a goal of Yasmine's</span>
+            </div>
+            <span style="font:500 16px/1.35 Lora,serif">Deliver the Lac 2 tower's structural calculations</span>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <sc-for list="{{levels}}" as="p" hint-placeholder-count="5">
+                <button class="pl" onClick="{{p.pick}}" style="border:0;border-radius:999px;padding:6px 12px;font:{{p.pillFont}};background:{{p.pillBg}};color:{{p.pillInk}};cursor:pointer">{{p.label}}</button>
+              </sc-for>
+            </div>
+            <div style="background:#2C2C35;border-radius:16px;padding:10px 14px;font-size:13.5px;color:#C9C9D4">{{pickedMeaning}}</div>
+          </div>
+          <div style="background:#202027;border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:8px">
+            <span style="font-size:13.5px;color:#A6A6B5"><b style="color:#F2F2F6;font-weight:600">Yasmine</b> reads her year</span>
+            <span style="font:500 26px/1.2 Lora,serif">{{pickedLabel}}</span>
+            <span style="font-size:13.5px;color:#A6A6B5">{{pickedMeaning}}</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+const START = [
+  { label: 'Needs improvement', description: 'Missed most of what was agreed; needs a plan to get back on track.' },
+  { label: 'Developing', description: 'Met part of what was agreed; still growing into the role.' },
+  { label: 'Effective', description: 'Delivered what was agreed, reliably.' },
+  { label: 'Strong', description: 'Often went beyond what was agreed.' },
+  { label: 'Exceptional', description: 'Far beyond the role; an example to others.' }
+];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { levels: START.map((l) => ({ ...l })), picked: 3, dirty: false }; }
+  set(levels) { this.setState({ levels, dirty: true, picked: Math.min(this.state.picked, levels.length) }); }
+  renderVals() {
+    const { levels, picked, dirty } = this.state;
+    const n = levels.length;
+    const list = levels.map((l, i) => {
+      const v = i + 1, on = v === picked;
+      return {
+        ...l, value: v,
+        chip: on ? 'rgba(59,110,240,.18)' : '#2C2C35', chipInk: on ? '#A9C1FF' : '#F2F2F6',
+        pillBg: on ? '#3B6EF0' : '#2C2C35', pillInk: on ? '#fff' : '#F2F2F6', pillFont: on ? '600 13px Geist' : '500 13px Geist',
+        onLabel: (e) => this.set(levels.map((x, j) => (j === i ? { ...x, label: e.target.value } : x))),
+        onDesc: (e) => this.set(levels.map((x, j) => (j === i ? { ...x, description: e.target.value } : x))),
+        remove: () => n > 3 && this.set(levels.filter((_, j) => j !== i)),
+        pick: () => this.setState({ picked: v })
+      };
+    });
+    const p = levels[picked - 1] || levels[0];
+    return {
+      levels: list, dirty,
+      status: dirty ? 'Unsaved changes' : "Fusion's default · version 1, not used yet",
+      countLine: n + ' levels · from 3 to 7',
+      add: () => n < 7 && this.set([...levels, { label: 'Level ' + (n + 1), description: '' }]),
+      discard: () => this.setState({ levels: START.map((l) => ({ ...l })), dirty: false, picked: 3 }),
+      pickedLabel: p.label, pickedMeaning: p.description || 'No meaning written yet'
+    };
+  }
+}
+</script>
+</body>
+</html>

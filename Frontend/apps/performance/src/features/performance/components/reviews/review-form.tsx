@@ -81,7 +81,7 @@ export function Grade({ value, words, size = "md" }: { value: number; words: str
   );
 }
 
-/** The scale as five pills; the person's own pick marked with their face (the manager's form). */
+/** The scale as pills, the picked level's meaning under them; the person's own pick marked with their face (the manager's form). */
 export function Scale({ levels, value, onPick, label, readOnly, mine }: {
   levels: RatingScaleLevelDto[];
   value: number | null;
@@ -90,19 +90,23 @@ export function Scale({ levels, value, onPick, label, readOnly, mine }: {
   readOnly?: boolean;
   mine?: { value: number | null; name: string; id?: string };
 }) {
+  const meaning = levels.find((level) => level.value === value)?.description;
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
-      {levels.map((level) => (
-        <button key={level.value} type="button" aria-pressed={value === level.value} disabled={readOnly}
-          onClick={() => onPick(level.value)} title={level.description ?? undefined}
-          className={cn("relative rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-default",
-            value === level.value ? "bg-primary font-semibold text-primary-foreground" : "bg-inlay text-foreground enabled:hover:bg-foreground/[0.08]")}>
-          {level.label}
-          {mine && mine.value === level.value ? (
-            <span className="absolute -end-1 -top-[7px]" title={mine.name}><PersonInitials name={mine.name} id={mine.id} size="xs" className="size-4 text-[8px]" /></span>
-          ) : null}
-        </button>
-      ))}
+    <div className="grid gap-2">
+      <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+        {levels.map((level) => (
+          <button key={level.value} type="button" aria-pressed={value === level.value} disabled={readOnly}
+            onClick={() => onPick(level.value)}
+            className={cn("relative rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-default",
+              value === level.value ? "bg-primary font-semibold text-primary-foreground" : "bg-inlay text-foreground enabled:hover:bg-foreground/[0.08]")}>
+            {level.label}
+            {mine && mine.value === level.value ? (
+              <span className="absolute -end-1 -top-[7px]" title={mine.name}><PersonInitials name={mine.name} id={mine.id} size="xs" className="size-4 text-[8px]" /></span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+      {meaning ? <p className="type-meta text-muted-foreground first-letter:uppercase">{meaning}</p> : null}
     </div>
   );
 }

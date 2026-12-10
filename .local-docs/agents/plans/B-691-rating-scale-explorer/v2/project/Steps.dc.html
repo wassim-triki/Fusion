@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rating scale, steps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Lora:wght@500;600&amp;display=swap">
+<style>
+body{margin:0;background:#1B1B21}
+button{font:inherit;color:inherit;cursor:pointer}
+input{font:inherit;color:inherit;background:transparent;border:0;outline:0;padding:0;width:100%}
+input::placeholder{color:#6E6E7C}
+.step{transition:height .3s,background .2s}
+.stp:hover .step{background:#34343F}
+</style>
+</helmet>
+<div style="min-height:900px;box-sizing:border-box;background:#1B1B21;color:#F2F2F6;font-family:Geist,system-ui,sans-serif;padding:48px 72px 64px;display:flex;flex-direction:column;gap:32px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1 style="margin:0;font:500 32px/1.2 Lora,serif">Rating scale</h1>
+      <div style="font-size:14px;color:#A6A6B5">{{status}}</div>
+    </div>
+    <sc-if value="{{dirty}}" hint-placeholder-val="{{false}}">
+      <div style="display:flex;gap:10px;align-items:center">
+        <span style="font-size:14px;color:#A6A6B5">{{saveNote}}</span>
+        <button style="height:44px;padding:0 20px;border-radius:18px;border:0;background:#3B6EF0;color:#fff;font-weight:600;font-size:14px">Save as version 2</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="background:#202027;border-radius:28px;padding:32px 32px 0;display:flex;flex-direction:column;gap:0">
+    <div style="display:flex;gap:10px;align-items:flex-end;height:300px">
+      <sc-for list="{{levels}}" as="l" hint-placeholder-count="5">
+        <button class="stp" onClick="{{l.pick}}" style="flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;border:0;background:transparent;padding:0;text-align:left">
+          <div class="step" style="{{l.stepStyle}}">
+            <span style="font:500 13px Geist;opacity:.7">{{l.n}}</span>
+            <span style="{{l.nameStyle}}">{{l.label}}</span>
+            <sc-if value="{{used}}" hint-placeholder-val="{{false}}"><span style="font-size:13px;opacity:.75;margin-top:auto">{{l.given}}</span></sc-if>
+          </div>
+        </button>
+      </sc-for>
+      <sc-if value="{{canAdd}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{add}}" aria-label="Add a level" style="flex:none;width:52px;height:52px;border-radius:18px 18px 0 0;border:1px dashed #4A4A57;border-bottom:0;background:transparent;color:#A6A6B5;font-size:22px">+</button>
+      </sc-if>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:48px;flex-wrap:wrap;align-items:flex-start">
+    <div style="flex:3 1 520px;display:flex;flex-direction:column;gap:10px">
+      <input value="{{cur.label}}" onChange="{{setLabel}}" placeholder="Name this level" style="font:500 30px/1.2 Lora,serif" aria-label="Level name">
+      <input value="{{cur.meaning}}" onChange="{{setMeaning}}" placeholder="What it means, in one sentence" style="font-size:16px;line-height:1.5;color:#C9C9D4" aria-label="What it means">
+      <sc-if value="{{canRemove}}" hint-placeholder-val="{{true}}"><button onClick="{{remove}}" style="align-self:flex-start;height:44px;padding:0;border:0;background:transparent;color:#A6A6B5;font-size:14px">Remove this level</button></sc-if>
+    </div>
+    <div style="flex:2 1 340px;display:flex;flex-direction:column;gap:12px">
+      <div style="font-size:13px;color:#A6A6B5">What Karim sees when he rates a goal</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <sc-for list="{{levels}}" as="l" hint-placeholder-count="5"><span style="{{l.pillStyle}}">{{l.label}}</span></sc-for>
+      </div>
+      <div style="font-size:14px;color:#C9C9D4">{{cur.meaning}}</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"used":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={sel:2,dirty:false,levels:[
+    {label:'Needs improvement',meaning:'Missed most of what was agreed; needs a plan to get back on track.',given:2},
+    {label:'Developing',meaning:'Delivered part of what was agreed; growing into the role.',given:7},
+    {label:'Effective',meaning:'Delivered what was agreed, reliably.',given:19},
+    {label:'Strong',meaning:'Went past what was agreed, often.',given:10},
+    {label:'Exceptional',meaning:'Far beyond the role; an example to others.',given:4}]};}
+  set(k,v){const ls=this.state.levels.map(x=>({...x}));ls[Math.min(this.state.sel,ls.length-1)][k]=v;this.setState({levels:ls,dirty:true});}
+  renderVals(){
+    const used=this.props.used??false;const {levels,dirty}=this.state;const s=Math.min(this.state.sel,levels.length-1);const N=levels.length;
+    return {
+      used,dirty,cur:levels[s],canAdd:N<7,canRemove:N>3,
+      status:used?'Version 1 · rated FY2026 year-end, 42 people':'Fusion’s default · not used yet',
+      saveNote:used?'FY2026 keeps version 1':'',
+      add:()=>{const ls=[...levels.map(x=>({...x})),{label:'',meaning:'',given:0}];this.setState({levels:ls,sel:ls.length-1,dirty:true});},
+      remove:()=>{const ls=levels.filter((_,j)=>j!==s);this.setState({levels:ls,sel:Math.max(0,s-1),dirty:true});},
+      setLabel:e=>this.set('label',e.target.value),setMeaning:e=>this.set('meaning',e.target.value),
+      levels:levels.map((l,i)=>({label:l.label||'New level',n:String(i+1),given:l.given+' given',pick:()=>this.setState({sel:i}),
+        stepStyle:'height:'+Math.round(96+(i/(Math.max(N-1,1)))*172)+'px;box-sizing:border-box;border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:4px;'+(i===s?'background:#3B6EF0;color:#fff':'background:#2C2C35;color:#F2F2F6'),
+        nameStyle:'font:500 '+(N>5?'16':'18')+'px/1.25 Lora,serif',
+        pillStyle:'height:34px;display:inline-flex;align-items:center;padding:0 14px;border-radius:12px;font-size:13px;font-weight:500;'+(i===s?'background:#3B6EF0;color:#fff':'background:#2C2C35;color:#C9C9D4')}))
+    };
+  }
+}
+</script>
+</body>
+</html>

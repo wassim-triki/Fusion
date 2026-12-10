@@ -145,15 +145,19 @@ describe("AI and data", () => {
 });
 
 describe("Rating scale", () => {
-
-  it("saves descriptions as the next version", async () => {
+  it("adds a sixth level with its meaning and saves it as the next version", async () => {
     m.saveScale.mockResolvedValue(undefined);
     render(<RatingScaleSettings section={section("rating-scale", "Rating scale", "manage")} />);
-    fireEvent.change(screen.getByLabelText("Level 4 description"), { target: { value: "Goes beyond the role" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save version 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "…or something else →" }));
+    fireEvent.change(screen.getByLabelText("Level 6 name"), { target: { value: "Outstanding" } });
+    fireEvent.change(screen.getByLabelText("Level 6 description"), { target: { value: "set the bar for the company." } });
+    fireEvent.click(screen.getByRole("button", { name: "Use these words" }));
     await waitFor(() =>
       expect(m.saveScale).toHaveBeenCalledWith(
-        expect.objectContaining({ expectedVersion: 7, levels: expect.arrayContaining([expect.objectContaining({ value: 4, description: "Goes beyond the role" })]) })
+        expect.objectContaining({
+          expectedVersion: 7,
+          levels: expect.arrayContaining([expect.objectContaining({ value: 6, label: "Outstanding", description: "set the bar for the company." })]),
+        })
       )
     );
   });

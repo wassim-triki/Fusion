@@ -77,15 +77,16 @@ public sealed class UpdateRatingScaleHandler(PerformanceDbContext db, ITenantCon
     }
 }
 
+/// <summary>Fusion's own scale; each meaning finishes "this year they…", the sentence the settings page opens with.</summary>
 public static class RatingScaleDefaults
 {
     public static readonly IReadOnlyList<RatingScaleLevel> Levels =
     [
-        new(1, "Needs improvement", null),
-        new(2, "Developing", null),
-        new(3, "Effective", null),
-        new(4, "Strong", null),
-        new(5, "Exceptional", null),
+        new(1, "Needs improvement", "missed most of what was agreed and will need a plan to get back on track."),
+        new(2, "Developing", "delivered part of what was agreed and grew into the role."),
+        new(3, "Effective", "delivered what was agreed, reliably."),
+        new(4, "Strong", "often went past what was agreed."),
+        new(5, "Exceptional", "went far beyond the role and set an example for others."),
     ];
 }
 

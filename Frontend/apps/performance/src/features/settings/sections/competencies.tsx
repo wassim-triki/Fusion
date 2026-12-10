@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Archive, Check, FileSpreadsheet, Pencil, Plus, Sparkles, Trash2, Upload, X } from "@repo/ds/icons";
@@ -24,145 +24,16 @@ import {
 } from "@/features/performance/api/use-performance";
 import { buildShellUrl } from "@/lib/shell-url";
 import { useRefreshSettingsSections } from "../api";
+import { sectionShape } from "../section-skeletons";
 
-interface CompetencyDraft {
-  name: string;
-  description: string;
-  behaviors: string[];
-}
-
-const EMPTY: CompetencyDraft = { name: "", description: "", behaviors: [""] };
-
-function draftOf(item: CompetencyDto): CompetencyDraft {
-  return { name: item.name, description: item.description, behaviors: item.behaviors.length ? item.behaviors : [""] };
-}
-
-function clean(draft: CompetencyDraft) {
-  return {
-    name: draft.name.trim(),
-    description: draft.description.trim(),
-    behaviors: draft.behaviors.map((behavior) => behavior.trim()).filter(Boolean),
-  };
-}
+/** What most companies rate, offered while a company has few of its own (B-696); words in `settings.competencies.suggested`. */
+const SUGGESTED = ["expertise", "delivery", "communication", "problemSolving", "leadingOthers"] as const;
 
 /** A failed save: the conflict by its status, other refusals as the service wrote them in English, else `fallback`. */
 function message(error: unknown, fallback: string, conflict: string, english: boolean): string | null {
   if (!error) return null;
   if (error instanceof ApiError && error.status === 409) return conflict;
   return english && error instanceof ApiError && error.errors[0] ? error.errors[0] : fallback;
-}
-
-/** One competency, opened from its row name: it saves on its own. In use, it archives; unused, it can be deleted. */
-function CompetencyEditor({ item, onClose, onSaved }: { item: CompetencyDto | null; onClose: () => void; onSaved: () => void }) {
-  const t = useTranslations("settings.competencies");
-  const locale = useLocale();
-  const { create, update, archive, remove } = useCompetencyMutations();
-  const saved = useMemo(() => (item ? draftOf(item) : EMPTY), [item]);
-  const persist = useCallback(
-    async (draft: CompetencyDraft) => {
-      if (item) await update.mutateAsync({ id: item.id, expectedVersion: item.version, ...clean(draft) });
-      else await create.mutateAsync(clean(draft));
-      onSaved();
-    },
-    [item, update, create, onSaved]
-  );
-  const staged = useStagedSettings(saved, persist, { leaveMessage: item ? t("leave", { name: item.name }) : t("leaveNew") });
-  const draft = staged.draft ?? saved;
-  const inUse = Boolean(item?.firstUsedAt);
-  const busy = staged.saving || archive.isLoading || remove.isLoading;
-  const error = message(
-    staged.error ?? (staged.conflict ? new ApiError(409, "Conflict", [], null) : null) ?? archive.error ?? remove.error,
-    t("notSaved"),
-    t("conflict"),
-    locale === "en"
-  );
-  const setBehaviors = (behaviors: string[]) => staged.update((current) => ({ ...current, behaviors }));
-  const prefix = item?.id ?? "new";
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        {item ? <ValueDot id={item.id} className="size-2.5" /> : null}
-        <DialogTitle className="flex-1 type-panel-title text-foreground">{item?.name ?? t("new")}</DialogTitle>
-        {item && inUse ? (
-          <StatusBadge tone="neutral">
-            {item.usedIn.length
-              ? t("usedIn", { cycles: item.usedIn.join(", ") })
-              : t("inUseSince", { date: formatDate(item.firstUsedAt, { year: "always", locale }) })}
-          </StatusBadge>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${prefix}-name`}>{t("name")}</Label>
-        <Input id={`${prefix}-name`} value={draft.name} onChange={(event) => staged.update((current) => ({ ...current, name: event.target.value }))} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${prefix}-description`}>{t("meaning")}</Label>
-        <Textarea
-          id={`${prefix}-description`}
-          rows={2}
-          value={draft.description}
-          onChange={(event) => staged.update((current) => ({ ...current, description: event.target.value }))}
-        />
-      </div>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 type-subsection-title text-foreground">{t("behaviours")}</legend>
-        {draft.behaviors.map((behavior, index) => (
-          <div key={index} className="flex items-center gap-2">
-            <Input
-              aria-label={t("behaviour", { number: index + 1 })}
-              value={behavior}
-              onChange={(event) => setBehaviors(draft.behaviors.map((b, i) => (i === index ? event.target.value : b)))}
-            />
-            {draft.behaviors.length > 1 ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("removeBehaviour", { number: index + 1 })}
-                onClick={() => setBehaviors(draft.behaviors.filter((_, i) => i !== index))}
-              >
-                <X className="size-4" />
-              </Button>
-            ) : null}
-          </div>
-        ))}
-        <button
-          type="button"
-          onClick={() => setBehaviors([...draft.behaviors, ""])}
-          className="inline-flex w-fit items-center gap-2 rounded-control px-1 py-1 type-subsection-title text-foreground hover:underline"
-        >
-          <Plus aria-hidden className="size-4" />
-          {t("addBehaviour")}
-        </button>
-      </fieldset>
-      {error ? <p role="alert" className="type-meta text-destructive">{error}</p> : null}
-      <div className="flex items-center gap-2">
-        {item ? (
-          inUse ? (
-            <Button writes variant="outline" size="sm" disabled={busy}
-              onClick={() => void archive.mutateAsync({ id: item.id, expectedVersion: item.version }).then(onSaved).catch(() => undefined)}>
-              <Archive aria-hidden className="size-4" />
-              {t("archive")}
-            </Button>
-          ) : (
-            <Button writes variant="ghost" size="sm" disabled={busy}
-              onClick={() => void remove.mutateAsync({ id: item.id, expectedVersion: item.version }).then(onSaved).catch(() => undefined)}>
-              <Trash2 aria-hidden className="size-4" />
-              {t("delete")}
-            </Button>
-          )
-        ) : null}
-        <span className="flex-1" />
-        <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
-          {t("cancel")}
-        </Button>
-        <Button writes size="sm" disabled={busy || !draft.name.trim() || (Boolean(item) && !staged.dirty)} onClick={() => void staged.submit()}>
-          {item ? t("save") : t("add")}
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 type CellKey = `${string}:${string}`;
@@ -183,23 +54,182 @@ interface FileRead {
 
 const initialsOf = (name: string) => name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("");
 
-/** An empty cell (D-94): faint stripes, Write on hover; no "Not set". */
-function EmptyCell({ onWrite, label }: { onWrite?: () => void; label: string }) {
+/** A level's people as stacked faces, its first three by name, then the headcount. */
+function Faces({ level }: { level: JobFamilyDto["levels"][number] }) {
+  const t = useTranslations("settings.competencies");
+  return (
+    <span className="inline-flex items-center gap-2 type-meta text-muted-foreground" title={level.faces.map((face) => face.displayName).join(", ")}>
+      {level.faces.length ? (
+        <span aria-hidden className="flex -space-x-1">
+          {level.faces.map((face) => (
+            <span key={face.employeeId} className="grid size-[26px] shrink-0 place-items-center overflow-hidden rounded-full bg-inlay text-[9px] font-bold tracking-tight text-foreground ring-2 ring-card">
+              {face.photoUrl ? <img src={face.photoUrl} alt="" className="size-full object-cover" /> : initialsOf(face.displayName)}
+            </span>
+          ))}
+        </span>
+      ) : null}
+      {t("people", { count: level.people })}
+    </span>
+  );
+}
+
+/**
+ * An empty cell (D-94, B-696): faint stripes; on hover, Write it or let Fusion draft just this one from the family's jobs,
+ * saved as drafted and rewritten like any other. No "Not set".
+ */
+function EmptyCell({ onWrite, onDraft, drafting = false, label, draftLabel }: {
+  onWrite?: () => void;
+  onDraft?: () => void;
+  drafting?: boolean;
+  label: string;
+  draftLabel?: string;
+}) {
   const t = useTranslations("settings.competencies");
   const stripes = "bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--muted-foreground)_15%,transparent)_0_1.5px,transparent_1.5px_8px)]";
   if (!onWrite) return <div aria-label={label || undefined} className={cn("min-h-[58px] rounded-inset", stripes)} />;
+  const pill = "inline-flex items-center gap-1.5 rounded-full bg-card py-1 ps-2 pe-3 type-meta-strong text-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none hover:bg-section focus-visible:ring-2 focus-visible:ring-ring";
+  if (drafting)
+    return (
+      <div className={cn("grid min-h-[58px] place-items-center rounded-inset", stripes)}>
+        <span className={cn(pill, "text-muted-foreground")}>
+          <Spinner aria-hidden className="size-3.5" />
+          {t("drafting")}
+        </span>
+      </div>
+    );
   return (
-    <button
-      type="button"
-      onClick={onWrite}
-      aria-label={label}
-      className={cn("group grid min-h-[58px] place-items-center rounded-inset outline-none focus-visible:ring-2 focus-visible:ring-ring", stripes)}
-    >
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-card py-1 ps-2 pe-3 type-meta-strong text-foreground opacity-0 shadow-[inset_0_0_0_1px_var(--border)] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+    <div className={cn("group flex min-h-[58px] flex-wrap items-center justify-center gap-1.5 rounded-inset p-2", stripes)}>
+      <button type="button" onClick={onWrite} aria-label={label} className={cn(pill, "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100")}>
         <Plus aria-hidden className="size-3.5" />
         {t("write")}
+      </button>
+      {onDraft ? (
+        <button type="button" onClick={onDraft} aria-label={draftLabel} className={cn(pill, "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100")}>
+          <Sparkles aria-hidden className="size-3.5 text-[var(--identity-4)]" />
+          {t("draftOne")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * A competency added in place (B-696): a new row at the matrix's foot, its name typed where it will read; Enter adds it,
+ * Escape leaves. Its cells wait striped for the words, written or drafted.
+ */
+function NewCompetencyRow({ tone, levels, onSaved, onCancel }: { tone: string; levels: number; onSaved: (id: string) => void; onCancel: () => void }) {
+  const t = useTranslations("settings.competencies");
+  const english = useLocale() === "en";
+  const { create } = useCompetencyMutations();
+  const [name, setName] = useState("");
+  const save = () => {
+    if (!name.trim() || create.isLoading) return;
+    void create.mutateAsync({ name: name.trim() }).then(
+      (made) => onSaved(made.id),
+      (error) => toast.error(message(error, t("notSaved"), t("conflict"), english))
+    );
+  };
+  return (
+    <>
+      <div role="rowheader" className="grid content-start gap-2 rounded-inset bg-inlay/60 px-3 py-2.5">
+        <span className="flex items-center gap-2.5">
+          <span aria-hidden className={cn("size-2.5 shrink-0 rounded-[4px]", tone)} />
+          <input
+            autoFocus
+            aria-label={t("name")}
+            placeholder={t("newName")}
+            value={name}
+            maxLength={160}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") save();
+              else if (event.key === "Escape") onCancel();
+            }}
+            className="w-full min-w-0 bg-transparent font-editorial text-[16px] leading-snug font-medium text-foreground outline-none placeholder:text-muted-foreground/60"
+          />
+        </span>
+        <span className="flex items-center gap-1 ps-4">
+          <Button size="sm" writes disabled={!name.trim() || create.isLoading} onClick={save}>
+            {create.isLoading ? <Spinner aria-hidden className="size-3.5" /> : null}
+            {t("addIt")}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+        </span>
+      </div>
+      {Array.from({ length: Math.max(levels, 1) }, (_, index) => (
+        <div key={index} role="cell" className="grid min-w-0">
+          <EmptyCell label="" />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/**
+ * A competency's row name (B-696): the name is all it is. Click renames it in place (Enter keeps, Escape leaves); × takes
+ * it away in one click: deleted when nothing rated it yet, archived when reviews did, so their history keeps it.
+ */
+function CompetencyName({ item, tone, editable, onChanged }: { item: CompetencyDto; tone: string; editable: boolean; onChanged: () => void }) {
+  const t = useTranslations("settings.competencies");
+  const english = useLocale() === "en";
+  const { update, archive, remove } = useCompetencyMutations();
+  const [name, setName] = useState<string | null>(null);
+  const busy = update.isLoading || archive.isLoading || remove.isLoading;
+  const failed = (error: unknown) => toast.error(message(error, t("notSaved"), t("conflict"), english));
+  const rename = () => {
+    const next = name?.trim();
+    setName(null);
+    if (!next || next === item.name) return;
+    void update.mutateAsync({ id: item.id, expectedVersion: item.version, name: next }).then(onChanged, failed);
+  };
+  const takeAway = () => {
+    const args = { id: item.id, expectedVersion: item.version };
+    void (item.firstUsedAt ? archive.mutateAsync(args) : remove.mutateAsync(args)).then(() => {
+      toast.success(t("removed", { name: item.name }));
+      onChanged();
+    }, failed);
+  };
+  const text = "font-editorial text-[16px] leading-snug font-medium text-foreground";
+  return (
+    <div role="rowheader" className="group/name grid content-start pe-1 pt-3">
+      <span className="flex items-start gap-2.5">
+        <span aria-hidden className={cn("mt-[7px] size-2.5 shrink-0 rounded-[4px]", tone)} />
+        {name !== null ? (
+          <input
+            autoFocus
+            aria-label={t("rename", { name: item.name })}
+            value={name}
+            maxLength={160}
+            onChange={(event) => setName(event.target.value)}
+            onBlur={rename}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") rename();
+              else if (event.key === "Escape") setName(null);
+            }}
+            className={cn(text, "w-full min-w-0 rounded-inset bg-inlay px-1.5 -mx-1.5 outline-none")}
+          />
+        ) : editable ? (
+          <>
+            <button type="button" title={t("rename", { name: item.name })} onClick={() => setName(item.name)} className={cn(text, "flex-1 text-start hover:underline")}>
+              {item.name}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              aria-label={t("remove", { name: item.name })}
+              onClick={takeAway}
+              className="-me-1 grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground opacity-0 transition-opacity group-hover/name:opacity-100 hover:bg-inlay hover:text-destructive focus-visible:opacity-100"
+            >
+              {busy ? <Spinner aria-hidden className="size-3.5" /> : <X aria-hidden className="size-4" />}
+            </button>
+          </>
+        ) : (
+          <span className={text}>{item.name}</span>
+        )}
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -231,7 +261,7 @@ function CellEditor({ initial, label, onSave, onCancel }: { initial: string; lab
       onChange={(event) => setText(event.target.value)}
       onKeyDown={onKeyDown}
       onBlur={() => finish(true)}
-      className="min-h-[58px] resize-none rounded-inset bg-field px-[18px] py-3.5 font-editorial text-[16px] leading-[1.45]"
+      className="min-h-[58px] resize-none rounded-inset bg-field px-3.5 py-3 font-editorial text-[14.5px] leading-[1.45]"
     />
   );
 }
@@ -244,6 +274,7 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
   const query = useCompetenciesByJob();
   const refresh = useRefreshSettingsSections();
   const { save, draft, read } = useCompetencyExpectationMutations();
+  const { create } = useCompetencyMutations();
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [proposals, setProposals] = useState<Record<CellKey, Proposal>>({});
   const [file, setFile] = useState<FileRead | null>(null);
@@ -251,7 +282,8 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
   const [editing, setEditing] = useState<CellKey | null>(null);
   const [compId, setCompId] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [own, setOwn] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const data = query.data;
@@ -308,12 +340,34 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
     setStarted(true);
     setFamilyId(target.id);
     try {
-      const result = await draft.mutateAsync(target.id);
+      const result = await draft.mutateAsync({ familyId: target.id });
       setProposals(Object.fromEntries(result.cells.map((cell) => [keyOf(cell.competencyId, cell.levelId), { text: cell.text, source: "Drafted" }])));
       setDrafted(true);
       if (result.cells.length === 0) toast(t("nothingDrafted"));
     } catch {
       toast.error(t("draftFailed"));
+    }
+  };
+
+  // One empty cell drafted from the family's jobs and saved as drafted (B-696): the AI as a shortcut where HR points.
+  const [drafting, setDrafting] = useState<ReadonlySet<CellKey>>(new Set());
+  const draftCell = async (key: CellKey) => {
+    if (!family) return;
+    const [competencyId, levelId] = key.split(":") as [string, string];
+    setDrafting((current) => new Set(current).add(key));
+    try {
+      const result = await draft.mutateAsync({ familyId: family.id, cell: { competencyId, levelId } });
+      const text = result.cells.find((cell) => cell.competencyId === competencyId && cell.levelId === levelId)?.text;
+      if (text) await write([{ key, text, source: "Drafted" }]);
+      else toast(t("nothingDrafted"));
+    } catch {
+      toast.error(t("draftFailed"));
+    } finally {
+      setDrafting((current) => {
+        const next = new Set(current);
+        next.delete(key);
+        return next;
+      });
     }
   };
 
@@ -340,11 +394,6 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
     }
   };
 
-  const closeEditor = () => {
-    setOpen(null);
-    void refresh();
-  };
-
   const hiddenFile = (
     <input
       ref={fileInput}
@@ -363,6 +412,66 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
   const openIndex = Math.max(0, active.findIndex((item) => item.id === compId));
   const current = active[openIndex] ?? null;
   const toneOf = (index: number) => VALUE_TONE[((index % 5) + 1) as ValueTone];
+
+  // The company's competencies as names, then what most companies use and this one doesn't yet, one click each, and its own
+  // (B-696): Fusion suggests, HR picks; the ladder is drafted after.
+  const taken = new Set(active.map((item) => item.name.trim().toLowerCase()));
+  const suggestions = SUGGESTED.map((key) => ({ name: t(`suggested.${key}`) })).filter((item) => !taken.has(item.name.toLowerCase()));
+  const addSuggested = (item: { name: string }) =>
+    void create.mutateAsync({ name: item.name }).then(
+      (made) => {
+        setCompId(made.id);
+        void refresh();
+      },
+      () => toast.error(t("notAdded", { name: item.name }))
+    );
+  const chip = "inline-flex items-center gap-2 rounded-control px-3.5 py-2 transition-colors";
+  const names = (
+    <div className="flex flex-wrap items-center gap-2">
+      {active.map((item, index) => (
+        <span key={item.id} className={cn(chip, "bg-inlay font-editorial text-[15.5px] font-medium text-foreground")}>
+          <span aria-hidden className={cn("size-2.5 shrink-0 rounded-[4px]", toneOf(index).fill)} />
+          {item.name}
+        </span>
+      ))}
+      {suggestions.map((item) => (
+        <button
+          key={item.name}
+          type="button"
+          disabled={create.isLoading}
+          onClick={() => addSuggested(item)}
+          className={cn(chip, "border border-dashed border-border type-meta-strong text-muted-foreground hover:border-foreground/30 hover:text-foreground")}
+        >
+          <Plus aria-hidden className="size-4" />
+          {item.name}
+        </button>
+      ))}
+      {own !== null ? (
+        <input
+          autoFocus
+          aria-label={t("name")}
+          placeholder={t("newName")}
+          value={own}
+          maxLength={160}
+          onChange={(event) => setOwn(event.target.value)}
+          onBlur={() => setOwn(null)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && own.trim()) {
+              addSuggested({ name: own.trim() });
+              setOwn(null);
+            } else if (event.key === "Escape") setOwn(null);
+          }}
+          className={cn(chip, "w-44 bg-inlay font-editorial text-[15.5px] font-medium text-foreground outline-none placeholder:text-muted-foreground/60")}
+        />
+      ) : (
+        <button type="button" onClick={() => setOwn("")} className={cn(chip, "type-meta-strong text-primary-ink hover:underline")}>
+          <Plus aria-hidden className="size-4" />
+          {t("yourOwn")}
+        </button>
+      )}
+    </div>
+  );
+
 
   // A rung's words: written, drafted (Apply or dismiss), read from the file (use it), being written, or the striped empty.
   const words = (competency: CompetencyDto, levelId: string, levelLabel: string) => {
@@ -384,14 +493,14 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
       );
     if (text !== undefined)
       return (
-        <div className="group flex min-h-[58px] animate-in items-center gap-3 rounded-inset bg-inlay px-[18px] py-3.5 fade-in-0">
-          <span className="min-w-0 flex-1 font-editorial text-[16px] leading-[1.45] text-foreground">{text}</span>
+        <div className="group relative flex min-h-[58px] animate-in items-center rounded-inset bg-inlay px-3.5 py-3 fade-in-0">
+          <span className="min-w-0 flex-1 font-editorial text-[14.5px] leading-[1.45] text-foreground">{text}</span>
           {editable ? (
             <button
               type="button"
               aria-label={t("rewrite", { competency: competency.name, level: levelLabel })}
               onClick={() => setEditing(key)}
-              className="shrink-0 rounded-control-sm p-1.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-card hover:text-foreground focus-visible:opacity-100"
+              className="absolute end-1.5 top-1.5 rounded-control-sm bg-inlay p-1.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-card hover:text-foreground focus-visible:opacity-100"
             >
               <Pencil aria-hidden className="size-4" />
             </button>
@@ -401,22 +510,25 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
     const proposal = proposals[key];
     if (proposal?.source === "Drafted")
       return (
-        <div className="flex min-h-[58px] animate-in items-center gap-3 rounded-inset bg-[color-mix(in_oklab,var(--identity-4)_10%,var(--card))] px-[18px] py-3.5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--identity-4)_30%,transparent)] fade-in-0">
-          <span className="min-w-0 flex-1 font-editorial text-[16px] leading-[1.45] text-foreground">{proposal.text}</span>
-          <span className="flex shrink-0 items-center gap-1.5">
-            <Sparkles aria-label={t("drafted")} className="size-4 text-[var(--identity-4)]" />
+        // A drafted cell reads like a written one, tinted and marked; Apply and dismiss wait on hover, as the pencil does.
+        <div className="group relative flex min-h-[58px] animate-in items-center rounded-inset bg-[color-mix(in_oklab,var(--identity-4)_10%,var(--card))] px-3.5 py-3 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--identity-4)_30%,transparent)] fade-in-0">
+          <span className="min-w-0 flex-1 font-editorial text-[14.5px] leading-[1.45] text-foreground">{proposal.text}</span>
+          <Sparkles aria-label={t("drafted")} className="absolute end-2 top-2 size-3.5 text-[var(--identity-4)] transition-opacity group-focus-within:opacity-0 group-hover:opacity-0" />
+          <span className="absolute end-1.5 top-1.5 flex items-center gap-0.5 rounded-control-sm bg-card p-0.5 opacity-0 shadow-[inset_0_0_0_1px_var(--border)] transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
             <button
               type="button"
+              aria-label={t("applyCell", { competency: competency.name, level: levelLabel })}
+              title={t("apply")}
               onClick={() => void write([{ key, text: proposal.text, source: "Drafted" }])}
-              className="rounded-control-sm bg-card px-2.5 py-1 text-[12px] font-semibold text-foreground hover:bg-section"
+              className="rounded-control-sm p-1 text-foreground hover:bg-section"
             >
-              {t("apply")}
+              <Check aria-hidden className="size-4" />
             </button>
             <button
               type="button"
               aria-label={t("dismiss", { competency: competency.name, level: levelLabel })}
               onClick={() => setProposals(({ [key]: _gone, ...rest }) => rest)}
-              className="rounded-control-sm p-1 text-muted-foreground hover:text-foreground"
+              className="rounded-control-sm p-1 text-muted-foreground hover:bg-section hover:text-foreground"
             >
               <X aria-hidden className="size-4" />
             </button>
@@ -430,7 +542,7 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
           title={t("useThisOne")}
           aria-label={t("useCell", { competency: competency.name, level: levelLabel })}
           onClick={() => void write([{ key, text: proposal.text, source: "File" }])}
-          className="min-h-[58px] animate-in rounded-inset bg-[color-mix(in_oklab,var(--identity-2)_9%,var(--card))] px-[18px] py-3.5 text-start font-editorial text-[16px] leading-[1.45] text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--identity-2)_30%,transparent)] fade-in-0 hover:shadow-[inset_0_0_0_1.5px_var(--identity-2)]"
+          className="min-h-[58px] animate-in rounded-inset bg-[color-mix(in_oklab,var(--identity-2)_9%,var(--card))] px-3.5 py-3 text-start font-editorial text-[14.5px] leading-[1.45] text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--identity-2)_30%,transparent)] fade-in-0 hover:shadow-[inset_0_0_0_1.5px_var(--identity-2)]"
         >
           {proposal.text}
         </button>
@@ -438,6 +550,9 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
     return (
       <EmptyCell
         label={label}
+        draftLabel={t("draftCell", { competency: competency.name, level: levelLabel })}
+        drafting={drafting.has(key)}
+        onDraft={editable && data?.canDraft ? () => void draftCell(key) : undefined}
         onWrite={
           editable
             ? () => {
@@ -500,12 +615,6 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
       ) : null;
     return (
       <>
-        {data?.canDraft && emptyCount > 0 && competencies.length > 0 ? (
-          <Button writes variant="outline" size="sm" disabled={draft.isLoading} onClick={() => void runDraft()}>
-            {draft.isLoading ? <Spinner aria-hidden className="size-4" /> : <Sparkles aria-hidden className="size-4" />}
-            {t("draftEmpty")}
-          </Button>
-        ) : null}
         <Button variant="ghost" size="sm" disabled={read.isLoading} onClick={() => fileInput.current?.click()}>
           {read.isLoading ? <Spinner aria-hidden className="size-4" /> : <Upload aria-hidden className="size-4" />}
           {t("fromFile")}
@@ -514,64 +623,60 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
     );
   };
 
-  // The family's competencies, each with its hue, serif name and a bar per level: written in its hue, drafted in violet.
-  const competencyList = (
-    <nav aria-label={t("competencies")} className="grid content-start gap-1">
-      {active.map((competency, index) => {
-        const tone = toneOf(index);
-        const isOpen = competency.id === current?.id;
-        return (
-          <button
-            key={competency.id}
-            type="button"
-            aria-current={isOpen ? "true" : undefined}
-            onClick={() => {
-              setCompId(competency.id);
-              setEditing(null);
+  // The family as one matrix (B-696): competencies down, levels across, each cell what that level asks. Read like the
+  // competency matrix HR knows; a name renames or removes, a cell is written in place.
+  const matrix = (
+    <div className="min-w-0 overflow-x-auto">
+      <div
+        role="table"
+        aria-label={t("familyByLevel", { family: family?.label ?? "" })}
+        className="grid gap-2"
+        style={{ gridTemplateColumns: `minmax(140px, 170px) repeat(${Math.max(levels.length, 1)}, minmax(160px, 1fr))` }}
+      >
+        <span aria-hidden />
+        {levels.map((level) => (
+          <div key={level.id} role="columnheader" className="grid content-end gap-1 px-1 pb-1">
+            <b className="type-subsection-title text-foreground">{level.label}</b>
+            <Faces level={level} />
+          </div>
+        ))}
+        {active.map((competency, index) => (
+          <Fragment key={competency.id}>
+            <CompetencyName item={competency} tone={toneOf(index).fill} editable={editable} onChanged={() => void refresh()} />
+            {levels.map((level) => (
+              <div key={level.id} role="cell" className="grid min-w-0">
+                {words(competency, level.id, level.label)}
+              </div>
+            ))}
+          </Fragment>
+        ))}
+        {adding ? (
+          <NewCompetencyRow
+            tone={toneOf(active.length).fill}
+            levels={levels.length}
+            onCancel={() => setAdding(false)}
+            onSaved={(id) => {
+              setAdding(false);
+              setCompId(id);
+              void refresh();
             }}
-            className={cn("grid gap-2 rounded-control px-3.5 py-3 text-start transition-colors hover:bg-inlay/60", isOpen && "bg-inlay hover:bg-inlay")}
-          >
-            <span className="flex items-center gap-2.5">
-              <span aria-hidden className={cn("size-2.5 shrink-0 rounded-[4px]", tone.fill)} />
-              <span className="font-editorial text-[15.5px] leading-snug font-medium text-foreground">{competency.name}</span>
-            </span>
-            <span aria-hidden className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${Math.max(levels.length, 1)}, minmax(0, 1fr))` }}>
-              {levels.map((level) => {
-                const key = keyOf(competency.id, level.id);
-                return (
-                  <i
-                    key={level.id}
-                    className={cn(
-                      "h-[5px] rounded-full",
-                      written.has(key)
-                        ? tone.fill
-                        : proposals[key]
-                          ? "bg-[color-mix(in_oklab,var(--identity-4)_55%,transparent)]"
-                          : isOpen
-                            ? "bg-muted-foreground/25"
-                            : "bg-inlay"
-                    )}
-                  />
-                );
-              })}
-            </span>
-          </button>
-        );
-      })}
-      {editable ? (
+          />
+        ) : null}
+      </div>
+      {editable && !adding ? (
         <button
           type="button"
-          onClick={() => setOpen("new")}
-          className="mt-1 inline-flex w-fit items-center gap-2 px-3.5 py-1.5 type-meta-strong text-muted-foreground hover:text-foreground"
+          onClick={() => setAdding(true)}
+          className="mt-3 inline-flex w-fit items-center gap-2 py-1.5 type-meta-strong text-muted-foreground hover:text-foreground"
         >
           <Plus aria-hidden className="size-4" />
           {t("add")}
         </button>
       ) : null}
-    </nav>
+    </div>
   );
 
-  // The open competency as a ladder: its name and meaning, then each level with who holds it and its words at full width.
+  // The open competency as a ladder: its name, then each level with who holds it and its words at full width.
   const ladder = (ghost = false) => {
     if (!current) return null;
     const tone = toneOf(openIndex);
@@ -580,29 +685,15 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
         <div className="grid gap-1.5">
           <h3 className="flex items-center gap-3 font-editorial text-[26px] leading-tight font-medium text-foreground">
             <span aria-hidden className={cn("size-3.5 shrink-0 rounded-[5px]", tone.fill)} />
-            {editable && !ghost ? (
-              <button type="button" onClick={() => setOpen(current.id)} className="text-start hover:underline">
-                {current.name}
-              </button>
-            ) : (
-              current.name
-            )}
+            {current.name}
           </h3>
-          <p className="max-w-[65ch] type-body-secondary text-muted-foreground">{current.description}</p>
         </div>
         <ol className="grid gap-2">
           {levels.map((level) => (
             <li key={level.id} className="grid gap-x-[18px] gap-y-1.5 sm:grid-cols-[150px_minmax(0,1fr)]">
               <div className="grid content-start gap-1 sm:pt-3.5">
                 <b className="type-subsection-title text-foreground">{level.label}</b>
-                <span className="inline-flex items-center gap-1.5 type-meta text-muted-foreground" title={level.example?.displayName}>
-                  {level.example ? (
-                    <span aria-hidden className="grid size-[22px] shrink-0 place-items-center rounded-full bg-inlay text-[9.5px] font-bold text-foreground">
-                      {initialsOf(level.example.displayName)}
-                    </span>
-                  ) : null}
-                  {t("people", { count: level.people })}
-                </span>
+                <Faces level={level} />
               </div>
               {ghost ? <EmptyCell label="" /> : words(current, level.id, level.label)}
             </li>
@@ -631,31 +722,25 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
           <h2 className="type-section-title text-foreground">{t("byJob")}</h2>
           <span className="ms-auto type-meta text-muted-foreground">{t("fromCore", { families: families.length, levels: levelCount })}</span>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          {active.length === 0 ? (
-            <Button writes onClick={() => setOpen("new")}>
-              <Plus aria-hidden className="size-4" />
-              {t("add")}
+        {editable ? names : null}
+        {active.length ? (
+          <div className="flex flex-wrap gap-2.5">
+            {data.canDraft ? (
+              <Button writes disabled={draft.isLoading} onClick={() => void runDraft()}>
+                {draft.isLoading ? <Spinner aria-hidden className="size-4" /> : <Sparkles aria-hidden className="size-4" />}
+                {t("draftFromJobs")}
+              </Button>
+            ) : null}
+            <Button variant="outline" disabled={read.isLoading} onClick={() => fileInput.current?.click()}>
+              {read.isLoading ? <Spinner aria-hidden className="size-4" /> : <Upload aria-hidden className="size-4" />}
+              {t("ownFramework")}
             </Button>
-          ) : (
-            <>
-              {data.canDraft ? (
-                <Button writes disabled={draft.isLoading} onClick={() => void runDraft()}>
-                  {draft.isLoading ? <Spinner aria-hidden className="size-4" /> : <Sparkles aria-hidden className="size-4" />}
-                  {t("draftFromJobs")}
-                </Button>
-              ) : null}
-              <Button variant="outline" disabled={read.isLoading} onClick={() => fileInput.current?.click()}>
-                {read.isLoading ? <Spinner aria-hidden className="size-4" /> : <Upload aria-hidden className="size-4" />}
-                {t("ownFramework")}
-              </Button>
-              <Button variant="outline" onClick={writeFirstEmpty}>
-                <Pencil aria-hidden className="size-4" />
-                {t("writeThem")}
-              </Button>
-            </>
-          )}
-        </div>
+            <Button variant="outline" onClick={writeFirstEmpty}>
+              <Pencil aria-hidden className="size-4" />
+              {t("writeThem")}
+            </Button>
+          </div>
+        ) : null}
         {active.length ? ladder(true) : null}
       </section>
     );
@@ -669,8 +754,8 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
         {file?.unread.length && pendingFile.length ? (
           <p className="-mt-3 type-meta text-muted-foreground">{t("notRead", { names: file.unread.join(", ") })}</p>
         ) : null}
-        <div className="grid items-start gap-[26px] lg:grid-cols-[200px_minmax(0,1fr)]">
-          <nav aria-label={t("families")} className="grid gap-0.5">
+        <div className="grid gap-5">
+          <nav aria-label={t("families")} className="flex flex-wrap gap-1.5">
             {families.map((item) => (
               <button
                 key={item.id}
@@ -678,46 +763,31 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
                 aria-current={item.id === family?.id ? "true" : undefined}
                 onClick={() => setFamilyId(item.id)}
                 className={cn(
-                  "flex items-center justify-between rounded-control px-3 py-2 text-start type-body text-muted-foreground hover:text-foreground",
-                  item.id === family?.id && "bg-inlay font-semibold text-foreground"
+                  "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 type-body text-muted-foreground transition-colors hover:bg-inlay/60 hover:text-foreground",
+                  item.id === family?.id && "bg-foreground font-semibold text-background hover:bg-foreground hover:text-background"
                 )}
               >
                 <span>{item.label}</span>
-                <span className="type-meta tabular-nums text-muted-foreground">{item.people}</span>
+                <span className="type-meta tabular-nums opacity-70">{item.people}</span>
               </button>
             ))}
           </nav>
           {active.length === 0 ? (
             <div className="grid gap-3">
               <p className="type-body-secondary text-muted-foreground">{t("empty")}</p>
-              {editable ? (
-                <Button writes variant="outline" size="sm" className="w-fit" onClick={() => setOpen("new")}>
-                  <Plus aria-hidden className="size-4" />
-                  {t("add")}
-                </Button>
-              ) : null}
+              {editable ? names : null}
             </div>
           ) : (
-            <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[250px_minmax(0,1fr)]">
-              {competencyList}
-              {ladder()}
-            </div>
+            matrix
           )}
         </div>
       </section>
     );
 
   return (
-    <SettingsPage title={title} lastChange={section.lastChange} setUpAt={section.setUpAt} viewOnly={!editable} loading={query.isLoading} studio>
+    <SettingsPage title={title} lastChange={section.lastChange} setUpAt={section.setUpAt} viewOnly={!editable} loading={query.isLoading} {...sectionShape("competencies")}>
       {hiddenFile}
       {body}
-      <Dialog open={open !== null} onOpenChange={(value) => (!value ? setOpen(null) : undefined)}>
-        <DialogContent className="sm:max-w-lg">
-          {open !== null ? (
-            <CompetencyEditor item={active.find((item) => item.id === open) ?? null} onClose={() => setOpen(null)} onSaved={closeEditor} />
-          ) : null}
-        </DialogContent>
-      </Dialog>
     </SettingsPage>
   );
 }

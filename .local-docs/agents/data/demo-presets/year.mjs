@@ -194,18 +194,46 @@ export function storyContext(people) {
   };
 }
 
-/** Competencies the reviews rate (and growth goals and feedback name), and the company's values praise is tagged with; once per preset. */
+/**
+ * Competencies the reviews rate (and growth goals and feedback name): an engineering consultancy's own, by name (B-696).
+ * Three to start: on stage Nadia adds Coordination, the one a multi-discipline firm misses, and drafts its row (3.1).
+ */
+const COMPETENCIES = ["Technical Rigour", "Safety First", "Client Partnership"];
+
+/**
+ * HR's competencies with what each level asks (B-696): drafted from the jobs family by family and applied, as HR does
+ * on the page. With `trim`, an existing copy's others are taken away as the page does (deleted, or archived once rated).
+ * A draft the AI refuses leaves its family empty, never stops the build. Returns the families left empty.
+ */
+export async function setUpCompetencies(admin, { trim = false } = {}) {
+  const path = "/api/performance/settings/competencies";
+  const active = (await admin.get(path)).filter((c) => c.state === "Active");
+  for (const name of COMPETENCIES) if (!active.some((c) => c.name === name)) await admin.post(path, { name });
+  if (trim)
+    for (const c of active.filter((c) => !COMPETENCIES.includes(c.name)))
+      await (c.firstUsedAt ? admin.post(`${path}/${c.id}/archive`, { expectedVersion: c.version }) : admin.call("DELETE", `${path}/${c.id}`, { expectedVersion: c.version }));
+  const { families } = await admin.get(`${path}/by-job`);
+  const left = [];
+  for (const family of families) {
+    try {
+      const { cells } = await admin.post(`${path}/expectations/draft`, { familyId: family.id });
+      if (cells.length)
+        await admin.put(`${path}/expectations`, {
+          familyId: family.id,
+          cells: cells.map((c) => ({ competencyId: c.competencyId, levelId: c.levelId, text: c.text, source: "Drafted" })),
+        });
+    } catch (error) {
+      console.warn(`  ${family.label}: no ladder drafted (${error.message.slice(0, 160)})`);
+      left.push(family.label);
+    }
+  }
+  return left;
+}
+
+/** Competencies with their ladders, and the company's values praise is tagged with; once per preset. */
 export function companySetup(t, ctx, when) {
-  const competencies = [
-    ["Technical Rigour", "Gets the calculations, codes and checks right the first time.", ["Checks their own work against the codes", "Asks for a second check where the risk is high"]],
-    ["Safety First", "Puts the safety of people on site, and of those who will use the building, first.", ["Raises hazards early", "Follows through until a finding is closed"]],
-    ["Client Partnership", "Works with clients to shape designs that are useful, buildable and on budget.", ["Listens for the need behind the request", "Sets clear expectations and closes feedback loops"]],
-    ["Coordination", "Works across disciplines so structure, services and architecture fit together.", ["Shares models and changes early", "Resolves clashes with the other trades"]],
-    ["Growing Others", "Helps colleagues learn and take on more.", ["Explains the why behind a design choice", "Gives juniors real work with support"]],
-  ];
   t.add(moment(when, 9), "HR sets up the competencies", async () => {
-    for (const [name, description, behaviors] of competencies)
-      await ctx.admin().post("/api/performance/settings/competencies", { name, description, behaviors });
+    await setUpCompetencies(ctx.admin());
     ctx.values = (await ctx.admin().get("/api/performance/settings/competencies")).filter((c) => c.state === "Active").map((c) => c.id);
     ctx.praiseValues = (await ctx.admin().get("/api/performance/values")).map((v) => v.id);
   });

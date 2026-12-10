@@ -476,7 +476,7 @@ public sealed class LaunchReviewRoundHandler(PerformanceDbContext db, ITenantCon
             PeerInputDueDate = round.PeerInputEnabled ? schedule.PeerInput : (DateOnly?)null,
             ManagerAssessmentDueDate = schedule.ManagerAssessment,
             competencyIds = selectedCompetencyIds,
-            competencies = competencies.Select(item => new { id = item.Id, name = item.Name, description = item.Description, behaviors = item.Behaviors }).ToArray(),
+            competencies = competencies.Select(item => new { id = item.Id, name = item.Name }).ToArray(),
             questions = snapshots.Select(q => new { id = q.Id, questionId = q.QuestionId, audience = q.Audience.ToString(), q.SortOrder, q.Text }).ToArray(),
             ratingScaleVersionId = version.Id,
             ratingScaleVersion = version.Number,

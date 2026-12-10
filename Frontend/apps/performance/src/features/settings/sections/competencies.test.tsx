@@ -33,7 +33,7 @@ vi.mock("@repo/api/query", () => ({
 import { CompetenciesSettings } from "./competencies";
 
 const competency = (id: string, name: string) => ({
-  id, name, description: `${name} at work.`, behaviors: [], state: "Active" as const, firstUsedAt: null, version: 1, usedIn: [],
+  id, name, state: "Active" as const, firstUsedAt: null, version: 1, usedIn: [],
 });
 
 function grid(written: { competencyId: string; levelId: string; text: string }[] = []): CompetenciesByJobDto {
@@ -42,8 +42,8 @@ function grid(written: { competencyId: string; levelId: string; text: string }[]
       {
         id: "eng", label: "Engineering", people: 3,
         levels: [
-          { id: "mid", label: "Mid-level", people: 2, example: { employeeId: "a", displayName: "Aicha Ben Ali", photoUrl: null } },
-          { id: "senior", label: "Senior", people: 1, example: null },
+          { id: "mid", label: "Mid-level", people: 2, faces: [{ employeeId: "a", displayName: "Aicha Ben Ali", photoUrl: null }] },
+          { id: "senior", label: "Senior", people: 1, faces: [] },
         ],
       },
     ],
@@ -62,34 +62,29 @@ afterEach(() => {
 });
 
 describe("Settings › Competencies by job", () => {
-  it("opens one competency as a ladder, each level with its people and its words, the empty ones to write", () => {
+  it("shows the family as one matrix, each level with its people and every competency's words, the empty ones to write", () => {
     m.data = grid([{ competencyId: "own", levelId: "mid", text: "Owns a feature" }, { competencyId: "own", levelId: "senior", text: "Owns a service" }]);
     render(<CompetenciesSettings section={section("manage")} />);
 
     expect(screen.getByRole("heading", { name: "Engineering, level by level" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Ownership" })).toBeTruthy();
+    expect(screen.getByRole("rowheader", { name: "Ownership" })).toBeTruthy();
     expect(screen.getByText("Owns a feature")).toBeTruthy();
     expect(screen.getByText("Owns a service")).toBeTruthy();
     expect(screen.getByText("2 people")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Craft/ }));
-    expect(screen.getByRole("heading", { name: "Craft" })).toBeTruthy();
+    expect(screen.getByRole("rowheader", { name: "Craft" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Craft, Mid-level" })).toBeTruthy();
   });
 
-  it("applies a draft one by one, as drafted", async () => {
+  it("drafts one empty cell from the jobs and saves it as drafted", async () => {
     m.data = grid([{ competencyId: "own", levelId: "mid", text: "Owns a feature" }]);
     m.draft.mockResolvedValue({ cells: [{ competencyId: "craft", levelId: "mid", text: "Writes tests first" }], fileName: null, of: 0, unread: [] });
     m.save.mockResolvedValue([]);
     render(<CompetenciesSettings section={section("manage")} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Draft the empty ones" }));
-    await screen.findByText("1 draft to look at");
-    fireEvent.click(screen.getByRole("button", { name: /^Craft/ }));
-    await screen.findByText("Writes tests first");
-    expect(screen.getByText("1 draft to look at")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft Craft, Mid-level" }));
 
+    await waitFor(() => expect(m.draft).toHaveBeenCalledWith({ familyId: "eng", cell: { competencyId: "craft", levelId: "mid" } }));
     await waitFor(() => expect(m.save).toHaveBeenCalledWith({
       familyId: "eng",
       cells: [{ competencyId: "craft", levelId: "mid", text: "Writes tests first", source: "Drafted" }],
@@ -100,7 +95,7 @@ describe("Settings › Competencies by job", () => {
     m.data = grid([{ competencyId: "own", levelId: "mid", text: "Owns a feature" }]);
     render(<CompetenciesSettings section={section("view")} />);
 
-    expect(screen.queryByRole("button", { name: "Draft the empty ones" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Draft Craft, Mid-level" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Use your own file" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Craft, Mid-level" })).toBeNull();
     expect(screen.queryByText("Write")).toBeNull();

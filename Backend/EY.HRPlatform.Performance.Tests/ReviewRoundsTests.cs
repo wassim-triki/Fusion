@@ -84,7 +84,7 @@ public sealed class ReviewRoundsTests
             defaultSelfAssessmentEnabled: false);
         var scale = RatingScale.CreateDefault(store.TenantId);
         var originalScale = scale.CreateNextVersion(RatingScaleDefaults.Levels);
-        var competency = Competency.Create(store.TenantId, "Develops others", "Builds capability in the team.", ["Coaches colleagues"]);
+        var competency = Competency.Create(store.TenantId, "Develops others");
         ReviewRound round;
         await using var db = store.NewContext();
         db.Cycles.Add(cycle);
@@ -133,7 +133,7 @@ public sealed class ReviewRoundsTests
         Assert.Equal("Competency.InUse", blockedDelete.Error.Code);
         await new ArchiveCompetencyHandler(db, new TestPerformanceAudit(db)).Handle(new(competency.Id, new(competency.Version)), default);
         Assert.Equal(snapshot, (await db.ReviewRounds.SingleAsync()).ConfigSnapshotJson);
-        Assert.Contains("Coaches colleagues", (await db.ReviewRounds.SingleAsync()).ConfigSnapshotJson);
+        Assert.Contains("Develops others", (await db.ReviewRounds.SingleAsync()).ConfigSnapshotJson);
         var message = await db.OutboxMessages.SingleAsync();
         Assert.Equal(PerformanceNotificationKind.ManagerAssessmentOpened, message.Kind);
         Assert.Equal(reviewer.EmployeeId, message.RecipientEmployeeId);

@@ -139,7 +139,8 @@ export function useCompetencyExpectationMutations() {
         void cache.invalidateQueries({ queryKey: fusionSettingsQueryKeys.all() });
       },
     }),
-    draft: usePerformanceMutation((familyId: string) => performance.draftCompetencyExpectations(familyId)),
+    draft: usePerformanceMutation(({ familyId, cell }: { familyId: string; cell?: { competencyId: string; levelId: string } }) =>
+      performance.draftCompetencyExpectations(familyId, cell)),
     read: usePerformanceMutation(({ familyId, file }: { familyId: string; file: File }) => performance.readCompetencyExpectations(familyId, file)),
   };
 }

@@ -21,7 +21,7 @@ namespace EY.HRPlatform.Performance.Features.Settings;
 
 public sealed record GetCompetenciesByJobQuery : IQuery<Result<CompetenciesByJobDto>>;
 public sealed record SaveCompetencyExpectationsCommand(SaveCompetencyExpectationsRequest Request) : ICommand<Result<IReadOnlyList<CompetencyExpectationDto>>>;
-public sealed record DraftCompetencyExpectationsCommand(Guid FamilyId) : ICommand<Result<CompetencyExpectationProposalsDto>>;
+public sealed record DraftCompetencyExpectationsCommand(Guid FamilyId, Guid? CompetencyId = null, Guid? LevelId = null) : ICommand<Result<CompetencyExpectationProposalsDto>>;
 public sealed record ReadCompetencyExpectationsCommand(Guid FamilyId, Stream File, string FileName, string? ContentType)
     : ICommand<Result<CompetencyExpectationProposalsDto>>;
 
@@ -65,9 +65,8 @@ public sealed class GetCompetenciesByJobHandler(PerformanceDbContext db, ICoreWo
                 var levels = catalogue.LevelsOf(family.Id).Select(level =>
                 {
                     var holders = inFamily.Where(person => person.LevelId == level.Id).OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase).ToArray();
-                    var example = holders.FirstOrDefault();
                     return new JobLevelDto(level.Id, level.Label, holders.Length,
-                        example is null ? null : new JobLevelPersonDto(example.EmployeeId, example.DisplayName, example.PhotoUrl));
+                        holders.Take(3).Select(person => new JobLevelPersonDto(person.EmployeeId, person.DisplayName, person.PhotoUrl)).ToArray());
                 }).ToArray();
                 return new JobFamilyDto(family.Id, family.Label, inFamily.Length, levels);
             })
@@ -184,6 +183,8 @@ public sealed class DraftCompetencyExpectationsHandler(PerformanceDbContext db, 
         var written = await db.CompetencyExpectations.AsNoTracking().Where(item => item.FamilyId == grid.Family.Id).ToListAsync(token);
         var empty = grid.Competencies.SelectMany((competency, c) => grid.Levels.Select((level, l) => (Competency: c, Level: l)))
             .Where(cell => !written.Any(item => item.CompetencyId == grid.Competencies[cell.Competency].Id && item.LevelId == grid.Levels[cell.Level].Id))
+            .Where(cell => (command.CompetencyId is not { } only || grid.Competencies[cell.Competency].Id == only)
+                && (command.LevelId is not { } level || grid.Levels[cell.Level].Id == level))
             .Take(MaxCells).ToArray();
         if (empty.Length == 0) return Result.Success(new CompetencyExpectationProposalsDto([]));
         if (!await PerformanceAiAccess.IsAvailableAsync(db, ai, token)) return Result.Failure<CompetencyExpectationProposalsDto>(PerformanceErrors.AiUnavailable());
@@ -197,7 +198,7 @@ public sealed class DraftCompetencyExpectationsHandler(PerformanceDbContext db, 
                 label = level.Label,
                 jobs = grid.Catalogue.Jobs.Where(job => job.FamilyId == grid.Family.Id && job.LevelId == level.Id).Select(job => job.Title).Distinct().Take(8),
             }),
-            competencies = grid.Competencies.Select((competency, c) => new { number = c + 1, name = competency.Name, meaning = competency.Description, behaviours = competency.Behaviors.Take(6) }),
+            competencies = grid.Competencies.Select((competency, c) => new { number = c + 1, name = competency.Name }),
             written = written.Select(item => new
             {
                 competency = grid.Competencies.ToList().FindIndex(competency => competency.Id == item.CompetencyId) + 1,

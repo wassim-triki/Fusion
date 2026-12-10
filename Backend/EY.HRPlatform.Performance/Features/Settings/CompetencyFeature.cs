@@ -29,7 +29,7 @@ public sealed class ListCompetenciesHandler(PerformanceDbContext db) : IQueryHan
             UsedIn = usedIn.TryGetValue(item.Id, out var cycles) ? cycles : [],
         }).ToArray());
     }
-    internal static CompetencyDto ToDto(Competency item) => new(item.Id, item.Name, item.Description, item.Behaviors, item.State.ToString(), item.FirstUsedAt, item.Version);
+    internal static CompetencyDto ToDto(Competency item) => new(item.Id, item.Name, item.State.ToString(), item.FirstUsedAt, item.Version);
 
     /// <summary>Per competency, the cycles whose launched rounds rated it. A round keeps its competencies as a JSON list.</summary>
     internal static async Task<Dictionary<Guid, IReadOnlyList<string>>> UsedInAsync(PerformanceDbContext db, CancellationToken cancellationToken)
@@ -54,12 +54,12 @@ public sealed class CreateCompetencyHandler(PerformanceDbContext db, ITenantCont
     public async Task<Result<CompetencyDto>> Handle(CreateCompetencyCommand command, CancellationToken cancellationToken)
     {
         Competency item;
-        try { item = Competency.Create(tenant.TenantId, command.Request.Name, command.Request.Description, command.Request.Behaviors); }
+        try { item = Competency.Create(tenant.TenantId, command.Request.Name); }
         catch (ArgumentException ex) { return Result.Failure<CompetencyDto>(PerformanceErrors.Validation("Competency.Invalid", ex.Message)); }
         if (await db.Competencies.AnyAsync(existing => existing.State == CompetencyState.Active && existing.NameKey == item.NameKey, cancellationToken))
             return Result.Failure<CompetencyDto>(PerformanceErrors.Validation("Competency.DuplicateName", "An active competency already uses this name."));
         db.Competencies.Add(item);
-        audit.Record(tenant.TenantId, "Competency", item.Id, null, PerformanceAuditActions.CompetencyCreated, new { after = new { item.Name, item.Description, item.Behaviors } });
+        audit.Record(tenant.TenantId, "Competency", item.Id, null, PerformanceAuditActions.CompetencyCreated, new { after = new { item.Name } });
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success(ListCompetenciesHandler.ToDto(item));
     }
@@ -75,13 +75,13 @@ public sealed class UpdateCompetencyHandler(PerformanceDbContext db, IPerformanc
         if (VersionGuard.Check(item, command.Request.ExpectedVersion) is { } stale) return Result.Failure<CompetencyDto>(stale);
         try
         {
-            var candidate = Competency.Create(item.TenantId, command.Request.Name, command.Request.Description, command.Request.Behaviors);
+            var candidate = Competency.Create(item.TenantId, command.Request.Name);
             if (await db.Competencies.AnyAsync(other => other.Id != item.Id && other.State == CompetencyState.Active && other.NameKey == candidate.NameKey, cancellationToken))
                 return Result.Failure<CompetencyDto>(PerformanceErrors.Validation("Competency.DuplicateName", "An active competency already uses this name."));
-            var before = new { item.Name, item.Description, item.Behaviors };
-            item.Update(command.Request.Name, command.Request.Description, command.Request.Behaviors);
+            var before = new { item.Name };
+            item.Update(command.Request.Name);
             audit.Record(item.TenantId, "Competency", item.Id, null, PerformanceAuditActions.CompetencyChanged,
-                new { before, after = new { item.Name, item.Description, item.Behaviors } });
+                new { before, after = new { item.Name } });
         }
         catch (ArgumentException ex) { return Result.Failure<CompetencyDto>(PerformanceErrors.Validation("Competency.Invalid", ex.Message)); }
         catch (InvalidOperationException ex) { return Result.Failure<CompetencyDto>(PerformanceErrors.InvalidState("Competency.Archived", ex.Message)); }

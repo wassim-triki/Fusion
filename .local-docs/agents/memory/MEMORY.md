@@ -54,6 +54,7 @@
 - [Engineering-first workflow](engineering-first-agent-workflow.md) — features over process; rendered QA on request.
 - [`next` takes the top row](next-takes-top-row.md) — "next" runs STATE's top queue row end to end and commits.
 - ["Proceed" is not "next"](proceed-is-not-next.md) — accepting a review item never starts the next row; one big feature per decision page.
+- [Rehearse again after polish](rehearsal-rerun-after-polish.md) — a polished step is re-run as its beat before the next step.
 - [Fresh session for applies](fresh-session-for-applies.md) — each coding task in a new session; cold-pickup recipe in STATE first.
 - [Minimize ETA, no fluff](minimize-eta-no-fluff.md) — shortest path, checks in background, few screenshots.
 - [Tests: main demo path only](tests-main-demo-path-only.md) — one test per real flow; no edge-case extras or repeat runs.
@@ -85,6 +86,7 @@
 - [Brain dumps are examples](brain-dumps-are-examples.md) — named features are signals, not rules.
 - [Brain dumps are surface overhauls](brain-dumps-are-surface-overhauls.md) — screen complaints = rethink the surface; one item per surface.
 - [UI: no explanatory text](ui-no-explanatory-text.md) — carry state with structure, not captions.
+- [No dot-joined status lines](no-dot-joined-status-lines.md) — never "A · B" meta lines; one plain fact or nothing.
 - [Actions say what happens](actions-say-what-happens.md) — a button tells its outcome before the click and confirms after.
 - [Fusion does the bookkeeping](fusion-does-the-bookkeeping.md) — nothing typed or ticked that Fusion can compute (D-35, D-40).
 - [No reduced-motion gating](no-reduced-motion-gating.md) — plain `animate-*`.

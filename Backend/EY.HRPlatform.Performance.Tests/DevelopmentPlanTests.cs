@@ -41,8 +41,8 @@ public sealed class DevelopmentPlanTests
         var lina = workforce.Add("Lina Ben Ali").EmployeeId;
         var past = PerformanceCycle.CreateDraft(tenant, "FY2025", PastStart, PastEnd, PastStart.AddDays(30)).Activated();
         var cycle = PerformanceCycle.CreateDraft(tenant, "FY2026", Start, End, Start.AddDays(30)).Activated();
-        var collaboration = Competency.Create(tenant, "Collaboration", "Works across teams", []);
-        var retired = Competency.Create(tenant, "Old value", "Retired", []);
+        var collaboration = Competency.Create(tenant, "Collaboration");
+        var retired = Competency.Create(tenant, "Old value");
         retired.Archive();
         await using var db = store.NewContext();
         db.Cycles.AddRange(past, cycle);

@@ -21,3 +21,5 @@ Follow-up round (same day): the user also banned invented design metaphors in us
 Related: performance-p1-3-cascade-team-objectives (archived), [[polish-includes-uiux-and-refactor]].
 
 **"Elaborate and self-explanatory" (2026-12-09, B-676):** asked to make the year-setup steps "more elaborate and self explanatory", I added role tags, captions, a reasons rail, a dated story and preview tabs; the user exploded ("dump a wall of text and overwhelm the user with everything at once"). Those words mean a richer *picture* (a zoom lens on the days, dots that fade, the real email), never more labels or panels. One idea per screen.
+
+**"Less is more for Fusion" (2026-12-10, Rating scale):** the save bar's "Saves as version 2. Reviews already started keep the version they began with." was "too lengthy"; "Use these words" on the button too ("just keep it simple": Save). Buttons say the plain verb; a save-bar consequence shows only when it is true right now (here, once reviews run on the current scale), in one short sentence.

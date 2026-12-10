@@ -269,7 +269,7 @@ function NineBoxBands({
               key={level.value}
               className={cn(
                 "flex min-w-0 flex-col gap-0.5 px-3 py-2.5",
-                band(index) === "low" ? "bg-inlay" : band(index) === "middle" ? "bg-info-subtle" : "bg-primary-tint",
+                band(index) === "low" ? "bg-warning-subtle" : band(index) === "middle" ? "bg-info-subtle" : "bg-success-subtle",
                 index > 0 && "border-s border-border"
               )}
             >

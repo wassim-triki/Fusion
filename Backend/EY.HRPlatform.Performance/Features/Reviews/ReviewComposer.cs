@@ -358,8 +358,8 @@ public sealed class GetPerformanceReviewHandler(PerformanceDbContext db, ICoreWo
         }).Concat(competencySnapshot.Select(competency =>
         {
             responseMap.TryGetValue((ReviewItemKind.Competency, competency.Id), out var response);
-            return new ReviewItemAssessmentDto(ReviewItemKind.Competency, competency.Id, competency.Name, competency.Description,
-                competency.Behaviors, null, false, null, 0, [], response?.SelfReflection, response?.SelfRating,
+            return new ReviewItemAssessmentDto(ReviewItemKind.Competency, competency.Id, competency.Name, string.Empty,
+                [], null, false, null, 0, [], response?.SelfReflection, response?.SelfRating,
                 response?.SelfComment, response?.ManagerAssessment, response?.ManagerRating)
             {
                 Expectation = expectations.TryGetValue(competency.Id, out var expected) ? expected.Here : null,
@@ -552,5 +552,5 @@ public sealed class GetPerformanceReviewHandler(PerformanceDbContext db, ICoreWo
     }
 
     private sealed record ReviewConfigSnapshot(IReadOnlyList<CompetencySnapshot>? Competencies);
-    private sealed record CompetencySnapshot(Guid Id, string Name, string Description, IReadOnlyList<string> Behaviors);
+    private sealed record CompetencySnapshot(Guid Id, string Name);
 }

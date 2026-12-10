@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { newReviewRoundHref } from "@/lib/performance-routes";
 import { PageSkeleton } from "@repo/ds/shell";
+import { SettingsSectionSkeleton } from "@/features/settings/section-skeletons";
 import {
   OneOnOnesSkeleton,
   SeriesSkeleton,
@@ -21,7 +22,9 @@ export function PerformanceRouteSkeleton({ label }: { label?: string }) {
   const path = pathname.replace(/^\/performance(?=\/|$)/, "") || "/";
   const t = useTranslations("common.PagesLoading");
   let skeleton;
-  if (path === "/one-on-ones") skeleton = <OneOnOnesSkeleton />;
+  const settingsSection = /^\/settings\/([^/]+)$/.exec(path)?.[1];
+  if (settingsSection) skeleton = <SettingsSectionSkeleton id={settingsSection} />;
+  else if (path === "/one-on-ones") skeleton = <OneOnOnesSkeleton />;
   else if (path.startsWith("/one-on-ones/")) skeleton = <SeriesSkeleton />;
   // A plan opened directly lies over Team (D-109).
   else if (path === "/team" || /^\/cycles\/[^/]+\/plans\//.test(path)) skeleton = <TeamWorkspaceSkeleton />;

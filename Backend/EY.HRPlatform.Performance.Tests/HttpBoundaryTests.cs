@@ -40,8 +40,7 @@ public sealed class HttpBoundaryTests
     public async Task Competency_catalog_isolated_to_the_token_tenant()
     {
         await using var factory = new PerformanceApiFactory();
-        var own = EY.HRPlatform.Performance.Domain.Settings.Competency.Create(factory.Store.TenantId,
-            "Own tenant", "Visible only here", []);
+        var own = EY.HRPlatform.Performance.Domain.Settings.Competency.Create(factory.Store.TenantId, "Own tenant");
         await using (var db = factory.Store.NewContext())
         {
             db.Competencies.Add(own);
@@ -50,8 +49,7 @@ public sealed class HttpBoundaryTests
         var otherTenant = Guid.NewGuid();
         await using (var db = factory.Store.NewContext(TestTenantContext.WithTenant(otherTenant)))
         {
-            db.Competencies.Add(EY.HRPlatform.Performance.Domain.Settings.Competency.Create(otherTenant,
-                "Other tenant", "Must remain hidden", []));
+            db.Competencies.Add(EY.HRPlatform.Performance.Domain.Settings.Competency.Create(otherTenant, "Other tenant"));
             await db.SaveChangesAsync();
         }
         using var client = factory.CreateAuthenticatedClient(permissions:

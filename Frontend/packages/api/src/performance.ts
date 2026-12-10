@@ -97,11 +97,11 @@ export interface RatingScaleVersionDto { number: number; createdAt: string; used
 export interface RatingScaleDto { version: number; scaleVersion: number; levels: RatingScaleLevelDto[]; versions: RatingScaleVersionDto[] }
 export interface UpdateRatingScaleRequest { expectedVersion: number; levels: RatingScaleLevelDto[] }
 export interface CompetencyDto {
-  id: string; name: string; description: string; behaviors: string[]; state: "Active" | "Archived"; firstUsedAt: string | null; version: number;
+  id: string; name: string; state: "Active" | "Archived"; firstUsedAt: string | null; version: number;
   /** The cycles whose launched review rounds rated it, oldest first. */
   usedIn: string[];
 }
-export interface CreateCompetencyRequest { name: string; description: string; behaviors: string[] }
+export interface CreateCompetencyRequest { name: string }
 export interface UpdateCompetencyRequest extends CreateCompetencyRequest { expectedVersion: number }
 export interface CompetencyVersionRequest { expectedVersion: number }
 
@@ -114,7 +114,7 @@ export interface CompetenciesByJobDto {
 }
 export interface JobFamilyDto { id: string; label: string; people: number; levels: JobLevelDto[] }
 /** A level, with someone who holds it in this family today (where an expectation lands), when anyone does. */
-export interface JobLevelDto { id: string; label: string; people: number; example: { employeeId: string; displayName: string; photoUrl: string | null } | null }
+export interface JobLevelDto { id: string; label: string; people: number; faces: { employeeId: string; displayName: string; photoUrl: string | null }[] }
 export type ExpectationSource = "Written" | "Drafted" | "File";
 export interface CompetencyExpectationDto { competencyId: string; familyId: string; levelId: string; text: string; source: ExpectationSource }
 /** Cells of one family to write; an empty text clears the cell. */
@@ -2181,8 +2181,9 @@ export function createPerformanceApi(client: ApiClient) {
     getCompetenciesByJob: (signal?: AbortSignal) => client.get<CompetenciesByJobDto>(performancePaths.competenciesByJob(), { signal }),
     saveCompetencyExpectations: (request: SaveCompetencyExpectationsRequest) =>
       client.put<CompetencyExpectationDto[]>(performancePaths.competencyExpectations(), request),
-    draftCompetencyExpectations: (familyId: string) =>
-      client.post<CompetencyExpectationProposalsDto>(performancePaths.draftCompetencyExpectations(), { familyId }),
+    /** A family's empty cells drafted from its jobs; with a competency and a level, that one cell (B-696). */
+    draftCompetencyExpectations: (familyId: string, cell?: { competencyId: string; levelId: string }) =>
+      client.post<CompetencyExpectationProposalsDto>(performancePaths.draftCompetencyExpectations(), { familyId, ...cell }),
     readCompetencyExpectations: (familyId: string, file: File) => {
       const form = new FormData();
       form.append("familyId", familyId);

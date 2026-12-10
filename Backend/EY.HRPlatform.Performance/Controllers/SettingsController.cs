@@ -196,7 +196,7 @@ public sealed class SettingsController(IMediator mediator, IPerformanceAccessPol
         [FromBody] DraftCompetencyExpectationsRequest request, CancellationToken cancellationToken)
     {
         if (!policy.CanManageSettings(User)) return CapabilityForbidden();
-        return MapResult(await mediator.Send(new DraftCompetencyExpectationsCommand(request.FamilyId), cancellationToken));
+        return MapResult(await mediator.Send(new DraftCompetencyExpectationsCommand(request.FamilyId, request.CompetencyId, request.LevelId), cancellationToken));
     }
 
     /// <summary>The company's own framework file read into a family's cells; nothing is saved until a person uses them.</summary>

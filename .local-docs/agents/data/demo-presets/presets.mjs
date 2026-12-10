@@ -22,9 +22,10 @@ export const PRESETS = {
   // Chapters 2 and 3.1: most people signed in, a few invitations still open; Nadia sets up and launches the year live.
   fresh: {
     label: "Fresh",
-    summary: "Organization, workforce and accounts (a few invitations still open); nothing in Performance yet.",
+    summary: "Organization, workforce and accounts (a few invitations still open); competencies set up, no year yet.",
     openInvitations: 12,
-    plan: (D) => ({ asOf: addDays(D, -30), schedule: () => {} }),
+    // Competencies with their ladders, the smallest family left for Nadia to draft live (B-696).
+    plan: (D) => ({ asOf: addDays(D, -30), schedule: (t, ctx) => companySetup(t, ctx, addDays(D, -10)) }),
   },
   planning: {
     label: "Planning",

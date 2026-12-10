@@ -10,31 +10,21 @@ public sealed class Competency : PerformanceAggregate
 
     public string Name { get; private set; } = string.Empty;
     public string NameKey { get; private set; } = string.Empty;
-    public string Description { get; private set; } = string.Empty;
-    public string BehaviorsJson { get; private set; } = "[]";
     public CompetencyState State { get; private set; }
     public DateTime? FirstUsedAt { get; private set; }
 
-    public IReadOnlyList<string> Behaviors => System.Text.Json.JsonSerializer.Deserialize<string[]>(BehaviorsJson) ?? [];
-
-    public static Competency Create(Guid tenantId, string name, string description, IReadOnlyList<string>? behaviors)
+    public static Competency Create(Guid tenantId, string name)
     {
-        var normalized = Normalize(name, description, behaviors);
-        return new Competency { TenantId = tenantId, Name = normalized.Name, NameKey = normalized.Name.ToUpperInvariant(),
-            Description = normalized.Description, BehaviorsJson = System.Text.Json.JsonSerializer.Serialize(normalized.Behaviors), State = CompetencyState.Active };
+        var clean = Normalize(name);
+        return new Competency { TenantId = tenantId, Name = clean, NameKey = clean.ToUpperInvariant(), State = CompetencyState.Active };
     }
-
-    public void Update(string name, string description, IReadOnlyList<string>? behaviors)
+    public void Update(string name)
     {
         if (State != CompetencyState.Active) throw new InvalidOperationException("Archived competencies cannot be edited.");
-        var normalized = Normalize(name, description, behaviors);
-        Name = normalized.Name;
-        NameKey = normalized.Name.ToUpperInvariant();
-        Description = normalized.Description;
-        BehaviorsJson = System.Text.Json.JsonSerializer.Serialize(normalized.Behaviors);
+        Name = Normalize(name);
+        NameKey = Name.ToUpperInvariant();
         MarkUpdated();
     }
-
     public void Archive()
     {
         if (State == CompetencyState.Archived) return;
@@ -48,12 +38,9 @@ public sealed class Competency : PerformanceAggregate
         if (FirstUsedAt is null) { FirstUsedAt = at; MarkUpdated(); }
     }
 
-    private static (string Name, string Description, string[] Behaviors) Normalize(string name, string description, IReadOnlyList<string>? behaviors)
+    private static string Normalize(string name)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 160) throw new ArgumentException("Enter a competency name of 160 characters or fewer.", nameof(name));
-        if (string.IsNullOrWhiteSpace(description) || description.Trim().Length > 2000) throw new ArgumentException("Enter a competency description of 2,000 characters or fewer.", nameof(description));
-        var cleaned = (behaviors ?? []).Select(value => value?.Trim() ?? string.Empty).Where(value => value.Length > 0).ToArray();
-        if (cleaned.Length > 20 || cleaned.Any(value => value.Length > 500)) throw new ArgumentException("Use up to 20 behaviors, each 500 characters or fewer.", nameof(behaviors));
-        return (name.Trim(), description.Trim(), cleaned);
+        return name.Trim();
     }
 }

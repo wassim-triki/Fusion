@@ -13,7 +13,7 @@ public sealed class CompetencyTests
     {
         var store = TestStore.ForNewTenant();
         await using var db = store.NewContext();
-        var item = EY.HRPlatform.Performance.Domain.Settings.Competency.Create(store.TenantId, "Good judgment", "Makes sound decisions", null);
+        var item = EY.HRPlatform.Performance.Domain.Settings.Competency.Create(store.TenantId, "Good judgment");
         db.Competencies.Add(item);
         await db.SaveChangesAsync();
         var result = await new DeleteCompetencyHandler(db, new TestPerformanceAudit(db)).Handle(new(item.Id, new(item.Version)), default);

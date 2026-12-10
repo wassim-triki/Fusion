@@ -48,8 +48,8 @@ public sealed class FeedbackHttpTests
         var leila = factory.Core.Add("Leila Baccouche", managerId: amira).EmployeeId;
         var orphan = factory.Core.Add("Sami Ben Youssef").EmployeeId;
         var gone = factory.Core.Add("Former Colleague", isActive: false).EmployeeId;
-        var collaboration = Competency.Create(factory.Store.TenantId, "Collaboration", "Works well with others", null);
-        var archived = Competency.Create(factory.Store.TenantId, "Old value", "Retired", null);
+        var collaboration = Competency.Create(factory.Store.TenantId, "Collaboration");
+        var archived = Competency.Create(factory.Store.TenantId, "Old value");
         archived.Archive();
         await using var db = factory.Store.NewContext();
         db.Competencies.AddRange(collaboration, archived);

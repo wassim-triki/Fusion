@@ -40,7 +40,7 @@ public sealed class ReviewDraftHttpTests
         }
         await PlanAsync(db, world, aicha, ("Automate the regression suite", 60m, 92m), ("Ship the release dashboard", 40m, 50m));
         var fares = Guid.NewGuid();
-        var value = Competency.Create(factory.Store.TenantId, "Ownership", "Owns outcomes", null);
+        var value = Competency.Create(factory.Store.TenantId, "Ownership");
         db.AddRange(value,
             Feedback.Give(Guid.NewGuid(), factory.Store.TenantId, fares, "Fares Lachheb", aicha.SubjectEmployeeId, "Aicha Bouazizi", FeedbackVisibility.Shared,
                 aicha.ReviewerEmployeeId, "Mariam Gharbi", FeedbackSubject.None, "SHARED: the nightly suite caught the payments regression.", DateTime.UtcNow.AddDays(-20)),

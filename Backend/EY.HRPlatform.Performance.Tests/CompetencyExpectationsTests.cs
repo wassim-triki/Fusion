@@ -50,7 +50,7 @@ public sealed class CompetencyExpectationsTests
     }
 
     private static async Task<Guid> CreateCompetencyAsync(ReviewWorld world, string name)
-        => (await Data(await world.Admin.PostAsJsonAsync(Path, new { name, description = $"{name} at work.", behaviors = Array.Empty<string>() })))
+        => (await Data(await world.Admin.PostAsJsonAsync(Path, new { name })))
             .GetProperty("id").GetGuid();
 
     private static object Cell(Guid competency, JobCatalogueValue level, string? text, string source = "Written")
@@ -70,9 +70,9 @@ public sealed class CompetencyExpectationsTests
         var levels = engineering.GetProperty("levels").EnumerateArray().ToList();
         // Director has no job in Engineering, so it isn't a column there.
         Assert.Equal(["Junior", "Mid-level", "Senior"], levels.Select(l => l.GetProperty("label").GetString()));
-        Assert.Equal(JsonValueKind.Null, levels[0].GetProperty("example").ValueKind);
+        Assert.Equal(0, levels[0].GetProperty("faces").GetArrayLength());
         Assert.Equal(2, levels[1].GetProperty("people").GetInt32());
-        Assert.Equal("Aicha Ben Ali", levels[1].GetProperty("example").GetProperty("displayName").GetString());
+        Assert.Equal("Aicha Ben Ali", levels[1].GetProperty("faces")[0].GetProperty("displayName").GetString());
         Assert.Equal(2, grid.GetProperty("competencies").GetArrayLength());
     }
 

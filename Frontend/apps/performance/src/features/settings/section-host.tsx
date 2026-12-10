@@ -5,6 +5,7 @@ import type { FusionSettingsSection } from "@repo/api";
 import { useSettingsSections } from "@repo/api/query";
 import { SettingsPage } from "@repo/ds/shell";
 import { usePerformanceSettingsLabel } from "./performance-settings";
+import { SettingsSectionSkeleton } from "./section-skeletons";
 import { PageFailure } from "@repo/auth";
 
 /**
@@ -34,7 +35,7 @@ export function PerformanceSettingsSectionHost({
       </SettingsPage>
     );
   }
-  return section ? render(section) : <SettingsPage title={performanceSettingsLabel(id)} loading />;
+  return section ? render(section) : <SettingsSectionSkeleton id={id} />;
 }
 
 /** `/performance/settings` opens the person's first Performance section (Rating scale for a settings holder). */

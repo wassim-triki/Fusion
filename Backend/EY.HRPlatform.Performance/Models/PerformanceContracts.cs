@@ -79,15 +79,14 @@ public sealed record UpdateRatingScaleRequest(IReadOnlyList<RatingScaleLevelDto>
     public uint ExpectedVersion { get; init; }
 }
 
-public sealed record CompetencyDto(Guid Id, string Name, string Description, IReadOnlyList<string> Behaviors,
-    string State, DateTime? FirstUsedAt, uint Version)
+public sealed record CompetencyDto(Guid Id, string Name, string State, DateTime? FirstUsedAt, uint Version)
 {
     /// <summary>The cycles whose launched review rounds rated this competency, oldest first.</summary>
     public IReadOnlyList<string> UsedIn { get; init; } = [];
 }
-public sealed record CreateCompetencyRequest(string Name, string Description, IReadOnlyList<string>? Behaviors);
-public sealed record UpdateCompetencyRequest([property: System.Text.Json.Serialization.JsonRequired] uint ExpectedVersion,
-    string Name, string Description, IReadOnlyList<string>? Behaviors);
+/// <summary>A competency is its name; what each level asks lives in its expectations (B-696).</summary>
+public sealed record CreateCompetencyRequest(string Name);
+public sealed record UpdateCompetencyRequest([property: System.Text.Json.Serialization.JsonRequired] uint ExpectedVersion, string Name);
 public sealed record CompetencyVersionRequest([property: System.Text.Json.Serialization.JsonRequired] uint ExpectedVersion);
 
 /// <summary>Competencies by job (D-41): Core HR's job families with the levels their jobs use, and what each competency asks of each.</summary>
@@ -96,14 +95,16 @@ public sealed record CompetenciesByJobDto(IReadOnlyList<JobFamilyDto> Families, 
 /// <summary>A family with its people today and its levels, lowest first.</summary>
 public sealed record JobFamilyDto(Guid Id, string Label, int People, IReadOnlyList<JobLevelDto> Levels);
 /// <summary>A level, with someone who holds it in this family today (where an expectation lands), when anyone does.</summary>
-public sealed record JobLevelDto(Guid Id, string Label, int People, JobLevelPersonDto? Example);
+/// <summary>A level of a family with its headcount and its first three holders by name, drawn as stacked faces.</summary>
+public sealed record JobLevelDto(Guid Id, string Label, int People, IReadOnlyList<JobLevelPersonDto> Faces);
 public sealed record JobLevelPersonDto(Guid EmployeeId, string DisplayName, string? PhotoUrl);
 public sealed record CompetencyExpectationDto(Guid CompetencyId, Guid FamilyId, Guid LevelId, string Text, string Source);
 
 /// <summary>Cells of one family to write; an empty text clears the cell.</summary>
 public sealed record SaveCompetencyExpectationsRequest(Guid FamilyId, IReadOnlyList<CompetencyExpectationCellRequest> Cells);
 public sealed record CompetencyExpectationCellRequest(Guid CompetencyId, Guid LevelId, string? Text, string Source);
-public sealed record DraftCompetencyExpectationsRequest(Guid FamilyId);
+/// <summary>A family's empty cells to draft; with a competency and a level, that one cell only (B-696).</summary>
+public sealed record DraftCompetencyExpectationsRequest(Guid FamilyId, Guid? CompetencyId = null, Guid? LevelId = null);
 
 /// <summary>Proposed words for cells, not saved: drafted from the jobs, or read from the company's own file.</summary>
 public sealed record CompetencyExpectationProposalsDto(IReadOnlyList<CompetencyExpectationProposalDto> Cells)

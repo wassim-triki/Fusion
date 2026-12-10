@@ -61,17 +61,17 @@ public sealed class RelationalTests
         {
             await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
             await using var db = CreateDb(connection, tenantId);
-            var original = Competency.Create(tenantId, "Develops others", "Builds team capability", []);
+            var original = Competency.Create(tenantId, "Develops others");
             db.Competencies.Add(original);
             await db.SaveChangesAsync();
 
-            db.Competencies.Add(Competency.Create(tenantId, "DEVELOPS OTHERS", "Duplicate active name", []));
+            db.Competencies.Add(Competency.Create(tenantId, "DEVELOPS OTHERS"));
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
             db.ChangeTracker.Clear();
             var persisted = await db.Competencies.SingleAsync();
             persisted.Archive();
             await db.SaveChangesAsync();
-            db.Competencies.Add(Competency.Create(tenantId, "DEVELOPS OTHERS", "Archived name reused", []));
+            db.Competencies.Add(Competency.Create(tenantId, "DEVELOPS OTHERS"));
             await db.SaveChangesAsync();
             Assert.Equal(2, await db.Competencies.CountAsync());
         }

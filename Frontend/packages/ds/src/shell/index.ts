@@ -101,6 +101,7 @@ export {
   SettingsRow,
   SettingsRows,
   SettingsSaveStatus,
+  useSettingsSaveToast,
   SettingsHistory,
   SettingsSaved,
   SettingsSkeleton,

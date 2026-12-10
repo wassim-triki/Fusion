@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Check, Eye } from "../icons";
 import { useLocale, useTranslations } from "next-intl";
@@ -345,6 +345,38 @@ export interface SettingsSaveStatusProps {
 
 /** Compact, so a save says itself without taking the page. */
 const SAVE_TOAST = { classNames: { toast: "py-2.5! px-3.5! gap-2!", title: "text-sm! font-medium!" } };
+
+/**
+ * For a page whose pieces save on their own (a competency, a cell): wraps each save in the same toast as
+ * `SettingsSaveStatus`, "Saving…" then "Saved" once nothing is left in flight. A failure is the caller's to say.
+ */
+export function useSettingsSaveToast() {
+  const t = useTranslations("ds.settings");
+  // One toast for the whole page, whichever piece saved; it outlives the editor that closes after its save.
+  const id = PIECE_SAVE_TOAST;
+  const inFlight = useRef(0);
+  return useCallback(
+    <T,>(work: Promise<T>): Promise<T> => {
+      inFlight.current += 1;
+      toast.loading(t("saving"), { ...SAVE_TOAST, id });
+      return work.then(
+        (result) => {
+          inFlight.current -= 1;
+          if (inFlight.current === 0) toast.success(t("saved"), { ...SAVE_TOAST, id, duration: 1800 });
+          return result;
+        },
+        (failure: unknown) => {
+          inFlight.current -= 1;
+          toast.dismiss(id);
+          throw failure;
+        },
+      );
+    },
+    [t, id],
+  );
+}
+
+const PIECE_SAVE_TOAST = "settings-piece-save";
 
 /**
  * A section that saves as you go says so in one small toast of its own (B-697): "Saving…", then "Saved"; a failure

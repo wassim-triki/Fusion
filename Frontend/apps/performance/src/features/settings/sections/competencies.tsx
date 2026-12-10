@@ -11,10 +11,9 @@ import {
   type FusionSettingsSection,
   type JobFamilyDto,
 } from "@repo/api";
-import { useStagedSettings } from "@repo/api/react";
 import { Button, cn, Dialog, DialogContent, DialogTitle, Input, Label, Spinner, Textarea } from "@repo/ds";
 import { formatDate } from "@repo/ds/lib/dates";
-import { SettingsPage, StatusBadge, useSettingsSectionName } from "@repo/ds/shell";
+import { SettingsPage, StatusBadge, useSettingsSaveToast, useSettingsSectionName } from "@repo/ds/shell";
 import { ValueDot, VALUE_TONE, type ValueTone } from "@repo/performance-ui";
 import { PageFailure } from "@repo/auth";
 import {
@@ -121,10 +120,11 @@ function NewCompetencyRow({ tone, levels, onSaved, onCancel }: { tone: string; l
   const t = useTranslations("settings.competencies");
   const english = useLocale() === "en";
   const { create } = useCompetencyMutations();
+  const track = useSettingsSaveToast();
   const [name, setName] = useState("");
   const save = () => {
     if (!name.trim() || create.isLoading) return;
-    void create.mutateAsync({ name: name.trim() }).then(
+    void track(create.mutateAsync({ name: name.trim() })).then(
       (made) => onSaved(made.id),
       (error) => toast.error(message(error, t("notSaved"), t("conflict"), english))
     );
@@ -175,6 +175,7 @@ function CompetencyName({ item, tone, editable, onChanged }: { item: CompetencyD
   const t = useTranslations("settings.competencies");
   const english = useLocale() === "en";
   const { update, archive, remove } = useCompetencyMutations();
+  const track = useSettingsSaveToast();
   const [name, setName] = useState<string | null>(null);
   const busy = update.isLoading || archive.isLoading || remove.isLoading;
   const failed = (error: unknown) => toast.error(message(error, t("notSaved"), t("conflict"), english));
@@ -182,7 +183,7 @@ function CompetencyName({ item, tone, editable, onChanged }: { item: CompetencyD
     const next = name?.trim();
     setName(null);
     if (!next || next === item.name) return;
-    void update.mutateAsync({ id: item.id, expectedVersion: item.version, name: next }).then(onChanged, failed);
+    void track(update.mutateAsync({ id: item.id, expectedVersion: item.version, name: next })).then(onChanged, failed);
   };
   const takeAway = () => {
     const args = { id: item.id, expectedVersion: item.version };
@@ -275,6 +276,7 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
   const refresh = useRefreshSettingsSections();
   const { save, draft, read } = useCompetencyExpectationMutations();
   const { create } = useCompetencyMutations();
+  const track = useSettingsSaveToast();
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [proposals, setProposals] = useState<Record<CellKey, Proposal>>({});
   const [file, setFile] = useState<FileRead | null>(null);
@@ -324,15 +326,15 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
       for (const cell of cells) delete next[cell.key];
       return next;
     });
-    return save
-      .mutateAsync({
+    return track(
+      save.mutateAsync({
         familyId: family.id,
         cells: cells.map(({ key, text, source }) => {
           const [competencyId, levelId] = key.split(":") as [string, string];
           return { competencyId, levelId, text, source };
         }),
       })
-      .catch(() => toast.error(t("notSavedCell")));
+    ).catch(() => toast.error(t("notSavedCell")));
   };
 
   const runDraft = async (target: JobFamilyDto | null = family) => {
@@ -418,7 +420,7 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
   const taken = new Set(active.map((item) => item.name.trim().toLowerCase()));
   const suggestions = SUGGESTED.map((key) => ({ name: t(`suggested.${key}`) })).filter((item) => !taken.has(item.name.toLowerCase()));
   const addSuggested = (item: { name: string }) =>
-    void create.mutateAsync({ name: item.name }).then(
+    void track(create.mutateAsync({ name: item.name })).then(
       (made) => {
         setCompId(made.id);
         void refresh();

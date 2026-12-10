@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import type { ChecklistKind, ChecklistOwner, ChecklistTemplateTaskInput, FusionSettingsSection } from "@repo/api";
 import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ds";
-import { SettingsBlock, SettingsPage, SettingsRows, SettingsSaveBar, useSettingsSectionName } from "@repo/ds/shell";
+import { SettingsBlock, SettingsPage, SettingsRows, SettingsSaveStatus, useSettingsSectionName } from "@repo/ds/shell";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "@repo/ds/icons";
 import { useRefusal } from "@/i18n/words";
 import { useChecklistTemplates, useSaveChecklistTemplate } from "@/features/checklists/use-checklists";
 import { PageFailure } from "@repo/auth";
+import { useStagedSettings } from "@repo/api/react";
 
 const OWNERS: ChecklistOwner[] = ["hr", "manager", "person"];
 const KINDS: ChecklistKind[] = ["joining", "leaving"];
@@ -29,44 +29,50 @@ export function ChecklistsSettings({ section }: { section: FusionSettingsSection
   const title = useSettingsSectionName()(section);
   const editable = section.access === "manage";
   const query = useChecklistTemplates();
-  const save = useSaveChecklistTemplate();
-  const [drafts, setDrafts] = useState<Drafts | null>(null);
+  const { mutateAsync } = useSaveChecklistTemplate();
+  const saved = useMemo<Drafts | undefined>(
+    () =>
+      query.data && {
+        joining: query.data.joining.map(({ title, owner, offsetDays }) => ({ title, owner, offsetDays })),
+        leaving: query.data.leaving.map(({ title, owner, offsetDays }) => ({ title, owner, offsetDays })),
+      },
+    [query.data],
+  );
+  const persist = useCallback(
+    async (draft: Drafts) => {
+      for (const kind of KINDS) if (!saved || !same(draft[kind], saved[kind])) await mutateAsync({ kind, tasks: draft[kind] });
+    },
+    [mutateAsync, saved],
+  );
+  const staged = useStagedSettings(saved, persist, {
+    onReload: () => void query.refetch(),
+    leaveMessage: ds("leavePending"),
+    // A task saves once it has a title.
+    ready: (draft) => KINDS.every((kind) => draft[kind].every((task) => task.title.trim())),
+  });
 
   if (query.error && !query.data) {
     return <SettingsPage title={title}><PageFailure error={query.error} onRetry={() => void query.refetch()} headingLevel={2} /></SettingsPage>;
   }
-  if (!query.data) return <SettingsPage title={title} wide loading />;
-
-  const saved: Drafts = {
-    joining: query.data.joining.map(({ title, owner, offsetDays }) => ({ title, owner, offsetDays })),
-    leaving: query.data.leaving.map(({ title, owner, offsetDays }) => ({ title, owner, offsetDays })),
-  };
-  const current = drafts ?? saved;
-  const changed = KINDS.filter((kind) => !same(current[kind], saved[kind]));
-  const edit = (kind: ChecklistKind, tasks: ChecklistTemplateTaskInput[]) => setDrafts({ ...current, [kind]: tasks });
-
-  async function saveAll() {
-    try {
-      for (const kind of changed) await save.mutateAsync({ kind, tasks: current[kind] });
-      setDrafts(null);
-      toast.success(t("saved"));
-    } catch (caught) {
-      toast.error(refusal(caught, t("didNotSave")));
-    }
-  }
+  const current = staged.draft;
+  if (!current) return <SettingsPage title={title} wide loading />;
 
   return (
     <SettingsPage title={title} lastChange={section.lastChange} setUpAt={section.setUpAt} viewOnly={!editable} wide>
-      {KINDS.map((kind) => (
-        <TemplateBlock key={kind} kind={kind} tasks={current[kind]} editable={editable} onChange={(tasks) => edit(kind, tasks)} />
-      ))}
+      <div className="contents" {...staged.saveOn}>
+        {KINDS.map((kind) => (
+          <TemplateBlock key={kind} kind={kind} tasks={current[kind]} editable={editable}
+            onChange={(tasks) => staged.update((all) => ({ ...all, [kind]: tasks }))} />
+        ))}
+      </div>
       {editable ? (
-        <SettingsSaveBar
-          changes={changed.length}
-          saving={save.isLoading}
-          onDiscard={() => setDrafts(null)}
-          onSave={() => void saveAll()}
-          onReload={() => void query.refetch()}
+        <SettingsSaveStatus
+          saving={staged.saving}
+          savedCount={staged.savedCount}
+          error={staged.error ? refusal(staged.error, t("didNotSave")) : null}
+          conflictPending={staged.conflict}
+          onRetry={staged.retry}
+          onReload={staged.reload}
         />
       ) : null}
     </SettingsPage>

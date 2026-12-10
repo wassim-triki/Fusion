@@ -9,7 +9,7 @@ import {
   useUpdateNotificationDefaults,
 } from "@repo/api/query";
 import { useStagedSettings } from "@repo/api/react";
-import { NotificationModeList, SettingsPage, SettingsSaveBar, useSettingsSectionName } from "@repo/ds/shell";
+import { NotificationModeList, SettingsPage, SettingsSaveStatus, useSettingsSectionName } from "@repo/ds/shell";
 import { useSaveFailure } from "../say";
 import { PageFailure } from "@repo/auth";
 
@@ -41,7 +41,7 @@ export function NotificationsSettings({
   );
   const staged = useStagedSettings(query.data, persist, {
     onReload: () => void query.refetch(),
-    leaveMessage: t("notificationModes.leave"),
+    leaveMessage: t("leavePending"),
   });
   const saver = useSettingsConflictSaver(
     "performance",
@@ -67,11 +67,10 @@ export function NotificationsSettings({
       loading={!draft}
     >
       {draft ? (
-        <>
+        <div className="contents" {...staged.saveOn}>
           <NotificationModeList
             groups={draft.groups}
             editable={editable}
-            disabled={staged.saving}
             onChange={(key, mode) =>
               staged.update((current) => ({
                 ...current,
@@ -82,19 +81,18 @@ export function NotificationsSettings({
             }
           />
           {editable && query.data ? (
-            <SettingsSaveBar
-              changes={staged.changes}
-              consequence={t("notificationModes.consequence")}
+            <SettingsSaveStatus
               saving={staged.saving}
+              savedCount={staged.savedCount}
+              savedNote={t("notificationModes.consequence")}
               error={failure(staged.error, t("notificationModes.notSaved"))}
               conflict={saver}
               conflictPending={staged.conflict && !saver}
-              onDiscard={staged.discard}
-              onSave={() => void staged.submit()}
+              onRetry={staged.retry}
               onReload={staged.reload}
             />
           ) : null}
-        </>
+        </div>
       ) : null}
     </SettingsPage>
   );

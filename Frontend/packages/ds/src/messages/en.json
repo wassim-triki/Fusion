@@ -45,14 +45,10 @@
         "on": "on {date}"
       },
       "loading": "Loading settings",
-      "unsavedChanges": "Unsaved changes",
-      "changes": "{count, plural, one {# change} other {# changes}}",
       "conflictBy": "{actor} saved {section} {when}.",
       "conflictSomeone": "Someone saved this section after you opened it.",
       "conflictReload": "Reload to see their version; your change is lost.",
       "reload": "Reload",
-      "discard": "Discard",
-      "save": "Save",
       "breadcrumb": "Breadcrumb",
       "notificationModes": {
         "required": "Required",
@@ -90,12 +86,14 @@
         },
         "consequence": "Choices people made stay; a required group's email can't be turned off.",
         "notSaved": "Notification settings weren't saved. Try again.",
-        "leave": "Leave without saving your notification changes?",
         "group": "Group",
         "requiredShort": "Always emailed",
         "onShort": "People can turn off",
         "offShort": "People can turn on"
-      }
+      },
+      "saving": "Saving…",
+      "retry": "Retry",
+      "leavePending": "Leave now? Your last change isn't saved yet."
     },
     "relative": {
       "now": "Just now",

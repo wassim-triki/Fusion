@@ -10,7 +10,7 @@ import {
 } from "@repo/api";
 import { useTenantSummary } from "@repo/api/query";
 import { useStagedSettings, useFusionViewer } from "@repo/api/react";
-import { FUSION_MODULE_ICONS, SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsValue, SettingsSaveBar, useSettingsSectionName } from "@repo/ds/shell";
+import { FUSION_MODULE_ICONS, SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsValue, SettingsSaveStatus, useSettingsSectionName } from "@repo/ds/shell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from "@repo/ds";
 import { FilterChips } from "@repo/ds/choice";
 import { useSettingsConflictSaver } from "@repo/api/query";
@@ -100,6 +100,7 @@ function useCountryHolidays(country: string | undefined, locale: string) {
 export function DetailsSettings({ section }: { section: FusionSettingsSection }) {
   const t = useTranslations("settings.details");
   const describe = useTranslations("ds.sidebar.moduleDescriptions");
+  const leavePending = useTranslations("ds.settings")("leavePending");
   const locale = useLocale();
   const title = useSettingsSectionName()(section);
   const { viewer } = useFusionViewer();
@@ -113,7 +114,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
     [query.data]);
   const staged = useStagedSettings(saved,
     (next) => update.mutateAsync({ expectedVersion: query.data?.version ?? null, ...next }),
-    { leaveMessage: t("leave"), onReload: () => void query.refetch() });
+    { leaveMessage: leavePending, onReload: () => void query.refetch(), ready: (next) => next.workingDays.length > 0 });
   const saver = useSettingsConflictSaver("core", [section.id], staged.conflict);
   const draft = staged.draft?.workingDays;
   const country = staged.draft?.country;
@@ -143,7 +144,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
       loading={!facts || !draft}
     >
       {facts ? (
-        <>
+        <div className="contents" {...staged.saveOn}>
           <SettingsRows>
             {facts.slug ? (
               <SettingsRow label={t("workspace")}>
@@ -164,7 +165,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
 
           {draft ? (
             <SettingsBlock title={t("workWeek")} action={editable ? (
-              <Select value={preset} disabled={staged.saving} dir={locale === "ar" ? "rtl" : "ltr"}
+              <Select value={preset} dir={locale === "ar" ? "rtl" : "ltr"}
                 onValueChange={(key) => {
                   const week = COMMON_WEEKS.find((value) => value.key === key);
                   if (week) setDays([...week.days]);
@@ -179,7 +180,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
               {editable ? (
                 <>
                   <FilterChips type="multiple" size="lg" label={t("workWeek")}
-                    className="grid grid-cols-4 gap-2 sm:grid-cols-7" disabled={staged.saving}
+                    className="grid grid-cols-4 gap-2 sm:grid-cols-7"
                     value={draft.map(String)} onChange={(days) => { if (days.length) setDays(days.map(Number)); }}
                     options={WEEK_DAYS.map((day) => ({
                       value: String(day), hint: dayName(day),
@@ -200,7 +201,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
 
           {country ? (
             <SettingsBlock title={t("publicHolidays")} action={editable ? (
-              <Select value={country} disabled={staged.saving || !countries.length} dir={locale === "ar" ? "rtl" : "ltr"}
+              <Select value={country} disabled={!countries.length} dir={locale === "ar" ? "rtl" : "ltr"}
                 onValueChange={(code) => staged.update((current) => ({ ...current, country: code }))}>
                 <SelectTrigger aria-label={t("country")}><SelectValue placeholder={countryName(country, locale)} /></SelectTrigger>
                 <SelectContent>
@@ -228,7 +229,7 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
               <SettingsRows>
                 <SettingsRow label={t("askFusionAnswers")} description={t(answers ? "askFusionOn" : "askFusionOff")} htmlFor={editable ? "ask-fusion-answers" : undefined}>
                   {editable ? (
-                    <Switch id="ask-fusion-answers" checked={answers} disabled={staged.saving}
+                    <Switch id="ask-fusion-answers" checked={answers}
                       onCheckedChange={(checked) => staged.update((current) => ({ ...current, assistantAnswers: checked }))} />
                   ) : <SettingsValue>{t(answers ? "on" : "off")}</SettingsValue>}
                 </SettingsRow>
@@ -256,11 +257,10 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
               })}
             </ul>
           </SettingsBlock>
-          {editable && draft ? <SettingsSaveBar changes={staged.changes} saving={staged.saving}
-            saveLabel={t("saveChanges")}
+          {editable && draft ? <SettingsSaveStatus saving={staged.saving} savedCount={staged.savedCount}
             error={failure(staged.error, t("notSaved"))} conflict={saver} conflictPending={staged.conflict && !saver}
-            onDiscard={staged.discard} onSave={() => { if (draft?.length) void staged.submit(); }} onReload={staged.reload} /> : null}
-        </>
+            onRetry={staged.retry} onReload={staged.reload} /> : null}
+        </div>
       ) : null}
     </SettingsPage>
   );

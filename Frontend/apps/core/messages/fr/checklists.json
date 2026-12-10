@@ -40,7 +40,6 @@
     "add": "Ajouter une tâche",
     "addAction": "Ajouter",
     "addPlaceholder": "Ajouter une tâche",
-    "saved": "Checklists enregistrées",
     "didNotSave": "Les checklists n'ont pas été enregistrées. Réessayez.",
     "due": {
       "joining": {

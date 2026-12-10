@@ -14,7 +14,7 @@ import { useSettingsConflictSaver } from "@repo/api/query";
 import { useStagedSettings, type StagedSettings } from "@repo/api/react";
 import { cn, Input, NativeSelect, NativeSelectOption, Slider, Switch } from "@repo/ds";
 import { OptionCards } from "@repo/ds/choice";
-import { SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsSaveBar, SettingsValue, useSettingsSectionName } from "@repo/ds/shell";
+import { SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsSaveStatus, SettingsValue, useSettingsSectionName } from "@repo/ds/shell";
 import { useRatingScale, useSettings } from "@/features/performance/api/use-performance";
 import { useSaveCycleSettings, type CycleSettingsRequest } from "../api";
 import { CYCLE_SETTINGS_SECTIONS } from "../performance-settings";
@@ -52,7 +52,7 @@ export function reviewsConsequence(saved: Draft, draft: Draft, say: Say = sayInE
   if (saved.nineBoxBands.lowTop !== draft.nineBoxBands.lowTop || saved.nineBoxBands.midTop !== draft.nineBoxBands.midTop)
     s.push(said("bands"));
   const joined = joinConsequences(s, say);
-  // New dates never move rounds already created; said once, while the bar has room for it.
+  // New dates never move rounds already created; said once, while the toast has room for it.
   return dueChanged && s.length <= 2 ? said("keepDates", { sentences: joined }) : joined;
 }
 
@@ -102,8 +102,8 @@ function toRequest(saved: Draft, draft: Draft): CycleSettingsRequest {
 }
 
 /**
- * The frame every cycle-settings section shares: the saved values, staged edits, the save bar with the section's
- * consequence, and the conflict naming whoever saved one of the four sections first.
+ * The frame every cycle-settings section shares: the saved values, edits that save as you go, "Saved" with the
+ * section's consequence, and the conflict naming whoever saved one of the four sections first.
  */
 function CycleSettingsSection({
   section,
@@ -115,6 +115,7 @@ function CycleSettingsSection({
   children: (draft: Draft, update: Update, editable: boolean) => ReactNode;
 }) {
   const say = useSettingsSay();
+  const leavePending = useTranslations("ds.settings")("leavePending");
   const failure = useSaveFailure();
   const title = useSettingsSectionName()(section);
   const editable = section.access === "manage";
@@ -126,7 +127,7 @@ function CycleSettingsSection({
   const staged = useStagedSettings(saved, persist, {
     ignore: ["version", "custom"],
     onReload: () => void query.refetch(),
-    leaveMessage: say("cycle.leave", { section: title }),
+    leaveMessage: leavePending,
   });
   const saver = useSettingsConflictSaver("performance", CYCLE_SETTINGS_SECTIONS, staged.conflict);
 
@@ -141,17 +142,16 @@ function CycleSettingsSection({
   const draft = staged.draft;
   return (
     <SettingsPage title={title} lastChange={section.lastChange} setUpAt={section.setUpAt} viewOnly={!editable} loading={!draft}>
-      {draft ? children(draft, staged.update, editable) : null}
+      {draft ? <div className="contents" {...staged.saveOn}>{children(draft, staged.update, editable)}</div> : null}
       {editable && saved && draft ? (
-        <SettingsSaveBar
-          changes={staged.changes}
-          consequence={consequence(saved, draft, say)}
+        <SettingsSaveStatus
           saving={staged.saving}
+          savedCount={staged.savedCount}
+          savedNote={staged.lastSave ? consequence(staged.lastSave.from, staged.lastSave.to, say) : null}
           error={failure(staged.error, say("cycle.notSaved", { section: title }))}
           conflict={saver}
           conflictPending={staged.conflict && !saver}
-          onDiscard={staged.discard}
-          onSave={() => void staged.submit()}
+          onRetry={staged.retry}
           onReload={staged.reload}
         />
       ) : null}

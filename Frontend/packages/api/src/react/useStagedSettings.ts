@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { ApiError } from "../types";
 
 /**
@@ -32,57 +32,102 @@ export function isConflict(error: unknown): boolean {
 }
 
 export interface StagedSettings<T> {
-  /** The values on screen: the staged edit, else the saved values. */
+  /** The values on screen: the edit, else the saved values. */
   draft: T | undefined;
-  /** Stages an edit. */
+  /** Edits the values; they save themselves a moment later. */
   update: (change: (draft: T) => T) => void;
-  changes: number;
-  dirty: boolean;
-  discard: () => void;
-  /** Saves the staged edit. Resolves true when saved; a conflict or error is kept in state. */
-  submit: () => Promise<boolean>;
+  /** An edit waits to be saved, or is being saved. */
+  pending: boolean;
   saving: boolean;
+  /** Goes up by one each time a save lands. */
+  savedCount: number;
+  /** The last save that landed: the values before it and what it saved, to say what it changed. */
+  lastSave: { from: T; to: T } | null;
   /** Someone else saved first; the edit is kept until the person reloads. */
   conflict: boolean;
-  /** Any other failure of the last save. */
+  /** Any other failure of the last save; saving waits for `retry` or the next edit. */
   error: unknown;
+  retry: () => void;
   /** Drops the edit and loads what was saved. */
   reload: () => void;
+  /** On the page's frame: leaving a field or pressing Enter saves at once. */
+  saveOn: { onBlur: (event: FocusEvent) => void; onKeyDown: (event: KeyboardEvent) => void };
 }
 
-export interface UseStagedSettingsOptions {
+export interface UseStagedSettingsOptions<T> {
   /** Keys that never count as a change (a version). */
   ignore?: readonly string[];
   /** Fetches the saved values again, used by `reload`. */
   onReload?: () => unknown;
-  /** Asked before leaving with staged edits. */
+  /** Asked before leaving while a save is pending. */
   leaveMessage?: string;
+  /** Whether the edit can be saved yet (a level still unnamed); saving waits until it can. */
+  ready?: (draft: T) => boolean;
 }
 
-const DEFAULT_LEAVE_MESSAGE = "Leave without saving? Your changes are discarded.";
+const DEFAULT_LEAVE_MESSAGE = "Leave now? Your last change isn't saved yet.";
+const SAVE_DELAY_MS = 700;
 
 /**
- * Staged edits for one company settings section (B-071 D4). The page shows `draft`, stages changes with `update`
- * and offers the save bar while `dirty`. Leaving the page, by link or by closing the tab, asks first.
+ * One company settings section that saves as you go (B-697): the page shows `draft` and edits with `update`; the
+ * edit saves itself a moment after the last change, at once on Enter or leaving a field. A save waits until the
+ * saved values have come back, so the next one carries their version. Leaving while a save is pending asks first.
  */
 export function useStagedSettings<T>(
   saved: T | undefined,
   save: (draft: T) => Promise<unknown>,
-  options: UseStagedSettingsOptions = {},
+  options: UseStagedSettingsOptions<T> = {},
 ): StagedSettings<T> {
   const [edit, setEdit] = useState<T | null>(null);
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [savedCount, setSavedCount] = useState(0);
+  const [now, setNow] = useState(0);
+  // The edit last saved, and the saved values it was sent against: until those change, the next save waits.
+  const [landed, setLanded] = useState<{ edit: T; against: T | undefined } | null>(null);
+  const [lastSave, setLastSave] = useState<{ from: T; to: T } | null>(null);
 
   const draft = edit ?? saved;
-  const changes = edit && saved !== undefined ? countChanges(saved, edit, options.ignore) : 0;
-  const dirty = changes > 0;
-  const leaveMessage = options.leaveMessage ?? DEFAULT_LEAVE_MESSAGE;
+  const waiting = landed !== null && landed.against === saved;
+  const changed = edit !== null && saved !== undefined && edit !== landed?.edit && countChanges(saved, edit, options.ignore) > 0;
+  const { ready } = options;
+  const canSave = changed && !saving && !waiting && !conflict && !error && (ready ? ready(edit as T) : true);
+
+  // The saved values came back: an edit nobody touched since is now what's saved.
+  if (landed && landed.against !== saved) {
+    setLanded(null);
+    if (edit === landed.edit) setEdit(null);
+  }
+
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  useEffect(() => {
+    if (!canSave || edit === null) return;
+    const sending = edit;
+    const against = saved;
+    const timer = window.setTimeout(async () => {
+      setSaving(true);
+      try {
+        await saveRef.current(sending);
+        setLanded({ edit: sending, against });
+        if (against !== undefined) setLastSave({ from: against, to: sending });
+        setSavedCount((count) => count + 1);
+      } catch (failure) {
+        if (isConflict(failure)) setConflict(true);
+        else setError(failure);
+      } finally {
+        setSaving(false);
+      }
+    }, now ? 0 : SAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [canSave, edit, saved, now]);
+  if (now && !changed) setNow(0);
 
   const update = useCallback(
     (change: (current: T) => T) => {
       setError(null);
+      setNow(0);
       setEdit((current) => {
         const base = current ?? saved;
         return base === undefined ? current : change(base);
@@ -91,44 +136,33 @@ export function useStagedSettings<T>(
     [saved],
   );
 
-  const discard = useCallback(() => {
-    setEdit(null);
-    setError(null);
-    setConflict(false);
-  }, []);
-
-  const submit = useCallback(async () => {
-    if (!edit || !dirty) return true;
-    setSaving(true);
-    setError(null);
-    try {
-      await save(edit);
-      setEdit(null);
-      return true;
-    } catch (failure) {
-      if (isConflict(failure)) setConflict(true);
-      else setError(failure);
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  }, [edit, dirty, save]);
+  const retry = useCallback(() => setError(null), []);
 
   const { onReload } = options;
   const reload = useCallback(() => {
     setEdit(null);
+    setLanded(null);
     setConflict(false);
     setError(null);
     onReload?.();
   }, [onReload]);
 
-  useLeaveGuard(dirty, leaveMessage);
+  const flush = useCallback(() => setNow((value) => value + 1), []);
+  const saveOn = {
+    onBlur: flush,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key === "Enter") flush();
+    },
+  };
 
-  return { draft, update, changes, dirty, discard, submit, saving, conflict, error, reload };
+  const pending = (changed && !conflict) || saving;
+  useLeaveGuard(pending, options.leaveMessage ?? DEFAULT_LEAVE_MESSAGE);
+
+  return { draft, update, pending, saving, savedCount, lastSave, conflict, error, retry, reload, saveOn };
 }
 
 /** While `active`, closing the tab or following a link away asks first. */
-function useLeaveGuard(active: boolean, message: string) {
+export function useLeaveGuard(active: boolean, message: string) {
   useEffect(() => {
     if (!active) return;
     const beforeUnload = (event: BeforeUnloadEvent) => {

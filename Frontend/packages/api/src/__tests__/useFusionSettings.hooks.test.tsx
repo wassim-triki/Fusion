@@ -94,16 +94,21 @@ describe("useFusionSettings", () => {
 describe("useStagedSettings", () => {
   const saved = { version: 3, selfAssessmentDueDays: 14, managerAssessmentDueDays: 7, bands: { lowTop: 2, midTop: 3 } };
 
-  it("counts each changed value and discards back to the saved ones", () => {
-    const { result } = renderHook(() => useStagedSettings(saved, vi.fn(), { ignore: ["version"] }));
-    act(() =>
-      result.current.update((draft) => ({ ...draft, managerAssessmentDueDays: 10, bands: { lowTop: 2, midTop: 4 } })),
-    );
-    expect(result.current.changes).toBe(2);
-    expect(result.current.dirty).toBe(true);
-    act(() => result.current.discard());
-    expect(result.current.draft).toBe(saved);
-    expect(result.current.dirty).toBe(false);
+  it("saves an edit by itself a moment after the last change, and holds the next until the saved values return", async () => {
+    const save = vi.fn(async () => undefined);
+    const { result, rerender } = renderHook(({ current }) => useStagedSettings(current, save, { ignore: ["version"] }), {
+      initialProps: { current: saved },
+    });
+    act(() => result.current.update((draft) => ({ ...draft, managerAssessmentDueDays: 10 })));
+    expect(result.current.pending).toBe(true);
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ ...saved, managerAssessmentDueDays: 10 }));
+    await waitFor(() => expect(result.current.savedCount).toBe(1));
+    act(() => result.current.update((draft) => ({ ...draft, selfAssessmentDueDays: 21 })));
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(save).toHaveBeenCalledOnce();
+    rerender({ current: { ...saved, version: 4, managerAssessmentDueDays: 10 } });
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save).toHaveBeenLastCalledWith({ ...saved, managerAssessmentDueDays: 10, selfAssessmentDueDays: 21 });
   });
 
   it("maps a 409 to the conflict, and reload drops the edit", async () => {
@@ -113,16 +118,12 @@ describe("useStagedSettings", () => {
     });
     const { result } = renderHook(() => useStagedSettings(saved, save, { onReload }));
     act(() => result.current.update((draft) => ({ ...draft, selfAssessmentDueDays: 21 })));
-    let outcome = true;
-    await act(async () => {
-      outcome = await result.current.submit();
-    });
-    expect(outcome).toBe(false);
-    expect(result.current.conflict).toBe(true);
+    act(() => result.current.saveOn.onKeyDown({ key: "Enter" } as never));
+    await waitFor(() => expect(result.current.conflict).toBe(true));
     expect(result.current.draft?.selfAssessmentDueDays).toBe(21);
     act(() => result.current.reload());
     expect(result.current.conflict).toBe(false);
-    expect(result.current.dirty).toBe(false);
+    expect(result.current.pending).toBe(false);
     expect(onReload).toHaveBeenCalledOnce();
   });
 });

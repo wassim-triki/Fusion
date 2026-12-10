@@ -3,7 +3,7 @@ using EY.HRPlatform.Performance.Domain.Common;
 
 namespace EY.HRPlatform.Performance.Domain.Settings;
 
-/// <summary>An immutable copy of the ordered labels used by future review rounds.</summary>
+/// <summary>A copy of the ordered labels used by review rounds; fixed once a round or review rates on it.</summary>
 public sealed class RatingScaleVersion : PerformanceChildEntity
 {
     private RatingScaleVersion() { }
@@ -23,4 +23,6 @@ public sealed class RatingScaleVersion : PerformanceChildEntity
             Number = number,
             LevelsJson = JsonSerializer.Serialize(levels),
         };
+
+    internal void Replace(IReadOnlyList<RatingScaleLevel> levels) => LevelsJson = JsonSerializer.Serialize(levels);
 }

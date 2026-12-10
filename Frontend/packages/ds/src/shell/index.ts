@@ -100,7 +100,7 @@ export {
   SettingsPage,
   SettingsRow,
   SettingsRows,
-  SettingsSaveBar,
+  SettingsSaveStatus,
   SettingsHistory,
   SettingsSaved,
   SettingsSkeleton,
@@ -118,7 +118,7 @@ export type {
   SettingsLastChangeValue,
   SettingsPageProps,
   SettingsRowProps,
-  SettingsSaveBarProps,
+  SettingsSaveStatusProps,
 } from "./settings";
 export { TeamBand, TeamBandSkeleton, teamNext } from "./team-band";
 export type { TeamBandEventKind, TeamBandPerson, TeamBandProps, TeamBandTab, TeamNext } from "./team-band";

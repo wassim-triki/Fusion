@@ -40,7 +40,6 @@
     "add": "Add a task",
     "addAction": "Add",
     "addPlaceholder": "Add a task",
-    "saved": "Checklists saved",
     "didNotSave": "The checklists didn't save. Try again.",
     "due": {
       "joining": {

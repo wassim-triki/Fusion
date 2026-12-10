@@ -87,9 +87,7 @@
     "workingDays": "{count, plural, one {يوم عمل واحد} two {يوما عمل} few {# أيام عمل} other {# يوم عمل}}",
     "daysOff": "{days} عطلة",
     "noDaysOff": "لا توجد أيام عطلة",
-    "saveChanges": "حفظ التغييرات",
     "chooseDay": "اختر يوم عمل واحدًا على الأقل.",
-    "leave": "المغادرة دون حفظ هذه التفاصيل؟",
     "notSaved": "لم تُحفظ هذه التفاصيل.",
     "askFusion": "Ask Fusion",
     "askFusionAnswers": "يجيب عن الأسئلة بالذكاء الاصطناعي",
@@ -253,7 +251,6 @@
   },
   "invitations": {
     "notSaved": "لم تُحفظ الدعوات. أعد المحاولة.",
-    "leave": "المغادرة دون حفظ؟ ستُتجاهل تغييراتك على الدعوات.",
     "reinvite": {
       "RefreshExisting": {
         "label": "إرسال دعوة جديدة",

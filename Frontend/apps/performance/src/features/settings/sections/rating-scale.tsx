@@ -10,7 +10,7 @@ import { useSettingsConflictSaver } from "@repo/api/query";
 import { useStagedSettings } from "@repo/api/react";
 import { cn } from "@repo/ds";
 import { GripVertical, Plus, X } from "@repo/ds/icons";
-import { SettingsPage, SettingsSaveBar, useSettingsSectionName } from "@repo/ds/shell";
+import { SettingsPage, SettingsSaveStatus, useSettingsSectionName } from "@repo/ds/shell";
 import { PageFailure } from "@repo/auth";
 import { useRatingScale, useSettings } from "@/features/performance/api/use-performance";
 import { Scale } from "@/features/performance/components/reviews/review-form";
@@ -85,7 +85,7 @@ function CalibrationBands({ levels, current, saved }: { levels: Levels; current:
 /**
  * Settings › Rating scale (B-691, explorer D): the levels as the words of the verdict, each one's meaning typed in
  * place, 3 to 7 of them; under them the pills a manager rates with and the result a person reads. Saving makes the
- * next version; reviews already started keep the version they began with.
+ * next version once reviews rate on the current one; until then it saves in place.
  */
 export function RatingScaleSettings({ section }: { section: FusionSettingsSection }) {
   const t = useTranslations("settings.ratingScale");
@@ -98,19 +98,26 @@ export function RatingScaleSettings({ section }: { section: FusionSettingsSectio
   const saved = query.data?.levels;
   const version = query.data?.version ?? 0;
   const scaleVersion = query.data?.scaleVersion ?? 1;
-  const versions = query.data?.versions ?? [];
   const { mutateAsync } = save;
+  const leavePending = useTranslations("ds.settings")("leavePending");
+  // Whether the last save started a new version: reviews already rating on the old one keep its words.
+  const [newVersion, setNewVersion] = useState(false);
   const persist = useCallback(
-    (levels: Levels) =>
-      mutateAsync({
+    async (levels: Levels) => {
+      const result = await mutateAsync({
         expectedVersion: version,
         levels: levels.map((level) => ({ ...level, label: level.label.trim(), description: level.description?.trim() || null })),
-      }),
-    [mutateAsync, version]
+      });
+      setNewVersion(result.scaleVersion !== scaleVersion);
+      return result;
+    },
+    [mutateAsync, version, scaleVersion]
   );
   const staged = useStagedSettings(saved, persist, {
     onReload: () => void query.refetch(),
-    leaveMessage: t("leave"),
+    leaveMessage: leavePending,
+    // A level saves once it has a name of its own.
+    ready: (draft) => draft.every((level) => level.label.trim()) && new Set(draft.map((level) => level.label.trim().toLowerCase())).size === draft.length,
   });
   const saver = useSettingsConflictSaver("performance", [section.id], staged.conflict);
   const levels = staged.draft;
@@ -165,7 +172,7 @@ export function RatingScaleSettings({ section }: { section: FusionSettingsSectio
   return (
     <SettingsPage title={title} lastChange={section.lastChange} viewOnly={!editable} loading={!levels} {...sectionShape("rating-scale")}>
       {levels ? (
-        <>
+        <div className="contents" {...staged.saveOn}>
           <section aria-label={t("levels")} className="flex flex-col">
             <p className="mb-5 type-page-title italic text-muted-foreground">{t("opening")}</p>
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={move}>
@@ -205,21 +212,18 @@ export function RatingScaleSettings({ section }: { section: FusionSettingsSectio
           </section>
 
           {editable && saved ? (
-            <SettingsSaveBar
-              changes={staged.changes}
-              // Only once reviews run on today's words: they keep them.
-              consequence={versions.find((item) => item.number === scaleVersion)?.usedBy.length ? t("consequence") : undefined}
-              saveLabel={t("save")}
+            <SettingsSaveStatus
               saving={staged.saving}
+              savedCount={staged.savedCount}
+              savedNote={newVersion ? t("consequence") : null}
               error={failure(staged.error, t("notSaved"))}
               conflict={saver}
               conflictPending={staged.conflict && !saver}
-              onDiscard={staged.discard}
-              onSave={() => void staged.submit()}
+              onRetry={staged.retry}
               onReload={staged.reload}
             />
           ) : null}
-        </>
+        </div>
       ) : null}
     </SettingsPage>
   );

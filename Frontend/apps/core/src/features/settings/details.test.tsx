@@ -36,23 +36,19 @@ function show(access: "view" | "manage" = "manage") {
 }
 beforeEach(() => { mocks.save.mockReset(); mocks.error = null; });
 afterEach(cleanup);
-it("stages the country with its next public holidays and saves it with the work week", async () => {
+it("saves the country by itself and shows its next public holidays (B-697)", async () => {
   const user = userEvent.setup(); show();
   await user.click(await screen.findByRole("combobox", { name: "Country" }));
   await user.click(screen.getByRole("option", { name: "France" }));
   expect((await screen.findAllByText("Fête nationale")).length).toBeGreaterThan(0);
-  expect(mocks.save).not.toHaveBeenCalled();
-  await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "FR", assistantAnswers: true }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "FR", assistantAnswers: true }), { timeout: 2000 });
 });
-it("stages Ask Fusion's switch and saves it with the rest of the details (B-147)", async () => {
+it("saves Ask Fusion's switch by itself with the rest of the details (B-147)", async () => {
   const user = userEvent.setup(); show();
   expect(screen.getByText(/only what they need from Fusion go to the AI provider/)).toBeInTheDocument();
   await user.click(screen.getByRole("switch", { name: /^Answers questions with AI/ }));
   expect(screen.getByText("Ask Fusion still finds people and pages. Nothing goes to the AI provider.")).toBeInTheDocument();
-  expect(mocks.save).not.toHaveBeenCalled();
-  await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "TN", assistantAnswers: false }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "TN", assistantAnswers: false }), { timeout: 2000 });
 });
 it("renders a view-only work week without editing controls", () => {
   show("view"); expect(screen.getByText("Mon–Fri")).toBeInTheDocument();

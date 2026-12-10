@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import type { FusionSettingsSection, ProvisioningSettingsDto } from "@repo/api";
 import { useSettingsConflictSaver } from "@repo/api/query";
 import { useStagedSettings } from "@repo/api/react";
 import { Input, NativeSelect, NativeSelectOption, Switch } from "@repo/ds";
 import { OptionCards } from "@repo/ds/choice";
-import { SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsSaveBar, SettingsValue, useSettingsSectionName } from "@repo/ds/shell";
+import { SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsSaveStatus, SettingsValue, useSettingsSectionName } from "@repo/ds/shell";
 import { useAccessProfiles } from "@/features/settings/api/use-core-access";
 import {
   useProvisioningSettings,
@@ -82,6 +83,7 @@ function NumberField({
 /** Settings › Sign-in: how people get into Fusion (B-182): invitations, the one reminder, first-day invitations. */
 export function SignInSettings({ section }: { section: FusionSettingsSection }) {
   const say = useSettingsSay();
+  const leavePending = useTranslations("ds.settings");
   const failure = useSaveFailure();
   const title = useSettingsSectionName()(section);
   const editable = section.access === "manage";
@@ -97,7 +99,7 @@ export function SignInSettings({ section }: { section: FusionSettingsSection }) 
   );
   const staged = useStagedSettings(saved, save, {
     onReload: () => void query.refetch(),
-    leaveMessage: say("invitations.leave"),
+    leaveMessage: leavePending("leavePending"),
   });
   const saver = useSettingsConflictSaver("core", [section.id], staged.conflict);
   const draft = staged.draft;
@@ -127,7 +129,7 @@ export function SignInSettings({ section }: { section: FusionSettingsSection }) 
       loading={!draft}
     >
       {draft ? (
-        <>
+        <div className="contents" {...staged.saveOn}>
           <SingleSignOnBlock />
 
           <SettingsBlock title={say("invitations.title")}>
@@ -240,19 +242,18 @@ export function SignInSettings({ section }: { section: FusionSettingsSection }) 
           </SettingsBlock>
 
           {editable && saved ? (
-            <SettingsSaveBar
-              changes={staged.changes}
-              consequence={invitationsConsequence(saved, draft, roleName(draft.defaultAccessProfileId), say)}
+            <SettingsSaveStatus
               saving={staged.saving}
+              savedCount={staged.savedCount}
+              savedNote={staged.lastSave ? invitationsConsequence(staged.lastSave.from, staged.lastSave.to, roleName(staged.lastSave.to.defaultAccessProfileId), say) : null}
               error={failure(staged.error, say("invitations.notSaved"))}
               conflict={saver}
               conflictPending={staged.conflict && !saver}
-              onDiscard={staged.discard}
-              onSave={() => void staged.submit()}
+              onRetry={staged.retry}
               onReload={staged.reload}
             />
           ) : null}
-        </>
+        </div>
       ) : null}
     </SettingsPage>
   );

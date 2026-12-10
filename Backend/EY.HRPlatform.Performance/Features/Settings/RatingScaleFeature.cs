@@ -51,13 +51,27 @@ public sealed class UpdateRatingScaleHandler(PerformanceDbContext db, ITenantCon
 
         RatingScaleVersion? previous = scale.CurrentVersionId is null ? null
             : await db.RatingScaleVersions.SingleAsync(v => v.Id == scale.CurrentVersionId && v.RatingScaleId == scale.Id, cancellationToken);
-        var next = scale.CreateNextVersion(levels);
-        if (db.Entry(scale).State == EntityState.Detached) db.RatingScales.Add(scale);
-        db.RatingScaleVersions.Add(next);
+        var before = previous?.Levels;
+        // A version no round or review rates on yet is still a draft: saving rewrites it instead of adding one.
+        var inUse = previous is not null
+            && (await db.ReviewRounds.AnyAsync(round => round.RatingScaleVersionId == previous.Id, cancellationToken)
+                || await db.PerformanceReviews.AnyAsync(review => review.RatingScaleVersionId == previous.Id, cancellationToken));
+        RatingScaleVersion current;
+        if (previous is not null && !inUse)
+        {
+            scale.ReviseCurrent(previous, levels);
+            current = previous;
+        }
+        else
+        {
+            current = scale.CreateNextVersion(levels);
+            if (db.Entry(scale).State == EntityState.Detached) db.RatingScales.Add(scale);
+            db.RatingScaleVersions.Add(current);
+        }
         audit.Record(tenant.TenantId, "RatingScale", scale.Id, null, PerformanceAuditActions.RatingScaleChanged,
-            new { before = previous?.Levels, after = next.Levels, version = next.Number });
+            new { before, after = current.Levels, version = current.Number });
         await db.SaveChangesAsync(cancellationToken);
-        return await RatingScaleMapper.ToDtoAsync(db, scale, next, cancellationToken);
+        return await RatingScaleMapper.ToDtoAsync(db, scale, current, cancellationToken);
     }
 
     private static string? TryNormalize(IReadOnlyList<RatingScaleLevelDto>? input, out IReadOnlyList<RatingScaleLevel> levels)

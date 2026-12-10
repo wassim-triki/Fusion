@@ -87,9 +87,7 @@
     "workingDays": "{count, plural, one {# working day} other {# working days}}",
     "daysOff": "{days} off",
     "noDaysOff": "No days off",
-    "saveChanges": "Save changes",
     "chooseDay": "Choose at least one working day.",
-    "leave": "Leave without saving these details?",
     "notSaved": "These details were not saved.",
     "askFusion": "Ask Fusion",
     "askFusionAnswers": "Answers questions with AI",
@@ -253,7 +251,6 @@
   },
   "invitations": {
     "notSaved": "Invitations didn't save. Try again.",
-    "leave": "Leave without saving? Your changes to Invitations are discarded.",
     "reinvite": {
       "RefreshExisting": {
         "label": "Send a fresh one",

@@ -27,9 +27,9 @@ public sealed class AuditAppendOnlyInterceptor : SaveChangesInterceptor
         if (context.ChangeTracker.Entries<PerformanceAuditEntry>()
             .Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Performance audit entries cannot be modified or deleted.");
-        if (context.ChangeTracker.Entries<RatingScaleVersion>()
-            .Any(e => e.State is EntityState.Modified or EntityState.Deleted))
-            throw new InvalidOperationException("Rating scale versions cannot be modified or deleted.");
+        // A version is rewritten only while nothing rates on it (UpdateRatingScaleHandler); it is never deleted.
+        if (context.ChangeTracker.Entries<RatingScaleVersion>().Any(e => e.State is EntityState.Deleted))
+            throw new InvalidOperationException("Rating scale versions cannot be deleted.");
         if (context.ChangeTracker.Entries<CalibrationAdjustment>()
             .Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Calibration history cannot be modified or deleted.");

@@ -4,19 +4,16 @@
   "more": "{sentences} And {count, plural, one {# more change} other {# more changes}}.",
   "dayCount": "{count, plural, one {# day} other {# days}}",
   "cycle": {
-    "notSaved": "{section} didn't save. Try again.",
-    "leave": "Leave without saving? Your changes to {section} are discarded."
+    "notSaved": "{section} didn't save. Try again."
   },
   "ratingScale": {
     "notSaved": "The rating scale didn't save. Try again.",
-    "leave": "Leave without saving? Your changes to the rating scale are discarded.",
     "unnamed": "Unnamed",
     "levels": "Levels",
     "levelName": "Level {value} name",
     "levelDescription": "Level {value} description",
     "inReview": "In a review",
     "consequence": "Reviews already started keep the old words.",
-    "save": "Save",
     "opening": "At the year's end, a manager tells each person that this year they…",
     "namePlaceholder": "Name this level",
     "meaningPlaceholder": "What it means, in a sentence",

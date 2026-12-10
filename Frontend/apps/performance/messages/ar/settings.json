@@ -4,19 +4,16 @@
   "more": "{sentences} و{count, plural, one {تغيير آخر} other {# تغييرات أخرى}}.",
   "dayCount": "{count, plural, one {يوم واحد} two {يومان} other {# أيام}}",
   "cycle": {
-    "notSaved": "لم يُحفظ {section}. أعد المحاولة.",
-    "leave": "المغادرة دون حفظ؟ ستُتجاهل تغييراتك على {section}."
+    "notSaved": "لم يُحفظ {section}. أعد المحاولة."
   },
   "ratingScale": {
     "notSaved": "لم يُحفظ سلّم التقييم. أعد المحاولة.",
-    "leave": "المغادرة دون حفظ؟ ستُتجاهل تغييراتك على سلّم التقييم.",
     "unnamed": "بلا اسم",
     "levels": "المستويات",
     "levelName": "اسم المستوى {value}",
     "levelDescription": "وصف المستوى {value}",
     "inReview": "في تقييم",
     "consequence": "تحتفظ التقييمات التي بدأت بالكلمات السابقة.",
-    "save": "حفظ",
     "opening": "في نهاية السنة، يقول المدير لكل شخص إنه هذه السنة…",
     "namePlaceholder": "سمِّ هذا المستوى",
     "meaningPlaceholder": "معناه، في جملة",

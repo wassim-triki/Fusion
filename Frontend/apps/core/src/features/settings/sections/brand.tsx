@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,7 +22,7 @@ import {
   type FusionTenantSummaryDto,
 } from "@repo/api";
 import { useTenantSummary, useWelcomeMessage } from "@repo/api/query";
-import { useStagedSettings } from "@repo/api/react";
+import { countChanges, useLeaveGuard } from "@repo/api/react";
 import { Button, Input } from "@repo/ds";
 import { OptionCards, Segmented } from "@repo/ds/choice";
 import { BrandColorPicker, applyCompanyColor } from "@repo/ds/brand";
@@ -227,7 +227,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
   const api = useMemo(() => createCompanyBrandApi(createPlatformApiClient()), []);
   const homeApi = useMemo(() => createCompanyHomeApi(createPlatformApiClient()), []);
 
-  const staged = useStagedSettings<BrandDraft>(
+  const staged = useBrandEdit(
     saved,
     async (draft) => {
       const logoChanged = draft.logo !== saved?.logo;
@@ -254,7 +254,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
       }
       tourStepDone(SETUP_SPOTS.brandSave);
     },
-    { leaveMessage: t("leave"), onReload: () => void summary.refetch() },
+    t("leave"),
   );
   const draft = staged.draft;
 
@@ -627,4 +627,45 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
       ) : null}
     </SettingsPage>
   );
+}
+
+/**
+ * The brand studio's edit: unlike the settings that save as you go (B-697), it waits for Save, since saving repaints
+ * the whole company and the setup tour ends on that button. Leaving with an unsaved edit asks first.
+ */
+function useBrandEdit(saved: BrandDraft | undefined, save: (draft: BrandDraft) => Promise<unknown>, leaveMessage: string) {
+  const [edit, setEdit] = useState<BrandDraft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const draft = edit ?? saved;
+  const dirty = edit !== null && saved !== undefined && countChanges(saved, edit) > 0;
+  const update = useCallback(
+    (change: (current: BrandDraft) => BrandDraft) => {
+      setError(null);
+      setEdit((current) => {
+        const base = current ?? saved;
+        return base === undefined ? current : change(base);
+      });
+    },
+    [saved],
+  );
+  const discard = useCallback(() => {
+    setEdit(null);
+    setError(null);
+  }, []);
+  const submit = async () => {
+    if (!edit || !dirty) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await save(edit);
+      setEdit(null);
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setSaving(false);
+    }
+  };
+  useLeaveGuard(dirty, leaveMessage);
+  return { draft, update, dirty, discard, submit, saving, error };
 }

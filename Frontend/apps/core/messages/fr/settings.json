@@ -87,9 +87,7 @@
     "workingDays": "{count, plural, one {# jour travaillé} other {# jours travaillés}}",
     "daysOff": "{days} non travaillés",
     "noDaysOff": "Aucun jour non travaillé",
-    "saveChanges": "Enregistrer",
     "chooseDay": "Choisissez au moins un jour travaillé.",
-    "leave": "Quitter sans enregistrer ces informations ?",
     "notSaved": "Ces informations n’ont pas été enregistrées.",
     "askFusion": "Ask Fusion",
     "askFusionAnswers": "Répond aux questions avec l’IA",
@@ -253,7 +251,6 @@
   },
   "invitations": {
     "notSaved": "Les invitations n’ont pas été enregistrées. Réessayez.",
-    "leave": "Quitter sans enregistrer ? Vos modifications des invitations seront perdues.",
     "reinvite": {
       "RefreshExisting": {
         "label": "Envoyer un nouveau lien",

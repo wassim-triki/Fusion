@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { FusionSidebar } from "./fusion-sidebar";
-import { LastChange, SettingsPage, SettingsSaveBar } from "./settings";
+import { LastChange, SettingsPage } from "./settings";
 import type { FusionSidebarProps, FusionSidebarSettings } from "./types";
 
 beforeEach(() => {
@@ -103,40 +103,5 @@ describe("Settings page parts", () => {
     expect(screen.getByRole("heading", { name: "Rating scale" })).toBeInTheDocument();
     expect(screen.getByLabelText("Loading settings")).toBeInTheDocument();
     expect(screen.queryByText("rows")).not.toBeInTheDocument();
-  });
-});
-
-describe("SettingsSaveBar", () => {
-  const handlers = { onDiscard: vi.fn(), onSave: vi.fn(), onReload: vi.fn() };
-
-  it("counts the changes, names the consequence and offers Discard and Save", () => {
-    render(
-      <SettingsSaveBar
-        changes={1}
-        consequence="New review rounds give managers 10 days. Rounds already created keep their dates."
-        {...handlers}
-      />,
-    );
-    expect(screen.getByText("1 change")).toBeInTheDocument();
-    expect(screen.getByText(/New review rounds give managers 10 days/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(handlers.onDiscard).toHaveBeenCalled();
-    expect(handlers.onSave).toHaveBeenCalled();
-  });
-
-  it("names who saved first and offers Reload instead", () => {
-    render(
-      <SettingsSaveBar
-        changes={1}
-        conflict={{ actorName: "Amira Khelifi", section: "Reviews", at: new Date(Date.now() - 60_000).toISOString() }}
-        {...handlers}
-      />,
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent("Amira Khelifi saved Reviews 1 min ago.");
-    expect(screen.getByRole("alert")).toHaveTextContent("Reload to see their version; your change is lost.");
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
-    expect(handlers.onReload).toHaveBeenCalled();
   });
 });

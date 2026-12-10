@@ -4,19 +4,16 @@
   "more": "{sentences} Et {count, plural, one {# autre modification} other {# autres modifications}}.",
   "dayCount": "{count, plural, one {# jour} other {# jours}}",
   "cycle": {
-    "notSaved": "Les modifications de « {section} » n’ont pas été enregistrées. Réessayez.",
-    "leave": "Quitter sans enregistrer ? Vos modifications de « {section} » seront perdues."
+    "notSaved": "Les modifications de « {section} » n’ont pas été enregistrées. Réessayez."
   },
   "ratingScale": {
     "notSaved": "L’échelle de notation n’a pas été enregistrée. Réessayez.",
-    "leave": "Quitter sans enregistrer ? Vos modifications de l’échelle de notation seront perdues.",
     "unnamed": "Sans nom",
     "levels": "Niveaux",
     "levelName": "Nom du niveau {value}",
     "levelDescription": "Description du niveau {value}",
     "inReview": "Dans une évaluation",
     "consequence": "Les évaluations déjà commencées gardent les anciens mots.",
-    "save": "Enregistrer",
     "opening": "En fin d’année, un manager dit à chaque personne que cette année, elle…",
     "namePlaceholder": "Nommez ce niveau",
     "meaningPlaceholder": "Ce qu’il veut dire, en une phrase",

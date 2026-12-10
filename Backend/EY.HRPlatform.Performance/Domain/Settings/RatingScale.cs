@@ -26,4 +26,12 @@ public sealed class RatingScale : PerformanceAggregate
         MarkUpdated();
         return next;
     }
+
+    /// <summary>Rewrites the current version while no review rates on it, so edits don't stack versions.</summary>
+    public void ReviseCurrent(RatingScaleVersion current, IReadOnlyList<RatingScaleLevel> levels)
+    {
+        if (current.Id != CurrentVersionId) throw new InvalidOperationException("Only the current version can be revised.");
+        current.Replace(levels);
+        MarkUpdated();
+    }
 }

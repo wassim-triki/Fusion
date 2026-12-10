@@ -45,14 +45,10 @@
         "on": "le {date}"
       },
       "loading": "Chargement des paramètres",
-      "unsavedChanges": "Modifications non enregistrées",
-      "changes": "{count, plural, one {# modification} other {# modifications}}",
       "conflictBy": "{actor} a enregistré « {section} » {when}.",
       "conflictSomeone": "Quelqu’un a enregistré cette section après son ouverture.",
       "conflictReload": "Rechargez pour voir sa version ; votre modification sera perdue.",
       "reload": "Recharger",
-      "discard": "Annuler",
-      "save": "Enregistrer",
       "breadcrumb": "Fil d’Ariane",
       "notificationModes": {
         "required": "Obligatoire",
@@ -90,12 +86,14 @@
         },
         "consequence": "Les choix de chacun sont conservés ; un e-mail obligatoire ne peut pas être désactivé.",
         "notSaved": "Les paramètres de notification n'ont pas été enregistrés. Réessayez.",
-        "leave": "Quitter sans enregistrer vos changements de notifications ?",
         "group": "Groupe",
         "requiredShort": "Toujours envoyé",
         "onShort": "Désactivable",
         "offShort": "Activable"
-      }
+      },
+      "saving": "Enregistrement…",
+      "retry": "Réessayer",
+      "leavePending": "Quitter maintenant ? Votre dernière modification n'est pas encore enregistrée."
     },
     "relative": {
       "now": "À l’instant",

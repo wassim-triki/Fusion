@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Check, Eye } from "../icons";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "../lib/utils";
@@ -8,7 +9,6 @@ import { formatDate, formatRelative, recencyOf } from "../lib/dates";
 import { Button } from "../components/ui/button";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "../components/ui/breadcrumb";
 import { Skeleton } from "../components/ui/skeleton";
-import { Spinner } from "../components/ui/spinner";
 import { PersonAvatar } from "../components/ui/person-avatar";
 import { useSettingsSectionName } from "./fusion-sidebar";
 import { Section } from "./section";
@@ -328,103 +328,69 @@ export interface SettingsConflict {
   sectionId?: string;
 }
 
-export interface SettingsSaveBarProps {
-  changes: number;
-  /** What saving does, in one sentence. */
-  consequence?: ReactNode;
-  saving?: boolean;
+export interface SettingsSaveStatusProps {
+  saving: boolean;
+  /** Goes up by one each time a save lands. */
+  savedCount: number;
+  /** Said under "Saved" when that save did more than store the values. */
+  savedNote?: string | null;
   /** The save failed for another reason: what happened, in one line. */
   error?: string | null;
   conflict?: SettingsConflict | null;
   /** Someone saved first, but who isn't known yet. */
   conflictPending?: boolean;
-  onDiscard: () => void;
-  onSave: () => void;
+  onRetry: () => void;
   onReload: () => void;
-  /** Label of the save action ("Save", "Save version 2"). */
-  saveLabel?: string;
 }
 
+/** Compact, so a save says itself without taking the page. */
+const SAVE_TOAST = { classNames: { toast: "py-2.5! px-3.5! gap-2!", title: "text-sm! font-medium!" } };
+
 /**
- * Staged edits wait here: how many, what saving does, Discard and Save. When someone saved the section first, it
- * names them and offers Reload instead.
+ * A section that saves as you go says so in one small toast of its own (B-697): "Saving…", then "Saved"; a failure
+ * stays with Retry, and someone else's save stays with Reload. Draws nothing on the page.
  */
-export function SettingsSaveBar({
-  changes,
-  consequence,
-  saving = false,
+export function SettingsSaveStatus({
+  saving,
+  savedCount,
+  savedNote,
   error,
   conflict,
   conflictPending = false,
-  onDiscard,
-  onSave,
+  onRetry,
   onReload,
-  saveLabel,
-}: SettingsSaveBarProps) {
+}: SettingsSaveStatusProps) {
   const t = useTranslations("ds.settings");
-  const locale = useLocale();
   const when = useSettingsWhen();
   const sectionName = useSettingsSectionName();
+  const id = useId();
   const conflicted = Boolean(conflict) || conflictPending;
-  if (changes === 0 && !conflicted) return null;
-  return (
-    <div lang={locale} className="sticky bottom-6 z-10 mt-10">
-      <div
-        role="region"
-        aria-label={t("unsavedChanges")}
-        className={cn(
-          "flex items-center gap-4 rounded-surface border bg-popover px-5 py-3.5 shadow-overlay",
-          conflicted ? "border-destructive/40" : "border-border",
-        )}
-      >
-        <span aria-hidden className={cn("size-2 shrink-0 rounded-full", conflicted ? "bg-destructive" : "bg-primary")} />
-        {conflicted ? (
-          <p className="min-w-0 flex-1 text-sm text-foreground/85" role="alert">
-            {conflict ? (
-              <span className="font-semibold text-foreground">
-                {t("conflictBy", {
-                  actor: conflict.actorName,
-                  section: conflict.sectionId
-                    ? sectionName({ id: conflict.sectionId, label: conflict.section })
-                    : conflict.section,
-                  when: when(conflict.at),
-                })}
-              </span>
-            ) : (
-              <span className="font-semibold text-foreground">{t("conflictSomeone")}</span>
-            )}{" "}
-            {t("conflictReload")}
-          </p>
-        ) : (
-          <>
-            <span className="shrink-0 text-sm font-semibold text-foreground">
-              {t("changes", { count: changes })}
-            </span>
-            <p className={cn("min-w-0 flex-1 text-sm", error ? "text-destructive" : "text-foreground/85")} role={error ? "alert" : undefined}>
-              {error ?? consequence}
-            </p>
-          </>
-        )}
-        <div className="flex shrink-0 items-center gap-2">
-          {conflicted ? (
-            <Button size="sm" onClick={onReload}>
-              {t("reload")}
-            </Button>
-          ) : (
-            <>
-              <Button size="sm" variant="ghost" onClick={onDiscard} disabled={saving}>
-                {t("discard")}
-              </Button>
-              <Button size="sm" onClick={onSave} disabled={saving} writes>
-                {saving ? <Spinner className="size-3.5" /> : null}
-                {saveLabel ?? t("save")}
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  const note = useRef(savedNote);
+  note.current = savedNote;
+
+  useEffect(() => {
+    if (saving) toast.loading(t("saving"), { ...SAVE_TOAST, id });
+  }, [saving, id, t]);
+  useEffect(() => {
+    if (savedCount > 0) toast.success(t("saved"), { ...SAVE_TOAST, id, description: note.current ?? undefined, duration: note.current ? 6000 : 1800 });
+  }, [savedCount, id, t]);
+  useEffect(() => {
+    if (error) toast.error(error, { ...SAVE_TOAST, id, duration: Infinity, action: { label: t("retry"), onClick: onRetry } });
+  }, [error, id, t, onRetry]);
+  const conflictText = conflict
+    ? t("conflictBy", {
+        actor: conflict.actorName,
+        section: conflict.sectionId ? sectionName({ id: conflict.sectionId, label: conflict.section }) : conflict.section,
+        when: when(conflict.at),
+      })
+    : t("conflictSomeone");
+  useEffect(() => {
+    if (conflicted)
+      toast.error(conflictText, { ...SAVE_TOAST, id, description: t("conflictReload"), duration: Infinity, action: { label: t("reload"), onClick: onReload } });
+  }, [conflicted, conflictText, id, t, onReload]);
+  // A failure or a conflict belongs to this page: it goes when the page does.
+  useEffect(() => () => void toast.dismiss(id), [id]);
+  return null;
 }
 
 /**

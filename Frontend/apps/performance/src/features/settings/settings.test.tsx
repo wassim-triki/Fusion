@@ -118,15 +118,12 @@ describe("Reviews", () => {
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
-  it("stages a due-date change under the save bar and saves it with the version it read", async () => {
+  it("saves a due-date change by itself with the version it read (B-697)", async () => {
     m.settings = SETTINGS;
     m.save.mockResolvedValue(SETTINGS);
     render(<ReviewsSettings section={section("reviews", "Reviews", "manage")} />);
     fireEvent.change(screen.getByLabelText("Manager assessment due, in days after the self-assessment"), { target: { value: "10" } });
-    expect(screen.getByText("1 change")).toBeTruthy();
-    expect(screen.getByText(/New review rounds give managers 10 days/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(m.save).toHaveBeenCalledOnce());
+    await waitFor(() => expect(m.save).toHaveBeenCalledOnce(), { timeout: 2000 });
     const request = m.save.mock.calls[0]![0];
     expect(request).toMatchObject({ managerAssessmentDueDays: 10, expectedVersion: 3 });
     expect(request.nineBoxBands).toBeUndefined();
@@ -134,24 +131,24 @@ describe("Reviews", () => {
 });
 
 describe("AI and data", () => {
-  it("turns AI off for the tenant under the save bar", async () => {
+  it("turns AI off for the tenant as the switch flips", async () => {
     m.settings = SETTINGS;
     m.save.mockResolvedValue(SETTINGS);
     render(<AiAndDataSettings section={section("ai-and-data", "AI and data", "manage")} />);
     fireEvent.click(screen.getByRole("switch"));
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(m.save).toHaveBeenCalledWith(expect.objectContaining({ aiAssistanceEnabled: false })));
+    await waitFor(() => expect(m.save).toHaveBeenCalledWith(expect.objectContaining({ aiAssistanceEnabled: false })), { timeout: 2000 });
   });
 });
 
 describe("Rating scale", () => {
-  it("adds a level after Strong with its meaning and saves it as the next version", async () => {
-    m.saveScale.mockResolvedValue(undefined);
+  it("adds a level after Strong and saves it once it has a name", async () => {
+    m.saveScale.mockResolvedValue({ scaleVersion: 1 });
     render(<RatingScaleSettings section={section("rating-scale", "Rating scale", "manage")} />);
     fireEvent.click(screen.getByRole("button", { name: "Add a level after Strong" }));
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(m.saveScale).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Level 5 name"), { target: { value: "Outstanding" } });
     fireEvent.change(screen.getByLabelText("Level 5 description"), { target: { value: "set the bar for the company." } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(m.saveScale).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -161,7 +158,8 @@ describe("Rating scale", () => {
             expect.objectContaining({ value: 6, label: "Exceptional" }),
           ]),
         })
-      )
+      ),
+      { timeout: 2000 }
     );
   });
 });

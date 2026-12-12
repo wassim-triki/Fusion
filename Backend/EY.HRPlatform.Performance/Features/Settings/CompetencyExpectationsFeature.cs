@@ -82,7 +82,7 @@ public sealed class GetCompetenciesByJobHandler(PerformanceDbContext db, ICoreWo
             families,
             competencies.Select(item => ListCompetenciesHandler.ToDto(item) with { UsedIn = usedIn.TryGetValue(item.Id, out var cycles) ? cycles : [] }).ToArray(),
             expectations.Select(ToDto).ToArray(),
-            await PerformanceAiAccess.IsAvailableAsync(db, ai, token)));
+            await PerformanceAiAccess.IsAvailableAsync(db, ai, PerformanceAiFeature.CompetencyDrafts, token)));
     }
 
     internal static CompetencyExpectationDto ToDto(CompetencyExpectation item)
@@ -187,7 +187,7 @@ public sealed class DraftCompetencyExpectationsHandler(PerformanceDbContext db, 
                 && (command.LevelId is not { } level || grid.Levels[cell.Level].Id == level))
             .Take(MaxCells).ToArray();
         if (empty.Length == 0) return Result.Success(new CompetencyExpectationProposalsDto([]));
-        if (!await PerformanceAiAccess.IsAvailableAsync(db, ai, token)) return Result.Failure<CompetencyExpectationProposalsDto>(PerformanceErrors.AiUnavailable());
+        if (!await PerformanceAiAccess.IsAvailableAsync(db, ai, PerformanceAiFeature.CompetencyDrafts, token)) return Result.Failure<CompetencyExpectationProposalsDto>(PerformanceErrors.AiUnavailable());
 
         var input = new
         {

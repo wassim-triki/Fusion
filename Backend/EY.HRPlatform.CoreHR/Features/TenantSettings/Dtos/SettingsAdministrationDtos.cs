@@ -20,6 +20,8 @@ public static class CoreSettingsSectionIds
     public const string Checklists = "checklists";
     /// <summary>How people get into Fusion: invitations, reminders, first-day invitations (B-182).</summary>
     public const string SignIn = "sign-in";
+    /// <summary>Everything AI does in Fusion, one switch each: Ask Fusion here, each module's features from that module.</summary>
+    public const string Ai = "ai";
     public const string ChangeHistory = "change-history";
     public const string Notifications = "notifications";
 }

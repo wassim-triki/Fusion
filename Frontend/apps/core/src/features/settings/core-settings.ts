@@ -12,6 +12,7 @@ export const CORE_SETTINGS_SECTIONS = [
   { id: "approvals", label: "Changes and approvals" },
   { id: "checklists", label: "Joining and leaving" },
   { id: "sign-in", label: "Sign-in" },
+  { id: "ai", label: "AI" },
   { id: "notifications", label: "Notifications" },
   { id: "change-history", label: "Change history" },
 ] as const;

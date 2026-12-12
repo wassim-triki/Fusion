@@ -2,6 +2,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AskFusion, FusionSidebar, Tours, YourMenu, TopBarSearch, ViewingAsBar } from "@repo/auth";
 import { useFirstWeekTours } from "@/features/guide/first-week-tours";
 import { useHowToTours } from "@/features/guide/how-to-tours";
@@ -19,6 +20,7 @@ import { FusionNotificationBell } from "@/shell/fusion-notification-bell";
 export function CorePagesShell({ children }: { children: ReactNode }) {
   // usePathname omits the basePath; the optional prefix keeps this true either way.
   const coreSettingsLabel = useCoreSettingsLabel();
+  const company = useTranslations("ds.settings")("company");
   const pathname = usePathname() ?? "";
   const setupTours = useSetupTours();
   const firstWeekTours = useFirstWeekTours();
@@ -30,7 +32,7 @@ export function CorePagesShell({ children }: { children: ReactNode }) {
   );
   const settingsSection = /^(?:\/core)?\/settings(?:\/([^/?#]+))?$/.exec(pathname);
   const breadcrumb = settingsSection ? (
-    <SettingsBreadcrumb trail={["Core HR", ...(settingsSection[1] ? [coreSettingsLabel(settingsSection[1])] : [])]} />
+    <SettingsBreadcrumb trail={[company, ...(settingsSection[1] ? [coreSettingsLabel(settingsSection[1])] : [])]} />
   ) : (
     <AppBreadcrumb />
   );

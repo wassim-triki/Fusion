@@ -3,6 +3,7 @@
     "settings": {
       "title": "الإعدادات",
       "you": "أنت",
+      "company": "الشركة",
       "preferences": "التفضيلات",
       "notifications": "الإشعارات",
       "viewOnly": "عرض فقط",
@@ -28,12 +29,9 @@
         "change-history": "سجل التغييرات",
         "rating-scale": "سلّم التقييم",
         "competencies": "الكفاءات",
-        "values": "القيم",
-        "review-questions": "أسئلة التقييم",
         "reviews": "التقييمات",
         "planning": "التخطيط",
-        "conversations": "المحادثات",
-        "ai-and-data": "الذكاء الاصطناعي والبيانات"
+        "ai": "الذكاء الاصطناعي"
       },
       "changedBy": "عدّله <b>{actor}</b>",
       "setUp": "أُعدّ {when}",

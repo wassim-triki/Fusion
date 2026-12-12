@@ -16,12 +16,11 @@ public static class SettingsSections
 {
     public const string RatingScale = "rating-scale";
     public const string Competencies = "competencies";
-    public const string Values = "values";
-    public const string ReviewQuestions = "review-questions";
     public const string Reviews = "reviews";
     public const string Planning = "planning";
-    public const string Conversations = "conversations";
-    public const string AiAndData = "ai-and-data";
+    /// <summary>The Performance AI switches. Not listed: they show on the company AI page (Core HR settings).</summary>
+    public const string Ai = "ai";
+    /// <summary>Performance's email modes. Not listed: they show on the company Notifications page (Core HR settings).</summary>
     public const string Notifications = "notifications";
 
     public sealed record Section(string Id, string Label);
@@ -30,17 +29,12 @@ public static class SettingsSections
     [
         new(RatingScale, "Rating scale"),
         new(Competencies, "Competencies"),
-        new(Values, "Values"),
-        new(ReviewQuestions, "Review questions"),
         new(Reviews, "Reviews"),
         new(Planning, "Planning"),
-        new(Conversations, "Conversations"),
-        new(AiAndData, "AI and data"),
-        new(Notifications, "Notifications"),
     ];
 
     /// <summary>The sections that share the one <c>CycleSettings</c> aggregate (D7).</summary>
-    public static readonly IReadOnlyList<string> CycleSettingsSections = [Reviews, Planning, Conversations, AiAndData];
+    public static readonly IReadOnlyList<string> CycleSettingsSections = [Reviews, Planning, Ai];
 
     private static readonly IReadOnlyDictionary<string, string> SectionOfField =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -59,9 +53,12 @@ public static class SettingsSections
             ["AcknowledgementReminderDays"] = Reviews,
             ["NineBoxLowTop"] = Reviews,
             ["NineBoxMidTop"] = Reviews,
-            ["DefaultOneOnOneCadence"] = Conversations,
-            ["AiAssistanceEnabled"] = AiAndData,
-            ["EvidenceRetentionMonths"] = AiAndData,
+            ["DefaultOneOnOneCadence"] = Planning,
+            ["EvidenceRetentionMonths"] = Planning,
+            ["AiGoalSuggestionsEnabled"] = Ai,
+            ["AiGoalCoachEnabled"] = Ai,
+            ["AiReviewDraftsEnabled"] = Ai,
+            ["AiCompetencyDraftsEnabled"] = Ai,
         };
 
     /// <summary>The sections whose values differ between two snapshots of the cycle settings.</summary>
@@ -150,8 +147,8 @@ public sealed class GetSettingsSectionsHandler(PerformanceDbContext db, ICoreWor
                 PerformanceAuditActions.RatingScaleChanged => [SettingsSections.RatingScale],
                 PerformanceAuditActions.NotificationDefaultsChanged => [SettingsSections.Notifications],
                 _ when entry.Action.StartsWith("Competency.", StringComparison.Ordinal) => [SettingsSections.Competencies],
-                _ when entry.Action.StartsWith("Value.", StringComparison.Ordinal) => [SettingsSections.Values],
-                _ => [SettingsSections.ReviewQuestions],
+                _ when entry.Action.StartsWith("Value.", StringComparison.Ordinal) => [],
+                _ => [SettingsSections.Reviews], // the questions are part of the Reviews page
             };
             foreach (var section in sections)
                 latest.TryAdd(section, (entry.OccurredAt, entry.ActorEmployeeId, entry.ActorSubject));
@@ -163,8 +160,6 @@ public sealed class GetSettingsSectionsHandler(PerformanceDbContext db, ICoreWor
         {
             [SettingsSections.RatingScale] = await db.RatingScales.AsNoTracking().Select(item => (DateTime?)item.CreatedAt).FirstOrDefaultAsync(token),
             [SettingsSections.Competencies] = await db.Competencies.AsNoTracking().MinAsync(item => (DateTime?)item.CreatedAt, token),
-            [SettingsSections.Values] = await db.CompanyValues.AsNoTracking().MinAsync(item => (DateTime?)item.CreatedAt, token),
-            [SettingsSections.ReviewQuestions] = await db.ReviewQuestions.AsNoTracking().MinAsync(item => (DateTime?)item.CreatedAt, token),
             [SettingsSections.Notifications] = await db.NotificationDefaults.AsNoTracking().Select(item => (DateTime?)item.CreatedAt).FirstOrDefaultAsync(token),
         };
         foreach (var section in SettingsSections.CycleSettingsSections) setUp[section] = settingsCreated;

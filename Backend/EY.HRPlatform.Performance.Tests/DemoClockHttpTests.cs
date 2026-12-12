@@ -126,7 +126,9 @@ public sealed class DemoClockHttpTests
             cast.Mariam = cast.Factory.Core.Add("Mariam Gharbi", orgUnitId: product, orgUnitName: "Product A", managerId: cast.Amira.EmployeeId);
             cast.Aicha = cast.Factory.Core.Add("Aicha Bouazizi", orgUnitId: product, orgUnitName: "Product A", managerId: cast.Mariam.EmployeeId);
             await using var db = cast.Factory.Store.NewContext();
-            db.CycleSettings.Add(CycleSettings.CreateDefault(cast.Factory.Store.TenantId));
+            var settings = CycleSettings.CreateDefault(cast.Factory.Store.TenantId);
+            settings.Update(settings.DefaultMeasurementMethod, 1, 6, 30, settings.PlanAlignmentPolicy);
+            db.CycleSettings.Add(settings);
             await db.SaveChangesAsync();
             return cast;
         }

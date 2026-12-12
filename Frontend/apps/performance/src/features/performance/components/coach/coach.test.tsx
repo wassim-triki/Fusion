@@ -4,7 +4,7 @@ import { measurePreview, stateFromResult, withoutPart } from "./coach-model";
 import { useObjectiveCoach } from "./use-objective-coach";
 
 const coachObjective = vi.hoisted(() => vi.fn());
-const capabilities = vi.hoisted(() => ({ aiAssistance: true }));
+const capabilities = vi.hoisted(() => ({ aiGoalCoach: true }));
 vi.mock("../../api/use-performance", () => ({ useApis: () => ({ performance: { coachObjective } }) }));
 vi.mock("../../api/use-workspace", () => ({ useWorkspaceContext: () => ({ data: { capabilities } }) }));
 
@@ -26,7 +26,7 @@ describe("coach model", () => {
 
 describe("useObjectiveCoach", () => {
   beforeEach(() => {
-    capabilities.aiAssistance = true;
+    capabilities.aiGoalCoach = true;
     coachObjective.mockReset();
   });
 
@@ -48,7 +48,7 @@ describe("useObjectiveCoach", () => {
   });
 
   it("is not offered while AI is unavailable", () => {
-    capabilities.aiAssistance = false;
+    capabilities.aiGoalCoach = false;
     const { result } = renderHook(() => useObjectiveCoach({ open: true, cycleId: "c1", surface: "Plan" }));
     expect(result.current.enabled).toBe(false);
   });

@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EY.HRPlatform.Performance.Tests.Ai;
 
-/// <summary>The tenant AI switch in Settings and the AI capability every surface reads.</summary>
+/// <summary>Each Performance AI feature's switch in Settings, and the capability each surface reads.</summary>
 public sealed class AiAssistanceSwitchHttpTests
 {
     private static readonly EffectivePermissionGrant[] Admin =
@@ -22,20 +22,21 @@ public sealed class AiAssistanceSwitchHttpTests
         using var admin = factory.CreateAuthenticatedClient(permissions: Admin);
 
         var initial = await Data(await admin.GetAsync("/api/performance/settings"));
-        Assert.True(initial.GetProperty("aiAssistanceEnabled").GetBoolean());
+        Assert.True(initial.GetProperty("aiGoalCoachEnabled").GetBoolean());
 
         var off = await Data(await admin.PutAsJsonAsync("/api/performance/settings",
-            Body(initial.GetProperty("version").GetUInt32(), aiAssistanceEnabled: false)));
-        Assert.False(off.GetProperty("aiAssistanceEnabled").GetBoolean());
+            Body(initial.GetProperty("version").GetUInt32(), aiGoalCoachEnabled: false)));
+        Assert.False(off.GetProperty("aiGoalCoachEnabled").GetBoolean());
+        Assert.True(off.GetProperty("aiGoalSuggestionsEnabled").GetBoolean());
 
         // A client that doesn't know the field leaves the switch where it is.
         var older = await Data(await admin.PutAsJsonAsync("/api/performance/settings",
-            Body(off.GetProperty("version").GetUInt32(), aiAssistanceEnabled: null, retention: 24)));
-        Assert.False(older.GetProperty("aiAssistanceEnabled").GetBoolean());
+            Body(off.GetProperty("version").GetUInt32(), aiGoalCoachEnabled: null, retention: 24)));
+        Assert.False(older.GetProperty("aiGoalCoachEnabled").GetBoolean());
 
         await using var db = factory.Store.NewContext();
         var changes = await db.AuditEntries.Where(entry => entry.Action == PerformanceAuditActions.SettingsChanged).ToListAsync();
-        Assert.Contains(changes, entry => entry.Summary.Contains("\"AiAssistanceEnabled\":false"));
+        Assert.Contains(changes, entry => entry.Summary.Contains("\"AiGoalCoachEnabled\":false"));
     }
 
     [Fact]
@@ -44,7 +45,7 @@ public sealed class AiAssistanceSwitchHttpTests
         await using var factory = new PerformanceApiFactory();
         using var viewer = factory.CreateAuthenticatedClient(permissions: [new(PerformancePermissions.CycleView, PermissionScopes.Tenant)]);
 
-        using var response = await viewer.PutAsJsonAsync("/api/performance/settings", Body(0, aiAssistanceEnabled: false));
+        using var response = await viewer.PutAsJsonAsync("/api/performance/settings", Body(0, aiGoalCoachEnabled: false));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -55,15 +56,15 @@ public sealed class AiAssistanceSwitchHttpTests
         await using var factory = new PerformanceApiFactory();
         using var admin = factory.CreateAuthenticatedClient(permissions: Admin);
         var initial = await Data(await admin.GetAsync("/api/performance/settings"));
-        await Data(await admin.PutAsJsonAsync("/api/performance/settings", Body(initial.GetProperty("version").GetUInt32(), aiAssistanceEnabled: false)));
+        await Data(await admin.PutAsJsonAsync("/api/performance/settings", Body(initial.GetProperty("version").GetUInt32(), aiGoalCoachEnabled: false)));
 
         using var otherTenant = factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), permissions: Admin);
         var other = await Data(await otherTenant.GetAsync("/api/performance/settings"));
 
-        Assert.True(other.GetProperty("aiAssistanceEnabled").GetBoolean());
+        Assert.True(other.GetProperty("aiGoalCoachEnabled").GetBoolean());
     }
 
-    private static object Body(uint version, bool? aiAssistanceEnabled, int retention = 36) => new
+    private static object Body(uint version, bool? aiGoalCoachEnabled, int retention = 36) => new
     {
         defaultMeasurementMethod = "NumericTarget",
         suggestedObjectiveCountMin = 3,
@@ -71,7 +72,7 @@ public sealed class AiAssistanceSwitchHttpTests
         planningDeadlineOffsetDays = 30,
         planAlignmentPolicy = "AtLeastOneConnected",
         evidenceRetentionMonths = retention,
-        aiAssistanceEnabled,
+        aiGoalCoachEnabled,
         expectedVersion = version,
     };
 

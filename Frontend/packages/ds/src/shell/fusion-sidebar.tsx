@@ -20,8 +20,6 @@ import {
   Lock,
   Mail,
   MapPin,
-  MessageSquare,
-  MessageSquareText,
   Settings,
   ShieldCheck,
   SlidersHorizontal,
@@ -74,11 +72,9 @@ const SETTINGS_SECTION_ICONS: Record<string, IconComponent> = {
   "change-history": History,
   "rating-scale": BarChart3,
   competencies: Award,
-  "review-questions": MessageSquareText,
   reviews: FileCheck2,
   planning: Target,
-  conversations: MessageSquare,
-  "ai-and-data": Sparkles,
+  ai: Sparkles,
 };
 
 function isItemActive(activePath: string, item: ShellNavItem): boolean {
@@ -526,11 +522,16 @@ function SettingsFold({
       ) : null}
     </div>
   );
-  // On a settings page the modules come first: the open section scrolls into view, under them.
+  // Arriving on a settings page brings its section into view, only as far as needed; opening the group by hand
+  // leaves the scroll where the person put it.
   const body = useRef<HTMLDivElement>(null);
+  const shown = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (current && open) body.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "center" });
-  }, [current, open]);
+    if (!current || shown.current === current) return;
+    shown.current = current;
+    if (open) body.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+    // Only a new page scrolls, never a fold
+  }, [current]);
   return (
     <div lang={locale}>
       {head}

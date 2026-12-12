@@ -18,7 +18,7 @@ vi.mock("../conversations/colleague-picker", () => ({ ColleaguePicker: () => nul
 vi.mock("./calibrated-outcome", () => ({ CalibratedOutcome: () => null }));
 vi.mock("../../api/use-workspace", () => ({
   RecordCycleScope: ({ children }: React.PropsWithChildren) => children,
-  useWorkspaceContext: () => ({ data: { selected: { id: "cycle-1" }, capabilities: { aiAssistance: true } }, isLoading: false, error: null, refetch: vi.fn() }),
+  useWorkspaceContext: () => ({ data: { selected: { id: "cycle-1" }, capabilities: { aiReviewDrafts: true } }, isLoading: false, error: null, refetch: vi.fn() }),
 }));
 vi.mock("../../api/use-reviews", () => ({
   useReview: () => ({ data: m.record, isLoading: false, error: null, refetch: vi.fn() }),

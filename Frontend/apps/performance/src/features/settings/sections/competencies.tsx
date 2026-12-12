@@ -601,7 +601,6 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
           <span className="type-meta text-muted-foreground">{t("draftsToLook", { count: pendingDrafts.length })}</span>
           <Button
             writes
-            variant="outline"
             size="sm"
             disabled={save.isLoading}
             onClick={() => void write(pendingDrafts.map(([key, item]) => ({ key: key as CellKey, text: item.text, source: "Drafted" as const })))}
@@ -666,14 +665,10 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
         ) : null}
       </div>
       {editable && !adding ? (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="mt-3 inline-flex w-fit items-center gap-2 py-1.5 type-meta-strong text-muted-foreground hover:text-foreground"
-        >
+        <Button size="sm" className="mt-3 w-fit" onClick={() => setAdding(true)}>
           <Plus aria-hidden className="size-4" />
           {t("add")}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -765,12 +760,14 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
                 aria-current={item.id === family?.id ? "true" : undefined}
                 onClick={() => setFamilyId(item.id)}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 type-body text-muted-foreground transition-colors hover:bg-inlay/60 hover:text-foreground",
-                  item.id === family?.id && "bg-foreground font-semibold text-background hover:bg-foreground hover:text-background"
+                  "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 type-label transition-colors",
+                  item.id === family?.id
+                    ? "bg-foreground text-background"
+                    : "bg-inlay text-foreground hover:bg-foreground/10"
                 )}
               >
                 <span>{item.label}</span>
-                <span className="type-meta tabular-nums opacity-70">{item.people}</span>
+                <span className="tabular-nums opacity-60">{item.people}</span>
               </button>
             ))}
           </nav>

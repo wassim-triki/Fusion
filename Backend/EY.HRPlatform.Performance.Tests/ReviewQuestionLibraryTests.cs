@@ -29,10 +29,10 @@ public sealed class ReviewQuestionLibraryTests
 
         using var admin = factory.CreateAuthenticatedClient(permissions: Admin);
         var library = await ReadDataAsync(await admin.GetAsync("/api/performance/settings/review-questions"));
-        Assert.Equal(9, library.GetArrayLength());
-        Assert.Equal(3, library.EnumerateArray().Count(q => q.GetProperty("audience").GetString() == "Peer"));
+        Assert.Equal(7, library.GetArrayLength());
+        Assert.Equal(2, library.EnumerateArray().Count(q => q.GetProperty("audience").GetString() == "Peer"));
         // A second read doesn't seed again.
-        Assert.Equal(9, (await ReadDataAsync(await admin.GetAsync("/api/performance/settings/review-questions"))).GetArrayLength());
+        Assert.Equal(7, (await ReadDataAsync(await admin.GetAsync("/api/performance/settings/review-questions"))).GetArrayLength());
 
         using (var tooShort = await admin.PostAsJsonAsync("/api/performance/settings/review-questions", new { text = "Why", audience = "Person" }))
             Assert.Equal(HttpStatusCode.BadRequest, tooShort.StatusCode);
@@ -84,7 +84,7 @@ public sealed class ReviewQuestionLibraryTests
 
         using var otherTenant = factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), permissions: Admin);
         var theirs = await ReadDataAsync(await otherTenant.GetAsync("/api/performance/settings/review-questions"));
-        Assert.Equal(9, theirs.GetArrayLength());
+        Assert.Equal(7, theirs.GetArrayLength());
         Assert.DoesNotContain(theirs.EnumerateArray(), q => q.GetProperty("id").GetGuid() == usedId);
         using (var foreign = await otherTenant.PostAsJsonAsync($"/api/performance/settings/review-questions/{usedId}/archive", new { expectedVersion = 0u }))
             Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);

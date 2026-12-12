@@ -27,6 +27,18 @@ public sealed class ReviewRoundSetupTests
     private static ReviewRoundComponents All => new(true, true, true, true, true, false);
 
     [Fact]
+    public async Task A_new_round_starts_with_the_company_questions_picked()
+    {
+        await using var world = await CreateAsync();
+        var round = await Data(await world.Admin.PostAsJsonAsync($"/api/performance/cycles/{world.Cycle.Id}/review-rounds",
+            new { name = "Year-end review", periodStart = world.Cycle.StartDate, periodEnd = Today }));
+        var library = await Data(await world.Admin.GetAsync("/api/performance/settings/review-questions"));
+        Assert.Equal(library.EnumerateArray().Select(q => q.GetProperty("id").GetGuid()).Order(),
+            round.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("questionId").GetGuid()).Order());
+        Assert.DoesNotContain("NoQuestions", round.GetProperty("readiness").GetProperty("issues").EnumerateArray().Select(i => i.GetString()));
+    }
+
+    [Fact]
     public async Task Setup_reads_readiness_launch_snapshots_questions_and_fixes_dates_and_relaunch_is_idempotent()
     {
         await using var world = await CreateAsync();

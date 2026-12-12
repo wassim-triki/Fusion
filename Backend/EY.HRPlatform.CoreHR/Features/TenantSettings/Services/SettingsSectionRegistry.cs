@@ -60,6 +60,9 @@ public sealed class SettingsSectionRegistry(
             (policy, user) => policy.CanViewPeopleDataSettings(user), (policy, user) => policy.CanManagePeopleDataSettings(user)),
         new(CoreSettingsSectionIds.SignIn, "Sign-in", SettingsSectionIds.Provisioning,
             (policy, user) => policy.CanViewProvisioningSettings(user), (policy, user) => policy.CanManageProvisioningSettings(user)),
+        // Ask Fusion's switch is saved with the company details, so its changes share their audit.
+        new(CoreSettingsSectionIds.Ai, "AI", SettingsSectionIds.Organization,
+            (policy, user) => policy.CanViewOrganizationSettings(user), (policy, user) => policy.CanManageOrganizationSettings(user)),
         new(CoreSettingsSectionIds.Notifications, "Notifications", SettingsSectionIds.Notifications,
             (policy, user) => policy.CanViewOrganizationSettings(user), (policy, user) => policy.CanManageOrganizationSettings(user)),
         new(CoreSettingsSectionIds.ChangeHistory, "Change history", null,

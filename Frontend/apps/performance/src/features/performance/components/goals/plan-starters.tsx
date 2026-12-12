@@ -16,7 +16,7 @@ import { useWorkspaceContext } from "../../api/use-workspace";
 export function usePlanStarters(cycleId: string, empty: boolean) {
   const { performance } = useApis();
   const context = useWorkspaceContext();
-  const available = context.data?.capabilities.aiAssistance === true;
+  const available = context.data?.capabilities.aiGoalSuggestions === true;
   // Outside Performance's own keys: saving a goal refreshes those, and must not ask the model again.
   return useApiQuery(["plan-starters", cycleId], (signal) => performance.planStarters(cycleId, signal), {
     enabled: available && empty,

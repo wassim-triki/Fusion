@@ -43,12 +43,12 @@ public static class PlansComposer
         ICoreWorkforceClient workforce,
         PerformanceCycle cycle,
         EmployeePlan plan,
-        PlanAlignmentPolicy alignmentPolicy,
+        PlanRules rules,
         PlanActorContext actor,
         CancellationToken cancellationToken)
     {
         var graph = await GoalsComposer.LoadGraphAsync(db, workforce, cycle, cancellationToken, new CycleViewer(actor.ToGoalActor(), null));
-        var dto = BuildPlan(cycle, plan, graph, alignmentPolicy, actor);
+        var dto = BuildPlan(cycle, plan, graph, rules, actor);
         dto = await WithCarriedAsync(db, dto, graph, plan.Id, cancellationToken);
         if (plan.ResponsibleManagerId is null) return dto;
 
@@ -88,7 +88,7 @@ public static class PlansComposer
         PerformanceCycle cycle,
         EmployeePlan plan,
         GoalsComposer.Graph graph,
-        PlanAlignmentPolicy alignmentPolicy,
+        PlanRules rules,
         PlanActorContext actor)
     {
         var planObjectiveEntities = graph.All.Where(o => o.EmployeePlanId == plan.Id).ToList();
@@ -103,7 +103,7 @@ public static class PlansComposer
 
         var planProgress = ProgressCalc.PlanProgress(planObjectiveEntities);
 
-        var readiness = BuildReadiness(plan, graph, alignmentPolicy);
+        var readiness = BuildReadiness(plan, graph, rules);
 
         var history = plan.Decisions
             .OrderBy(d => d.DecidedAt)
@@ -166,13 +166,16 @@ public static class PlansComposer
            ?? (actorId == plan.ResponsibleManagerId ? plan.ResponsibleManagerName
                : actorId == plan.EmployeeId ? plan.EmployeeDisplayName : null);
 
-    public static PlanReadinessDto BuildReadiness(EmployeePlan plan, GoalsComposer.Graph graph, PlanAlignmentPolicy alignmentPolicy)
+    public static PlanReadinessDto BuildReadiness(EmployeePlan plan, GoalsComposer.Graph graph, PlanRules rules)
     {
-        var facts = FactsFor(plan, graph, alignmentPolicy);
+        var alignmentPolicy = rules.AlignmentPolicy;
+        var facts = FactsFor(plan, graph, rules);
         var remaining = 100m - facts.WeightTotal;
 
         var blockers = new List<string>();
-        if (facts.ObjectiveCount == 0) blockers.Add("Add at least one objective.");
+        if (facts.ObjectiveCount < Math.Max(1, facts.MinObjectives))
+            blockers.Add(facts.MinObjectives <= 1 ? "Add at least one objective." : $"Add at least {facts.MinObjectives} objectives.");
+        if (facts.ObjectiveCount > facts.MaxObjectives) blockers.Add($"Keep to {facts.MaxObjectives} objectives or fewer.");
         if (facts.ObjectiveCount > 0 && !facts.EveryObjectiveHasWeight) blockers.Add("Give every objective a weight.");
         if (facts.ObjectiveCount > 0 && facts.WeightTotal != 100m)
             blockers.Add(remaining > 0 ? $"Assign {Trim(remaining)}% more." : $"Reduce weights by {Trim(-remaining)}%.");
@@ -198,11 +201,14 @@ public static class PlansComposer
             AlignmentPolicy = alignmentPolicy,
             EveryObjectiveConnectsToStrategicDirection = facts.EveryObjectiveConnectsToStrategicDirection,
             OpenChangeRequests = openRequests,
+            MinObjectives = rules.MinObjectives,
+            MaxObjectives = rules.MaxObjectives,
+            DefaultMeasurementMethod = rules.DefaultMeasurementMethod,
         };
     }
 
     /// <summary>The whole-plan submission facts drawn from the plan's objective rows in the graph.</summary>
-    public static PlanSubmissionFacts FactsFor(EmployeePlan plan, GoalsComposer.Graph graph, PlanAlignmentPolicy alignmentPolicy)
+    public static PlanSubmissionFacts FactsFor(EmployeePlan plan, GoalsComposer.Graph graph, PlanRules rules)
     {
         var objectives = graph.All.Where(o => o.EmployeePlanId == plan.Id).ToList();
         var weightTotal = objectives.Sum(o => o.PlanWeight ?? 0m);
@@ -212,8 +218,10 @@ public static class PlansComposer
             WeightTotal: weightTotal,
             ConnectsToStrategicDirection: objectives.Any(o => ConnectsToStrategic(o, graph)),
             HasStandaloneObjective: objectives.Any(o => !o.IsAligned),
-            AlignmentPolicy: alignmentPolicy,
-            EveryObjectiveConnectsToStrategicDirection: objectives.Count > 0 && objectives.All(o => ConnectsToStrategic(o, graph)));
+            AlignmentPolicy: rules.AlignmentPolicy,
+            EveryObjectiveConnectsToStrategicDirection: objectives.Count > 0 && objectives.All(o => ConnectsToStrategic(o, graph)),
+            MinObjectives: rules.MinObjectives,
+            MaxObjectives: rules.MaxObjectives);
     }
 
     /// <summary>Published strategic and published organizational objectives an employee objective may align to.</summary>

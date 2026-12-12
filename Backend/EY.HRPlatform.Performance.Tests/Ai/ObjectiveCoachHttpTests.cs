@@ -204,7 +204,7 @@ public sealed class ObjectiveCoachHttpTests
         {
             var settings = EY.HRPlatform.Performance.Domain.Settings.CycleSettings.CreateDefault(w.Factory.Store.TenantId);
             settings.Update(MeasurementMethod.NumericTarget, 3, 6, 30, EY.HRPlatform.Performance.Domain.Settings.PlanAlignmentPolicy.AtLeastOneConnected,
-                aiAssistanceEnabled: false);
+                ai: new(GoalSuggestions: true, GoalCoach: false, ReviewDrafts: true));
             db.CycleSettings.Add(settings);
             await db.SaveChangesAsync();
         }

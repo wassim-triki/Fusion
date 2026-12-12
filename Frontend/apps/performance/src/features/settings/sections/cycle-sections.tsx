@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   type CycleSettingsDto,
@@ -12,49 +12,19 @@ import {
 } from "@repo/api";
 import { useSettingsConflictSaver } from "@repo/api/query";
 import { useStagedSettings, type StagedSettings } from "@repo/api/react";
-import { cn, Input, NativeSelect, NativeSelectOption, Slider, Switch } from "@repo/ds";
+import { cn, Input, Switch } from "@repo/ds";
 import { OptionCards } from "@repo/ds/choice";
-import { SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsSaveStatus, SettingsValue, useSettingsSectionName } from "@repo/ds/shell";
+import { SettingsPage, SettingsSaveStatus, SettingsValue, useSettingsSectionName } from "@repo/ds/shell";
 import { useRatingScale, useSettings } from "@/features/performance/api/use-performance";
 import { useSaveCycleSettings, type CycleSettingsRequest } from "../api";
 import { CYCLE_SETTINGS_SECTIONS } from "../performance-settings";
-import { sayInEnglish, useSaveFailure, useSettingsSay, type Say } from "../say";
+import { sectionShape } from "../section-skeletons";
+import { useSaveFailure, useSettingsSay } from "../say";
 import { PageFailure } from "@repo/auth";
+import { ReviewQuestions, ReviewsCard } from "./review-questions";
 
 type Draft = CycleSettingsDto;
 type Update = StagedSettings<Draft>["update"];
-
-/** Joins a section's consequence sentences: two at most, then how many more. */
-export function joinConsequences(sentences: string[], say: Say = sayInEnglish): string {
-  if (sentences.length <= 2) return sentences.join(" ");
-  return say("more", { sentences: sentences.slice(0, 2).join(" "), count: sentences.length - 2 });
-}
-
-/** What saving Reviews does. */
-export function reviewsConsequence(saved: Draft, draft: Draft, say: Say = sayInEnglish): string {
-  const said = (key: string, values?: Record<string, string | number>) => say(`reviews.consequence.${key}`, values);
-  const days = (count: number) => say("dayCount", { count });
-  const s: string[] = [];
-  if (saved.defaultSelfAssessmentEnabled !== draft.defaultSelfAssessmentEnabled) s.push(said(draft.defaultSelfAssessmentEnabled ? "selfOn" : "selfOff"));
-  if (saved.defaultObjectiveRatingsEnabled !== draft.defaultObjectiveRatingsEnabled)
-    s.push(said(draft.defaultObjectiveRatingsEnabled ? "ratingsOn" : "ratingsOff"));
-  if (saved.defaultCalibrationEnabled !== draft.defaultCalibrationEnabled)
-    s.push(said(draft.defaultCalibrationEnabled ? "calibrationOn" : "calibrationOff"));
-  const dueChanged =
-    saved.selfAssessmentDueDays !== draft.selfAssessmentDueDays ||
-    saved.peerInputDueDays !== draft.peerInputDueDays ||
-    saved.managerAssessmentDueDays !== draft.managerAssessmentDueDays;
-  if (saved.selfAssessmentDueDays !== draft.selfAssessmentDueDays) s.push(said("selfDue", { days: days(draft.selfAssessmentDueDays) }));
-  if (saved.peerInputDueDays !== draft.peerInputDueDays) s.push(said("peerDue", { days: days(draft.peerInputDueDays) }));
-  if (saved.managerAssessmentDueDays !== draft.managerAssessmentDueDays) s.push(said("managerDue", { days: days(draft.managerAssessmentDueDays) }));
-  if (saved.acknowledgementReminderDays !== draft.acknowledgementReminderDays)
-    s.push(said("ackReminder", { days: days(draft.acknowledgementReminderDays) }));
-  if (saved.nineBoxBands.lowTop !== draft.nineBoxBands.lowTop || saved.nineBoxBands.midTop !== draft.nineBoxBands.midTop)
-    s.push(said("bands"));
-  const joined = joinConsequences(s, say);
-  // New dates never move rounds already created; said once, while the toast has room for it.
-  return dueChanged && s.length <= 2 ? said("keepDates", { sentences: joined }) : joined;
-}
 
 /** Each method's words are `planning.measurement.<method>`. */
 const MEASUREMENT: readonly MeasurementMethod[] = ["NumericTarget", "ManualPercentage", "WeightedMilestones"];
@@ -62,34 +32,6 @@ const MEASUREMENT: readonly MeasurementMethod[] = ["NumericTarget", "ManualPerce
 const ALIGNMENT: readonly PlanAlignmentPolicy[] = ["EveryObjectiveConnected", "AtLeastOneConnected", "Optional"];
 
 const CADENCE: readonly OneOnOneCadence[] = ["Weekly", "EveryTwoWeeks", "Monthly"];
-
-/** What saving Planning does. */
-export function planningConsequence(saved: Draft, draft: Draft, say: Say = sayInEnglish): string {
-  const said = (key: string, values?: Record<string, string | number>) => say(`planning.consequence.${key}`, values);
-  const s: string[] = [];
-  if (saved.defaultMeasurementMethod !== draft.defaultMeasurementMethod) s.push(said(`measurement.${draft.defaultMeasurementMethod}`));
-  if (saved.suggestedObjectiveCountMin !== draft.suggestedObjectiveCountMin || saved.suggestedObjectiveCountMax !== draft.suggestedObjectiveCountMax)
-    s.push(said("count", { min: draft.suggestedObjectiveCountMin, max: draft.suggestedObjectiveCountMax }));
-  if (saved.planningDeadlineOffsetDays !== draft.planningDeadlineOffsetDays)
-    s.push(said("due", { days: say("dayCount", { count: draft.planningDeadlineOffsetDays }) }));
-  if (saved.planAlignmentPolicy !== draft.planAlignmentPolicy) s.push(said(`alignment.${draft.planAlignmentPolicy}`));
-  if (s.length) s.push(said("keep"));
-  return joinConsequences(s, say);
-}
-
-export function conversationsConsequence(saved: Draft, draft: Draft, say: Say = sayInEnglish): string {
-  if (saved.defaultOneOnOneCadence === draft.defaultOneOnOneCadence) return "";
-  return say(`conversations.consequence.${draft.defaultOneOnOneCadence}`);
-}
-
-export function aiAndDataConsequence(saved: Draft, draft: Draft, say: Say = sayInEnglish): string {
-  const s: string[] = [];
-  if (saved.aiAssistanceEnabled !== draft.aiAssistanceEnabled)
-    s.push(say(draft.aiAssistanceEnabled ? "aiAndData.consequence.on" : "aiAndData.consequence.off"));
-  if (saved.evidenceRetentionMonths !== draft.evidenceRetentionMonths)
-    s.push(say("aiAndData.consequence.retention", { count: draft.evidenceRetentionMonths }));
-  return joinConsequences(s, say);
-}
 
 function toRequest(saved: Draft, draft: Draft): CycleSettingsRequest {
   const { nineBoxBands, ...rest } = draft;
@@ -102,16 +44,14 @@ function toRequest(saved: Draft, draft: Draft): CycleSettingsRequest {
 }
 
 /**
- * The frame every cycle-settings section shares: the saved values, edits that save as you go, "Saved" with the
- * section's consequence, and the conflict naming whoever saved one of the four sections first.
+ * The frame every cycle-settings section shares: the saved values, edits that save as you go, "Saved", and the
+ * conflict naming whoever saved one of the four sections first.
  */
 function CycleSettingsSection({
   section,
-  consequence,
   children,
 }: {
   section: FusionSettingsSection;
-  consequence: (saved: Draft, draft: Draft, say: Say) => string;
   children: (draft: Draft, update: Update, editable: boolean) => ReactNode;
 }) {
   const say = useSettingsSay();
@@ -141,13 +81,12 @@ function CycleSettingsSection({
 
   const draft = staged.draft;
   return (
-    <SettingsPage title={title} lastChange={section.lastChange} setUpAt={section.setUpAt} viewOnly={!editable} loading={!draft}>
+    <SettingsPage title={title} lastChange={section.lastChange} setUpAt={section.setUpAt} viewOnly={!editable} loading={!draft} {...sectionShape(section.id)}>
       {draft ? <div className="contents" {...staged.saveOn}>{children(draft, staged.update, editable)}</div> : null}
       {editable && saved && draft ? (
         <SettingsSaveStatus
           saving={staged.saving}
           savedCount={staged.savedCount}
-          savedNote={staged.lastSave ? consequence(staged.lastSave.from, staged.lastSave.to, say) : null}
           error={failure(staged.error, say("cycle.notSaved", { section: title }))}
           conflict={saver}
           conflictPending={staged.conflict && !saver}
@@ -159,90 +98,21 @@ function CycleSettingsSection({
   );
 }
 
-function DaysField({
-  id,
-  label,
-  value,
-  unit,
-  min,
-  max,
-  editable,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: number;
-  unit: string;
-  min: number;
-  max: number;
-  editable: boolean;
-  onChange: (value: number) => void;
-}) {
-  if (!editable) return <SettingsValue>{`${value} ${unit}`}</SettingsValue>;
-  return (
-    <>
-      <Input
-        id={id}
-        aria-label={label}
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        value={Number.isFinite(value) ? value : ""}
-        onChange={(event) => onChange(event.target.valueAsNumber)}
-        className="h-9 w-16 text-center font-semibold tabular-nums"
-      />
-      <span className="type-meta text-muted-foreground">{unit}</span>
-    </>
-  );
-}
-
 function Toggle({ id, checked, editable, onChange }: { id: string; checked: boolean; editable: boolean; onChange: (value: boolean) => void }) {
   const t = useTranslations("settings");
   return editable ? <Switch id={id} checked={checked} onCheckedChange={onChange} /> : <SettingsValue>{checked ? t("on") : t("off")}</SettingsValue>;
 }
 
-/** Choice cards for a setting with a few named options. */
-function Choices<T extends string>({
-  label,
-  value,
-  options,
-  editable,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string; detail?: string }[];
-  editable: boolean;
-  onChange: (value: T) => void;
-}) {
-  if (!editable) {
-    const chosen = options.find((option) => option.value === value);
-    return (
-      <SettingsRows>
-        <SettingsRow label={chosen?.label ?? value} description={chosen?.detail} />
-      </SettingsRows>
-    );
-  }
-  return (
-    <OptionCards
-      columns={1}
-      label={label}
-      value={value}
-      onChange={onChange}
-      options={options.map((option) => ({ value: option.value, label: option.label, description: option.detail }))}
-    />
-  );
-}
 
-/** Where calibration splits the scale: two cut points over its levels, each band holding at least one level. */
-function NineBoxBands({
-  levels,
-  lowTop,
-  midTop,
-  editable,
-  onChange,
-}: {
+/** How strong a nine-box cell reads: weakest at low performance and potential, strongest at the top right. */
+const NINE_BOX_TONE = ["bg-primary/5", "bg-primary/10", "bg-primary/20", "bg-primary/30", "bg-primary/45"] as const;
+
+/**
+ * Where calibration splits the scale, drawn as the nine-box it feeds: performance runs along the bottom as the rating
+ * levels, and the grid's two column lines are the splits. Drag a line (or focus it and use the arrow keys) to move it
+ * between two levels; each column keeps at least one.
+ */
+function NineBoxBands({ levels, lowTop, midTop, editable, onChange }: {
   levels: RatingScaleLevelDto[];
   lowTop: number;
   midTop: number;
@@ -250,239 +120,295 @@ function NineBoxBands({
   onChange: (lowTop: number, midTop: number) => void;
 }) {
   const t = useTranslations("settings.reviews");
+  const plot = useRef<HTMLDivElement>(null);
   const count = levels.length;
-  const lowIndex = levels.findIndex((level) => level.value === lowTop) + 1;
-  const midIndex = levels.findIndex((level) => level.value === midTop) + 1;
-  const band = (index: number) => (index < lowIndex ? "low" : index < midIndex ? "middle" : "high");
-  const range = (from: number, to: number) => {
-    const a = levels[from]?.value;
-    const b = levels[to]?.value;
-    return a === b ? `${a}` : `${a}–${b}`;
+  // A split is how many levels sit before it: the low split is 1..mid-1, the high split low+1..count-1.
+  const low = levels.findIndex((level) => level.value === lowTop) + 1;
+  const mid = levels.findIndex((level) => level.value === midTop) + 1;
+  const move = (which: "low" | "mid", to: number) => {
+    const next = which === "low" ? Math.min(Math.max(to, 1), mid - 1) : Math.min(Math.max(to, low + 1), count - 1);
+    if (next === (which === "low" ? low : mid)) return;
+    const [l, m] = which === "low" ? [next, mid] : [low, next];
+    onChange(levels[l - 1]!.value, levels[m - 1]!.value);
   };
+  // The latest move, for a drag that started a render ago.
+  const drag = useRef(move);
+  drag.current = move;
+  const at = (clientX: number) => {
+    const box = plot.current!.getBoundingClientRect();
+    const rtl = getComputedStyle(plot.current!).direction === "rtl";
+    return Math.round(((rtl ? box.right - clientX : clientX - box.left) / box.width) * count);
+  };
+  const columns = [
+    { key: "low", span: low },
+    { key: "middle", span: mid - low },
+    { key: "high", span: count - mid },
+  ] as const;
+  const track = { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` };
+  const split = (which: "low" | "mid", value: number) => (
+    <button type="button" role="slider" aria-label={t(which === "low" ? "lowSplit" : "highSplit")} aria-valuemin={1} aria-valuemax={count - 1}
+      aria-valuenow={value} aria-valuetext={levels[value - 1]?.label}
+      onPointerDown={(event) => {
+        // The whole drag listens on the window, so the line follows the pointer wherever it goes until it's let go.
+        event.preventDefault();
+        event.currentTarget.focus();
+        const follow = (e: PointerEvent) => drag.current?.(which, at(e.clientX));
+        const stop = () => { window.removeEventListener("pointermove", follow); window.removeEventListener("pointerup", stop); };
+        window.addEventListener("pointermove", follow);
+        window.addEventListener("pointerup", stop);
+      }}
+      onKeyDown={(event) => {
+        const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        move(which, value + (getComputedStyle(event.currentTarget).direction === "rtl" ? -step : step));
+      }}
+      style={{ insetInlineStart: `${(100 * value) / count}%` }}
+      className="group/split absolute -inset-y-2 z-10 flex w-6 -translate-x-1/2 cursor-col-resize touch-none justify-center focus-visible:outline-none rtl:translate-x-1/2">
+      <span className="w-1 rounded-full bg-foreground/25 transition-[background-color,width] group-hover/split:w-1.5 group-hover/split:bg-primary group-focus-visible/split:w-1.5 group-focus-visible/split:bg-primary group-active/split:bg-primary" />
+    </button>
+  );
   return (
-    <div className="flex flex-col gap-4">
-      <p className="type-meta text-muted-foreground">{t("nineBoxDetail")}</p>
-      <div className="relative">
-        <ol className="grid overflow-hidden rounded-control border border-border" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
-          {levels.map((level, index) => (
-            <li
-              key={level.value}
-              className={cn(
-                "flex min-w-0 flex-col gap-0.5 px-3 py-2.5",
-                band(index) === "low" ? "bg-warning-subtle" : band(index) === "middle" ? "bg-info-subtle" : "bg-success-subtle",
-                index > 0 && "border-s border-border"
-              )}
-            >
-              <span className="type-meta tabular-nums text-muted-foreground">{level.value}</span>
-              <span className="truncate type-subsection-title text-foreground">{level.label}</span>
-            </li>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3">
+      {/* Potential climbs the side, as on every nine-box. */}
+      <span className="self-center type-label text-foreground [writing-mode:vertical-rl] rotate-180">{t("potential")}</span>
+      <div ref={plot} className="relative flex flex-col gap-2">
+        {/* Each column named over its cells, so a moved line visibly moves a level between Low, Middle and High. */}
+        <div className="grid gap-1.5" style={track}>
+          {columns.map((column) => (
+            <span key={column.key} className="text-center type-label text-foreground" style={{ gridColumn: `span ${column.span}` }}>{t(column.key)}</span>
           ))}
-        </ol>
+        </div>
+        <div className="grid gap-1.5" style={track}>
+          {[2, 1, 0].map((row) =>
+            columns.map((column, col) => (
+              <div key={`${row}-${column.key}`} className={cn("h-10 rounded-inset transition-colors", NINE_BOX_TONE[row + col])}
+                style={{ gridColumn: `span ${column.span}` }} />
+            ))
+          )}
+        </div>
         {editable && count >= 3 ? (
-          // The thumbs sit on the boundaries between levels: boundary k is after the k-th level.
-          <Slider
-            aria-label={t("cutPoints")}
-            min={1}
-            max={count - 1}
-            step={1}
-            minStepsBetweenThumbs={1}
-            value={[lowIndex, midIndex]}
-            onValueChange={([low, mid]) => onChange(levels[low! - 1]!.value, levels[mid! - 1]!.value)}
-            className="absolute top-1/2 -translate-y-1/2"
-            style={{ left: `${100 / count}%`, width: `${(100 * (count - 2)) / count}%` }}
-          />
+          <>
+            {split("low", low)}
+            {split("mid", mid)}
+          </>
         ) : null}
       </div>
-      <div className="grid grid-cols-3 type-body">
-        <span className="flex flex-col">
-          <span className="font-semibold text-foreground">{t("low")}</span>
-          <span className="type-meta tabular-nums text-muted-foreground">{range(0, lowIndex - 1)}</span>
-        </span>
-        <span className="flex flex-col items-center">
-          <span className="font-semibold text-foreground">{t("middle")}</span>
-          <span className="type-meta tabular-nums text-muted-foreground">{range(lowIndex, midIndex - 1)}</span>
-        </span>
-        <span className="flex flex-col items-end">
-          <span className="font-semibold text-foreground">{t("high")}</span>
-          <span className="type-meta tabular-nums text-muted-foreground">{range(midIndex, count - 1)}</span>
-        </span>
+      {/* Performance along the bottom: the levels, each under its place, grouped by the column it lands in. */}
+      <ol className="col-start-2 grid gap-1.5" style={track}>
+        {levels.map((level, index) => {
+          const column = index < low ? "low" : index < mid ? "middle" : "high";
+          return (
+            <li key={level.value} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+              <span className={cn("grid size-7 place-items-center rounded-full type-label tabular-nums transition-colors",
+                column === "high" ? "bg-primary text-primary-foreground" : column === "middle" ? "bg-primary/25 text-foreground" : "bg-inlay text-foreground")}>
+                {level.value}
+              </span>
+              <span className="type-label text-pretty text-foreground">{level.label}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <span className="col-start-2 justify-self-center type-label text-foreground">{t("performance")}</span>
+    </div>
+  );
+}
+
+/** One part a review can include or leave out: its name and its switch, in a tile. */
+function Part({ id, label, checked, editable, onChange }: {
+  id: string;
+  label: string;
+  checked: boolean;
+  editable: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <div className="flex min-h-16 min-w-0 items-center justify-between gap-3 rounded-inset bg-inlay px-4">
+      <label htmlFor={editable ? id : undefined} className="min-w-0 type-body text-foreground">{label}</label>
+      <Toggle id={id} checked={checked} editable={editable} onChange={onChange} />
+    </div>
+  );
+}
+
+/** One deadline in a tile: what is due, then its days and what they count from. */
+function Deadline({ id, label, value, from, max = 60, editable, onChange }: {
+  id: string;
+  label: string;
+  value: number;
+  from: string;
+  max?: number;
+  editable: boolean;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2 rounded-inset bg-inlay px-4 py-3">
+      <label htmlFor={editable ? id : undefined} className="type-label text-foreground">{label}</label>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 type-body text-foreground">
+        {editable ? (
+          <Input id={id} type="number" inputMode="numeric" min={1} max={max} value={Number.isFinite(value) ? value : ""}
+            onChange={(event) => onChange(event.target.valueAsNumber)} className="h-8 w-14 px-2 text-center font-semibold tabular-nums" />
+        ) : (
+          <span className="font-semibold tabular-nums">{value}</span>
+        )}
+        <span>{from}</span>
       </div>
     </div>
   );
 }
 
-/** Settings › Reviews: what a review includes, its due-date defaults and the nine-box bands. */
+/**
+ * Settings › Reviews: the parts a review includes, its deadlines, the calibration bands while there is calibration,
+ * and the questions it asks. The questions save one by one; the rest save together as the cycle settings.
+ */
 export function ReviewsSettings({ section }: { section: FusionSettingsSection }) {
   const t = useTranslations("settings.reviews");
   const scale = useRatingScale();
   return (
-    <CycleSettingsSection section={section} consequence={reviewsConsequence}>
-      {(draft, update, editable) => (
-        <>
-          <SettingsBlock title={t("includes")}>
-            <SettingsRows>
-              <SettingsRow label={t("selfAssessment")} htmlFor={editable ? "include-self" : undefined}>
-                <Toggle id="include-self" checked={draft.defaultSelfAssessmentEnabled} editable={editable}
-                  onChange={(value) => update((d) => ({ ...d, defaultSelfAssessmentEnabled: value }))} />
-              </SettingsRow>
-              <SettingsRow label={t("ratings")} htmlFor={editable ? "include-ratings" : undefined}>
-                <Toggle id="include-ratings" checked={draft.defaultObjectiveRatingsEnabled} editable={editable}
-                  onChange={(value) => update((d) => ({ ...d, defaultObjectiveRatingsEnabled: value }))} />
-              </SettingsRow>
-              <SettingsRow label={t("calibration")} htmlFor={editable ? "include-calibration" : undefined}>
-                <Toggle id="include-calibration" checked={draft.defaultCalibrationEnabled} editable={editable}
-                  onChange={(value) => update((d) => ({ ...d, defaultCalibrationEnabled: value }))} />
-              </SettingsRow>
-            </SettingsRows>
-          </SettingsBlock>
+    <CycleSettingsSection section={section}>
+      {(draft, update, editable) => {
+        const self = draft.defaultSelfAssessmentEnabled;
+        const set = <K extends keyof Draft>(key: K) => (value: Draft[K]) => update((d) => ({ ...d, [key]: value }));
+        return (
+          <div className="flex flex-col gap-4">
+            <ReviewsCard title={t("parts")}>
+              <div className="grid grid-cols-3 gap-2.5 px-3">
+                <Part id="include-self" label={t("selfAssessment")} checked={self} editable={editable} onChange={set("defaultSelfAssessmentEnabled")} />
+                <Part id="include-calibration" label={t("calibration")} checked={draft.defaultCalibrationEnabled} editable={editable}
+                  onChange={set("defaultCalibrationEnabled")} />
+                <Part id="include-ratings" label={t("ratings")} checked={draft.defaultObjectiveRatingsEnabled} editable={editable}
+                  onChange={set("defaultObjectiveRatingsEnabled")} />
+              </div>
+              <h3 className="px-3 pb-3 pt-7 type-section-title text-foreground">{t("deadlines")}</h3>
+              <div className={cn("grid gap-2.5 px-3 pb-2", self ? "grid-cols-2" : "grid-cols-3")}>
+                {self ? (
+                  <Deadline id="due-self" label={t("selfAssessment")} value={draft.selfAssessmentDueDays} from={t("daysAfterLaunch")}
+                    editable={editable} onChange={set("selfAssessmentDueDays")} />
+                ) : null}
+                <Deadline id="due-peer" label={t("peerInput")} value={draft.peerInputDueDays} from={t("daysAfterLaunch")}
+                  editable={editable} onChange={set("peerInputDueDays")} />
+                <Deadline id="due-manager" label={t("managerAssessment")} value={draft.managerAssessmentDueDays}
+                  from={self ? t("daysAfterSelf") : t("daysAfterLaunch")} editable={editable} onChange={set("managerAssessmentDueDays")} />
+                <Deadline id="due-ack" label={t("acknowledgement")} value={draft.acknowledgementReminderDays} from={t("daysAfterRelease")} max={30}
+                  editable={editable} onChange={set("acknowledgementReminderDays")} />
+              </div>
+            </ReviewsCard>
 
-          <SettingsBlock title={t("dueDates")}>
-            <SettingsRows>
-              <SettingsRow label={t("selfAssessment")} htmlFor={editable ? "due-self" : undefined}>
-                <DaysField id="due-self" label={t("selfDueLabel")} value={draft.selfAssessmentDueDays} unit={t("afterLaunch")}
-                  min={1} max={60} editable={editable} onChange={(value) => update((d) => ({ ...d, selfAssessmentDueDays: value }))} />
-              </SettingsRow>
-              <SettingsRow label={t("peerInput")} htmlFor={editable ? "due-peer" : undefined}>
-                <DaysField id="due-peer" label={t("peerDueLabel")} value={draft.peerInputDueDays} unit={t("afterLaunch")}
-                  min={1} max={60} editable={editable} onChange={(value) => update((d) => ({ ...d, peerInputDueDays: value }))} />
-              </SettingsRow>
-              <SettingsRow label={t("managerAssessment")} htmlFor={editable ? "due-manager" : undefined}>
-                <DaysField id="due-manager" label={t("managerDueLabel")} value={draft.managerAssessmentDueDays}
-                  unit={t("afterSelf")} min={1} max={60} editable={editable}
-                  onChange={(value) => update((d) => ({ ...d, managerAssessmentDueDays: value }))} />
-              </SettingsRow>
-              <SettingsRow label={t("acknowledgement")} htmlFor={editable ? "due-ack" : undefined}>
-                <DaysField id="due-ack" label={t("ackLabel")} value={draft.acknowledgementReminderDays}
-                  unit={t("afterRelease")} min={1} max={30} editable={editable}
-                  onChange={(value) => update((d) => ({ ...d, acknowledgementReminderDays: value }))} />
-              </SettingsRow>
-            </SettingsRows>
-          </SettingsBlock>
+            {draft.defaultCalibrationEnabled && scale.data ? (
+              <ReviewsCard title={t("bands")}>
+                <div className="px-3 pb-3">
+                  <NineBoxBands levels={scale.data.levels} lowTop={draft.nineBoxBands.lowTop} midTop={draft.nineBoxBands.midTop} editable={editable}
+                    onChange={(lowTop, midTop) => update((d) => ({ ...d, nineBoxBands: { ...d.nineBoxBands, lowTop, midTop } }))} />
+                </div>
+              </ReviewsCard>
+            ) : null}
 
-          <SettingsBlock title={t("nineBox")}>
-            {scale.data ? (
-              <NineBoxBands
-                levels={scale.data.levels}
-                lowTop={draft.nineBoxBands.lowTop}
-                midTop={draft.nineBoxBands.midTop}
-                editable={editable}
-                onChange={(lowTop, midTop) => update((d) => ({ ...d, nineBoxBands: { ...d.nineBoxBands, lowTop, midTop } }))}
-              />
-            ) : (
-              <SettingsRows>
-                <SettingsRow label={t("bands")}>
-                  <SettingsValue>{t("bandsValue", { low: draft.nineBoxBands.lowTop, middle: draft.nineBoxBands.midTop })}</SettingsValue>
-                </SettingsRow>
-              </SettingsRows>
-            )}
-          </SettingsBlock>
-        </>
-      )}
+            <ReviewQuestions editable={editable} />
+          </div>
+        );
+      }}
     </CycleSettingsSection>
   );
 }
 
-/** Settings › Planning: the defaults every new cycle copies. */
+/** A small mark of how a goal measured each way reads: a number it climbs, a percentage, milestones done. */
+function MeasureMark({ method }: { method: MeasurementMethod }) {
+  if (method === "NumericTarget") return <span aria-hidden className="type-label tabular-nums text-foreground">12<span className="text-primary"> → </span>40</span>;
+  if (method === "ManualPercentage")
+    return <span aria-hidden className="flex h-1.5 w-12 overflow-hidden rounded-full bg-foreground/10"><span className="w-3/5 rounded-full bg-primary" /></span>;
+  return (
+    <span aria-hidden className="flex w-12 gap-1">
+      {[true, true, false].map((done, index) => <span key={index} className={cn("h-1.5 flex-1 rounded-full", done ? "bg-primary" : "bg-foreground/10")} />)}
+    </span>
+  );
+}
+
+/** How many of three goals must link to a company goal: all, one, or none. */
+function AlignmentMark({ policy }: { policy: PlanAlignmentPolicy }) {
+  const linked = policy === "EveryObjectiveConnected" ? 3 : policy === "AtLeastOneConnected" ? 1 : 0;
+  return (
+    <span aria-hidden className="flex gap-1">
+      {[0, 1, 2].map((goal) => <span key={goal} className={cn("size-2.5 rounded-full", goal < linked ? "bg-primary" : "bg-foreground/15")} />)}
+    </span>
+  );
+}
+
+/** Goals per plan in a tile: the fewest and the most, the most following the fewest up. */
+function GoalsPerPlan({ min, max, editable, onChange }: {
+  min: number;
+  max: number;
+  editable: boolean;
+  onChange: (min: number, max: number) => void;
+}) {
+  const t = useTranslations("settings.planning");
+  const field = "h-8 w-14 px-2 text-center font-semibold tabular-nums";
+  const shown = (value: number) => (Number.isFinite(value) ? value : "");
+  return (
+    <div className="flex min-w-0 flex-col gap-2 rounded-inset bg-inlay px-4 py-3">
+      <span id="goals-per-plan" className="type-label text-foreground">{t("goalsPerPlan")}</span>
+      <div role="group" aria-labelledby="goals-per-plan" className="flex flex-wrap items-center gap-x-2 gap-y-1 type-body text-foreground">
+        {editable ? (
+          <Input aria-label={t("fewest")} type="number" inputMode="numeric" min={1} max={20} value={shown(min)} className={field}
+            onChange={(event) => {
+              const next = event.target.valueAsNumber;
+              onChange(next, Number.isFinite(next) ? Math.max(next, max) : max);
+            }} />
+        ) : (
+          <span className="font-semibold tabular-nums">{min}</span>
+        )}
+        <span>{t("to")}</span>
+        {editable ? (
+          <Input aria-label={t("most")} type="number" inputMode="numeric" min={Number.isFinite(min) ? min : 1} max={20} value={shown(max)} className={field}
+            onChange={(event) => onChange(min, event.target.valueAsNumber)} />
+        ) : (
+          <span className="font-semibold tabular-nums">{max}</span>
+        )}
+        <span>{t("goals")}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Settings › Planning: the rules a year's plans follow (how many goals, when they're due, how they connect to the
+ * company's goals) and the measure a new goal starts with. A year keeps the rules it launched with.
+ */
 export function PlanningSettings({ section }: { section: FusionSettingsSection }) {
   const t = useTranslations("settings.planning");
-  const measurement = MEASUREMENT.map((value) => ({
-    value,
-    label: t(`measurement.${value}.label`),
-    detail: t(`measurement.${value}.detail`),
-  }));
   return (
-    <CycleSettingsSection section={section} consequence={planningConsequence}>
+    <CycleSettingsSection section={section}>
       {(draft, update, editable) => (
         <>
-          <SettingsBlock title={t("measured")}>
-            <Choices label={t("measured")} value={draft.defaultMeasurementMethod} options={measurement} editable={editable}
-              onChange={(value) => update((d) => ({ ...d, defaultMeasurementMethod: value }))} />
-          </SettingsBlock>
-          <SettingsBlock title={t("plans")}>
-            <SettingsRows>
-              <SettingsRow label={t("objectivesPerPlan")}>
-                {editable ? (
-                  <>
-                    <Input aria-label={t("fewest")} type="number" min={1} max={20} value={draft.suggestedObjectiveCountMin}
-                      onChange={(event) => update((d) => ({ ...d, suggestedObjectiveCountMin: event.target.valueAsNumber }))}
-                      className="h-9 w-16 text-center font-semibold tabular-nums" />
-                    <span className="type-meta text-muted-foreground">{t("to")}</span>
-                    <Input aria-label={t("most")} type="number" min={1} max={20} value={draft.suggestedObjectiveCountMax}
-                      onChange={(event) => update((d) => ({ ...d, suggestedObjectiveCountMax: event.target.valueAsNumber }))}
-                      className="h-9 w-16 text-center font-semibold tabular-nums" />
-                  </>
-                ) : (
-                  <SettingsValue>{t("range", { min: draft.suggestedObjectiveCountMin, max: draft.suggestedObjectiveCountMax })}</SettingsValue>
-                )}
-              </SettingsRow>
-              <SettingsRow label={t("plansDue")} htmlFor={editable ? "plans-due" : undefined}>
-                <DaysField id="plans-due" label={t("plansDueLabel")} value={draft.planningDeadlineOffsetDays} unit={t("afterStart")}
-                  min={1} max={365} editable={editable} onChange={(value) => update((d) => ({ ...d, planningDeadlineOffsetDays: value }))} />
-              </SettingsRow>
-            </SettingsRows>
-          </SettingsBlock>
-          <SettingsBlock title={t("alignment")}>
-            <SettingsRows>
-              <SettingsRow label={t("required")} htmlFor={editable ? "alignment" : undefined}>
-                {editable ? (
-                  <NativeSelect id="alignment" value={draft.planAlignmentPolicy} className="w-56"
-                    onChange={(event) => update((d) => ({ ...d, planAlignmentPolicy: event.target.value as PlanAlignmentPolicy }))}>
-                    {ALIGNMENT.map((option) => (
-                      <NativeSelectOption key={option} value={option}>{t(`alignments.${option}`)}</NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                ) : (
-                  <SettingsValue>{t(`alignments.${draft.planAlignmentPolicy}`)}</SettingsValue>
-                )}
-              </SettingsRow>
-            </SettingsRows>
-          </SettingsBlock>
-        </>
-      )}
-    </CycleSettingsSection>
-  );
-}
-
-/** Settings › Conversations: the rhythm new 1:1 series start with. */
-export function ConversationsSettings({ section }: { section: FusionSettingsSection }) {
-  const t = useTranslations("settings.conversations");
-  const cadence = CADENCE.map((value) => ({ value, label: t(`cadence.${value}`) }));
-  return (
-    <CycleSettingsSection section={section} consequence={conversationsConsequence}>
-      {(draft, update, editable) => (
-        <SettingsBlock title={t("rhythm")}>
-          <Choices label={t("rhythm")} value={draft.defaultOneOnOneCadence} options={cadence} editable={editable}
-            onChange={(value) => update((d) => ({ ...d, defaultOneOnOneCadence: value }))} />
-        </SettingsBlock>
-      )}
-    </CycleSettingsSection>
-  );
-}
-
-/** Settings › AI and data: one switch for Performance AI, and how long evidence is kept. */
-export function AiAndDataSettings({ section }: { section: FusionSettingsSection }) {
-  const t = useTranslations("settings.aiAndData");
-  return (
-    <CycleSettingsSection section={section} consequence={aiAndDataConsequence}>
-      {(draft, update, editable) => (
-        <>
-          <SettingsBlock title={t("assistance")}>
-            <SettingsRows>
-              <SettingsRow label={t("suggestions")} description={t("suggestionsDetail")}
-                htmlFor={editable ? "ai-assistance" : undefined}>
-                <Toggle id="ai-assistance" checked={draft.aiAssistanceEnabled} editable={editable}
-                  onChange={(value) => update((d) => ({ ...d, aiAssistanceEnabled: value }))} />
-              </SettingsRow>
-            </SettingsRows>
-          </SettingsBlock>
-          <SettingsBlock title={t("evidence")}>
-            <SettingsRows>
-              <SettingsRow label={t("keepFiles")} htmlFor={editable ? "evidence-retention" : undefined}>
-                <DaysField id="evidence-retention" label={t("keepLabel")} value={draft.evidenceRetentionMonths}
-                  unit={t("months")} min={1} max={120} editable={editable} onChange={(value) => update((d) => ({ ...d, evidenceRetentionMonths: value }))} />
-              </SettingsRow>
-            </SettingsRows>
-          </SettingsBlock>
+          <ReviewsCard title={t("plans")}>
+            <div className="grid grid-cols-2 gap-2.5 px-3 pb-2">
+              <GoalsPerPlan min={draft.suggestedObjectiveCountMin} max={draft.suggestedObjectiveCountMax} editable={editable}
+                onChange={(min, max) => update((d) => ({ ...d, suggestedObjectiveCountMin: min, suggestedObjectiveCountMax: max }))} />
+              <Deadline id="plans-due" label={t("plansDue")} value={draft.planningDeadlineOffsetDays} from={t("daysAfterStart")} max={365}
+                editable={editable} onChange={(value) => update((d) => ({ ...d, planningDeadlineOffsetDays: value }))} />
+              <Deadline id="evidence-retention" label={t("keepFiles")} value={draft.evidenceRetentionMonths} from={t("afterClose")} max={120}
+                editable={editable} onChange={(value) => update((d) => ({ ...d, evidenceRetentionMonths: value }))} />
+            </div>
+          </ReviewsCard>
+          <ReviewsCard title={t("alignment")}>
+            <div className="px-3 pb-2">
+              <OptionCards columns={3} label={t("alignment")} value={draft.planAlignmentPolicy} disabled={!editable}
+                options={ALIGNMENT.map((policy) => ({ value: policy, label: t(`alignments.${policy}`), icon: <AlignmentMark policy={policy} /> }))}
+                onChange={(value) => update((d) => ({ ...d, planAlignmentPolicy: value }))} />
+            </div>
+          </ReviewsCard>
+          <ReviewsCard title={t("oneOnOnes")}>
+            <div className="px-3 pb-2">
+              <OptionCards columns={3} label={t("oneOnOnes")} value={draft.defaultOneOnOneCadence} disabled={!editable}
+                options={CADENCE.map((cadence) => ({ value: cadence, label: t(`cadence.${cadence}`) }))}
+                onChange={(value) => update((d) => ({ ...d, defaultOneOnOneCadence: value }))} />
+            </div>
+          </ReviewsCard>
+          <ReviewsCard title={t("measured")}>
+            <div className="px-3 pb-2">
+              <OptionCards columns={3} label={t("measured")} value={draft.defaultMeasurementMethod} disabled={!editable}
+                options={MEASUREMENT.map((method) => ({ value: method, label: t(`measurement.${method}`), icon: <MeasureMark method={method} /> }))}
+                onChange={(value) => update((d) => ({ ...d, defaultMeasurementMethod: value }))} />
+            </div>
+          </ReviewsCard>
         </>
       )}
     </CycleSettingsSection>

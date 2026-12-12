@@ -1,8 +1,6 @@
 {
   "on": "Activé",
   "off": "Désactivé",
-  "more": "{sentences} Et {count, plural, one {# autre modification} other {# autres modifications}}.",
-  "dayCount": "{count, plural, one {# jour} other {# jours}}",
   "cycle": {
     "notSaved": "Les modifications de « {section} » n’ont pas été enregistrées. Réessayez."
   },
@@ -13,7 +11,6 @@
     "levelName": "Nom du niveau {value}",
     "levelDescription": "Description du niveau {value}",
     "inReview": "Dans une évaluation",
-    "consequence": "Les évaluations déjà commencées gardent les anciens mots.",
     "opening": "En fin d’année, un manager dit à chaque personne que cette année, elle…",
     "namePlaceholder": "Nommez ce niveau",
     "meaningPlaceholder": "Ce qu’il veut dire, en une phrase",
@@ -97,149 +94,63 @@
       "Peer": "Nouvelle question pour les pairs"
     },
     "question": "Question",
-    "cancel": "Annuler",
-    "save": "Enregistrer",
     "inUseSince": "Utilisée depuis le {date}",
-    "notUsed": "Non utilisée",
-    "moveUp": "Monter : {text}",
-    "moveDown": "Descendre : {text}",
-    "edit": "Modifier : {text}",
     "archive": "Archiver : {text}",
     "delete": "Supprimer : {text}",
     "addQuestion": "Ajouter une question",
-    "add": "Ajouter la question",
     "archived": "Archivées {count}",
-    "inRounds": "{count, plural, one {Posée dans # campagne} other {Posée dans # campagnes}}"
+    "inRounds": "{count, plural, one {Posée dans # campagne} other {Posée dans # campagnes}}",
+    "move": "Déplacer : {text}"
   },
   "reviews": {
-    "includes": "Ce que comprend une évaluation",
     "selfAssessment": "Auto-évaluation",
-    "ratings": "Une note pour chaque objectif",
-    "calibration": "Calibrage avant la publication des résultats",
-    "dueDates": "Échéances",
+    "ratings": "Notes par objectif",
+    "calibration": "Calibrage",
     "peerInput": "Avis des pairs",
     "managerAssessment": "Évaluation du manager",
     "acknowledgement": "Rappel de prise de connaissance",
-    "selfDueLabel": "Échéance de l’auto-évaluation, en jours après le lancement",
-    "peerDueLabel": "Échéance des avis des pairs, en jours après le lancement",
-    "managerDueLabel": "Échéance de l’évaluation du manager, en jours après l’auto-évaluation",
-    "ackLabel": "Rappel de prise de connaissance, en jours après la publication",
-    "afterLaunch": "jours après le lancement",
-    "afterSelf": "jours après l’auto-évaluation",
-    "afterRelease": "jours après la publication",
-    "nineBox": "Bandes de la matrice 9 cases",
-    "nineBoxDetail": "Où le calibrage partage l’échelle de notation en bas, milieu et haut",
-    "cutPoints": "Seuils de la matrice 9 cases",
     "low": "Bas",
     "middle": "Milieu",
     "high": "Haut",
-    "bands": "Bandes",
-    "bandsValue": "Bas jusqu’à {low}, milieu jusqu’à {middle}",
-    "consequence": {
-      "selfOn": "Les nouvelles campagnes d’évaluation comprennent une auto-évaluation.",
-      "selfOff": "Les nouvelles campagnes d’évaluation ne comprennent plus d’auto-évaluation.",
-      "ratingsOn": "Les nouvelles campagnes d’évaluation comprennent une note pour chaque objectif.",
-      "ratingsOff": "Les nouvelles campagnes d’évaluation ne comprennent plus de note par objectif.",
-      "calibrationOn": "Les nouvelles campagnes d’évaluation passent par un calibrage avant la publication des résultats.",
-      "calibrationOff": "Les nouvelles campagnes d’évaluation publient les résultats sans calibrage.",
-      "selfDue": "Les nouvelles campagnes d’évaluation laissent {days} aux collaborateurs pour leur auto-évaluation.",
-      "peerDue": "Les nouvelles campagnes d’évaluation laissent {days} aux pairs.",
-      "managerDue": "Les nouvelles campagnes d’évaluation laissent {days} aux managers.",
-      "ackReminder": "Un rappel est envoyé après {days} si la prise de connaissance des résultats n’est pas confirmée.",
-      "bands": "Les séances de calibrage ouvertes à partir de maintenant utilisent les nouvelles bandes.",
-      "keepDates": "{sentences} Les campagnes déjà créées gardent leurs dates."
-    }
+    "daysAfterLaunch": "jours après le lancement",
+    "daysAfterSelf": "jours après l’auto-évaluation",
+    "daysAfterRelease": "jours après les résultats",
+    "parts": "Les étapes d’une évaluation",
+    "deadlines": "Échéances",
+    "bands": "Groupes de calibrage",
+    "lowSplit": "Fin du groupe Bas",
+    "highSplit": "Début du groupe Haut",
+    "potential": "Potentiel",
+    "performance": "Performance"
   },
   "planning": {
-    "measured": "Mesure de l’avancement",
     "plans": "Plans",
-    "objectivesPerPlan": "Objectifs par plan",
-    "fewest": "Nombre minimal d’objectifs par plan",
-    "most": "Nombre maximal d’objectifs par plan",
+    "goalsPerPlan": "Objectifs par plan",
+    "goals": "objectifs",
+    "fewest": "Nombre minimum d'objectifs par plan",
+    "most": "Nombre maximum d'objectifs par plan",
     "to": "à",
-    "range": "{min} à {max}",
-    "plansDue": "Échéance des plans",
-    "plansDueLabel": "Échéance des plans, en jours après le début du cycle",
-    "afterStart": "jours après le début",
-    "alignment": "Alignement sur les objectifs de l’entreprise",
-    "required": "Requis",
+    "plansDue": "Plans attendus",
+    "daysAfterStart": "jours après le début de l'année",
+    "alignment": "Objectifs liés à un objectif de l'entreprise",
+    "measured": "Mesure d'un nouvel objectif",
     "measurement": {
-      "NumericTarget": {
-        "label": "Vers un nombre",
-        "detail": "D’une valeur de départ à une cible, par exemple 12 → 40 mises en production"
-      },
-      "ManualPercentage": {
-        "label": "Un pourcentage fixé par le responsable",
-        "detail": "Le responsable indique où il en est"
-      },
-      "WeightedMilestones": {
-        "label": "Jalons pondérés",
-        "detail": "Les jalons atteints s’additionnent selon leur poids"
-      }
+      "NumericTarget": "Un chiffre",
+      "ManualPercentage": "Un pourcentage",
+      "WeightedMilestones": "Des jalons"
     },
     "alignments": {
       "EveryObjectiveConnected": "Chaque objectif",
-      "AtLeastOneConnected": "Au moins un objectif",
-      "Optional": "Non requis"
+      "AtLeastOneConnected": "Au moins un",
+      "Optional": "Aucun requis"
     },
-    "consequence": {
-      "measurement": {
-        "NumericTarget": "Les nouveaux objectifs se mesurent d’abord vers un nombre.",
-        "ManualPercentage": "Les nouveaux objectifs se mesurent d’abord par un pourcentage fixé par le responsable.",
-        "WeightedMilestones": "Les nouveaux objectifs se mesurent d’abord par des jalons pondérés."
-      },
-      "count": "Les plans proposent de {min} à {max} objectifs.",
-      "due": "Dans les nouveaux cycles, les plans sont dus {days} après le début du cycle.",
-      "alignment": {
-        "EveryObjectiveConnected": "Dans les nouveaux cycles, chaque objectif des plans est relié aux objectifs de l’entreprise.",
-        "AtLeastOneConnected": "Dans les nouveaux cycles, au moins un objectif de chaque plan est relié aux objectifs de l’entreprise.",
-        "Optional": "Dans les nouveaux cycles, les plans n’ont pas besoin d’être reliés aux objectifs de l’entreprise."
-      },
-      "keep": "Les cycles déjà actifs gardent les leurs."
-    }
-  },
-  "conversations": {
-    "rhythm": "Rythme des entretiens individuels",
+    "oneOnOnes": "Fréquence des 1:1",
     "cadence": {
       "Weekly": "Hebdomadaire",
       "EveryTwoWeeks": "Toutes les deux semaines",
       "Monthly": "Mensuel"
     },
-    "consequence": {
-      "Weekly": "Les nouvelles séries d’entretiens individuels démarrent chaque semaine. Les séries en cours gardent leur rythme.",
-      "EveryTwoWeeks": "Les nouvelles séries d’entretiens individuels démarrent toutes les deux semaines. Les séries en cours gardent leur rythme.",
-      "Monthly": "Les nouvelles séries d’entretiens individuels démarrent chaque mois. Les séries en cours gardent leur rythme."
-    }
-  },
-  "aiAndData": {
-    "assistance": "Assistance IA",
-    "suggestions": "Suggestions dans Performance",
-    "suggestionsDetail": "Coach de plan, amorces d’évaluation, synthèses de calibrage",
-    "evidence": "Pièces justificatives",
     "keepFiles": "Conserver les fichiers joints aux objectifs",
-    "keepLabel": "Conservation, en mois après la clôture du cycle",
-    "months": "mois",
-    "consequence": {
-      "on": "Les suggestions reviennent pour tout le monde.",
-      "off": "Les suggestions disparaissent partout immédiatement, évaluations en cours comprises.",
-      "retention": "Les pièces justificatives sont conservées {count} mois après la clôture de leur cycle, cycles clôturés compris."
-    }
-  },
-  "values": {
-    "title": "Valeurs",
-    "add": "Ajouter une valeur",
-    "placeholder": "Une valeur, en quelques mots",
-    "rename": "Renommer {name}",
-    "remove": "Retirer {name}",
-    "save": "Enregistrer",
-    "cancel": "Annuler",
-    "none": "Aucune valeur. Il en faut au moins une pour saluer quelqu’un.",
-    "notSaved": "Ce changement n’a pas été enregistré. Réessayez.",
-    "full": "Douze valeurs au plus",
-    "named": "{count, plural, =0 {Pas encore cité} one {fois dans les félicitations cette année} other {fois dans les félicitations cette année}}",
-    "notNamed": "Pas encore cité dans des félicitations",
-    "since": "{count, plural, =0 {Aucune félicitation n'a cité de valeur depuis le {day}} one {# félicitation a cité une valeur depuis le {day}} other {# félicitations ont cité une valeur depuis le {day}}}",
-    "to": "{author} à {names}, {day}",
-    "hint": "Jusqu'à 12. Retirer une valeur garde son nom sur les félicitations qui l'ont citée."
+    "afterClose": "mois après la clôture de l'année"
   }
 }

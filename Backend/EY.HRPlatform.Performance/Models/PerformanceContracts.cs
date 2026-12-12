@@ -20,10 +20,13 @@ public sealed record CycleSettingsDto(
     bool DefaultSelfAssessmentEnabled,
     bool DefaultObjectiveRatingsEnabled,
     bool DefaultCalibrationEnabled,
-    int EvidenceRetentionMonths,
-    bool AiAssistanceEnabled)
+    int EvidenceRetentionMonths)
 {
     public uint Version { get; init; }
+    public bool AiGoalSuggestionsEnabled { get; init; } = true;
+    public bool AiGoalCoachEnabled { get; init; } = true;
+    public bool AiReviewDraftsEnabled { get; init; } = true;
+    public bool AiCompetencyDraftsEnabled { get; init; } = true;
     public EY.HRPlatform.Performance.Domain.Conversations.OneOnOneCadence DefaultOneOnOneCadence { get; init; }
     public int SelfAssessmentDueDays { get; init; }
     public int PeerInputDueDays { get; init; }
@@ -48,8 +51,11 @@ public sealed record UpdateCycleSettingsRequest(
     public bool? DefaultSelfAssessmentEnabled { get; init; }
     public bool? DefaultObjectiveRatingsEnabled { get; init; }
     public bool? DefaultCalibrationEnabled { get; init; }
-    /// <summary>Omitted keeps the current value, so older clients never switch AI off by accident.</summary>
-    public bool? AiAssistanceEnabled { get; init; }
+    /// <summary>Each AI feature's switch; omitted keeps the current value.</summary>
+    public bool? AiGoalSuggestionsEnabled { get; init; }
+    public bool? AiGoalCoachEnabled { get; init; }
+    public bool? AiReviewDraftsEnabled { get; init; }
+    public bool? AiCompetencyDraftsEnabled { get; init; }
     /// <summary>Omitted keeps the current default cadence for new 1:1 series.</summary>
     public EY.HRPlatform.Performance.Domain.Conversations.OneOnOneCadence? DefaultOneOnOneCadence { get; init; }
     /// <summary>Review due-date defaults in days; omitted keeps the current values. Only rounds created later use them.</summary>
@@ -798,6 +804,11 @@ public sealed record PlanReadinessDto(
 
     /// <summary>Change requests from the latest return still to address before resubmitting.</summary>
     public int OpenChangeRequests { get; init; }
+
+    /// <summary>How many objectives the cycle's plans hold, and the measure a new one starts with (frozen at launch).</summary>
+    public int MinObjectives { get; init; } = 1;
+    public int MaxObjectives { get; init; } = 20;
+    public MeasurementMethod DefaultMeasurementMethod { get; init; } = MeasurementMethod.NumericTarget;
 }
 
 public sealed record PlanDecisionDto(
@@ -898,6 +909,9 @@ public sealed record PlanPreviewDto(
 {
     public ReviewerBasis? ReviewerBasis { get; init; }
     public DateOnly? ReviewerAsOf { get; init; }
+
+    /// <summary>The measure the first objective starts with, from the cycle's plan rules.</summary>
+    public MeasurementMethod DefaultMeasurementMethod { get; init; } = MeasurementMethod.NumericTarget;
 }
 
 /// <summary>One alignable upstream objective an employee objective may connect to (published strategic or approved organizational).</summary>
@@ -1117,8 +1131,10 @@ public sealed record WorkspaceCapabilitiesDto(
     bool CanCalibrate,
     bool CanViewOrgDirection,
     bool CanChooseOrganizationScope,
-    // Performance AI may run for this tenant now: the tenant switch is on and the provider is up.
-    bool AiAssistance);
+    // Each Performance AI feature may run now: its switch is on and the provider is up.
+    bool AiGoalSuggestions,
+    bool AiGoalCoach,
+    bool AiReviewDrafts);
 
 /// <summary>Which primary destinations the workspace offers the caller in the selected Cycle.</summary>
 public sealed record WorkspaceDestinationsDto(

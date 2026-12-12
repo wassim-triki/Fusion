@@ -218,7 +218,7 @@ export function Answer({ question, value, onChange, readOnly, numbers, cite, onC
   const t = useTranslations("reviews.Form");
   const reviews = useReviewsApi();
   const context = useWorkspaceContext();
-  const ai = context.data?.capabilities.aiAssistance === true;
+  const ai = context.data?.capabilities.aiReviewDrafts === true;
   const [editing, setEditing] = useState(false);
   const [drafting, setDrafting] = useState(false);
   // Why a draft didn't come: the year holds too little for this question, or the call itself failed.

@@ -81,7 +81,8 @@ export function youSections(hasTenant: boolean): FusionSettingsSection[] {
 
 /** The modules that serve settings sections, in group order. */
 export const FUSION_SETTINGS_MODULES: readonly { key: FusionSettingsModuleKey; label: string }[] = [
-  { key: "core", label: "Core HR" },
+  // Core HR serves the company-wide pages (brand, sign-in, AI, notifications), so its group reads as the company.
+  { key: "core", label: "settings.company" },
   { key: "performance", label: "Performance" },
 ];
 

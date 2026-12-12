@@ -43,13 +43,6 @@ it("saves the country by itself and shows its next public holidays (B-697)", asy
   expect((await screen.findAllByText("Fête nationale")).length).toBeGreaterThan(0);
   await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "FR", assistantAnswers: true }), { timeout: 2000 });
 });
-it("saves Ask Fusion's switch by itself with the rest of the details (B-147)", async () => {
-  const user = userEvent.setup(); show();
-  expect(screen.getByText(/only what they need from Fusion go to the AI provider/)).toBeInTheDocument();
-  await user.click(screen.getByRole("switch", { name: /^Answers questions with AI/ }));
-  expect(screen.getByText("Ask Fusion still finds people and pages. Nothing goes to the AI provider.")).toBeInTheDocument();
-  await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ expectedVersion: 42, workingDays: [1, 2, 3, 4, 5], country: "TN", assistantAnswers: false }), { timeout: 2000 });
-});
 it("renders a view-only work week without editing controls", () => {
   show("view"); expect(screen.getByText("Mon–Fri")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Monday" })).toBeNull();

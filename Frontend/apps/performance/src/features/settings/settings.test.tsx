@@ -51,14 +51,9 @@ vi.mock("./api", () => ({
 }));
 
 import {
-  AiAndDataSettings,
   ReviewsSettings,
-  aiAndDataConsequence,
-  conversationsConsequence,
-  reviewsConsequence,
 } from "./sections/cycle-sections";
 import { RatingScaleSettings } from "./sections/rating-scale";
-import { ReviewQuestionsSettings } from "./sections/review-questions";
 
 const SETTINGS: CycleSettingsDto = {
   version: 3,
@@ -71,7 +66,10 @@ const SETTINGS: CycleSettingsDto = {
   defaultObjectiveRatingsEnabled: true,
   defaultCalibrationEnabled: false,
   evidenceRetentionMonths: 36,
-  aiAssistanceEnabled: true,
+  aiGoalSuggestionsEnabled: true,
+  aiGoalCoachEnabled: true,
+  aiReviewDraftsEnabled: true,
+  aiCompetencyDraftsEnabled: true,
   defaultOneOnOneCadence: "EveryTwoWeeks",
   selfAssessmentDueDays: 14,
   peerInputDueDays: 14,
@@ -90,23 +88,6 @@ afterEach(() => {
   m.conflictSaver = null;
 });
 
-describe("Consequences", () => {
-  it("say what a save does, in the board's words", () => {
-    expect(reviewsConsequence(SETTINGS, { ...SETTINGS, managerAssessmentDueDays: 10 })).toBe(
-      "New review rounds give managers 10 days. Rounds already created keep their dates."
-    );
-    expect(aiAndDataConsequence(SETTINGS, { ...SETTINGS, aiAssistanceEnabled: false })).toBe(
-      "Suggestions disappear everywhere at once, open reviews included."
-    );
-    expect(conversationsConsequence(SETTINGS, { ...SETTINGS, defaultOneOnOneCadence: "Weekly" })).toBe(
-      "New 1:1 series start weekly. Series already running keep their rhythm."
-    );
-    expect(reviewsConsequence(SETTINGS, { ...SETTINGS, nineBoxBands: { lowTop: 2, midTop: 4, custom: true } })).toBe(
-      "Calibration sessions opened from now on use the new bands."
-    );
-  });
-});
-
 describe("Reviews", () => {
   it("shows a view-only reader every value as text, with no controls or save bar", () => {
     m.settings = SETTINGS;
@@ -114,7 +95,7 @@ describe("Reviews", () => {
     expect(screen.getByText("View only")).toBeTruthy();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
     expect(screen.queryAllByRole("spinbutton")).toHaveLength(0);
-    expect(screen.getByText("7 days after the self-assessment")).toBeTruthy();
+    expect(screen.getByText("days after the self-assessment")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
@@ -122,21 +103,11 @@ describe("Reviews", () => {
     m.settings = SETTINGS;
     m.save.mockResolvedValue(SETTINGS);
     render(<ReviewsSettings section={section("reviews", "Reviews", "manage")} />);
-    fireEvent.change(screen.getByLabelText("Manager assessment due, in days after the self-assessment"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Manager assessment"), { target: { value: "10" } });
     await waitFor(() => expect(m.save).toHaveBeenCalledOnce(), { timeout: 2000 });
     const request = m.save.mock.calls[0]![0];
     expect(request).toMatchObject({ managerAssessmentDueDays: 10, expectedVersion: 3 });
     expect(request.nineBoxBands).toBeUndefined();
-  });
-});
-
-describe("AI and data", () => {
-  it("turns AI off for the tenant as the switch flips", async () => {
-    m.settings = SETTINGS;
-    m.save.mockResolvedValue(SETTINGS);
-    render(<AiAndDataSettings section={section("ai-and-data", "AI and data", "manage")} />);
-    fireEvent.click(screen.getByRole("switch"));
-    await waitFor(() => expect(m.save).toHaveBeenCalledWith(expect.objectContaining({ aiAssistanceEnabled: false })), { timeout: 2000 });
   });
 });
 
@@ -172,7 +143,8 @@ describe("Review questions", () => {
     ];
     m.archive.mockResolvedValue(undefined);
     m.remove.mockResolvedValue(undefined);
-    render(<ReviewQuestionsSettings section={section("review-questions", "Review questions", "manage")} />);
+    m.settings = SETTINGS;
+    render(<ReviewsSettings section={section("reviews", "Reviews", "manage")} />);
     expect(screen.queryByRole("button", { name: "Delete: What are you most proud of this year?" })).toBeNull();
     expect(screen.getByText("Asked in 2 rounds")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Archive: What are you most proud of this year?" }));

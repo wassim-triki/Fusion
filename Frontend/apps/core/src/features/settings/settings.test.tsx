@@ -70,7 +70,6 @@ describe("Employee fields", () => {
     expect(screen.getByRole("heading", { name: "Personal" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Job" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "New field" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
     expect(screen.getByText("Change through Make a change, with a date")).toBeInTheDocument();
   });
 });

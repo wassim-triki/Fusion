@@ -27,7 +27,7 @@ export function useObjectiveCoach({
 }) {
   const { performance } = useApis();
   const context = useWorkspaceContext();
-  const available = context.data?.capabilities.aiAssistance === true && (surface === "Plan" || Boolean(orgUnitId));
+  const available = context.data?.capabilities.aiGoalCoach === true && (surface === "Plan" || Boolean(orgUnitId));
   const [state, setState] = useState<CoachState>({ kind: "idle" });
   const controllerRef = useRef<AbortController | null>(null);
   const autoRanRef = useRef(false);

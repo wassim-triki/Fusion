@@ -40,7 +40,7 @@ public sealed class PlanChangeRequestTests
         {
             db.Cycles.Add(cycle);
             var settings = CycleSettings.CreateDefault(tenant);
-            settings.Update(settings.DefaultMeasurementMethod, 3, 6, 30, PlanAlignmentPolicy.Optional);
+            settings.Update(settings.DefaultMeasurementMethod, 1, 6, 30, PlanAlignmentPolicy.Optional);
             db.CycleSettings.Add(settings);
             var participant = Participant.Create(tenant, cycle.Id, emma, "Emma Employee", "Engineer", null, "Platform", mo, "Mo Manager", false, Start);
             db.Participants.Add(participant);

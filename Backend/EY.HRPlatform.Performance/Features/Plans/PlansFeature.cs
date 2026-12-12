@@ -63,10 +63,10 @@ public abstract class PlanHandlerBase(PerformanceDbContext db, ICoreWorkforceCli
         return Result.Success(cycle);
     }
 
-    protected async Task<PlanAlignmentPolicy> AlignmentPolicyAsync(PerformanceCycle cycle, CancellationToken cancellationToken)
+    protected async Task<PlanRules> PlanRulesAsync(PerformanceCycle cycle, CancellationToken cancellationToken)
     {
         var snapshot = await db.Set<ActivationSnapshot>().AsNoTracking().FirstOrDefaultAsync(s => s.CycleId == cycle.Id, cancellationToken);
-        return snapshot is null ? PlanAlignmentPolicy.AtLeastOneConnected : PlanAlignmentSnapshots.Read(snapshot.SettingsJson);
+        return snapshot is null ? PlanRules.Unset : PlanRuleSnapshots.Read(snapshot.SettingsJson);
     }
 
     protected Task<EmployeePlan?> LoadPlanTrackedAsync(Guid cycleId, Guid planId, CancellationToken cancellationToken)
@@ -79,8 +79,8 @@ public abstract class PlanHandlerBase(PerformanceDbContext db, ICoreWorkforceCli
     {
         var plan = await db.EmployeePlans.AsNoTracking().Include(p => p.Decisions).FirstOrDefaultAsync(p => p.Id == planId, cancellationToken);
         if (plan is null) return Result.Failure<EmployeePlanDto>(PerformanceErrors.NotFound("Plan", planId));
-        var alignmentPolicy = await AlignmentPolicyAsync(cycle, cancellationToken);
-        var dto = await PlansComposer.BuildPlanAsync(db, workforce, cycle, plan, alignmentPolicy, actor, cancellationToken);
+        var rules = await PlanRulesAsync(cycle, cancellationToken);
+        var dto = await PlansComposer.BuildPlanAsync(db, workforce, cycle, plan, rules, actor, cancellationToken);
         return Result.Success(dto);
     }
 
@@ -138,16 +138,18 @@ public sealed class GetMyPlanHandler(PerformanceDbContext db, ICoreWorkforceClie
             var reviewer = participant.ManagerEmployeeId is null
                 ? null
                 : new PersonRefDto(participant.ManagerEmployeeId.Value, participant.ManagerDisplayName ?? string.Empty);
-            var preview = new PlanPreviewDto(reviewer, participant.OrgUnitName, (await AlignmentPolicyAsync(cycle, cancellationToken)) != PlanAlignmentPolicy.EveryObjectiveConnected)
+            var rules = await PlanRulesAsync(cycle, cancellationToken);
+            var preview = new PlanPreviewDto(reviewer, participant.OrgUnitName, rules.AlignmentPolicy != PlanAlignmentPolicy.EveryObjectiveConnected)
             {
+                DefaultMeasurementMethod = rules.DefaultMeasurementMethod,
                 ReviewerBasis = reviewer is null ? null : participant.ReviewerBasis,
                 ReviewerAsOf = reviewer is null ? null : participant.ReviewerAsOf,
             };
             return Result.Success(new MyPlanStateDto(true, false, null, preview));
         }
 
-        var alignmentPolicy = await AlignmentPolicyAsync(cycle, cancellationToken);
-        var dto = await PlansComposer.BuildPlanAsync(Db, Workforce, cycle, plan, alignmentPolicy, request.Actor, cancellationToken);
+        var planRules = await PlanRulesAsync(cycle, cancellationToken);
+        var dto = await PlansComposer.BuildPlanAsync(Db, Workforce, cycle, plan, planRules, request.Actor, cancellationToken);
         return Result.Success(new MyPlanStateDto(true, true, dto));
     }
 }
@@ -230,8 +232,8 @@ public sealed class GetPlanForReviewHandler(PerformanceDbContext db, ICoreWorkfo
         if (!PlanPolicy.CanRead(request.Actor.ToGoalActor(), plan))
             return Result.Failure<EmployeePlanDto>(PerformanceErrors.Forbidden(PerformanceErrors.Codes.PlanViewForbidden, "You are not authorized to view this plan."));
 
-        var alignmentPolicy = await AlignmentPolicyAsync(cycle, cancellationToken);
-        var dto = await PlansComposer.BuildPlanAsync(Db, Workforce, cycle, plan, alignmentPolicy, request.Actor, cancellationToken);
+        var rules = await PlanRulesAsync(cycle, cancellationToken);
+        var dto = await PlansComposer.BuildPlanAsync(Db, Workforce, cycle, plan, rules, request.Actor, cancellationToken);
         return Result.Success(dto);
     }
 }
@@ -517,9 +519,9 @@ public sealed class SubmitMyPlanHandler(PerformanceDbContext db, ICoreWorkforceC
         if (cycle.IsClosed)
             return Result.Failure<EmployeePlanDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.CycleClosed, "A Closed Cycle is read-only."));
 
-        var alignmentPolicy = await AlignmentPolicyAsync(cycle, cancellationToken);
+        var rules = await PlanRulesAsync(cycle, cancellationToken);
         var graph = await GoalsComposer.LoadGraphAsync(Db, Workforce, cycle, cancellationToken);
-        var facts = PlansComposer.FactsFor(plan, graph, alignmentPolicy);
+        var facts = PlansComposer.FactsFor(plan, graph, rules);
 
         if (VersionGuard.Check(plan, command.ExpectedVersion) is { } stale)
             return Result.Failure<EmployeePlanDto>(stale);

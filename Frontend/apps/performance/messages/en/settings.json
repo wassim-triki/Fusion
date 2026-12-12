@@ -1,8 +1,6 @@
 {
   "on": "On",
   "off": "Off",
-  "more": "{sentences} And {count, plural, one {# more change} other {# more changes}}.",
-  "dayCount": "{count, plural, one {# day} other {# days}}",
   "cycle": {
     "notSaved": "{section} didn't save. Try again."
   },
@@ -13,7 +11,6 @@
     "levelName": "Level {value} name",
     "levelDescription": "Level {value} description",
     "inReview": "In a review",
-    "consequence": "Reviews already started keep the old words.",
     "opening": "At the year's end, a manager tells each person that this year they…",
     "namePlaceholder": "Name this level",
     "meaningPlaceholder": "What it means, in a sentence",
@@ -97,149 +94,63 @@
       "Peer": "New question, asked of peers"
     },
     "question": "Question",
-    "cancel": "Cancel",
-    "save": "Save",
     "inUseSince": "In use since {date}",
-    "notUsed": "Not used",
-    "moveUp": "Move up: {text}",
-    "moveDown": "Move down: {text}",
-    "edit": "Edit: {text}",
     "archive": "Archive: {text}",
     "delete": "Delete: {text}",
     "addQuestion": "Add a question",
-    "add": "Add question",
     "archived": "Archived {count}",
-    "inRounds": "{count, plural, one {Asked in # round} other {Asked in # rounds}}"
+    "inRounds": "{count, plural, one {Asked in # round} other {Asked in # rounds}}",
+    "move": "Move: {text}"
   },
   "reviews": {
-    "includes": "What a review includes",
     "selfAssessment": "Self-assessment",
-    "ratings": "A rating for each objective",
-    "calibration": "Calibration before results are released",
-    "dueDates": "Due dates",
+    "ratings": "Objective ratings",
+    "calibration": "Calibration",
     "peerInput": "Peer input",
     "managerAssessment": "Manager assessment",
     "acknowledgement": "Acknowledgement reminder",
-    "selfDueLabel": "Self-assessment due, in days after launch",
-    "peerDueLabel": "Peer input due, in days after launch",
-    "managerDueLabel": "Manager assessment due, in days after the self-assessment",
-    "ackLabel": "Acknowledgement reminder, in days after release",
-    "afterLaunch": "days after launch",
-    "afterSelf": "days after the self-assessment",
-    "afterRelease": "days after release",
-    "nineBox": "Nine-box performance bands",
-    "nineBoxDetail": "Where calibration splits the rating scale into low, middle and high",
-    "cutPoints": "Nine-box cut points",
     "low": "Low",
     "middle": "Middle",
     "high": "High",
-    "bands": "Bands",
-    "bandsValue": "Low up to {low}, middle up to {middle}",
-    "consequence": {
-      "selfOn": "New review rounds include a self-assessment.",
-      "selfOff": "New review rounds no longer include a self-assessment.",
-      "ratingsOn": "New review rounds include a rating for each objective.",
-      "ratingsOff": "New review rounds no longer include a rating for each objective.",
-      "calibrationOn": "New review rounds go through calibration before results are released.",
-      "calibrationOff": "New review rounds release results without calibration.",
-      "selfDue": "New review rounds give people {days} for their self-assessment.",
-      "peerDue": "New review rounds give peers {days}.",
-      "managerDue": "New review rounds give managers {days}.",
-      "ackReminder": "Unacknowledged results are reminded after {days}.",
-      "bands": "Calibration sessions opened from now on use the new bands.",
-      "keepDates": "{sentences} Rounds already created keep their dates."
-    }
+    "daysAfterLaunch": "days after launch",
+    "daysAfterSelf": "days after the self-assessment",
+    "daysAfterRelease": "days after results",
+    "parts": "Parts of a review",
+    "deadlines": "Deadlines",
+    "bands": "Calibration bands",
+    "lowSplit": "Where Low ends",
+    "highSplit": "Where High starts",
+    "potential": "Potential",
+    "performance": "Performance"
   },
   "planning": {
-    "measured": "How progress is measured",
     "plans": "Plans",
-    "objectivesPerPlan": "Objectives per plan",
-    "fewest": "Fewest objectives per plan",
-    "most": "Most objectives per plan",
+    "goalsPerPlan": "Goals per plan",
+    "goals": "goals",
+    "fewest": "Fewest goals per plan",
+    "most": "Most goals per plan",
     "to": "to",
-    "range": "{min} to {max}",
     "plansDue": "Plans due",
-    "plansDueLabel": "Plans due, in days after the cycle starts",
-    "afterStart": "days after start",
-    "alignment": "Alignment to company objectives",
-    "required": "Required",
+    "daysAfterStart": "days after the year starts",
+    "alignment": "Goals linked to a company goal",
+    "measured": "How a new goal is measured",
     "measurement": {
-      "NumericTarget": {
-        "label": "Toward a number",
-        "detail": "From a baseline to a target, like 12 → 40 releases"
-      },
-      "ManualPercentage": {
-        "label": "A percentage the owner sets",
-        "detail": "The owner says how far along it is"
-      },
-      "WeightedMilestones": {
-        "label": "Weighted milestones",
-        "detail": "Done milestones add up by weight"
-      }
+      "NumericTarget": "A number",
+      "ManualPercentage": "A percentage",
+      "WeightedMilestones": "Milestones"
     },
     "alignments": {
-      "EveryObjectiveConnected": "Every objective",
-      "AtLeastOneConnected": "At least one objective",
-      "Optional": "Not required"
+      "EveryObjectiveConnected": "Every goal",
+      "AtLeastOneConnected": "At least one",
+      "Optional": "None required"
     },
-    "consequence": {
-      "measurement": {
-        "NumericTarget": "New objectives start measured toward a number.",
-        "ManualPercentage": "New objectives start measured a percentage the owner sets.",
-        "WeightedMilestones": "New objectives start measured weighted milestones."
-      },
-      "count": "Plans suggest {min} to {max} objectives.",
-      "due": "Plans in new cycles are due {days} after the cycle starts.",
-      "alignment": {
-        "EveryObjectiveConnected": "Plans in new cycles connect every objective to company objectives.",
-        "AtLeastOneConnected": "Plans in new cycles connect at least one objective to company objectives.",
-        "Optional": "Plans in new cycles don't need to connect to company objectives."
-      },
-      "keep": "Cycles already active keep theirs."
-    }
-  },
-  "conversations": {
-    "rhythm": "1:1 rhythm",
+    "oneOnOnes": "How often 1:1s happen",
     "cadence": {
       "Weekly": "Weekly",
       "EveryTwoWeeks": "Every two weeks",
       "Monthly": "Monthly"
     },
-    "consequence": {
-      "Weekly": "New 1:1 series start weekly. Series already running keep their rhythm.",
-      "EveryTwoWeeks": "New 1:1 series start every two weeks. Series already running keep their rhythm.",
-      "Monthly": "New 1:1 series start monthly. Series already running keep their rhythm."
-    }
-  },
-  "aiAndData": {
-    "assistance": "AI assistance",
-    "suggestions": "Suggestions in Performance",
-    "suggestionsDetail": "Plan coach, review starters, calibration summaries",
-    "evidence": "Evidence",
-    "keepFiles": "Keep files attached to objectives",
-    "keepLabel": "Keep evidence, in months after its cycle closes",
-    "months": "months",
-    "consequence": {
-      "on": "Suggestions come back for everyone.",
-      "off": "Suggestions disappear everywhere at once, open reviews included.",
-      "retention": "Evidence is kept {count} months after its cycle closes, closed cycles included."
-    }
-  },
-  "values": {
-    "title": "Values",
-    "add": "Add a value",
-    "placeholder": "A value, in a few words",
-    "rename": "Rename {name}",
-    "remove": "Remove {name}",
-    "save": "Save",
-    "cancel": "Cancel",
-    "none": "No values. Praise needs at least one.",
-    "notSaved": "This change wasn't saved. Try again.",
-    "full": "Twelve values at most",
-    "named": "{count, plural, =0 {Not named yet} one {time in praise this year} other {times in praise this year}}",
-    "notNamed": "Not named in praise yet",
-    "since": "{count, plural, =0 {No praise has named a value since {day}} one {# praise named a value since {day}} other {# praise named a value since {day}}}",
-    "to": "{author} to {names}, {day}",
-    "hint": "Up to 12. Removing one keeps its name on the praise that used it."
+    "keepFiles": "Keep files attached to goals",
+    "afterClose": "months after the year closes"
   }
 }

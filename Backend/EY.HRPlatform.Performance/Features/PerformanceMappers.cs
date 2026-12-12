@@ -30,9 +30,10 @@ public static class PerformanceMappers
             settings.DefaultSelfAssessmentEnabled,
             settings.DefaultObjectiveRatingsEnabled,
               settings.DefaultCalibrationEnabled,
-              settings.EvidenceRetentionMonths,
-              settings.AiAssistanceEnabled) {
-                  Version = settings.Version, DefaultOneOnOneCadence = settings.DefaultOneOnOneCadence,
+              settings.EvidenceRetentionMonths) {
+                  Version = settings.Version,
+                  AiGoalSuggestionsEnabled = settings.AiGoalSuggestionsEnabled, AiGoalCoachEnabled = settings.AiGoalCoachEnabled,
+                  AiReviewDraftsEnabled = settings.AiReviewDraftsEnabled, AiCompetencyDraftsEnabled = settings.AiCompetencyDraftsEnabled, DefaultOneOnOneCadence = settings.DefaultOneOnOneCadence,
                   SelfAssessmentDueDays = settings.SelfAssessmentDueDays, PeerInputDueDays = settings.PeerInputDueDays,
                   ManagerAssessmentDueDays = settings.ManagerAssessmentDueDays,
                   AcknowledgementReminderDays = settings.AcknowledgementReminderDays,

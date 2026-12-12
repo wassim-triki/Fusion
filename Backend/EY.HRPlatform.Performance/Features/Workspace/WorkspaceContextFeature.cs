@@ -1,3 +1,4 @@
+using EY.HRPlatform.Performance.Domain.Settings;
 using EY.HRPlatform.Performance.Domain.Common;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Features.Ai;
@@ -94,7 +95,9 @@ public sealed class GetWorkspaceContextHandler(PerformanceDbContext db, Performa
             CanCalibrate: grants.CanCalibrate,
             CanViewOrgDirection: grants.Administers || grants.PublishesStrategy || grants.ManagesOrgObjectives || orgRead,
             CanChooseOrganizationScope: grants.Administers || grants.AggregateViewScope == "Tenant",
-            AiAssistance: await PerformanceAiAccess.IsAvailableAsync(db, ai, cancellationToken));
+            AiGoalSuggestions: await PerformanceAiAccess.IsAvailableAsync(db, ai, PerformanceAiFeature.GoalSuggestions, cancellationToken),
+            AiGoalCoach: await PerformanceAiAccess.IsAvailableAsync(db, ai, PerformanceAiFeature.GoalCoach, cancellationToken),
+            AiReviewDrafts: await PerformanceAiAccess.IsAvailableAsync(db, ai, PerformanceAiFeature.ReviewDrafts, cancellationToken));
 
         var destinations = new WorkspaceDestinationsDto(
             MyPlan: participates,

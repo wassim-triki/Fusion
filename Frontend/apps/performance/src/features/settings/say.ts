@@ -1,17 +1,6 @@
 import { useLocale } from "next-intl";
 import { ApiError } from "@repo/api";
-import { englishSay, useSay, type Say } from "@repo/ds/lib/say";
-import { englishMessages } from "@/i18n/messages";
-
-/**
- * Performance's `settings` catalogue through @repo/ds's shared {@link Say}.
- * The sections' pure helpers (what saving does) take one, English by default, so they
- * can be tested without rendering.
- */
-export type { Say };
-
-/** The catalogue in English, for code outside a translated tree (and tests). */
-export const sayInEnglish: Say = englishSay(englishMessages, "settings");
+import { useSay, type Say } from "@repo/ds/lib/say";
 
 /** The catalogue in the person's language. */
 export function useSettingsSay(): Say {

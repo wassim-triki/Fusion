@@ -332,8 +332,6 @@ export interface SettingsSaveStatusProps {
   saving: boolean;
   /** Goes up by one each time a save lands. */
   savedCount: number;
-  /** Said under "Saved" when that save did more than store the values. */
-  savedNote?: string | null;
   /** The save failed for another reason: what happened, in one line. */
   error?: string | null;
   conflict?: SettingsConflict | null;
@@ -343,8 +341,28 @@ export interface SettingsSaveStatusProps {
   onReload: () => void;
 }
 
-/** Compact, so a save says itself without taking the page. */
-const SAVE_TOAST = { classNames: { toast: "py-2.5! px-3.5! gap-2!", title: "text-sm! font-medium!" } };
+/**
+ * Compact and quiet, so a save says itself without taking the page: as wide as its words (up to sonner's width) and
+ * kept to the inline-end edge, the icon on the first line in the outcome's colour, a note (Reload's reason) muted under it, Retry or Reload
+ * as a text action rather than a filled button.
+ */
+const SAVE_TOAST = {
+  // One toast id moves through saving, saved and failed, and sonner keeps an option the next call leaves out: each call
+  // starts from no note and no action.
+  description: undefined,
+  action: undefined,
+  classNames: {
+    toast:
+      "inset-s-auto! inset-e-0! w-fit! max-w-(--width)! items-start! gap-2! py-2.5! ps-3! pe-4! shadow-overlay! [overflow-wrap:normal]! [--toast-icon-margin-start:0px] [--toast-icon-margin-end:0px]",
+    icon: "mt-px! text-muted-foreground",
+    content: "gap-1! min-w-0 wrap-anywhere",
+    title: "type-label text-foreground",
+    description: "type-meta text-muted-foreground! text-pretty",
+    success: "[&_[data-icon]]:text-success",
+    error: "[&_[data-icon]]:text-destructive",
+    actionButton: "-my-1! ms-3! h-7! rounded-control-sm! bg-transparent! px-2! type-label text-primary-ink! transition-colors hover:bg-inlay!",
+  },
+};
 
 /**
  * For a page whose pieces save on their own (a competency, a cell): wraps each save in the same toast as
@@ -385,7 +403,6 @@ const PIECE_SAVE_TOAST = "settings-piece-save";
 export function SettingsSaveStatus({
   saving,
   savedCount,
-  savedNote,
   error,
   conflict,
   conflictPending = false,
@@ -397,14 +414,12 @@ export function SettingsSaveStatus({
   const sectionName = useSettingsSectionName();
   const id = useId();
   const conflicted = Boolean(conflict) || conflictPending;
-  const note = useRef(savedNote);
-  note.current = savedNote;
 
   useEffect(() => {
     if (saving) toast.loading(t("saving"), { ...SAVE_TOAST, id });
   }, [saving, id, t]);
   useEffect(() => {
-    if (savedCount > 0) toast.success(t("saved"), { ...SAVE_TOAST, id, description: note.current ?? undefined, duration: note.current ? 6000 : 1800 });
+    if (savedCount > 0) toast.success(t("saved"), { ...SAVE_TOAST, id, duration: 1800 });
   }, [savedCount, id, t]);
   useEffect(() => {
     if (error) toast.error(error, { ...SAVE_TOAST, id, duration: Infinity, action: { label: t("retry"), onClick: onRetry } });

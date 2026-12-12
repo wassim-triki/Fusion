@@ -82,6 +82,68 @@ function CompetenciesSkeleton() {
   );
 }
 
+/** A Reviews card: its serif title, then its body. */
+function ReviewsCardSkeleton({ title, children }: { title: number; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4 rounded-surface bg-card px-5 pb-5 pt-6">
+      <Skeleton className="h-6" style={{ width: `${title}rem` }} />
+      {children}
+    </div>
+  );
+}
+
+/** Reviews: the three part tiles and four deadline tiles, the nine-box, then a card of questions. */
+function ReviewsSkeleton() {
+  return (
+    <div aria-busy className="flex flex-col gap-4">
+      <ReviewsCardSkeleton title={11}>
+        <div className="grid grid-cols-3 gap-2.5">
+          {[0, 1, 2].map((tile) => <Skeleton key={tile} className="h-16 rounded-inset" />)}
+        </div>
+        <Skeleton className="mt-4 h-6 w-28" />
+        <div className="grid grid-cols-2 gap-2.5">
+          {[0, 1, 2, 3].map((tile) => <Skeleton key={tile} className="h-[84px] rounded-inset" />)}
+        </div>
+      </ReviewsCardSkeleton>
+      <ReviewsCardSkeleton title={12}>
+        <div className="ms-8 grid grid-cols-6 gap-1.5">
+          {Array.from({ length: 9 }, (_, cell) => (
+            <Skeleton key={cell} className="col-span-2 h-10 rounded-inset" />
+          ))}
+        </div>
+        <div className="ms-8 grid grid-cols-6 gap-1.5">
+          {[0, 1, 2, 3, 4, 5].map((level) => <Skeleton key={level} className="mx-auto size-7 rounded-full" />)}
+        </div>
+      </ReviewsCardSkeleton>
+      <ReviewsCardSkeleton title={10}>
+        {[60, 40, 52].map((width) => (
+          <div key={width} className="flex items-center gap-3">
+            <Skeleton className="size-8 shrink-0 rounded-full" />
+            <Skeleton className="h-4" style={{ width: `${width}%` }} />
+          </div>
+        ))}
+      </ReviewsCardSkeleton>
+    </div>
+  );
+}
+
+/** Planning: the two plan tiles, three alignment cards, then three measure cards. */
+function PlanningSkeleton() {
+  const cards = <div className="grid grid-cols-3 gap-2.5">{[0, 1, 2].map((card) => <Skeleton key={card} className="h-[52px] rounded-control" />)}</div>;
+  return (
+    <div aria-busy className="flex flex-col gap-4">
+      <ReviewsCardSkeleton title={5}>
+        <div className="grid grid-cols-2 gap-2.5">
+          {[0, 1, 2].map((tile) => <Skeleton key={tile} className="h-[84px] rounded-inset" />)}
+        </div>
+      </ReviewsCardSkeleton>
+      <ReviewsCardSkeleton title={16}>{cards}</ReviewsCardSkeleton>
+      <ReviewsCardSkeleton title={16}>{cards}</ReviewsCardSkeleton>
+      <ReviewsCardSkeleton title={16}>{cards}</ReviewsCardSkeleton>
+    </div>
+  );
+}
+
 export interface SectionShape {
   wide?: boolean;
   studio?: boolean;
@@ -94,7 +156,8 @@ export function sectionShape(id: string): SectionShape {
     return { wide: true, skeleton: <RatingScaleSkeleton /> };
   if (id === "competencies")
     return { studio: true, skeleton: <CompetenciesSkeleton /> };
-  if (id === "values") return { wide: true };
+  if (id === "reviews") return { skeleton: <ReviewsSkeleton /> };
+  if (id === "planning") return { skeleton: <PlanningSkeleton /> };
   return {};
 }
 

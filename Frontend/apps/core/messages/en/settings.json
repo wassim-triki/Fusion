@@ -89,22 +89,14 @@
     "noDaysOff": "No days off",
     "chooseDay": "Choose at least one working day.",
     "notSaved": "These details were not saved.",
-    "askFusion": "Ask Fusion",
-    "askFusionAnswers": "Answers questions with AI",
-    "askFusionOn": "Questions and only what they need from Fusion go to the AI provider. Each person gets answers within what they can see.",
-    "askFusionOff": "Ask Fusion still finds people and pages. Nothing goes to the AI provider.",
     "on": "On",
     "off": "Off"
   },
   "employeeFields": {
     "didNotLoad": "Employee fields didn't load",
     "notSaved": "Employee fields didn't save. Try again.",
-    "leave": "Leave without saving? Your changes to Employee fields are discarded.",
     "newField": "New field",
     "editField": "Edit field",
-    "save": "Save changes",
-    "saving": "Saving…",
-    "discard": "Discard",
     "cancel": "Cancel",
     "apply": "Apply",
     "remove": "Remove",
@@ -740,5 +732,24 @@
       "confirmFailed": "Your provider didn't confirm it's you.",
       "generic": "That didn't work. Try again."
     }
+  },
+  "ai": {
+    "on": "On",
+    "off": "Off",
+    "askFusion": "Ask Fusion",
+    "askOn": "Answers questions with AI, within what each person can see",
+    "askOff": "Finds people and pages; nothing goes to AI",
+    "performance": "In Performance",
+    "starters": "Suggested goals",
+    "starterOne": "Cut site incidents by 30%",
+    "starterTwo": "Train 4 new site leads",
+    "coach": "Goal coach",
+    "coachBefore": "Improve safety",
+    "coachAfter": "Zero lost-time incidents by June",
+    "drafts": "Review drafts",
+    "expectations": "Competency expectations",
+    "expectationOne": "Leads a site safety walk",
+    "expectationTwo": "Coaches two juniors",
+    "notSaved": "AI settings didn't save. Try again."
   }
 }

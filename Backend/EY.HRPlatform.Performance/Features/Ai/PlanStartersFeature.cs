@@ -1,3 +1,4 @@
+using EY.HRPlatform.Performance.Domain.Settings;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -81,7 +82,7 @@ public sealed class SuggestPlanStartersHandler(
         var plan = await db.EmployeePlans.AsNoTracking().FirstOrDefaultAsync(p => p.CycleId == cycle.Id && p.EmployeeId == me, token);
         if (plan is not null && !PlansComposer.CanAuthor(plan, planActor)) return forbidden;
 
-        if (!await PerformanceAiAccess.IsAvailableAsync(db, ai, token)) return Fail(PerformanceErrors.AiUnavailable());
+        if (!await PerformanceAiAccess.IsAvailableAsync(db, ai, PerformanceAiFeature.GoalSuggestions, token)) return Fail(PerformanceErrors.AiUnavailable());
 
         var graph = await GoalsComposer.LoadGraphAsync(db, workforce, cycle, token, new CycleViewer(planActor.ToGoalActor(), null));
         var targets = PlansComposer.AlignmentTargets(graph)

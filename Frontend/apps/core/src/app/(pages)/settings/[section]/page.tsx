@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import { CoreSettingsSectionHost } from "@/features/settings/section-host";
+import { AiSettings } from "@/features/settings/sections/ai";
 import { ApprovalsSettings } from "@/features/settings/sections/approvals";
 import { ChecklistsSettings } from "@/features/settings/sections/checklists";
 import { ChangeHistorySettings } from "@/features/settings/sections/change-history";
@@ -43,6 +44,8 @@ export default function SettingsSectionPage({ params }: { params: Promise<{ sect
             return <ChecklistsSettings section={section} />;
           case "sign-in":
             return <SignInSettings section={section} />;
+          case "ai":
+            return <AiSettings section={section} />;
           case "notifications":
             return <NotificationsSettings section={section} />;
           default:

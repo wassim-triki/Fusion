@@ -157,7 +157,7 @@ public sealed class CreateReviewRoundHandler(PerformanceDbContext db, ITenantCon
     }
 }
 
-/// <summary>A new Draft round added with everyone in the year as its subjects, each reviewed by their responsible manager.</summary>
+/// <summary>A new Draft round added with everyone in the year as its subjects, each reviewed by their responsible manager, and the company's questions picked.</summary>
 internal static class ReviewRoundDrafts
 {
     public static async Task<List<ReviewRoundSubject>> AddAsync(PerformanceDbContext db, IPerformanceAudit audit, Guid tenantId,
@@ -173,6 +173,11 @@ internal static class ReviewRoundDrafts
             var reviewerName = plan?.ResponsibleManagerName ?? p.ManagerDisplayName;
             return ReviewRoundSubject.Create(tenantId, round.Id, p, reviewerId, reviewerName);
         }).ToList();
+        // The round starts with the company's questions already picked (its first five per audience, in the library's
+        // order); HR only unticks what this round leaves out.
+        var library = (await ReviewQuestionLibrary.LoadAsync(db, tenantId, cancellationToken))
+            .Where(q => q.State == ReviewQuestionState.Active).OrderBy(q => q.SortOrder).ToList();
+        round.SetQuestions(library.GroupBy(q => q.Audience).SelectMany(g => g.Take(ReviewRound.MaxQuestionsPerAudience)).ToList());
         db.ReviewRounds.Add(round);
         db.ReviewRoundSubjects.AddRange(rows);
         audit.Record(tenantId, "ReviewRound", round.Id, cycle.Id, PerformanceAuditActions.ReviewRoundCreated,

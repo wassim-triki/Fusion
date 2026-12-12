@@ -31,7 +31,7 @@ public sealed class EmployeePlansTests
         Guid ManagerId,
         Guid ParticipantId);
 
-    private static async Task<Fixture> ArrangeAsync(bool standaloneAllowed = true, bool active = true, PlanAlignmentPolicy? alignmentPolicy = null)
+    private static async Task<Fixture> ArrangeAsync(bool standaloneAllowed = true, bool active = true, PlanAlignmentPolicy? alignmentPolicy = null, (int Min, int Max)? objectives = null)
     {
         var store = TestStore.ForNewTenant();
         var workforce = new FakeCoreWorkforceClient();
@@ -53,7 +53,7 @@ public sealed class EmployeePlansTests
             db.Objectives.Add(strategic);
             db.Participants.Add(participant);
             var settings = SettingsWith(store.TenantId, standaloneAllowed);
-            if (alignmentPolicy is { } policy) settings.Update(settings.DefaultMeasurementMethod, 3, 6, 30, policy);
+            if (alignmentPolicy is { } policy) settings.Update(settings.DefaultMeasurementMethod, objectives?.Min ?? 1, objectives?.Max ?? 6, 30, policy);
             db.CycleSettings.Add(settings);
             await db.SaveChangesAsync();
             if (!active)
@@ -72,8 +72,9 @@ public sealed class EmployeePlansTests
     private static CycleSettings SettingsWith(Guid tenantId, bool standaloneAllowed)
     {
         var settings = CycleSettings.CreateDefault(tenantId);
+        settings.Update(settings.DefaultMeasurementMethod, 1, settings.SuggestedObjectiveCountMax, settings.PlanningDeadlineOffsetDays, settings.PlanAlignmentPolicy);
         if (!standaloneAllowed)
-            settings.Update(settings.DefaultMeasurementMethod, settings.SuggestedObjectiveCountMin, settings.SuggestedObjectiveCountMax, settings.PlanningDeadlineOffsetDays, planAlignmentPolicy: PlanAlignmentPolicy.EveryObjectiveConnected);
+            settings.Update(settings.DefaultMeasurementMethod, 1, settings.SuggestedObjectiveCountMax, settings.PlanningDeadlineOffsetDays, planAlignmentPolicy: PlanAlignmentPolicy.EveryObjectiveConnected);
         return settings;
     }
 
@@ -122,6 +123,17 @@ public sealed class EmployeePlansTests
         await CreatePlanAsync(f, Employee(f.EmployeeId));
         Assert.True((await AddObjectiveAsync(f, AlignedNumeric(f.StrategicId, 100m), Employee(f.EmployeeId))).IsSuccess);
         Assert.True((await SubmitAsync(f, Employee(f.EmployeeId))).IsSuccess);
+    }
+
+    [Fact]
+    public async Task A_plan_holds_as_many_objectives_as_the_cycle_set_at_launch()
+    {
+        var f = await ArrangeAsync(alignmentPolicy: PlanAlignmentPolicy.Optional, objectives: (2, 2));
+        await CreatePlanAsync(f, Employee(f.EmployeeId));
+        Assert.True((await AddObjectiveAsync(f, AlignedNumeric(f.StrategicId, 100m), Employee(f.EmployeeId))).IsSuccess);
+        var tooFew = await SubmitAsync(f, Employee(f.EmployeeId));
+        Assert.True(tooFew.IsFailure);
+        Assert.Contains("at least 2", tooFew.Error.Message);
     }
 
     // ── Planning opens at activation ──────────────────────────────────────

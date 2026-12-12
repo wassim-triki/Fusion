@@ -3,6 +3,7 @@
     "settings": {
       "title": "Paramètres",
       "you": "Vous",
+      "company": "Entreprise",
       "preferences": "Préférences",
       "notifications": "Notifications",
       "viewOnly": "Lecture seule",
@@ -28,12 +29,9 @@
         "change-history": "Historique des modifications",
         "rating-scale": "Échelle de notation",
         "competencies": "Compétences",
-        "values": "Valeurs",
-        "review-questions": "Questions d’évaluation",
         "reviews": "Évaluations",
         "planning": "Planification",
-        "conversations": "Échanges",
-        "ai-and-data": "IA et données"
+        "ai": "IA"
       },
       "changedBy": "Modifié par <b>{actor}</b>",
       "setUp": "Configuré {when}",

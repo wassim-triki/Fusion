@@ -32,8 +32,20 @@ public sealed class CycleSettings : PerformanceAggregate
     /// <summary>Months uploaded evidence is retained after its Cycle closes.</summary>
     public int EvidenceRetentionMonths { get; private set; } = 36;
 
-    /// <summary>Whether Performance AI runs for this tenant. Live policy: never captured in an activation snapshot.</summary>
-    public bool AiAssistanceEnabled { get; private set; } = true;
+    /// <summary>Each Performance AI feature's own switch. Live policy: never captured in an activation snapshot.</summary>
+    public bool AiGoalSuggestionsEnabled { get; private set; } = true;
+    public bool AiGoalCoachEnabled { get; private set; } = true;
+    public bool AiReviewDraftsEnabled { get; private set; } = true;
+    public bool AiCompetencyDraftsEnabled { get; private set; } = true;
+
+    public bool AiOn(PerformanceAiFeature feature) => feature switch
+    {
+        PerformanceAiFeature.GoalSuggestions => AiGoalSuggestionsEnabled,
+        PerformanceAiFeature.GoalCoach => AiGoalCoachEnabled,
+        PerformanceAiFeature.ReviewDrafts => AiReviewDraftsEnabled,
+        PerformanceAiFeature.CompetencyDrafts => AiCompetencyDraftsEnabled,
+        _ => false,
+    };
 
     /// <summary>The cadence a new 1:1 series starts with unless the person starting it picks another. Never snapshotted.</summary>
     public EY.HRPlatform.Performance.Domain.Conversations.OneOnOneCadence DefaultOneOnOneCadence { get; private set; }
@@ -71,7 +83,6 @@ public sealed class CycleSettings : PerformanceAggregate
             DefaultObjectiveRatingsEnabled = true,
             DefaultCalibrationEnabled = false,
             EvidenceRetentionMonths = 36,
-            AiAssistanceEnabled = true,
             DefaultOneOnOneCadence = EY.HRPlatform.Performance.Domain.Conversations.OneOnOneCadence.EveryTwoWeeks,
             SelfAssessmentDueDays = 14,
             PeerInputDueDays = 14,
@@ -123,7 +134,7 @@ public sealed class CycleSettings : PerformanceAggregate
         bool? defaultSelfAssessmentEnabled = null,
         bool? defaultObjectiveRatingsEnabled = null,
         bool? defaultCalibrationEnabled = null,
-        bool? aiAssistanceEnabled = null,
+        PerformanceAiSwitches? ai = null,
         EY.HRPlatform.Performance.Domain.Conversations.OneOnOneCadence? defaultOneOnOneCadence = null)
     {
         if (suggestedObjectiveCountMin < 1 || suggestedObjectiveCountMax < suggestedObjectiveCountMin || suggestedObjectiveCountMax > 20)
@@ -145,7 +156,13 @@ public sealed class CycleSettings : PerformanceAggregate
         if (defaultSelfAssessmentEnabled is not null) DefaultSelfAssessmentEnabled = defaultSelfAssessmentEnabled.Value;
         if (defaultObjectiveRatingsEnabled is not null) DefaultObjectiveRatingsEnabled = defaultObjectiveRatingsEnabled.Value;
         if (defaultCalibrationEnabled is not null) DefaultCalibrationEnabled = defaultCalibrationEnabled.Value;
-        if (aiAssistanceEnabled is not null) AiAssistanceEnabled = aiAssistanceEnabled.Value;
+        if (ai is { } on)
+        {
+            AiGoalSuggestionsEnabled = on.GoalSuggestions ?? AiGoalSuggestionsEnabled;
+            AiGoalCoachEnabled = on.GoalCoach ?? AiGoalCoachEnabled;
+            AiReviewDraftsEnabled = on.ReviewDrafts ?? AiReviewDraftsEnabled;
+            AiCompetencyDraftsEnabled = on.CompetencyDrafts ?? AiCompetencyDraftsEnabled;
+        }
         if (defaultOneOnOneCadence is not null) DefaultOneOnOneCadence = defaultOneOnOneCadence.Value;
         MarkUpdated();
     }
@@ -167,3 +184,9 @@ public sealed record CycleSettingsSnapshot(
     int SuggestedObjectiveCountMax,
     int PlanningDeadlineOffsetDays,
     PlanAlignmentPolicy PlanAlignmentPolicy);
+
+/// <summary>The Performance features AI runs in; each has its own switch in Settings › AI.</summary>
+public enum PerformanceAiFeature { GoalSuggestions, GoalCoach, ReviewDrafts, CompetencyDrafts }
+
+/// <summary>AI switches to change; a null one keeps its value.</summary>
+public sealed record PerformanceAiSwitches(bool? GoalSuggestions = null, bool? GoalCoach = null, bool? ReviewDrafts = null, bool? CompetencyDrafts = null);

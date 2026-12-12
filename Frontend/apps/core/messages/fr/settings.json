@@ -89,22 +89,14 @@
     "noDaysOff": "Aucun jour non travaillé",
     "chooseDay": "Choisissez au moins un jour travaillé.",
     "notSaved": "Ces informations n’ont pas été enregistrées.",
-    "askFusion": "Ask Fusion",
-    "askFusionAnswers": "Répond aux questions avec l’IA",
-    "askFusionOn": "Les questions, et seulement ce dont elles ont besoin dans Fusion, vont au fournisseur d’IA. Chacun obtient des réponses dans la limite de ce qu’il peut voir.",
-    "askFusionOff": "Ask Fusion trouve toujours les personnes et les pages. Rien ne part vers le fournisseur d’IA.",
     "on": "Activé",
     "off": "Désactivé"
   },
   "employeeFields": {
     "didNotLoad": "Impossible de charger les champs collaborateur",
     "notSaved": "Les champs collaborateur n’ont pas été enregistrés. Réessayez.",
-    "leave": "Quitter sans enregistrer ? Vos modifications des champs collaborateur seront perdues.",
     "newField": "Nouveau champ",
     "editField": "Modifier le champ",
-    "save": "Enregistrer",
-    "saving": "Enregistrement…",
-    "discard": "Annuler les modifications",
     "cancel": "Annuler",
     "apply": "Appliquer",
     "remove": "Supprimer",
@@ -740,5 +732,24 @@
       "confirmFailed": "Votre fournisseur n’a pas confirmé votre identité.",
       "generic": "Cela n’a pas fonctionné. Réessayez."
     }
+  },
+  "ai": {
+    "on": "Activé",
+    "off": "Désactivé",
+    "askFusion": "Ask Fusion",
+    "askOn": "Répond aux questions avec l'IA, dans ce que chacun peut voir",
+    "askOff": "Trouve personnes et pages ; rien n'est envoyé à l'IA",
+    "performance": "Dans Performance",
+    "starters": "Objectifs suggérés",
+    "starterOne": "Réduire les incidents de 30 %",
+    "starterTwo": "Former 4 chefs de chantier",
+    "coach": "Coach d'objectifs",
+    "coachBefore": "Améliorer la sécurité",
+    "coachAfter": "Zéro accident avec arrêt d'ici juin",
+    "drafts": "Brouillons d'évaluation",
+    "expectations": "Attentes par compétence",
+    "expectationOne": "Mène une visite sécurité",
+    "expectationTwo": "Accompagne deux juniors",
+    "notSaved": "Les réglages IA n'ont pas été enregistrés. Réessayez."
   }
 }

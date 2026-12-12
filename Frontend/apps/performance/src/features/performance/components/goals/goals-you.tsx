@@ -119,6 +119,7 @@ export function GoalsYou({ cycle, header }: { cycle: CycleSummaryDto; header: (a
       standaloneAllowed={plan?.readiness.standaloneAllowed ?? preview?.standaloneAllowed ?? false}
       teamName={plan?.orgUnitName ?? preview?.orgUnitName}
       starter={typeof composing === "object" ? composing : undefined}
+      defaultMethod={plan?.readiness.defaultMeasurementMethod ?? preview?.defaultMeasurementMethod}
       otherWeightTotal={plan?.readiness.weightTotal ?? 0}
       onCreate={async (request: Omit<AddPlanObjectiveRequest, "expectedVersion">) => {
         // The first goal makes the plan; the two calls run in order so the plan exists before the goal is added.

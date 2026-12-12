@@ -277,7 +277,7 @@ public sealed class RunReviewDraftHandler(
             question = snapshot.Text;
         }
 
-        if (!await PerformanceAiAccess.IsAvailableAsync(db, ai, token)) return Result.Failure<ReviewDraftDto>(PerformanceErrors.AiUnavailable());
+        if (!await PerformanceAiAccess.IsAvailableAsync(db, ai, PerformanceAiFeature.ReviewDrafts, token)) return Result.Failure<ReviewDraftDto>(PerformanceErrors.AiUnavailable());
         var feature = lens == DraftLens.Manager ? ReviewDraftVersions.ManagerFeature : ReviewDraftVersions.SelfFeature;
         var sources = await ReviewDraftSources.CompileAsync(db, review, round, lens, PerformanceClock.UtcNow, token);
         var started = Stopwatch.GetTimestamp();

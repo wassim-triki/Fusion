@@ -77,7 +77,10 @@ public sealed class ReviewQuestion : PerformanceAggregate
     }
 }
 
-/// <summary>The nine questions a tenant's library starts with: three per audience.</summary>
+/// <summary>
+/// The seven questions a tenant's library starts with: three for the person, two each for the manager and peers, who also
+/// rate goals and competencies and often answer for several people. Room is left for a company's own.
+/// </summary>
 public static class ReviewQuestionDefaults
 {
     public static readonly IReadOnlyList<(ReviewQuestionAudience Audience, string Text)> Questions =
@@ -87,10 +90,8 @@ public static class ReviewQuestionDefaults
         (ReviewQuestionAudience.Person, "What do you want to learn next?"),
         (ReviewQuestionAudience.Manager, "What should they keep doing?"),
         (ReviewQuestionAudience.Manager, "Where would you like to see them grow?"),
-        (ReviewQuestionAudience.Manager, "How did they support the team?"),
         (ReviewQuestionAudience.Peer, "What is one thing they do really well?"),
         (ReviewQuestionAudience.Peer, "What could they do differently?"),
-        (ReviewQuestionAudience.Peer, "How was it working with them?"),
     ];
 
     public static IReadOnlyList<ReviewQuestion> Create(Guid tenantId)

@@ -97,21 +97,16 @@ export function RatingScaleSettings({ section }: { section: FusionSettingsSectio
   const save = useSaveRatingScale();
   const saved = query.data?.levels;
   const version = query.data?.version ?? 0;
-  const scaleVersion = query.data?.scaleVersion ?? 1;
   const { mutateAsync } = save;
   const leavePending = useTranslations("ds.settings")("leavePending");
-  // Whether the last save started a new version: reviews already rating on the old one keep its words.
-  const [newVersion, setNewVersion] = useState(false);
   const persist = useCallback(
     async (levels: Levels) => {
-      const result = await mutateAsync({
+      return mutateAsync({
         expectedVersion: version,
         levels: levels.map((level) => ({ ...level, label: level.label.trim(), description: level.description?.trim() || null })),
       });
-      setNewVersion(result.scaleVersion !== scaleVersion);
-      return result;
     },
-    [mutateAsync, version, scaleVersion]
+    [mutateAsync, version]
   );
   const staged = useStagedSettings(saved, persist, {
     onReload: () => void query.refetch(),
@@ -215,7 +210,6 @@ export function RatingScaleSettings({ section }: { section: FusionSettingsSectio
             <SettingsSaveStatus
               saving={staged.saving}
               savedCount={staged.savedCount}
-              savedNote={newVersion ? t("consequence") : null}
               error={failure(staged.error, t("notSaved"))}
               conflict={saver}
               conflictPending={staged.conflict && !saver}

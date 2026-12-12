@@ -1,3 +1,4 @@
+using EY.HRPlatform.Performance.Domain.Settings;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -97,7 +98,7 @@ public sealed class RunObjectiveCoachHandler(
         if (context.IsFailure) return Result.Failure<ObjectiveCoachResultDto>(context.Error);
         var (unitName, allowed) = context.Value;
 
-        if (!await PerformanceAiAccess.IsAvailableAsync(db, ai, cancellationToken))
+        if (!await PerformanceAiAccess.IsAvailableAsync(db, ai, PerformanceAiFeature.GoalCoach, cancellationToken))
             return Result.Failure<ObjectiveCoachResultDto>(PerformanceErrors.AiUnavailable());
 
         var targets = allowed

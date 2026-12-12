@@ -87,6 +87,7 @@ export function PlanGoalComposer({
   teamName,
   objective,
   starter,
+  defaultMethod,
   otherWeightTotal,
   onCreate,
   onUpdate,
@@ -101,6 +102,8 @@ export function PlanGoalComposer({
   objective?: PlanObjectiveDto;
   /** A suggested goal to start from (D-59): its title and the goal it would support, marked as suggested. */
   starter?: { title: string; parentObjectiveId: string | null };
+  /** The measure a new goal starts with: the company's choice in Settings › Planning. */
+  defaultMethod?: MeasurementMethod;
   /** Combined weight of the plan's other objectives — the allocation before this objective is committed. */
   otherWeightTotal: number;
   onCreate: (
@@ -157,7 +160,7 @@ export function PlanGoalComposer({
       objective?.planWeight != null ? String(objective.planWeight) : ""
     );
     const numeric = m?.method === "NumericTarget" ? m : null;
-    setMethod(m?.method ?? null);
+    setMethod(m?.method ?? (objective ? null : defaultMethod ?? null));
     setMilestones(milestonesFromMeasurement(m));
     setBaseline(numeric ? String(numeric.baseline) : "");
     setTarget(numeric ? String(numeric.target) : "");

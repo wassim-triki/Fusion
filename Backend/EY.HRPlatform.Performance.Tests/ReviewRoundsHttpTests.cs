@@ -16,7 +16,7 @@ public sealed class ReviewRoundsHttpTests
     {
         await using var factory = new PerformanceApiFactory();
         var start = new DateOnly(2026, 1, 1);
-        var end = new DateOnly(2026, 12, 31);
+        var end = new DateOnly(2027, 12, 31); // past any due date the round sets from today
         var cycle = PerformanceCycle.CreateDraft(factory.Store.TenantId, "FY26", start, end, start.AddDays(30)).Activated();
         var subject = factory.Core.Add("Subject");
         var recordedReviewer = factory.Core.Add("Recorded reviewer");

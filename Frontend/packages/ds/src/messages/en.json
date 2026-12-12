@@ -3,6 +3,7 @@
     "settings": {
       "title": "Settings",
       "you": "You",
+      "company": "Company",
       "preferences": "Preferences",
       "notifications": "Notifications",
       "viewOnly": "View only",
@@ -28,12 +29,9 @@
         "change-history": "Change history",
         "rating-scale": "Rating scale",
         "competencies": "Competencies",
-        "values": "Values",
-        "review-questions": "Review questions",
         "reviews": "Reviews",
         "planning": "Planning",
-        "conversations": "Conversations",
-        "ai-and-data": "AI and data"
+        "ai": "AI"
       },
       "changedBy": "<b>{actor}</b> changed it",
       "setUp": "Set up {when}",

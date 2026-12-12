@@ -27,8 +27,10 @@ import {
   Switch,
   cn,
 } from "@repo/ds";
-import { Said, Section, SettingsPage } from "@repo/ds/shell";
-import { Check, Eye, LockKeyhole, MoreHorizontal, Plus, Save, X } from "@repo/ds/icons";
+import { Said, Section, SettingsPage, SettingsSaveStatus } from "@repo/ds/shell";
+import { useStagedSettings } from "@repo/api/react";
+import { useSettingsConflictSaver } from "@repo/api/query";
+import { Check, Eye, LockKeyhole, MoreHorizontal, Plus, X } from "@repo/ds/icons";
 import { usePeople, usePeopleFields, usePeopleProfile } from "@/features/people/api/use-people";
 import { Monogram } from "@/features/people/components/workforce-ui";
 import { useEmployeeFields, useUpdateEmployeeFields } from "@/features/settings/api/use-tenant-settings";
@@ -65,14 +67,25 @@ export function EmployeeFieldsSettings({ section }: { section: FusionSettingsSec
   const query = useEmployeeFields();
   const update = useUpdateEmployeeFields();
   const people = usePeople({ page: 1, pageSize: 50, sort: "Name", direction: "Asc" });
-  const [draft, setDraft] = useState<EmployeeFieldDefinitionDto[] | null>(null);
   const [previewKey, setPreviewKey] = useState("");
   const [editing, setEditing] = useState<EmployeeFieldDefinitionDto | "new" | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
+  const leavePending = useTranslations("ds.settings")("leavePending");
   const saved = query.data?.fields;
-  const fields = draft ?? saved ?? [];
-  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved);
+  const version = query.data?.version ?? null;
+  const { mutateAsync } = update;
+  const persist = useCallback(
+    (next: EmployeeFieldDefinitionDto[]) =>
+      mutateAsync({ expectedVersion: version, input: { fields: next.map(({ builtIn: _builtIn, sourceKey: _sourceKey, ...field }) => field) } }),
+    [mutateAsync, version],
+  );
+  const staged = useStagedSettings(saved, persist, {
+    onReload: () => void query.refetch(),
+    leaveMessage: leavePending,
+  });
+  const saver = useSettingsConflictSaver("core", [section.id], staged.conflict);
+  const fields = staged.draft ?? [];
+  const stage = staged.update;
 
   useEffect(() => {
     if (previewKey || !people.data?.items.length) return;
@@ -84,10 +97,9 @@ export function EmployeeFieldsSettings({ section }: { section: FusionSettingsSec
 
   const change = useCallback(
     (key: string, next: (field: EmployeeFieldDefinitionDto) => EmployeeFieldDefinitionDto) => {
-      setDraft((current) => (current ?? saved ?? []).map((field) => (field.key === key ? next(field) : field)));
-      setError(null);
+      stage((current) => current.map((field) => (field.key === key ? next(field) : field)));
     },
-    [saved],
+    [stage],
   );
 
   const addGallery = (item: EmployeeFieldGalleryItemDto) => {
@@ -108,27 +120,12 @@ export function EmployeeFieldsSettings({ section }: { section: FusionSettingsSec
       sourceKey: null,
       galleryKey: item.key,
     };
-    setDraft([...(draft ?? saved ?? []), next]);
-    setError(null);
+    staged.update((current) => [...current, next]);
   };
 
   const remove = (key: string) => {
-    setDraft((current) => (current ?? saved ?? []).filter((field) => field.key !== key));
+    staged.update((current) => current.filter((field) => field.key !== key));
     setEditing(null);
-  };
-
-  const save = async () => {
-    if (!dirty) return;
-    setError(null);
-    try {
-      await update.mutateAsync({
-        expectedVersion: query.data?.version ?? null,
-        input: { fields: fields.map(({ builtIn: _builtIn, sourceKey: _sourceKey, ...field }) => field) },
-      });
-      setDraft(null);
-    } catch (caught) {
-      setError(refusal(caught, t("notSaved")));
-    }
   };
 
   if (query.error && !query.data) {
@@ -146,8 +143,6 @@ export function EmployeeFieldsSettings({ section }: { section: FusionSettingsSec
       aside={editable ? (
         <>
           <Button variant="outline" onClick={() => setEditing("new")}><Plus className="size-4" aria-hidden />{t("newField")}</Button>
-          <Button variant="ghost" disabled={!dirty || update.isLoading} onClick={() => { setDraft(null); setError(null); }}>{t("discard")}</Button>
-          <Button writes disabled={!dirty || update.isLoading} onClick={() => void save()}><Save className="size-4" aria-hidden />{update.isLoading ? t("saving") : t("save")}</Button>
         </>
       ) : undefined}
     >
@@ -165,7 +160,17 @@ export function EmployeeFieldsSettings({ section }: { section: FusionSettingsSec
           ))}
           <Gallery items={query.data?.gallery ?? []} added={new Set(fields.map((field) => field.galleryKey).filter(Boolean))} editable={editable} onAdd={addGallery} />
           <RecordsToComplete records={query.data?.recordsToComplete ?? []} />
-          {error ? <p role="alert" className="type-body text-destructive">{error}</p> : null}
+          {editable && saved ? (
+            <SettingsSaveStatus
+              saving={staged.saving}
+              savedCount={staged.savedCount}
+              error={staged.error ? refusal(staged.error, t("notSaved")) : null}
+              conflict={saver}
+              conflictPending={staged.conflict && !saver}
+              onRetry={staged.retry}
+              onReload={staged.reload}
+            />
+          ) : null}
         </div>
         <Preview
           people={people.data?.items ?? []}
@@ -182,7 +187,7 @@ export function EmployeeFieldsSettings({ section }: { section: FusionSettingsSec
         field={editing}
         onClose={() => setEditing(null)}
         onSave={(field) => {
-          if (editing === "new") setDraft([...(draft ?? saved ?? []), field]);
+          if (editing === "new") staged.update((current) => [...current, field]);
           else change(field.key, () => field);
           setEditing(null);
         }}

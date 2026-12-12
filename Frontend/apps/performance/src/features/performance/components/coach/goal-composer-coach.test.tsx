@@ -4,7 +4,7 @@ import type { AlignmentTargetDto, CycleSummaryDto, ObjectiveCoachResultDto, Plan
 import { PlanGoalComposer } from "../plan/goal-composer";
 
 const coachObjective = vi.hoisted(() => vi.fn());
-const capabilities = vi.hoisted(() => ({ aiAssistance: true }));
+const capabilities = vi.hoisted(() => ({ aiGoalCoach: true }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("../../api/use-performance", () => ({ useApis: () => ({ performance: { coachObjective } }) }));
 vi.mock("../../api/use-workspace", () => ({ useWorkspaceContext: () => ({ data: { capabilities } }) }));
@@ -66,7 +66,7 @@ async function askCoach() {
 
 describe("AI coach in the plan composer", () => {
   beforeEach(() => {
-    capabilities.aiAssistance = true;
+    capabilities.aiGoalCoach = true;
     coachObjective.mockReset();
     toast.error.mockReset();
   });

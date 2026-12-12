@@ -16,7 +16,9 @@ public sealed record PlanSubmissionFacts(
     bool ConnectsToStrategicDirection,
     bool HasStandaloneObjective,
     PlanAlignmentPolicy AlignmentPolicy,
-    bool EveryObjectiveConnectsToStrategicDirection = false)
+    bool EveryObjectiveConnectsToStrategicDirection = false,
+    int MinObjectives = 1,
+    int MaxObjectives = int.MaxValue)
 {
     public bool StandaloneAllowed => AlignmentPolicy != PlanAlignmentPolicy.EveryObjectiveConnected;
     public bool AlignmentSatisfied => AlignmentPolicy switch
@@ -108,6 +110,10 @@ public sealed class EmployeePlan : PerformanceAggregate
 
         if (facts.ObjectiveCount == 0)
             throw new InvalidOperationException("Add at least one objective before submitting.");
+        if (facts.ObjectiveCount < facts.MinObjectives)
+            throw new InvalidOperationException($"A plan needs at least {facts.MinObjectives} objectives.");
+        if (facts.ObjectiveCount > facts.MaxObjectives)
+            throw new InvalidOperationException($"A plan holds at most {facts.MaxObjectives} objectives.");
         if (!facts.EveryObjectiveHasWeight)
             throw new InvalidOperationException("Every objective needs a plan weight before submitting.");
         if (facts.WeightTotal != 100m)

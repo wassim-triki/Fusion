@@ -74,8 +74,11 @@ export interface CycleSettingsDto {
   defaultObjectiveRatingsEnabled: boolean;
   defaultCalibrationEnabled: boolean;
   evidenceRetentionMonths: number;
-  /** Performance AI for the tenant (D-26). Live policy, on by default; omitted on update keeps it. */
-  aiAssistanceEnabled: boolean;
+  /** Each Performance AI feature's switch (Settings › AI). Live policy, on by default; omitted on update keeps it. */
+  aiGoalSuggestionsEnabled: boolean;
+  aiGoalCoachEnabled: boolean;
+  aiReviewDraftsEnabled: boolean;
+  aiCompetencyDraftsEnabled: boolean;
   /** The cadence new 1:1 series start with (D-35). Omitted on update keeps it. */
   defaultOneOnOneCadence: OneOnOneCadence;
   /** Review due-date defaults in days (D-02); only rounds created afterwards use them. */
@@ -375,8 +378,10 @@ export interface WorkspaceCapabilitiesDto {
   canCalibrate: boolean;
   canViewOrgDirection: boolean;
   canChooseOrganizationScope: boolean;
-  /** Performance AI may run now: the tenant switch is on and the provider is up. Render AI only when true. */
-  aiAssistance: boolean;
+  /** Each AI feature may run now: its switch is on and the provider is up. Render that feature only when true. */
+  aiGoalSuggestions: boolean;
+  aiGoalCoach: boolean;
+  aiReviewDrafts: boolean;
 }
 
 /** Which primary destinations the workspace offers in the selected Cycle. */
@@ -1018,6 +1023,10 @@ export interface PlanReadinessDto {
   blockers: string[];
   /** Change requests from the latest return still to address before resubmitting. */
   openChangeRequests: number;
+  /** How many goals the year's plans hold, and the measure a new one starts with (set when the year launched). */
+  minObjectives: number;
+  maxObjectives: number;
+  defaultMeasurementMethod: MeasurementMethod;
 }
 
 /** A change requested on one objective when the plan was returned (D-09). */
@@ -1095,6 +1104,8 @@ export interface PlanPreviewDto {
   standaloneAllowed: boolean;
   reviewerBasis?: ReviewerBasis | null;
   reviewerAsOf?: string | null;
+  /** The measure the first goal starts with, from the year's plan rules. */
+  defaultMeasurementMethod: MeasurementMethod;
 }
 
 export interface MyPlanStateDto {

@@ -245,7 +245,6 @@ export function SignInSettings({ section }: { section: FusionSettingsSection }) 
             <SettingsSaveStatus
               saving={staged.saving}
               savedCount={staged.savedCount}
-              savedNote={staged.lastSave ? invitationsConsequence(staged.lastSave.from, staged.lastSave.to, roleName(staged.lastSave.to.defaultAccessProfileId), say) : null}
               error={failure(staged.error, say("invitations.notSaved"))}
               conflict={saver}
               conflictPending={staged.conflict && !saver}

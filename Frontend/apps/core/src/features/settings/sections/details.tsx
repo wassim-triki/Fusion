@@ -11,7 +11,7 @@ import {
 import { useTenantSummary } from "@repo/api/query";
 import { useStagedSettings, useFusionViewer } from "@repo/api/react";
 import { FUSION_MODULE_ICONS, SettingsBlock, SettingsPage, SettingsRow, SettingsRows, SettingsValue, SettingsSaveStatus, useSettingsSectionName } from "@repo/ds/shell";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from "@repo/ds";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ds";
 import { FilterChips } from "@repo/ds/choice";
 import { useSettingsConflictSaver } from "@repo/api/query";
 import { useOrganizationSettings, useUpdateOrganizationSettings } from "../api/use-tenant-settings";
@@ -118,7 +118,6 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
   const saver = useSettingsConflictSaver("core", [section.id], staged.conflict);
   const draft = staged.draft?.workingDays;
   const country = staged.draft?.country;
-  const answers = staged.draft?.assistantAnswers;
   const { countries, holidays } = useCountryHolidays(country, locale);
   const setDays = (workingDays: number[]) => staged.update((current) => ({ ...current, workingDays }));
   const preset = COMMON_WEEKS.find((week) => week.days.join() === draft?.join())?.key ?? "customWeek";
@@ -224,18 +223,6 @@ export function DetailsSettings({ section }: { section: FusionSettingsSection })
             </SettingsBlock>
           ) : null}
 
-          {answers !== undefined ? (
-            <SettingsBlock title={t("askFusion")}>
-              <SettingsRows>
-                <SettingsRow label={t("askFusionAnswers")} description={t(answers ? "askFusionOn" : "askFusionOff")} htmlFor={editable ? "ask-fusion-answers" : undefined}>
-                  {editable ? (
-                    <Switch id="ask-fusion-answers" checked={answers}
-                      onCheckedChange={(checked) => staged.update((current) => ({ ...current, assistantAnswers: checked }))} />
-                  ) : <SettingsValue>{t(answers ? "on" : "off")}</SettingsValue>}
-                </SettingsRow>
-              </SettingsRows>
-            </SettingsBlock>
-          ) : null}
 
           <SettingsBlock title={t("modules")} meta={t("modulesOn", { count: modules.length })}>
             <ul className="grid gap-3 sm:grid-cols-2">

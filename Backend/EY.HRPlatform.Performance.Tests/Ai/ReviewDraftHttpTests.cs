@@ -170,7 +170,7 @@ public sealed class ReviewDraftHttpTests
         await using (var db = factory.Store.NewContext())
         {
             var settings = CycleSettings.CreateDefault(factory.Store.TenantId);
-            settings.Update(settings.DefaultMeasurementMethod, 3, 6, 30, settings.PlanAlignmentPolicy, aiAssistanceEnabled: false);
+            settings.Update(settings.DefaultMeasurementMethod, 3, 6, 30, settings.PlanAlignmentPolicy, ai: new(ReviewDrafts: false));
             db.CycleSettings.Add(settings);
             await db.SaveChangesAsync();
         }

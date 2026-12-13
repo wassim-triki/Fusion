@@ -39,7 +39,7 @@ public sealed class AcrossFusionTests
         db.EmployeePlans.Add(plan);
         // Lina is accountable for her unit's goal; Nour's first goal supports it.
         var unit = Objective.CreateOrganizational(tenant, cycle.Id, Guid.NewGuid(), "Platform", "Cut incidents by 40%", null, lina, null,
-            Start, End, ObjectiveProgressSource.Direct, ObjectiveMeasurement.ManualPercentage(), null, null, Start, End);
+            Start, End, ObjectiveMeasurement.ManualPercentage(), null, null, Start, End);
         unit.Publish();
         db.Objectives.Add(unit);
         db.Objectives.AddRange(

@@ -8,16 +8,12 @@
     "toLookAtCount": "للمراجعة {count}",
     "everyone": "الجميع",
     "yourNextStep": "خطوتك التالية",
-    "allReadyAsRated": "{count, plural, one {التقييم الوارد جاهز كما قُيّم} other {كل التقييمات الواردة (#) جاهزة كما قُيّمت}}",
-    "allReady": "{count, plural, one {التقييم الوارد جاهز} other {كل التقييمات الواردة (#) جاهزة}}",
+    "allReady": "{count, plural, one {التقييم <em>#</em> جاهز} other {كل <em># تقييمات</em> جاهزة}}",
     "nothingInYet": "لم يصل أي تقييم من المديرين بعد",
-    "resultsOut": "النتائج في {day}",
     "lookAtEveryone": "عرض الجميع",
-    "release": "{count, plural, one {نشر نتيجة واحدة} other {نشر # نتائج}}",
+    "release": "النشر من صفحة السنة",
     "checkedAsTheyCame": "فُحصت وفق إشارات الجولة عند وصول كل منها",
     "stillWritingGoOut": "{count, plural, one {التقييم قيد الكتابة يُنشر} other {# قيد الكتابة تُنشر}} عندما يرسلها المدير",
-    "reviews": "التقييمات",
-    "inOf": "وصل {count} من {total}",
     "kept": "أُبقيت {level}",
     "fromTo": "من {from} إلى {to}",
     "managerTold": "أُبلغ {name}",
@@ -26,14 +22,13 @@
     "changedToast": "{name} الآن {level}؛ وأُبلغ {manager}",
     "couldntSave": "تعذّر حفظ هذا القرار.",
     "couldntUndo": "تعذّر التراجع.",
-    "flow": {
-      "writing": "قيد الكتابة",
-      "ready": "جاهزة كما قُيّمت",
-      "toLookAt": "للمراجعة"
-    }
+    "roundOut": "{cycle} {round}، النتائج في {day}",
+    "byManager": "حسب المدير",
+    "headline": "<em>{count, plural, one {# تقييم} other {# تقييمات}}</em> للمراجعة؛ و{ready} جاهزة كما قُيّمت",
+    "lookedAt": "روجع {count}: أُبقي {kept}، وعُدّل {changed}",
+    "changes": "التعديلات: {down} للأسفل، {up} للأعلى، لكل منها سبب"
   },
   "FlagCard": {
-    "roleReviewedBy": "{role}، يقيّمه {name}",
     "reviewedBy": "يقيّمه {name}",
     "why": {
       "goals": "الدرجة والأهداف لا تتفقان",
@@ -43,21 +38,54 @@
       "ratesLow": "{name} يقيّم أدنى من معظم المديرين",
       "label": "السبب"
     },
-    "mark": {
-      "rating": "درجة {name}",
-      "goals": "الأهداف {grade}",
-      "lastYear": "العام الماضي",
-      "thisYear": "هذا العام",
-      "average": "متوسط {name}، {count, plural, one {شخص واحد} other {# أشخاص}}",
-      "everyone": "الجميع، {count}"
-    },
     "words": "كلمات {name}",
     "ratingFor": "درجة {name}",
     "whyPlaceholder": "السبب، سيقرؤه {name}",
     "cancel": "إلغاء",
     "changeTo": "تغيير إلى {level}",
     "readTheReview": "قراءة التقييم",
-    "keep": "إبقاء {level}"
+    "keep": "إبقاء {level}",
+    "reason": {
+      "goals": "{level}؛ درجة الأهداف {grade}",
+      "moved": "{level}؛ {move}",
+      "average": "{level}؛ متوسط {name} هو {manager} مقابل {everyone} للجميع"
+    },
+    "where": {
+      "title": "أين يقع {name}",
+      "rating": "تقييم {name}",
+      "goals": "درجة الأهداف",
+      "manager": "متوسط {name}، {count, plural, one {شخص واحد} other {# أشخاص}}",
+      "everyone": "الجميع، {count}"
+    },
+    "more": "{count} أخرى ›",
+    "change": "التغيير إلى…",
+    "keepShort": "إبقاء",
+    "changeShort": "تغيير",
+    "keepFor": "إبقاء {level} لـ{name}",
+    "changeFor": "تغيير تقييم {name}"
+  },
+  "Spread": {
+    "title": "التوزيع",
+    "reviewsIn": "{count, plural, one {وصل تقييم واحد} other {وصل # تقييمات}}",
+    "bands": {
+      "low": "منخفض",
+      "middle": "متوسط",
+      "high": "مرتفع"
+    }
+  },
+  "Managers": {
+    "title": "حسب المدير",
+    "against": "المتوسط مقابل {average} للجميع",
+    "teamPeople": "{team}، {count, plural, one {شخص واحد} other {# أشخاص}}",
+    "people": "{count, plural, one {شخص واحد} other {# أشخاص}}",
+    "flag": {
+      "goals": "التقييم والأهداف غير متوافقين",
+      "moved": "تغيّرت التقييمات منذ العام الماضي",
+      "ratesHigh": "يقيّم أعلى من معظم المديرين",
+      "ratesLow": "يقيّم أقل من معظم المديرين"
+    },
+    "toLookAt": "{count} للمراجعة",
+    "ready": "جاهز"
   },
   "Grid": {
     "goalsGrade": "درجة الأهداف",

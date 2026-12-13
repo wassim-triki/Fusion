@@ -55,7 +55,6 @@ public sealed class PerformanceDbContext : DbContext
     public DbSet<PopulationDefinition> PopulationDefinitions => Set<PopulationDefinition>();
     public DbSet<Participant> Participants => Set<Participant>();
     public DbSet<Objective> Objectives => Set<Objective>();
-    public DbSet<ContributionLink> ContributionLinks => Set<ContributionLink>();
     public DbSet<EmployeePlan> EmployeePlans => Set<EmployeePlan>();
     public DbSet<PlanDecision> PlanDecisions => Set<PlanDecision>();
     public DbSet<PlanChangeRequest> PlanChangeRequests => Set<PlanChangeRequest>();
@@ -146,8 +145,6 @@ public sealed class PerformanceDbContext : DbContext
         modelBuilder.Entity<Participant>()
             .HasQueryFilter(e => CurrentTenantId != Guid.Empty && e.TenantId == CurrentTenantId && e.LeftOn == null);
         modelBuilder.Entity<Objective>()
-            .HasQueryFilter(e => CurrentTenantId != Guid.Empty && e.TenantId == CurrentTenantId);
-        modelBuilder.Entity<ContributionLink>()
             .HasQueryFilter(e => CurrentTenantId != Guid.Empty && e.TenantId == CurrentTenantId);
         modelBuilder.Entity<EmployeePlan>()
             .HasQueryFilter(e => CurrentTenantId != Guid.Empty && e.TenantId == CurrentTenantId);

@@ -58,11 +58,11 @@ public sealed class ObjectiveAccessTests
             Start, End, ObjectiveMeasurement.ManualPercentage(), Start, End);
 
         var talentObjective = Objective.CreateOrganizational(tenant, cycle.Id, talentPod, "Talent Pod",
-            "Grow talent", null, nour.EmployeeId, strategy.Id, Start, End, ObjectiveProgressSource.Direct,
+            "Grow talent", null, nour.EmployeeId, strategy.Id, Start, End,
             ObjectiveMeasurement.ManualPercentage(), Start, End, Start, End);
         talentObjective.Publish();
         var deliveryDraft = Objective.CreateOrganizational(tenant, cycle.Id, delivery, "Delivery Pod",
-            "Ship faster", null, deliveryOwner.EmployeeId, strategy.Id, Start, End, ObjectiveProgressSource.Direct,
+            "Ship faster", null, deliveryOwner.EmployeeId, strategy.Id, Start, End,
             ObjectiveMeasurement.ManualPercentage(), Start, End, Start, End);
 
         var plan = EmployeePlan.Create(tenant, cycle.Id, Guid.NewGuid(), sami.EmployeeId, "Sami Member",

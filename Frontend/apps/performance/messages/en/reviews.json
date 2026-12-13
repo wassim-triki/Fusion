@@ -1,22 +1,4 @@
 {
-  "NewReviewRoundPage": {
-    "loadingCycle": "Loading Cycle",
-    "cycle": "Cycle",
-    "noActiveCycle": "No Active Cycle",
-    "aReviewRoundBelongsTo": "A review round belongs to an Active Cycle. Select one before starting a round.",
-    "cycleIsNotActive": "Cycle is not active",
-    "reviewRoundsCanOnlyBe": "Review rounds can only be created inside an Active Cycle.",
-    "startAReviewRound": "Start a review round",
-    "reviews": "Reviews",
-    "aRoundOpensAReview": "A round opens a review period for this Cycle. Its subject list begins with the confirmed Cycle roster.",
-    "roundName": "Round name",
-    "reviewPeriodStarts": "Review period starts",
-    "reviewPeriodEnds": "Review period ends",
-    "cancel": "Cancel",
-    "creating": "Creating…",
-    "createRound": "Create round",
-    "couldNotCreateThisReview": "Could not create this review round."
-  },
   "CalibratedOutcome": {
     "afterCalibration": "After calibration",
     "youGave": "You gave {originalRating} · {originalRating2}",
@@ -26,133 +8,12 @@
     "wontSee": "{subject} won't see",
     "yourRatingTheReason": "Your rating, the reason"
   },
-  "PeerListDrawer": {
-    "askedColleague": "{first} asked {length} colleague",
-    "askedColleagues": "{first} asked {length} colleagues",
-    "keep": "Keep",
-    "swap": "Swap",
-    "remove": "Remove {displayName}",
-    "add": "Add",
-    "later": "Later",
-    "approve": "Approve {length}",
-    "praise": "{praiseExchanged} praise"
-  },
-  "PeerRequestForm": {
-    "youDeclinedThisRequest": "You declined this request.",
-    "reviews": "Reviews",
-    "due": "Due {dueDate}",
-    "sent": "Sent",
-    "hr": "HR",
-    "of": "{value} of {length}",
-    "declineRequest": "Decline request",
-    "decline": "Decline",
-    "saving": "Saving…",
-    "saved": "Saved {savedAt}"
-  },
-  "ReviewDraftBlock": {
-    "draft": "Draft",
-    "undo": "Undo",
-    "drafting": "Drafting",
-    "regenerate": "Regenerate"
-  },
-  "ReadyDraft": {
-    "discard": "Discard",
-    "insert": "Insert",
-    "kind": {
-      "objective": "objectives",
-      "evidence": "evidence",
-      "feedback": "feedback",
-      "praise": "praise",
-      "one-on-one": "1:1 notes",
-      "private-note": "your private notes",
-      "peer": "peer input"
-    }
-  },
-  "SourceChip": {
-    "open": "Open"
-  },
   "LevelCards": {
     "theirView": "Their view"
   },
   "ProgressRing": {
     "noProgressYet": "No progress yet",
     "progress": "{share}% progress"
-  },
-  "ReviewRecordPage": {
-    "review": "Review"
-  },
-  "YearChips": {
-    "developmentGoals": "{developmentGoals} development goals",
-    "feedback": "{feedback} feedback",
-    "praise": "{praise} praise",
-    "oneOnOnes": "{count} 1:1s",
-    "released": "released"
-  },
-  "SubjectHeading": {
-    "reviews": "Reviews",
-    "your": "Your {toLowerCase}",
-    "reviewsYou": "{slice}–{slice2} · {reviewerDisplayName} reviews you"
-  },
-  "SelfAssessmentWriter": {
-    "reviewsYou": "{slice}–{slice2} · {reviewerDisplayName} reviews you{value}",
-    "yourReviewsStages": "Your review's stages",
-    "objectives": "Objectives",
-    "competencies": "Competencies",
-    "questions": "Questions",
-    "left": "left",
-    "due": "Due {selfAssessmentDue}",
-    "questionsLeft": "{count, plural, one {# question} other {# questions}}"
-  },
-  "PeersAsked": {
-    "remove": "Remove {displayName}",
-    "sendTo": "Send to {reviewer}",
-    "cancel": "Cancel",
-    "change": "Change"
-  },
-  "ObjectiveCard": {
-    "feedback": "{authorName} · feedback, {dayLabel}"
-  },
-  "SubmittedView": {
-    "submitted": "Submitted {dayLabel}",
-    "isWritingYourReview": "{reviewer} is writing your review",
-    "yourReviewsStages": "Your review's stages",
-    "locked": "Locked",
-    "competencies": "Competencies",
-    "rated": "{length} rated · {join}",
-    "questions": "Questions",
-    "answered": "{length} answered",
-    "overall": "Overall{value}"
-  },
-  "ReleasedView": {
-    "acknowledged": "Acknowledged",
-    "pdf": "PDF",
-    "yourResult": "Your result",
-    "objectives": "Objectives",
-    "competencies": "Competencies",
-    "acknowledge": "Acknowledge",
-    "released": "Released"
-  },
-  "ReviewerView": {
-    "reviews": "Reviews",
-    "submitReview": "Submit review",
-    "pdf": "PDF",
-    "reviewStages": "Review stages",
-    "whereTheReviewStands": "Where the review stands",
-    "yours": "Yours",
-    "objectives": "Objectives",
-    "you": "You",
-    "competencies": "Competencies",
-    "competency": "Competency",
-    "comment": "Comment",
-    "overall": "Overall",
-    "potential": "Potential",
-    "theirView": "{subject}’s view: {level}"
-  },
-  "PeerAnswers": {
-    "noAnswersYet": "No answers yet.",
-    "showLess": "Show less",
-    "showAll": "Show all",
-    "declined": "{displayName} declined"
   },
   "AdministratorView": {
     "managerAssessment": "Manager assessment",
@@ -172,13 +33,13 @@
     "whereTheReviewStands": "Where the review stands",
     "activity": "Activity",
     "reviewedBy": "reviewed by {reviewerDisplayName}",
-    "selfAssessment": "Self-assessment"
+    "selfAssessment": "Self-review"
   },
   "MoveReviewDueDate": {
     "moveDueDate": "Move due date",
     "moveSDueDate": "Move {subject}'s due date",
     "onlyThisReviewAndAre": "Only this review. {subject} and {reviewerDisplayName} are notified.",
-    "selfAssessment": "Self-assessment",
+    "selfAssessment": "Self-review",
     "managerAssessment": "Manager assessment",
     "newDueDate": "New due date",
     "reason": "Reason",
@@ -204,32 +65,26 @@
   },
   "Workspace": {
     "reviews": "Reviews",
-    "newRound": "New round",
     "noReviewYetIn": "No review yet in",
-    "thisCycle": "this cycle",
+    "thisCycle": "this year",
     "reviewsYouWrite": "Reviews you write",
     "yourTeam": "Your team"
   },
-  "YourReviewsCount": {
-    "yourReviews": "Your reviews",
-    "due": "Due {due}",
-    "readyNow": "{ready} ready now"
-  },
   "OwnReviewCard": {
     "yourResultIsReleased": "Your result is released",
-    "selfAssessment": "Self-assessment · {selfAssessmentDue}",
+    "selfAssessment": "Self-review · {selfAssessmentDue}",
     "isWritingYourReview": "{reviewerName} is writing your review",
     "readYourReview": "Read your review",
     "readAndAcknowledge": "Read and acknowledge",
-    "continueSelfAssessment": "Continue self-assessment",
-    "startSelfAssessment": "Start self-assessment",
+    "continueSelfAssessment": "Continue self-review",
+    "startSelfAssessment": "Start self-review",
     "openYourReview": "Open your review",
     "your": "Your {toLowerCase}",
     "reviewsYouCovers": "{reviewerName} reviews you · covers {periodStart}",
     "released": "Released {formatDate}",
     "youAcknowledgedIt": "· you acknowledged it {formatDate}",
     "yourReviewsStages": "Your review's stages",
-    "objectives": "Objectives",
+    "objectives": "Goals",
     "competencies": "Competencies",
     "questions": "Questions",
     "peersAsked": "Peers asked",
@@ -240,8 +95,8 @@
     "of": "of {total}"
   },
   "YearFacts": {
-    "planProgressObjective": "plan progress across {objectives} objective",
-    "planProgressObjectives": "plan progress across {objectives} objectives",
+    "planProgressObjective": "plan progress across {objectives} goal",
+    "planProgressObjectives": "plan progress across {objectives} goals",
     "feedbackReceived": "feedback received",
     "n11sHeld": "1:1s held",
     "yourYearAlreadyInThe": "Your year, already in the review"
@@ -249,50 +104,34 @@
   "NotIncluded": {
     "youreNotInThe": "You're not in the {roundName}"
   },
-  "ReadyForYou": {
-    "readyForYou": "Ready for you",
-    "writeReview": "Write review",
-    "overall": "overall",
-    "noSelfAssessment": "No self-assessment",
-    "view": "{row} view",
-    "of": "{peerAnswered} of {peerTotal}",
-    "noneAsked": "None asked",
-    "peers": "Peers",
-    "noProgressYet": "No progress yet",
-    "atRisk": "· {atRisk} at risk",
-    "plan": "Plan",
-    "feedback": "feedback ·",
-    "praise": "praise",
-    "theirYear": "Their year"
-  },
   "TeamTable": {
     "person": "Person",
     "peers": "Peers",
-    "selfAssessment": "Self-assessment",
-    "peerInput": "Peer input",
+    "selfAssessment": "Self-review",
     "yourReview": "Your review",
     "action": "Action"
   },
   "TeamRow": {
-    "notAsked": "Not asked",
-    "submitted": "Submitted",
     "writing": "Writing",
-    "notStarted": "Not started",
-    "due": "Due {dueDate}",
-    "of": "{peerAnswered} of {peerTotal}",
-    "declined": "{peerDeclined} declined",
-    "inCalibration": "In calibration",
-    "youRated": "You rated {value}",
-    "final": "Final {finalRating}",
-    "changedInCalibration": "Changed in calibration",
-    "calibrated": "Calibrated",
-    "after": "After {name}",
     "readyToWrite": "Ready to write",
     "closed": "Closed",
-    "released": "Released",
     "writeReview": "Write review",
     "openSReview": "Open {subjectDisplayName}'s review",
-    "asked": "{peerCount} asked"
+    "selfIn": "In {day}",
+    "selfNotIn": "Not in, due {day}",
+    "selfDue": "Due {day}",
+    "peers": "{answered} of {total}",
+    "peersDeclined": "{answered} of {total}, {declined} declined",
+    "onceItsIn": "Once it's in",
+    "writingSaved": "Writing, saved {day}",
+    "sent": "Sent, {label}",
+    "sentChanged": "Sent, {label}, now {final}",
+    "sentPlain": "Sent",
+    "continue": "Continue",
+    "nudge": "Nudge",
+    "nudged": "Reminded today",
+    "couldntNudge": "The nudge couldn't be sent.",
+    "open": "Open"
   },
   "SessionLead": {
     "toLookAt": "{count, plural, one {# review to look at} other {# reviews to look at}}",
@@ -301,17 +140,17 @@
   "RunningRoundCard": {
     "launched": "Launched",
     "selfAndPeersClose": "Self and peers close",
-    "selfAssessmentsClose": "Self-assessments close",
+    "selfAssessmentsClose": "Self-reviews close",
     "managerReviewsClose": "Manager reviews close",
     "calibration": "Calibration",
     "whenManagerReviewsAreIn": "When manager reviews are in",
-    "cycleEnds": "Cycle ends",
+    "cycleEnds": "Year ends",
     "runningLaunched": "Running · launched {dayLabel}",
     "person": "person",
     "people": "people",
     "calibrationOn": "· calibration on",
     "openRound": "Open round",
-    "selfAssessments": "Self-assessments",
+    "selfAssessments": "Self-reviews",
     "stillOpen": "{open} still open",
     "peerInput": "Peer input",
     "managerReviews": "Manager reviews",
@@ -326,7 +165,6 @@
   "FirstRoundCard": {
     "eyebrow": "Your next step",
     "headline": "Set up <em>{year}</em>'s review round",
-    "setUp": "Set up the round",
     "inYear": "In the year",
     "approved": "Approved plans",
     "yearEnds": "Year ends"
@@ -337,7 +175,7 @@
     "people": "people",
     "components": "· {components} components",
     "releasedAcknowledged": "{released} released, {acknowledged} acknowledged",
-    "selfAssessments": "Self-assessments {round}%",
+    "selfAssessments": "Self-reviews {round}%",
     "managerReviews": "Manager reviews",
     "running": "Running",
     "draft": "Draft",
@@ -346,7 +184,7 @@
   "OwnCompact": {
     "yourOwnReview": "Your own review",
     "reviewsYou": "{reviewerName} reviews you",
-    "selfAssessmentDue": "Self-assessment due {selfAssessmentDue}",
+    "selfAssessmentDue": "Self-review due {selfAssessmentDue}",
     "released": "Released",
     "withYourReviewer": "With your reviewer",
     "start": "Start",
@@ -386,16 +224,10 @@
     "closed": "Closed"
   },
   "RunningActions": {
-    "calibration": "Calibration",
-    "finalizeAndRelease": "Finalize and release {ready}",
-    "finalizeAndRelease2": "Finalize and release",
-    "reviewReleased": "{length} review released.",
-    "reviewsReleased": "{length} reviews released.",
-    "readyReviewsCouldntBeReleased": "Ready reviews couldn't be released."
+    "calibration": "Calibration"
   },
   "MoveDueDates": {
     "dueDatesMovedEveryoneAffected": "Due dates moved. Everyone affected was told.",
-    "dueDates": "Due dates",
     "moveDueDates": "Move due dates",
     "everyoneAffectedIsNotifiedRecorded": "Everyone affected is notified, and it's recorded in the round activity.",
     "due": "{label} due",
@@ -406,51 +238,21 @@
     "moveDate": "Move date",
     "theDueDatesCouldntMove": "The due dates couldn't move.",
     "stage": {
-      "selfAssessment": "Self-assessment",
+      "selfAssessment": "Self-review",
       "peerInput": "Peer input",
       "managerAssessment": "Manager assessment"
     }
   },
   "RoundRunning": {
-    "due": "Due {dueDate}",
-    "released": "Released",
-    "byTeam": "By team",
-    "furthestBehindFirst": "Furthest behind first",
-    "team": "Team",
-    "self": "Self",
-    "peers": "Peers",
-    "manager": "Manager",
-    "attention": "Attention",
-    "person": "person",
-    "people": "people",
-    "reminders": "Reminders",
-    "next": "Next: {date}",
-    "nothingOpenToRemind": "Nothing open to remind.",
-    "n3DaysBeforeEachDue": "3 days before each due date, the day after, then weekly, in the app and by email",
     "roundActivity": "Round activity",
-    "configurationFrozenAtLaunch": "Configuration, frozen at launch",
-    "selfTile": "Self-assessments",
-    "peerTile": "Peer input",
-    "managerTile": "Manager reviews",
-    "open": "{open} open",
-    "openLate": "{open} open, {late} late",
-    "declined": "{declined} declined",
-    "readyToWrite": "{count} ready to write",
-    "afterCalibration": "After calibration",
-    "readyToRelease": "{count} ready to release",
-    "reminder": {
-      "self": "{count} self-assessments",
-      "peerLists": "{count} peer lists",
-      "peerInputs": "{count} peer answers",
-      "managers": "{count} manager reviews"
-    }
+    "configurationFrozenAtLaunch": "Configuration, frozen at launch"
   },
   "Activity": {
     "noActivityYet": "No activity yet."
   },
   "FrozenConfiguration": {
     "frozenConfiguration": "Frozen configuration",
-    "objectiveRatings": "Objective ratings",
+    "objectiveRatings": "Goal ratings",
     "questions": "{length} questions",
     "self": "Self",
     "peers": "Peers",
@@ -490,13 +292,13 @@
     "to": "to",
     "reviewPeriodEnds": "Review period ends",
     "period": "Period",
-    "withinTheCycle": "Within the cycle",
-    "selfAssessment": "Self-assessment",
+    "withinTheCycle": "Within the year",
+    "selfAssessment": "Self-review",
     "thePersonReflectsFirst": "The person reflects first",
     "peerInput": "Peer input",
     "n15ColleaguesManagerApproves": "1–5 colleagues, approved by the manager",
-    "objectiveRatings": "Objective ratings",
-    "aRatingPerObjective": "A rating per objective",
+    "objectiveRatings": "Goal ratings",
+    "aRatingPerObjective": "A rating per goal",
     "competencies": "Competencies",
     "chosen": "{length} chosen",
     "questions": "Questions",
@@ -512,19 +314,19 @@
     "daysAfterLaunch": "{offsetDays} days after launch",
     "setByYou": "Set by you",
     "managerAssessment": "Manager assessment",
-    "daysAfterTheSelfAssessment": "{offsetDays} days after the self-assessment",
+    "daysAfterTheSelfAssessment": "{offsetDays} days after the self-review",
     "dueDates": "Due dates",
     "reminders3DaysBeforeThe": "Reminders 3 days before, the day after, then weekly",
     "whosIn": "Who's in",
     "reviewers": "Reviewers",
-    "managerAtCycleStartFrom": "Manager at cycle start, from Core HR",
+    "managerAtCycleStartFrom": "Manager at the start of the year, from Core HR",
     "readyToLaunch": "Ready to launch",
     "launch": "Launch",
-    "periodInsideTheCycle": "Period inside the cycle",
+    "periodInsideTheCycle": "Period inside the year",
     "componentsCompetencies": "{round} components, {length} competencies",
     "questionsFor": "{length} questions for",
     "audiences": "audiences",
-    "dueDatesBeforeTheCycle": "Due dates before the cycle ends",
+    "dueDatesBeforeTheCycle": "Due dates before the year ends",
     "person": "person",
     "people": "people",
     "toResolve": "· {subjectIssueCount} to resolve",
@@ -554,8 +356,8 @@
       "NoPeerQuestions": "Peer input needs at least one peer question",
       "NoCompetencies": "Competencies are on but none are chosen",
       "DueDateBeforeLaunch": "A due date is before today",
-      "DueDateAfterCycleEnd": "A due date is after the cycle ends",
-      "ManagerBeforeSelf": "The manager assessment is due before the self-assessment",
+      "DueDateAfterCycleEnd": "A due date is after the year ends",
+      "ManagerBeforeSelf": "The manager assessment is due before the self-review",
       "RoundRunning": "Another round is running"
     }
   },
@@ -569,13 +371,13 @@
     "self": "Self",
     "peers": "Peers",
     "manager": "Manager",
-    "cycleEnds": "Cycle ends"
+    "cycleEnds": "Year ends"
   },
   "WhoIsIn": {
     "of": "of {total}",
     "ofInTheRound": "{included} of {total} in the round",
-    "everyoneInTheCycleExcept": "Everyone in the cycle, except",
-    "everyoneInTheCycle": "Everyone in the cycle",
+    "everyoneInTheCycleExcept": "Everyone in the year, except",
+    "everyoneInTheCycle": "Everyone in the year",
     "done": "Done",
     "manage": "Manage",
     "leftOut": "Left out",
@@ -600,10 +402,6 @@
       "SelfReview": "would review themself"
     }
   },
-  "useDraft": {
-    "sentTo": "Sent to {name}.",
-    "submitted": "Your review is submitted."
-  },
   "parts": {
     "dueToday": "due today",
     "dueTomorrow": "due tomorrow",
@@ -625,12 +423,12 @@
   },
   "headline": {
     "running": "{count, plural, one {{cycle} · # round running} other {{cycle} · # rounds running}}",
-    "selfDue": "{round} · your self-assessment is due {day}"
+    "selfDue": "{round} · your self-review is due {day}"
   },
   "steps": {
-    "yourSelf": "Your self-assessment",
-    "theirSelf": "{subject}’s self-assessment",
-    "self": "Self-assessment",
+    "yourSelf": "Your self-review",
+    "theirSelf": "{subject}’s self-review",
+    "self": "Self-review",
     "due": "Due {day}",
     "theirAssessment": "{reviewer}’s assessment",
     "yourReview": "Your review",
@@ -704,6 +502,17 @@
       "OnTrack": "On track",
       "AtRisk": "At risk",
       "OffTrack": "Off track"
+    },
+    "said": "{name} said",
+    "saidTo": "{name} said, to “{question}”",
+    "source": {
+      "objective": "Goal update, {day}",
+      "evidence": "Evidence, {day}",
+      "praise": "Praise, {who}, {day}",
+      "feedback": "Feedback, {who}, {day}",
+      "oneOnOne": "1:1, {day}",
+      "note": "Your note, {day}",
+      "peer": "Peer, {who}"
     }
   },
   "Review": {
@@ -739,7 +548,12 @@
       "you": "You",
       "self": "{name}",
       "peers": "Peers",
-      "results": "Results"
+      "results": "Results",
+      "yourSelf": "Self-review",
+      "with": "With {name}",
+      "theirReview": "{name}’s review",
+      "calibration": "Calibration",
+      "hr": "HR"
     },
     "sendTo": "Send to {name}",
     "takenBack": "Taken back; it's yours to change",
@@ -780,7 +594,21 @@
     "remindThem": "Remind all {count}",
     "remindSends": "Sends a notification that you're waiting on their answer",
     "stillToAnswer": "Still to answer: {names}",
-    "askedOfFive": "{count} of 5"
+    "askedOfFive": "{count} of 5",
+    "subDue": "{round}, due {day}{left, plural, =0 {, today} one {, in # day} other {, in # days}}",
+    "subSent": "{round}, sent to {name} {day}",
+    "ratingBeside": "{name} sees your rating beside their own; it doesn't set theirs.",
+    "weightedGrade": "Weighted grade",
+    "dueSaved": "Due {day}{saved, select, saved {, saved just now} saving {, saving} other {}}",
+    "sendToCalibration": "Send to calibration",
+    "look": {
+      "label": "Calibration will look at this one:",
+      "ratesHigh": "you rate higher than most managers, {manager} against {everyone}",
+      "ratesLow": "you rate lower than most managers, {manager} against {everyone}",
+      "moved": "{name} moved two levels or more since {cycle}, when the result was {label}",
+      "goalsHigh": "{name}'s goals reached {grade}, more than {level} usually goes with",
+      "goalsLow": "{name}'s goals reached {grade}, less than {level} usually goes with"
+    }
   },
   "Letter": {
     "from": "From {name}, released {day}",
@@ -791,14 +619,11 @@
     "lastYear": "Last year {label}",
     "firstReview": "Your first review",
     "yourGoals": "Your goals",
-    "forTheYear": "for the year",
     "youSaid": "You said",
-    "inYourSelfReview": "in your self-review",
     "gradeChanged": "{name} changed the grade: {reason}",
     "howYouWorked": "How you worked",
     "you": "You",
     "fromYourPeers": "From your peers",
-    "answered": "{count, plural, one {# answered} other {# answered}}",
     "onAgenda": "On your 1:1 agenda for {day}",
     "talkItOver": "Talk it over in our 1:1",
     "couldntTalk": "No 1:1 with {name} is planned yet.",
@@ -814,9 +639,31 @@
     "cancel": "Cancel",
     "commentSent": "{name} can read your comment",
     "couldntComment": "The comment couldn't be sent.",
-    "send": "Send"
+    "send": "Send",
+    "words": "{name}'s words",
+    "questionByQuestion": "Question by question",
+    "youSaidLevel": "You said {level}",
+    "allAnswers": "All {count} answers",
+    "fewerAnswers": "Fewer answers"
   },
   "Handover": {
     "openingOnHome": "Opening on Home"
+  },
+  "DraftRoundButton": {
+    "draftTheRound": "Draft the round",
+    "drafting": "Drafting…",
+    "couldNotDraft": "Couldn't draft the round."
+  },
+  "RoundDue": {
+    "roundDue": "{round}, due {day}"
+  },
+  "WriteHeadline": {
+    "label": "Reviews to write",
+    "ready": "<em>{count}</em> ready to write",
+    "sent": "{count} sent",
+    "waiting": "{count, plural, one {# waiting on a self-review} other {# waiting on self-reviews}}",
+    "nothing": "No reviews to write",
+    "write": "Write {name}'s",
+    "continue": "Continue {name}'s"
   }
 }

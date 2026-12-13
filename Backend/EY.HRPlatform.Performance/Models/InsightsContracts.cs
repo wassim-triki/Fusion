@@ -1,3 +1,5 @@
+using EY.HRPlatform.Performance.Domain.Progress;
+
 namespace EY.HRPlatform.Performance.Models;
 
 /// <summary>A unit the Insights filter offers: the population's units and their parents, with their depth.</summary>
@@ -19,7 +21,11 @@ public sealed record InsightsTrendDto(string Key, decimal Now, int? Of, int? AtR
     IReadOnlyList<InsightsPointDto> This, IReadOnlyList<InsightsPointDto>? Last);
 
 /// <summary>A department's share (goals on track during the year, goals met at its end) against last year's.</summary>
-public sealed record InsightsUnitFigureDto(Guid? UnitId, string Name, int People, int Goals, decimal Share, decimal? LastShare);
+public sealed record InsightsUnitFigureDto(Guid? UnitId, string Name, int People, int Goals, decimal Share, decimal? LastShare)
+{
+    /// <summary>How many of the goals have been reported on at all; none means the department has not updated yet.</summary>
+    public int Reported { get; init; }
+}
 
 public sealed record InsightsPersonRefDto(Guid EmployeeId, string Name);
 
@@ -44,10 +50,39 @@ public sealed record InsightsDayPointDto(int Day, decimal Share);
 public sealed record InsightsReviewsDto(DateOnly OpenedOn, DateOnly? ResultsOn, int Reviews, IReadOnlyList<InsightsDayPointDto> This,
     IReadOnlyList<InsightsDayPointDto>? Last);
 
+/// <summary>Results calibration changed: how many, and how many went down or up from the manager's rating.</summary>
+public sealed record InsightsCalibrationDto(int Changed, int Down, int Up);
+
+/// <summary>Who has acknowledged their released result. NextReminderOn: the next reminder day for those who haven't (null when everyone has); RemindersStarted: the first one has passed.</summary>
+public sealed record InsightsAcknowledgementsDto(int Released, int Acknowledged, DateOnly? NextReminderOn, bool RemindersStarted);
+
 /// <summary>How the year ended (D-89): read once its results are out.</summary>
 public sealed record InsightsEndDto(string? StrongLabel, IReadOnlyList<InsightsRatingDto> Ratings, InsightsGoalsEndDto Goals, InsightsGoalsEndDto? LastGoals,
     IReadOnlyList<InsightsUnitFigureDto> MetByDepartment, IReadOnlyList<InsightsTenureDto> ByTenure, InsightsReviewsDto? Reviews,
-    IReadOnlyList<InsightsMonthDto> Updates, IReadOnlyList<InsightsCarriedGoalDto> Carried, int CarriedCount);
+    IReadOnlyList<InsightsMonthDto> Updates, IReadOnlyList<InsightsCarriedGoalDto> Carried, int CarriedCount)
+{
+    public InsightsCalibrationDto Calibration { get; init; } = new(0, 0, 0);
+    public InsightsAcknowledgementsDto Acknowledgements { get; init; } = new(0, 0, null, false);
+}
+
+/// <summary>A team's goal under a company goal: who owns it, which team, and how its owner says it is going (null: no update yet).</summary>
+public sealed record InsightsTeamDto(Guid OwnerId, string? OwnerName, string Name, ObjectiveStatus? Status);
+
+/// <summary>
+/// A company goal in a year (D-182): its progress from its owner's updates (null before the first), where a straight line
+/// from its start to its end puts it today (Pace), its progress at each month's end (Points, this year only) and its teams.
+/// </summary>
+public sealed record InsightsCompanyGoalDto(Guid Id, string Title, Guid OwnerId, string? OwnerName, decimal? Progress, decimal Pace,
+    IReadOnlyList<InsightsPointDto> Points, IReadOnlyList<InsightsTeamDto> Teams)
+{
+    /// <summary>How fully the goal was met, 0 to 1 (1 is met, 0 not met).</summary>
+    public decimal Grade { get; init; }
+    /// <summary>A numeric goal's unit, where it started, its target and where it stands; null for percent and milestone goals.</summary>
+    public string? Unit { get; init; }
+    public decimal? Baseline { get; init; }
+    public decimal? Target { get; init; }
+    public decimal? Actual { get; init; }
+}
 
 /// <summary>
 /// Insights › Performance for year administrators (D-88–D-90): a year against the one before, during the year and at its
@@ -65,6 +100,8 @@ public sealed record InsightsDto(
     public Guid? LineOf { get; init; }
     /// <summary>The year's managers, with how many people are under each: the scope's choices.</summary>
     public IReadOnlyList<InsightsManagerOptionDto> Managers { get; init; } = [];
+    /// <summary>The year's published company goals, which lead the page in a first year.</summary>
+    public IReadOnlyList<InsightsCompanyGoalDto> CompanyGoals { get; init; } = [];
 }
 
 /// <summary>A manager the figures can be scoped to, with how many people are under them.</summary>

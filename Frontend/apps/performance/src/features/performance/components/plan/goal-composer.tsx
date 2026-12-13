@@ -172,7 +172,7 @@ export function PlanGoalComposer({
         : null
     );
     setAiFilled({
-      title: !objective && Boolean(starter),
+      title: !objective && Boolean(starter?.title),
       measure: false,
       parent: !objective && targets.some((t) => t.id === starter?.parentObjectiveId),
     });

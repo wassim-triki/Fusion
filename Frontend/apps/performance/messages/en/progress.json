@@ -1,12 +1,12 @@
 {
   "MeasurementEditor": {
     "manualPercentage": "Manual percentage",
-    "updateProgressAsAPercentage": "Update progress as a percentage throughout the cycle.",
+    "updateProgressAsAPercentage": "Update progress as a percentage throughout the year.",
     "numericTarget": "Numeric target",
     "defineATargetWithA": "Define a target with a numeric start and end value.",
     "weightedMilestones": "Weighted milestones",
-    "breakTheObjectiveIntoMilestones": "Break the objective into milestones with assigned weights.",
-    "youllUpdateProgressAsA": "You’ll update progress as a percentage during the cycle.",
+    "breakTheObjectiveIntoMilestones": "Break the goal into milestones with assigned weights.",
+    "youllUpdateProgressAsA": "You’ll update progress as a percentage during the year.",
     "measurement": "How progress is measured"
   },
   "NumericTargetEditor": {
@@ -22,10 +22,6 @@
     "percent": "Percent (%)",
     "usesAsACustomUnit": "Uses “{trim}” as a custom unit."
   },
-  "MilestoneDue": {
-    "overdue": "Overdue ·",
-    "due": "Due"
-  },
   "MilestoneEditor": {
     "addMilestone": "Add milestone",
     "over": "{value}% over",
@@ -40,7 +36,7 @@
     "dueDate": "Due date",
     "dueChangeTheDueDate": "Due {display}, change the due date for {label}",
     "setADueDateFor": "Set a due date for {label}",
-    "outsideTheObjectivesDates": "Outside the objective's dates",
+    "outsideTheObjectivesDates": "Outside the goal's dates",
     "noDueDate": "No due date"
   },
   "EvidenceUploader": {

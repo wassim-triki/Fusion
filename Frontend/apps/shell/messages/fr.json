@@ -195,9 +195,8 @@
         "AtRisk": "À risque",
         "OffTrack": "En retard"
       },
-      "noState": "Pas encore de mise à jour",
       "numeric": "{current} aujourd'hui · {measure}",
-      "done": "{percent} fait",
+      "figure": "{done} de votre année faits, le rythme attendu est {pace}",
       "update": "Mettre à jour",
       "approves": "{name} l'approuve",
       "plan": {
@@ -214,7 +213,10 @@
         "Execution": "Exécution",
         "Review": "Évaluation",
         "ResultsOut": "Résultats"
-      }
+      },
+      "shareOfPlan": "{percent} % de votre plan",
+      "weightedGrade": "Note pondérée {grade}",
+      "gradeOf": "Note {grade}"
     },
     "open": {
       "title": "{company} est ouvert",
@@ -335,12 +337,17 @@
       "work": {
         "plan": "Plan à approuver",
         "book": "Pas encore de 1:1",
-        "review": "Évaluation à écrire",
         "change": "Changement à approuver",
-        "checkIn": "Point de mi-année"
+        "checkIn": "Point de mi-année",
+        "asked": "Vous a sollicité(e)"
       },
       "joinsOn": "Arrive {day}",
-      "nothing": "Rien pour l'instant"
+      "nothing": "Rien pour l'instant",
+      "review": {
+        "ready": "À écrire",
+        "sent": "Revue envoyée",
+        "late": "Auto-évaluation en retard"
+      }
     },
     "firstWeek": {
       "title": "Votre première semaine",
@@ -405,7 +412,8 @@
       "praise": "Féliciter",
       "book": "Planifier un 1:1",
       "goal": "Mettre à jour un objectif",
-      "addPerson": "Ajouter une personne"
+      "addPerson": "Ajouter une personne",
+      "ask": "Demander un avis"
     },
     "row": {
       "lookAtIt": "Voir",
@@ -416,13 +424,31 @@
       "open": "Ouvrir",
       "booked": "Planifié",
       "bookHint": "Choisissez-en un, il arrive dans les deux agendas",
-      "failed": "Ça n'a pas abouti. Réessayez."
+      "failed": "Ça n'a pas abouti. Réessayez.",
+      "close": "Fermer",
+      "sendBack": "Renvoyer avec une note",
+      "toldCanStart": "{name} est prévenu(e) et peut commencer à mettre à jour ses objectifs",
+      "more": "{count, plural, one {# autre} other {# autres}}",
+      "putOnNext": "Le mettre au prochain 1:1",
+      "openGoal": "Ouvrir l'objectif",
+      "markDone": "Marquer fait",
+      "answer": "Répondre",
+      "book": "Planifier un 1:1",
+      "pace": "Le rythme attendu aujourd'hui est {percent}",
+      "updated": "Mis à jour {day}",
+      "noUpdate": "Aucune mise à jour",
+      "goalFailed": "L'objectif n'a pas pu être chargé",
+      "writeReview": "Écrire la revue",
+      "continueReview": "Continuer",
+      "nudge": "Relancer",
+      "nudged": "Relancé aujourd’hui",
+      "moreReviews": "{count, plural, one {# autre revue} other {# autres revues}}"
     },
     "quiet": {
       "title": "Rien ne vous attend aujourd'hui",
       "next": "Ensuite : {what}, {when}.",
       "at": "{day} à {time}",
-      "agenda": "Ajouter à l'ordre du jour",
+      "agenda": "Voir l'ordre du jour",
       "open": "Ouvrir"
     },
     "week": {
@@ -431,7 +457,8 @@
       "loading": "Chargement de votre semaine",
       "nothing": "Rien cette semaine",
       "failed": "Les dates de {module} n'ont pas pu être chargées",
-      "book": "Planifier un 1:1"
+      "book": "Planifier un 1:1",
+      "agenda": "Voir l'ordre du jour"
     },
     "company": {
       "label": "L'année de l'entreprise",
@@ -569,16 +596,26 @@
       "nothing": "Aucun anniversaire, retour ou arrivée dans les 30 prochains jours"
     },
     "people": {
-      "loading": "Chargement de votre équipe",
-      "open": "Page de {name}",
-      "talk": "En parler",
-      "close": "Fermer"
+      "loading": "Chargement de votre équipe"
     },
     "firstOneOnOnes": {
       "title": "{count, plural, other {Pas encore de 1:1 avec # personnes de votre équipe}}",
       "names": "{names}{count, plural, =0 {} other { et # autres}}",
       "book": "Les planifier"
-    }
+    },
+    "needsCount": "{count, plural, one {Une chose vous attend} other {# choses vous attendent}}",
+    "selfReview": {
+      "title": "Votre auto-évaluation est ouverte",
+      "due": "À rendre le {due}.",
+      "after": "{manager} vous évalue ensuite.",
+      "start": "Commencer"
+    },
+    "result": {
+      "title": "Votre {round} est publiée",
+      "from": "De la part de {manager}",
+      "read": "La lire"
+    },
+    "reviewsDue": "Revues pour le {day}, {count} à écrire"
   },
   "app": {
     "error": {

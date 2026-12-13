@@ -89,15 +89,17 @@
     },
     "nudges": {
       "theirPeople": "{name}'s people not updated",
-      "names": "{more, plural, =0 {{names}} other {{names} and # more}}",
       "ofTheirs": "{count} of {total}",
       "nudge": "Nudge",
       "nudged": "Nudged",
-      "nudgeAll": "Nudge all {count}"
+      "nudgeAll": "Nudge all {count}",
+      "title": "A manager's people not updated",
+      "everyoneUpdated": "Everyone has updated in the last 30 days.",
+      "nudgePeople": "Nudge {count, plural, one {# person} other {# people}}"
     },
     "nextStep": "Your next step",
     "setUp": "Set up next year",
-    "launch": "Launch {year}",
+    "launch": "Set up {year}",
     "endedOn": "{year} ended {date}",
     "ratings": "How the ratings came out",
     "ratingTip": "{count} rated {label}",
@@ -123,6 +125,38 @@
     "carriedMore": "and {count, plural, one {# more goal} other {# more goals}}",
     "units": "Units",
     "managersPeople": "A manager's people",
-    "peopleOf": "{name}'s people ({count})"
+    "peopleOf": "{name}'s people ({count})",
+    "noUpdate": "No update yet",
+    "paceLabel": "{progress}% done, {pace}% of the way through the year",
+    "paceNow": "Pace {pace}%",
+    "ahead": "Ahead of the pace",
+    "behind": "Behind the pace",
+    "goalState": {
+      "OnTrack": "On track",
+      "AtRisk": "At risk",
+      "OffTrack": "Off track",
+      "none": "No update yet"
+    },
+    "setUpYear": "Set up <name>{year}</name>",
+    "unfinishedWait": "{count, plural, one {# unfinished goal waits in its owner's draft} other {# unfinished goals wait in their owners' drafts}}",
+    "companyGoals": "The company's goals",
+    "goalOfFrom": "of {target}, from {start}",
+    "goalPartly": "Partly met: {share}% of the way",
+    "ratedFirstYear": "{count, plural, one {# person} other {# people}}, the first year",
+    "calibrationChanged": "{count} changed in calibration: {down} down, {up} up",
+    "legend": {
+      "met": "{count} met",
+      "partly": "{count} partly",
+      "notMet": "{count} not met"
+    },
+    "goalsCarried": "{count} carried into {year}",
+    "acknowledged": "Acknowledged",
+    "ofTotal": "of {total}",
+    "everyoneAcknowledged": "Everyone has acknowledged",
+    "remindersGoOut": "Reminders go out {date}",
+    "notYetNext": "{count} not yet; next reminder {date}",
+    "nudgeThem": "Nudge the {count}",
+    "nudgeFailed": "Couldn't send the reminders.",
+    "noTenure": "No start dates to read time at the company from."
   }
 }

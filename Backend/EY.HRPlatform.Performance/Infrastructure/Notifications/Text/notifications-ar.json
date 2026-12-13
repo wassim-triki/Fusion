@@ -51,6 +51,7 @@
   "YearNudge.peerInput": "{actor} يذكّرك: أبدِ رأيك، مراجعة زميل بانتظاره",
   "YearNudge.acknowledge": "{actor} يذكّرك: اقرأ تقييمك وأكّده",
   "YearNudge.unitGoal": "{actor} يذكّرك: حدّد أهداف وحدتك",
+  "YearNudge.oneOnOne": "{actor} يذكّرك: اعقد اجتماعًا فرديًا مع فريقك",
   "YearNudge.context": "تذكير من {actor}",
   "YearNudge.subject": "تذكير من {actor}",
   "YearNudge.lead": "{actor} يذكّرك بخطوتك التالية في السنة.",
@@ -185,5 +186,17 @@
   "OneOnOneInvite.action": "فتح اللقاء الفردي",
   "OneOnOneInvite.cancelled.subject": "أُلغي لقاؤك الفردي مع {subject}",
   "OneOnOneInvite.cancelled.lead": "أُزيل هذا اللقاء من تقويمك.",
-  "OneOnOneInvite.reason": "تصلك هذه الرسالة لأنك من المشاركين في اللقاء."
+  "OneOnOneInvite.reason": "تصلك هذه الرسالة لأنك من المشاركين في اللقاء.",
+  "YearLaunched.reports": "{year} مفتوح: اكتب أهدافك",
+  "YearLaunched.reports.lead": "قدّم خطتك إلى {manager} قبل {due:date}. يوضع هدفك الأول تحت هدف فريقك عند كتابته.",
+  "YearLaunched.reports.subject": "{title}",
+  "YearLaunched.teamGoal": "اكتب هدف فريقك لـ {year}",
+  "YearLaunched.teamGoal.subject": "{title}",
+  "YearLaunched.teamGoal.lead": "يخطط {unit} تحته، {people} أشخاص في المجموع. انشره قبل {teamDue:date}؛ خططهم مستحقة في {due:date}، وخطتك أيضًا.",
+  "YearLaunched.teamGoal.action": "اكتب هدف الفريق",
+  "YearLaunched.owner": "أنت مسؤول عن هدف للشركة في {year}",
+  "YearLaunched.owner.subject": "{title}",
+  "YearLaunched.owner.lead": "{goal}. تضع الفرق أهدافها تحته خلال الأسبوع القادم؛ تراها تصل في الأهداف.",
+  "YearLaunched.owner.action": "اعرض هدفك",
+  "YearLaunched.items": "أهداف الشركة لـ {year}"
 }

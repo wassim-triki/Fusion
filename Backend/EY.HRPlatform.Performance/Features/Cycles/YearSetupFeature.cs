@@ -40,10 +40,8 @@ public static class YearSetup
     internal static async Task SaveCompanyGoalsAsync(PerformanceDbContext db, PopulationResolutionService resolver, PerformanceCycle cycle,
         PopulationDefinition definition, IReadOnlyList<SetupCompanyGoalInput> goals, CancellationToken token)
     {
-        if (await db.Cycles.AnyAsync(c => c.State != CycleLifecycleState.Draft, token))
-            throw new ArgumentException("Only the first year can add company goals during setup.");
         if (goals.Count > 5)
-            throw new ArgumentException("A year starts with at most five company goals.");
+            throw new ArgumentException("A year starts with at most five new company goals.");
         if (goals.Any(g => g is null || string.IsNullOrWhiteSpace(g.Title) || g.Title.Trim().Length > 300))
             throw new ArgumentException("Give each company goal a title of up to 300 characters.");
         if (goals.Count > 0)
@@ -61,10 +59,11 @@ public static class YearSetup
             var existing = goal.Id is { } id
                 ? remaining.Find(o => o.Id == id) ?? throw new ArgumentException("Choose a draft company goal from this year.")
                 : remaining.Find(o => o.Title == title && o.AccountablePersonId == goal.OwnerEmployeeId);
+            var measurement = goal.Measurement is { } input ? PerformanceMappers.ToMeasurement(input, cycle.TenantId) : null;
             if (existing is null)
             {
                 db.Objectives.Add(Objective.CreateStrategic(cycle.TenantId, cycle.Id, title, null, goal.OwnerEmployeeId,
-                    cycle.StartDate, cycle.EndDate, ObjectiveMeasurement.ManualPercentage(), cycle.StartDate, cycle.EndDate));
+                    cycle.StartDate, cycle.EndDate, measurement ?? ObjectiveMeasurement.ManualPercentage(), cycle.StartDate, cycle.EndDate));
                 continue;
             }
 
@@ -72,12 +71,17 @@ public static class YearSetup
             var start = existing.StartDate < cycle.StartDate ? cycle.StartDate : existing.StartDate;
             var end = existing.EndDate > cycle.EndDate ? cycle.EndDate : existing.EndDate;
             if (start >= end) (start, end) = (cycle.StartDate, cycle.EndDate);
-            if (existing.Title != title || existing.AccountablePersonId != goal.OwnerEmployeeId || existing.StartDate != start || existing.EndDate != end)
+            if (measurement is not null || existing.Title != title || existing.AccountablePersonId != goal.OwnerEmployeeId
+                || existing.StartDate != start || existing.EndDate != end)
                 existing.UpdateStrategicDetails(title, existing.Description, goal.OwnerEmployeeId, start, end,
-                    existing.Measurement!, cycle.StartDate, cycle.EndDate);
+                    measurement ?? existing.Measurement!, cycle.StartDate, cycle.EndDate);
         }
         db.Objectives.RemoveRange(remaining);
     }
+
+    /// <summary>When the launch asks teams for their goal (D-157): a week after the year launched.</summary>
+    public static DateOnly TeamGoalsDueOn(PerformanceCycle cycle)
+        => DateOnly.FromDateTime(cycle.ActivatedAt ?? cycle.StartDate.ToDateTime(TimeOnly.MinValue)).AddDays(7);
 
     public const string BlockerLastYearRunning = "lastYearRunning";
     public const string BlockerNotPlanned = "notPlanned";
@@ -228,9 +232,11 @@ public sealed class GetYearSetupHandler(PerformanceDbContext db, ITenantContext 
             .Concat(definition.Inclusions.Select(i => new WhoIsInExceptionDto(i.EmployeeId, true, i.Reason ?? string.Empty))).ToList();
 
         var goals = last is null ? [] : await YearSetup.CompanyGoalsAsync(db, last.Id, token);
-        var newGoals = last is null && draft is not null
-            ? await YearSetup.DraftCompanyGoals(db, draft.Id).AsNoTracking().OrderBy(o => o.CreatedAt).ThenBy(o => o.Id)
-                .Select(o => new SetupCompanyGoalInput(o.Title, o.AccountablePersonId, o.Id)).ToListAsync(token)
+        var newGoals = draft is not null
+            ? (await YearSetup.DraftCompanyGoals(db, draft.Id).AsNoTracking()
+                .OrderBy(o => o.CreatedAt).ThenBy(o => o.Id).ToListAsync(token))
+                .Select(o => new SetupCompanyGoalInput(o.Title, o.AccountablePersonId,
+                    o.Measurement is { } m ? PerformanceMappers.ToInput(m) : null, o.Id)).ToList()
             : [];
         var unfinished = last is null ? [] : await YearSetup.UnfinishedAsync(db, last.Id, token);
         var lastId = last?.Id ?? Guid.Empty;
@@ -301,29 +307,28 @@ public sealed class LaunchYearHandler(PerformanceDbContext db, ITenantContext te
         var companyGoals = new List<Objective>();
         var carried = new List<Objective>();
         var plans = new List<EmployeePlan>();
-        if (last is null)
+        // The goals written on the Company goals step (D-156), first year or a year on, are published with the year.
+        var drafts = await YearSetup.DraftCompanyGoals(db, cycle.Id).ToListAsync(token);
+        var rosterIds = roster.Select(c => c.EmployeeId).ToHashSet();
+        if (drafts.Any(o => !rosterIds.Contains(o.AccountablePersonId)))
+            return Result.Failure<YearLaunchDto>(PerformanceErrors.Validation(PerformanceErrors.Codes.StrategicObjectiveInvalid,
+                "Choose a company goal owner who takes part in the year."));
+        if (drafts.Any(o => o.Measurement is { } measurement && !measurement.WeightsAreCompleteForLock()))
+            return Result.Failure<YearLaunchDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.StrategicObjectiveNotPublishable,
+                "Company goal milestone weights must total 100% before launch."));
+        companyGoals.AddRange(await YearSetup.CompanyGoalsAsync(db, cycle.Id, token));
+        foreach (var goal in drafts)
         {
-            var drafts = await YearSetup.DraftCompanyGoals(db, cycle.Id).ToListAsync(token);
-            var rosterIds = roster.Select(c => c.EmployeeId).ToHashSet();
-            if (drafts.Any(o => !rosterIds.Contains(o.AccountablePersonId)))
-                return Result.Failure<YearLaunchDto>(PerformanceErrors.Validation(PerformanceErrors.Codes.StrategicObjectiveInvalid,
-                    "Choose a company goal owner who takes part in the year."));
-            if (drafts.Any(o => o.Measurement is { } measurement && !measurement.WeightsAreCompleteForLock()))
-                return Result.Failure<YearLaunchDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.StrategicObjectiveNotPublishable,
-                    "Company goal milestone weights must total 100% before launch."));
-            companyGoals.AddRange(await YearSetup.CompanyGoalsAsync(db, cycle.Id, token));
-            foreach (var goal in drafts)
-            {
-                goal.Publish();
-                companyGoals.Add(goal);
-                audit.Record(goal.TenantId, "Objective", goal.Id, cycle.Id, PerformanceAuditActions.ObjectivePublished,
-                    new { before = "Draft", after = "Published" });
-            }
+            goal.Publish();
+            companyGoals.Add(goal);
+            audit.Record(goal.TenantId, "Objective", goal.Id, cycle.Id, PerformanceAuditActions.ObjectivePublished,
+                new { before = "Draft", after = "Published" });
         }
-        else
+        if (last is not null)
         {
-            foreach (var goal in (await YearSetup.CompanyGoalsAsync(db, last.Id, token)).Where(g => !cycle.DroppedCompanyGoalIds.Contains(g.Id)))
-                companyGoals.Add(goal.CarryInto(cycle.Id, null, cycle.StartDate, cycle.EndDate));
+            var kept = (await YearSetup.CompanyGoalsAsync(db, last.Id, token)).Where(g => !cycle.DroppedCompanyGoalIds.Contains(g.Id))
+                .Select(goal => goal.CarryInto(cycle.Id, null, cycle.StartDate, cycle.EndDate)).ToList();
+            companyGoals.AddRange(kept);
             var byEmployee = participants.ToDictionary(p => p.EmployeeId);
             foreach (var owner in (await YearSetup.UnfinishedAsync(db, last.Id, token)).GroupBy(o => o.AccountablePersonId))
             {
@@ -336,7 +341,7 @@ public sealed class LaunchYearHandler(PerformanceDbContext db, ITenantContext te
                 PlanWeights.Rebalance(goals);
                 carried.AddRange(goals);
             }
-            db.Objectives.AddRange(companyGoals);
+            db.Objectives.AddRange(kept);
             db.EmployeePlans.AddRange(plans);
             db.Objectives.AddRange(carried);
 
@@ -366,9 +371,23 @@ public sealed class LaunchYearHandler(PerformanceDbContext db, ITenantContext te
 
         var actorName = participants.FirstOrDefault(p => p.EmployeeId == command.ActorEmployeeId)?.DisplayName ?? "HR";
         var carriedBy = carried.GroupBy(o => o.AccountablePersonId).ToDictionary(g => g.Key, g => g.Count());
+        // Each reader's email (D-167): a team's lead is asked for its goal (D-157), an owner hears of their goal, the rest plan.
+        var leads = participants.Where(p => p.OrgUnitId != null).GroupBy(p => p.OrgUnitId!.Value)
+            .Select(unit => (Unit: unit.First().OrgUnitName ?? string.Empty, People: unit.Count(),
+                Head: unit.Where(p => p.ManagerEmployeeId is Guid m && m != p.EmployeeId).GroupBy(p => p.ManagerEmployeeId!.Value)
+                    .OrderByDescending(g => g.Count()).Select(g => (Guid?)g.Key).FirstOrDefault()))
+            .Where(u => u.Head is not null).GroupBy(u => u.Head!.Value).ToDictionary(g => g.Key, g => g.OrderByDescending(u => u.People).First());
+        var owned = companyGoals.GroupBy(g => g.AccountablePersonId).ToDictionary(g => g.Key, g => g.First().Title);
+        var goalLines = string.Join("\n", companyGoals.Select(g => $"{g.Title}\t{(g.Measurement?.Method == MeasurementMethod.ManualPercentage ? "" : PerformanceMappers.MeasurementSummary(g))}"));
+        var teamDue = DateOnly.FromDateTime(PerformanceClock.UtcNow).AddDays(7);
         foreach (var participant in participants)
+        {
+            var lead = leads.TryGetValue(participant.EmployeeId, out var team) ? team : default;
+            var reader = new YearLaunchReader(participant.ManagerDisplayName, lead.Unit is { Length: > 0 } ? lead.Unit : null,
+                lead.People, teamDue, owned.GetValueOrDefault(participant.EmployeeId), goalLines.Length > 0 ? goalLines : null);
             notifications.EnqueueYearLaunched(cycle.TenantId, cycle.Id, participant.EmployeeId, command.ActorEmployeeId, actorName, cycle.Name,
-                cycle.PlanningDeadline, carriedBy.GetValueOrDefault(participant.EmployeeId));
+                cycle.PlanningDeadline, carriedBy.GetValueOrDefault(participant.EmployeeId), reader);
+        }
         await db.SaveChangesAsync(token);
         if (transaction is not null) await transaction.CommitAsync(token);
         return new YearLaunchDto(cycle.Id, participants.Count, companyGoals.Count, carried.Count, last?.IsClosed == true ? last.Id : null);

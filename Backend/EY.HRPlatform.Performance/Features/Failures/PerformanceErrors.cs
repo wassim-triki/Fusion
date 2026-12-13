@@ -61,7 +61,6 @@ public static class PerformanceErrors
         public const string PraiseDeleteForbidden = "Praise.DeleteForbidden";
         public const string ObjectiveAlignment = "Objective.Alignment";
         public const string ObjectiveAlignmentIneligible = "Objective.AlignmentIneligible";
-        public const string ObjectiveContribution = "Objective.Contribution";
         public const string ObjectiveHasChildren = "Objective.HasChildren";
         public const string ObjectiveInvalid = "Objective.Invalid";
         public const string ObjectiveMaintainForbidden = "Objective.MaintainForbidden";

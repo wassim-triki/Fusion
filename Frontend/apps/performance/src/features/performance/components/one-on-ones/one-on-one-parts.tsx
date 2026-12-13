@@ -1,6 +1,7 @@
 "use client";
 
 import type { AgendaSourceKind, ObjectiveStatus, OneOnOneBeatDto } from "@repo/api";
+import { Bar, type BarTone } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { Check, MessageSquare, RefreshCw, Sparkles, Star, Target } from "@repo/ds/icons";
 import { rhythmPosition, rhythmWindow, shortDay } from "./one-on-one-lib";
@@ -123,5 +124,15 @@ export function RhythmStrip({ beats, label }: { beats: readonly OneOnOneBeatDto[
         />
       ))}
     </div>
+  );
+}
+
+/** A goal's progress against where it should be today: the bar, with the pace marked on it. */
+export function PaceBar({ value, pace, tone, label }: { value: number; pace: number; tone: BarTone; label: string }) {
+  return (
+    <span className="relative flex min-w-0 flex-1 items-center">
+      <Bar value={value} tone={tone} size="sm" label={label} />
+      <span aria-hidden className="absolute inset-y-[-3px] w-0.5 rounded-full bg-foreground/55" style={{ insetInlineStart: `${Math.max(0, Math.min(100, pace))}%` }} />
+    </span>
   );
 }

@@ -66,17 +66,9 @@ public static class PerformanceMappers
     public static MeasurementDto? ToDtoOrNull(ObjectiveMeasurement? measurement)
         => measurement is null ? null : ToDto(measurement);
 
-    /// <summary>A one-line human summary of an objective's progress source for compact node display.</summary>
+    /// <summary>A one-line human summary of how a goal is measured, for compact node display.</summary>
     public static string MeasurementSummary(Objective objective)
     {
-        if (objective.ProgressSource == ObjectiveProgressSource.Calculated)
-        {
-            var contributors = objective.ContributionLinks.Count;
-            return contributors == 0
-                ? "Calculated · contributors not set"
-                : $"Calculated · {contributors} contributor{(contributors == 1 ? "" : "s")}";
-        }
-
         var measurement = objective.Measurement;
         if (measurement is null) return "Direct measurement";
         return measurement.Method switch
@@ -92,6 +84,13 @@ public static class PerformanceMappers
     /// <summary>Formats a measurement number without trailing zeros (1200.0000 → "1200").</summary>
     private static string Trim(decimal? value)
         => value?.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) ?? "?";
+
+    /// <summary>A saved measure as the composer writes it, so a draft opens as it was left.</summary>
+    public static MeasurementInput ToInput(ObjectiveMeasurement measurement)
+        => new(measurement.Method, measurement.Baseline, measurement.Target, measurement.Unit,
+            measurement.Method == MeasurementMethod.WeightedMilestones
+                ? measurement.Milestones.Select(m => new MilestoneInput(m.Title, m.Weight, m.DueDate)).ToList()
+                : null);
 
     public static ObjectiveMeasurement ToMeasurement(MeasurementInput input, Guid tenantId)
         => input.Method switch

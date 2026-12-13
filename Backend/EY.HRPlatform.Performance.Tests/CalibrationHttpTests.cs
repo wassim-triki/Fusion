@@ -59,6 +59,32 @@ public sealed class CalibrationHttpTests
     }
 
     [Fact]
+    public async Task The_read_carries_the_spread_each_managers_average_and_where_a_flagged_person_sits()
+    {
+        using var factory = new PerformanceApiFactory();
+        await using (var db = factory.Store.NewContext())
+        {
+            var world = await CalibrationWorld.SeedAsync(db, factory.Store,
+                [new("Rim", "Omar", Unit: "Data"), new("Khaled", "Omar", Unit: "Data"), new("Elyes", "Mariam", Unit: "Cloud")], potential: false);
+            await CalibrationWorld.PlanAsync(db, world, world.Of("Rim"), ("Data platform move", 100m, 46m));
+            await CalibrationWorld.SubmitManagerAsync(db, world.Of("Rim"), 5);
+            await CalibrationWorld.SubmitManagerAsync(db, world.Of("Khaled"), 3);
+            await CalibrationWorld.SubmitManagerAsync(db, world.Of("Elyes"), 3);
+            var calibrator = factory.CreateAuthenticatedClient(permissions: Calibrator, userId: Guid.NewGuid());
+            var read = await Data(await calibrator.GetAsync($"/api/performance/review-rounds/{world.Round.Id}/calibration"));
+
+            Assert.Equal(3, read.GetProperty("spread").EnumerateArray().Sum(level => level.GetProperty("count").GetInt32()));
+            Assert.Equal(3.67m, read.GetProperty("everyoneAverage").GetDecimal());
+            var omar = read.GetProperty("managers").EnumerateArray().Single(m => m.GetProperty("name").GetString() == "Omar");
+            Assert.Equal(("Data", 2, 4.0m, 1), (omar.GetProperty("team").GetString(), omar.GetProperty("people").GetInt32(),
+                omar.GetProperty("average").GetDecimal(), omar.GetProperty("toLookAt").GetInt32()));
+            var where = Assert.Single(read.GetProperty("flagged").EnumerateArray()).GetProperty("where");
+            Assert.Equal((0.46m, 2, 3), (where.GetProperty("grade").GetDecimal(), where.GetProperty("managerPeople").GetInt32(),
+                where.GetProperty("everyoneReviews").GetInt32()));
+        }
+    }
+
+    [Fact]
     public async Task A_changed_rating_reaches_the_reviewer_with_its_reason_and_the_subject_sees_only_the_result()
     {
         using var factory = new PerformanceApiFactory();

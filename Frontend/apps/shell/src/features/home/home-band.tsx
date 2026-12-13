@@ -55,22 +55,24 @@ export function HomeBand({
 }
 
 /** What a person's work for the viewer is called on their face, by kind. */
-const WORK_WORDS: Record<string, "plan" | "book" | "review" | "change" | "checkIn"> = {
+const WORK_WORDS: Record<string, "plan" | "book" | "change" | "checkIn" | "asked"> = {
   "plan-decision": "plan",
   "one-on-one-book": "book",
+  "feedback-request": "asked",
   "mid-year-check-in": "checkIn",
-  "manager-assessment": "review",
   "change-request": "change",
 };
 
 export type One =
   | { kind: "state"; tone: "bad" | "warn" | "ok"; count: number }
   | { kind: "work"; word: (typeof WORK_WORDS)[string] }
+  | { kind: "review"; word: "ready" | "sent" | "late" }
   | { kind: "joins"; date: string }
   | null;
 
-/** The one thing a person's face says (D-110): goals in trouble first, then what they wait on you for, then all well. */
-export function oneThing(statuses: string[], work: FusionWorkItem[], joinsOn: string | null): One {
+/** The one thing a person's face says (D-110): their review while a round runs (D-185), then goals in trouble, what they wait on you for, then all well. */
+export function oneThing(statuses: string[], work: FusionWorkItem[], joinsOn: string | null, review: "ready" | "sent" | "late" | null = null): One {
+  if (review) return { kind: "review", word: review };
   const off = statuses.filter((status) => status === "OffTrack").length;
   const risk = statuses.filter((status) => status === "AtRisk").length;
   if (off) return { kind: "state", tone: "bad", count: off };
@@ -90,6 +92,8 @@ export function OneWords({ one, day, className }: { one: One; day: (iso: string)
         {one.tone === "ok" ? t("allOnTrack") : one.tone === "bad" ? t("offTrack", { count: one.count }) : t("atRisk", { count: one.count })}
       </StateWord>
     );
+  if (one?.kind === "review")
+    return <span className={cn(one.word === "ready" ? "text-primary-ink" : one.word === "late" ? "text-warning" : "text-success", className)}>{t(`review.${one.word}`)}</span>;
   if (one?.kind === "work") return <span className={cn("text-primary-ink", className)}>{t(`work.${one.word}`)}</span>;
   if (one?.kind === "joins") return <span className={cn("text-muted-foreground", className)}>{t("joinsOn", { day: day(one.date) })}</span>;
   return null;
@@ -169,7 +173,7 @@ export function ReportsCorner({ work, performance, day }: { work: FusionWorkItem
       middle={<Node name={team.manager.displayName} photo={band.managerPhoto} job={team.manager.jobTitle} size="sm" you />}
       row={band.members.map((person) => {
         const theirs = work.filter((item) => item.subject?.employeeId === person.employeeId);
-        const one = oneThing(goals.get(person.employeeId) ?? [], theirs, person.joinsOn);
+        const one = oneThing(goals.get(person.employeeId) ?? [], theirs, person.joinsOn, person.review);
         return (
           <Node key={person.employeeKey} name={person.name} photo={person.photo} href={`/core/people/${person.employeeKey}`}
             line={one ? <OneWords one={one} day={day} className="text-[11.5px]" /> : t("sayHi")} />

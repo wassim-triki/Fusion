@@ -25,7 +25,6 @@ export type ImprovementDirection = "Increase" | "Decrease";
 export type CycleLifecycleState = "Draft" | "Active" | "Closed";
 export type ObjectiveLifecycleState = "Draft" | "Published" | "Archived";
 export type ObjectiveOwnershipScope = "Company" | "OrgUnit" | "Employee";
-export type ObjectiveProgressSource = "Direct" | "Calculated";
 export type PlanLifecycleState = "Draft" | "Submitted" | "Approved";
 export type ReviewRoundState = "Draft" | "Active" | "Closed";
 export type PerformanceReviewState = "SelfAssessment" | "ManagerAssessment" | "Calibration" | "ReadyToFinalize" | "Finalized" | "Closed";
@@ -219,10 +218,29 @@ export interface YearPersonDto {
 }
 
 /** A company goal that came along from last year as a draft. */
-export interface YearCompanyGoalDto { id: string; title: string; measure: string; version: number }
+export interface YearCompanyGoalDto { id: string; title: string; measure: string; version: number; ownerName?: string | null; ownerEmployeeId?: string | null; /** Teams with a published goal under it. */ teams: number; /** How far it is, in percent, once someone reported. */ progress?: number | null; /** Where a straight line from its start to its end puts it today, in percent. */ pace?: number }
+
+/** The approved goals of the company's people by state, while goals run. */
+export interface YearGoalStatesDto { onTrack: number; atRisk: number; offTrack: number; noUpdate: number }
+
+/** A manager with someone of theirs they haven't held a 1:1 with in six weeks. */
+export interface YearManagerDto { employeeId: string; name: string; people: number }
+
+/** What HR asks about while goals run: the goals by state, and the managers whose 1:1s have lapsed. */
+export interface YearExecutionDto { goals: YearGoalStatesDto; managersWithoutOneOnOne: YearManagerDto[] }
 
 /** The company's goals while plans are written: how many are published, and last year's drafts ready to use. */
-export interface YearCompanyGoalsDto { published: number; fromYear: string | null; carried: YearCompanyGoalDto[] }
+export interface YearCompanyGoalsDto {
+  published: number;
+  fromYear: string | null;
+  carried: YearCompanyGoalDto[];
+  /** The published goals with their owners (D-168). */
+  goals: YearCompanyGoalDto[];
+  /** Teams with people in the year and no goal yet, with the head to nudge (D-157). */
+  teamsWithoutGoal: UnitWithoutGoalDto[];
+  /** When the launch asked teams for their goal: a week after it. */
+  teamGoalsDueOn: string | null;
+}
 
 /** The people of one standing inside a step: the count, and faces (all, or the first few for a company). */
 export interface YearGroupDto {
@@ -284,8 +302,17 @@ export interface YearReleaseDto {
   stillWritingFaces: YearPersonDto[];
   reviewIds: string[];
   roundVersion: number;
-  /** What goes out, by the level it goes out with: highest first. */
-  mix: YearLevelCountDto[];
+  /** The final spread of what goes out: every level of the scale, lowest first. */
+  spread: YearLevelCountDto[];
+  /** A person going out and their manager, to tell what each sees through; null when nothing is ready. */
+  examplePerson: YearPersonDto | null;
+  exampleManager: YearManagerExampleDto | null;
+}
+
+export interface YearManagerExampleDto {
+  employeeId: string;
+  name: string;
+  reports: number;
 }
 
 export interface YearLevelCountDto {
@@ -309,6 +336,8 @@ export interface YearRoundOpensDto {
   peerInput: boolean;
   selfDue: string | null;
   managerDue: string;
+  /** The year's calibration day, when it has one. */
+  calibrationOn: string | null;
 }
 
 /** One manager's reviews in the running round (D-74); on pace when what's written keeps up with the days gone. */
@@ -324,6 +353,8 @@ export interface YearReviewerDto {
   writtenPeople: YearPersonDto[];
   toWritePeople: YearPersonDto[];
   waitingPeople: YearPersonDto[];
+  /** Reviews the days gone say should be written by now and aren't. */
+  late: number;
 }
 
 /** The running round as HR follows it from the Year page, managers furthest behind first. */
@@ -338,7 +369,18 @@ export interface YearReviewRoundDto {
   /** Flagged reviews waiting on a look in calibration (D-35). */
   toLookAt: number;
   toLookAtFaces: YearPersonDto[];
+  selfIn: number;
+  peersAsked: number;
+  peersAnswered: number;
+  peersDeclined: number;
+  /** Reviews flagged for calibration so far, looked at or not. */
+  flagged: number;
+  calibrationOn: string | null;
+  /** One colleague asked as a peer, with the people they were asked about. */
+  peer: YearPeerDto | null;
 }
+
+export interface YearPeerDto { employeeId: string; name: string; people: string[] }
 
 /** The year as one object: its phase, its steps with the people in each, and HR's next move. */
 export interface YearDto {
@@ -358,8 +400,10 @@ export interface YearDto {
   version: number;
   /** The running review round, for administrators while the year is in Review. */
   review: YearReviewRoundDto | null;
-  /** The company's goals, for administrators while the year is in Planning. */
+  /** The company's goals, for administrators while the year is in Planning or Execution. */
   companyGoals: YearCompanyGoalsDto | null;
+  /** The goals bar and lapsed 1:1s, for administrators while the year is in Execution. */
+  execution?: YearExecutionDto | null;
 }
 
 export interface NudgeResultDto {
@@ -478,7 +522,6 @@ export interface ReviewRoundDto {
 }
 export interface EligibleReviewerDto { employeeId: string; displayName: string; jobTitle: string | null; orgUnitName: string | null }
 
-export interface CreateReviewRoundRequest { name: string; periodStart: string; periodEnd: string }
 export interface UpdateReviewRoundRequest {
   expectedVersion: number;
   name: string;
@@ -672,6 +715,24 @@ export interface CalibrationFlagDto {
   lastCycle: string | null;
 }
 export interface CalibrationDecisionDto { rating: number; kept: boolean; reason: string | null; at: string }
+/** Where a flagged person sits: their goals' grade (null without an approved plan), their manager's average and everyone's. */
+export interface CalibrationWhereDto {
+  grade: number | null;
+  managerAverage: number;
+  managerPeople: number;
+  everyoneAverage: number;
+  everyoneReviews: number;
+}
+export interface CalibrationLevelCountDto { value: number; count: number }
+/** A manager whose reviews are in: their team, how many people, their average rating, how many are still to look at. */
+export interface CalibrationManagerDto {
+  employeeId: string;
+  name: string;
+  team: string | null;
+  people: number;
+  average: number;
+  toLookAt: number;
+}
 /** A flagged review: who, who reviewed them, the manager's rating and words, why it's flagged, the decision if any. */
 export interface CalibrationCardDto {
   reviewId: string;
@@ -682,6 +743,7 @@ export interface CalibrationCardDto {
   reviewerName: string;
   rating: number;
   flag: CalibrationFlagDto;
+  where: CalibrationWhereDto;
   words: string | null;
   decision: CalibrationDecisionDto | null;
   version: number;
@@ -700,6 +762,10 @@ export interface CalibrationDto {
   toLookAt: CalibrationGroupDto;
   released: number;
   flagged: CalibrationCardDto[];
+  /** Reviews in per level (the spread), everyone's average rating and each manager's. */
+  spread: CalibrationLevelCountDto[];
+  everyoneAverage: number | null;
+  managers: CalibrationManagerDto[];
   /** The viewer may release results (the year's move). */
   canRelease: boolean;
 }
@@ -810,19 +876,12 @@ export interface GoalNodeDto {
   accountablePersonName: string | null;
   startDate: string;
   endDate: string;
-  progressSource: ObjectiveProgressSource;
   measurementSummary: string;
   isAlignmentBaseline: boolean;
-  isContributionBaselineLocked: boolean;
-  contributionWeightTotal: number;
   childCount: number;
-  contributorCount: number;
-  contributionToParent: number | null;
-  /** Canonical execution result. Calculated objectives include configured contributors only, never all aligned children. */
+  /** Canonical execution result; missing progress stays distinct from a reported 0. */
   hasProgress: boolean;
   derivedProgress: number;
-  /** Reported contributor weight for calculated objectives; null for direct measurement. */
-  progressCoverage: number | null;
   /** When this objective was published as direction; null while it is still a Draft. */
   publishedAt: string | null;
   /** When the objective was created. */
@@ -844,13 +903,6 @@ export interface GoalsOverviewDto {
   nodes: GoalNodeDto[];
 }
 
-export interface ContributionLinkDto {
-  childObjectiveId: string;
-  childTitle: string;
-  childState: ObjectiveLifecycleState;
-  weight: number;
-}
-
 export interface AlignedPlanObjectiveDto {
   objectiveId: string;
   title: string;
@@ -867,10 +919,8 @@ export interface GoalDetailDto {
   children: GoalNodeDto[];
   alignedPlanObjectives: AlignedPlanObjectiveDto[];
   measurement: MeasurementDto | null;
-  contribution: ContributionLinkDto[];
   canEdit: boolean;
   canPublish: boolean;
-  canConfigureContribution: boolean;
   /** The Cycle this objective belongs to: an objective is addressed by (cycle, objective), never by the current Cycle. */
   cycleId: string;
   /** Set for an Employee objective: the plan it belongs to and its weight within it. */
@@ -923,8 +973,7 @@ export interface CreateOrganizationalObjectiveRequest {
   parentObjectiveId: string | null;
   startDate?: string | null;
   endDate?: string | null;
-  progressSource: ObjectiveProgressSource;
-  measurement?: MeasurementInput | null;
+  measurement: MeasurementInput;
 }
 
 export interface UpdateOrganizationalObjectiveRequest {
@@ -935,8 +984,7 @@ export interface UpdateOrganizationalObjectiveRequest {
   parentObjectiveId: string | null;
   startDate: string;
   endDate: string;
-  progressSource: ObjectiveProgressSource;
-  measurement?: MeasurementInput | null;
+  measurement: MeasurementInput;
 }
 
 export interface AlignObjectiveRequest {
@@ -960,17 +1008,6 @@ export interface TeamObjectiveWorkspaceDto {
   canChooseTeam: boolean;
 }
 
-export interface ContributionInput {
-  childObjectiveId: string;
-  /** Null shares what the weighted contributors leave, evenly. */
-  weight: number | null;
-}
-
-export interface ConfigureContributionRequest {
-  expectedVersion: number;
-  contributors: ContributionInput[];
-}
-
 // ── Employee plans (Chunk C) ────────────────────────────────────────────────────
 
 export interface PlanObjectiveDto {
@@ -984,7 +1021,6 @@ export interface PlanObjectiveDto {
   isAligned: boolean;
   startDate: string;
   endDate: string;
-  progressSource: ObjectiveProgressSource;
   measurementSummary: string;
   measurement: MeasurementDto | null;
   planWeight: number | null;
@@ -1191,6 +1227,10 @@ export interface AlignmentMapNodeDto {
   line: ProgressPointDto[];
   /** The accountable person, for their photo. */
   ownerEmployeeId: string;
+  /** How a company or unit goal is measured, for its big figure; null on a personal goal. */
+  measurement: MeasurementDto | null;
+  /** A unit goal's team size: the year's people in its unit; null otherwise. */
+  people: number | null;
 }
 
 /** A goal's progress (0–100) as it stood after an update. */
@@ -1245,6 +1285,8 @@ export interface TeamYearPersonGoalDto {
   weight: number;
   progress: number;
   status: ObjectiveStatus | null;
+  /** The goal it sits under. */
+  parentObjectiveId: string | null;
 }
 
 /** One report's year: their goals once put forward, the one thing they need from the viewer, their next 1:1. */
@@ -1261,6 +1303,10 @@ export interface TeamYearPersonDto {
   nextOneOnOneAt: string | null;
   /** The latest progress update on any of their goals once the plan runs. */
   lastUpdateAt: string | null;
+  /** Their plan once put forward, for the wide panel. */
+  planId: string | null;
+  /** Since when the plan stands where it does: sent, sent back or approved. */
+  since: string | null;
 }
 
 /** The Team page's Performance tab: the manager's goals with the team's under each, then each person's year. */
@@ -1326,6 +1372,34 @@ export interface InsightsUnitFigureDto {
   goals: number;
   share: number;
   lastShare: number | null;
+  /** How many of the goals have been reported on at all; none means no update yet. */
+  reported: number;
+}
+
+export interface InsightsTeamDto {
+  ownerId: string;
+  ownerName: string | null;
+  name: string;
+  status: ObjectiveStatus | null;
+}
+
+/** A company goal with its progress from its owner's updates, the pace as of today and its teams (D-182). */
+export interface InsightsCompanyGoalDto {
+  id: string;
+  title: string;
+  ownerId: string;
+  ownerName: string | null;
+  progress: number | null;
+  pace: number;
+  points: InsightsPointDto[];
+  teams: InsightsTeamDto[];
+  /** How fully the goal was met, 0 to 1. */
+  grade: number;
+  /** A numeric goal's unit, start, target and where it stands; null for percent and milestone goals. */
+  unit: string | null;
+  baseline: number | null;
+  target: number | null;
+  actual: number | null;
 }
 
 export interface InsightsManagerNudgeDto {
@@ -1383,6 +1457,20 @@ export interface InsightsReviewsDto {
   last: { day: number; share: number }[] | null;
 }
 
+export interface InsightsCalibrationDto {
+  changed: number;
+  down: number;
+  up: number;
+}
+
+export interface InsightsAcknowledgementsDto {
+  released: number;
+  acknowledged: number;
+  /** The next reminder day for those who haven't; null when everyone has. */
+  nextReminderOn: string | null;
+  remindersStarted: boolean;
+}
+
 /** How the year ended (D-89), once its results are out. */
 export interface InsightsEndDto {
   strongLabel: string | null;
@@ -1395,6 +1483,8 @@ export interface InsightsEndDto {
   updates: InsightsMonthDto[];
   carried: InsightsCarriedGoalDto[];
   carriedCount: number;
+  calibration: InsightsCalibrationDto;
+  acknowledgements: InsightsAcknowledgementsDto;
 }
 
 export interface InsightsDto {
@@ -1419,6 +1509,8 @@ export interface InsightsDto {
   trends: InsightsTrendDto[];
   onTrackByDepartment: InsightsUnitFigureDto[];
   notUpdatedByManager: InsightsManagerNudgeDto[];
+  /** The year's published company goals, which lead the page in a first year. */
+  companyGoals: InsightsCompanyGoalDto[];
   end: InsightsEndDto | null;
 }
 
@@ -1530,7 +1622,7 @@ export interface ExceptionalApprovePlanRequest {
   reason: string;
 }
 
-// ── Progress & contribution (Chunk D) ───────────────────────────────────────────
+// ── Progress (Chunk D) ───────────────────────────────────────────
 
 export interface EvidenceDto {
   id: string;
@@ -1683,6 +1775,8 @@ export interface SetupCompanyGoalInput {
   id?: string | null;
   title: string;
   ownerEmployeeId: string;
+  /** How it's measured; none is a manual percentage. */
+  measurement?: MeasurementInput | null;
 }
 
 /**
@@ -1854,6 +1948,8 @@ export interface PersonSummaryObjectiveDto {
   current: number | null;
   lastProgressAt: string | null;
   statusSince: string | null;
+  /** The goal's grade from its measure, 0 to 1 (D-38); null until the plan is approved. */
+  grade: number | null;
   line: ProgressPointDto[];
 }
 
@@ -1872,6 +1968,8 @@ export interface PersonSummaryCycleDto {
   objectives: PersonSummaryObjectiveDto[];
   /** Who decides the plan: its recorded reviewer, else the participant's manager. */
   reviewerName?: string | null;
+  /** The plan's grade, its goals' grades weighted by their plan weights (D-38); null until the plan is approved. */
+  grade: number | null;
   /** The plan's allocated weight; null for a private Draft. */
   weightTotal?: number | null;
   /** The latest check-in on an approved objective. */
@@ -2044,6 +2142,7 @@ export const performancePaths = {
     `/performance/cycles/${id}/year/people?${standings.map((s) => `standings=${s}`).join("&")}`,
   yearMove: (id: string) => `/performance/cycles/${id}/move-on`,
   nudges: (id: string) => `/performance/cycles/${id}/nudges`,
+  nudgeManagers: (id: string) => `/performance/cycles/${id}/nudges/one-on-ones`,
   strategy: (cycleId: string) => `/performance/cycles/${cycleId}/strategy`,
   strategyItem: (cycleId: string, objectiveId: string) =>
     `/performance/cycles/${cycleId}/strategy/${objectiveId}`,
@@ -2066,10 +2165,6 @@ export const performancePaths = {
   archiveGoal: (cycleId: string, objectiveId: string) => `/performance/cycles/${cycleId}/goals/${objectiveId}/archive`,
   publishGoal: (cycleId: string, objectiveId: string) =>
     `/performance/cycles/${cycleId}/goals/${objectiveId}/publish`,
-  goalContribution: (cycleId: string, objectiveId: string) =>
-    `/performance/cycles/${cycleId}/goals/${objectiveId}/contribution`,
-  lockGoalContribution: (cycleId: string, objectiveId: string) =>
-    `/performance/cycles/${cycleId}/goals/${objectiveId}/contribution/lock`,
   myPlan: (cycleId: string) => `/performance/cycles/${cycleId}/plan`,
   alignmentTargets: (cycleId: string) =>
     `/performance/cycles/${cycleId}/plan/alignment-targets`,
@@ -2227,8 +2322,8 @@ export function createPerformanceApi(client: ApiClient) {
       client.get<WorkspaceContextDto>(performancePaths.context(cycleId), { signal }),
     getReviewRounds: (cycleId: string, signal?: AbortSignal) =>
       client.get<ReviewRoundSummaryDto[]>(performancePaths.reviewRounds(cycleId), { signal }),
-    createReviewRound: (cycleId: string, request: CreateReviewRoundRequest) =>
-      client.post<ReviewRoundDto>(performancePaths.reviewRounds(cycleId), request),
+    /** Drafts the year's round from its plan. */
+    draftReviewRound: (cycleId: string) => client.post<ReviewRoundDto>(performancePaths.reviewRounds(cycleId)),
     getReviewRound: (roundId: string, signal?: AbortSignal) =>
       client.get<ReviewRoundDto>(performancePaths.reviewRound(roundId), { signal }),
     getEligibleReviewers: (roundId: string, signal?: AbortSignal) =>
@@ -2287,6 +2382,8 @@ export function createPerformanceApi(client: ApiClient) {
     /** Nudges named people, or everyone at the caller's reach in these standings. */
     nudge: (id: string, who: { employeeIds?: string[]; standings?: YearStanding[] }) =>
       client.post<NudgeResultDto>(performancePaths.nudges(id), { employeeIds: who.employeeIds ?? [], standings: who.standings ?? [] }),
+    /** Nudges the managers who haven't had a 1:1 with someone of theirs in six weeks (HR only). */
+    nudgeManagers: (id: string) => client.post<NudgeResultDto>(performancePaths.nudgeManagers(id), {}),
     deleteDraftCycle: (id: string, expectedVersion: number) =>
       client.delete<boolean>(performancePaths.cycle(id), { body: { expectedVersion } }),
 
@@ -2371,20 +2468,6 @@ export function createPerformanceApi(client: ApiClient) {
     publishGoal: (cycleId: string, objectiveId: string, expectedVersion: number) =>
       client.post<GoalDetailDto>(
         performancePaths.publishGoal(cycleId, objectiveId),
-        { expectedVersion }
-      ),
-    configureGoalContribution: (
-      cycleId: string,
-      objectiveId: string,
-      request: ConfigureContributionRequest
-    ) =>
-      client.put<GoalDetailDto>(
-        performancePaths.goalContribution(cycleId, objectiveId),
-        request
-      ),
-    lockGoalContribution: (cycleId: string, objectiveId: string, expectedVersion: number) =>
-      client.post<GoalDetailDto>(
-        performancePaths.lockGoalContribution(cycleId, objectiveId),
         { expectedVersion }
       ),
     archiveGoal: (cycleId: string, objectiveId: string, expectedVersion: number) => client.post<GoalDetailDto>(performancePaths.archiveGoal(cycleId, objectiveId), { expectedVersion }),
@@ -2480,7 +2563,7 @@ export function createPerformanceApi(client: ApiClient) {
         request
       ),
 
-    // Progress & contribution (Chunk D)
+    // Progress (Chunk D)
     getObjectiveProgress: (
       cycleId: string,
       objectiveId: string,

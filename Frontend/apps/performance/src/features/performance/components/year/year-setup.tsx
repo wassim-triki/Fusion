@@ -18,15 +18,16 @@ import { useWorkspaceContext } from "../../api/use-workspace";
 import { ContentUnavailable } from "../content-unavailable";
 import { addDays, YearWhen, type DaysOff, type Holiday } from "./year-when";
 import { YearLaunch, type GoalRow } from "./year-launch";
+import { YearGoals } from "./year-goals";
 import { divisionsOf, isIn, readUnits, WhosIn, type WhoIsIn } from "./year-whos-in";
 import { YearLaunched, type LaunchedFace } from "./year-launched";
 import { daysBetween } from "./year-words";
 import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
 
 /**
- * Setting up a year (D-91; who's in in D-104; its dates redrawn as three chapters in B-676): three steps on the year.
+ * Setting up a year (D-91; who's in in D-104; its dates redrawn as three chapters in B-676): four steps on the year.
  * When it runs, every date proposed; who's in, everyone in Core HR less the Leave out rules and the exceptions by name;
- * then the launch (B-711), with the company's goals. No stepper: each step's button names the next. Its name is edited at the top;
+ * the company's goals (D-165); then the launch (B-711). No stepper: each step's button names the next. Its name is edited at the top;
  * kept as a draft (nobody is told) from any step, or launched for the people counted (D-84).
  */
 export function YearSetupPage() {
@@ -88,7 +89,7 @@ function SetUpSkeleton({ label }: { label: string }) {
   );
 }
 
-type Step = "when" | "who" | "launch";
+type Step = "when" | "who" | "goals" | "launch";
 
 function SetUp({ setup, step, setStep, onLaunching }: {
   setup: YearSetupDto; step: Step; setStep: (step: Step) => void; onLaunching: (on: boolean) => void;
@@ -143,8 +144,7 @@ function SetUp({ setup, step, setStep, onLaunching }: {
           joinersJoin: year.joinersJoin,
           droppedCompanyGoalIds: year.droppedCompanyGoalIds,
           whoIsIn: who,
-          newCompanyGoals: setup.lastYearName ? undefined
-            : written.map((g) => ({ id: g.id ?? null, title: g.title.trim(), ownerEmployeeId: g.ownerEmployeeId })),
+          newCompanyGoals: written.map((g) => ({ id: g.id ?? null, title: g.title.trim(), ownerEmployeeId: g.ownerEmployeeId, measurement: g.measurement ?? null })),
         },
       },
     });
@@ -200,7 +200,8 @@ function SetUp({ setup, step, setStep, onLaunching }: {
                 <YearName name={year.name} fallback={setup.year.name} onName={(name) => set({ name })} />
               </span>
               <h1 className="type-moment text-foreground">
-                {step === "who" ? t("whoHeading") : t(launched ? "liveHeading" : "launchHeading", { name: year.name })}
+                {step === "who" ? t("whoHeading") : step === "goals" ? t("goalsHeading", { name: year.name })
+                  : t(launched ? "liveHeading" : "launchHeading", { name: year.name })}
               </h1>
             </div>
           ) : (
@@ -211,11 +212,8 @@ function SetUp({ setup, step, setStep, onLaunching }: {
           <AsyncButton variant="ghost" size="lg" className="ms-auto" pending={busy === "draft"} disabled={busy !== null || launched || ownerless} onClick={() => void keepDraft()}>
             {t("keepDraft")}
           </AsyncButton>
-          {step === "when" ? next("who") : step === "who" ? <>{back("when")}{next("launch")}</> : (
-            <>
-              {back("who")}
-            </>
-          )}
+          {step === "when" ? next("who") : step === "who" ? <>{back("when")}{next("goals")}</>
+            : step === "goals" ? <>{back("who")}{next("launch")}</> : back("goals")}
         </div>
 
         {step === "when" ? (
@@ -227,12 +225,15 @@ function SetUp({ setup, step, setStep, onLaunching }: {
             <WhosIn setup={setup} startDate={year.startDate} who={who} onWho={setWho}
               joinersJoin={year.joinersJoin} onJoiners={(joinersJoin) => set({ joinersJoin })} />
           </div>
-        ) : (
-          <YearLaunch setup={setup} year={year} people={people} units={units} who={who} goals={goals} onGoals={setGoals}
-            dropped={year.droppedCompanyGoalIds} launched={launched} pending={busy === "launch"} canLaunch={canLaunch} onLaunch={() => void launchYear()}
-            onChangeWho={() => go("who")} onChangeWhen={() => go("when")}
+        ) : step === "goals" ? (
+          <YearGoals setup={setup} people={people} goals={goals} onGoals={setGoals} dropped={year.droppedCompanyGoalIds}
+            startDate={year.startDate} endDate={year.endDate} disabled={launched}
             onToggle={(id) => set({ droppedCompanyGoalIds: year.droppedCompanyGoalIds.includes(id)
               ? year.droppedCompanyGoalIds.filter((d) => d !== id) : [...year.droppedCompanyGoalIds, id] })} />
+        ) : (
+          <YearLaunch setup={setup} year={year} people={people} units={units} who={who} goals={goals}
+            dropped={year.droppedCompanyGoalIds} launched={launched} pending={busy === "launch"} canLaunch={canLaunch} onLaunch={() => void launchYear()}
+            onChangeWho={() => go("who")} onChangeWhen={() => go("when")} onChangeGoals={() => go("goals")} />
         )}
         <YearLaunched open={done} name={year.name.trim()} people={told} planningEndsOn={year.planningEndsOn} reviewOpensOn={year.reviewOpensOn}
           hues={divisionsOf(people, units).map((d) => d.hue)} faces={launchFaces(people, units)} onOpenYear={() => router.push("/")} onClose={() => setDone(false)} />

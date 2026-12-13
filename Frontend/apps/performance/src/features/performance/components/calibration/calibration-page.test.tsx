@@ -18,6 +18,7 @@ const scale = ["Needs improvement", "Developing", "Effective", "Strong", "Except
 const card = (name: string, overrides: Partial<CalibrationCardDto> = {}): CalibrationCardDto => ({
   reviewId: `r-${name}`, employeeId: name, name, jobTitle: "Data Engineer", reviewerEmployeeId: "omar", reviewerName: "Omar Mansour", rating: 5,
   flag: { kind: "goals", grade: 0.46, managerAverage: null, managerReviews: null, everyoneAverage: null, everyoneReviews: null, lastRating: null, lastCycle: null },
+  where: { grade: 0.46, managerAverage: 4.2, managerPeople: 6, everyoneAverage: 3.5, everyoneReviews: 96 },
   words: "Rim carried the data platform move alone for four months.", decision: null, version: 3, ...overrides,
 });
 const group = (count: number) => ({ count, people: [] });
@@ -28,6 +29,8 @@ beforeEach(() => {
   m.data = {
     roundId: "round-1", cycleId: "fy27", roundName: "Year-end review", cycleName: "FY2027", scale, bandLowTop: 2, bandMidTop: 3,
     writing: group(4), ready: group(92), toLookAt: group(1), released: 0, canRelease: true,
+    spread: scale.map((l, i) => ({ value: l.value, count: 10 + i })), everyoneAverage: 3.5,
+    managers: [{ employeeId: "omar", name: "Omar Mansour", team: "Data", people: 6, average: 4.2, toLookAt: 1 }],
     flagged: [
       card("Rim Mahjoub"),
       card("Mouna Trabelsi", { rating: 1, flag: { kind: "moved", grade: null, managerAverage: null, managerReviews: null, everyoneAverage: null, everyoneReviews: null, lastRating: 3, lastCycle: "FY2026" },
@@ -40,7 +43,7 @@ describe("Calibration by exception", () => {
   it("shows only the flagged review still to look at, with why, and keeps it in one click (D-35, D-70)", async () => {
     render(<CalibrationPage roundId="round-1" />);
     expect(screen.getByText("Rating and goals disagree")).toBeTruthy();
-    expect(screen.getByText("Goals 46%")).toBeTruthy();
+    expect(screen.getByText("Exceptional; the goals' grade is 46%")).toBeTruthy();
     expect(screen.getByText("Omar's words")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep Exceptional" }));
     await waitFor(() => expect(m.decide).toHaveBeenCalledWith({ reviewId: "r-Rim Mahjoub", rating: 5, reason: null, expectedVersion: 3 }));
@@ -48,7 +51,8 @@ describe("Calibration by exception", () => {
 
   it("changing a rating needs a reason the manager reads", async () => {
     render(<CalibrationPage roundId="round-1" />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Strong" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Change to…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Strong" }));
     const change = screen.getByRole("button", { name: "Change to Strong" });
     expect(change.hasAttribute("disabled")).toBe(true);
     fireEvent.change(screen.getByPlaceholderText("Why, Omar reads this"), { target: { value: "Carried the move alone" } });

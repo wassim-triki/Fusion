@@ -81,25 +81,25 @@ public sealed class ReviewWorld : IAsyncDisposable
     public async Task<JsonElement> CreateRoundAsync(string name = "Year-end review", bool peers = true, bool questions = true,
         bool potential = true, bool calibration = false, Guid[]? competencyIds = null)
     {
-        var round = await Data(await Admin.PostAsJsonAsync($"/api/performance/cycles/{Cycle.Id}/review-rounds",
-            new { name, periodStart = Cycle.StartDate, periodEnd = Today }));
+        // Fusion drafts the round from the year; the tests' round is named and covers the year up to today.
+        var round = await Data(await Admin.PostAsync($"/api/performance/cycles/{Cycle.Id}/review-rounds", null));
         var library = await Data(await Admin.GetAsync("/api/performance/settings/review-questions"));
         var picks = library.EnumerateArray().GroupBy(q => q.GetProperty("audience").GetString())
             .SelectMany(g => g.Take(2)).Select(q => q.GetProperty("id").GetGuid()).ToArray();
         return await UpdateRoundAsync(round, peers: peers, questions: questions, potential: potential, calibration: calibration, questionIds: picks,
-            competencyIds: competencyIds);
+            competencyIds: competencyIds, name: name, periodEnd: Today);
     }
 
     public async Task<JsonElement> UpdateRoundAsync(JsonElement round, bool? peers = null, bool? questions = null, bool? potential = null,
         bool calibration = false, Guid[]? questionIds = null, bool self = true, DateOnly? selfDue = null, DateOnly? managerDue = null,
-        HttpStatusCode expect = HttpStatusCode.OK, Guid[]? competencyIds = null)
+        HttpStatusCode expect = HttpStatusCode.OK, Guid[]? competencyIds = null, string? name = null, DateOnly? periodEnd = null)
     {
         using var response = await Admin.PutAsJsonAsync($"/api/performance/review-rounds/{round.GetProperty("id").GetGuid()}", new
         {
             expectedVersion = round.GetProperty("version").GetUInt32(),
-            name = round.GetProperty("name").GetString(),
+            name = name ?? round.GetProperty("name").GetString(),
             periodStart = round.GetProperty("periodStart").GetString(),
-            periodEnd = round.GetProperty("periodEnd").GetString(),
+            periodEnd = periodEnd?.ToString("yyyy-MM-dd") ?? round.GetProperty("periodEnd").GetString(),
             selfAssessmentEnabled = self,
             objectiveRatingsEnabled = true,
             calibrationEnabled = calibration,

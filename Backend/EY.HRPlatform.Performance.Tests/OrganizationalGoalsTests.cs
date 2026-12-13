@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EY.HRPlatform.Performance.Tests;
 
 /// <summary>
-/// Chunk B — organizational objective alignment, publication, and contribution baseline.
+/// Chunk B — organizational objective alignment and publication.
 /// <para>
 /// Authority to establish/publish a team objective is resolved against the Cycle-start organization:
 /// governed Performance administrators may act for any active team, while a holder of
@@ -82,7 +82,6 @@ public sealed class OrganizationalGoalsTests
 
     private static CreateOrganizationalObjectiveRequest DirectNumeric(Guid orgUnitId, Guid accountable, Guid parentId, string title = "Improve reliability")
         => new(orgUnitId, "Talent Pod", title, null, accountable, parentId, null, null,
-            ObjectiveProgressSource.Direct,
             new MeasurementInput(MeasurementMethod.NumericTarget, 80m, 95m, "%", null));
 
     private static CreateOrganizationalObjectiveHandler Create(Fixture f, PerformanceDbContext db)
@@ -282,64 +281,5 @@ public sealed class OrganizationalGoalsTests
         var result = await PublishAsync(f, created.Value.Node.Id, Person(viewer.EmployeeId));
         Assert.True(result.IsFailure);
         Assert.Contains("Forbidden", result.Error.Code, StringComparison.OrdinalIgnoreCase);
-    }
-
-    // ── Baseline & contribution (admin-driven; authority covered above) ─────────────────────
-
-    [Fact]
-    public async Task Calculated_baseline_locks_only_at_100_percent_over_published_children()
-    {
-        var f = await ArrangeAsync();
-        var admin = Admin(f.CooId);
-
-        var opsId = await CreateCalculatedAsync(f, f.NourId, f.StrategicId, admin);
-        Assert.True((await PublishAsync(f, opsId, admin)).IsSuccess);
-
-        var childA = (await CreateAsync(f, DirectNumeric(f.OtherUnitId, f.OtherMemberId, opsId, "Child A"), admin)).Value.Node.Id;
-        var childB = (await CreateAsync(f, DirectNumeric(f.OtherUnitId, f.OtherMemberId, opsId, "Child B"), admin)).Value.Node.Id;
-        Assert.True((await PublishAsync(f, childA, admin)).IsSuccess);
-        Assert.True((await PublishAsync(f, childB, admin)).IsSuccess);
-
-        // 60/30 = 90% cannot lock.
-        await using (var db = f.Store.NewContext())
-        {
-            var configured = await new ConfigureContributionHandler(db, f.Workforce, f.Store.Tenant).Handle(
-                new ConfigureContributionCommand(f.CycleId, opsId,
-                    new ConfigureContributionRequest([new ContributionInput(childA, 60m), new ContributionInput(childB, 30m)]), admin), default);
-            Assert.True(configured.IsSuccess, configured.IsFailure ? configured.Error.Message : null);
-            Assert.Equal(90m, configured.Value.Node.ContributionWeightTotal);
-        }
-        await using (var db = f.Store.NewContext())
-        {
-            var lockedTooEarly = await new LockContributionHandler(db, f.Workforce, f.Store.Tenant, new TestPerformanceAudit(db))
-                .Handle(new LockContributionCommand(f.CycleId, opsId, admin), default);
-            Assert.True(lockedTooEarly.IsFailure);
-        }
-
-        // Correct to 60/40 = 100% and lock.
-        await using (var db = f.Store.NewContext())
-            await new ConfigureContributionHandler(db, f.Workforce, f.Store.Tenant).Handle(
-                new ConfigureContributionCommand(f.CycleId, opsId,
-                    new ConfigureContributionRequest([new ContributionInput(childA, 60m), new ContributionInput(childB, 40m)]), admin), default);
-        await using (var db = f.Store.NewContext())
-        {
-            var locked = await new LockContributionHandler(db, f.Workforce, f.Store.Tenant, new TestPerformanceAudit(db))
-                .Handle(new LockContributionCommand(f.CycleId, opsId, admin), default);
-            Assert.True(locked.IsSuccess, locked.IsFailure ? locked.Error.Message : null);
-            Assert.True(locked.Value.Node.IsContributionBaselineLocked);
-            await AuditAssertions.RecordedAsync(db, "Contribution.BaselineLocked", opsId, f.CycleId);
-            Assert.True((await new LockContributionHandler(db, f.Workforce, f.Store.Tenant, new TestPerformanceAudit(db))
-                .Handle(new(f.CycleId, opsId, admin), default)).IsSuccess);
-            Assert.Single(await db.AuditEntries.Where(e => e.Action == "Contribution.BaselineLocked" && e.ResourceId == opsId).ToListAsync());
-        }
-    }
-
-    private static async Task<Guid> CreateCalculatedAsync(Fixture f, Guid accountable, Guid parentId, GoalActorContext actor)
-    {
-        var request = new CreateOrganizationalObjectiveRequest(f.TalentPodId, "Talent Pod", "Operational excellence", null,
-            accountable, parentId, null, null, ObjectiveProgressSource.Calculated, null);
-        var result = await CreateAsync(f, request, actor);
-        Assert.True(result.IsSuccess, result.IsFailure ? result.Error.Message : null);
-        return result.Value.Node.Id;
     }
 }

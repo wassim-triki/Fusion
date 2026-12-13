@@ -16,17 +16,11 @@ function node(overrides: Partial<GoalNodeDto> = {}): GoalNodeDto {
     accountablePersonName: "Nour",
     startDate: "2026-01-01",
     endDate: "2026-12-31",
-    progressSource: "Direct",
     measurementSummary: "Manual percentage",
     isAlignmentBaseline: true,
-    isContributionBaselineLocked: false,
-    contributionWeightTotal: 0,
     childCount: 0,
-    contributorCount: 0,
-    contributionToParent: null,
     hasProgress: false,
     derivedProgress: 0,
-    progressCoverage: null,
     publishedAt: null,
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: null,
@@ -45,10 +39,8 @@ function detail(overrides: Partial<GoalDetailDto> = {}, nodeOverrides: Partial<G
     canGiveFeedback: false,
     canAskForFeedback: false,
     measurement: null,
-    contribution: [],
     canEdit: false,
     canPublish: false,
-    canConfigureContribution: false,
     cycleId: "cycle-2026",
     plan: null,
     canDelete: false,
@@ -80,7 +72,7 @@ describe("toObjectiveRecord", () => {
       title: "Grow the company",
       scopeLabel: "Company strategy", archived: false,
     });
-    expect(record.kindLabel).toBe("Talent Pod objective");
+    expect(record.kindLabel).toBe("Talent Pod goal");
   });
 
   it("reads a plan objective by its plan's state and weight", () => {
@@ -91,7 +83,7 @@ describe("toObjectiveRecord", () => {
       )
     );
     expect(record.kind).toBe("plan");
-    expect(record.kindLabel).toBe("Standalone role objective");
+    expect(record.kindLabel).toBe("Standalone role goal");
     expect(record.accent).toBe("info");
     expect(record.planWeight).toBe(60);
     expect(record.isExecuting).toBe(true);
@@ -100,11 +92,11 @@ describe("toObjectiveRecord", () => {
 });
 
 describe("resolveSections", () => {
-  it("composes a published, calculated direction goal with the units carrying it", () => {
+  it("composes a published direction goal with the units carrying it", () => {
     const record = toObjectiveRecord(
-      detail({ description: "Why it matters", children: [node({ id: "child-1" })] }, { progressSource: "Calculated" })
+      detail({ description: "Why it matters", children: [node({ id: "child-1" })] })
     );
-    expect(resolveSections(record)).toEqual(["hero", "units", "description", "contribution"]);
+    expect(resolveSections(record)).toEqual(["hero", "units", "description"]);
   });
 
   it("tells a person's goal through its story of updates", () => {

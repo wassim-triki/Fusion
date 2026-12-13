@@ -8,6 +8,7 @@ using EY.HRPlatform.Performance.Domain.Reviews;
 using EY.HRPlatform.Performance.Domain.Settings;
 using EY.HRPlatform.Performance.Features.Cycles;
 using EY.HRPlatform.Performance.Features.Failures;
+using EY.HRPlatform.Performance.Features.Progress;
 using EY.HRPlatform.Performance.Infrastructure.Core;
 using EY.HRPlatform.Performance.Infrastructure.Persistence;
 using EY.HRPlatform.Performance.Models;
@@ -46,7 +47,14 @@ internal static class InsightsData
 
     public sealed record CheckIn(Guid ObjectiveId, ObjectiveStatus? Status, DateTime RecordedAt);
 
-    public sealed record Review(Guid Id, Guid ReviewerId, string ReviewerName, DateTime? ManagerSubmittedAt, int? FinalRating, bool Released);
+    public sealed record Review(Guid Id, Guid ReviewerId, string ReviewerName, DateTime? ManagerSubmittedAt, int? FinalRating, bool Released)
+    {
+        /// <summary>The manager's own rating and whether calibration moved it, for how many changed and which way.</summary>
+        public int? ManagerRating { get; init; }
+        public bool CalibrationChanged { get; init; }
+        public DateTime? FinalizedAt { get; init; }
+        public DateTime? AcknowledgedAt { get; init; }
+    }
 
     public sealed record Person(Guid EmployeeId, string Name, string? JobTitle, Guid? UnitId, string UnitName, Guid? ManagerId, string? ManagerName,
         Guid? PlanId, DateTime? ApprovedAt, IReadOnlyList<Goal> Goals, Review? Review)
@@ -122,11 +130,15 @@ internal static class InsightsData
                 {
                     r.Id, r.SubjectEmployeeId, r.ReviewerEmployeeId, r.ReviewerDisplayName, r.State,
                     r.ManagerAssessment.SubmittedAt, r.FinalRating, r.RatingScaleSnapshotJson,
+                    ManagerRating = r.ManagerAssessment.OverallRating, r.CalibrationChangedRating, r.FinalizedAt, r.AcknowledgedAt,
                 })
                 .ToListAsync(token);
             foreach (var r in rows)
                 reviews[r.SubjectEmployeeId] = new Review(r.Id, r.ReviewerEmployeeId, r.ReviewerDisplayName, r.SubmittedAt, r.FinalRating,
-                    r.State == PerformanceReviewState.Finalized);
+                    r.State == PerformanceReviewState.Finalized)
+                {
+                    ManagerRating = r.ManagerRating, CalibrationChanged = r.CalibrationChangedRating, FinalizedAt = r.FinalizedAt, AcknowledgedAt = r.AcknowledgedAt,
+                };
             scale = rows.Select(r => r.RatingScaleSnapshotJson).FirstOrDefault() is string json
                 ? JsonSerializer.Deserialize<RatingScaleLevel[]>(json) ?? []
                 : [];
@@ -362,7 +374,8 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
                 return new InsightsUnitFigureDto(g.Key, g.Key is Guid id ? units.Name(id) : "No unit", g.Count(), goals.Count,
                     goals.Count == 0 ? 0m : decimal.Round(goals.Count(x => counts(year, x, at)) * 100m / goals.Count, 0),
                     last is null || lastGoals is not { Count: > 0 } ? null
-                        : decimal.Round(lastGoals.Count(x => counts(last, x, lastAt)) * 100m / lastGoals.Count, 0));
+                        : decimal.Round(lastGoals.Count(x => counts(last, x, lastAt)) * 100m / lastGoals.Count, 0))
+                { Reported = goals.Count(x => InsightsData.StatusOn(year, x, at, now) is not null) };
             }).Where(d => d.Goals > 0).OrderByDescending(d => d.People).ThenBy(d => d.Name).ToList();
         }
 
@@ -377,6 +390,7 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
                 g.OrderBy(p => p.Name).Select(p => new InsightsPersonRefDto(p.EmployeeId, p.Name)).ToList()))
             .OrderByDescending(m => m.NotUpdated.Count).ThenBy(m => m.Name).ToList();
 
+        var companyGoals = cycle.StartDate <= today ? await CompanyGoalsAsync(cycle, days, asOf, cancellationToken) : [];
         var end = year.Ended ? await EndAsync(year, last, people, lastPeople, ByDepartment, cancellationToken) : null;
 
         var years = await db.Cycles.AsNoTracking().Where(c => c.State != CycleLifecycleState.Draft).OrderByDescending(c => c.StartDate)
@@ -389,7 +403,54 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
             next is null ? null : new InsightsYearDto(next.Id, next.Name, next.StartDate, next.EndDate), next is { State: not CycleLifecycleState.Draft },
             years, request.UnitId is Guid unitId ? unitId : null,
             request.LineOf is Guid line && InsightsData.Managers(year.People).FirstOrDefault(m => m.EmployeeId == line) is { } lead ? $"{lead.Name}'s people" : request.UnitId is Guid scoped ? units.Name(scoped) : "Everyone",
-            units.Options, trends, onTrack, byManager, end) { LineOf = request.LineOf, Managers = InsightsData.Managers(year.People) });
+            units.Options, trends, onTrack, byManager, end) { LineOf = request.LineOf, Managers = InsightsData.Managers(year.People), CompanyGoals = companyGoals });
+    }
+
+    /// <summary>
+    /// The company goals: each one's progress from its owner's updates (replayed at every month's end shown, this year only),
+    /// the shared pace as of the day shown, and the team goals under it with their owners' reports.
+    /// </summary>
+    private async Task<IReadOnlyList<InsightsCompanyGoalDto>> CompanyGoalsAsync(PerformanceCycle cycle, IReadOnlyList<DateOnly> days, DateOnly asOf, CancellationToken token)
+    {
+        var goals = await db.Objectives.AsNoTracking()
+            .Where(o => o.CycleId == cycle.Id && o.OwnershipScope == ObjectiveOwnershipScope.Company && o.State == ObjectiveLifecycleState.Published)
+            .OrderBy(o => o.CreatedAt).ToListAsync(token);
+        if (goals.Count == 0) return [];
+        var ids = goals.Select(g => g.Id).ToList();
+        var teams = await db.Objectives.AsNoTracking()
+            .Where(o => o.CycleId == cycle.Id && o.OwnershipScope == ObjectiveOwnershipScope.OrgUnit && o.State == ObjectiveLifecycleState.Published
+                && o.ParentObjectiveId != null && ids.Contains(o.ParentObjectiveId.Value))
+            .OrderBy(o => o.OrgUnitName).ToListAsync(token);
+        var updates = (await db.ProgressUpdates.AsNoTracking()
+                .Where(u => ids.Contains(u.ObjectiveId) && u.Value != null && (u.Kind == ProgressEventKind.PercentageSet || u.Kind == ProgressEventKind.NumericActual))
+                .Select(u => new { u.ObjectiveId, u.Kind, Value = u.Value!.Value, u.RecordedAt }).ToListAsync(token))
+            .ToLookup(u => u.ObjectiveId);
+        var ownerIds = goals.Concat(teams).Select(o => o.AccountablePersonId).Distinct().ToList();
+        var owners = await db.Participants.AsNoTracking().Where(p => p.CycleId == cycle.Id && ownerIds.Contains(p.EmployeeId))
+            .ToDictionaryAsync(p => p.EmployeeId, p => p.DisplayName, token);
+
+        return goals.Select(goal =>
+        {
+            var points = days.Where(day => day < asOf)
+                .Select(day => (day, update: updates[goal.Id].Where(u => u.RecordedAt <= day.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc)).MaxBy(u => u.RecordedAt)))
+                .Where(x => x.update is not null && goal.Measurement is not null)
+                .Select(x => new InsightsPointDto(x.day, goal.Measurement!.DerivedProgress(
+                    x.update!.Kind == ProgressEventKind.PercentageSet ? x.update.Value : null,
+                    x.update.Kind == ProgressEventKind.NumericActual ? x.update.Value : null)))
+                .ToList();
+            if (goal.HasProgress) points.Add(new InsightsPointDto(asOf, goal.DerivedProgress));
+            return new InsightsCompanyGoalDto(goal.Id, goal.Title, goal.AccountablePersonId, owners.GetValueOrDefault(goal.AccountablePersonId),
+                goal.HasProgress ? goal.DerivedProgress : null, ObjectivePace.On(goal.StartDate, goal.EndDate, asOf), points,
+                teams.Where(t => t.ParentObjectiveId == goal.Id)
+                    .Select(t => new InsightsTeamDto(t.AccountablePersonId, owners.GetValueOrDefault(t.AccountablePersonId), t.OrgUnitName ?? t.Title, t.CurrentStatus)).ToList())
+            {
+                Grade = GoalGrades.Of(goal),
+                Unit = goal.Measurement?.Method == MeasurementMethod.NumericTarget ? goal.Measurement.Unit : null,
+                Baseline = goal.Measurement?.Method == MeasurementMethod.NumericTarget ? goal.Measurement.Baseline : null,
+                Target = goal.Measurement?.Method == MeasurementMethod.NumericTarget ? goal.Measurement.Target : null,
+                Actual = goal.Measurement?.Method == MeasurementMethod.NumericTarget ? goal.CurrentActual : null,
+            };
+        }).ToList();
     }
 
     private async Task<InsightsEndDto> EndAsync(InsightsData.Year year, InsightsData.Year? last,
@@ -466,11 +527,23 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
                 last is null ? null : Count(last, lastGoalIds, from.AddDays(-shift), to.AddDays(-shift))));
         }
 
+        var released = people.Where(p => p.Review is { Released: true }).Select(p => p.Review!).ToList();
+        var changed = released.Where(r => r.CalibrationChanged && r.ManagerRating is not null && r.FinalRating is not null).ToList();
+        var calibration = new InsightsCalibrationDto(changed.Count, changed.Count(r => r.FinalRating < r.ManagerRating), changed.Count(r => r.FinalRating > r.ManagerRating));
+        var unacknowledged = released.Where(r => r.AcknowledgedAt is null && r.FinalizedAt is not null).ToList();
+        var reminderDays = year.Round?.AcknowledgementReminderDays ?? 7;
+        var today = PerformanceClock.Today;
+        var firstReminder = unacknowledged.Count == 0 ? (DateOnly?)null
+            : unacknowledged.Min(r => DateOnly.FromDateTime(r.FinalizedAt!.Value).AddDays(reminderDays));
+        var acknowledgements = new InsightsAcknowledgementsDto(released.Count, released.Count - unacknowledged.Count,
+            firstReminder is null ? null : unacknowledged.Min(r => ReviewReminderSchedule.NextAcknowledgementReminder(DateOnly.FromDateTime(r.FinalizedAt!.Value), reminderDays, today)),
+            firstReminder is { } first && first <= today);
+
         var carried = people.SelectMany(p => p.Goals.Where(g => g.Carried).Select(g => (p, g))).OrderBy(x => x.p.Name).ThenBy(x => x.g.Title).ToList();
         return new InsightsEndDto(scale.Count >= 2 ? scale.OrderByDescending(l => l.Value).ElementAt(1).Label : null,
             ratings, Ends(goals), last is null ? null : Ends(lastPeople.SelectMany(p => p.Goals)), met, tenure, reviews, updates,
             carried.Take(8).Select(x => new InsightsCarriedGoalDto(x.g.Id, year.Cycle.Id, x.g.Title, x.p.EmployeeId, x.p.Name, x.g.Progress)).ToList(),
-            carried.Count);
+            carried.Count) { Calibration = calibration, Acknowledgements = acknowledgements };
     }
 }
 

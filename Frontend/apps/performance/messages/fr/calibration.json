@@ -8,16 +8,12 @@
     "toLookAtCount": "À regarder {count}",
     "everyone": "Tout le monde",
     "yourNextStep": "Votre prochaine étape",
-    "allReadyAsRated": "{count, plural, one {L'évaluation reçue est prête telle que notée} other {Les # évaluations reçues sont prêtes telles que notées}}",
-    "allReady": "{count, plural, one {L'évaluation reçue est prête} other {Les # évaluations reçues sont prêtes}}",
+    "allReady": "{count, plural, one {L'<em># évaluation</em> est prête} other {Les <em># évaluations</em> sont toutes prêtes}}",
     "nothingInYet": "Aucune évaluation de manager reçue",
-    "resultsOut": "Résultats le {day}",
     "lookAtEveryone": "Voir tout le monde",
-    "release": "{count, plural, one {Publier # résultat} other {Publier # résultats}}",
-    "checkedAsTheyCame": "Vérifiées selon les signaux du cycle à mesure qu'elles arrivaient",
+    "release": "Publier depuis la page Année",
+    "checkedAsTheyCame": "Vérifiées selon les signaux de l’année à mesure qu'elles arrivaient",
     "stillWritingGoOut": "{count, plural, one {# en cours de rédaction sera publiée} other {# en cours de rédaction seront publiées}} quand leur manager les envoie",
-    "reviews": "Évaluations",
-    "inOf": "{count} sur {total} reçues",
     "kept": "{level} maintenu",
     "fromTo": "{from} à {to}",
     "managerTold": "{name} prévenu(e)",
@@ -26,14 +22,13 @@
     "changedToast": "{name} passe à {level} ; {manager} prévenu(e)",
     "couldntSave": "Cette décision n'a pas pu être enregistrée.",
     "couldntUndo": "Impossible d'annuler.",
-    "flow": {
-      "writing": "En cours de rédaction",
-      "ready": "Prêtes telles que notées",
-      "toLookAt": "À regarder"
-    }
+    "roundOut": "{cycle} {round}, résultats le {day}",
+    "byManager": "Par manager",
+    "headline": "<em>{count, plural, one {# évaluation} other {# évaluations}}</em> à regarder ; {ready} prêtes telles que notées",
+    "lookedAt": "{count} regardées : {kept} conservées, {changed} modifiées",
+    "changes": "Changements : {down} à la baisse, {up} à la hausse, chacun avec un motif"
   },
   "FlagCard": {
-    "roleReviewedBy": "{role}, évalué(e) par {name}",
     "reviewedBy": "Évalué(e) par {name}",
     "why": {
       "goals": "La note et les objectifs divergent",
@@ -43,21 +38,54 @@
       "ratesLow": "{name} note plus bas que la plupart",
       "label": "Pourquoi"
     },
-    "mark": {
-      "rating": "Note de {name}",
-      "goals": "Objectifs {grade}",
-      "lastYear": "L'an dernier",
-      "thisYear": "Cette année",
-      "average": "Moyenne de {name}, {count, plural, one {# personne} other {# personnes}}",
-      "everyone": "Tout le monde, {count}"
-    },
     "words": "Les mots de {name}",
     "ratingFor": "Note de {name}",
     "whyPlaceholder": "Pourquoi, {name} le lira",
     "cancel": "Annuler",
     "changeTo": "Passer à {level}",
     "readTheReview": "Lire l'évaluation",
-    "keep": "Maintenir {level}"
+    "keep": "Maintenir {level}",
+    "reason": {
+      "goals": "{level} ; la note des objectifs est {grade}",
+      "moved": "{level} ; {move}",
+      "average": "{level} ; la moyenne de {name} est {manager} contre {everyone} pour tout le monde"
+    },
+    "where": {
+      "title": "Où se situe {name}",
+      "rating": "Note de {name}",
+      "goals": "Note des objectifs",
+      "manager": "Moyenne de {name}, {count, plural, one {# personne} other {# personnes}}",
+      "everyone": "Tout le monde, {count}"
+    },
+    "more": "{count} de plus ›",
+    "change": "Changer pour…",
+    "keepShort": "Garder",
+    "changeShort": "Changer",
+    "keepFor": "Garder {level} pour {name}",
+    "changeFor": "Changer la note de {name}"
+  },
+  "Spread": {
+    "title": "La répartition",
+    "reviewsIn": "{count, plural, one {# évaluation reçue} other {# évaluations reçues}}",
+    "bands": {
+      "low": "Basse",
+      "middle": "Moyenne",
+      "high": "Haute"
+    }
+  },
+  "Managers": {
+    "title": "Par manager",
+    "against": "Moyenne contre {average} pour tout le monde",
+    "teamPeople": "{team}, {count, plural, one {# personne} other {# personnes}}",
+    "people": "{count, plural, one {# personne} other {# personnes}}",
+    "flag": {
+      "goals": "Note et objectifs divergent",
+      "moved": "Notes en mouvement depuis l'an dernier",
+      "ratesHigh": "Note plus haut que la plupart",
+      "ratesLow": "Note plus bas que la plupart"
+    },
+    "toLookAt": "{count} à regarder",
+    "ready": "Prêt"
   },
   "Grid": {
     "goalsGrade": "Note des objectifs",

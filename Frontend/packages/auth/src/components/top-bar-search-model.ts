@@ -90,7 +90,7 @@ export function searchPages(user: AuthUser | null, rights: SearchRights): Search
     perf && { id: "feedback", href: "/performance/feedback", icon: "praise" },
     perf && { id: "reviews", href: "/performance/reviews", icon: "review" },
     core && canAccessCoreTeam(user) && { id: "team", href: "/core/team", icon: "team" },
-    perf && hasCorePermission(user, "performance.cycle.view", "DirectReports") && { id: "teamPerformance", href: "/performance/team", icon: "goal" },
+    perf && hasCorePermission(user, "performance.cycle.view", "DirectReports") && { id: "teamPerformance", href: "/performance/goals?tab=unit", icon: "goal" },
     core && (rights.proposeChanges || canApproveCoreChanges(user) || rights.manageEmployees) && { id: "changes", href: "/core/changes", icon: "changes" },
     core && canViewCoreOrganization(user) && { id: "organization", href: "/core/organization", icon: "team" },
     core && canViewCoreOrganization(user) && { id: "jobs", href: "/core/organization/jobs", icon: "job" },

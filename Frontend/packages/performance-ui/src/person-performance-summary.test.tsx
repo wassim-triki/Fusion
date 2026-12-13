@@ -13,7 +13,7 @@ const renderLink: RenderSummaryLink = ({ href, className, children }) => (
   </a>
 );
 
-const lane = { startDate: "2027-01-01", endDate: "2027-12-31", measure: null, current: null, lastProgressAt: null, statusSince: null, line: [] };
+const lane = { startDate: "2027-01-01", endDate: "2027-12-31", measure: null, current: null, lastProgressAt: null, statusSince: null, line: [], grade: null };
 
 const full: PersonPerformanceSummaryDto = {
   employeeId: "nour",
@@ -24,6 +24,7 @@ const full: PersonPerformanceSummaryDto = {
   relation: "Manager",
   currentCycle: {
     cycleId: "c",
+    grade: null,
     cycleName: "FY2027",
     cycleState: "Active",
     phase: "Execution",

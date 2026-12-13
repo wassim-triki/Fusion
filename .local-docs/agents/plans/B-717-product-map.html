@@ -4,99 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fusion product map</title>
-<meta name="claude:search" content="A product map of an HR app's demo, from a company's first day to the results of its first performance year. A grid of people against moments shows each step and whether it is rehearsed, built but never walked, old or doubled, or missing; below it every feature gets a verdict (keep, merge, cut, build) and the calls that give the year one backbone. Dark page, like a swimlane journey map or service blueprint.">
+<meta name="claude:search" content="A product map and audit of an HR app's demo, from a company's first day to the results of its first performance year. A grid of people against moments marks each step as rehearsed, walked and holding, walked and needing rework, missing, or not reachable; below it what a walk through the running app found, every feature checked on four questions (needed, right shape, wired, shown) and the calls that give the year one backbone. Dark page, like a service blueprint or journey audit.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#F4F4F7,#1B1B21);--card:light-dark(#FFFFFF,#24242C);--inlay:light-dark(#ECECF1,#2C2C35);--ink:light-dark(#17171C,#F2F2F6);--soft:light-dark(#4A4A57,#B9B9C6);--line:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.1));--acc:#F2B84B;--blue:#3B6EF0;
---ok:light-dark(#1F8A5B,#5FD39B);--built:light-dark(#2F5FD8,#7FA3FF);--old:light-dark(#A8650A,#F2B84B);--miss:light-dark(#C2412D,#FF8A73);--sans:"Geist",system-ui,sans-serif;--voice:"Lora",Georgia,serif}
+--ok:light-dark(#1F8A5B,#5FD39B);--hold:light-dark(#2F5FD8,#7FA3FF);--rw:light-dark(#A8650A,#F2B84B);--miss:light-dark(#C2412D,#FF8A73);--nr:light-dark(#77778A,#8C8C9C);--sans:"Geist",system-ui,sans-serif;--voice:"Lora",Georgia,serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
 html{scroll-padding-top:72px}
 .scroll{overflow-x:auto}
-a{color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
 header{background:#111117;color:#F2F2F6;padding:40px 0 34px}
-header .wrap{display:grid;gap:22px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:end}
+header .wrap{display:grid;gap:26px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end}
 @media(max-width:860px){header .wrap{grid-template-columns:minmax(0,1fr)}}
 h1{font:500 46px/1.05 var(--voice);margin:0}
-header p{margin:12px 0 0;color:#C9C9D4;max-width:62ch}
-.lead b{color:var(--acc);font-weight:600}
+header p{margin:12px 0 0;color:#C9C9D4;max-width:64ch}
+header b{color:var(--acc);font-weight:600}
 .spine{display:grid;gap:8px}
 .spine div{display:flex;align-items:center;gap:10px;font-size:15px}
-.spine i{flex:none;width:12px;height:12px;border-radius:50%}
+.spine i{flex:none;width:12px;height:12px;border-radius:50%;background:currentColor}
 .bar{height:10px;border-radius:6px;background:#2C2C35;display:flex;overflow:hidden;flex:1}
-.bar span{display:block;height:100%}
+.bar span{display:block;height:100%;background:currentColor}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:10px}
 nav a{flex:none;text-decoration:none;padding:8px 12px;border-radius:12px;font-size:14px;color:var(--soft)}
 nav a:hover{background:var(--inlay);color:var(--ink)}
 section{padding:44px 0 8px}
 h2{font:500 32px/1.1 var(--voice);margin:0 0 6px}
-h2+p{margin:0 0 22px;color:var(--soft);max-width:72ch}
+h2+p{margin:0 0 22px;color:var(--soft);max-width:74ch}
 h3{font-size:17px;margin:0 0 4px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 16px;font-size:14px}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;white-space:nowrap}
 .chip:before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
-.ok{color:var(--ok)}.built{color:var(--built)}.old{color:var(--old)}.miss{color:var(--miss)}
-/* journey grid */
+.ok{color:var(--ok)}.hold{color:var(--hold)}.rw{color:var(--rw)}.miss{color:var(--miss)}.nr{color:var(--nr)}
 .grid{display:grid;grid-template-columns:132px repeat(9,minmax(150px,1fr));gap:6px;min-width:1500px}
 .gh{padding:10px;border-radius:14px;background:var(--inlay);font-size:13px}
-.gh b{display:block;font-size:14px}
-.gh small{color:var(--soft);font-size:13px}
+.gh b{display:block;font-size:14px}.gh small{color:var(--soft);font-size:13px}
 .jump{color:var(--acc);font-weight:600}
-.rh{padding:10px;font-weight:600;font-size:14px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.rh{padding:10px;font-weight:600;font-size:14px;display:flex;flex-direction:column;justify-content:center}
 .rh small{font-weight:400;color:var(--soft);font-size:13px}
 .cell{background:var(--card);border-radius:14px;padding:8px;display:grid;gap:6px;align-content:start;min-height:56px}
-.beat{border-radius:10px;padding:7px 9px;font-size:13px;line-height:1.35;background:var(--inlay);position:relative;padding-left:20px}
+.beat{border-radius:10px;padding:7px 9px 7px 20px;font-size:13px;line-height:1.35;background:var(--inlay);position:relative}
 .beat:before{content:"";position:absolute;left:8px;top:12px;width:7px;height:7px;border-radius:50%;background:currentColor}
 .beat span{color:var(--ink)}
 .beat.miss{background:transparent;outline:1.5px dashed currentColor;outline-offset:-1.5px}
-.zone{grid-column:1/-1;font-size:13px;color:var(--soft);padding:2px 10px}
-/* people */
+.finds{display:grid;gap:14px}
+.moment{background:var(--card);border-radius:20px;padding:18px 20px}
+.moment h3{font:600 20px/1.2 var(--voice);margin-bottom:2px}
+.moment .copy{color:var(--soft);font-size:13px;margin-bottom:10px}
+.moment ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.moment li{display:grid;grid-template-columns:96px 1fr;gap:12px;font-size:15px}
+.moment li .k{font-size:13px;font-weight:600;padding-top:2px}
+.moment li .ev{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+@media(max-width:600px){.moment li{grid-template-columns:1fr;gap:2px}}
 .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .person{background:var(--card);border-radius:20px;padding:18px}
 .person h3{font:600 20px/1.2 var(--voice)}
 .person .role{color:var(--soft);font-size:14px;margin-bottom:10px}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px}
 dt{color:var(--soft)}dd{margin:0}
-/* patterns */
 .pats{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .pat{background:var(--card);border-radius:20px;padding:16px 18px}
 .pat p{margin:4px 0 0;font-size:14px;color:var(--soft)}
 .pat em{font-style:normal;color:var(--ok);font-size:13px;display:block;margin-top:8px}
-/* calls */
 .calls{display:grid;gap:12px;counter-reset:c}
 .call{background:var(--card);border-radius:20px;padding:18px 20px;display:grid;grid-template-columns:44px 1fr;gap:4px 14px}
 .call:before{counter-increment:c;content:counter(c);font:600 26px/1 var(--voice);color:var(--acc);grid-row:span 3}
-.call p{margin:0;font-size:15px}
-.call .why{color:var(--soft);font-size:14px}
-.call .changes{font-size:13px;color:var(--old)}
-/* table */
+.call p{margin:0;font-size:15px}.call .why{color:var(--soft);font-size:14px}.call .changes{font-size:13px;color:var(--rw)}
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .filters button{font:inherit;font-size:14px;border:0;border-radius:12px;padding:10px 14px;background:var(--card);color:var(--soft);cursor:pointer;min-height:44px}
 .filters button.on{background:var(--ink);color:var(--bg)}
 .filters button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 table{width:100%;border-collapse:collapse;background:var(--card);border-radius:20px;overflow:hidden;font-size:14px}
-th,td{text-align:start;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th,td{text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--soft);font-weight:500}
 tr.grp td{background:var(--inlay);font-weight:600;font-size:13px}
+td.m{white-space:nowrap;font-weight:700;text-align:center}
+.y{color:var(--ok)}.n{color:var(--miss)}.p{color:var(--rw)}.u{color:var(--nr)}
 td.v{white-space:nowrap;font-weight:600}
-.v.keep{color:var(--ok)}.v.merge{color:var(--built)}.v.cut{color:var(--miss)}.v.build{color:var(--old)}.v.decide{color:var(--soft)}
-/* screens */
+.v.keep{color:var(--ok)}.v.rework{color:var(--rw)}.v.rebuild{color:var(--miss)}.v.cut{color:var(--miss)}.v.build{color:var(--rw)}.v.walk{color:var(--nr)}
 .screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .scol{background:var(--card);border-radius:20px;padding:18px}
 .scol h3{font:600 19px/1.2 var(--voice);margin-bottom:10px}
 .scol ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px}
 .tag{font-size:12px;font-weight:600;padding:2px 7px;border-radius:8px;background:var(--inlay);margin-left:4px}
-.tag.new{color:var(--old)}.tag.redraw{color:var(--built)}.tag.keepT{color:var(--ok)}
+.tag.new{color:var(--miss)}.tag.redraw{color:var(--rw)}.tag.keepT{color:var(--ok)}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
 .step{background:var(--card);border-radius:16px;padding:14px}
 .step b{display:block}.step span{font-size:14px;color:var(--soft)}
 .step.now{outline:2px solid var(--acc)}
 footer{padding:40px 0 60px;color:var(--soft);font-size:14px}
-@media(max-width:600px){h1{font-size:34px}h2{font-size:26px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}.stack tr.grp td{padding-inline-start:14px}.stack tr.grp td::before{display:none}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+@media(max-width:600px){h1{font-size:34px}h2{font-size:26px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}.stack tr.grp td{padding-inline-start:12px}.stack tr.grp td::before{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -104,52 +103,58 @@ footer{padding:40px 0 60px;color:var(--soft);font-size:14px}
 <header>
   <div class="wrap">
     <div>
-      <h1>One company, one year, one line</h1>
-      <p class="lead">Up to Launch, Fusion is one chain: each step hands the next person something to do. <b>After Launch it is about 35 features with no backbone</b>: built at different times, some twice, some in an older form, and the year's first link is missing. Nobody is asked to write the team goals that people's plans hang from.</p>
-      <p>This page maps the whole demo, from Fusion's own team opening a company to HR reading how the year came out, person by person. Every feature gets a verdict, and seven calls give the year a backbone. <b>No screens yet:</b> once the map is agreed, it tells us which screens to draw.</p>
+      <h1>After Launch, almost nothing holds as built</h1>
+      <p>Before judging anything, I walked the four demo copies in the running app as Nadia, Karim and Yasmine: 41 pages, one moment at a time. Up to Launch, Fusion is one chain. <b>After it, built doesn't mean right.</b> On the day-one copy the demo's manager and employee aren't even in the year. The copies contradict the story. Managers are never asked for their team's goals. The screens tell people the wrong next thing, and several shapes are older versions still standing.</p>
+      <p>Every feature after Launch is checked here on four questions: <b>do we need it, is it the right shape, is it wired, is it shown right.</b> Nothing passes on having been built.</p>
     </div>
     <div class="spine" id="tally"></div>
   </div>
 </header>
 <nav><div class="wrap scroll">
-  <a href="#journey">The journey</a><a href="#bar">The bar</a><a href="#people">Each person</a><a href="#calls">Seven calls</a><a href="#features">Every feature</a><a href="#screens">Screens it implies</a><a href="#next">What happens next</a>
+  <a href="#journey">The journey</a><a href="#found">What the walk found</a><a href="#features">Every feature, four checks</a><a href="#calls">The calls</a><a href="#people">Each person</a><a href="#bar">The bar</a><a href="#screens">Screens it implies</a><a href="#next">Next</a>
 </div></nav>
 
 <section id="journey"><div class="wrap">
   <h2>The journey, person by person</h2>
-  <p>Columns are the demo's moments, with the card that jumps time between them. Rows are the people. Statuses come from the code and the demo copies; from 3.2 on, nothing has been clicked through yet. A dashed step is missing. Steps marked old or doubled are built, but in an older form or in more than one place.</p>
-  <div class="legend"><span class="chip ok">Rehearsed, accepted</span><span class="chip built">Built, never rehearsed</span><span class="chip old">Old or doubled</span><span class="chip miss">Missing</span></div>
+  <p>Columns are the demo's moments, with the card that jumps time between them. Rows are the people. From 3.1.9 on, every mark comes from walking the copy (13 December 2026). A step marked holds still gets checked against its neighbours in the explorer, never rehearsed as it stands. Not reachable means the copy never gets there, so it's unverified.</p>
+  <div class="legend"><span class="chip ok">Rehearsed, accepted</span><span class="chip hold">Walked, holds</span><span class="chip rw">Walked, needs rework</span><span class="chip miss">Missing or broken</span><span class="chip nr">Not reachable in the copies</span></div>
   <div class="scroll"><div class="grid" id="grid"></div></div>
 </div></section>
 
-<section id="bar"><div class="wrap">
-  <h2>The bar: what chapters 1 to 3.1 proved</h2>
-  <p>These patterns made the rehearsed part read as one product. Every step after Launch is judged against them; a step that breaks one is redrawn, however well it works.</p>
-  <div class="pats" id="pats"></div>
+<section id="found"><div class="wrap">
+  <h2>What the walk found, moment by moment</h2>
+  <p>Each finding is what a person sees or what the data says, labelled by the question it fails: needed, shape, wired, shown, or copy (the demo data contradicts the story).</p>
+  <div class="finds" id="finds"></div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <h2>Every feature after Launch, on four checks</h2>
+  <p>✓ passes, ✗ fails, ~ partly, · not reachable. The verdicts: keep (fits as it is), rework (right idea, wrong shape or wiring), rebuild (start again from the job), build (missing), cut (deleted, not hidden), walk (not reachable yet, needs a copy that gets there).</p>
+  <div class="filters" id="filters"></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Feature</th><th>Needed</th><th>Shape</th><th>Wired</th><th>Shown</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div></section>
+
+<section id="calls"><div class="wrap">
+  <h2>The calls that give the year its backbone</h2>
+  <p>These are mine, made from the product's job, the rehearsed bar and what the walk showed. Turn the ones you disagree with and I'll redo the map.</p>
+  <div class="calls" id="callList"></div>
 </div></section>
 
 <section id="people"><div class="wrap">
   <h2>Each person: their job, their home, how they're told</h2>
-  <p>A person should never have to know where to go. Fusion tells them, and they land in one home for that kind of work. Today some kinds of work have two to four homes.</p>
+  <p>A person should never have to know where to go. Fusion tells them, and they land in one home for that kind of work.</p>
   <div class="people" id="persons"></div>
 </div></section>
 
-<section id="calls"><div class="wrap">
-  <h2>Seven calls that give the year its backbone</h2>
-  <p>These are mine, made from the product's job and the rehearsed bar. Two of them change earlier decisions, and those say so. Say which ones you'd turn and I'll redo the map.</p>
-  <div class="calls" id="callList"></div>
-</div></section>
-
-<section id="features"><div class="wrap">
-  <h2>Every feature after Launch, with a verdict</h2>
-  <p>Keep means it stays and gets fitted into the flow. Merge means two or more places become one. Cut means it's deleted, not hidden (one developer, no compatibility to keep). Build means it's missing. Decide means it gets settled in the explorer.</p>
-  <div class="filters" id="filters"></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Feature</th><th>Where it is today</th><th>Verdict</th><th>Why</th></tr></thead><tbody id="rows"></tbody></table></div>
+<section id="bar"><div class="wrap">
+  <h2>The bar: what chapters 1 to 3.1 proved</h2>
+  <p>These patterns made the rehearsed part read as one product. Every screen after Launch is drawn against them.</p>
+  <div class="pats" id="pats"></div>
 </div></section>
 
 <section id="screens"><div class="wrap">
   <h2>The screens the map implies</h2>
-  <p>Once the calls hold, the year comes down to these screens. Each person's list is in the order they meet them. This list becomes the explorer chapters, each drawn with its neighbours, so no screen is designed alone.</p>
+  <p>Once the calls hold, the year comes down to these screens, in the order each person meets them. They become the explorer chapters, each screen drawn with its neighbours.</p>
   <div class="screens" id="screenCols"></div>
 </div></section>
 
@@ -159,155 +164,177 @@ footer{padding:40px 0 60px;color:var(--soft);font-size:14px}
   <div class="steps" id="steps"></div>
 </div></section>
 
-<footer><div class="wrap">B-717 · drawn 13 December 2026 from the code, the demo copies (`fresh`, `planning`, `midyear`, `lateyear`) and the demo plan's chapters. The verdicts are proposals until you've read them.</div></footer>
+<footer><div class="wrap">B-717 · walked 13 December 2026 on `fresh-13`, `planning-14`, `midyear-21` and `lateyear-7`, signed in as each person through the shell. Calibration, release and the result were not reachable: no copy has manager reviews in.</div></footer>
 
 <script>
 {
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const S={o:"ok",b:"built",d:"old",m:"miss"};
-const cols=[
- ["1 · A company arrives","Live, from Platform",""],
- ["2 · The people side","","Three weeks later"],
- ["3.1 · Set up the year","Same day, `fresh`",""],
- ["3.2a · Day one","Same day, after Launch","New beat"],
- ["3.2 · Plans","`planning`","12 days later"],
- ["3.3 · During the year","`midyear`","Six months later"],
- ["3.4 · Reviews","`lateyear`","The month reviews open"],
- ["3.5 · Results","`lateyear`, after release",""],
- ["4 · What HR sees","`lateyear`",""]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])).replace(/`([^`]+)`/g,"$1");
+const S={o:"ok",h:"hold",r:"rw",m:"miss",u:"nr"};
+const cols=[["1 · A company arrives","Live, from Platform",""],["2 · The people side","","Three weeks later"],["3.1 · Set up the year","Same day, `fresh`",""],["3.2a · Day one","Same day, after Launch","New beat"],["3.2 · Plans","`planning`","12 days later"],["3.3 · During the year","`midyear`","Six months later"],["3.4 · Reviews","`lateyear`","The month reviews open"],["3.5 · Results","`lateyear`, after release",""],["4 · What HR sees","`lateyear`",""]];
 const rows=[
- ["Fusion's team","Platform",[
-  [["o","Opens TMS Consult in one screen; Nadia invited"],["o","The invitation in TMS Consult's colours"]],
-  [["o","The company's page: people in"]],[],[],[],[],[],[],[]]],
+ ["Fusion's team","Platform",[[["o","Opens TMS Consult; Nadia invited"],["o","The invitation in TMS Consult's colours"]],[["o","The company's page: people in"]],[],[],[],[],[],[],[]]],
  ["Nadia Ferjani","Head of People, the administrator",[
   [["o","Signs in, drops the workbook, the AI says what it read"],["o","Chart reviewed, people in"],["o","Microsoft sign-in on"],["o","Settings brush: approvals on"]],
   [["o","Approves Karim's move in Needs you"],["o","Roles: Managers held by rule"]],
-  [["o","Rating scale, Competencies (AI draft), Reviews, Planning"],["o","When · Who's in"],["m","Company goals as a step of their own"],["o","Launch, everyone told"]],
-  [["d","Lands on the Year page (B-716: to redraw)"]],
-  [["b","Year page: plans not sent, Nudge"],["m","Units without a team goal, Nudge"],["b","Moves to Execution with the preview"]],
-  [["b","A joiner in, a leaver out (prepared)"],["b","Insights during the year"]],
-  [["b","Opens the round from the Year page"],["d","Also Reviews › New round (old form)"],["b","Calibration: flags, the grid, a 5 to a 4 with a reason"],["d","Release in two places"]],
-  [],
-  [["b","Insights › Performance: how the year came out"],["b","People, Reports, a saved report"]]]],
+  [["o","Rating scale, Competencies, Reviews, Planning"],["o","When"],["m","Who's in left Karim and his 14 out; Launch said nothing"],["m","Company goals before Launch"]],
+  [["r","Year page: \"Write the company's goals\" after Launch, when nobody can align any more"]],
+  [["h","Year page: 144 without a plan, Nudge, Move to Execution"],["m","Teams without a team goal (17 of 20), nobody told"],["r","Goals › Company: dozens of personal goals listed one by one"]],
+  [["h","Year page: 24 not updated, Nudge"],["h","Insights: real figures"],["r","\"This year against last\" in a first year"]],
+  [["m","The round opened itself on 11 Dec: her live beat is gone"],["r","\"Release results\" offered with nothing reviewed"],["r","Asked for peer input on 15 people"]],
+  [["u","Calibration: no manager reviews in any copy"]],
+  [["u","Insights at year's end, Reports"]]]],
  ["Karim Belhadj","Structural Engineering manager",[
-  [],
-  [["o","Proposes Oussama's move in plain words (AI)"],["o","Asks Fusion about his team, then about someone outside it"]],
-  [],
-  [["m","Told his team's goal comes first"],["d","Writes it under a company goal (old composer)"]],
-  [["b","Yasmine's plan in Needs you, the wide panel, approves"],["d","His team's goals in two places: Team page and Goals"]],
-  [["b","Home: Yasmine's goal at risk, Ask for an update"],["b","Their 1:1: the agenda pulls it in, an action owed"],["b","Praise with a company value"],["b","Ask Fusion: how is my team doing?"]],
-  [["b","Peers picked by Fusion; he can swap"],["b","Writes Yasmine's review beside her year (AI draft)"]],
-  [["b","Sees the calibrated outcome"]],[]]],
+  [],[["o","Proposes Oussama's move in plain words (AI)"],["o","Asks Fusion about his team"]],[],
+  [["m","Not in the year on `fresh`"],["m","Never asked for his team's goal"],["r","Year page tells him to book a 1:1"]],
+  [["r","Home: 4 plans to approve buried under \"No 1:1s yet with 13\""],["r","Year page: his next step is a late 1:1 action, not the 4 plans"],["r","The team tree twice: Team's Performance tab and Goals"]],
+  [["r","Home: 10 of 15 off track or at risk; nine goals at exactly 48%; the same notes repeated"],["h","Mid-year check-in with Yasmine: Home and the Year page agree"],["r","1:1s: meets 1 of 15, \"Start 1:1s\" × 14 six months in"]],
+  [["h","His team's reviews in a table"],["r","Peers he's asked about: Nadia and Sonia, not his team"]],
+  [["u","The calibrated outcome"]],[]]],
  ["Yasmine Hamdi","Structural engineer, in Karim's team",[
-  [],[["o","Switches to Arabic, right to left (as the person moved)"]],[],
-  [["b","The launch email: write your plan"]],
-  [["b","Her plan: starters from her job and the goals above (AI)"],["b","The coach sharpens one (AI), weights, a development goal, sends"],["d","Her plan in four places"]],
-  [["b","Monthly update, one goal at risk"],["b","Answers Karim's request by updating"],["b","Asks a colleague for feedback"]],
-  [["b","Self-review from a draft of her year (AI)"]],
-  [["b","Result on Home, the letter, acknowledges"]],[]]],
- ["Everyone else","Mourad, Thomas, the company: off screen",[
-  [],[["o","Most people sign in (the jump)"]],
-  [["m","Mourad owns a company goal"]],
-  [["o","Launch email to the whole year"]],
-  [["b","Copy: plans in every state"],["m","Copy: team goals for most units, two missing (3 today)"]],
-  [["b","Copy: check-ins, 1:1s, feedback, praise"]],
-  [["b","Meanwhile: about 80% write their reviews"],["b","Thomas rates 5s"]],
-  [],[]]]];
+  [],[["o","Arabic, right to left"]],[],
+  [["m","Not in the year on `fresh`: Goals opens on \"No company goals yet\""]],
+  [["m","Copy: her plan was already sent on 7 Dec, so she can't write it live"],["r","Home says nothing about her year"],["r","Year page repeats her plan and offers \"Nudge Karim\""]],
+  [["h","Goals › You: her goals on the year, at risk since 22 Aug"],["h","Needs you: Karim asked for an update"],["r","Feedback opens on praise; \"Values this month\" all 0"],["r","Home: still \"Welcome to Fusion, 1 of 2\""]],
+  [["h","Reviews: self-assessment, her year in four figures"],["r","Words: Objectives, self-assessment, Cycle"]],
+  [["u","Her result, the letter"]],[]]],
+ ["Everyone else","Mourad, Thomas, the company",[[],[["o","Most people sign in (the jump)"]],[["m","Mourad owns a company goal"]],[["o","Launch email to the year"]],[["r","Copy: 3 teams with a team goal; 45 personal goals hang straight off one company goal"]],[["r","Copy: only the cast has 1:1s; every Home still on the welcome"]],[["m","Copy decays: the round opened before the demo"],["u","The meanwhile (80% write) not yet run"]],[],[]]]];
 const g=document.getElementById("grid");
-let h='<div></div>'+cols.map(c=>`<div class="gh">${c[2]?`<span class="jump">${esc(c[2])}</span>`:""}<b>${esc(c[0])}</b><small>${esc(c[1]).replace(/`([^`]+)`/g,"$1")}</small></div>`).join("");
+let h='<div></div>'+cols.map(c=>`<div class="gh">${c[2]?`<span class="jump">${esc(c[2])}</span>`:""}<b>${esc(c[0])}</b><small>${esc(c[1])}</small></div>`).join("");
 for(const r of rows){h+=`<div class="rh">${esc(r[0])}<small>${esc(r[1])}</small></div>`+r[2].map(c=>`<div class="cell">${c.map(b=>`<div class="beat ${S[b[0]]}"><span>${esc(b[1])}</span></div>`).join("")}</div>`).join("")}
 g.innerHTML=h;
 const all=rows.flatMap(r=>r[2].flat());const n=k=>all.filter(b=>b[0]===k).length;
-const tally=[["ok","Rehearsed",n("o")],["built","Built, never rehearsed",n("b")],["old","Old or doubled",n("d")],["miss","Missing",n("m")]];
-const tot=all.length;
-document.getElementById("tally").innerHTML=tally.map(t=>`<div><i class="${t[0]}" style="background:currentColor"></i><span style="width:13em">${t[1]}</span><b class="n">${t[2]}</b></div>`).join("")+`<div><div class="bar">${tally.map(t=>`<span class="${t[0]}" style="width:${t[2]/tot*100}%;background:currentColor"></span>`).join("")}</div></div><div style="color:#9A9AA8;font-size:13px">${tot} steps across the demo</div>`;
+const tally=[["ok","Rehearsed",n("o")],["hold","Walked, holds",n("h")],["rw","Walked, needs rework",n("r")],["miss","Missing or broken",n("m")],["nr","Not reachable",n("u")]];
+document.getElementById("tally").innerHTML=tally.map(t=>`<div class="${t[0]}"><i></i><span style="width:13em;color:#F2F2F6">${t[1]}</span><b style="color:#F2F2F6">${t[2]}</b></div>`).join("")+`<div><div class="bar">${tally.map(t=>`<span class="${t[0]}" style="width:${t[2]/all.length*100}%"></span>`).join("")}</div></div><div style="color:#9A9AA8;font-size:13px">${all.length} steps; after Launch, ${n("h")} hold out of ${all.length-n("o")}</div>`;
 
-const pats=[
- ["Fusion tells you, you land where you act","The invitation email opened TMS Consult's own sign-in; Karim's move reached Nadia in Needs you, answered in place.","1.2, 2.2"],
- ["One screen per job, and the job finishes there","Open a company is one screen; the import reads, asks and brings in without leaving.","1.1, 1.5–1.6"],
- ["Fusion does the work first, the person keeps or changes it","The AI read the workbook; Fusion proposed the year's dates, Nadia kept them; competencies drafted per family.","1.5, 3.1.2, 3.1.9"],
- ["Every action says what happens, then confirms","\"Open TMS Consult and invite Nadia\"; settings say Saving… then Saved; Launch previews who is told.","1.1, 3.1, 3.1.9"],
- ["The result shows somewhere else at once","The approved move shows on the org chart when you slide to the 1st; the launch fills everyone's Home.","2.3, 3.1.9"],
- ["One handoff per beat, between two people","Karim proposes, Nadia approves, Oussama moves: each person does one thing that hands off to the next.","2.1–2.3"],
- ["Structure carries the state, not captions","Who's in is the tree itself; the year's timeline is the year; no grey sublines.","3.1.9"],
- ["A brush on stage, depth in the rehearsal","Settings shown in a minute, one live change the story needs; every page still used in depth off stage.","1.9, 3.1"]];
-document.getElementById("pats").innerHTML=pats.map(p=>`<div class="pat"><h3>${esc(p[0])}</h3><p>${esc(p[1])}</p><em>Proved in ${esc(p[2])}</em></div>`).join("");
+const finds=[
+ ["Day one, just after Launch","`fresh-13`, launched in the rehearsal 2026-12-13",[
+  ["wired","Karim Belhadj and his whole team (14) are left out of the year: the year stores \"leave out Karim's team\" where the run log says only Bechir was left out. Yasmine has no plan and Goals opens on \"No company goals yet\".","Performance data: the year's leave-out is Karim's team; 225 people in, none of Structures, Tunis. Either a misclick in Who's in or the tree's bug. Either way Launch didn't name the 15 left out."],
+  ["wired","No company goals exist, so nobody can link a goal to one, while Planning requires at least one link.","Nadia's Year page, after Launch: \"Set the company's goals · Write the company's goals\"."],
+  ["needed","Managers aren't asked for their team's goal: not in Needs you, not in the launch email, not on the timeline.","Karim's Home: only \"No 1:1s yet with 14 of your team\". The launch email is the same for everyone."],
+  ["shape","The Year page gives a manager the wrong next step on planning day.","Karim's Year page: \"Your next step: Times you're both free, no 1:1s with Anouar yet\"."]]],
+ ["Plans, 12 days later","`planning-14`",[
+  ["copy","Yasmine's plan was already sent on 7 Dec, so 3.2's \"Yasmine writes her plan\" can't be done live.","Goals › You: \"With Karim since 7 Dec\"."],
+  ["copy","Only 3 teams of about 20 have a team goal. The rest of the company's goals hang straight off a company goal: 45 under one.","Goals › Company (Nadia): \"Close the year's site safety findings, Mootez Hamrouni, straight under it\", row after row."],
+  ["shown","Goals › Company lists people's goals one by one. D-98 drew them as faces and a count. Titles get cut off.","\"Hand over every MEP design with its BIM m…\"; a wall of \"No update yet\"."],
+  ["shown","Karim's Home puts 4 plans to approve under a 1:1 booking card, each plan opened in full. On the Year page his next step is a late 1:1 action.","Home: \"Needs you 7\"; Year page: \"Due Mon 7 Dec, Share the revised estimate with the client\"."],
+  ["shape","Yasmine's Home says nothing about her year. Her Year page repeats her plan from Goals › You and offers \"Nudge Karim\".","Home: welcome band, team, This week, birthdays; no plan, no goals."],
+  ["shape","The team's goals tree shows twice: the Team page's Performance tab and Goals › the team's tab. Core HR's Team overview still says \"9 objectives · 0 of 3 updated in the last 30 days\" during planning.","`/performance/team` and `/performance/goals?tab=unit` show the same tree."]]],
+ ["During the year, six months later","`midyear-21`",[
+  ["copy","The data reads as fake: 10 of Karim's 15 off track or at risk, nine goals at exactly 48%, the same three notes on different people. Yasmine's goal at risk doesn't stand out.","Team tab: \"On track 48%\" × 9; \"The permit is stuck at the municipality\" on Fatma, Siwar…"],
+  ["copy","Only the cast meets. Karim meets 1 of his 15, and Needs you still says \"No 1:1s yet with 13 of your team\" six months in.","1:1s: \"Not meeting yet · Start 1:1s\" × 14."],
+  ["copy","Every Home still opens on \"Welcome to Fusion, 1 of 2 · See your first week\", for everyone, six months in.","Every Home in every copy."],
+  ["shown","Yasmine's Home never shows her year (D-112's Your year), in any copy.","Home: Needs you, This week, Around the company only."],
+  ["shape","Feedback opens on Praise. \"Values this month\" shows 0 for every value while praise exists. Nothing asked of her, nothing received in view.","`/performance/feedback` for Yasmine and Karim."],
+  ["holds","Mid-year check-in: Karim's Home and Year page both say \"Mid-year check-in with Yasmine\"; her 1:1 agenda pulls \"1 objective at risk, 1 late action, 1 update requested\"; Karim's request shows on her goal (\"Asked 5 Dec\").","These hand off to each other. They still get checked in the explorer."],
+  ["shown","Insights says \"This year against last\" in a first year.","`/core/insights/performance`."]]],
+ ["Reviews","`lateyear-7`",[
+  ["copy","The round opened by itself on Fri 11 Dec. A copy left for a few days loses Nadia's live \"open the round\".","Reviews: \"Running · launched Fri 11 Dec\"."],
+  ["shown","The Year page shows \"Release results\" with nothing reviewed and 249 self-reviews open.","Nadia's Year page, top right."],
+  ["wired","Fusion picks peers across the company: the Head of People is asked about 15 people, and Karim's peers are Nadia and Sonia, not his own team.","Nadia's Reviews: \"Asked of you 15\"."],
+  ["wired","The review covers up to 25 Jan 2027, but manager reviews close on 4 Jan and results are planned for 11 Jan.","Yasmine's review: \"covers 26 Jan 2026 – 25 Jan 2027\"."],
+  ["shown","The words are an older version: Objectives, self-assessment (the Year page says self-review), \"Cycle ends\", \"7 components\".","Reviews pages for all three."],
+  ["walk","Calibration, release and the result letter can't be reached: no copy has manager reviews in.","Needs the meanwhile run on a fresh `lateyear`."]]],
+ ["Across every moment","",[
+  ["copy","The clock says \"Today 13 Dec\" in every copy while the year runs June to June or January to January. The story launched the year in December, and the cards say \"six months later\".","Year pages of `midyear` and `lateyear`."],
+  ["shown","\"Goals in 3 steps · Show me around\" tour prompts sit on every page in every copy.","Bottom of the sidebar."],
+  ["shown","Old and new words side by side: objective and goal, cycle and year, self-assessment and self-review.","Every Performance page."]]]];
+document.getElementById("finds").innerHTML=finds.map(f=>`<div class="moment"><h3>${esc(f[0])}</h3><div class="copy">${esc(f[1])}</div><ul>${f[2].map(x=>`<li><span class="k ${({wired:"miss",needed:"miss",copy:"rw",shape:"rw",shown:"rw",holds:"hold",walk:"nr"})[x[0]]}">${esc(x[0])}</span><span>${esc(x[1])}<span class="ev">${esc(x[2])}</span></span></li>`).join("")}</ul></div>`).join("");
 
-const persons=[
- ["Nadia Ferjani","HR, runs the year",[["Her job","Set the year up, keep it moving, open the reviews, make ratings fair, release, read how it went"],["Her home","The Year page: her control room, every move previewed in place. Home's week line for the rest"],["Told by","Herself: the Year page says what's next and who is behind"],["Today","Year page called horrendous (B-716); release in two places; a round can start from two doors"]]],
- ["Karim Belhadj","Manager",[["His job","Turn company goals into his team's goal, approve plans, notice who's slipping, talk about it, review"],["His home","Home (his people on the dot grid, Needs you). Goals › his team for the goals tree"],["Told by","Needs you and the email, each opening where he acts"],["Today","Never asked for his team's goal; his team's goals in two places; Core HR's My team without a job (B-660)"]]],
- ["Yasmine Hamdi","Employee",[["Her job","Write a plan that supports the goals above, keep it updated, ask for feedback, reflect, read her result"],["Her home","Home (her day, her year's lines). Goals › You is her plan"],["Told by","The launch email, update reminders, Needs you"],["Today","Her plan and year show in four places: the Year page, Goals › You, the plan page, her Core HR page"]]],
- ["Mourad Chebbi","Director, leadership",[["His job","Own the company goals the year serves"],["His home","Goals › Company, read only in the demo"],["Told by","No beat of his own: he is named as an owner and approves Karim's plan off screen"],["Today","Exists in the cast, acts nowhere"]]]];
-document.getElementById("persons").innerHTML=persons.map(p=>`<div class="person"><h3>${esc(p[0])}</h3><div class="role">${esc(p[1])}</div><dl>${p[2].map(d=>`<dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd>`).join("")}</dl></div>`).join("");
-
-const calls=[
- ["Company goals are a step of setting up the year: When · Who's in · Company goals · Launch.","Plans have to link to a company goal (Planning: at least one), so the goals must exist before anyone plans. They're written as real goals, with a measure and an owner (Mourad, the director), not a title-only row. Launch publishes them. Goals › Company shows them all year.","Settles B-712: the Launch row and the Year page's \"Set the company's goals\" card go. Adds a beat to 3.1.9."],
- ["Team goals come first in planning, and Fusion asks for them.","From Launch, every manager has \"Set your team's goal\" in Needs you and in the launch email, due a week in. People can plan from day one, and their starters pick up the team's goal once it lands. The Year page counts the units without one, with Nudge.",""],
- ["One home per person: Home for everyone, the Year page for HR.","Nadia runs the year from the Year page. Karim and Yasmine get their year on Home, which already shows each person's goals and what's due. For them, Performance opens on Goals.","Changes D-33 (the Year page for everyone)."],
- ["One door per job.","Your plan is Goals › You. Approving a plan is the wide panel (D-109). A goal is the goal drawer (D-108). A round is drafted by Fusion and opened from the Year page. Results are released in one place. Emails and Needs you open those doors and no others.",""],
- ["The manager's place is Goals › his team.","The Performance › Team page shows the same goals tree plus each person's year. It merges into the team's tab on Goals, and B-660 (Core HR's My team) is settled with it: one manager place, not three.","Changes D-79 (the team's Performance tab)."],
- ["The old generation is deleted, not hidden.","The old cycle page's leftovers, the first review screens' leftovers, the goals' contribution baseline and \"Lock baseline\", the \"organizational direction\" and \"standalone objective\" composer, and Reviews › New round's Cycle form. Seeing them mid-demo is what makes it read as scattered.",""],
- ["The demo gets one new beat, and the copies follow the backbone.","3.2a, the same day as Launch: Karim opens the launch email and writes his team's goal under \"Deliver every study and site milestone on time\". `planning` then holds team goals for most units with two missing, so Nadia's Nudge has someone to nudge. Mourad needs no beat of his own.",""]];
-document.getElementById("callList").innerHTML=calls.map(c=>`<div class="call"><p><b>${esc(c[0])}</b></p><p class="why">${esc(c[1]).replace(/`([^`]+)`/g,"$1")}</p>${c[2]?`<p class="changes">${esc(c[2])}</p>`:"<p></p>"}</div>`).join("");
-
-const V={keep:"Keep",merge:"Merge",cut:"Cut",build:"Build",decide:"Decide"};
+const V={keep:"Keep",rework:"Rework",rebuild:"Rebuild",build:"Build",cut:"Cut",walk:"Walk"};
+const M={y:"✓",n:"✗",p:"~",u:"·"};
 const feats=[
+ ["Setting up and starting the year"],
+ ["Who's in, guarded at Launch","y","p","n","p","rework","Karim's team left out on `fresh-13` and Launch said nothing. Launch must name who is left out."],
+ ["Company goals","y","n","n","p","rebuild","Written after Launch on the Year page, so plans can't link to them. Three doors. Becomes a setup step (call 1)."],
+ ["The launch email","y","p","p","u","rework","Same for everyone. Managers need \"your team's goal first\"; people need their plan."],
  ["Goals and plans"],
- ["Company goals","The Launch row (B-711), the Year page's card, the composer on Goals › Company","merge","Three ways in for one job; they must exist before plans. Becomes a setup step (call 1)"],
- ["Team goals","Goals › the team's tab, in the old composer (\"organizational direction\", \"standalone\")","keep","The cascade's middle link. Its composer is redrawn in the plan's goal family"],
- ["Asking managers for team goals","Nowhere","build","Needs you, the launch email, a date a week in, the Year page's count with Nudge (call 2)"],
- ["A person's plan","Goals › You, and the plan page under /cycles/…/plans/…","merge","Goals › You is the plan; the page goes and emails open Goals › You"],
- ["Starters, AI suggestions, the coach","The plan","keep","3.2's AI moment; the starters read the team's goal once it exists"],
- ["Approving a plan","The wide panel from Needs you, the Team page, the plan page","merge","The panel only (D-109). HR approving on a manager's behalf moves into it, off stage"],
- ["Development goals","The plan's section","keep","Small; one beat in 3.2"],
- ["Carrying goals from last year","An offer on the plan","keep","A first year has none; it's a Q&A answer"],
- ["The alignment map","A switch on Goals › Company","decide","Second view of the same tree as D-98's lines; keep one, chosen in the explorer"],
- ["Contribution baseline, Lock baseline","The goal record","cut","D-118 already rolls a company goal up from the goals under it; nobody should type a split"],
- ["The goal record","/cycles/…/objectives/…: the old sheet with parts of the new panel","merge","One goal drawer (D-108) everywhere"],
+ ["Team goals","y","n","n","p","rebuild","Old composer (\"organizational direction\", \"standalone\"); nobody asked; 3 of ~20 teams in the copy."],
+ ["Asking managers for team goals","y","n","n","n","build","Doesn't exist (call 2)."],
+ ["Goals › Company","y","p","y","n","rework","Company goals over the year hold. People's goals listed one by one under them (45 rows), titles cut off."],
+ ["Writing a plan (Goals › You)","y","y","p","y","keep","Lanes and weights read well. Starters work. The copy has Yasmine's plan already sent."],
+ ["Approving a plan","y","p","y","n","rework","Panel and Needs you work; Home buries 4 full plans under 1:1 booking; the Year page points Karim elsewhere."],
+ ["Development goals","y","y","y","y","keep","Two on Yasmine's plan with competencies."],
+ ["The alignment map","p","n","y","p","cut","Same data as Goals › Company in a second view; text nodes, no story."],
+ ["Contribution baseline, Lock baseline","n","n","u","u","cut","D-118 already rolls up; nobody types a split."],
+ ["The Year page"],
+ ["For HR","y","p","y","n","rebuild","Counts and Nudge work. Half-empty, silent on goals, \"Release results\" offered with nothing reviewed (B-716)."],
+ ["For a manager","n","n","p","n","cut","Its next step is a 1:1 booking or a late action while 4 plans wait. Home holds what's due."],
+ ["For an employee","n","n","p","p","cut","Repeats Goals › You; \"Nudge Karim\". Home holds her year."],
  ["During the year"],
- ["Progress updates","The goal drawer; Home's Your year","keep","Yasmine's monthly update, the goal at risk"],
- ["Evidence on an update","The goal drawer","keep","Local only until B-053 picks storage"],
- ["Off-track alert to the manager","Needs you; Karim's Home","keep","Starts 3.3's thread"],
- ["Asking for an update","Home, the goal","keep","Karim asks, Yasmine answers by updating"],
- ["1:1s","Their own place: start, the agenda from goals, feedback and actions, notes, actions, the calendar link, the mid-year check-in","keep","The spine of the year between a manager and their people; the thread from the goal at risk ends here"],
- ["Feedback","Received, Given, Requests, About your team; answering on its own page","keep","Five tabs for a light feature; simplified in the explorer"],
- ["Praise and values","The praise drawer, the wall, Home's Around the company","keep","Karim's praise in 3.3"],
- ["Ask Fusion","Everywhere","keep","2.5 and 3.3"],
- ["Performance › Team","/performance/team","merge","Into Goals › the team's tab (call 5)"],
- ["Core HR › My team","/core/team","decide","B-660, settled with the line above"],
- ["A person's year on their page","Core HR's person page","keep","Karim's way into Yasmine's year; walked in 3.3"],
- ["Joiners and leavers in the year","The hourly scan","keep","Prepared in `midyear`, never live"],
+ ["Progress updates on a goal","y","y","y","y","keep","Yasmine's lanes, at risk since 22 Aug, Karim's request on the goal."],
+ ["Off-track goals on the manager's Home","y","p","y","n","rework","Works, but a wall of 8 people with quotes; the copy makes it unreadable."],
+ ["Asking for an update","y","y","y","y","keep","Karim asks; it's on Yasmine's Home and her goal."],
+ ["1:1s","y","p","y","p","rework","Agenda pulls the goal at risk, actions, requests. But a page of \"Start 1:1s\" when the copy has no 1:1s."],
+ ["Mid-year check-in","y","y","y","y","keep","Home and Year page agree; on the 1:1 agenda."],
+ ["Feedback","y","n","p","n","rebuild","Opens on praise, values at 0, requests and received buried. What a person needs from feedback isn't on screen."],
+ ["Praise and values","y","y","y","p","keep","Around the company on Home; the wall's counts read 0."],
+ ["The employee's Home","y","n","p","n","rework","No year on it in any copy (D-112); welcome band six months in."],
+ ["The manager's Home","y","p","y","n","rework","Right content in the wrong order: bookings first, plans buried, every risk opened."],
+ ["The team's Performance tab","p","n","y","p","cut","The same tree as Goals › the team's tab (call 5)."],
+ ["Core HR's Team overview card","p","n","p","n","rework","\"9 objectives · 0 of 3 updated\" during planning."],
+ ["Insights during the year","y","y","y","p","keep","Real figures; \"This year against last\" in a first year."],
  ["Reviews and results"],
- ["Starting a round","The Year page (drafted by Fusion), and Reviews › New round (an old Cycle form)","cut","The New round page goes; Fusion drafts the round from the year's dates, HR opens it"],
- ["The round's page","Who's in, reviewers, due dates, reminders, close without a result, exports","keep","HR's depth behind the Year page; off stage"],
- ["Self-review from a draft","The review page","keep","3.4's AI moment"],
- ["Peer input","Home's card, the peer request page","keep","Picked by Fusion, swapped by the manager"],
- ["The manager's review beside the year","The review page","keep","Karim's 3.4"],
- ["Calibration","Flags, the grid","keep","A hero of D-42; Thomas's 5s"],
- ["Releasing results","The Year page's release moment, and the round's \"Finalize and release\"","merge","One place, the Year page"],
- ["The result, the letter, acknowledging","Home, the review page, a PDF","keep","3.5"],
- ["The Year page","For everyone (D-33)","merge","HR's control room; the others get their year on Home (call 3). Redrawn as B-716"],
- ["Leftovers","Unused wording of the old cycle page and the first review screens","cut","Dead code"],
- ["What HR sees"],
- ["Insights, Reports","Core HR › Insights › Performance, People; Reports","keep","Chapter 4; the year's end lands here (D-89)"],
- ["Setting up next year","The Year page at Results out","keep","Q&A; carried goals land in next year's drafts (D-57)"]];
+ ["Opening the round","y","p","n","p","rework","Opens by itself on its date; a copy left for days loses the live beat."],
+ ["Reviews page and the review","y","y","p","p","rework","The shape holds (stages, the year in figures); older words; dates past the results."],
+ ["Peers picked by Fusion","y","n","n","p","rework","Picked across the company: the Head of People asked for 15."],
+ ["Reviews › New round (the old Cycle form)","n","n","u","n","cut","Fusion drafts the round from the year."],
+ ["Calibration","y","u","u","u","walk","Not reachable: no manager reviews in any copy."],
+ ["Releasing results","y","n","p","n","rework","Two places; offered with nothing to release."],
+ ["The result and acknowledging","y","u","u","u","walk","Not reachable."],
+ ["Across everything"],
+ ["The copies against the story","y","n","n","n","rebuild","Plan already sent, few team goals, failing teams, 1:1s only for the cast, welcome everywhere, round open early."],
+ ["Time in the copies","y","n","n","n","build","\"Today 13 Dec\" everywhere while the cards jump months (call 8)."],
+ ["Words","y","n","u","n","rework","Objective and goal, cycle and year, self-assessment and self-review."],
+ ["Tour prompts on every page","p","n","p","n","rework","Every page in every copy."],
+ ["Leftovers of the old cycle page and first review screens","n","n","u","u","cut","Unused wording."]];
 const fl=document.getElementById("filters");let cur="all";
-const counts=k=>feats.filter(f=>f[2]===k).length;
+const counts=k=>feats.filter(f=>f[5]===k).length;
 fl.innerHTML=[["all","All"],...Object.entries(V)].map(([k,l])=>`<button type="button" data-k="${k}" class="${k==="all"?"on":""}">${l}${k==="all"?"":` · ${counts(k)}`}</button>`).join("");
 const tb=document.getElementById("rows");
-const draw=()=>{let out="",grp="";for(const f of feats){if(f.length===1){grp=`<tr class="grp"><td colspan="4">${esc(f[0])}</td></tr>`;continue}if(cur!=="all"&&f[2]!==cur)continue;out+=grp;grp="";out+=`<tr><td><b>${esc(f[0])}</b></td><td>${esc(f[1]).replace(/`([^`]+)`/g,"$1")}</td><td class="v ${f[2]}">${V[f[2]]}</td><td>${esc(f[3]).replace(/`([^`]+)`/g,"$1")}</td></tr>`}tb.innerHTML=out};
+const C={y:"y",n:"n",p:"p",u:"u"};
+const draw=()=>{let out="",grp="";for(const f of feats){if(f.length===1){grp=`<tr class="grp"><td colspan="7">${esc(f[0])}</td></tr>`;continue}if(cur!=="all"&&f[5]!==cur)continue;out+=grp;grp="";out+=`<tr><td><b>${esc(f[0])}</b></td>${[1,2,3,4].map(i=>`<td class="m ${C[f[i]]}">${M[f[i]]}</td>`).join("")}<td class="v ${f[5]}">${V[f[5]]}</td><td>${esc(f[6])}</td></tr>`}tb.innerHTML=out};
 fl.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cur=b.dataset.k;for(const x of fl.children)x.classList.toggle("on",x===b);draw()});
 draw();
 
-const T={n:["new","New"],r:["redraw","Redraw"],k:["keepT","Keep, polish"]};
+const calls=[
+ ["Company goals are a step of setting up the year: When · Who's in · Company goals · Launch.","Plans have to link to a company goal, so the goals must exist before anyone plans. They're written as real goals, with a measure and an owner (Mourad, the director). Launch publishes them; Goals › Company shows them all year.","Settles B-712: the Launch row and the Year page's \"Write the company's goals\" go. Adds a beat to 3.1.9."],
+ ["Team goals come first in planning, and Fusion asks for them.","From Launch, every manager has \"Set your team's goal\" in Needs you and in their launch email, due a week in. People plan from day one; their starters pick up the team's goal once it lands. The Year page counts the teams without one, with Nudge.",""],
+ ["Launch names who is left out.","Leaving out a whole team, and the people in the story, has to be visible before the click: \"15 people left out: Karim Belhadj's team\". Then check whether Who's in's tree left Karim's team out by itself.",""],
+ ["Home for everyone; the Year page for HR only.","Nadia runs the year from the Year page. Karim and Yasmine get their year and what's due on Home. The Year page gave both of them the wrong next step. For them, Performance opens on Goals.","Changes D-33 (the Year page for everyone)."],
+ ["One door per job, and the right order on Home.","Plan, plan approval, goal, round and release each get one place. On a manager's Home, what blocks someone comes first (a plan waiting, a goal at risk), each in one line until opened. Bookings come after.",""],
+ ["The manager's goals place is Goals › the team's tab.","The Team page's Performance tab shows the same tree; it goes, and B-660 (Core HR's My team) is settled with it.","Changes D-79 (the team's Performance tab)."],
+ ["Feedback is rebuilt from its job.","What a person needs from it: ask someone about something, answer what they're asked, read what they got. Praise has its place on Home and the wall. Drawn in the explorer from real products.",""],
+ ["The copies are rebuilt to the story, and time is decided.","Yasmine's plan as a draft, team goals for most teams with two missing, a realistic spread of goals at risk, 1:1s across the company, the welcome done, the round opening the day after the build, the meanwhile run. Time is my recommendation, yours to turn: say the date nowhere big (the timeline's \"Today\" mark stays), and let each card name the month.","Needs a look at what the clock shows on each screen."],
+ ["The older generation is deleted, and one set of words is used.","Goal, not objective. Year, not cycle. Self-review, not self-assessment. Leftover screens and wording deleted; tour prompts only on a person's first visit.",""]];
+document.getElementById("callList").innerHTML=calls.map(c=>`<div class="call"><p><b>${esc(c[0])}</b></p><p class="why">${esc(c[1])}</p>${c[2]?`<p class="changes">${esc(c[2])}</p>`:"<p></p>"}</div>`).join("");
+
+const persons=[
+ ["Nadia Ferjani","HR, runs the year",[["Her job","Set the year up with its company goals, keep it moving, open the reviews, make ratings fair, release, read how it went"],["Her home","The Year page, every move previewed in place; Home for her own work"],["Told by","The Year page: what's next and who is behind"],["Walk","Counts and Nudge work; the page says nothing about goals; release offered too early"]]],
+ ["Karim Belhadj","Manager",[["His job","Turn a company goal into his team's goal, approve plans, notice who's slipping, talk it over, review"],["His home","Home: what's due, most urgent first. Goals › his team for the tree"],["Told by","Needs you and the email, each opening where he acts"],["Walk","Never asked for his team's goal; plans buried; the Year page sends him to 1:1s"]]],
+ ["Yasmine Hamdi","Employee",[["Her job","Write a plan that supports the goals above, keep it updated, ask for feedback, reflect, read her result"],["Her home","Home with her year on it; Goals › You is her plan"],["Told by","The launch email, update reminders, Needs you"],["Walk","Home never shows her year; Goals › You holds"]]],
+ ["Mourad Chebbi","Director",[["His job","Owns company goals; approves Karim's plan"],["His home","Goals › Company, read only in the demo"],["Told by","No beat of his own"],["Walk","Owns nothing today"]]]];
+document.getElementById("persons").innerHTML=persons.map(p=>`<div class="person"><h3>${esc(p[0])}</h3><div class="role">${esc(p[1])}</div><dl>${p[2].map(d=>`<dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd>`).join("")}</dl></div>`).join("");
+
+const pats=[
+ ["Fusion tells you, you land where you act","The invitation opened TMS Consult's own sign-in; Karim's move reached Nadia in Needs you, answered in place.","1.2, 2.2"],
+ ["One screen per job, and the job finishes there","Open a company is one screen; the import reads, asks and brings in without leaving.","1.1, 1.5–1.6"],
+ ["Fusion does the work first, the person keeps or changes it","The AI read the workbook; Fusion proposed the year's dates; competencies drafted per family.","1.5, 3.1.2, 3.1.9"],
+ ["Every action says what happens, then confirms","\"Open TMS Consult and invite Nadia\"; Saving… then Saved; Launch previews who is told.","1.1, 3.1"],
+ ["The result shows somewhere else at once","The approved move on the org chart when you slide to the 1st; the launch fills everyone's Home.","2.3, 3.1.9"],
+ ["One handoff per beat, between two people","Karim proposes, Nadia approves, Oussama moves.","2.1–2.3"],
+ ["Structure carries the state, not captions","Who's in is the tree; the timeline is the year; no grey sublines.","3.1.9"],
+ ["The data looks like a real company","The workbook's blanks and leavers made the import believable; the walk shows the later copies don't.","1.5"]];
+document.getElementById("pats").innerHTML=pats.map(p=>`<div class="pat"><h3>${esc(p[0])}</h3><p>${esc(p[1])}</p><em>Proved in ${esc(p[2])}</em></div>`).join("");
+
+const T={n:["new","New"],r:["redraw","Redraw"],k:["keepT","Keep, check with its neighbours"]};
 const screens=[
- ["Nadia, HR",[["Company goals, the setup step","n"],["The Year page: day one, planning under way, planning closed, the year running, the round open, results ready","r"],["Calibration","k"],["The round's page","k"],["Insights › Performance","k"]]],
- ["Karim, manager",[["Home: his people, Needs you (Set your team's goal, a plan to approve, a goal at risk)","k"],["Goals › his team: his team's goal under the company's, each person's plan and year","r"],["The team goal composer","r"],["A team member's plan, the wide panel","k"],["The 1:1","k"],["Writing a review beside the year","k"]]],
- ["Yasmine, employee",[["Home: her day, her year","k"],["Goals › You: writing the plan, then the year","r"],["The goal drawer: an update","k"],["Feedback: asking, answering","r"],["Her self-review","k"],["Her result","k"]]],
- ["Shared",[["Goals › Company: the company's goals, the units under each, Nudge","r"],["The launch email, the nudges, Needs you's wording","r"]]]];
+ ["Nadia, HR",[["Company goals, the setup step","n"],["Launch naming who is left out","r"],["The Year page in each phase: day one, planning under way, closed, running, round open, results ready","n"],["Calibration","k"],["Insights at the year's end","k"]]],
+ ["Karim, manager",[["Home: what's due in order (team goal, plans, goals at risk, the check-in)","r"],["The team goal composer","n"],["Goals › his team: his goal under the company's, each person's plan","r"],["A team member's plan, the wide panel","k"],["The 1:1","k"],["Writing a review beside the year","k"]]],
+ ["Yasmine, employee",[["Home with her year","r"],["Goals › You: writing the plan, then the year","k"],["The goal drawer: an update","k"],["Feedback: ask, answer, read","n"],["Her self-review","r"],["Her result","k"]]],
+ ["Shared",[["Goals › Company: company goals, teams under each, people as faces and a count","r"],["The launch email and the nudges, per person","r"]]]];
 document.getElementById("screenCols").innerHTML=screens.map(s=>`<div class="scol"><h3>${esc(s[0])}</h3><ol>${s[1].map(x=>`<li>${esc(x[0])} <span class="tag ${T[x[1]][0]}">${T[x[1]][1]}</span></li>`).join("")}</ol></div>`).join("");
 
-const steps=[["1 · The map","This page. You turn the calls you disagree with; I redo it.",true],["2 · The screens","The list above settles into explorer chapters, in journey order"],["3 · Explorers","One chapter per session, each screen drawn with its neighbours; you pick"],["4 · Code","Built in journey order; the old generation deleted as each part replaces it"],["5 · Rehearse","3.1.9's new step, then 3.2a onward, one beat at a time"]];
+const steps=[["1 · The map","This page. You turn the calls you disagree with.",true],["2 · The copies","Rebuilt to the story, so what we draw against is real"],["3 · Explorers","One chapter per session, each screen drawn with its neighbours"],["4 · Code","In journey order; older versions deleted as each part replaces them"],["5 · Rehearse","3.1.9's new step, then 3.2a onward"]];
 document.getElementById("steps").innerHTML=steps.map(s=>`<div class="step ${s[2]?"now":""}"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join("");
 }
 </script>

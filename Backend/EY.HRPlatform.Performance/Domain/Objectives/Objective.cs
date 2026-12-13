@@ -8,14 +8,11 @@ namespace EY.HRPlatform.Performance.Domain.Objectives;
 /// creates and publishes <see cref="ObjectiveOwnershipScope.Company"/> strategic objectives;
 /// Chunk B adds <see cref="ObjectiveOwnershipScope.OrgUnit"/> organizational objectives — one
 /// accountable person, one owning org unit, one-parent alignment, a Draft→Published lifecycle the
-/// authorized scope owner drives (no routine parent approval), and a progress source that is either
-/// a direct measurement or a calculated roll-up of configured contributing children. Employee-plan
+/// authorized scope owner drives (no routine parent approval), and a direct measurement. Employee-plan
 /// objectives (Chunk C) extend the same aggregate.
 /// </summary>
 public sealed class Objective : PerformanceAggregate
 {
-    private readonly List<ContributionLink> _contributionLinks = [];
-
     private Objective() { }
 
     public Guid CycleId { get; private set; }
@@ -50,16 +47,8 @@ public sealed class Objective : PerformanceAggregate
     public DateOnly StartDate { get; private set; }
     public DateOnly EndDate { get; private set; }
 
-    public ObjectiveProgressSource ProgressSource { get; private set; }
-
-    /// <summary>The direct measurement — present when <see cref="ProgressSource"/> is Direct, null when Calculated.</summary>
+    /// <summary>How progress is measured.</summary>
     public ObjectiveMeasurement? Measurement { get; private set; }
-
-    /// <summary>Configured contributing children for a calculated organizational objective.</summary>
-    public IReadOnlyList<ContributionLink> ContributionLinks => _contributionLinks;
-
-    /// <summary>Set once a calculated objective's 100% contribution baseline is locked; then read-only.</summary>
-    public DateTime? ContributionBaselineLockedAt { get; private set; }
 
     public ObjectiveLifecycleState State { get; private set; }
     public DateTime? PublishedAt { get; private set; }
@@ -106,10 +95,6 @@ public sealed class Objective : PerformanceAggregate
     /// <summary>Whether this objective is a published alignment baseline downstream work may align to.</summary>
     public bool IsAlignmentBaseline => State == ObjectiveLifecycleState.Published;
 
-    public bool IsCalculated => ProgressSource == ObjectiveProgressSource.Calculated;
-    public bool IsContributionBaselineLocked => ContributionBaselineLockedAt is not null;
-    public decimal ContributionWeightTotal => _contributionLinks.Sum(link => link.Weight);
-
     // ── Strategic (Chunk A) ──────────────────────────────────────────────────
 
     public static Objective CreateStrategic(
@@ -142,7 +127,6 @@ public sealed class Objective : PerformanceAggregate
             AccountablePersonId = accountablePersonId,
             StartDate = startDate,
             EndDate = endDate,
-            ProgressSource = ObjectiveProgressSource.Direct,
             Measurement = measurement,
             State = ObjectiveLifecycleState.Draft,
         };
@@ -182,8 +166,7 @@ public sealed class Objective : PerformanceAggregate
     /// <summary>
     /// Transitions a strategic or organizational objective Draft → Published, making it official
     /// direction available as a downstream alignment baseline. A weighted objective must total 100%
-    /// first; a calculated organizational objective may publish its business definition before its
-    /// contribution structure is complete (contribution config is a separate parent responsibility).
+    /// first.
     /// </summary>
     public void Publish()
     {
@@ -226,8 +209,7 @@ public sealed class Objective : PerformanceAggregate
         Guid? parentObjectiveId,
         DateOnly startDate,
         DateOnly endDate,
-        ObjectiveProgressSource progressSource,
-        ObjectiveMeasurement? measurement,
+        ObjectiveMeasurement measurement,
         DateOnly? parentStart,
         DateOnly? parentEnd,
         DateOnly cycleStart,
@@ -247,7 +229,7 @@ public sealed class Objective : PerformanceAggregate
                 throw new ArgumentException("An aligned organizational objective requires its parent's dates.", nameof(parentStart));
             ValidateDatesWithin(startDate, endDate, parentStart.Value, parentEnd.Value, "its parent objective's dates");
         }
-        RequireProgressSource(progressSource, measurement);
+        ArgumentNullException.ThrowIfNull(measurement);
 
         var objective = new Objective
         {
@@ -262,7 +244,6 @@ public sealed class Objective : PerformanceAggregate
             AccountablePersonId = accountablePersonId,
             StartDate = startDate,
             EndDate = endDate,
-            ProgressSource = progressSource,
             Measurement = measurement,
             State = ObjectiveLifecycleState.Draft,
         };
@@ -278,8 +259,7 @@ public sealed class Objective : PerformanceAggregate
         Guid? parentObjectiveId,
         DateOnly startDate,
         DateOnly endDate,
-        ObjectiveProgressSource progressSource,
-        ObjectiveMeasurement? measurement,
+        ObjectiveMeasurement measurement,
         DateOnly? parentStart,
         DateOnly? parentEnd,
         DateOnly cycleStart,
@@ -299,7 +279,7 @@ public sealed class Objective : PerformanceAggregate
                 throw new ArgumentException("An aligned organizational objective requires its parent's dates.", nameof(parentStart));
             ValidateDatesWithin(startDate, endDate, parentStart.Value, parentEnd.Value, "its parent objective's dates");
         }
-        RequireProgressSource(progressSource, measurement);
+        ArgumentNullException.ThrowIfNull(measurement);
 
         Title = title.Trim();
         Description = Normalize(description);
@@ -307,16 +287,6 @@ public sealed class Objective : PerformanceAggregate
         ParentObjectiveId = parentObjectiveId;
         StartDate = startDate;
         EndDate = endDate;
-
-        // Switching progress source replaces the other (never both). Moving away from Calculated
-        // clears any prepared contribution structure; moving away from Direct drops the measurement.
-        if (progressSource != ProgressSource)
-        {
-            if (progressSource == ObjectiveProgressSource.Direct)
-                _contributionLinks.Clear();
-        }
-
-        ProgressSource = progressSource;
         Measurement = measurement;
         AttachMilestones();
         MarkUpdated();
@@ -347,61 +317,6 @@ public sealed class Objective : PerformanceAggregate
             ValidateDatesWithin(StartDate, EndDate, parentStart.Value, parentEnd.Value, "its parent objective's dates");
         }
         ParentObjectiveId = parentObjectiveId;
-        MarkUpdated();
-    }
-
-    /// <summary>
-    /// Configures the contributing children of a calculated objective (product-spec §21). Children given no weight share
-    /// what the weighted ones leave, evenly (D-40).
-    /// </summary>
-    public void ConfigureContribution(IEnumerable<(Guid ChildObjectiveId, decimal? Weight)> links)
-    {
-        RequireOrganizational();
-        if (!IsCalculated)
-            throw new InvalidOperationException("Only a calculated objective has a contribution baseline.");
-        if (IsContributionBaselineLocked)
-            throw new InvalidOperationException("The contribution baseline is locked and cannot be reconfigured.");
-
-        var materialized = links?.ToList() ?? [];
-        var childIds = materialized.Select(link => link.ChildObjectiveId).ToList();
-        if (childIds.Contains(Id))
-            throw new InvalidOperationException("An objective cannot contribute to itself.");
-        if (childIds.Distinct().Count() != childIds.Count)
-            throw new InvalidOperationException("A child may appear at most once in the contribution set.");
-
-        var shares = new Queue<decimal>(PlanWeights.Shares(100m - materialized.Sum(link => link.Weight ?? 0m),
-            materialized.Count(link => link.Weight is null)));
-        _contributionLinks.Clear();
-        foreach (var link in materialized)
-        {
-            var contribution = ContributionLink.Create(TenantId, link.ChildObjectiveId, link.Weight ?? shares.Dequeue());
-            contribution.AttachTo(Id);
-            _contributionLinks.Add(contribution);
-        }
-
-        MarkUpdated();
-    }
-
-    /// <summary>
-    /// Locks the calculation baseline once weights total 100% and every configured child has a
-    /// published/locked baseline (that cross-aggregate check is resolved by the caller). Then the
-    /// configured contributors and weights become read-only (product-spec §21).
-    /// </summary>
-    public void LockContributionBaseline(bool allChildrenHavePublishedBaseline)
-    {
-        RequireOrganizational();
-        if (!IsCalculated)
-            throw new InvalidOperationException("Only a calculated objective has a contribution baseline.");
-        if (IsContributionBaselineLocked)
-            return;
-        if (_contributionLinks.Count == 0)
-            throw new InvalidOperationException("Configure at least one contributing child before locking the baseline.");
-        if (ContributionWeightTotal != 100m)
-            throw new InvalidOperationException("Contribution weights must total 100% before the calculation baseline can lock.");
-        if (!allChildrenHavePublishedBaseline)
-            throw new InvalidOperationException("Every contributing child must be published before the calculation baseline can lock.");
-
-        ContributionBaselineLockedAt = PerformanceClock.UtcNow;
         MarkUpdated();
     }
 
@@ -459,7 +374,6 @@ public sealed class Objective : PerformanceAggregate
             AccountablePersonId = employeeId,
             StartDate = startDate,
             EndDate = endDate,
-            ProgressSource = ObjectiveProgressSource.Direct,
             Measurement = measurement,
             PlanWeight = planWeight ?? 0m,
             PlanWeightIsSet = planWeight is not null,
@@ -595,8 +509,6 @@ public sealed class Objective : PerformanceAggregate
     /// </summary>
     public bool ReportStatus(ObjectiveStatus status, DateTime at)
     {
-        if (ProgressSource != ObjectiveProgressSource.Direct)
-            throw new InvalidOperationException("A calculated objective takes no status of its own.");
         var changed = CurrentStatus != status;
         if (changed)
         {
@@ -624,8 +536,8 @@ public sealed class Objective : PerformanceAggregate
 
     private void RequireDirectMethod(MeasurementMethod method)
     {
-        if (ProgressSource != ObjectiveProgressSource.Direct || Measurement is null)
-            throw new InvalidOperationException("Progress is recorded on a directly measured objective; a calculated objective rolls up from its contributors.");
+        if (Measurement is null)
+            throw new InvalidOperationException("This goal has no measure to record progress against.");
         if (Measurement.Method != method)
             throw new InvalidOperationException($"This objective is measured by {Measurement.Method}, not {method}.");
     }
@@ -665,14 +577,6 @@ public sealed class Objective : PerformanceAggregate
     {
         if (OwnershipScope != ObjectiveOwnershipScope.OrgUnit)
             throw new InvalidOperationException("This operation applies to organizational objectives only.");
-    }
-
-    private static void RequireProgressSource(ObjectiveProgressSource progressSource, ObjectiveMeasurement? measurement)
-    {
-        if (progressSource == ObjectiveProgressSource.Direct && measurement is null)
-            throw new ArgumentException("A directly measured objective requires a measurement.", nameof(measurement));
-        if (progressSource == ObjectiveProgressSource.Calculated && measurement is not null)
-            throw new ArgumentException("A calculated objective must not carry a direct measurement.", nameof(measurement));
     }
 
     private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

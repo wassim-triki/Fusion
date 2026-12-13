@@ -96,7 +96,7 @@ describe("1:1s workspace", () => {
     state.start = {
       with: karim,
       defaultCadence: "EveryTwoWeeks",
-      suggestions: [{ kind: "Objective", sourceId: "o1", cycleId: "c1", label: "Ship the gateway", status: "AtRisk", href: "/x", at: null, percent: null, by: null, dueDate: null, goalTitle: null }],
+      suggestions: [{ kind: "Objective", sourceId: "o1", cycleId: "c1", label: "Ship the gateway", status: "AtRisk", href: "/x", at: null, percent: null, by: null, dueDate: null, goalTitle: null, note: null }],
     };
     render(<OneOnOnesWorkspace />);
     expect(screen.getByRole("heading", { name: "1:1s with Karim Haddad" })).toBeTruthy();
@@ -117,10 +117,12 @@ const item = (overrides: Partial<OneOnOneMeetingDto["agenda"][number]> = {}): On
 describe("the meeting page", () => {
   it("puts the year's suggestions on the agenda with where they came from, and a note adds one", async () => {
     state.series = series({
+      context: { goals: [{ id: "o1", cycleId: "c1", title: "Vendor API rollout", status: "AtRisk", percent: 42, pace: 52, lastNote: "Blocked on the vendor sandbox." }],
+        planApproved: true, planDue: null, latestPraise: null, joinedOn: null, unit: null },
       upcoming: meeting({
         agenda: [item()],
         suggestions: [{ kind: "Objective", sourceId: "o1", cycleId: "c1", label: "Integrate the vendor API", status: "AtRisk", href: "/x",
-          at: "2030-01-02T10:00:00Z", percent: 42, by: null, dueDate: null, goalTitle: null }],
+          at: "2030-01-02T10:00:00Z", percent: 42, by: null, dueDate: null, goalTitle: null, note: null }],
       }),
     });
     state.commands.addAgendaItem!.mutateAsync = vi.fn(async () => series());
@@ -129,6 +131,8 @@ describe("the meeting page", () => {
     expect(screen.getByText("From goals, actions and requests")).toBeTruthy();
     expect(screen.getByText(/Goal, 42% done/)).toBeTruthy();
     expect(screen.getByText("Nour added it")).toBeTruthy();
+    expect(screen.getAllByText("Pace today 52%").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Blocked on the vendor sandbox/).length).toBeGreaterThan(0);
     expect(screen.getByText(`What isn't noted carries to ${formatDate("2030-01-15")}`)).toBeTruthy();
 
     fireEvent.click(screen.getByText("Integrate the vendor API"));

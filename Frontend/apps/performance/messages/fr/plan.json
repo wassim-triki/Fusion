@@ -17,7 +17,7 @@
   },
   "GoalCard": {
     "by": "D’ici le {targetDate}",
-    "fromLastCycle": "Du cycle précédent",
+    "fromLastCycle": "De l’année précédente",
     "carriedTo": "Reporté sur {carriedToCycleName}",
     "moreFor": "Plus pour {title}",
     "edit": "Modifier",
@@ -79,7 +79,7 @@
     "alignThisObjectiveToAn": "Alignez cet objectif sur un objectif organisationnel existant.",
     "standaloneRoleObjective": "Objectif de poste autonome",
     "createAnObjectiveFocusedOn": "Créez un objectif centré sur votre rôle et vos responsabilités.",
-    "notPermittedThisCycleEvery": "Non autorisé dans ce cycle : chaque objectif doit être aligné sur l’orientation.",
+    "notPermittedThisCycleEvery": "Non autorisé cette année : chaque objectif doit être aligné sur l’orientation.",
     "noPublishedOrganizationalObjectivesTo": "Aucun objectif organisationnel publié sur lequel s’aligner pour l’instant.",
     "chooseAnOrganizationalObjective": "Choisissez un objectif organisationnel",
     "selectOrganizationalObjective": "Sélectionner un objectif organisationnel",
@@ -108,14 +108,6 @@
   },
   "TargetSummary": {
     "companyStrategy": "Stratégie de l’entreprise"
-  },
-  "PlanStateBadge": {
-    "draft": "Brouillon",
-    "submitted": "Soumis",
-    "approved": "Approuvé"
-  },
-  "NotStartedBadge": {
-    "notStarted": "Non commencé"
   },
   "PlanRecordPage": {
     "sPlan": "Plan de {name}",

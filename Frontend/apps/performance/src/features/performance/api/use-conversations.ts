@@ -205,12 +205,6 @@ export function usePraisePage(query: PraiseListQuery) {
   return useApiQuery(conversationQueryKeys.praiseList(query), (signal) => api.listPraise(query, signal));
 }
 
-/** What the company celebrated lately, and the caller's received and given praise. */
-export function usePraiseSummary() {
-  const api = useConversationsApi();
-  return useApiQuery(conversationQueryKeys.praiseSummary(), (signal) => api.getPraiseSummary(signal), { staleTime: 30_000 });
-}
-
 export function useGivePraise() {
   const api = useConversationsApi();
   return useApiMutation((request: GivePraiseRequest) => api.givePraise(request), {

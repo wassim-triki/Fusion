@@ -39,13 +39,13 @@ const HUES = [
   "var(--identity-5)",
 ];
 
-type Answer = { done: FusionWorkDone; path: string; body: object };
+export type Answer = { done: FusionWorkDone; path: string; body: object; method?: "post" | "put" };
 
 /**
  * An answer said in the row at once and sent after `UNDO_MS` unless taken back (D-111). Leaving the page sends it
  * straight away, so an answer given is never lost; a refusal brings the row back with the reason.
  */
-function useAnswer(item: FusionWorkItem) {
+export function useAnswer(item: FusionWorkItem) {
   const t = useTranslations("home.row");
   const client = useMemo(() => createPlatformApiClient(), []);
   const cache = useQueryClient();
@@ -64,7 +64,7 @@ function useAnswer(item: FusionWorkItem) {
     waiting.current = null;
     setSent(true);
     try {
-      await client.post(`${base}${answer.path}`, answer.body);
+      await client[answer.method ?? "post"](`${base}${answer.path}`, answer.body);
       await cache.invalidateQueries({
         queryKey: fusionAttentionQueryKeys.all(),
       });
@@ -125,8 +125,30 @@ function SubjectFace({ name, photoUrl }: { name: string; photoUrl: string | null
   return <PersonAvatar name={name} photo={photo} size="md" />;
 }
 
+/** The people waiting on the work, as overlapping faces with the rest counted (a team waiting on its goal). */
+function Faces({ people }: { people: NonNullable<FusionWorkItem["people"]> }) {
+  const shown = people.slice(0, 10);
+  return (
+    <span className="flex items-center" aria-label={people.map((p) => p.displayName).join(", ")}>
+      {shown.map((person, index) => (
+        <span key={person.employeeId ?? `${person.displayName}-${index}`} title={person.displayName} className="-ms-1.5 rounded-full ring-2 ring-card first:ms-0">
+          <Face name={person.displayName} photoUrl={person.photoUrl ?? null} />
+        </span>
+      ))}
+      {people.length > shown.length ? (
+        <span className="ms-2 type-meta-strong tabular-nums text-foreground">+{people.length - shown.length}</span>
+      ) : null}
+    </span>
+  );
+}
+
+function Face({ name, photoUrl }: { name: string; photoUrl: string | null }) {
+  const photo = usePhoto(photoUrl);
+  return <PersonAvatar name={name} photo={photo} size="sm" />;
+}
+
 /** The person the row is about, or the module's mark when it's the viewer's own work. */
-function Mark({ item }: { item: FusionWorkItem }) {
+export function Mark({ item }: { item: FusionWorkItem }) {
   if (item.subject) return <SubjectFace name={item.subject.displayName} photoUrl={item.subject.photoUrl ?? null} />;
   const Icon = FUSION_MODULE_ICONS[item.module];
   return (
@@ -181,7 +203,7 @@ function Weights({ lines }: { lines: FusionWorkLine[] }) {
   );
 }
 
-function Lines({ lines }: { lines: FusionWorkLine[] }) {
+export function Lines({ lines }: { lines: FusionWorkLine[] }) {
   if (lines.length > 0 && lines.every((line) => typeof line.share === "number"))
     return <Weights lines={lines} />;
   return (
@@ -316,6 +338,11 @@ export function HomeRow({ item, stacked = false }: { item: WorkListItem; stacked
           </Button>
         )}
       </div>
+      {work.people?.length ? (
+        <div className="col-start-2 mt-1.5 sm:col-span-2">
+          <Faces people={work.people} />
+        </div>
+      ) : null}
       {work.lines?.length ? (
         <div className="col-start-2 mt-1.5 sm:col-span-2">
           <Lines lines={work.lines} />

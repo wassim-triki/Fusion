@@ -94,42 +94,12 @@
     "askForFeedback": "Ask for feedback",
     "giveFeedback": "Give feedback",
     "noFeedbackAboutYourTeam": "No feedback about your team yet",
-    "youHaventGivenFeedbackYet": "You haven't given feedback yet",
-    "tabs": {
-      "praise": "Praise",
-      "asked": "Asked of you",
-      "yours": "Yours"
-    },
-    "views": {
-      "received": "Received",
-      "given": "Given",
-      "requests": "Your requests",
-      "team": "About your team"
-    },
-    "show": "Show"
-  },
-  "ReceivedTab": {
-    "noFeedbackYet": "No feedback yet",
-    "askAbout": "Ask about {title}",
-    "askForFeedback": "Ask for feedback"
-  },
-  "ReceivedBand": {
-    "fromColleague": "from {fromCount} colleague",
-    "s": "s",
-    "nothingSpecific": "Nothing specific",
-    "toAnswer": "{toAnswer} to answer",
-    "requestsWaitingOnYou": "Requests waiting on you",
-    "yourFeedbackAtAGlance": "Your feedback"
-  },
-  "ReceivedSidebar": {
-    "noFeedbackYet": "No feedback yet",
-    "pieceOfFeedback": "{feedback} piece of feedback",
-    "piecesOfFeedback": "{feedback} pieces of feedback",
-    "ask": "Ask",
-    "askAbout": "Ask about",
-    "feedback": "feedback",
-    "praise": "praise",
-    "givenByYou": "Given by you"
+    "toAnswer": "To answer",
+    "whatYouGot": "What you got",
+    "aboutYourTeam": "About your team",
+    "nothingYet": "Nothing asked of you, nothing in yet",
+    "askAboutOneOfYourGoals": "Ask about one of your goals",
+    "askAboutIt": "Ask about it"
   },
   "FeedbackPage": {
     "feedback": "Feedback",
@@ -143,25 +113,17 @@
     "answerTo": "Answer to “{requestQuestion}”"
   },
   "RequestsTab": {
-    "askedOfYou": "Asked of you",
-    "noOpenRequests": "No open requests",
-    "closed": "Closed",
-    "asked": "{name} asked:",
-    "answered": "Answered",
-    "declined": "Declined",
-    "answer": "{answered} answer",
-    "answers": "{answered} answers",
-    "nothingAskedOfYou": "Nothing asked of you",
-    "earlier": "Earlier",
-    "openRequests": "Open requests"
+    "whatYouAsked": "What you asked"
   },
   "AskedOfYou": {
     "askedYou": "asked you · {requestedAt}",
-    "answer": "Answer"
+    "overdue": "Overdue since {dueDate}",
+    "by": "By {dueDate}"
   },
   "YourRequest": {
     "overdue": "Overdue",
     "due": "Due",
+    "closed": "Closed",
     "ofAnswered": "{answered} of {invited} answered"
   },
   "RequestView": {
@@ -245,20 +207,7 @@
     "loading": "Loading the request"
   },
   "PraiseWall": {
-    "thisWeekAt": "This week at {company}",
-    "yourCompany": "your company",
-    "noPraiseYet": "No praise yet",
-    "countThisWeek": "{count, plural, one {# this week} other {# this week}}",
-    "quietWeek": "Nothing yet this week",
-    "earlier": "Earlier",
-    "showOlder": "Show older",
-    "aColleague": "A colleague",
-    "praised": "{author} praised {recipients}",
-    "to": "to",
-    "justNow": "Just now",
-    "reactions": "Reactions",
     "praiseSomeone": "Praise someone",
-    "starterValues": "Starter values, yours to change in Settings",
     "who": "Who",
     "searchAnyone": "Search anyone",
     "anyone": "Anyone",
@@ -272,13 +221,10 @@
     "sendPraise": "Send praise",
     "sentTo": "Praise sent to {names}",
     "undo": "Undo",
-    "couldNotUndo": "Couldn't take it back",
-    "valuesThisMonth": "Values this month",
-    "askedOfYou": "Asked of you",
-    "seeAll": "See all {count}",
-    "nothingAskedOfYou": "Nothing asked of you",
-    "askedForYourFeedback": "asked for your feedback",
-    "answer": "Answer",
-    "askedOn": "Asked {day}"
+    "couldNotUndo": "Couldn't take it back"
+  },
+  "GotGroup": {
+    "ofAnswered": "{answered} of {invited} answered",
+    "hasntAnsweredYet": "{name} hasn't answered yet"
   }
 }

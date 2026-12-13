@@ -29,7 +29,7 @@ public sealed class UnitsWithoutGoalTests
         Participant P(Guid id, string name, Guid unit, string unitName, Guid manager, string managerName)
             => Participant.Create(tenant, cycle.Id, id, name, null, unit, unitName, manager, managerName, false, cycle.StartDate);
         var goal = Objective.CreateOrganizational(tenant, cycle.Id, platform, "Platform", "Cut incidents by 40%", null, omar, null,
-            cycle.StartDate, cycle.EndDate, ObjectiveProgressSource.Direct, ObjectiveMeasurement.ManualPercentage(), null, null, cycle.StartDate, cycle.EndDate);
+            cycle.StartDate, cycle.EndDate, ObjectiveMeasurement.ManualPercentage(), null, null, cycle.StartDate, cycle.EndDate);
         goal.Publish();
         await using var db = store.NewContext();
         db.Cycles.Add(cycle);

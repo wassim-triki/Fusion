@@ -10,15 +10,11 @@ export const PERFORMANCE_SPOTS = {
   oneOnOnesTeam: "one-on-ones.team",
   oneOnOnesActions: "one-on-ones.actions",
   oneOnOnesCalendar: "one-on-ones.calendar",
-  feedbackPraise: "feedback.praise",
   feedbackAsked: "feedback.asked",
-  feedbackYours: "feedback.yours",
   feedbackGive: "feedback.give",
   reviewsLead: "reviews.lead",
   reviewsTeam: "reviews.team",
   reviewsRounds: "reviews.rounds",
-  teamTree: "team.tree",
-  teamPeople: "team.people",
   yearStops: "year.stops",
   yearSetUp: "year.set-up",
 } as const;
@@ -66,19 +62,13 @@ export function useScreenTours(): Tour[] {
         "one-on-ones"
       ),
       tour("feedback", /^\/performance\/feedback\/?$/, [
-        step("feedback", "praise", PERFORMANCE_SPOTS.feedbackPraise),
         step("feedback", "asked", PERFORMANCE_SPOTS.feedbackAsked),
-        step("feedback", "yours", PERFORMANCE_SPOTS.feedbackYours),
         step("feedback", "give", PERFORMANCE_SPOTS.feedbackGive),
       ]),
       tour("reviews", /^\/performance\/reviews\/?$/, [
         step("reviews", "lead", PERFORMANCE_SPOTS.reviewsLead),
         step("reviews", "team", PERFORMANCE_SPOTS.reviewsTeam),
         step("reviews", "rounds", PERFORMANCE_SPOTS.reviewsRounds),
-      ]),
-      tour("team", /^\/performance\/team\/?$/, [
-        step("team", "tree", PERFORMANCE_SPOTS.teamTree),
-        step("team", "people", PERFORMANCE_SPOTS.teamPeople),
       ]),
       {
         id: YEAR_TOUR,

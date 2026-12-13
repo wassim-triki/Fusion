@@ -3,7 +3,7 @@
     "addATitleFirst": "Ajoutez d’abord un titre",
     "chooseAnAccountablePerson": "Choisissez une personne responsable",
     "theEndDateMustBe": "La date de fin doit être postérieure à la date de début",
-    "keepTheDatesWithinThe": "Gardez les dates dans la période du cycle",
+    "keepTheDatesWithinThe": "Gardez les dates dans l’année",
     "moveMilestoneDueDatesInside": "Placez les échéances des jalons dans les dates de l’objectif",
     "setABaselineTargetAnd": "Définissez une valeur de départ, une cible et une unité pour la mesure",
     "giveEachMilestoneAWeight": "Donnez à chaque jalon un poids, pour un total de 100 %",
@@ -62,22 +62,6 @@
     "theObjectiveCouldNotBe3": "L’objectif n’a pas pu être publié.",
     "publishedCompany": "Publié comme orientation de l’entreprise.",
     "publishedOrg": "Publié comme orientation organisationnelle."
-  },
-  "ContributionSection": {
-    "baselineLocked": "Base verrouillée",
-    "contributionBaseline": "Base de contribution",
-    "noAlignedObjectivesContributeYet": "Aucun objectif aligné ne contribue pour l’instant.",
-    "contributionOf": "Contribution de {title}",
-    "fullyAllocated": "Entièrement réparti",
-    "toAssign": "{value} % à répartir",
-    "over": "{value} % en trop",
-    "save": "Enregistrer",
-    "contributionSaved": "Contribution enregistrée.",
-    "lockBaseline": "Verrouiller la base",
-    "everyContributingObjectiveMustBe": "Chaque objectif contributeur doit d’abord être publié",
-    "contributionBaselineLocked": "Base de contribution verrouillée.",
-    "couldNotSave": "Impossible d’enregistrer.",
-    "couldNotLock": "Impossible de verrouiller."
   },
   "DescriptionSection": {
     "description": "Description"

@@ -46,7 +46,7 @@ public sealed record FusionWorkStepDto(string Label, string? Detail, string Stat
 /// Something the person must do. Derived from the module's current state, so it disappears as soon as
 /// the work is done. <paramref name="Id"/> is stable (`{module}:{kind}:{resourceId}`) and
 /// <paramref name="Href"/> is the absolute in-app path where the work is done. <paramref name="Section"/> is the
-/// module navigation path the item is counted under in the Fusion sidebar (e.g. `/performance/team`).
+/// module navigation path the item is counted under in the Fusion sidebar (e.g. `/performance/goals`).
 /// <paramref name="Steps"/> is the path the work belongs to, so the home can show where it stands.
 /// <paramref name="ActionLabel"/> names what the work's button does ("Review plan", "Record progress"); the home falls
 /// back to "Open" when a module doesn't say. <paramref name="WaitingSince"/> is the UTC instant since which another person
@@ -75,6 +75,8 @@ public sealed record FusionWorkItemDto(
     public IReadOnlyList<FusionWorkActionDto>? Actions { get; init; }
     /// <summary>A time to book in place.</summary>
     public FusionWorkBookingDto? Booking { get; init; }
+    /// <summary>The people waiting on this work, shown as faces in the row (a team waiting on its goal).</summary>
+    public IReadOnlyList<FusionWorkSubjectDto>? People { get; init; }
 }
 
 /// <summary>

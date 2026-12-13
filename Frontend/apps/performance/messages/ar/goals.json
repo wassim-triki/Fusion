@@ -1,22 +1,4 @@
 {
-  "DirectionNode": {
-    "personal": "{total} شخصية",
-    "hideThem": "{counts}. إخفاؤها",
-    "showThem": "{counts}. إظهارها",
-    "collapse": "طي {title}",
-    "expandHiddenObjective": "توسيع {title}، {hiddenCount} هدف مخفي",
-    "expandHiddenObjectives": "توسيع {title}، {hiddenCount} أهداف مخفية"
-  },
-  "PersonalNode": {
-    "you": "أنت",
-    "personalObjective": "هدف شخصي"
-  },
-  "HiddenNode": {
-    "notVisibleToYou": "+{count} غير مرئية لك"
-  },
-  "AlignmentMap": {
-    "statusKey": "مفتاح الحالات"
-  },
   "CompanyComposerHost": {
     "thisObjectiveCantBeEdited": "لا يمكن تعديل هذا الهدف.",
     "openingObjective": "جارٍ فتح الهدف…",
@@ -47,21 +29,16 @@
     "description": "الوصف",
     "optional": "(اختياري)",
     "theContributionThisObjectiveMakes": "مساهمة هذا الهدف في التوجه أعلاه.",
-    "objectiveDefinition": "تعريف الهدف",
-    "organizationalScope": "النطاق التنظيمي",
+    "objectiveDefinition": "الهدف",
+    "organizationalScope": "الفريق",
     "owningUnit": "الوحدة المالكة",
     "chooseTheOwningTeamAbove": "اختر الفريق المالك أعلاه",
-    "accountablePerson": "الشخص المسؤول",
-    "thisTeamHasNoEligible": "لا مالكين مؤهلين في هذا الفريق للدورة.",
+    "accountablePerson": "المسؤول",
+    "thisTeamHasNoEligible": "لا مالكين مؤهلين في هذا الفريق للسنة.",
     "start": "البداية",
     "end": "النهاية",
-    "scopeAccountability": "النطاق والمسؤولية",
-    "measureDirectly": "القياس مباشرة",
-    "trackThisObjectiveWithIts": "تابع هذا الهدف بمقياس أعمال خاص به.",
-    "calculateFromContributors": "الحساب من المساهمين",
-    "rollUpFromPublishedDirect": "التجميع من الأهداف الفرعية المباشرة المنشورة.",
+    "scopeAccountability": "الفريق والمسؤول",
     "readyToPublish": "جاهز للنشر",
-    "progressRollsUpFromThe": "يُجمّع التقدم من الأهداف المرتبطة تحت هذا الهدف.",
     "measurement": "القياس",
     "howWillProgressOnThis": "كيف سيُقاس التقدم في هذا الهدف؟",
     "cancel": "إلغاء",
@@ -70,18 +47,15 @@
     "publishing": "جارٍ النشر…",
     "publishObjective": "نشر الهدف",
     "couldNotSaveTheDraft": "تعذّر حفظ المسودة.",
-    "couldNotSaveTheObjective": "تعذّر حفظ الهدف."
+    "couldNotSaveTheObjective": "تعذّر حفظ الهدف.",
+    "unitGoalFor": "هدف {unit} لـ {year}",
+    "publishTo": "{count, plural, one {انشر لشخص واحد} other {انشر لـ # أشخاص}}"
   },
   "AlignmentEditor": {
-    "alignment": "الارتباط",
-    "chooseTheOrganizationalDirectionThis": "اختر التوجه التنظيمي الذي يدعمه هذا الهدف.",
-    "alignToOrganizationalDirection": "الربط بالتوجه التنظيمي",
-    "connectThisObjectiveToA": "اربط هذا الهدف بهدف أعلى منشور.",
-    "standaloneTeamObjective": "هدف فريق مستقل",
-    "keepThisObjectiveWithinMy": "أبقِ هذا الهدف ضمن فريقي دون ربط بهدف أعلى.",
-    "upstreamObjective": "الهدف الأعلى",
     "teamOptionsCouldNotBe": "تعذّر تحميل خيارات الفريق. أغلق وأعد المحاولة.",
-    "noPublishedUpstreamObjectivesAre": "لا أهداف أعلى منشورة متاحة. لا يزال بإمكانك إنشاء هدف مستقل."
+    "underWhich": "تحت أي هدف للشركة؟",
+    "noneOfThese": "لا شيء منها",
+    "noCompanyGoalsYet": "لم تنشر الشركة أي أهداف بعد."
   },
   "AlignmentTargetPicker": {
     "organizationalDirection": "التوجه التنظيمي",
@@ -96,7 +70,7 @@
   },
   "OwnerPicker": {
     "teamMember": "عضو الفريق",
-    "activeTeamMemberAtCycle": "عضو فريق نشط عند بدء الدورة",
+    "activeTeamMemberAtCycle": "عضو فريق نشط عند بدء السنة",
     "chooseAnAccountableOwner": "اختر مالكًا مسؤولًا",
     "searchTeamMembers": "البحث في أعضاء الفريق…",
     "noEligibleTeamMembersMatch": "لا أعضاء مؤهلين يطابقون بحثك.",
@@ -117,39 +91,12 @@
     "companyStrategy": "استراتيجية الشركة",
     "organizational": "تنظيمي"
   },
-  "map": {
-    "status": {
-      "OnTrack": "على المسار",
-      "AtRisk": "في خطر",
-      "OffTrack": "خارج المسار"
-    },
-    "notReported": "بلا تحديث",
-    "noProgress": "لا تقدم بعد",
-    "percent": "{value}%",
-    "company": "الشركة",
-    "yourObjective": "هدفك",
-    "personalObjective": "هدف شخصي",
-    "unit": "الوحدة",
-    "companyObjective": "هدف الشركة",
-    "unitObjective": "هدف {scope}",
-    "accessible": "{scope}، {title}، {status}، {progress}",
-    "onTrack": "{count} على المسار",
-    "atRisk": "{count} في خطر",
-    "offTrack": "{count} خارج المسار",
-    "noStatus": "{count} بلا تحديث",
-    "personal": "{count, plural, one {هدف شخصي واحد} two {هدفان شخصيان} other {# أهداف شخصية}}",
-    "personalWithParts": "{count, plural, one {هدف شخصي واحد} two {هدفان شخصيان} other {# أهداف شخصية}}: {parts}"
-  },
   "Place": {
     "loading": "جارٍ تحميل الأهداف",
-    "loadingTheMap": "جارٍ تحميل الخريطة",
     "noYearYet": "لا توجد سنة جارية بعد",
     "goals": "الأهداف",
     "you": "أنت",
     "company": "الشركة",
-    "view": "العرض",
-    "goalsView": "الأهداف",
-    "map": "الخريطة",
     "addACompanyGoal": "إضافة هدف للشركة",
     "addAUnitGoal": "إضافة هدف للوحدة"
   },
@@ -181,33 +128,34 @@
     "milestonesDone": "أُنجز {done} من {count}",
     "valueOn": "{value}، {day}",
     "noUpdateYet": "لا تحديث بعد",
-    "askedOn": "طُلب {day}"
+    "askedOn": "طُلب {day}",
+    "under": "تحت",
+    "underIt": "{count} من {total, plural, one {هدفك} other {# أهدافك}} تحته",
+    "teamGoalBy": "يكتب {name} هدف فريقك قبل {day}",
+    "teamGoalSoon": "يكتب {name} هدف فريقك قريبًا",
+    "teamGoalLine": "هدف فريقك، {line}",
+    "startUnderIt": "ابدأ هدفًا تحته"
   },
   "Company": {
-    "noUpdateYet": "لا تحديث بعد",
     "you": "أنت",
-    "yourUnit": "وحدتك",
     "noCompanyGoals": "لا أهداف للشركة بعد",
     "company": "الشركة",
     "addAUnitGoal": "إضافة هدف للوحدة",
     "drafts": "لم تُنشر بعد",
     "notPublished": "مسودة",
-    "noUnitGoals": "لا أهداف لهذه الوحدة بعد",
-    "noOnesGoalsYet": "لا أهداف فردية تدعمه بعد",
-    "straightUnder": "{name}، مرتبط به مباشرة",
     "goals": "{count, plural, one {هدف واحد} other {# أهداف}}",
-    "yours": "{name}، أنت",
-    "yourTeamUnder": "أهداف فريقك المرتبطة به",
-    "goalsUnder": "الأهداف المرتبطة به",
     "people": "{count, plural, one {شخص واحد} other {# أشخاص}}",
-    "othersGoals": "{count, plural, one {هدف آخر لا يمكنك فتحه} other {# أهداف أخرى لا يمكنك فتحها}}",
-    "noGoalYet": "لا هدف بعد",
     "nudgeHead": "ذكّر {name}",
     "nudgeTitle": "يتلقى {name} تذكيرًا واحدًا لتحديد هدف الوحدة",
     "nudged": "تم التذكير",
     "nudgedHead": "تم تذكير {name}",
     "nudgeFailed": "تعذّر إرسال التذكير.",
-    "yoursToSet": "عليك تحديده"
+    "yoursToSet": "عليك تحديده",
+    "withoutGoal": "{count, plural, one {فريق واحد بلا هدف} other {# فرق بلا هدف}}",
+    "teamsUnder": "{count, plural, =0 {لا فريق تحته بعد} one {فريق واحد تحته} other {# فرق تحته}}",
+    "peopleStraightUnder": "{count, plural, one {شخص واحد تحته مباشرة} other {# أشخاص تحته مباشرة}}",
+    "yourTeamLead": "{name}، فريقك",
+    "moreTeams": "{count, plural, one {فريق آخر} other {# فرق أخرى}}"
   },
   "Carried": {
     "from": "منقول من {year} · تحقق {progress}%"
@@ -234,5 +182,39 @@
     "milestones": "{done} من {count} مراحل",
     "valueOf": "{value} من {target}",
     "name": "الأهداف"
+  },
+  "Team": {
+    "noTeamGoal": "ليس لفريقك هدف لهذه السنة بعد",
+    "ofPeople": "{approved} من {total}",
+    "plansApproved": "خطط معتمدة",
+    "waiting": "{count, plural, one {خطة واحدة بانتظارك منذ {day}} other {# خطط بانتظارك، أقدمها منذ {day}}}",
+    "waitingNoDay": "{count, plural, one {خطة واحدة بانتظارك} other {# خطط بانتظارك}}",
+    "openPlan": "افتح خطة {name}",
+    "openOldest": "افتح خطة {name} أولًا",
+    "under": "تحت",
+    "goalsUnder": "أهداف فريقك تحته",
+    "goalsFrom": "{count, plural, one {هدف واحد} other {# أهداف}} من {people, plural, one {شخص واحد} other {# أشخاص}}",
+    "noneUnder": "لا أهداف تحته بعد. تظهر هنا بعد إرسال خطة.",
+    "you": "أنت",
+    "moreGoals": "{count, plural, one {هدف آخر} other {# أهداف أخرى}}",
+    "plans": "الخطط",
+    "stateSince": "{state} منذ {day}",
+    "state": {
+      "Submitted": "بانتظارك",
+      "ReturnedForChanges": "أُعيدت",
+      "Approved": "معتمدة",
+      "Draft": "قيد الكتابة",
+      "NotStarted": "لم تبدأ"
+    },
+    "goalsCount": "{count, plural, one {هدف واحد} other {# أهداف}}",
+    "nothingToRead": "لم يُرسل شيء بعد",
+    "open": "افتح",
+    "nudge": "تذكير",
+    "nudgedShort": "تم التذكير",
+    "nudged": "تم تذكير {name}",
+    "nudgeTitle": "ذكّر {name} بكتابة خطته وإرسالها",
+    "nudgeFailed": "تعذر إرسال التذكير",
+    "legendTeam": "تحت هدف الفريق",
+    "legendOther": "تحت هدف آخر"
   }
 }

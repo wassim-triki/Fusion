@@ -19,7 +19,7 @@ const person = (employeeId: string, name: string, jobTitle: string) => ({
   events: [],
   oneOnOneAt: null,
   attention: null,
-  away: false,
+  away: false, review: null,
 });
 vi.mock("@repo/api/photo", () => ({ usePersonPhoto: () => null }));
 vi.mock("@repo/auth", () => ({ useAuth: () => ({ user: { employeeId: "me" } }), canAccessCorePeople: () => m.people }));

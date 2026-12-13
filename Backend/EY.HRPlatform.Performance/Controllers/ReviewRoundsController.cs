@@ -21,11 +21,12 @@ public sealed class ReviewRoundsController(IMediator mediator, IPerformanceAcces
         return MapResult(await mediator.Send(new ListReviewRoundsQuery(cycleId), cancellationToken));
     }
 
+    /// <summary>Drafts the year's round from its plan, as the year would two weeks before its review (D-164).</summary>
     [HttpPost("cycles/{cycleId:guid}/review-rounds")]
-    public async Task<ActionResult<ApiResponse<ReviewRoundDto>>> Create(Guid cycleId, [FromBody] CreateReviewRoundRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponse<ReviewRoundDto>>> Create(Guid cycleId, CancellationToken cancellationToken)
     {
         if (!policy.CanAdministerCycles(User)) return CapabilityForbidden();
-        return MapResult(await mediator.Send(new CreateReviewRoundCommand(cycleId, request), cancellationToken));
+        return MapResult(await mediator.Send(new CreateReviewRoundCommand(cycleId), cancellationToken));
     }
 
     [HttpGet("review-rounds/{roundId:guid}")]

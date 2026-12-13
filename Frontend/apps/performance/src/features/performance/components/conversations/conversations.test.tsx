@@ -40,7 +40,6 @@ vi.mock("../../api/use-conversations", () => ({
   useOneOnOne: () => ({ data: undefined }),
   useOneOnOneCommands: () => ({ addAgendaItem: { mutateAsync: vi.fn(), isLoading: false } }),
   useFeedbackSummary: () => ({ data: state.summary }),
-  usePraiseSummary: () => ({ data: { weekStart: "2026-11-09", thisWeek: state.praiseItems.length ? 1 : 0, values: [{ id: "v1", name: "One team", count: 1 }], received: 0, given: 0 } }),
   useFeedbackList: () => ({ data: { items: state.feedback, next: null }, isLoading: false, error: null, refetch: vi.fn() }),
   useFeedbackItem: () => ({ data: state.feedback[0], error: null }),
   useFeedbackRequests: () => ({ data: state.requests, error: null, refetch: vi.fn() }),
@@ -92,18 +91,24 @@ beforeEach(() => {
 });
 
 describe("Feedback workspace", () => {
-  it("sends praise once someone, a value and their words are set", async () => {
+  it("answers a question asked of you in place, with what you got grouped under your own question", () => {
+    state.requests = {
+      toAnswer: [{ ...request(), myStatus: "Waiting", subject: null, invitees: null, latestAnswer: null, answered: 0, declined: 0, invited: 0 }],
+      mine: [{ ...request({ id: "r2", question: "How are the reviews working?", viewerRole: "Requester" }), requester: { id: "me", name: "Rim Mahjoub" }, myStatus: null, answered: 1, declined: 0, invited: 2, invitees: [
+        { person: { id: "leila", name: "Leila Baccouche" }, status: "Answered", respondedAt: null, declineReason: null },
+        { person: { id: "nour", name: "Nour Trabelsi" }, status: "Waiting", respondedAt: null, declineReason: null },
+      ], latestAnswer: null }],
+    };
+    state.feedback = [feedback({ requestId: "r2", requestQuestion: "How are the reviews working?" })];
     render(<FeedbackWorkspace />);
-    const send = screen.getByRole("button", { name: "Send praise" });
+    expect(screen.getByRole("heading", { name: "To answer" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What you got" })).toBeTruthy();
+    expect(screen.getByText("Nour hasn't answered yet")).toBeTruthy();
+    const send = screen.getByRole("button", { name: "Send answer" });
     expect((send as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: /Leila/ }));
-    fireEvent.click(screen.getByRole("radio", { name: "One team" }));
-    fireEvent.change(screen.getByLabelText("What they did"), { target: { value: "Covered my release." } });
-    expect(screen.getByText("Leila's manager hears about it too")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Your feedback for Leila Baccouche"), { target: { value: "It landed well." } });
     fireEvent.click(send);
-    await vi.waitFor(() => expect(state.givePraise.mutateAsync).toHaveBeenCalled());
-    const [args] = state.givePraise.mutateAsync.mock.calls[0] as unknown as [{ recipientEmployeeIds: string[]; valueId: string; message: string }];
-    expect(args).toMatchObject({ recipientEmployeeIds: ["leila"], valueId: "v1", message: "Covered my release." });
+    expect(state.answer.mutate).toHaveBeenCalledWith({ feedbackId: expect.any(String), message: "It landed well." });
   });
 });
 

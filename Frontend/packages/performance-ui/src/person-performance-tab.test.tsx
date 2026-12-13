@@ -11,7 +11,7 @@ const renderLink: RenderSummaryLink = ({ href, className, children }) => (
   </a>
 );
 
-const lane = { startDate: "2027-01-01", endDate: "2027-12-31", measure: null, current: null, statusSince: null };
+const lane = { startDate: "2027-01-01", endDate: "2027-12-31", measure: null, current: null, statusSince: null, grade: null };
 
 const aicha: PersonPerformanceSummaryDto = {
   employeeId: "aicha",
@@ -22,6 +22,7 @@ const aicha: PersonPerformanceSummaryDto = {
   relation: "Manager",
   currentCycle: {
     cycleId: "c",
+    grade: null,
     cycleName: "FY2027",
     cycleState: "Active",
     phase: "Execution",
@@ -103,11 +104,11 @@ describe("PersonPerformanceTab", () => {
     expect(screen.queryByRole("button", { name: "Book it" })).not.toBeInTheDocument();
   });
 
-  it("says so when there's nothing the viewer may see", () => {
+  it("opens on where Performance starts when there's nothing the viewer may see", () => {
     render(
       <PersonPerformanceTab state={{ status: "ready", summary: { ...aicha, relation: "Other", currentCycle: null, reviews: null, praise: null, oneOnOneBooking: null } }}
         renderLink={renderLink} />,
     );
-    expect(screen.getByText("There's nothing here you can see yet.")).toBeInTheDocument();
+    expect(screen.getByText("Performance starts with the first cycle")).toBeInTheDocument();
   });
 });

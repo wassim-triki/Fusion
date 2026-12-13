@@ -50,6 +50,16 @@ async function bell() {
   check("The manager's bell has only last week's notifications unread", staleUnread.length === 0, `${page.unreadCount} unread, ${staleUnread.length} older`);
 }
 
+async function sixLevels() {
+  const scale = await get("admin", "/api/performance/settings/rating-scale");
+  check("The rating scale has six levels, Outstanding on top", scale.levels.length === 6 && scale.levels.at(-1).label === "Outstanding", scale.levels.map((l) => l.label).join(", "));
+}
+
+async function welcomeDone() {
+  const guidance = await get("employee", "/api/identity/guidance");
+  check("The employee's welcome on Home is finished", guidance.tours?.["core.welcome"]?.state === "finished", guidance.tours?.["core.welcome"]?.state ?? "not started");
+}
+
 async function myPlan(name, k = "current") {
   return (await get(name, `${base(k)}/plan`))?.plan ?? null;
 }
@@ -61,13 +71,14 @@ const CHECKS = {
     check("HR may set up the first year", context.capabilities.administers === true);
     const setup = await get("admin", "/api/performance/cycles/setup");
     check("The first year's setup is offered from today, with no draft yet", setup.draftId === null && Boolean(setup.year?.startDate), setup.year?.startDate);
+    await sixLevels();
   },
 
   async planning() {
     const current = await onProposedDates();
     check("This year is Active in Planning", current.cycle.state === "Active" && current.phase === "Planning", `${current.cycle.state} ${current.phase}`);
     const states = Object.fromEntries(await Promise.all(["employee", "peerA", "peerB", "peerC"].map(async (n) => [n, await myPlan(n)])));
-    check("The employee's plan is submitted", states.employee?.state === "Submitted", states.employee?.state);
+    check("The employee's plan is a two-goal draft", states.employee?.state === "Draft" && states.employee?.objectives?.length === 2, `${states.employee?.state}, ${states.employee?.objectives?.length} goals`);
     check("peer A's plan is in Draft", states.peerA?.state === "Draft", states.peerA?.state);
     check("peer B's plan was returned with a change request", states.peerB?.state === "Draft" && (states.peerB?.readiness?.openChangeRequests ?? 0) > 0,
       `${states.peerB?.state}, ${states.peerB?.readiness?.openChangeRequests} open`);
@@ -80,7 +91,8 @@ const CHECKS = {
     const none = (await call("GET", `${base("current")}/plan`, null, token)).json?.data;
     check(`${notStarted.name} hasn't started a plan`, !none?.hasPlan, none?.hasPlan ? none.plan.state : "no plan");
     const work = await get("manager", "/api/performance/work");
-    check("The manager has the employee's plan to approve", work.some((w) => /plan/i.test(w.kind) && w.title.includes(persona("employee").name.split(" ")[0])), work.map((w) => w.kind).join(", "));
+    check("The manager has plans to approve", work.some((w) => /plan/i.test(w.kind)), work.map((w) => w.kind).join(", "));
+    await welcomeDone();
     await bell();
   },
 
@@ -98,7 +110,8 @@ const CHECKS = {
     check("The manager's update request to the employee is open", (requests.items ?? requests).some((r) => r.state === "Open"), (requests.items ?? requests).map((r) => r.state).join(","));
     const series = await get("manager", "/api/performance/one-on-ones");
     const running = series.reports.filter((r) => !r.ended).length + (series.withManager && !series.withManager.ended ? 1 : 0);
-    check("The manager has 1:1 series running", running >= 2, `${running}`);
+    check("The manager meets their whole team", running >= 14, `${running}`);
+    await welcomeDone();
     await bell();
   },
 
@@ -108,6 +121,9 @@ const CHECKS = {
     const round = await get("admin", `/api/performance/review-rounds/${cycle("current").roundId}`);
     check("The Year-end round is drafted, opening on the year's proposed day", round.state === "Draft" && String(round.opensOn).slice(0, 10) === cycle("current").plan.reviewOpensOn,
       `${round.state}, opens ${round.opensOn}`);
+    check("The round opens after today, so HR opens it live", String(round.opensOn).slice(0, 10) > runDay.toISOString().slice(0, 10), String(round.opensOn).slice(0, 10));
+    check("The round asks the manager about site safety", (round.questions ?? []).some((q) => q.text === "How did they keep their sites safe?"), `${round.questions?.length} questions`);
+    await sixLevels();
     await bell();
   },
 };

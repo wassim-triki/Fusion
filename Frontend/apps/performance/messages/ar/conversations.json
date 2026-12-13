@@ -94,42 +94,12 @@
     "askForFeedback": "طلب ملاحظات",
     "giveFeedback": "تقديم ملاحظات",
     "noFeedbackAboutYourTeam": "لا ملاحظات عن فريقك بعد",
-    "youHaventGivenFeedbackYet": "لم تقدّم ملاحظات بعد",
-    "tabs": {
-      "praise": "الإشادات",
-      "asked": "مطلوب منك",
-      "yours": "ملاحظاتك"
-    },
-    "views": {
-      "received": "المستلمة",
-      "given": "المقدّمة",
-      "requests": "طلباتك",
-      "team": "عن فريقك"
-    },
-    "show": "عرض"
-  },
-  "ReceivedTab": {
-    "noFeedbackYet": "لا ملاحظات بعد",
-    "askAbout": "اسأل عن {title}",
-    "askForFeedback": "طلب ملاحظات"
-  },
-  "ReceivedBand": {
-    "fromColleague": "من {fromCount} زملاء",
-    "s": "",
-    "nothingSpecific": "لا شيء محدد",
-    "toAnswer": "{toAnswer} للرد",
-    "requestsWaitingOnYou": "طلبات بانتظارك",
-    "yourFeedbackAtAGlance": "ملاحظاتك"
-  },
-  "ReceivedSidebar": {
-    "noFeedbackYet": "لا ملاحظات بعد",
-    "pieceOfFeedback": "{feedback} ملاحظة",
-    "piecesOfFeedback": "{feedback} ملاحظات",
-    "ask": "اسأل",
-    "askAbout": "اسأل عن",
-    "feedback": "ملاحظات",
-    "praise": "إشادة",
-    "givenByYou": "قدّمتها أنت"
+    "toAnswer": "للرد عليها",
+    "whatYouGot": "ما وصلك",
+    "aboutYourTeam": "عن فريقك",
+    "nothingYet": "لا شيء مطلوب منك ولا شيء وصلك بعد",
+    "askAboutOneOfYourGoals": "اطلب رأيًا في أحد أهدافك",
+    "askAboutIt": "اطلب"
   },
   "FeedbackPage": {
     "feedback": "الملاحظات",
@@ -143,26 +113,18 @@
     "answerTo": "رد على «{requestQuestion}»"
   },
   "RequestsTab": {
-    "askedOfYou": "مطلوبة منك",
-    "noOpenRequests": "لا طلبات مفتوحة",
-    "closed": "مغلقة",
-    "asked": "سأل {name}:",
-    "answered": "تم الرد",
-    "declined": "اعتذر",
-    "answer": "{answered} رد",
-    "answers": "{answered} ردود",
-    "nothingAskedOfYou": "لا شيء مطلوب منك",
-    "earlier": "سابقًا",
-    "openRequests": "الطلبات المفتوحة"
+    "whatYouAsked": "ما طلبته"
   },
   "AskedOfYou": {
     "askedYou": "سألك · {requestedAt}",
-    "answer": "الرد"
+    "overdue": "متأخر منذ {dueDate}",
+    "by": "قبل {dueDate}"
   },
   "YourRequest": {
     "overdue": "متأخر",
     "due": "الاستحقاق",
-    "ofAnswered": "ردّ {answered} من {invited}"
+    "closed": "مغلق",
+    "ofAnswered": "{answered} من {invited} أجابوا"
   },
   "RequestView": {
     "askedYou": "سألك {name}",
@@ -245,20 +207,7 @@
     "loading": "جارٍ تحميل الطلب"
   },
   "PraiseWall": {
-    "thisWeekAt": "هذا الأسبوع في {company}",
-    "yourCompany": "شركتك",
-    "noPraiseYet": "لا إشادات بعد",
-    "countThisWeek": "{count, plural, other {# هذا الأسبوع}}",
-    "quietWeek": "لا شيء بعد هذا الأسبوع",
-    "earlier": "سابقًا",
-    "showOlder": "عرض الأقدم",
-    "aColleague": "زميل",
-    "praised": "أشاد {author} بـ{recipients}",
-    "to": "إلى",
-    "justNow": "الآن",
-    "reactions": "التفاعلات",
     "praiseSomeone": "أشِد بأحدهم",
-    "starterValues": "قيم أولية، يمكنك تغييرها في الإعدادات",
     "who": "من",
     "searchAnyone": "ابحث عن أي شخص",
     "anyone": "أي شخص",
@@ -272,13 +221,10 @@
     "sendPraise": "أرسل الإشادة",
     "sentTo": "أُرسلت الإشادة إلى {names}",
     "undo": "تراجع",
-    "couldNotUndo": "تعذّر التراجع",
-    "valuesThisMonth": "القيم هذا الشهر",
-    "askedOfYou": "مطلوب منك",
-    "seeAll": "عرض الكل ({count})",
-    "nothingAskedOfYou": "لا شيء مطلوب منك",
-    "askedForYourFeedback": "يطلب ملاحظاتك",
-    "answer": "أجب",
-    "askedOn": "طُلب في {day}"
+    "couldNotUndo": "تعذّر التراجع"
+  },
+  "GotGroup": {
+    "ofAnswered": "{answered} من {invited} أجابوا",
+    "hasntAnsweredYet": "{name} لم يجب بعد"
   }
 }

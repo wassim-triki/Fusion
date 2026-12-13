@@ -227,7 +227,7 @@ function TeamYear({ band }: { band: TeamBandData }) {
       title={t("title")}
       tour={CORE_SPOTS.teamYear}
       action={
-        <a href="/performance/team" className="inline-flex items-center gap-1.5 type-label text-primary-ink underline-offset-4 hover:underline">
+        <a href="/performance/goals?tab=unit" className="inline-flex items-center gap-1.5 type-label text-primary-ink underline-offset-4 hover:underline">
           {t("performanceTab")}
           <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
         </a>

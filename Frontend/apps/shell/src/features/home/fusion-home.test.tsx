@@ -136,7 +136,7 @@ vi.mock("@repo/api/query", () => ({
   useTeamBand: () => ({
     team: { isLoading: false, data: { manager: { displayName: "Nour Ben Ali", jobTitle: null, photoUrl: null }, reportsTo: null, members: [] } },
     perf: { year: {} },
-    members: [{ employeeId: "r", employeeKey: "E-R", name: "Rim Bouaziz", jobTitle: "Analyst", photo: null, joinsOn: null, events: [], oneOnOneAt: null, attention: null, away: false }],
+    members: [{ employeeId: "r", employeeKey: "E-R", name: "Rim Bouaziz", jobTitle: "Analyst", photo: null, joinsOn: null, events: [], oneOnOneAt: null, attention: null, away: false, review: null }],
     managerPhoto: null,
   }),
   useAroundTheCompany: () => ({ data: mocks.around, isLoading: false, error: null, refetch: vi.fn() }),
@@ -279,7 +279,9 @@ describe("FusionHome", () => {
     expect(screen.getByText("On track")).toBeTruthy();
     expect(screen.getByText("2.6 now · 6 → 2 %")).toBeTruthy();
     expect(screen.getByText("At risk")).toBeTruthy();
-    expect(screen.getByText("58% done")).toBeTruthy();
+    expect(screen.getByText("58%")).toBeTruthy();
+    expect(screen.getByText(/^49% of your year done, the pace is /)).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Update progress" })[0]!.getAttribute("href")).toBe("/performance/goals?cycle=c&objective=o1&mode=record");
     expect(screen.getByRole("link", { name: "Update a goal" }).getAttribute("href")).toBe("/performance/goals?cycle=c&objective=o2&mode=record");
   });
 

@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
-import { YEAR_NOT_UPDATED, type CyclePhase, type FusionWorkItem, type ObjectiveStatus, type YearDto, type YearPersonDto, type YearReleaseDto, type YearStanding, type YearStepDto } from "@repo/api";
+import { YEAR_NOT_UPDATED, type CyclePhase, type FusionWorkItem, type ObjectiveStatus, type YearCompanyGoalDto, type YearDto, type YearGoalStatesDto, type YearPersonDto, type YearReleaseDto, type YearReviewerDto, type YearStanding, type YearStepDto } from "@repo/api";
 import { useFusionWork, useTenantSummary } from "@repo/api/query";
+import { cn } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { Bell, Check, Clock, FastForward, Target } from "@repo/ds/icons";
@@ -21,10 +22,15 @@ import { YearYou } from "./year-you";
 import { NoYear } from "./no-year";
 import { YearPicker } from "./year-picker";
 import { FlowSection, StepFlow, type FlowColumn, type FlowTone } from "./step-flow";
-import { em, NextCard, type NextColumn } from "./year-next";
+import { em, NextCard, NextColumns, type NextColumn } from "./year-next";
 import { YearPeoplePanel, type PeopleOpen } from "./year-people";
 import { ReleaseMoment, useReleaseRun } from "./year-release";
-import { calibrationHref, newReviewRoundHref } from "@/lib/performance-routes";
+import { ManagersBehind, RoundSeen } from "./year-round";
+import { calibrationHref, roundHref } from "@/lib/performance-routes";
+import { buildShellUrl } from "@/lib/shell-url";
+import { DraftRoundButton } from "../reviews/draft-round-button";
+import { MoveDueDates } from "../reviews/move-due-dates";
+import { useReviewRound } from "../../api/use-reviews";
 
 const PERFORMANCE: ["performance"] = ["performance"];
 
@@ -67,6 +73,12 @@ function useInsightsLanding(year: YearDto | undefined, administers: boolean) {
   return chosen;
 }
 
+/** Who has acknowledged their result so far: the people standing at "acknowledged" in the results step. */
+function acknowledgedIn(year: YearDto) {
+  const group = year.steps.find((s) => s.phase === "ResultsOut")?.groups.find((g) => g.standing === "acknowledged");
+  return { count: group?.count ?? 0, faces: group?.people ?? [] };
+}
+
 function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unknown> }) {
   const t = useTranslations("year.YearPage");
   const locale = useLocale();
@@ -84,7 +96,7 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
   const longDay = (iso: string) => long.format(new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))));
   const caretAt = yearPosition(year.startDate, year.endDate, year.today);
   // Once released, the moment stays on screen as the year moves on, until it's closed (B-433).
-  const [released, setReleased] = useState<{ count: number; release: YearReleaseDto; roundId: string | null } | null>(null);
+  const [released, setReleased] = useState<{ count: number; release: YearReleaseDto; roundId: string | null; when: string } | null>(null);
   // A step's count opens its people (B-465).
   const [people, setPeople] = useState<PeopleOpen | null>(null);
 
@@ -105,23 +117,30 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
             <span className="type-body text-muted-foreground">{t("dates", { start: longDay(year.startDate), end: longDay(year.endDate) })}</span>
           </div>
           {/* A round coming up opens from its own card ("Open it today"), not from the header. */}
-          {move && !moving && !(move.kind === "launchRound" && move.canMove && move.opensOn) ? (
-            <Button variant="outline" className="ms-auto" onClick={() => void openPreview()}>
-              <FastForward aria-hidden className="size-4" />
-              {t(`move.${move.kind}`)}
-            </Button>
-          ) : null}
+          <div className="ms-auto flex items-center gap-2.5">
+            {year.review && year.phase === "Review" ? <RoundActions roundId={year.review.roundId} /> : null}
+            {move && !moving && !(move.kind === "launchRound" && move.canMove && move.opensOn) ? (
+              <Button variant="outline" onClick={() => void openPreview()}>
+                <FastForward aria-hidden className="size-4" />
+                {t(`move.${move.kind}`)}
+              </Button>
+            ) : null}
+          </div>
         </div>
         <div className="-mt-2">
           <YearTimeline start={year.startDate} end={year.endDate} today={year.today} steps={steps} current={moving && move ? move.to : current} />
         </div>
         {released ? (
-          <ReleaseMoment release={released.release} affected={released.count} roundId={released.roundId} insteadOf={null} run={null}
-            released={{ count: released.count, day: dayMonth(year.today, locale) }} pending={false} caret={<Caret at={caretAt} />}
-            onRelease={() => undefined} onCancel={() => setReleased(null)} onDone={() => setReleased(null)} />
+          <ReleaseMoment release={released.release} yearName={year.name} affected={released.count} roundId={released.roundId} insteadOf={null} run={null}
+            released={{ count: released.count, when: released.when }} today={dayMonth(year.today, locale)}
+            acknowledged={acknowledgedIn(year)} pending={false} caret={<Caret at={caretAt} />} onRelease={() => undefined} />
         ) : moving && move ? (
           <MovePreview year={year} caretAt={caretAt} cancellable={!resultsDay} onDone={() => setPreviewing(false)}
-            onReleased={(count, release, roundId) => { setReleased({ count, release, roundId }); setPreviewing(false); }} />
+            onReleased={(count, release, roundId) => {
+              const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(new Date());
+              setReleased({ count, release, roundId, when: `${dayMonth(year.today, locale)}, ${time}` });
+              setPreviewing(false);
+            }} />
         ) : (
           <NextStep year={year} caretAt={caretAt} onPreview={() => void openPreview()} onPeople={setPeople} />
         )}
@@ -130,6 +149,18 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
         {year.scope === "You" && current && year.me ? <YearYou cycleId={year.cycleId} phase={current} employeeId={year.me.employeeId} /> : null}
       </div>
     </PageContainer>
+  );
+}
+
+/** The running round's two doors from the Year page (D-183): its due dates, and its own page. */
+function RoundActions({ roundId }: { roundId: string }) {
+  const t = useTranslations("year.YearPage");
+  const round = useReviewRound(roundId, true);
+  return (
+    <>
+      {round.data ? <MoveDueDates round={round.data} /> : null}
+      <Button asChild variant="outline"><Link href={roundHref(roundId)}>{t("theRound")}</Link></Button>
+    </>
   );
 }
 
@@ -143,6 +174,8 @@ interface Next {
   action?: ReactNode;
   columns?: NextColumn[];
   body?: ReactNode;
+  /** Sections under the card, on their own surfaces. */
+  below?: ReactNode;
 }
 
 function Caret({ at, preview = false }: { at: number; preview?: boolean }) {
@@ -156,13 +189,118 @@ function Caret({ at, preview = false }: { at: number; preview?: boolean }) {
 }
 
 function NextStep({ year, caretAt, onPreview, onPeople }: { year: YearDto; caretAt: number; onPreview: () => void; onPeople: (open: PeopleOpen) => void }) {
-  const { body, ...next } = useNext(year, onPreview, onPeople);
-  return <NextCard caret={<Caret at={caretAt} />} {...next}>{body}</NextCard>;
+  const { body, below, ...next } = useNext(year, onPreview, onPeople);
+  return (
+    <>
+      <NextCard caret={<Caret at={caretAt} />} {...next}>{body}</NextCard>
+      {below}
+    </>
+  );
 }
 
 const BIG = "h-12 px-[22px] type-label";
 
 /** What the viewer does next: HR's move through the year, else their own work, else who it waits on (D-49), else nothing. */
+/** The year's plans as one bar (D-176): approved of everyone, then where the rest stand; each part opens its people. */
+function PlansBar({ total, parts, onPeople }: {
+  total: number;
+  parts: { key: string; count: number; label: string; className: string; standings: YearStanding[] }[];
+  onPeople: (open: PeopleOpen) => void;
+}) {
+  const t = useTranslations("year.NextStep");
+  const shown = parts.filter((part) => part.count > 0);
+  return (
+    <div className="grid gap-3">
+      <div className="flex items-baseline gap-3">
+        <span className="type-control-strong grow text-foreground">{t("plansBar.title")}</span>
+        <span className="type-control-strong tabular-nums text-foreground">{t("plansBar.approvedOf", { count: parts[0]!.count, total })}</span>
+      </div>
+      <div className="flex h-2.5 gap-1">
+        {shown.map((part) => <i key={part.key} className={cn("block rounded-full", part.className)} style={{ flex: part.count }} />)}
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+        {shown.map((part) => (
+          <button key={part.key} type="button" onClick={() => onPeople({ label: part.label, standings: part.standings })}
+            className="flex items-center gap-2 rounded-detail type-control-strong text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            <i aria-hidden className={cn("size-2.5 rounded-full", part.className)} />
+            <span className="tabular-nums">{part.count}</span>{part.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The company's goals with their owners and how many teams sit under each, under the card (D-168, D-176), opening Goals. */
+function CompanyGoalsList({ goals, pace = false }: { goals: YearCompanyGoalDto[]; pace?: boolean }) {
+  const t = useTranslations("year.NextStep");
+  if (goals.length === 0) return null;
+  return (
+    <div className="grid">
+      <div className="flex items-baseline pb-2">
+        <span className="type-control-strong grow text-foreground">{t("companyGoals.title")}</span>
+        <Link href="/goals?tab=company" className="type-control-strong text-primary-ink hover:underline">{t("companyGoals.open")}</Link>
+      </div>
+      {goals.map((goal) => (
+        <div key={goal.id} className="flex items-center gap-3 border-t border-border py-2.5">
+          {goal.ownerName ? <PersonInitials name={goal.ownerName} id={goal.ownerEmployeeId} size="sm" /> : <Target aria-hidden className="size-[17px] shrink-0 text-muted-foreground" />}
+          <span className="type-narrative min-w-0 grow truncate text-foreground">{goal.title}</span>
+          {pace ? <AgainstPace progress={goal.progress ?? null} pace={goal.pace ?? 0} /> : null}
+          <span className="shrink-0 type-control-strong text-foreground">{t("companyGoals.teams", { count: goal.teams })}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A goal's figure against the straight line from its start to its end: the fill is where it is, the tick where it should be. */
+function AgainstPace({ progress, pace }: { progress: number | null; pace: number }) {
+  const t = useTranslations("year.NextStep");
+  return (
+    <div className="grid w-[300px] shrink-0 gap-1.5">
+      <div className="relative h-2 rounded-full bg-inlay">
+        <i className="absolute inset-y-0 start-0 block rounded-full bg-primary" style={{ width: `${Math.min(100, progress ?? 0)}%` }} />
+        <b className="absolute -inset-y-1 w-0.5 rounded-full bg-foreground/55" style={{ insetInlineStart: `${pace}%` }} />
+      </div>
+      <span className="type-meta text-muted-foreground">
+        {progress === null ? t("companyGoals.noUpdate") : t("companyGoals.againstPace", { now: Math.round(progress), pace: Math.round(pace) })}
+      </span>
+    </div>
+  );
+}
+
+/** The company's approved goals by state while goals run (D-181), with the numbers' detail in Insights (D-88). */
+function GoalsBar({ states }: { states: YearGoalStatesDto }) {
+  const t = useTranslations("year.NextStep");
+  const parts = [
+    { key: "onTrack", count: states.onTrack, label: t("goalsBar.onTrack"), className: "bg-success" },
+    { key: "atRisk", count: states.atRisk, label: t("goalsBar.atRisk"), className: "bg-warning" },
+    { key: "offTrack", count: states.offTrack, label: t("goalsBar.offTrack"), className: "bg-destructive" },
+    { key: "noUpdate", count: states.noUpdate, label: t("goalsBar.noUpdate"), className: "bg-inlay" },
+  ].filter((part) => part.count > 0);
+  const total = parts.reduce((n, part) => n + part.count, 0);
+  if (total === 0) return null;
+  return (
+    <div className="grid gap-3">
+      <div className="flex items-baseline gap-3">
+        <span className="type-control-strong grow text-foreground">{t("goalsBar.title", { count: total })}</span>
+        <a href={buildShellUrl("/core/insights/performance").toString()} className="type-control-strong text-primary-ink hover:underline">{t("goalsBar.insights")}</a>
+      </div>
+      <div className="flex h-2.5 gap-1">
+        {parts.map((part) => <i key={part.key} className={cn("block rounded-full", part.className)} style={{ flex: part.count }} />)}
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+        {parts.map((part) => (
+          <span key={part.key} className="flex items-center gap-2 type-control-strong text-foreground">
+            <i aria-hidden className={cn("size-2.5 rounded-full", part.className)} />
+            <span className="tabular-nums">{part.count}</span>{part.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOpen) => void): Next {
   const t = useTranslations("year.NextStep");
   const locale = useLocale();
@@ -231,6 +369,41 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
   const nudge = (key: string, standings: YearStanding[], label: string, reminder: string, size?: "sm") => nudgeButton(key, label, reminder,
     () => commands.nudge.mutateAsync({ standings }).then((result) => { toast.success(t("nudgedToast", { count: result.nudged })); }), size);
 
+  // While goals run (D-181): the asks as the card's columns, each with its own nudge, then the goals by state and the
+  // company's goals against the pace. Once the round is drafted it leads, and the asks wait under it.
+  const quietPeople = count("Execution", ...YEAR_NOT_UPDATED);
+  const quietFaces = flow.filter((f) => YEAR_NOT_UPDATED.includes(f.key as YearStanding)).flatMap((f) => f.people);
+  const lapsed = year.execution?.managersWithoutOneOnOne ?? [];
+  const lateStandings: YearStanding[] = ["notStarted", "drafting", "returned", "submitted"];
+  const latePlans = count("Planning", ...lateStandings);
+  const lateFaces = step("Planning").groups.flatMap((g) => g.people);
+  const lateSince = lateFaces.map((p) => p.since).filter((since): since is string => Boolean(since)).sort()[0];
+  const nudgeOneOnOnes = (size?: "sm") => nudgeButton("Execution:oneOnOnes", t("nudgeTheManagers"), t("reminder.oneOnOne"),
+    () => commands.nudgeManagers.mutateAsync(undefined).then((result) => { toast.success(t("nudgedManagers", { count: result.nudged })); }), size);
+  const asks = [
+    { column: { key: "quiet", number: quietPeople, label: t("quietAsk", { count: quietPeople }), tone: "wa", count: quietFaces.length, faces: quietFaces,
+        onOpen: () => onPeople({ label: t("quietAsk", { count: quietPeople }), standings: YEAR_NOT_UPDATED }),
+        action: nudge("Execution:quiet", YEAR_NOT_UPDATED, t("nudgeTheCount", { count: quietPeople }), t("reminder.goal"), "sm") } satisfies NextColumn,
+      headline: t.rich("notUpdated", { count: quietPeople, em }),
+      action: nudge("Execution:quiet", YEAR_NOT_UPDATED, t("nudgeTheCount", { count: quietPeople }), t("reminder.goal")) },
+    { column: { key: "oneOnOnes", number: lapsed.length, label: t("oneOnOneAsk", { count: lapsed.length }), tone: "pr", count: lapsed.length,
+        faces: lapsed.map((m) => ({ name: m.name, employeeId: m.employeeId })), action: nudgeOneOnOnes("sm") } satisfies NextColumn,
+      headline: t.rich("noOneOnOne", { count: lapsed.length, em }), action: nudgeOneOnOnes() },
+    { column: { key: "latePlans", number: latePlans, label: t("latePlansAsk", { count: latePlans }), tone: "mu", count: lateFaces.length, faces: lateFaces,
+        when: lateSince ? t("oldestSince", { day: day(lateSince, locale) }) : undefined,
+        onOpen: () => onPeople({ label: t("latePlansAsk", { count: latePlans }), standings: lateStandings }),
+        action: nudge("Execution:late", lateStandings, t("nudgeTheCount", { count: latePlans }), t("reminder.plan"), "sm") } satisfies NextColumn,
+      headline: t.rich("plansNotApproved", { count: latePlans, em }),
+      action: nudge("Execution:late", lateStandings, t("nudgeTheCount", { count: latePlans }), t("reminder.plan")) },
+  ];
+  const executionBody = (withAsks = true) => (
+    <div className="grid gap-6">
+      {withAsks ? <NextColumns columns={asks.filter((ask) => ask.column.number !== 0).map((ask) => ask.column)} /> : null}
+      {year.execution ? <GoalsBar states={year.execution.goals} /> : null}
+      {year.companyGoals ? <CompanyGoalsList goals={year.companyGoals.goals} pace /> : null}
+    </div>
+  );
+
   if (year.scope === "Company") {
     const move = year.nextMove;
     // The drafted round opens by itself on its day (D-74); "Open it today" launches it now.
@@ -248,24 +421,76 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
             {t("openItToday")}
           </Button>
         ),
+        body: executionBody(),
         columns: cols(
           opens.selfReview ? { key: "self", number: opens.people, label: t("round.selfReviews"), tone: "pr", when: t("round.everyone"), faces: opens.peopleFaces.map((name) => ({ name })), count: opens.people } : null,
-          opens.peerInput ? { key: "peers", number: opens.peers, label: t("round.peers"), tone: "mu", when: t("round.threeEach") } : null,
+          opens.peerInput ? { key: "peers", number: opens.peers, label: t("round.peers"), tone: "mu", when: t("round.peersEach", { count: Math.round(opens.peers / Math.max(1, opens.people)) }) } : null,
           { key: "managers", number: opens.managers, label: t("round.managers"), tone: "mu", faces: opens.managerFaces.map((name) => ({ name })), count: opens.managers,
             when: opens.selfReview ? t("round.onceSelf") : t("round.reviewsDue", { day: day(opens.managerDue, locale) }) },
-          { key: "calibration", number: day(opens.managerDue, locale), label: t("round.calibration"), tone: "mu", when: t("round.youAndManagers") },
+          { key: "calibration", number: "—", label: t("round.calibration"), tone: "mu", when: t("round.youAndManagers", { day: day(opens.calibrationOn ?? opens.managerDue, locale) }) },
         ),
       });
     }
     if (phase === "Review" && year.review) {
       const review = year.review;
+      const faces = (people: YearPersonDto[]): NextColumn["faces"] => people.slice(0, 9).map((p) => ({ name: p.name, employeeId: p.employeeId, employeeKey: p.employeeKey }));
+      const calibrationDay = day(review.calibrationOn ?? review.managerDue, locale);
+      // The morning it opens (D-183): who was told, the round's four steps, and what each kind of person sees.
       if (review.openedOn === year.today && review.reviewed === 0) {
-        return quiet({
-          when: t("inDays", { count: inDays(review.selfDue ?? review.managerDue) }),
-          headline: review.selfDue ? t("milestone.selfReviewsDue", { day: day(review.selfDue, locale) }) : t("milestone.reviewsDue", { day: day(review.managerDue, locale) }),
-          sub: t("toldToday", { count: review.total }),
-        });
+        return {
+          eyebrow: day(review.openedOn, locale),
+          headline: t.rich("roundOpenFor", { count: review.total, em }),
+          action: <span className="flex items-center gap-2 type-control-strong text-foreground"><Check aria-hidden className="size-4" />{t("toldThisMorning")}</span>,
+          columns: cols(
+            review.selfDue ? { key: "self", number: review.total - review.selfIn, label: t("round.selfReviews"), tone: "pr", progress: { done: review.selfIn, total: review.total },
+              when: t("round.due", { day: day(review.selfDue, locale) }), faces: faces(review.reviewers.flatMap((r) => r.waitingPeople)), count: review.total } : null,
+            review.peersAsked > 0 ? { key: "peers", number: review.peersAsked, label: t("round.peers"), tone: "mu", progress: { done: review.peersAnswered, total: review.peersAsked },
+              when: t("round.peersEach", { count: Math.round(review.peersAsked / Math.max(1, review.total)) }) } : null,
+            { key: "managers", number: review.reviewers.length, label: t("round.managers"), tone: "mu", count: review.reviewers.length,
+              faces: review.reviewers.slice(0, 9).map((r) => ({ name: r.name, employeeId: r.employeeId })),
+              when: review.selfDue ? t("round.onceSelf") : t("round.reviewsDue", { day: day(review.managerDue, locale) }) },
+            { key: "calibration", number: "—", label: t("round.calibration"), tone: "mu", when: t("round.youAndManagers", { day: calibrationDay }) },
+          ),
+          below: <RoundSeen review={review} />,
+        };
       }
+      // While reviews are being written: where each part of the round stands, and the managers furthest behind (D-183).
+      const withManagers = review.reviewers.filter((r) => r.written < r.people);
+      const unwritten = review.total - review.reviewed;
+      const nudgeable = withManagers.filter((r) => r.toWritePeople.length > 0 && !nudgedManagers.has(r.employeeId));
+      const nudgeReviewers = (list: YearReviewerDto[]) => commands.nudge.mutateAsync({ employeeIds: list.flatMap((r) => r.toWritePeople.map((p) => p.employeeId)) })
+        .then(() => {
+          setNudgedManagers((before) => new Set([...before, ...list.map((r) => r.employeeId)]));
+          toast.success(list.length === 1 ? t("nudgedOne", { name: firstName(list[0]!.name) }) : t("nudgedManagers", { count: list.length }));
+        })
+        .catch((error) => reportPerformanceFailure(error, t("nudgeFailed")));
+      const underWay = (): Next => {
+        const selfOut = review.total - review.selfIn;
+        const selfLate = review.selfDue && review.selfDue < year.today ? daysBetween(review.selfDue, year.today) : 0;
+        return {
+          eyebrow: t("reviewsDue", { day: day(review.managerDue, locale), count: inDays(review.managerDue) }),
+          headline: t.rich("reviewsStillWith", { reviews: unwritten, managers: withManagers.length, em }),
+          action: nudgeable.length > 0 ? (
+            <AsyncButton className={BIG} title={t("reminder.reviews")} pending={commands.nudge.isLoading} onClick={() => void nudgeReviewers(nudgeable)}>
+              <Bell aria-hidden className="size-4" />{t("nudgeTheCount", { count: nudgeable.length })}
+            </AsyncButton>
+          ) : withManagers.some((r) => r.toWritePeople.length > 0) ? nudgedButton() : undefined,
+          columns: cols(
+            review.selfDue ? { key: "self", number: review.selfIn, label: t("underWay.selfIn"), tone: "ok", progress: { done: review.selfIn, total: review.total },
+              when: selfOut === 0 ? t("underWay.everyone") : selfLate > 0 ? t("underWay.notInLate", { count: selfOut, days: selfLate }) : t("underWay.notIn", { count: selfOut }), late: selfLate > 0,
+              action: selfOut > 0 ? nudge("Review:self", ["selfReview"], t("nudgeTheCount", { count: selfOut }), t("reminder.selfReview"), "sm") : undefined } : null,
+            review.peersAsked > 0 ? { key: "peers", number: review.peersAnswered, label: t("underWay.peersIn"), tone: "ok", progress: { done: review.peersAnswered, total: review.peersAsked },
+              when: review.peersDeclined > 0 ? t("underWay.peersOfDeclined", { total: review.peersAsked, declined: review.peersDeclined }) : t("underWay.peersOf", { total: review.peersAsked }) } : null,
+            { key: "written", number: review.reviewed, label: t("underWay.written"), tone: "ok", progress: { done: review.reviewed, total: review.total }, when: t("underWay.toGo", { count: unwritten }) },
+            { key: "flagged", number: review.flagged, label: t("underWay.flagged"), tone: "wa",
+              when: review.calibrationOn ? t("underWay.calibrationOn", { day: calibrationDay }) : t("underWay.checkedAsCame"),
+              action: review.flagged > 0 ? <Link href={calibrationHref(review.roundId)} className="type-control-strong text-primary-ink hover:underline">{t("underWay.lookAt")}</Link> : undefined },
+          ),
+          below: <ManagersBehind reviewers={withManagers} nudged={nudgedManagers} pending={commands.nudge.isLoading} onNudge={(manager) => void nudgeReviewers([manager])} />,
+        };
+      };
+      const behind = review.reviewers.filter((r) => !r.onPace);
+      if (unwritten > 0 && behind.length > 0) return underWay();
       // Flagged reviews wait on a look in calibration (D-35); the rest are ready as rated.
       if (review.toLookAt > 0)
         return {
@@ -275,9 +500,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
           action: <Button asChild className={BIG}><Link href={calibrationHref(review.roundId)}>{t("lookAtThem")}</Link></Button>,
           columns: lit("flagged"),
         };
-      const behind = review.reviewers.filter((r) => !r.onPace);
-      const waiting = behind.filter((r) => !nudgedManagers.has(r.employeeId));
-      if (!waiting.length && move?.kind === "release" && move.canMove && move.release) {
+      if (move?.kind === "release" && move.canMove && move.release) {
         const release = move.release;
         return {
           eyebrow: t("yourNextStep"),
@@ -294,28 +517,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
           ),
         };
       }
-      if (behind.length) {
-        // A manager's reviews waiting on them: one nudge, reaching each manager once (D-74).
-        const reviews = Math.max(count("Review", "withManager"), behind.reduce((n, r) => n + r.toWrite, 0));
-        return {
-          eyebrow: t("yourNextStep"),
-          when: t("reviewsDue", { day: day(review.managerDue, locale), count: inDays(review.managerDue) }),
-          headline: t.rich("reviewsWithManagers", { count: reviews, em }),
-          action: !waiting.length ? nudgedButton() : (
-            <AsyncButton className={BIG} title={t("reminder.reviews")} pending={commands.nudge.isLoading}
-              onClick={() => void commands.nudge.mutateAsync({ employeeIds: waiting.flatMap((r) => r.toWritePeople.map((p) => p.employeeId)) })
-                .then(() => {
-                  setNudgedManagers((before) => new Set([...before, ...waiting.map((r) => r.employeeId)]));
-                  toast.success(waiting.length === 1 ? t("nudgedOne", { name: firstName(waiting[0]!.name) }) : t("nudgedManagers", { count: waiting.length }));
-                })
-                .catch((error) => reportPerformanceFailure(error, t("nudgeFailed")))}>
-              <Bell aria-hidden className="size-4" />
-              {waiting.length === 1 ? t("nudgeName", { name: firstName(waiting[0]!.name) }) : t("nudgeManagers", { count: waiting.length })}
-            </AsyncButton>
-          ),
-          columns: lit("withManager"),
-        };
-      }
+      if (unwritten > 0) return underWay();
       return quiet();
     }
     if (phase === "Planning") {
@@ -358,41 +560,69 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
           columns: phaseColumns,
         };
       }
+      // While planning (D-168, D-176): the asks still open as the card's columns, each with its own nudge; the headline is
+      // the first of them (teams without a goal, then plans not sent, then plans with managers) and holds its nudge.
       const notForward = count("Planning", "notStarted", "drafting", "returned");
+      const notStarted = count("Planning", "notStarted");
       const waiting = count("Planning", "submitted");
-      if (notForward > 0)
-        return {
-          eyebrow: t("yourNextStep"),
-          when: upcoming,
-          headline: t.rich("plansNotForward", { count: notForward, em }),
-          action: nudge("Planning:people", ["notStarted", "drafting", "returned"], t("nudgeTheCount", { count: notForward }), t("reminder.plan")),
-          columns: cols(col("notStarted", { here: true }), col("writing", { tone: "wa", here: true }),
-            col("withManager", { action: waiting > 0 ? nudge("Planning:managers", ["submitted"], t("nudgeTheManagers"), t("reminder.managers"), "sm") : undefined }),
-            col("approved")),
-        };
-      if (waiting > 0)
-        return {
-          eyebrow: t("yourNextStep"),
-          when: upcoming,
-          headline: t.rich("plansWithManagers", { count: waiting, em }),
-          action: nudge("Planning:managers", ["submitted"], t("nudgeTheManagers"), t("reminder.managers")),
-          columns: lit("withManager"),
-        };
-      return quiet();
+      const teams = goals?.teamsWithoutGoal ?? [];
+      const due = goals?.teamGoalsDueOn ?? null;
+      const heads = teams.filter((u) => u.headName).map((u) => ({ name: u.headName!, employeeId: u.headEmployeeId }));
+      const submitted = step("Planning").groups.filter((g) => g.standing === "submitted").flatMap((g) => g.people);
+      const managers = [...new Map(submitted.filter((p) => p.managerName).map((p) => [p.managerName!, { name: p.managerName! }])).values()];
+      const oldest = submitted.map((p) => p.since).filter((since): since is string => Boolean(since)).sort()[0];
+      const lead = teams.length > 0 ? "teams" : notForward > 0 ? "writing" : waiting > 0 ? "withManager" : null;
+      const nudgeTeams = (size?: "sm") => nudgeButton("Planning:teams", t("nudgeTheLeads", { count: heads.length }), t("reminder.teamGoal"),
+        () => commands.nudgeTeams.mutateAsync(teams.map((u) => u.orgUnitId)).then((sent) => { toast.success(t("nudgedLeads", { count: sent })); }), size);
+      const nudgeWriting = (size?: "sm") => nudge("Planning:people", ["notStarted", "drafting", "returned"], t("nudgeTheCount", { count: notForward }), t("reminder.plan"), size);
+      const nudgeManagers = (size?: "sm") => nudge("Planning:managers", ["submitted"], t("nudgeTheManagers"), t("reminder.managers"), size);
+      const writing = col("writing");
+      const asks = cols(
+        teams.length ? { key: "teams", number: teams.length, label: t("teamsNoGoal", { count: teams.length }), tone: "pr", here: lead === "teams",
+          when: due ? (year.today > due ? t("dueLate", { day: day(due, locale), count: daysBetween(due, year.today) }) : t("dueOn", { day: day(due, locale) })) : undefined,
+          faces: heads, count: heads.length, action: lead === "teams" ? undefined : nudgeTeams("sm") } : null,
+        notForward ? { key: "writing", number: notForward, label: t("stillWriting", { count: notForward }), tone: "wa", here: lead === "writing",
+          when: notStarted ? t("notStartedYet", { count: notStarted }) : undefined,
+          faces: [...(col("notStarted")?.faces ?? []), ...(writing?.faces ?? [])], count: notForward,
+          onOpen: () => onPeople({ label: t("stillWriting", { count: notForward }), standings: ["notStarted", "drafting", "returned"] }),
+          action: lead === "writing" ? undefined : nudgeWriting("sm") } : null,
+        waiting ? { key: "withManager", number: waiting, label: t("withManagers", { count: waiting }), tone: "pr", here: lead === "withManager",
+          when: oldest ? t("oldestSince", { day: day(oldest, locale) }) : undefined, faces: managers, count: managers.length,
+          onOpen: () => onPeople({ label: t("withManagers", { count: waiting }), standings: ["submitted"] }),
+          action: lead === "withManager" ? undefined : nudgeManagers("sm") } : null,
+      );
+      const approved = ["Execution", "Review", "ResultsOut"].reduce((n, p) => n + step(p as CyclePhase).count, 0);
+      const list = (
+        <div className="grid gap-6">
+          {year.total > 0 ? (
+            <PlansBar total={year.total} onPeople={onPeople} parts={[
+              { key: "approved", count: approved, label: t("plansBar.approved"), className: "bg-success", standings: ["updated", "lastMonth", "earlier", "never", "selfReview", "withManager", "reviewed", "flagged", "released", "acknowledged", "closed"] },
+              { key: "withManager", count: waiting, label: t("plansBar.withManagers"), className: "bg-primary", standings: ["submitted"] },
+              { key: "writing", count: notForward - notStarted, label: t("plansBar.writing"), className: "bg-warning", standings: ["drafting", "returned"] },
+              { key: "notStarted", count: notStarted, label: t("plansBar.notStarted"), className: "bg-inlay", standings: ["notStarted"] },
+            ]} />
+          ) : null}
+          {goals ? <CompanyGoalsList goals={goals.goals} /> : null}
+        </div>
+      );
+      if (lead === "teams")
+        return { eyebrow: t("yourNextStep"), when: due ? t("teamGoalsDue", { day: day(due, locale), days: inDays(due) }) : upcoming,
+          headline: t.rich("teamsWithoutGoal", { count: teams.length, em }), action: nudgeTeams(), columns: asks, body: list };
+      if (lead === "writing")
+        return { eyebrow: t("yourNextStep"), when: upcoming, headline: t.rich("plansNotForward", { count: notForward, em }), action: nudgeWriting(), columns: asks, body: list };
+      if (lead === "withManager")
+        return { eyebrow: t("yourNextStep"), when: upcoming, headline: t.rich("plansWithManagers", { count: waiting, em }), action: nudgeManagers(), columns: asks, body: list };
+      return quiet({ body: list });
     }
     if (phase === "Execution") {
-      const quietPeople = count("Execution", ...YEAR_NOT_UPDATED);
-      if (quietPeople > 0)
-        return {
-          eyebrow: t("yourNextStep"),
-          when: upcoming,
-          headline: t.rich("notUpdated", { count: quietPeople, em }),
-          action: nudge("Execution:quiet", YEAR_NOT_UPDATED, t("nudgeTheCount", { count: quietPeople }), t("reminder.goal")),
-          columns: lit(...YEAR_NOT_UPDATED),
-        };
-      return quiet(move?.blocker === "noDraftRound" ? {
-        action: <Button asChild variant="outline" className={BIG}><Link href={newReviewRoundHref()}>{t("draftTheRound")}</Link></Button>,
-      } : {});
+      const lead = asks.find((ask) => ask.column.number !== 0);
+      const columns = asks.filter((ask) => ask.column.number !== 0).map((ask) => ({ ...ask.column, here: ask === lead, action: ask === lead ? undefined : ask.column.action }));
+      if (lead)
+        return { eyebrow: t("yourNextStep"), when: upcoming, headline: lead.headline, action: lead.action, columns, body: executionBody(false) };
+      return quiet({
+        body: executionBody(false),
+        ...(move?.blocker === "noDraftRound" ? { action: <DraftRoundButton cycleId={year.cycleId} variant="outline" className={BIG} /> } : {}),
+      });
     }
     if (phase === "Review") {
       const withManagers = count("Review", "withManager");
@@ -493,11 +723,12 @@ function MovePreview({ year, caretAt, cancellable, onDone, onReleased }: {
   // Releasing is its own moment (B-433): held to confirm, counted out in the same card.
   if (move.kind === "release" && move.canMove && move.release) {
     return (
-      <ReleaseMoment release={move.release} affected={move.affected} roundId={move.roundId}
+      <ReleaseMoment release={move.release} yearName={year.name} affected={move.affected} roundId={move.roundId}
         insteadOf={original !== year.today ? t("insteadOf", { day: day(original, locale) }) : null}
-        run={releasing.run} released={null} pending={releasing.run !== null} caret={<Caret at={caretAt} />}
+        run={releasing.run} released={null} today={dayMonth(year.today, locale)} acknowledged={acknowledgedIn(year)}
+        pending={releasing.run !== null} caret={<Caret at={caretAt} />}
         onRelease={() => void releasing.start().catch((error) => reportPerformanceFailure(error, t("couldntMove")))}
-        onCancel={cancellable ? onDone : undefined} onDone={onDone} />
+        onCancel={cancellable ? onDone : undefined} />
     );
   }
 
@@ -522,7 +753,7 @@ function MovePreview({ year, caretAt, cancellable, onDone, onReleased }: {
         <div className="flex items-center gap-3 rounded-inset bg-inlay px-3.5 py-3 type-body">
           <span className="text-foreground">{t(`blocker.${move.blocker}`)}</span>
           {move.blocker === "noDraftRound" ? (
-            <Button asChild size="sm" variant="outline" className="ms-auto"><Link href={newReviewRoundHref()}>{t("draftTheRound")}</Link></Button>
+            <DraftRoundButton cycleId={year.cycleId} size="sm" variant="outline" className="ms-auto" />
           ) : null}
         </div>
       ) : null}

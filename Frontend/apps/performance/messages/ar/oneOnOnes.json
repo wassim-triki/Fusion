@@ -193,6 +193,8 @@
     "add": "أضف",
     "addToAgenda": "أضف إلى جدول الأعمال",
     "carriesTo": "ما لم يُدوَّن يُرحَّل إلى {day}",
+    "paceToday": "الوتيرة اليوم {pace}%",
+    "carriesItem": "يُرحَّل إلى {day}",
     "onlyYou": "لا يراه أحد غيرك",
     "privateNotes": "ملاحظات خاصة",
     "earlier": "سابقًا",

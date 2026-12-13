@@ -9,6 +9,7 @@ import { dateFormatter } from "@repo/ds/lib/dates";
 import { WorkList, momentDay, orderWork } from "@repo/ds/shell";
 import { HomeCard } from "./home-card";
 import { HomePeerInput, peerRequestId } from "./home-peer-input";
+import { ManagerLines, isManagerLine } from "./home-lines";
 import { HomeRow } from "./home-row";
 
 /** The next thing ahead for the viewer: a 1:1 first, else whatever comes first. */
@@ -77,7 +78,7 @@ function QuietDay({
         ) : null}
       </div>
       {next ? (
-        <Button asChild variant="outline">
+        <Button asChild variant="secondary">
           <a href={next.href}>
             {next.kind === "one-on-one" ? t("agenda") : t("open")}
           </a>
@@ -94,11 +95,15 @@ function QuietDay({
 export function HomeNeeds({
   work,
   upcoming,
+  manager = false,
 }: {
   work: ReturnType<typeof useFusionWork>;
   upcoming: ReturnType<typeof useFusionUpcoming>;
+  /** A manager's Home (D-173, D-177): plans, goals off track, feedback asked, actions owed and 1:1s to book, one line each. */
+  manager?: boolean;
 }) {
   const t = useTranslations("home");
+  const locale = useLocale();
   const today = new Date();
   const busy = work.modules.some((module) => module.status === "loading");
   const failed = work.modules.some((module) => module.status === "error");
@@ -113,19 +118,28 @@ export function HomeNeeds({
   // A new manager's "no 1:1s yet with …" for a whole team is one line, not a row per person (B-637).
   const toBook = work.items.filter((item) => item.booking && item.subject);
   const grouped = toBook.length >= 3;
-  const rest = grouped ? work.items.filter((item) => !toBook.includes(item)) : work.items;
+  const lines = manager ? work.items.filter((item) => isManagerLine(item) && !(grouped && toBook.includes(item))) : [];
+  const rest = work.items.filter((item) => !(grouped && toBook.includes(item)) && !lines.includes(item));
 
+  // During the round (D-185): what is due and how many reviews are still to write, at the card's end.
+  const toWrite = lines.filter((item) => item.kind === "manager-assessment");
+  const reviewsDue = toWrite.map((item) => item.dueOn).filter(Boolean).sort()[0];
+  const reviewsNote = toWrite.length && reviewsDue
+    ? t("reviewsDue", { day: dateFormatter({ weekday: "short", day: "numeric", month: "short" }, locale).format(new Date(`${reviewsDue}T12:00:00`)), count: toWrite.length })
+    : null;
   return (
     <HomeCard
       id="home-needs"
       title={t("needsYou")}
-      meta={busy ? undefined : rest.length + (grouped ? 1 : 0)}
+      meta={busy || reviewsNote ? undefined : rest.length + lines.length + (grouped ? 1 : 0)}
+      link={reviewsNote ? <span className="type-label font-semibold text-foreground">{reviewsNote}</span> : undefined}
       flush
       size="lg"
     >
+      {lines.length ? <ManagerLines items={lines} /> : null}
       {grouped ? <FirstOneOnOnes people={toBook.map((item) => item.subject!)} /> : null}
       {/* Under the grouped 1:1s line, an empty list says nothing: that line is what needs them. */}
-      {grouped && rest.length === 0 && !failed ? null : <WorkList
+      {(grouped || lines.length > 0) && rest.length === 0 && !failed ? null : <WorkList
         items={orderWork(rest, today)}
         modules={work.modules}
         today={today}

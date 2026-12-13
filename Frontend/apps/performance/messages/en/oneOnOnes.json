@@ -41,7 +41,7 @@
     "nothingNew": "Nothing new",
     "yourManager": "your manager",
     "since": {
-      "Objective": "{count, plural, one {# objective at risk} other {# objectives at risk}}",
+      "Objective": "{count, plural, one {# goal at risk} other {# goals at risk}}",
       "UpdateRequest": "{count, plural, one {# update requested} other {# updates requested}}",
       "Feedback": "{count} feedback",
       "Praise": "{count} praise",
@@ -128,7 +128,7 @@
       "Monthly": "Then every month"
     },
     "source": {
-      "Objective": "Objective",
+      "Objective": "Goal",
       "UpdateRequest": "Update requested",
       "Feedback": "Feedback",
       "Praise": "Praise",
@@ -193,6 +193,8 @@
     "add": "Add",
     "addToAgenda": "Add to the agenda",
     "carriesTo": "What isn't noted carries to {day}",
+    "paceToday": "Pace today {pace}%",
+    "carriesItem": "Carries to {day}",
     "onlyYou": "Only you see this",
     "privateNotes": "Private notes",
     "earlier": "Earlier",

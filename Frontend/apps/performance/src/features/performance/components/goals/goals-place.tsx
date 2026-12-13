@@ -1,59 +1,41 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageFailure } from "@repo/auth";
 import { Button } from "@repo/ds/components/ui/button";
-import { Skeleton } from "@repo/ds/components/ui/skeleton";
-import { Segmented } from "@repo/ds/choice";
-import { Landmark, ListView, MapView, Plus, User, Users } from "@repo/ds/icons";
+import { Landmark, Plus, User, Users } from "@repo/ds/icons";
 import { LinkTabs, PageContainer, EmptyPage, PageSkeleton, type LinkTab } from "@repo/ds/shell";
-import { useAlignmentMap, useCurrentCycle, useGoals } from "../../api/use-performance";
+import { useAlignmentMap, useCurrentCycle, useGoals, useTeamYear } from "../../api/use-performance";
 import { useWorkforceMe } from "../../api/use-workforce-me";
 import { useWorkspaceContext } from "../../api/use-workspace";
 import { ContentUnavailable } from "../content-unavailable";
 import { useObjectiveRecord } from "../objective-record/use-objective-record";
 import { CompanyComposerHost, type CompanyComposerState } from "./company-composer-host";
-import { CompanyGoals, goalTree, UnitGoals } from "./goals-company";
+import { CompanyGoals, goalTree } from "./goals-company";
+import { TeamGoals } from "./goals-team";
 import { GoalsYou } from "./goals-you";
 import { OrgComposerHost, type ComposerState } from "./org-composer-host";
 import type { UnitContext } from "./working-context-lib";
 import { GOALS_SPOTS } from "./goals-tour";
+import { teamGoalOf } from "./team-goal-strip";
 
 export type GoalsTab = "you" | "unit" | "company";
 
 /** Which tab an address opens: the one asked for when the viewer has it, else their plan, else the company's goals. */
-export function goalsTab(asked: string | null, mapView: boolean, has: { plan: boolean; unit: boolean }): GoalsTab {
-  if (asked === "company" || mapView) return "company";
+export function goalsTab(asked: string | null, has: { plan: boolean; unit: boolean }): GoalsTab {
+  if (asked === "company") return "company";
   if (asked === "unit" && has.unit) return "unit";
   return has.plan ? "you" : "company";
 }
 
-function MapSkeleton() {
-  const t = useTranslations("goals.Place");
-  return (
-    <div className="grid h-full min-h-[420px] place-items-center rounded-surface bg-card" aria-label={t("loadingTheMap")}>
-      <div className="space-y-6">
-        <Skeleton className="mx-auto h-28 w-64 rounded-surface" />
-        <div className="flex gap-8">
-          <Skeleton className="h-28 w-64 rounded-surface" />
-          <Skeleton className="h-28 w-64 rounded-surface" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const AlignmentMap = dynamic(() => import("./alignment-map"), { ssr: false, loading: MapSkeleton });
-
 /**
  * Goals (D-33, D-62, D-83): one place for every level. You is your plan; your unit is its goals with your team's under
- * them; Company is the company's goals with the units' under each, or the same on the map. The tab and the view live
- * in the address, so each can be linked to.
+ * them; Company is the company's goals with the units' under each. The tab lives in the address, so each can be
+ * linked to.
  */
-export function GoalsPlace() {
+export function GoalsPlace({ tab: asked }: { tab?: GoalsTab } = {}) {
   const t = useTranslations("goals.Place");
   const params = useSearchParams();
   const router = useRouter();
@@ -66,12 +48,13 @@ export function GoalsPlace() {
   const me = useWorkforceMe(Boolean(context.data));
   const unit = me.data?.employee?.orgUnit ?? null;
 
-  const mapView = params.get("view") === "map";
-  const tab = goalsTab(params.get("tab"), mapView, { plan: participates, unit: Boolean(unit) });
+  const tab = goalsTab(params.get("tab") ?? asked ?? null, { plan: participates, unit: Boolean(unit) });
 
-  const map = useAlignmentMap(running?.id ?? null, tab !== "you");
+  const map = useAlignmentMap(running?.id ?? null);
   const setsDirection = capabilities?.canViewOrgDirection ?? false;
-  const overview = useGoals(running?.id ?? null, tab === "company" && !mapView && setsDirection);
+  const leads = context.data?.destinations.team ?? false;
+  const teamYear = useTeamYear(running?.id ?? null, tab === "unit" && leads);
+  const overview = useGoals(running?.id ?? null, tab === "company" && setsDirection);
   const record = useObjectiveRecord();
   const [unitComposer, setUnitComposer] = useState<ComposerState | null>(null);
   const [companyComposer, setCompanyComposer] = useState<CompanyComposerState | null>(null);
@@ -81,6 +64,17 @@ export function GoalsPlace() {
     () => (unit ? { orgUnitId: unit.orgUnitId, name: unit.name, type: unit.type, path: unit.path, memberCount: me.data?.orgUnitMemberCount ?? null, isOwnUnit: true } : null),
     [unit, me.data?.orgUnitMemberCount],
   );
+
+  // Opened from the launch's ask on Home or its email (D-169): the team's goal composer opens on arrival, once.
+  const writeAsked = params.get("write") === "1" && tab === "unit";
+  const mayWrite = (capabilities?.administers ?? false) || (capabilities?.managesOrgObjectives ?? false);
+  useEffect(() => {
+    if (!writeAsked || !unit || !running || running.state === "Closed" || !mayWrite) return;
+    setUnitComposer({ mode: "create", alignment: null, orgUnitId: unit.orgUnitId });
+    const query = new URLSearchParams(params.toString());
+    query.delete("write");
+    router.replace(`/goals?${query.toString()}`, { scroll: false });
+  }, [writeAsked, unit, running, mayWrite, params, router]);
 
   if (context.isLoading || detail.isLoading) return <PageSkeleton rows={4} label={t("loading")} />;
   if (context.error) return <ContentUnavailable error={context.error} onRetry={context.refetch} />;
@@ -93,11 +87,9 @@ export function GoalsPlace() {
     );
   }
 
-  const address = (next: { tab?: GoalsTab; view?: "map" | "list" }) => {
+  const address = (next: { tab?: GoalsTab }) => {
     const query = new URLSearchParams(params.toString());
-    for (const key of ["view", "focus", "near"]) query.delete(key);
     query.set("tab", next.tab ?? "company");
-    if (next.view === "map") query.set("view", "map");
     return `/goals?${query.toString()}`;
   };
   const tabs: LinkTab[] = [
@@ -124,19 +116,8 @@ export function GoalsPlace() {
 
   let body: ReactNode;
   if (tab === "you") {
-    body = <GoalsYou cycle={running} header={header} />;
+    body = <GoalsYou cycle={running} header={header} team={map.data ? teamGoalOf(map.data.nodes, unit?.orgUnitId ?? null) : map.error ? null : undefined} />;
   } else {
-    const viewSwitch = tab === "company" ? (
-      <Segmented
-        label={t("view")}
-        value={mapView ? "map" : "list"}
-        onChange={(view) => router.replace(address({ view }), { scroll: false })}
-        options={[
-          { value: "list", label: t("goalsView"), icon: <ListView aria-hidden /> },
-          { value: "map", label: t("map"), icon: <MapView aria-hidden /> },
-        ]}
-      />
-    ) : null;
     const add = tab === "company" && canAddCompanyGoal ? (
       <Button writes onClick={() => setCompanyComposer({ mode: "create" })}>
         <Plus aria-hidden className="size-4" />
@@ -150,18 +131,14 @@ export function GoalsPlace() {
     ) : null;
     body = (
       <>
-        {header(viewSwitch || add ? <>{viewSwitch}{add}</> : undefined)}
+        {header(add ?? undefined)}
         {map.isLoading ? (
-          mapView ? <div className="h-[calc(100dvh-15rem)] min-h-[420px]"><MapSkeleton /></div> : <PageSkeleton rows={3} label={t("loading")} />
+          <PageSkeleton rows={3} label={t("loading")} />
         ) : map.error || !map.data ? (
           <PageFailure error={map.error} onRetry={map.refetch} />
         ) : tab === "unit" && unit ? (
-          <UnitGoals tree={tree} unitId={unit.orgUnitId} cycle={running} onOpen={open}
-            onOpenCompany={() => router.push(address({ tab: "company" }), { scroll: false })} />
-        ) : mapView && tree.companies.length > 0 ? (
-          <div className="h-[calc(100dvh-15rem)] min-h-[420px]">
-            <AlignmentMap map={map.data} focusId={params.get("focus")} nearId={params.get("near")} onOpen={open} />
-          </div>
+          <TeamGoals tree={tree} unitId={unit.orgUnitId} cycleId={running.id} team={teamYear.data ?? undefined} onOpen={open}
+            onOpenCompany={() => router.push(address({ tab: "company" }), { scroll: false })} add={add ?? undefined} />
         ) : (
           <CompanyGoals
             tree={tree}

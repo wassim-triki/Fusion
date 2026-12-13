@@ -7,7 +7,6 @@ import {
   performanceQueryKeys,
   type AddPlanObjectiveRequest,
   type DevelopmentGoalInput,
-  type ConfigureContributionRequest,
   type CreateCycleRequest,
   type CreateOrganizationalObjectiveRequest,
   type CreateStrategicObjectiveRequest,
@@ -249,20 +248,11 @@ export function useGoalMutations(cycleId: string) {
   const publish = usePerformanceMutation((args: { objectiveId: string; expectedVersion: number }) => performance.publishGoal(cycleId, args.objectiveId, args.expectedVersion), {
     invalidateQueries: invalidate,
   });
-  const configureContribution = usePerformanceMutation(
-    (args: { objectiveId: string; request: RequestDraft<ConfigureContributionRequest>; expectedVersion: number }) =>
-      performance.configureGoalContribution(cycleId, args.objectiveId, withVersion(args.request, args.expectedVersion)),
-    { invalidateQueries: invalidate }
-  );
-  const lockContribution = usePerformanceMutation(
-    (args: { objectiveId: string; expectedVersion: number }) => performance.lockGoalContribution(cycleId, args.objectiveId, args.expectedVersion),
-    { invalidateQueries: invalidate }
-  );
   const remove = usePerformanceMutation((args: { objectiveId: string; expectedVersion: number }) => performance.deleteGoal(cycleId, args.objectiveId, args.expectedVersion), {
     invalidateQueries: invalidate,
   });
   const archive = usePerformanceMutation((args: { objectiveId: string; expectedVersion: number }) => performance.archiveGoal(cycleId, args.objectiveId, args.expectedVersion), { invalidateQueries: invalidate });
-  return { create, update, publish, archive, configureContribution, lockContribution, remove };
+  return { create, update, publish, archive, remove };
 }
 
 // ── Employee plans (Chunk C) ───────────────────────────────────────────────────
@@ -629,4 +619,14 @@ export function useLaunchYear() {
   return usePerformanceMutation((args: { cycleId: string; version: number }) => performance.launchYear(args.cycleId, args.version), {
     invalidateQueries: [{ queryKey: performanceQueryKeys.all() }],
   });
+}
+
+/** The manager's people and their plans this year (D-174): the Goals › team tab's plan rows. */
+export function useTeamYear(cycleId: string | null, enabled = true) {
+  const { performance } = useApis();
+  return useApiQuery(
+    performanceQueryKeys.teamYear(cycleId ?? "none"),
+    (signal) => performance.getTeamYear(cycleId as string, signal),
+    { enabled: Boolean(cycleId) && enabled }
+  );
 }

@@ -2,7 +2,6 @@
 
 import {
   performanceQueryKeys,
-  type CreateReviewRoundRequest,
   type UpdateReviewRoundPopulationRequest,
   type UpdateReviewRoundRequest,
   type SaveManagerAssessmentRequest,
@@ -78,8 +77,8 @@ export function useReviewRoundMutations(cycleId: string, roundId?: string) {
       { queryKey: performanceQueryKeys.reviewRoundEligibleReviewers(roundId as string) },
     ] : []),
   ];
-  const create = useApiMutation(
-    (request: CreateReviewRoundRequest) => performance.createReviewRound(cycleId, request),
+  const draft = useApiMutation(
+    () => performance.draftReviewRound(cycleId),
     { invalidateQueries: invalidations }
   );
   const update = useApiMutation(
@@ -94,21 +93,7 @@ export function useReviewRoundMutations(cycleId: string, roundId?: string) {
     (expectedVersion: number) => performance.launchReviewRound(roundId as string, expectedVersion),
     { invalidateQueries: invalidations }
   );
-  return { create, update, updatePopulation, launch };
-}
-
-export function useReviewRoundFinalization(roundId: string, cycleId: string) {
-  const { performance } = useApis();
-  return useApiMutation(
-    (expectedVersion: number) => performance.finalizeReviewRound(roundId, expectedVersion),
-    { invalidateQueries: [
-      { queryKey: performanceQueryKeys.reviewRoundStatus(roundId) },
-      { queryKey: performanceQueryKeys.reviewWork(cycleId) },
-      { queryKey: performanceQueryKeys.reviewHistory("all") },
-      { queryKey: performanceQueryKeys.reviewRounds(cycleId) },
-      { queryKey: performanceQueryKeys.year(cycleId) },
-    ] }
-  );
+  return { draft, update, updatePopulation, launch };
 }
 
 export function useReview(reviewId: string | null, enabled = true) {

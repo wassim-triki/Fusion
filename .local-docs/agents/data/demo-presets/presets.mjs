@@ -1,8 +1,8 @@
 // The presets (D-41), every date counted from the run day D (design D9): one copy per moment of the demo's chapter 3
 // (plans/B-548-demo-run.md §6). The company's first performance year, no year before it (B-673), on the dates Fusion
 // proposes (B-688, proposed-year.mjs). Each returns the foundation's as-of date and a schedule that fills a timeline.
-import { addDays, companySetup, conversations, draftRound, readNotifications, runCycle } from "./year.mjs";
-import { proposeYear, startFor } from "./proposed-year.mjs";
+import { addDays, companySetup, conversations, draftRound, readNotifications, runCycle, setUpOnStage, teamOneOnOnes, ymd } from "./year.mjs";
+import { nextWorkingDay, proposeYear, startFor } from "./proposed-year.mjs";
 
 /** The first year from `start` as Fusion proposes it; the company arrived a month before. */
 function firstYear(start) {
@@ -13,8 +13,10 @@ function firstYear(start) {
 
 function story(t, ctx, D, current) {
   companySetup(t, ctx, addDays(current.start, -5));
+  setUpOnStage(t, ctx, addDays(current.start, -5));
   runCycle(t, ctx, current);
   conversations(t, ctx, current.start, D);
+  teamOneOnOnes(t, ctx, current.start, D);
   readNotifications(t, ctx, addDays(D, -7));
 }
 
@@ -29,9 +31,10 @@ export const PRESETS = {
   },
   planning: {
     label: "Planning",
-    summary: "The first year started 12 days ago; plans in every state, planning closes on the proposed day.",
+    summary: "The first year started 12 days ago; team goals for 18 of 20 teams; plans in every state, the employee's a two-goal draft.",
     plan: (D) => {
       const { current, asOf } = firstYear(addDays(D, -12));
+      current.employeeDraft = true; // she writes the rest live in 3.2
       return { asOf, schedule: (t, ctx) => story(t, ctx, D, current) };
     },
   },
@@ -48,9 +51,12 @@ export const PRESETS = {
   // `meanwhile-lateyear.mjs` then has most of the company write theirs (run sheet in data/README.md).
   lateyear: {
     label: "Late year",
-    summary: "Reviews open by themselves in about 3 days, the year's history behind it; the Year-end round drafted with the year's dates.",
+    summary: "Reviews open the next working day (HR opens them live), the year's history behind it; the Year-end round drafted with the year's dates.",
     plan: (D) => {
-      const { current, asOf } = firstYear(startFor("reviewOpensOn", addDays(D, 3), 319));
+      // The round opens by itself the next working day: build it the day before 3.4, so Nadia opens it on stage (D-163).
+      const opens = nextWorkingDay(D);
+      const { current, asOf } = firstYear(startFor("reviewOpensOn", opens, 319));
+      if (ymd(current.plan.reviewOpensOn) !== ymd(opens)) throw new Error(`No first year opens its reviews on ${ymd(opens)}.`);
       return {
         asOf,
         schedule: (t, ctx) => {

@@ -1164,7 +1164,7 @@ function Goals({ block, onGo }: { block: Extract<AssistantBlock, { kind: "goals"
         ))}
       </div>
       <div>
-        <Button variant="outline" onClick={() => go(block.person ? "/performance/team" : "/performance/goals", onGo)}>
+        <Button variant="outline" onClick={() => go(block.person ? "/performance/goals?tab=unit" : "/performance/goals", onGo)}>
           <ArrowRight aria-hidden className="rtl:rotate-180" />{t(block.person ? "goals.openTeam" : "goals.openMine")}
         </Button>
       </div>

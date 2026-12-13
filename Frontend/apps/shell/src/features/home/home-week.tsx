@@ -44,10 +44,13 @@ function weekOf(today: Date): Date[] {
 export function HomeWeek({
   upcoming,
   canBook = false,
+  todayLine = false,
 }: {
   upcoming: ReturnType<typeof useFusionUpcoming>;
   /** Offers Book a 1:1 when the week is empty. */
   canBook?: boolean;
+  /** A 1:1 today is the whole week in one line, with its agenda (D-180). */
+  todayLine?: boolean;
 }) {
   const t = useTranslations("home.week");
   const locale = useLocale();
@@ -62,6 +65,23 @@ export function HomeWeek({
   const days = weekOf(today);
   const weekday = dateFormatter({ weekday: "short" }, locale);
   const empty = !busy && byDay.size === 0;
+  const oneOnOne = todayLine && !busy ? (byDay.get(isoDay(today)) ?? []).find((moment) => moment.kind === "one-on-one") : undefined;
+
+  if (oneOnOne)
+    return (
+      <HomeCard id="home-week" title={t("title")}>
+        <div className="flex flex-wrap items-center gap-3 px-1.5">
+          <span className="text-[14.5px] font-semibold text-primary-ink">
+            {t("today")}{oneOnOne.at ? ` ${dateFormatter({ hour: "2-digit", minute: "2-digit" }, locale).format(new Date(oneOnOne.at))}` : ""}
+          </span>
+          {oneOnOne.subject ? <Face name={oneOnOne.subject.displayName} photoUrl={oneOnOne.subject.photoUrl ?? null} employeeId={oneOnOne.subject.employeeId ?? null} size="sm" /> : null}
+          <span className="min-w-0 flex-1 text-[14.5px] font-medium text-foreground">
+            {oneOnOne.context ? `${oneOnOne.title}, ${oneOnOne.context}` : oneOnOne.title}
+          </span>
+          <Button asChild size="sm" variant="outline"><a href={oneOnOne.href}>{t("agenda")}</a></Button>
+        </div>
+      </HomeCard>
+    );
 
   return (
     <HomeCard

@@ -5,6 +5,7 @@ using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Notifications;
 using EY.HRPlatform.Performance.Domain.Plans;
 using EY.HRPlatform.Performance.Domain.Progress;
+using EY.HRPlatform.Performance.Features.Progress;
 using EY.HRPlatform.Performance.Features.Conversations;
 using EY.HRPlatform.Performance.Features.Failures;
 using EY.HRPlatform.Performance.Features.Goals;
@@ -94,6 +95,8 @@ public sealed record OneOnOneSuggestionDto(AgendaSourceKind Kind, Guid SourceId,
     public DateOnly? DueDate { get; init; }
     /// <summary>For an update request: the goal it asks about, so the line can say whose request it is in the reader's words.</summary>
     public string? GoalTitle { get; init; }
+    /// <summary>For praise: its words, quoted on the agenda line.</summary>
+    public string? Note { get; init; }
 }
 
 /// <summary>The caller's own private note on a meeting; nobody else's is ever returned.</summary>
@@ -114,7 +117,13 @@ public sealed record OneOnOneMeetingDto(
 public sealed record OneOnOneCapabilitiesDto(bool Write);
 
 /// <summary>One of the report's goals this year, as the 1:1 shows it beside the agenda.</summary>
-public sealed record OneOnOneGoalDto(Guid Id, Guid CycleId, string Title, ObjectiveStatus? Status, decimal? Percent);
+public sealed record OneOnOneGoalDto(Guid Id, Guid CycleId, string Title, ObjectiveStatus? Status, decimal? Percent)
+{
+    /// <summary>Where the goal should be today, 0 to 100, on a straight line from its start to its end.</summary>
+    public decimal Pace { get; init; }
+    /// <summary>The note on the goal's latest update, when it has one.</summary>
+    public string? LastNote { get; init; }
+}
 
 /// <summary>The latest praise the report received.</summary>
 public sealed record OneOnOnePraiseDto(Guid Id, Guid AuthorEmployeeId, string AuthorName, string Message, DateTime At);
@@ -272,7 +281,7 @@ public sealed class OneOnOneSuggestions(PerformanceDbContext db)
             FeedbackLabel(f, competencies), null, PerformanceNotificationTemplates.FeedbackPath(f.Id), f.SentAt) { By = f.AuthorEmployeeId }));
         suggestions.AddRange(praise.Select(p => new OneOnOneSuggestionDto(AgendaSourceKind.Praise, p.Id, null,
             $"Praise from {p.AuthorName} for {values.GetValueOrDefault(p.ValueId) ?? "a company value"}", null,
-            PerformanceNotificationTemplates.PraisePath(p.Id), p.GivenAt) { By = p.AuthorEmployeeId }));
+            PerformanceNotificationTemplates.PraisePath(p.Id), p.GivenAt) { By = p.AuthorEmployeeId, Note = p.Message }));
         return suggestions;
     }
 
@@ -493,9 +502,19 @@ public abstract class OneOnOneHandlerBase(PerformanceDbContext db, ICoreWorkforc
         var cycle = await db.Cycles.AsNoTracking().Where(c => c.State == CycleLifecycleState.Active)
             .OrderByDescending(c => c.StartDate).FirstOrDefaultAsync(token);
         var plan = cycle is null ? null : await OneOnOneSuggestions.ReadablePlanAsync(db, cycle.Id, report, viewer, token);
-        var goals = plan is null ? [] : (await db.Objectives.AsNoTracking()
-                .Where(o => o.EmployeePlanId == plan.Id && o.ArchivedAt == null).OrderBy(o => o.CreatedAt).ToListAsync(token))
-            .Select(o => new OneOnOneGoalDto(o.Id, o.CycleId, o.Title, o.CurrentStatus, o.CurrentPercentage)).ToList();
+        var objectives = plan is null ? [] : await db.Objectives.AsNoTracking()
+            .Where(o => o.EmployeePlanId == plan.Id && o.ArchivedAt == null).OrderBy(o => o.CreatedAt).ToListAsync(token);
+        var objectiveIds = objectives.Select(o => o.Id).ToList();
+        var notes = (await db.ProgressUpdates.AsNoTracking()
+                .Where(u => objectiveIds.Contains(u.ObjectiveId) && u.ContextNote != null && u.ContextNote != "")
+                .OrderByDescending(u => u.RecordedAt).Select(u => new { u.ObjectiveId, u.ContextNote }).ToListAsync(token))
+            .GroupBy(u => u.ObjectiveId).ToDictionary(g => g.Key, g => g.First().ContextNote);
+        var today = PerformanceClock.Today;
+        var goals = objectives.Select(o => new OneOnOneGoalDto(o.Id, o.CycleId, o.Title, o.CurrentStatus, o.CurrentPercentage)
+        {
+            Pace = ObjectivePace.On(o.StartDate, o.EndDate, today),
+            LastNote = notes.GetValueOrDefault(o.Id),
+        }).ToList();
         var approved = plan?.State == PlanLifecycleState.Approved;
         var praise = await PraisePolicy.Readable(db.Praise.AsNoTracking())
             .Where(p => p.Recipients.Any(r => r.EmployeeId == report)).OrderByDescending(p => p.GivenAt).FirstOrDefaultAsync(token);

@@ -193,6 +193,8 @@
     "add": "Ajouter",
     "addToAgenda": "Ajouter à l'ordre du jour",
     "carriesTo": "Ce qui n'est pas noté passe au {day}",
+    "paceToday": "Rythme attendu aujourd'hui : {pace} %",
+    "carriesItem": "Passe au {day}",
     "onlyYou": "Vous seul voyez ceci",
     "privateNotes": "Notes privées",
     "earlier": "Précédents",

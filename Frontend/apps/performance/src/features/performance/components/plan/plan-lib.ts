@@ -71,9 +71,9 @@ export function planChecks(readiness: PlanReadinessDto, say: Say = english("plan
     const every = readiness.alignmentPolicy === "EveryObjectiveConnected";
     checks.push({
       id: "direction",
-      label: every ? "Every objective supports strategic direction" : "At least one objective supports strategic direction",
+      label: every ? "Every goal supports strategic direction" : "At least one goal supports strategic direction",
       passed: hasObjectives && (every ? readiness.everyObjectiveConnectsToStrategicDirection : readiness.connectsToStrategicDirection),
-      detail: every ? "Align every objective to strategic direction" : "Align at least one objective to strategic direction",
+      detail: every ? "Align every goal to strategic direction" : "Align at least one goal to strategic direction",
     });
   }
   return checks;

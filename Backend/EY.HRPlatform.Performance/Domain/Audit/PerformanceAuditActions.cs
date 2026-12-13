@@ -17,7 +17,6 @@ public static class PerformanceAuditActions
     public const string ObjectivePublished = "Objective.Published";
     public const string ObjectiveRealigned = "Objective.Realigned";
     public const string ObjectiveArchived = "Objective.Archived";
-    public const string ContributionLocked = "Contribution.BaselineLocked";
     public const string ProgressCorrected = "Progress.Corrected";
     public const string MilestoneReopened = "Progress.MilestoneReopened";
     public const string ObjectiveStatusAcknowledged = "Objective.StatusAcknowledged";

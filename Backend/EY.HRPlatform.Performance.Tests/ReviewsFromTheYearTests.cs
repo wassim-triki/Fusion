@@ -58,6 +58,31 @@ public sealed class ReviewsFromTheYearTests
     }
 
     [Fact]
+    public async Task The_running_round_on_the_year_counts_self_reviews_peers_and_one_example_peer_for_hr_only()
+    {
+        var world = await CreateAsync();
+        await using var _ = world;
+        var round = await world.CreateRoundAsync(peers: true);
+        await world.LaunchAsync(round);
+
+        var review = (await Data(await world.Admin.GetAsync($"/api/performance/cycles/{world.Cycle.Id}/year"))).GetProperty("review");
+        int asked;
+        await using (var db = world.Factory.Store.NewContext()) asked = await db.PeerRequests.CountAsync();
+        Assert.True(asked > 0);
+        Assert.Equal(asked, review.GetProperty("peersAsked").GetInt32());
+        Assert.Equal(0, review.GetProperty("peersAnswered").GetInt32());
+        Assert.Equal(0, review.GetProperty("peersDeclined").GetInt32());
+        Assert.Equal(0, review.GetProperty("selfIn").GetInt32());
+        Assert.Equal(0, review.GetProperty("flagged").GetInt32());
+        var peer = review.GetProperty("peer");
+        Assert.True(peer.GetProperty("people").GetArrayLength() > 0);
+        Assert.All(review.GetProperty("reviewers").EnumerateArray(), r => Assert.Equal(0, r.GetProperty("late").GetInt32()));
+
+        var managerYear = await Data(await world.As(world.Mariam).GetAsync($"/api/performance/cycles/{world.Cycle.Id}/year"));
+        Assert.Equal(JsonValueKind.Null, managerYear.GetProperty("review").ValueKind);
+    }
+
+    [Fact]
     public async Task The_year_beside_the_review_reads_through_each_writers_lens_and_nobody_elses()
     {
         var world = await CreateAsync();

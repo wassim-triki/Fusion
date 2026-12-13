@@ -1,22 +1,4 @@
 {
-  "NewReviewRoundPage": {
-    "loadingCycle": "Chargement du cycle",
-    "cycle": "Cycle",
-    "noActiveCycle": "Aucun cycle actif",
-    "aReviewRoundBelongsTo": "Une campagne d’évaluation appartient à un cycle actif. Sélectionnez-en un avant de démarrer une campagne.",
-    "cycleIsNotActive": "Le cycle n’est pas actif",
-    "reviewRoundsCanOnlyBe": "Les campagnes d’évaluation ne peuvent être créées que dans un cycle actif.",
-    "startAReviewRound": "Démarrer une campagne d’évaluation",
-    "reviews": "Évaluations",
-    "aRoundOpensAReview": "Une campagne ouvre une période d’évaluation pour ce cycle. Sa liste de personnes évaluées part de la liste confirmée du cycle.",
-    "roundName": "Nom de la campagne",
-    "reviewPeriodStarts": "Début de la période d’évaluation",
-    "reviewPeriodEnds": "Fin de la période d’évaluation",
-    "cancel": "Annuler",
-    "creating": "Création…",
-    "createRound": "Créer la campagne",
-    "couldNotCreateThisReview": "Impossible de créer cette campagne d’évaluation."
-  },
   "CalibratedOutcome": {
     "afterCalibration": "Après calibrage",
     "youGave": "Vous avez donné {originalRating} · {originalRating2}",
@@ -26,133 +8,12 @@
     "wontSee": "{subject} ne verra pas",
     "yourRatingTheReason": "Votre note, la raison"
   },
-  "PeerListDrawer": {
-    "askedColleague": "{first} a sollicité {length} collègue",
-    "askedColleagues": "{first} a sollicité {length} collègues",
-    "keep": "Garder",
-    "swap": "Remplacer",
-    "remove": "Retirer {displayName}",
-    "add": "Ajouter",
-    "later": "Plus tard",
-    "approve": "Approuver {length}",
-    "praise": "{praiseExchanged} reconnaissance(s)"
-  },
-  "PeerRequestForm": {
-    "youDeclinedThisRequest": "Vous avez refusé cette demande.",
-    "reviews": "Évaluations",
-    "due": "Échéance le {dueDate}",
-    "sent": "Envoyée",
-    "hr": "RH",
-    "of": "{value} sur {length}",
-    "declineRequest": "Refuser la demande",
-    "decline": "Refuser",
-    "saving": "Enregistrement…",
-    "saved": "Enregistré {savedAt}"
-  },
-  "ReviewDraftBlock": {
-    "draft": "Brouillon",
-    "undo": "Annuler",
-    "drafting": "En rédaction",
-    "regenerate": "Régénérer"
-  },
-  "ReadyDraft": {
-    "discard": "Annuler",
-    "insert": "Insérer",
-    "kind": {
-      "objective": "objectifs",
-      "evidence": "pièces justificatives",
-      "feedback": "feedback",
-      "praise": "reconnaissance",
-      "one-on-one": "notes d’entretiens individuels",
-      "private-note": "vos notes privées",
-      "peer": "avis des pairs"
-    }
-  },
-  "SourceChip": {
-    "open": "Ouvrir"
-  },
   "LevelCards": {
     "theirView": "Son point de vue"
   },
   "ProgressRing": {
     "noProgressYet": "Pas encore d’avancement",
     "progress": "{share} % d’avancement"
-  },
-  "ReviewRecordPage": {
-    "review": "Vérification"
-  },
-  "YearChips": {
-    "developmentGoals": "{developmentGoals} objectifs de développement",
-    "feedback": "{feedback} feedback",
-    "praise": "{praise} reconnaissance(s)",
-    "oneOnOnes": "{count} entretiens individuels",
-    "released": "publiée"
-  },
-  "SubjectHeading": {
-    "reviews": "Évaluations",
-    "your": "Votre {toLowerCase}",
-    "reviewsYou": "{slice}–{slice2} · {reviewerDisplayName} vous évalue"
-  },
-  "SelfAssessmentWriter": {
-    "reviewsYou": "{slice}–{slice2} · {reviewerDisplayName} vous évalue{value}",
-    "yourReviewsStages": "Les étapes de votre évaluation",
-    "objectives": "Objectifs",
-    "competencies": "Compétences",
-    "questions": "Questions",
-    "left": "restant(s)",
-    "due": "Échéance le {selfAssessmentDue}",
-    "questionsLeft": "{count, plural, one {# question} other {# questions}}"
-  },
-  "PeersAsked": {
-    "remove": "Retirer {displayName}",
-    "sendTo": "Envoyer à {reviewer}",
-    "cancel": "Annuler",
-    "change": "Modifier"
-  },
-  "ObjectiveCard": {
-    "feedback": "{authorName} · feedback, {dayLabel}"
-  },
-  "SubmittedView": {
-    "submitted": "Soumis le {dayLabel}",
-    "isWritingYourReview": "{reviewer} rédige votre évaluation",
-    "yourReviewsStages": "Les étapes de votre évaluation",
-    "locked": "Verrouillé",
-    "competencies": "Compétences",
-    "rated": "{length} notés · {join}",
-    "questions": "Questions",
-    "answered": "{length} répondues",
-    "overall": "Global{value}"
-  },
-  "ReleasedView": {
-    "acknowledged": "Pris connaissance",
-    "pdf": "PDF",
-    "yourResult": "Votre résultat",
-    "objectives": "Objectifs",
-    "competencies": "Compétences",
-    "acknowledge": "Prendre en compte",
-    "released": "Publiée"
-  },
-  "ReviewerView": {
-    "reviews": "Évaluations",
-    "submitReview": "Soumettre l’évaluation",
-    "pdf": "PDF",
-    "reviewStages": "Étapes de l’évaluation",
-    "whereTheReviewStands": "Où en est l’évaluation",
-    "yours": "Les vôtres",
-    "objectives": "Objectifs",
-    "you": "Vous",
-    "competencies": "Compétences",
-    "competency": "Compétence",
-    "comment": "Commentaire",
-    "overall": "Global",
-    "potential": "Potentiel",
-    "theirView": "Point de vue de {subject} : {level}"
-  },
-  "PeerAnswers": {
-    "noAnswersYet": "Aucune réponse pour l’instant.",
-    "showLess": "Afficher moins",
-    "showAll": "Tout afficher",
-    "declined": "{displayName} a refusé"
   },
   "AdministratorView": {
     "managerAssessment": "Évaluation du manager",
@@ -204,16 +65,10 @@
   },
   "Workspace": {
     "reviews": "Évaluations",
-    "newRound": "Nouvelle campagne",
     "noReviewYetIn": "Pas encore d’évaluation dans",
-    "thisCycle": "ce cycle",
+    "thisCycle": "cette année",
     "reviewsYouWrite": "Évaluations que vous rédigez",
     "yourTeam": "Votre équipe"
-  },
-  "YourReviewsCount": {
-    "yourReviews": "Vos évaluations",
-    "due": "Échéance le {due}",
-    "readyNow": "{ready} prêtes maintenant"
   },
   "OwnReviewCard": {
     "yourResultIsReleased": "Votre résultat est publié",
@@ -249,50 +104,34 @@
   "NotIncluded": {
     "youreNotInThe": "Vous ne faites pas partie de {roundName}"
   },
-  "ReadyForYou": {
-    "readyForYou": "Prêtes pour vous",
-    "writeReview": "Rédiger l’évaluation",
-    "overall": "global",
-    "noSelfAssessment": "Aucune auto-évaluation",
-    "view": "Point de vue : {row}",
-    "of": "{peerAnswered} sur {peerTotal}",
-    "noneAsked": "Aucun sollicité",
-    "peers": "Pairs",
-    "noProgressYet": "Pas encore d’avancement",
-    "atRisk": "· {atRisk} à risque",
-    "plan": "Plan",
-    "feedback": "feedback ·",
-    "praise": "reconnaissance",
-    "theirYear": "Son année"
-  },
   "TeamTable": {
     "person": "Auteur",
     "peers": "Pairs",
     "selfAssessment": "Auto-évaluation",
-    "peerInput": "Avis des pairs",
     "yourReview": "Votre évaluation",
     "action": "Action"
   },
   "TeamRow": {
-    "notAsked": "Non sollicité",
-    "submitted": "Soumis",
     "writing": "En rédaction",
-    "notStarted": "Non commencé",
-    "due": "Échéance le {dueDate}",
-    "of": "{peerAnswered} sur {peerTotal}",
-    "declined": "{peerDeclined} ont refusé",
-    "inCalibration": "En calibrage",
-    "youRated": "Vous avez noté {value}",
-    "final": "Finale {finalRating}",
-    "changedInCalibration": "Modifiées en calibrage",
-    "calibrated": "Calibrée",
-    "after": "Après {name}",
     "readyToWrite": "Prête à rédiger",
     "closed": "Clôturé",
-    "released": "Publiée",
     "writeReview": "Rédiger l’évaluation",
     "openSReview": "Ouvrir l’évaluation de {subjectDisplayName}",
-    "asked": "{peerCount} sollicités"
+    "selfIn": "Reçue le {day}",
+    "selfNotIn": "Pas reçue, pour le {day}",
+    "selfDue": "Pour le {day}",
+    "peers": "{answered} sur {total}",
+    "peersDeclined": "{answered} sur {total}, {declined} refusé(s)",
+    "onceItsIn": "Une fois reçue",
+    "writingSaved": "En cours, enregistrée {day}",
+    "sent": "Envoyée, {label}",
+    "sentChanged": "Envoyée, {label}, maintenant {final}",
+    "sentPlain": "Envoyée",
+    "continue": "Continuer",
+    "nudge": "Relancer",
+    "nudged": "Relancé aujourd’hui",
+    "couldntNudge": "La relance n’a pas pu être envoyée.",
+    "open": "Ouvrir"
   },
   "SessionLead": {
     "toLookAt": "{count, plural, one {# évaluation à regarder} other {# évaluations à regarder}}",
@@ -305,7 +144,7 @@
     "managerReviewsClose": "Clôture des évaluations des managers",
     "calibration": "Calibrage",
     "whenManagerReviewsAreIn": "Quand les évaluations des managers sont reçues",
-    "cycleEnds": "Fin du cycle",
+    "cycleEnds": "Fin de l’année",
     "runningLaunched": "En cours · lancée le {dayLabel}",
     "person": "personne",
     "people": "collaborateurs",
@@ -326,7 +165,6 @@
   "FirstRoundCard": {
     "eyebrow": "Votre prochaine étape",
     "headline": "Préparez la campagne d'évaluation <em>{year}</em>",
-    "setUp": "Préparer la campagne",
     "inYear": "Dans l'année",
     "approved": "Plans approuvés",
     "yearEnds": "Fin de l'année"
@@ -386,16 +224,10 @@
     "closed": "Clôturé"
   },
   "RunningActions": {
-    "calibration": "Calibrage",
-    "finalizeAndRelease": "Finaliser et publier {ready}",
-    "finalizeAndRelease2": "Finaliser et publier",
-    "reviewReleased": "{length} évaluation publiée.",
-    "reviewsReleased": "{length} évaluations publiées.",
-    "readyReviewsCouldntBeReleased": "Les évaluations prêtes n’ont pas pu être publiées."
+    "calibration": "Calibrage"
   },
   "MoveDueDates": {
     "dueDatesMovedEveryoneAffected": "Échéances déplacées. Toutes les personnes concernées ont été prévenues.",
-    "dueDates": "Échéances",
     "moveDueDates": "Déplacer les échéances",
     "everyoneAffectedIsNotifiedRecorded": "Toutes les personnes concernées sont prévenues, enregistré dans l’activité de la campagne",
     "due": "Échéance : {label}",
@@ -412,38 +244,8 @@
     }
   },
   "RoundRunning": {
-    "due": "Échéance le {dueDate}",
-    "released": "Publiée",
-    "byTeam": "Par équipe",
-    "furthestBehindFirst": "Les plus en retard d’abord",
-    "team": "Équipe",
-    "self": "Auto",
-    "peers": "Pairs",
-    "manager": "Manager",
-    "attention": "Attention",
-    "person": "personne",
-    "people": "collaborateurs",
-    "reminders": "Relances",
-    "next": "Prochaine : {date}",
-    "nothingOpenToRemind": "Aucune relance à envoyer.",
-    "n3DaysBeforeEachDue": "3 jours avant chaque échéance, le lendemain, puis chaque semaine, dans l’application et par e-mail",
     "roundActivity": "Activité de la campagne",
-    "configurationFrozenAtLaunch": "Configuration, figée au lancement",
-    "selfTile": "Auto-évaluations",
-    "peerTile": "Avis des pairs",
-    "managerTile": "Évaluations des managers",
-    "open": "{open} ouvertes",
-    "openLate": "{open} ouvertes, {late} en retard",
-    "declined": "{declined} refus",
-    "readyToWrite": "{count} prêtes à rédiger",
-    "afterCalibration": "Après calibrage",
-    "readyToRelease": "{count} prêtes à publier",
-    "reminder": {
-      "self": "{count} auto-évaluations",
-      "peerLists": "{count} listes de pairs",
-      "peerInputs": "{count} réponses de pairs",
-      "managers": "{count} évaluations des managers"
-    }
+    "configurationFrozenAtLaunch": "Configuration, figée au lancement"
   },
   "Activity": {
     "noActivityYet": "Aucune activité pour l’instant."
@@ -490,7 +292,7 @@
     "to": "à",
     "reviewPeriodEnds": "Fin de la période d’évaluation",
     "period": "Période",
-    "withinTheCycle": "Dans le cycle",
+    "withinTheCycle": "Dans l’année",
     "selfAssessment": "Auto-évaluation",
     "thePersonReflectsFirst": "La personne fait d’abord son bilan",
     "peerInput": "Avis des pairs",
@@ -517,14 +319,14 @@
     "reminders3DaysBeforeThe": "Relances 3 jours avant, le lendemain, puis chaque semaine",
     "whosIn": "Qui participe",
     "reviewers": "Évaluateurs",
-    "managerAtCycleStartFrom": "Manager au début du cycle, selon Core HR",
+    "managerAtCycleStartFrom": "Manager au début de l’année, selon Core HR",
     "readyToLaunch": "Prêt à lancer",
     "launch": "Lancement",
-    "periodInsideTheCycle": "Période dans le cycle",
+    "periodInsideTheCycle": "Période dans l’année",
     "componentsCompetencies": "{round} composantes, {length} compétences",
     "questionsFor": "{length} questions pour",
     "audiences": "publics",
-    "dueDatesBeforeTheCycle": "Échéances avant la fin du cycle",
+    "dueDatesBeforeTheCycle": "Échéances avant la fin de l’année",
     "person": "personne",
     "people": "collaborateurs",
     "toResolve": "· {subjectIssueCount} à résoudre",
@@ -554,7 +356,7 @@
       "NoPeerQuestions": "L’avis des pairs demande au moins une question pour les pairs",
       "NoCompetencies": "Les compétences sont activées mais aucune n’est choisie",
       "DueDateBeforeLaunch": "Une échéance est antérieure à aujourd’hui",
-      "DueDateAfterCycleEnd": "Une échéance est postérieure à la fin du cycle",
+      "DueDateAfterCycleEnd": "Une échéance est postérieure à la fin de l’année",
       "ManagerBeforeSelf": "L’évaluation du manager est attendue avant l’auto-évaluation",
       "RoundRunning": "Une autre campagne est en cours"
     }
@@ -569,13 +371,13 @@
     "self": "Auto",
     "peers": "Pairs",
     "manager": "Manager",
-    "cycleEnds": "Fin du cycle"
+    "cycleEnds": "Fin de l’année"
   },
   "WhoIsIn": {
     "of": "sur {total}",
     "ofInTheRound": "{included} sur {total} dans la campagne",
-    "everyoneInTheCycleExcept": "Tout le cycle, sauf",
-    "everyoneInTheCycle": "Tout le cycle",
+    "everyoneInTheCycleExcept": "Tout le monde cette année, sauf",
+    "everyoneInTheCycle": "Tout le monde cette année",
     "done": "Terminé",
     "manage": "Gestion",
     "leftOut": "Exclus",
@@ -599,10 +401,6 @@
       "InactiveReviewer": "l’évaluateur est parti",
       "SelfReview": "s’évaluerait lui-même"
     }
-  },
-  "useDraft": {
-    "sentTo": "Envoyée à {name}.",
-    "submitted": "Votre évaluation est soumise."
   },
   "parts": {
     "dueToday": "échéance aujourd’hui",
@@ -704,6 +502,17 @@
       "OnTrack": "En bonne voie",
       "AtRisk": "À risque",
       "OffTrack": "En retard"
+    },
+    "said": "{name} a écrit",
+    "saidTo": "{name} a écrit, à « {question} »",
+    "source": {
+      "objective": "Mise à jour d’objectif, {day}",
+      "evidence": "Preuve, {day}",
+      "praise": "Félicitation, {who}, {day}",
+      "feedback": "Retour, {who}, {day}",
+      "oneOnOne": "1:1, {day}",
+      "note": "Votre note, {day}",
+      "peer": "Collègue, {who}"
     }
   },
   "Review": {
@@ -739,7 +548,12 @@
       "you": "Vous",
       "self": "{name}",
       "peers": "Pairs",
-      "results": "Résultats"
+      "results": "Résultats",
+      "yourSelf": "Auto-évaluation",
+      "with": "Chez {name}",
+      "theirReview": "Évaluation de {name}",
+      "calibration": "Calibrage",
+      "hr": "RH"
     },
     "sendTo": "Envoyer à {name}",
     "takenBack": "Reprise ; vous pouvez la modifier",
@@ -780,7 +594,21 @@
     "remindThem": "Relancer les {count}",
     "remindSends": "Envoie une notification indiquant que vous attendez leur réponse",
     "stillToAnswer": "Réponse attendue : {names}",
-    "askedOfFive": "{count} sur 5"
+    "askedOfFive": "{count} sur 5",
+    "subDue": "{round}, à rendre le {day}{left, plural, =0 {, aujourd’hui} one {, dans # jour} other {, dans # jours}}",
+    "subSent": "{round}, envoyée à {name} le {day}",
+    "ratingBeside": "{name} voit votre note à côté de la sienne ; elle ne fixe pas la sienne.",
+    "weightedGrade": "Note pondérée",
+    "dueSaved": "Pour le {day}{saved, select, saved {, enregistré à l’instant} saving {, enregistrement} other {}}",
+    "sendToCalibration": "Envoyer à la calibration",
+    "look": {
+      "label": "La calibration regardera celle-ci :",
+      "ratesHigh": "vous notez plus haut que la plupart des managers, {manager} contre {everyone}",
+      "ratesLow": "vous notez plus bas que la plupart des managers, {manager} contre {everyone}",
+      "moved": "{name} a bougé de deux niveaux ou plus depuis {cycle}, où le résultat était {label}",
+      "goalsHigh": "les objectifs de {name} sont atteints à {grade}, plus que ce que « {level} » suppose",
+      "goalsLow": "les objectifs de {name} sont atteints à {grade}, moins que ce que « {level} » suppose"
+    }
   },
   "Letter": {
     "from": "De {name}, publiée le {day}",
@@ -791,14 +619,11 @@
     "lastYear": "L'an dernier {label}",
     "firstReview": "Votre première revue",
     "yourGoals": "Vos objectifs",
-    "forTheYear": "pour l'année",
     "youSaid": "Vous avez dit",
-    "inYourSelfReview": "dans votre auto-évaluation",
     "gradeChanged": "{name} a changé la note : {reason}",
     "howYouWorked": "Votre façon de travailler",
     "you": "Vous",
     "fromYourPeers": "De vos pairs",
-    "answered": "{count, plural, one {# a répondu} other {# ont répondu}}",
     "onAgenda": "À l'ordre du jour de votre 1:1 du {day}",
     "talkItOver": "En parler lors de notre 1:1",
     "couldntTalk": "Aucun 1:1 avec {name} n'est encore prévu.",
@@ -814,9 +639,31 @@
     "cancel": "Annuler",
     "commentSent": "{name} peut lire votre commentaire",
     "couldntComment": "Le commentaire n'a pas pu être envoyé.",
-    "send": "Envoyer"
+    "send": "Envoyer",
+    "words": "Les mots de {name}",
+    "questionByQuestion": "Question par question",
+    "youSaidLevel": "Vous avez dit {level}",
+    "allAnswers": "Les {count} réponses",
+    "fewerAnswers": "Moins de réponses"
   },
   "Handover": {
     "openingOnHome": "Ouverture sur l'accueil"
+  },
+  "DraftRoundButton": {
+    "draftTheRound": "Préparer la campagne",
+    "drafting": "Préparation…",
+    "couldNotDraft": "Impossible de préparer la campagne."
+  },
+  "RoundDue": {
+    "roundDue": "{round}, pour le {day}"
+  },
+  "WriteHeadline": {
+    "label": "Revues à écrire",
+    "ready": "<em>{count}</em> à écrire",
+    "sent": "{count} envoyées",
+    "waiting": "{count, plural, one {# attend une auto-évaluation} other {# attendent une auto-évaluation}}",
+    "nothing": "Aucune revue à écrire",
+    "write": "Écrire celle de {name}",
+    "continue": "Continuer celle de {name}"
   }
 }

@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
-import type { PerformanceReviewDto } from "@repo/api";
+import type { CalibrationFlagDto, PerformanceReviewDto, RatingScaleLevelDto } from "@repo/api";
 import { useRecentRecord } from "@repo/api/react";
 import { cn, showStatus } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
@@ -13,7 +13,7 @@ import { Briefcase, ClipboardList, Measurement, Scale as ScaleIcon, X } from "@r
 import { AsyncButton, FlowSteps, PageContainer, EmptyPage, PagePermissionNotice, PageSkeleton, useBreadcrumbLabel } from "@repo/ds/shell";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { useReview } from "../../api/use-reviews";
-import { usePeerCommands, useReviewActions, useReviewYear } from "../../api/use-review-work";
+import { useCalibrationLook, usePeerCommands, useReviewActions, useReviewYear } from "../../api/use-review-work";
 import { RecordCycleScope, useWorkspaceContext } from "../../api/use-workspace";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { ContentUnavailable } from "../content-unavailable";
@@ -78,6 +78,13 @@ function WrittenReview({ record, side, readOnly }: { record: PerformanceReviewDt
   const competencies = record.items.filter((i) => i.kind === "Competency");
   const questions = record.questions.filter((q) => q.audience === (self ? "Person" : "Manager"));
   const selfIn = !record.selfAssessmentEnabled || record.state !== "SelfAssessment";
+  // The manager writes against her words (D-185). Her questions and his are separate lists with no link between them,
+  // so her answers sit together above his first answer, each under her own question, never paired by guess.
+  const theirs = self ? [] : record.questions.filter((q) => q.audience === "Person" && q.selfAnswer?.trim())
+    .map((q) => ({ name: subject, text: q.selfAnswer!.trim(), question: q.text }));
+  const saidAt = (index: number) => (index === 0 ? theirs : undefined);
+  const sources = self ? undefined : new Map((year.data ?? []).map((item) => [item.key, item]));
+  const look = useCalibrationLook(record.id, form.draft.overall, !self && !readOnly && record.calibrationEnabled);
   const grade = (item: (typeof goals)[number]) => form.draft.grades[item.itemId]?.grade ?? gradeOf(item, side);
 
   const pick = (key: string) => {
@@ -93,14 +100,15 @@ function WrittenReview({ record, side, readOnly }: { record: PerformanceReviewDt
 
   return (
     <div className="grid gap-4 pb-16">
-      <ReviewHead record={record} side={side} readOnly={readOnly} onSend={send} sending={form.sending} />
+      <ReviewHead record={record} side={side} readOnly={readOnly} onSend={send} sending={form.sending} saving={form.state} />
       {!self && !readOnly ? <WaitingOn record={record} /> : null}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_450px]">
         <div className="grid content-start gap-5">
           {goals.length ? (
             <section className="grid gap-3.5 rounded-surface bg-card px-6 py-[22px]">
               <SectionHead title={self ? t("yourGoals") : t("goals")} icon={Measurement} from={t("goalsFrom")}
-                aside={<><span className="text-[17px] font-semibold tabular-nums text-foreground">{gradeShare(planGrade(goals, grade))}</span> {t("forTheYear")}</>} />
+                aside={self ? <><span className="text-[17px] font-semibold tabular-nums text-foreground">{gradeShare(planGrade(goals, grade))}</span> {t("forTheYear")}</>
+                  : <>{t("weightedGrade")} <span className="text-[17px] font-semibold tabular-nums text-foreground">{gradeShare(planGrade(goals, grade))}</span></>} />
               <div>
                 {goals.map((item) => (
                   <GoalGradeRow key={item.itemId} item={item} side={side} readOnly={readOnly} who={t("you")}
@@ -113,8 +121,9 @@ function WrittenReview({ record, side, readOnly }: { record: PerformanceReviewDt
           {questions.length ? (
             <section className="grid gap-[22px] rounded-surface bg-card px-6 py-[22px]">
               <SectionHead title={t("inYourWords")} icon={ClipboardList} from={t("questionsFrom", { round: record.reviewRoundName })} />
-              {questions.map((q) => (
-                <Answer key={q.questionId} reviewId={record.id} question={q} readOnly={readOnly} numbers={numbers} cite={cite} onCite={pick}
+              {questions.map((q, index) => (
+                <Answer key={q.questionId} reviewId={record.id} question={q} readOnly={readOnly} numbers={self ? numbers : noNumbers} cite={cite} onCite={pick}
+                  said={theirs.length ? saidAt(index) : undefined} sources={sources}
                   value={form.draft.answers[q.questionId] ?? { text: "", citations: [] }}
                   onChange={(next) => form.change((d) => ({ ...d, answers: { ...d.answers, [q.questionId]: next } }))}
                   draftLabel={self ? t("draftedFromYourYear") : t("draftedFromTheirYear", { name: subject })}
@@ -161,6 +170,8 @@ function WrittenReview({ record, side, readOnly }: { record: PerformanceReviewDt
             <Scale levels={record.ratingScale} label={self ? t("yourYearOverall") : t("overall")} readOnly={readOnly}
               value={form.draft.overall} onPick={(value) => form.change((d) => ({ ...d, overall: value }))}
               mine={!self && record.selfAssessment?.overallRating != null ? { value: record.selfAssessment.overallRating, name: record.subjectDisplayName, id: record.subjectEmployeeId } : undefined} />
+            {self ? <p className="type-meta text-muted-foreground">{t("ratingBeside", { name: reviewer })}</p> : null}
+            {look.data?.flag && !readOnly ? <CalibrationLook flag={look.data.flag} name={subject} rating={form.draft.overall} levels={record.ratingScale} /> : null}
             {!self && record.potentialEnabled ? (
               <div className="grid gap-2 border-t border-border pt-3.5">
                 <span className="text-sm font-semibold text-foreground">{t("potential", { name: subject })}</span>
@@ -178,6 +189,24 @@ function WrittenReview({ record, side, readOnly }: { record: PerformanceReviewDt
   );
 }
 
+const noNumbers = new Map<string, number>();
+
+/** Before sending, why Fusion's flag rules would take this review to calibration (D-185), as facts in the manager's own words. */
+function CalibrationLook({ flag, name, rating, levels }: { flag: CalibrationFlagDto; name: string; rating: number | null; levels: RatingScaleLevelDto[] }) {
+  const t = useTranslations("reviews.Review.look");
+  const average = (value: number | null) => (value ?? 0).toFixed(1);
+  const why = flag.kind === "ratesHigh" || flag.kind === "ratesLow"
+    ? t(flag.kind, { manager: average(flag.managerAverage), everyone: average(flag.everyoneAverage) })
+    : flag.kind === "moved"
+      ? t("moved", { name, cycle: flag.lastCycle ?? "", label: levels.find((level) => level.value === flag.lastRating)?.label ?? "" })
+      : t((flag.grade ?? 0) >= 0.8 ? "goalsHigh" : "goalsLow", { name, grade: gradeShare(flag.grade ?? 0), level: levels.find((level) => level.value === rating)?.label ?? "" });
+  return (
+    <p role="status" className="text-sm font-semibold">
+      <span className="text-warning">{t("label")}</span> <span className="text-foreground">{why}</span>
+    </p>
+  );
+}
+
 /** A section's title with where it comes from under it, in the same place on every section (B-454). */
 function SectionHead({ title, icon: Icon, from, aside }: { title: string; icon: ComponentType<{ className?: string }>; from: string; aside?: ReactNode }) {
   return (
@@ -192,12 +221,13 @@ function SectionHead({ title, icon: Icon, from, aside }: { title: string; icon: 
 }
 
 /** The person's face, whose review it is, where it stands (D-67) and the one action. */
-function ReviewHead({ record, side, readOnly, onSend, sending }: {
+function ReviewHead({ record, side, readOnly, onSend, sending, saving }: {
   record: PerformanceReviewDto;
   side: Side;
   readOnly: boolean;
   onSend: () => Promise<unknown>;
   sending: boolean;
+  saving: "idle" | "saving" | "saved" | "failed";
 }) {
   const t = useTranslations("reviews.Review");
   const locale = useLocale();
@@ -205,15 +235,26 @@ function ReviewHead({ record, side, readOnly, onSend, sending }: {
   const { subject, reviewer } = names(record);
   const self = side === "self";
   const schedule = record.schedule;
+  const at = record.state === "SelfAssessment" ? "self" : record.state === "ManagerAssessment" ? "manager" : record.state === "Calibration" || record.state === "ReadyToFinalize" ? "calibration" : "results";
+  // Each step says who holds it: "With Yasmine" while it's theirs, their name once it's behind, HR for calibration (D-67).
+  const holder = (key: string, name: string) => (at === key ? t("steps.with", { name }) : name);
   const steps = [
-    ...(record.selfAssessmentEnabled ? [{ key: "self", label: self ? t("steps.you") : t("steps.self", { name: subject }), detail: schedule?.selfAssessmentDue ? dayMonth(schedule.selfAssessmentDue, locale) : undefined }] : []),
-    ...(record.peerInputEnabled ? [{ key: "peers", label: t("steps.peers") }] : []),
-    { key: "manager", label: self ? reviewer : t("steps.you"), detail: schedule?.managerAssessmentDue ? dayMonth(schedule.managerAssessmentDue, locale) : undefined },
-    { key: "results", label: t("steps.results") },
+    ...(record.selfAssessmentEnabled ? [{ key: "self", label: self ? t("steps.yourSelf") : t("steps.self", { name: subject }), detail: self || at === "self" ? holder("self", subject) : schedule?.selfAssessmentDue ? dayMonth(schedule.selfAssessmentDue, locale) : undefined }] : []),
+    ...(record.peerInputEnabled ? [{ key: "peers", label: t("steps.peers"), detail: undefined }] : []),
+    { key: "manager", label: self ? t("steps.theirReview", { name: reviewer }) : t("steps.you"), detail: self ? holder("manager", reviewer) : schedule?.managerAssessmentDue ? dayMonth(schedule.managerAssessmentDue, locale) : undefined },
+    ...(record.calibrationEnabled ? [{ key: "calibration", label: t("steps.calibration"), detail: t("steps.hr") }] : []),
+    { key: "results", label: t("steps.results"), detail: undefined },
   ];
-  const at = record.state === "SelfAssessment" ? "self" : record.state === "ManagerAssessment" ? "manager" : "results";
   const current = Math.max(0, steps.findIndex((s) => s.key === at));
-  const job = [record.reviewRoundName, record.subjectJobTitle].filter(Boolean).join(", ");
+  const sentOn = record.selfAssessment?.submittedAt ? dayMonth(record.selfAssessment.submittedAt, locale) : null;
+  const due = schedule?.selfAssessmentDue ?? record.dueDate;
+  const left = due ? Math.round((new Date(`${due.slice(0, 10)}T00:00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000) : null;
+  // The line under the title: the round and when it's due, or when it went to the manager.
+  const sub = self
+    ? readOnly
+      ? t("subSent", { round: record.reviewRoundName, name: reviewer, day: sentOn ?? "" })
+      : due ? t("subDue", { round: record.reviewRoundName, day: dayMonth(due, locale), left: Math.max(0, left ?? 0) }) : record.reviewRoundName
+    : record.dueDate ? t("dueSaved", { day: dayMonth(record.dueDate, locale), saved: saving }) : record.reviewRoundName;
 
   let action: ReactNode = null;
   if (self && !readOnly) {
@@ -227,6 +268,7 @@ function ReviewHead({ record, side, readOnly, onSend, sending }: {
     action = (
       <AsyncButton variant="outline" pending={actions.takeBack.isLoading}
         onClick={() => void actions.takeBack.mutateAsync(undefined).then(() => toast.success(t("takenBack"))).catch((error) => reportPerformanceFailure(error, t("couldntTakeBack")))}>
+        <X data-icon="inline-start" aria-hidden />
         {t("takeItBack")}
       </AsyncButton>
     );
@@ -234,22 +276,26 @@ function ReviewHead({ record, side, readOnly, onSend, sending }: {
     action = (
       <AsyncButton pending={sending} disabled={record.state === "SelfAssessment"} title={record.state === "SelfAssessment" ? t("afterSelfReview", { name: subject }) : undefined}
         onClick={() => void onSend()}>
-        {t("submitReview")}
+        {record.calibrationEnabled ? t("sendToCalibration") : t("submitReview")}
       </AsyncButton>
     );
   }
+  const saveWord = saving === "saving" ? t("saving") : saving === "saved" ? t("saved") : null;
 
   return (
-    <div className="flex flex-wrap items-center gap-4 pt-1">
-      <PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="xl" className="size-[52px]" />
-      <div className="grid min-w-0 gap-0.5">
-        <h1 className="type-narrative text-[26px] font-medium leading-tight text-foreground">{self ? t("yourSelfReview") : record.subjectDisplayName}</h1>
-        <span className="text-sm text-muted-foreground">{job}</span>
+    <div className="grid gap-5 pt-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        {self ? null : <PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="xl" className="size-[52px]" />}
+        <div className="grid min-w-0 gap-1">
+          <h1 className="type-narrative text-[30px] font-medium leading-tight text-foreground">{self ? t("yourSelfReview") : record.subjectDisplayName}</h1>
+          <span className="type-label font-semibold text-foreground">{sub}</span>
+        </div>
+        <div className="ms-auto flex items-center gap-4">
+          {self && !readOnly ? <span role="status" className="min-w-12 text-end text-[13px] text-muted-foreground">{saveWord}</span> : null}
+          {action}
+        </div>
       </div>
-      <div className="ms-auto flex flex-wrap items-center gap-4">
-        <FlowSteps className="w-[420px] max-w-full" label={t("whereItStands")} current={current} steps={steps.map(({ label, detail }) => ({ label, detail }))} />
-        {action}
-      </div>
+      <FlowSteps className="max-w-[640px]" label={t("whereItStands")} current={current} steps={steps.map(({ label, detail }) => ({ label, detail }))} />
     </div>
   );
 }

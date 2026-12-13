@@ -3,23 +3,25 @@
 import { WorkspaceSkeleton } from "@/shell/workspace-skeletons";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { ReviewsWorkspaceDto, ReviewsWorkspaceOwnDto, ReviewsWorkspaceRoundDto, ReviewsWorkspaceSessionDto, ReviewsWorkspaceTeamRowDto } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";
-import { PageContainer, PageHeader, StatusBadge } from "@repo/ds/shell";
+import { AsyncButton, PageContainer, PageHeader, StatusBadge } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
-import { ArrowRight, Check, ChevronRight, Download, Layers, Pencil, Plus } from "@repo/ds/icons";
+import { ArrowRight, Bell, Download, Layers, Pencil } from "@repo/ds/icons";
 import { useSelectedCycleId } from "../../api/use-workspace";
-import { useDownloadReviewPdf, useReviewsWorkspace } from "../../api/use-review-work";
+import { useDownloadReviewPdf, useReviewActions, useReviewsWorkspace } from "../../api/use-review-work";
+import { reportPerformanceFailure } from "../../api/performance-failure";
 import { ContentUnavailable } from "../content-unavailable";
 import { formatDate } from "../../lib";
-import { calibrationHref, newReviewRoundHref, peerRequestHref, reviewHref, roundHref, withCycle } from "@/lib/performance-routes";
+import { calibrationHref, peerRequestHref, reviewHref, roundHref, withCycle } from "@/lib/performance-routes";
 import { CountTile, DueChip, ReviewSection, StageTrack, dayLabel, dueIn, type Step } from "./review-parts";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { useSay } from "@repo/ds/lib/say";
 import { NextCard, em, type NextColumn } from "../year/year-next";
+import { DraftRoundButton } from "./draft-round-button";
 import { PERFORMANCE_SPOTS } from "../screen-tours";
 import type { Say } from "@/i18n/say";
 
@@ -54,9 +56,7 @@ function Workspace({ data }: { data: ReviewsWorkspaceDto }) {
         title={t("reviews")}
         size="display"
         description={headline(data, running, headlineWords, format.locale)}
-        actions={data.canAdminister && lead !== "firstRound" ? (
-          <Button variant="outline" asChild><Link href={withCycle(newReviewRoundHref(), data.cycleId)}><Plus className="size-4" aria-hidden />{t("newRound")}</Link></Button>
-        ) : writes ? <YourReviewsCount rows={data.toWrite} /> : null}
+        actions={writes ? <RoundDue rows={data.toWrite} /> : null}
       />
 
       <div className="space-y-10">
@@ -64,7 +64,6 @@ function Workspace({ data }: { data: ReviewsWorkspaceDto }) {
         <div data-tour={PERFORMANCE_SPOTS.reviewsLead} className="empty:hidden">
           {lead === "round" && running ? <RunningRoundCard round={running} cycleId={data.cycleId} cycleEnd={data.cycleEnd} /> : null}
           {lead === "firstRound" ? <FirstRoundCard data={data} /> : null}
-          {lead === "ready" ? <ReadyForYou row={ready[0]!} cycleId={data.cycleId} /> : null}
           {ownIsLead && data.own ? <OwnReviewCard own={data.own} cycleName={data.cycleName} cycleId={data.cycleId} /> : null}
         </div>
         {!data.own && data.notIncluded ? <NotIncluded data={data} /> : null}
@@ -74,7 +73,8 @@ function Workspace({ data }: { data: ReviewsWorkspaceDto }) {
         {ownIsLead && data.own && data.own.state !== "Finalized" && data.year ? <YearFacts data={data} /> : null}
 
         {writes ? (
-          <div data-tour={PERFORMANCE_SPOTS.reviewsTeam}>
+          <div data-tour={PERFORMANCE_SPOTS.reviewsTeam} className="grid gap-6">
+            <WriteHeadline rows={data.toWrite} cycleId={data.cycleId} />
             <TeamTable rows={data.toWrite} cycleId={data.cycleId} title={data.canAdminister ? t("reviewsYouWrite") : t("yourTeam")} />
           </div>
         ) : null}
@@ -95,28 +95,18 @@ function headline(data: ReviewsWorkspaceDto, running: ReviewsWorkspaceRoundDto |
     const count = data.rounds.filter((r) => r.state === "Active").length;
     return (count ? say("running", { count, cycle: data.cycleName ?? "" }) : data.cycleName ?? "").trim() || undefined;
   }
-  if (data.toWrite.length > 0) return data.toWrite[0]!.roundName;
   if (data.own && data.own.state === "SelfAssessment" && data.own.selfAssessmentEnabled)
     return say("selfDue", { round: data.own.roundName, day: dayLabel(data.own.selfAssessmentDue, locale) });
   if (data.own) return data.own.roundName;
   return running?.name;
 }
 
-function YourReviewsCount({ rows }: { rows: ReviewsWorkspaceTeamRowDto[] }) {
+/** The round and when reviews are due, at the page's right (D-185). */
+function RoundDue({ rows }: { rows: ReviewsWorkspaceTeamRowDto[] }) {
   const format = useFormat();
-  const t = useTranslations("reviews.YourReviewsCount");
-  const done = rows.filter((r) => r.reviewStep === "Submitted" || r.reviewStep === "Released").length;
-  const ready = rows.filter((r) => r.nextAction === "WriteReview").length;
-  const due = rows.find((r) => r.state === "ManagerAssessment" || r.state === "SelfAssessment")?.dueDate ?? null;
-  return (
-    <div className="flex items-center gap-3">
-      <span className="flex size-12 items-center justify-center rounded-full bg-card type-label tabular-nums text-foreground">{done}/{rows.length}</span>
-      <div>
-        <p className="type-label text-foreground">{t("yourReviews")}</p>
-        <p className="type-meta text-muted-foreground">{[due ? t("due", { due: dayLabel(due, format.locale) }) : null, ready ? t("readyNow", { ready }) : null].filter(Boolean).join(" · ")}</p>
-      </div>
-    </div>
-  );
+  const t = useTranslations("reviews.RoundDue");
+  const due = rows.find((r) => r.managerDue)?.managerDue ?? null;
+  return <p className="type-label font-semibold text-foreground">{due ? t("roundDue", { round: rows[0]!.roundName, day: dayLabel(due, format.locale) }) : rows[0]!.roundName}</p>;
 }
 
 // ── The person's own review (board 01) ────────────────────────────────────────────
@@ -126,7 +116,7 @@ function ownSteps(own: ReviewsWorkspaceOwnDto, reviewer: string): Step[] {
   const at = order.indexOf(own.state);
   const state = (index: number): Step["state"] => (index < at ? "done" : index === at ? (own.daysLate > 0 ? "late" : "current") : "todo");
   const steps: Step[] = [];
-  if (own.selfAssessmentEnabled) steps.push({ label: "Your self-assessment", detail: `Due ${dayLabel(own.selfAssessmentDue)}`, state: state(0) });
+  if (own.selfAssessmentEnabled) steps.push({ label: "Your self-review", detail: `Due ${dayLabel(own.selfAssessmentDue)}`, state: state(0) });
   steps.push({ label: `${firstName(reviewer)}'s assessment`, detail: `Due ${dayLabel(own.managerAssessmentDue)}`, state: state(1) });
   if (own.calibrationEnabled) steps.push({ label: "Calibration", detail: "HR", state: state(2) });
   steps.push({ label: "Your result", detail: own.state === "Finalized" ? `Released ${formatDate(own.finalizedAt?.slice(0, 10))}` : "Released by HR", state: own.state === "Finalized" ? "done" : "todo" });
@@ -242,67 +232,54 @@ function NotIncluded({ data }: { data: ReviewsWorkspaceDto }) {
 
 // ── Reviewer (board 02) ───────────────────────────────────────────────────────────
 
-function ReadyForYou({ row, cycleId }: { row: ReviewsWorkspaceTeamRowDto; cycleId: string | null }) {
-  const format = useFormat();
-  const t = useTranslations("reviews.ReadyForYou");
+/** Where the reviews stand, in one line, and the one review to write next (D-185). */
+function WriteHeadline({ rows, cycleId }: { rows: ReviewsWorkspaceTeamRowDto[]; cycleId: string | null }) {
+  const t = useTranslations("reviews.WriteHeadline");
+  const ready = rows.filter((r) => r.nextAction === "WriteReview");
+  const sent = rows.filter((r) => r.reviewStep === "Submitted" || r.reviewStep === "Released").length;
+  const waiting = rows.filter((r) => r.reviewStep === "Waiting").length;
+  const next = ready.find((r) => r.reviewStep === "ReadyToWrite") ?? ready[0] ?? null;
+  const parts = [
+    ready.length ? t.rich("ready", { count: ready.length, em }) : null,
+    sent ? t("sent", { count: sent }) : null,
+    waiting ? t("waiting", { count: waiting }) : null,
+  ].filter(Boolean);
   return (
-    <section aria-label={t("readyForYou")} className="rounded-surface border border-primary/40 bg-primary-tint p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <PersonInitials name={row.subjectDisplayName} id={row.subjectEmployeeId} size="xl" />
-          <div className="min-w-0">
-            <p className="type-meta text-primary">{t("readyForYou")}</p>
-            <h2 className="mt-1 type-page-title text-foreground">{row.subjectDisplayName}</h2>
-            <p className="mt-0.5 type-meta text-muted-foreground">
-              {[row.jobTitle, row.selfSubmittedAt ? `self-assessment in since ${dayLabel(row.selfSubmittedAt.slice(0, 10), format.locale)}` : null].filter(Boolean).join(" · ")}
-            </p>
-          </div>
-        </div>
-        <Button asChild><Link href={withCycle(reviewHref(row.reviewId), cycleId)}><Pencil className="size-4" aria-hidden />{t("writeReview")}</Link></Button>
-      </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <FactTile label={t("view", { row: pronounView(row) })}>{row.selfOverallLabel ? <><strong className="font-semibold">{row.selfOverallLabel}</strong> {t("overall")}</> : t("noSelfAssessment")}</FactTile>
-        <FactTile label={t("peers")}>
-          {row.peerTotal ? <span className="flex items-center gap-2"><AvatarStack names={row.peerNames} size="xs" /><strong className="font-semibold tabular-nums">{t("of", { peerAnswered: row.peerAnswered, peerTotal: row.peerTotal })}</strong></span> : t("noneAsked")}
-        </FactTile>
-        <FactTile label={t("plan")}>{row.planProgress === null ? t("noProgressYet") : <><strong className="font-semibold">{Math.round(row.planProgress)}%</strong>{row.atRisk ? " " + t("atRisk", { atRisk: row.atRisk }) : ""}</>}</FactTile>
-        <FactTile label={t("theirYear")}><strong className="font-semibold">{row.feedback}</strong> {t("feedback")} <strong className="font-semibold">{row.praise}</strong> {t("praise")}</FactTile>
-      </div>
+    <section aria-label={t("label")} className="flex flex-wrap items-center gap-4 rounded-surface bg-card px-[26px] py-[22px]">
+      <h2 className="min-w-0 flex-1 type-page-title text-foreground">
+        {parts.length ? parts.map((part, index) => <span key={index}>{index > 0 ? ", " : null}{part}</span>) : t("nothing")}
+      </h2>
+      {next ? (
+        <Button asChild>
+          <Link href={withCycle(reviewHref(next.reviewId), cycleId)}>
+            <Pencil data-icon="inline-start" aria-hidden />
+            {next.reviewStep === "Writing" ? t("continue", { name: firstName(next.subjectDisplayName) }) : t("write", { name: firstName(next.subjectDisplayName) })}
+          </Link>
+        </Button>
+      ) : null}
     </section>
   );
 }
 
-function pronounView(row: ReviewsWorkspaceTeamRowDto) {
-  return `${firstName(row.subjectDisplayName)}'s`;
-}
-
-function FactTile({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="rounded-surface bg-card px-4 py-3.5">
-      <p className="type-meta text-muted-foreground">{label}</p>
-      <div className="mt-1.5 type-body text-foreground">{children}</div>
-    </div>
-  );
-}
-
+/** The team's reviews as one table (D-185): her self-review, the colleagues, your review, and the one action. */
 function TeamTable({ rows, cycleId, title }: { rows: ReviewsWorkspaceTeamRowDto[]; cycleId: string | null; title: string }) {
   const t = useTranslations("reviews.TeamTable");
+  const firstReady = rows.findIndex((row) => row.reviewStep === "ReadyToWrite");
   return (
-    <ReviewSection id="team" title={title} count={rows.length} flush>
+    <ReviewSection id="team" title={title} flush>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[56rem] text-start">
-          <thead className="bg-inlay">
+        <table className="w-full min-w-[48rem] text-start">
+          <thead>
             <tr className="type-meta text-muted-foreground">
-              <th scope="col" className="px-5 py-3 font-semibold">{t("person")}</th>
-              <th scope="col" className="px-3 py-3 font-semibold">{t("peers")}</th>
+              <th scope="col" className="px-6 py-3 font-semibold">{t("person")}</th>
               <th scope="col" className="px-3 py-3 font-semibold">{t("selfAssessment")}</th>
-              <th scope="col" className="px-3 py-3 font-semibold">{t("peerInput")}</th>
+              <th scope="col" className="px-3 py-3 font-semibold">{t("peers")}</th>
               <th scope="col" className="px-3 py-3 font-semibold">{t("yourReview")}</th>
-              <th scope="col" className="px-5 py-3"><span className="sr-only">{t("action")}</span></th>
+              <th scope="col" className="px-6 py-3"><span className="sr-only">{t("action")}</span></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
-            {rows.map((row, index) => <TeamRow key={row.reviewId} row={row} cycleId={cycleId} primary={index === 0 && row.nextAction === "WriteReview"} />)}
+          <tbody className="divide-y divide-border border-t border-border">
+            {rows.map((row, index) => <TeamRow key={row.reviewId} row={row} cycleId={cycleId} primary={index === firstReady} />)}
           </tbody>
         </table>
       </div>
@@ -310,82 +287,56 @@ function TeamTable({ rows, cycleId, title }: { rows: ReviewsWorkspaceTeamRowDto[
   );
 }
 
-function StepCell({ state, children }: { state: "done" | "current" | "todo" | "late"; children: ReactNode }) {
-  return (
-    <div className="flex items-start gap-2.5">
-      <span className="mt-0.5">
-        {state === "done" ? <span className="flex size-4 items-center justify-center rounded-full bg-success text-background"><Check className="size-2.5" aria-hidden /></span>
-          : state === "todo" ? <span className="block size-4 rounded-full border border-border bg-inlay" />
-          : <span className={cn("flex size-4 items-center justify-center rounded-full border-2", state === "late" ? "border-destructive" : "border-primary")}><span className={cn("size-1.5 rounded-full", state === "late" ? "bg-destructive" : "bg-primary")} /></span>}
-      </span>
-      <div className="min-w-0 type-body text-foreground">{children}</div>
-    </div>
-  );
-}
-
 function TeamRow({ row, cycleId, primary }: { row: ReviewsWorkspaceTeamRowDto; cycleId: string | null; primary: boolean }) {
   const format = useFormat();
   const t = useTranslations("reviews.TeamRow");
-  const parts = useSay("reviews.parts");
+  const actions = useReviewActions(row.reviewId);
+  const [nudged, setNudged] = useState(false);
   const href = withCycle(reviewHref(row.reviewId), cycleId);
-  const name = firstName(row.subjectDisplayName);
-  const late = row.daysLate > 0;
+  const day = (iso: string | null | undefined) => dayLabel(iso?.slice(0, 10), format.locale);
+  const waiting = row.reviewStep === "Waiting";
+  const late = waiting && row.daysLate > 0;
+  const self = row.selfStep === "Off" ? <span className="text-muted-foreground">–</span>
+    : row.selfStep === "Submitted" ? t("selfIn", { day: day(row.selfSubmittedAt) })
+    : <span className={cn(late && "text-warning")}>{late ? t("selfNotIn", { day: day(row.dueDate) }) : t("selfDue", { day: day(row.dueDate) })}</span>;
+  const peers = row.peerStep === "Off" || row.peerTotal === 0 ? <span className="text-muted-foreground">–</span>
+    : row.peerDeclined ? t("peersDeclined", { answered: row.peerAnswered, total: row.peerTotal, declined: row.peerDeclined })
+    : t("peers", { answered: row.peerAnswered, total: row.peerTotal });
+  const mine = waiting ? t("onceItsIn")
+    : row.reviewStep === "ReadyToWrite" ? t("readyToWrite")
+    : row.reviewStep === "Writing" ? (row.managerSavedAt ? t("writingSaved", { day: day(row.managerSavedAt) }) : t("writing"))
+    : row.reviewStep === "Closed" ? t("closed")
+    : row.finalLabel && row.calibrationChanged ? t("sentChanged", { label: row.managerLabel ?? "", final: row.finalLabel })
+    : row.managerLabel ? t("sent", { label: row.managerLabel }) : t("sentPlain");
+  let action: ReactNode;
+  if (row.nextAction === "WriteReview") {
+    action = (
+      <Button size="sm" variant={primary ? "default" : "outline"} asChild>
+        <Link href={href}>{row.reviewStep === "Writing" ? t("continue") : t("writeReview")}</Link>
+      </Button>
+    );
+  } else if (waiting) {
+    action = nudged ? <span className="type-meta text-muted-foreground">{t("nudged")}</span> : (
+      <AsyncButton size="sm" variant="outline" pending={actions.nudge.isLoading}
+        onClick={() => void actions.nudge.mutateAsync("self").then(() => setNudged(true)).catch((error) => reportPerformanceFailure(error, t("couldntNudge")))}>
+        <Bell data-icon="inline-start" aria-hidden />{t("nudge")}
+      </AsyncButton>
+    );
+  } else {
+    action = <Button size="sm" variant="ghost" asChild><Link href={href} aria-label={t("openSReview", { subjectDisplayName: row.subjectDisplayName })}>{t("open")}</Link></Button>;
+  }
   return (
     <tr className="align-middle">
-      <td className="px-5 py-3.5">
+      <td className="px-6 py-3.5">
         <div className="flex items-center gap-3">
           <PersonInitials name={row.subjectDisplayName} id={row.subjectEmployeeId} size="md" />
-          <div className="min-w-0">
-            <Link href={href} className="type-label text-foreground hover:underline">{row.subjectDisplayName}</Link>
-            <p className="type-meta text-muted-foreground">{row.jobTitle ?? row.roundName}</p>
-          </div>
+          <Link href={href} className="type-label font-semibold text-foreground hover:underline">{row.subjectDisplayName}</Link>
         </div>
       </td>
-      <td className="px-3 py-3.5">
-        {row.peerStep === "Off" ? <span className="type-meta text-muted-foreground">{t("notAsked")}</span>
-          : <StepCell state="done">{t("asked", { peerCount: row.peerCount })}</StepCell>}
-      </td>
-      <td className="px-3 py-3.5">
-        {row.selfStep === "Off" ? <span className="type-meta text-muted-foreground">{t("notAsked")}</span>
-          : row.selfStep === "Submitted" ? <StepCell state="done">{t("submitted")}<p className="type-meta text-muted-foreground">{dayLabel(row.selfSubmittedAt?.slice(0, 10), format.locale)}</p></StepCell>
-          : <StepCell state={late && row.state === "SelfAssessment" ? "late" : row.selfStep === "Writing" ? "current" : "todo"}>
-              <span className={cn(row.selfStep === "NotStarted" && "text-primary")}>{row.selfStep === "Writing" ? t("writing") : t("notStarted")}</span>
-              <p className="type-meta text-muted-foreground">{late && row.state === "SelfAssessment" ? dueIn(row.dueDate, parts) : t("due", { dueDate: dayLabel(row.dueDate, format.locale) })}</p>
-            </StepCell>}
-      </td>
-      <td className="px-3 py-3.5">
-        {row.peerStep === "Off" ? <span className="type-meta text-muted-foreground">–</span>
-          : row.peerTotal === 0 ? <span className="type-body-secondary text-muted-foreground">–</span>
-          : <StepCell state={row.peerAnswered + row.peerDeclined === row.peerTotal ? "done" : "current"}>
-              <span className="tabular-nums">{t("of", { peerAnswered: row.peerAnswered, peerTotal: row.peerTotal })}</span>
-              {row.peerDeclined ? <p className="type-meta text-muted-foreground">{t("declined", { peerDeclined: row.peerDeclined })}</p> : null}
-            </StepCell>}
-      </td>
-      <td className="px-3 py-3.5">
-        {row.state === "Calibration" ? (
-          <StepCell state="current">{t("inCalibration")}<p className="type-meta text-muted-foreground">{t("youRated", { value: row.managerRating ?? "–" })}</p></StepCell>
-        ) : row.state === "ReadyToFinalize" && row.finalRating !== null ? (
-          <StepCell state="done">
-            {row.calibrationChanged ? (
-              <span className="inline-flex items-center gap-1.5 font-medium text-primary-ink">
-                <span className="tabular-nums text-muted-foreground line-through">{row.managerRating}</span>
-                <ArrowRight className="size-3.5" aria-hidden /><span className="tabular-nums">{row.finalRating}</span>
-              </span>
-            ) : <span className="tabular-nums">{t("final", { finalRating: row.finalRating })}</span>}
-            <p className="type-meta text-muted-foreground">{row.calibrationChanged ? t("changedInCalibration") : t("calibrated")}</p>
-          </StepCell>
-        ) : row.reviewStep === "Waiting" ? <span className="type-body-secondary text-muted-foreground">{t("after", { name })}</span>
-          : row.reviewStep === "ReadyToWrite" || row.reviewStep === "Writing" ? <StepCell state={late ? "late" : "current"}><span className="font-medium text-primary">{row.reviewStep === "Writing" ? t("writing") : t("readyToWrite")}</span>{late ? <p className="type-meta text-destructive">{dueIn(row.dueDate, parts)}</p> : null}</StepCell>
-          : row.reviewStep === "Closed" ? <span className="type-body-secondary text-muted-foreground">{t("closed")}</span>
-          : <StepCell state="done">{row.reviewStep === "Released" ? t("released") : t("submitted")}</StepCell>}
-      </td>
-      <td className="px-5 py-3.5 text-end">
-        {row.nextAction === "WriteReview" ? (
-          <Button size="sm" variant={primary ? "default" : "outline"} asChild><Link href={href}>{t("writeReview")}</Link></Button>
-        ) : (
-          <Link href={href} aria-label={t("openSReview", { subjectDisplayName: row.subjectDisplayName })} className="inline-flex text-muted-foreground hover:text-foreground"><ChevronRight className="size-4" aria-hidden /></Link>
-        )}
-      </td>
+      <td className="px-3 py-3.5 type-body text-foreground">{self}</td>
+      <td className="px-3 py-3.5 type-body tabular-nums text-foreground">{peers}</td>
+      <td className="px-3 py-3.5 type-label font-semibold text-foreground">{mine}</td>
+      <td className="px-6 py-3.5 text-end">{action}</td>
     </tr>
   );
 }
@@ -478,9 +429,7 @@ function FirstRoundCard({ data }: { data: ReviewsWorkspaceDto }) {
       eyebrow={t("eyebrow")}
       headline={t.rich("headline", { year, em })}
       action={
-        <Button size="lg" asChild>
-          <Link href={withCycle(newReviewRoundHref(), data.cycleId)}><Plus className="size-4" aria-hidden />{t("setUp")}</Link>
-        </Button>
+        data.cycleId ? <DraftRoundButton cycleId={data.cycleId} size="lg" /> : null
       }
       columns={columns}
     />

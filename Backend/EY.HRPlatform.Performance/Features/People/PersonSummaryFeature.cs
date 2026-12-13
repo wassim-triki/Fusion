@@ -49,6 +49,8 @@ public sealed record PersonSummaryObjectiveDto(Guid ObjectiveId, int Number, str
     public decimal? Current { get; init; }
     public DateTime? LastProgressAt { get; init; }
     public DateTime? StatusSince { get; init; }
+    /// <summary>The goal's grade from its measure, 0 to 1 (D-38); null until the plan is approved.</summary>
+    public decimal? Grade { get; init; }
     public IReadOnlyList<ProgressPointDto> Line { get; init; } = [];
 }
 
@@ -59,6 +61,8 @@ public sealed record PersonSummaryCycleDto(Guid CycleId, string CycleName, Cycle
 {
     /// <summary>Who decides the plan: its recorded reviewer, else the participant's manager.</summary>
     public string? ReviewerName { get; init; }
+    /// <summary>The plan's grade, its goals' grades weighted by their plan weights (D-38); null until the plan is approved.</summary>
+    public decimal? Grade { get; init; }
     /// <summary>The plan's allocated weight; null for a private Draft.</summary>
     public decimal? WeightTotal { get; init; }
     /// <summary>The latest check-in on an approved objective.</summary>
@@ -377,10 +381,12 @@ public sealed class GetPersonSummaryHandler(PerformanceDbContext db, ICoreWorkfo
                     Current = approved ? o.CurrentActual : null,
                     LastProgressAt = approved ? o.LastProgressAt : null,
                     StatusSince = approved ? o.StatusSince : null,
+                    Grade = approved ? GoalGrades.Of(o) : null,
                     Line = lines.GetValueOrDefault(o.Id) ?? [],
                 }).ToList())
         {
             ReviewerName = plan?.ResponsibleManagerName ?? participant!.ManagerDisplayName,
+            Grade = approved && objectives.Sum(o => o.PlanWeight ?? 0m) > 0m ? GoalGrades.Plan(objectives) : null,
             WeightTotal = plan is null || privateDraft ? null : objectives.Sum(o => o.PlanWeight ?? 0m),
             LastUpdateAt = approved ? objectives.Select(o => o.LastCheckInAt).Where(d => d is not null).Max() : null,
             StartDate = cycle.StartDate,

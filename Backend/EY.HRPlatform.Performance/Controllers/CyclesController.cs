@@ -91,6 +91,14 @@ public sealed class CyclesController(IMediator mediator, IPerformanceAccessPolic
         return MapResult(await mediator.Send(new NudgeCommand(cycleId, request.EmployeeIds ?? [], request.Standings ?? [], VisibilityActor()), cancellationToken));
     }
 
+    /// <summary>Nudges the managers who haven't had a 1:1 with someone of theirs in six weeks (administrators only).</summary>
+    [HttpPost("{cycleId:guid}/nudges/one-on-ones")]
+    public async Task<ActionResult<ApiResponse<NudgeResultDto>>> NudgeManagers(Guid cycleId, CancellationToken cancellationToken)
+    {
+        if (!policy.CanAdministerCycles(User)) return CapabilityForbidden();
+        return MapResult(await mediator.Send(new NudgeManagersCommand(cycleId, VisibilityActor()), cancellationToken));
+    }
+
     [HttpDelete("{cycleId:guid}")]
     public async Task<ActionResult<ApiResponse<bool>>> Delete(Guid cycleId, [FromBody] ExpectedVersionRequest version, CancellationToken cancellationToken)
     {

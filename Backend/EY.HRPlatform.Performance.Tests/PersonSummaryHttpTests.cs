@@ -136,6 +136,9 @@ public sealed class PersonSummaryHttpTests
         Assert.Equal("Grow retention", objectives[0].GetProperty("alignedTo").GetString());
         Assert.Equal(60m, objectives[0].GetProperty("weight").GetDecimal());
         Assert.Equal(50m, objectives[0].GetProperty("progress").GetDecimal());
+        // Home's year in Review reads each goal's grade and the plan's weighted grade from here (D-38).
+        Assert.Equal(0.5m, objectives[0].GetProperty("grade").GetDecimal());
+        Assert.Equal(JsonValueKind.Number, current.GetProperty("grade").ValueKind);
         Assert.Equal(JsonValueKind.Null, objectives[1].GetProperty("alignedTo").ValueKind);
         // An update asked for and not yet given, for the person page's Coming up.
         Assert.Equal(JsonValueKind.Null, objectives[0].GetProperty("openRequest").ValueKind);

@@ -30,8 +30,7 @@ public sealed class ReviewRoundSetupTests
     public async Task A_new_round_starts_with_the_company_questions_picked()
     {
         await using var world = await CreateAsync();
-        var round = await Data(await world.Admin.PostAsJsonAsync($"/api/performance/cycles/{world.Cycle.Id}/review-rounds",
-            new { name = "Year-end review", periodStart = world.Cycle.StartDate, periodEnd = Today }));
+        var round = await Data(await world.Admin.PostAsync($"/api/performance/cycles/{world.Cycle.Id}/review-rounds", null));
         var library = await Data(await world.Admin.GetAsync("/api/performance/settings/review-questions"));
         Assert.Equal(library.EnumerateArray().Select(q => q.GetProperty("id").GetGuid()).Order(),
             round.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("questionId").GetGuid()).Order());

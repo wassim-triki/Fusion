@@ -11,7 +11,7 @@ namespace EY.HRPlatform.Performance.Controllers;
 
 /// <summary>
 /// Organizational goals under a Cycle: the alignment/list read models and the create → align →
-/// publish → contribution flows. An authorized scope owner establishes and publishes an
+/// publish flows. An authorized scope owner establishes and publishes an
 /// organizational objective as official direction; there is no routine parent-approval step. The
 /// controller resolves the caller's contextual authorization inputs from the token and Forbid()s the
 /// obvious case first; the handlers enforce the fine-grained contextual rule (objective-accountable
@@ -106,21 +106,6 @@ public sealed class GoalsController(IMediator mediator, IPerformanceAccessPolicy
     {
         if (!policy.CanEnterPerformance(User)) return CapabilityForbidden();
         return MapResult(await mediator.Send(new ArchiveObjectiveCommand(cycleId, objectiveId, Actor, version.ExpectedVersion), cancellationToken));
-    }
-
-    [HttpPut("{objectiveId:guid}/contribution")]
-    public async Task<ActionResult<ApiResponse<GoalDetailDto>>> ConfigureContribution(
-        Guid cycleId, Guid objectiveId, [FromBody] ConfigureContributionRequest request, CancellationToken cancellationToken)
-    {
-        if (!policy.CanEnterPerformance(User)) return CapabilityForbidden();
-        return MapResult(await mediator.Send(new ConfigureContributionCommand(cycleId, objectiveId, request, Actor), cancellationToken));
-    }
-
-    [HttpPost("{objectiveId:guid}/contribution/lock")]
-    public async Task<ActionResult<ApiResponse<GoalDetailDto>>> LockContribution(Guid cycleId, Guid objectiveId, [FromBody] ExpectedVersionRequest version, CancellationToken cancellationToken)
-    {
-        if (!policy.CanEnterPerformance(User)) return CapabilityForbidden();
-        return MapResult(await mediator.Send(new LockContributionCommand(cycleId, objectiveId, Actor, version.ExpectedVersion), cancellationToken));
     }
 
     [HttpDelete("{objectiveId:guid}")]

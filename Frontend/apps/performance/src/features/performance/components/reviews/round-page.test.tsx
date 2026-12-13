@@ -30,7 +30,6 @@ vi.mock("../../api/use-reviews", () => ({
     update: { mutateAsync: m.update }, updatePopulation: { mutateAsync: vi.fn() },
     launch: { mutateAsync: m.launch, isLoading: false },
   }),
-  useReviewRoundFinalization: () => ({ mutateAsync: vi.fn(), isLoading: false }),
 }));
 vi.mock("../../api/use-review-work", () => ({
   useReviewQuestions: () => ({ data: m.questions }),
@@ -74,7 +73,7 @@ describe("Round page", () => {
     await waitFor(() => expect(m.launch).toHaveBeenCalledWith(4));
   });
 
-  it("shows a running round's teams furthest behind first and its frozen configuration", () => {
+  it("shows a running round's due dates, activity and frozen configuration", () => {
     m.round = round({
       name: "Year-end review", state: "Active", launchedAt: "2099-09-01T08:00:00Z", selfAssessmentEnabled: true,
       progress: {
@@ -93,11 +92,9 @@ describe("Round page", () => {
       activity: [{ kind: "Launched", at: "2099-09-01T08:00:00Z", actorName: "Amira Khelifi", text: "Launched · 142 reviews opened", detail: null }],
     });
     render(<RoundPage />);
-    const rows = screen.getAllByRole("row");
-    expect(rows[1]!.textContent).toContain("Engineering B");
-    expect(screen.getByText("54 self-assessments · 67 peer answers")).toBeTruthy();
+    expect(screen.queryByRole("row")).toBeNull();
     expect(screen.getByText("Launched · 142 reviews opened")).toBeTruthy();
     expect(screen.getByText("Potential")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Due dates/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Move due dates/ })).toBeTruthy();
   });
 });

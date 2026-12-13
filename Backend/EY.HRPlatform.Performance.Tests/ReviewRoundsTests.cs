@@ -29,7 +29,7 @@ public sealed class ReviewRoundsTests
             db.Cycles.Add(cycle);
             await db.SaveChangesAsync();
             var rejected = await new CreateReviewRoundHandler(db, draftStore.Tenant, new TestPerformanceAudit(db), new FakeCoreWorkforceClient())
-                .Handle(new(cycle.Id, new("Mid-year", Start, End)), default);
+                .Handle(new(cycle.Id), default);
             Assert.True(rejected.IsFailure);
         }
 
@@ -48,7 +48,7 @@ public sealed class ReviewRoundsTests
         await using (var db = store.NewContext())
         {
             var result = await new CreateReviewRoundHandler(db, store.Tenant, new TestPerformanceAudit(db), new FakeCoreWorkforceClient())
-                .Handle(new(cycle.Id, new("Mid-year", Start, End)), default);
+                .Handle(new(cycle.Id), default);
             Assert.True(result.IsSuccess);
             Assert.True(result.Value.SelfAssessmentEnabled);
             Assert.True(result.Value.ObjectiveRatingsEnabled);
@@ -96,7 +96,7 @@ public sealed class ReviewRoundsTests
         await db.SaveChangesAsync();
 
         var create = await new CreateReviewRoundHandler(db, store.Tenant, new TestPerformanceAudit(db), new FakeCoreWorkforceClient())
-            .Handle(new(cycle.Id, new("Mid-year", Start, End)), default);
+            .Handle(new(cycle.Id), default);
         Assert.True(create.IsSuccess);
         var update = create.Value;
         round = await db.ReviewRounds.SingleAsync(r => r.Id == update.Id);

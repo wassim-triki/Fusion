@@ -95,7 +95,7 @@ describe("Reviews", () => {
     expect(screen.getByText("View only")).toBeTruthy();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
     expect(screen.queryAllByRole("spinbutton")).toHaveLength(0);
-    expect(screen.getByText("days after the self-assessment")).toBeTruthy();
+    expect(screen.getByText("days after the self-review")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 

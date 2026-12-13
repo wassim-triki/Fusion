@@ -22,7 +22,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EY.HRPlatform.Performance.Features.Reviews;
 
 public sealed record ListReviewRoundsQuery(Guid CycleId) : IQuery<Result<IReadOnlyList<ReviewRoundSummaryDto>>>;
-public sealed record CreateReviewRoundCommand(Guid CycleId, CreateReviewRoundRequest Request) : ICommand<Result<ReviewRoundDto>>;
+public sealed record CreateReviewRoundCommand(Guid CycleId) : ICommand<Result<ReviewRoundDto>>;
 public sealed record GetReviewRoundQuery(Guid RoundId) : IQuery<Result<ReviewRoundDto>>;
 public sealed record GetEligibleReviewersQuery(Guid RoundId) : IQuery<Result<IReadOnlyList<EligibleReviewerDto>>>;
 public sealed record UpdateReviewRoundCommand(Guid RoundId, UpdateReviewRoundRequest Request) : ICommand<Result<ReviewRoundDto>>;
@@ -138,9 +138,7 @@ public sealed class CreateReviewRoundHandler(PerformanceDbContext db, ITenantCon
         ReviewRound round;
         try
         {
-            round = ReviewRound.CreateDraft(tenant.TenantId, cycle, command.Request.Name,
-                command.Request.PeriodStart, command.Request.PeriodEnd, settings);
-            round.FollowPlan(cycle);
+            round = ReviewRoundDrafts.FromYear(tenant.TenantId, cycle, settings);
         }
         catch (InvalidOperationException ex)
         {
@@ -160,6 +158,14 @@ public sealed class CreateReviewRoundHandler(PerformanceDbContext db, ITenantCon
 /// <summary>A new Draft round added with everyone in the year as its subjects, each reviewed by their responsible manager, and the company's questions picked.</summary>
 internal static class ReviewRoundDrafts
 {
+    /// <summary>The year's round as its plan sets it: named for the year, covering it, opening and due on the year's days.</summary>
+    public static ReviewRound FromYear(Guid tenantId, PerformanceCycle cycle, CycleSettings settings)
+    {
+        var round = ReviewRound.CreateDraft(tenantId, cycle, $"{cycle.Name} review", cycle.StartDate, cycle.EndDate, settings);
+        round.FollowPlan(cycle);
+        return round;
+    }
+
     public static async Task<List<ReviewRoundSubject>> AddAsync(PerformanceDbContext db, IPerformanceAudit audit, Guid tenantId,
         PerformanceCycle cycle, ReviewRound round, CancellationToken cancellationToken)
     {

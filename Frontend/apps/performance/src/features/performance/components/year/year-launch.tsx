@@ -5,31 +5,26 @@ import { useLocale, useTranslations } from "next-intl";
 import type { SetupCompanyGoalInput, YearPlanDto, YearSetupCandidateDto, YearSetupDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
-import { EntityPicker } from "@repo/ds/components/ui/entity-picker";
 import { Spinner } from "@repo/ds/components/ui/spinner";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
-import { Textarea } from "@repo/ds/components/ui/textarea";
-import { Check, Plus, Rocket, UserMinus, UserPlus, X } from "@repo/ds/icons";
-import { AvatarStack } from "@repo/performance-ui";
+import { Rocket, UserMinus, UserPlus } from "@repo/ds/icons";
 import { usePhotos } from "@repo/api/query";
 import { divisionsOf, isGap, isIn, ruledOutBy, useRuleLabel, type Units, type WhoIsIn } from "./year-whos-in";
 import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
 import { dayMonth } from "./year-words";
 
-/** A company goal written at launch; `key` keeps a row's identity while its title is typed. */
+/** A company goal written while setting up the year; `key` keeps a card's identity while it is edited. */
 export type GoalRow = SetupCompanyGoalInput & { key: number };
 
-const MAX_GOALS = 5;
 const HOLD_MS = 1200;
 /** Faces shown per division on the launch pad; the rest are a +N. */
 const FACES_PER_TEAM = 20;
 
 /**
- * The launch (B-711): the company as one mosaic of the people in, a face each in their division's colour; the year's
- * dates as large facts, each going back to its step; a held button that launches; and the company's goals under it.
- * A first year writes up to five, each with an owner who takes part; a later year keeps or drops last year's.
+ * The launch (B-711): the company as one mosaic of the people in, a face each in their division's colour, and who's left
+ * out; the year's dates and its company goals as large facts, each going back to its step (D-166); a held button that launches.
  */
-export function YearLaunch({ setup, year, people, units, who, goals, onGoals, dropped, onToggle, onChangeWho, onChangeWhen,
+export function YearLaunch({ setup, year, people, units, who, goals, dropped, onChangeWho, onChangeWhen, onChangeGoals,
   canLaunch, launched, pending, onLaunch }: {
   setup: YearSetupDto;
   year: YearPlanDto;
@@ -37,11 +32,10 @@ export function YearLaunch({ setup, year, people, units, who, goals, onGoals, dr
   units: Units;
   who: WhoIsIn;
   goals: GoalRow[];
-  onGoals: (goals: GoalRow[]) => void;
   dropped: string[];
-  onToggle: (id: string) => void;
   onChangeWho: () => void;
   onChangeWhen: () => void;
+  onChangeGoals: () => void;
   canLaunch: boolean;
   launched: boolean;
   pending: boolean;
@@ -49,10 +43,9 @@ export function YearLaunch({ setup, year, people, units, who, goals, onGoals, dr
 }) {
   const t = useTranslations("year.YearSetup");
   const locale = useLocale();
-  const later = !!setup.lastYearName;
   const divisions = useMemo(() => divisionsOf(people, units), [people, units]);
   const kept = setup.companyGoals.filter((goal) => !dropped.includes(goal.id)).length;
-  const written = goals.filter((goal) => goal.title.trim()).length;
+  const total = kept + goals.filter((goal) => goal.title.trim()).length;
   const blocked = setup.launchBlocker === "lastYearRunning";
 
   const facts = [
@@ -61,9 +54,7 @@ export function YearLaunch({ setup, year, people, units, who, goals, onGoals, dr
     year.midYearCheckInOn
       ? { label: t("fact.checkInAndReviews"), value: t("fact.twoDays", { a: dayMonth(year.midYearCheckInOn, locale), b: dayMonth(year.reviewOpensOn, locale) }), change: onChangeWhen }
       : { label: t("fact.reviews"), value: dayMonth(year.reviewOpensOn, locale), change: onChangeWhen },
-    later
-      ? { label: t("fact.keptFrom", { name: setup.lastYearName ?? "" }), value: t("fact.keptOf", { kept, total: setup.companyGoals.length }) }
-      : { label: t("companyGoals"), value: t("fact.goals", { count: written }) },
+    { label: t("companyGoals"), value: t("fact.goals", { count: total }), change: onChangeGoals },
   ];
 
   return (
@@ -90,22 +81,6 @@ export function YearLaunch({ setup, year, people, units, who, goals, onGoals, dr
         </section>
       </div>
 
-      <section className="grid gap-4 rounded-surface bg-card px-[26px] pb-[26px] pt-6">
-        <div className="flex items-baseline gap-3">
-          <h2 className="type-page-title text-foreground">{later ? t("companyGoalsFrom", { name: setup.lastYearName ?? "" }) : t("companyGoals")}</h2>
-          <span className="ms-auto type-control-strong tabular-nums text-foreground">
-            {later ? t("keptCount", { count: kept }) : t("goalsOf", { count: goals.length, max: MAX_GOALS })}
-          </span>
-        </div>
-        {later ? <LastYearsGoals setup={setup} dropped={dropped} onToggle={onToggle} disabled={launched} />
-          : <FirstGoals goals={goals} onGoals={onGoals} people={people} disabled={launched} />}
-        {later && setup.unfinishedGoals > 0 ? (
-          <div className="flex items-center gap-3">
-            <AvatarStack names={setup.unfinishedOwners.map((p) => p.name)} ids={setup.unfinishedOwners.map((p) => p.employeeId)} size="xs" max={4} />
-            <span className="type-body text-foreground"><b className="font-semibold">{t("unfinished", { count: setup.unfinishedGoals })}</b>{t("intoDrafts")}</span>
-          </div>
-        ) : null}
-      </section>
     </div>
   );
 }
@@ -296,7 +271,7 @@ function HoldToLaunch({ disabled, launched, pending, label, title, people, onLau
         onContextMenu={(e) => e.preventDefault()}
         style={{ "--p": `${shown * 100}%` } as CSSProperties}
         className={cn("relative grid size-[116px] shrink-0 touch-none select-none place-items-center rounded-full outline-none",
-          "bg-[conic-gradient(var(--foreground)_var(--p),color-mix(in_oklab,var(--foreground)_8%,transparent)_0)]",
+          "bg-[conic-gradient(from_0deg,color-mix(in_oklab,var(--primary)_25%,transparent),var(--primary)_var(--p),color-mix(in_oklab,var(--primary)_12%,transparent)_0)]",
           "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed")}>
         {/* Held to the end, the launch is on its way: the button stays lit and spins until the year is live. */}
         <span className={cn("absolute inset-1.5 rounded-full", disabled && !launched && !pending ? "bg-[color-mix(in_oklab,var(--foreground)_10%,var(--inlay))]" : "bg-primary")} />
@@ -308,92 +283,6 @@ function HoldToLaunch({ disabled, launched, pending, label, title, people, onLau
         <span aria-live="polite" className="type-page-title text-foreground">{pending && !launched ? t("launching") : title}</span>
         <span className="type-body text-foreground">{t(launched ? "told" : "areTold", { count: people.length })}</span>
       </div>
-    </div>
-  );
-}
-
-/** A first year's goals: up to five cards, each a title and an owner from the people in. */
-function FirstGoals({ goals, onGoals, people, disabled }: { goals: GoalRow[]; onGoals: (goals: GoalRow[]) => void; people: YearSetupCandidateDto[]; disabled: boolean }) {
-  const t = useTranslations("year.YearSetup");
-  const nextKey = useRef(goals.reduce((max, g) => Math.max(max, g.key), 0) + 1);
-  const edit = (key: number, patch: Partial<GoalRow>) => onGoals(goals.map((g) => (g.key === key ? { ...g, ...patch } : g)));
-  return (
-    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-      {goals.map((goal, index) => (
-        <div key={goal.key} className="grid min-h-[132px] content-between gap-3.5 rounded-control bg-inlay p-4">
-          <div className="flex items-start gap-2.5">
-            <span className="grid size-[34px] shrink-0 place-items-center rounded-control-sm bg-[color-mix(in_oklab,var(--identity-1)_22%,var(--inlay))] type-control-strong text-[color:var(--identity-1)]">{index + 1}</span>
-            <Textarea value={goal.title} disabled={disabled} rows={2} maxLength={300} autoFocus={!goal.title && index === goals.length - 1}
-              aria-label={t("goalNumber", { n: index + 1 })} placeholder={t("goalTitle")}
-              onChange={(e) => edit(goal.key, { title: e.target.value })}
-              className="min-h-0 resize-none border-0 bg-transparent p-1 type-narrative shadow-none [field-sizing:content] focus-visible:ring-1" />
-          </div>
-          <div className="flex items-center gap-1">
-            <OwnerPicker people={people} ownerId={goal.ownerEmployeeId} disabled={disabled} warn={!!goal.title.trim() && !goal.ownerEmployeeId}
-              onPick={(ownerEmployeeId) => edit(goal.key, { ownerEmployeeId })} />
-            <Button variant="ghost" size="icon-sm" className="ms-auto" disabled={disabled} aria-label={t("removeGoal")}
-              onClick={() => onGoals(goals.filter((g) => g.key !== goal.key))}>
-              <X aria-hidden className="size-4" />
-            </Button>
-          </div>
-        </div>
-      ))}
-      {goals.length < MAX_GOALS ? (
-        <button type="button" disabled={disabled} onClick={() => onGoals([...goals, { key: nextKey.current++, title: "", ownerEmployeeId: "" }])}
-          className="grid min-h-[132px] place-content-center justify-items-center gap-1.5 rounded-control bg-inlay type-control-strong text-primary-ink transition-colors hover:bg-[color-mix(in_oklab,var(--primary)_14%,var(--inlay))] disabled:opacity-50">
-          <Plus aria-hidden className="size-4" />
-          {t("addGoal")}
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-function OwnerPicker({ people, ownerId, disabled, warn, onPick }: { people: YearSetupCandidateDto[]; ownerId: string; disabled: boolean; warn: boolean; onPick: (id: string) => void }) {
-  const t = useTranslations("year.YearSetup");
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const owner = people.find((p) => p.employeeId === ownerId) ?? null;
-  const options = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return people.filter((p) => !q || p.name.toLowerCase().includes(q)).slice(0, 30)
-      .map((p) => ({ id: p.employeeId, title: p.name, description: p.jobTitle ?? undefined, media: <PersonAvatar name={p.name} size="xs" /> }));
-  }, [people, search]);
-  return (
-    <EntityPicker selection={owner ? { title: owner.name, media: <PersonAvatar name={owner.name} size="xs" /> } : null}
-      selectedId={owner?.employeeId ?? null} options={options} open={open} onOpenChange={setOpen} search={search} onSearchChange={setSearch}
-      onSelect={(id) => { onPick(id); setOpen(false); setSearch(""); }} disabled={disabled}
-      label={owner ? t("ownerIs", { name: owner.name }) : t("chooseOwner")} placeholder={t("chooseOwner")} searchPlaceholder={t("find")} emptyLabel={t("noOwner")}
-      triggerClassName={cn("h-8 w-auto max-w-[190px] rounded-control-sm", warn && "ring-1 ring-warning")} />
-  );
-}
-
-/** A later year's goals: last year's company goals, each kept or dropped. */
-function LastYearsGoals({ setup, dropped, onToggle, disabled }: { setup: YearSetupDto; dropped: string[]; onToggle: (id: string) => void; disabled: boolean }) {
-  const t = useTranslations("year.YearSetup");
-  if (setup.companyGoals.length === 0) return <span className="type-body text-foreground">{t("noCompanyGoals", { name: setup.lastYearName ?? "" })}</span>;
-  return (
-    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-      {setup.companyGoals.map((goal) => {
-        const kept = !dropped.includes(goal.id);
-        return (
-          <button key={goal.id} type="button" role="checkbox" aria-checked={kept} disabled={disabled} onClick={() => onToggle(goal.id)}
-            className={cn("grid min-h-[132px] content-between gap-3.5 rounded-control bg-inlay p-4 text-start transition-opacity", !kept && "opacity-45")}>
-            <span className="flex items-start gap-2.5">
-              <span className={cn("mt-0.5 grid size-[22px] shrink-0 place-items-center rounded-detail",
-                kept ? "bg-primary text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--muted-foreground)]")}>
-                {kept ? <Check aria-hidden className="size-3.5" /> : null}
-              </span>
-              <span className={cn("type-narrative text-foreground", !kept && "line-through")}>{goal.title}</span>
-            </span>
-            {goal.ownerName ? (
-              <span className="inline-flex items-center gap-2 justify-self-start rounded-control-sm bg-[color-mix(in_oklab,var(--foreground)_10%,var(--inlay))] py-1 pe-2.5 ps-1 type-control-strong text-foreground">
-                <PersonAvatar name={goal.ownerName} size="xs" />{goal.ownerName}
-              </span>
-            ) : null}
-          </button>
-        );
-      })}
     </div>
   );
 }

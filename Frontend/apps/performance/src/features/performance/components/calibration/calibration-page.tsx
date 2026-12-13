@@ -5,26 +5,28 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
-import type { CalibrationCardDto, CalibrationDto, CalibrationPersonDto, YearDto } from "@repo/api";
+import type { CalibrationCardDto, CalibrationDto, CalibrationPersonDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
-import { Clock, Sparkles } from "@repo/ds/icons";
+import { ArrowRight } from "@repo/ds/icons";
 import { PageContainer, PageSkeleton } from "@repo/ds/shell";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { useCalibration, useCalibrationDecisions, useCalibrationEveryone } from "../../api/use-calibration";
 import { useYear } from "../../api/use-workspace";
 import { ContentUnavailable } from "../content-unavailable";
-import { FlowSection, StepFlow, type FlowColumn } from "../year/step-flow";
-import { yearPosition } from "../year/year-timeline";
-import { day, daysBetween } from "../year/year-words";
+import { em } from "../year/year-next";
+import { day } from "../year/year-words";
+import { CalibrationManagers } from "./calibration-managers";
 import { CalibrationPlot } from "./calibration-plot";
-import { FlagCard, firstName } from "./flag-card";
+import { CalibrationSpread } from "./calibration-spread";
+import { FlagList, firstName, type FlagActions } from "./flag-card";
 
 /**
- * Calibration by exception (D-35, D-70, D-71): only the flagged reviews, each with why, kept in one click or changed
- * with a reason; the rest are ready as rated. Everyone's view, one click away, puts each rating against the goals'
- * grade. Releasing results happens on the Year page, previewed in place (D-72).
+ * Calibration by exception (D-35, D-70, D-71, D-186): the spread of the round's levels, then only the flagged reviews,
+ * each with why, kept in one click or changed with a reason; the rest are ready as rated. By manager sets each manager's
+ * average against everyone's; Everyone puts each rating against the goals' grade. Releasing results happens on the
+ * Year page, previewed in place (D-72).
  */
 export function CalibrationPage({ roundId }: { roundId: string }) {
   const t = useTranslations("calibration.Page");
@@ -41,15 +43,15 @@ function Calibration({ data }: { data: CalibrationDto }) {
   const router = useRouter();
   const pathname = usePathname();
   const locale = useLocale();
-  const everyoneView = params.get("view") === "everyone";
+  const view: View = params.get("view") === "everyone" ? "everyone" : params.get("view") === "manager" ? "manager" : "flagged";
   const year = useYear(data.cycleId);
-  const everyone = useCalibrationEveryone(data.roundId, everyoneView);
+  const everyone = useCalibrationEveryone(data.roundId, view === "everyone");
   const { decide, undo } = useCalibrationDecisions(data.roundId);
   const level = (value: number) => data.scale.find((l) => l.value === value)?.label ?? String(value);
-  const show = (view: "flagged" | "everyone") => {
-    const next = new URLSearchParams(params.toString());
-    if (view === "everyone") next.set("view", "everyone"); else next.delete("view");
-    router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
+  const show = (next: View) => {
+    const query = new URLSearchParams(params.toString());
+    if (next === "flagged") query.delete("view"); else query.set("view", next);
+    router.replace(`${pathname}${query.size ? `?${query}` : ""}`, { scroll: false });
   };
 
   const open = data.flagged.filter((card) => !card.decision);
@@ -68,12 +70,24 @@ function Calibration({ data }: { data: CalibrationDto }) {
     t("keptToast", { level: level(card.rating), name: firstName(card.name), manager: firstName(card.reviewerName) }), card.version);
   const change = (card: { reviewId: string; name: string; reviewerName: string; version: number }, rating: number, reason: string) =>
     decideOn(card.reviewId, rating, reason, t("changedToast", { name: firstName(card.name), level: level(rating), manager: firstName(card.reviewerName) }), card.version);
+  const actions: FlagActions = { scale: data.scale, pending: decide.isLoading, onKeep: keep, onChange: change };
 
   const resultsOn = year.data?.steps.find((s) => s.phase === "ResultsOut")?.start ?? null;
-  const releaseButton = (count: number) => data.canRelease && count > 0
-    ? <Button asChild><Link href="/?release=1">{t("release", { count })}</Link></Button> : null;
   const inCount = data.ready.count + data.toLookAt.count + data.released;
-  const total = inCount + data.writing.count;
+  const allReady = inCount > 0 && open.length === 0;
+  const subline = resultsOn
+    ? t("roundOut", { cycle: data.cycleName, round: data.roundName, day: day(resultsOn, locale) })
+    : t("round", { cycle: data.cycleName, round: data.roundName });
+  const kept = decided.filter((card) => card.decision!.kept).length;
+  const down = decided.filter((card) => !card.decision!.kept && card.decision!.rating < card.rating).length;
+  const up = decided.length - kept - down;
+  const decidedRows = decided.length ? (
+    <div className="grid gap-1">
+      {decided.map((card) => (
+        <DecidedRow key={card.reviewId} card={card} level={level} onUndo={() => void undoDecision(card.reviewId, card.version)} />
+      ))}
+    </div>
+  ) : null;
 
   return (
     <PageContainer>
@@ -81,56 +95,64 @@ function Calibration({ data }: { data: CalibrationDto }) {
         <div className="flex items-end gap-4 pt-2">
           <div className="grid gap-1">
             <h1 className="type-display text-foreground">{t("title")}</h1>
-            <span className="text-muted-foreground">{t("round", { cycle: data.cycleName, round: data.roundName })}</span>
+            <span className="text-muted-foreground">{subline}</span>
           </div>
-          <div role="tablist" aria-label={t("views")} className="ms-auto inline-flex rounded-control bg-inlay p-[3px]">
-            <ViewTab on={!everyoneView} onClick={() => show("flagged")}>
-              {open.length ? t("toLookAtCount", { count: open.length }) : t("toLookAt")}
-            </ViewTab>
-            <ViewTab on={everyoneView} onClick={() => show("everyone")}>{t("everyone")}</ViewTab>
-          </div>
+          {view === "flagged" && allReady ? (
+            <Button variant="outline" className="ms-auto" onClick={() => show("everyone")}>{t("lookAtEveryone")}</Button>
+          ) : (
+            <div role="tablist" aria-label={t("views")} className="ms-auto inline-flex rounded-control bg-inlay p-[3px]">
+              <ViewTab on={view === "flagged"} onClick={() => show("flagged")}>
+                {open.length ? t("toLookAtCount", { count: open.length }) : t("toLookAt")}
+              </ViewTab>
+              <ViewTab on={view === "manager"} onClick={() => show("manager")}>{t("byManager")}</ViewTab>
+              <ViewTab on={view === "everyone"} onClick={() => show("everyone")}>{t("everyone")}</ViewTab>
+            </div>
+          )}
         </div>
 
-        {everyoneView ? (
-          everyone.error ? <ContentUnavailable error={everyone.error} onRetry={everyone.refetch} />
-            : !everyone.data ? <PageSkeleton rows={3} label={t("loading")} />
-              : <CalibrationPlot calibration={data} everyone={everyone.data} pending={decide.isLoading}
-                  onChange={(person: CalibrationPersonDto, rating, reason) => change(person, rating, reason)} />
+        {view === "everyone" ? (
+          <>
+            <CalibrationSpread calibration={data} />
+            {everyone.error ? <ContentUnavailable error={everyone.error} onRetry={everyone.refetch} />
+              : !everyone.data ? <PageSkeleton rows={3} label={t("loading")} />
+                : <CalibrationPlot calibration={data} everyone={everyone.data} pending={decide.isLoading}
+                    onChange={(person: CalibrationPersonDto, rating, reason) => change(person, rating, reason)} />}
+          </>
+        ) : view === "manager" ? (
+          <>
+            <CalibrationSpread calibration={data} />
+            {data.managers.length ? <CalibrationManagers calibration={data} actions={actions} /> : <NextCard title={t("nothingInYet")} />}
+          </>
+        ) : inCount === 0 ? (
+          <NextCard title={t("nothingInYet")} />
+        ) : allReady ? (
+          <>
+            <NextCard eyebrow={t("yourNextStep")} title={t.rich("allReady", { count: inCount, em })}
+              action={data.canRelease && data.ready.count > 0 ? (
+                <Button asChild><Link href="/?release=1">{t("release")}<ArrowRight aria-hidden className="size-4" /></Link></Button>
+              ) : null}>
+              {decided.length ? (
+                <div className="flex flex-wrap gap-x-8 gap-y-1 type-subsection-title text-foreground">
+                  <span>{t("lookedAt", { count: decided.length, kept, changed: decided.length - kept })}</span>
+                  {decided.length > kept ? <span>{t("changes", { down, up })}</span> : null}
+                </div>
+              ) : null}
+              {data.writing.count ? (
+                <span className="flex items-center gap-2 type-body text-muted-foreground">
+                  <AvatarStack names={data.writing.people.map((p) => p.name)} ids={data.writing.people.map((p) => p.employeeId)} size="sm" max={2} />
+                  {t("stillWritingGoOut", { count: data.writing.count })}
+                </span>
+              ) : null}
+            </NextCard>
+            <CalibrationSpread calibration={data} />
+            {decidedRows}
+          </>
         ) : (
           <>
-            {year.data ? <ThinYear year={year.data} resultsOn={resultsOn} /> : null}
-            {data.flagged.length === 0 && inCount > 0 ? (
-              <NextCard title={t("allReadyAsRated", { count: inCount - data.released })} due={resultsOn ? t("resultsOut", { day: day(resultsOn, locale) }) : undefined}
-                action={<><Button variant="outline" onClick={() => show("everyone")}>{t("lookAtEveryone")}</Button>{releaseButton(data.ready.count)}</>}>
-                <span className="inline-flex items-center gap-2 type-body text-muted-foreground"><Sparkles aria-hidden className="size-4 text-primary-ink" />{t("checkedAsTheyCame")}</span>
-              </NextCard>
-            ) : data.flagged.length > 0 && open.length === 0 ? (
-              <NextCard title={t("allReady", { count: data.ready.count })} due={resultsOn ? t("resultsOut", { day: day(resultsOn, locale) }) : undefined}
-                action={releaseButton(data.ready.count)}>
-                {data.writing.count ? (
-                  <span className="flex items-center gap-2 type-body text-muted-foreground">
-                    <AvatarStack names={data.writing.people.map((p) => p.name)} ids={data.writing.people.map((p) => p.employeeId)} size="sm" max={2} />
-                    {t("stillWritingGoOut", { count: data.writing.count })}
-                  </span>
-                ) : null}
-              </NextCard>
-            ) : inCount === 0 ? (
-              <NextCard title={t("nothingInYet")} due={resultsOn ? t("resultsOut", { day: day(resultsOn, locale) }) : undefined} />
-            ) : null}
-            {decided.length ? (
-              <div className="grid gap-1">
-                {decided.map((card) => (
-                  <DecidedRow key={card.reviewId} card={card} level={level} onUndo={() => void undoDecision(card.reviewId, card.version)} />
-                ))}
-              </div>
-            ) : null}
-            {open.map((card) => (
-              <FlagCard key={card.reviewId} card={card} scale={data.scale} pending={decide.isLoading}
-                onKeep={() => keep(card)} onChange={(rating, reason) => change(card, rating, reason)} />
-            ))}
-            <FlowSection title={t("reviews")} right={t("inOf", { count: inCount, total })}>
-              <StepFlow total={total} columns={flow(data, (key) => t(`flow.${key}`))} />
-            </FlowSection>
+            <CalibrationSpread calibration={data} />
+            <NextCard eyebrow={t("checkedAsTheyCame")} title={t.rich("headline", { count: open.length, ready: data.ready.count, em })} />
+            {decidedRows}
+            <FlagList cards={open} actions={actions} />
           </>
         )}
       </div>
@@ -138,16 +160,7 @@ function Calibration({ data }: { data: CalibrationDto }) {
   );
 }
 
-function flow(data: CalibrationDto, word: (key: "writing" | "ready" | "toLookAt") => string): FlowColumn[] {
-  const faces = (group: CalibrationDto["ready"]) => group.people.map((p) => ({ employeeId: p.employeeId, name: p.name }));
-  return [
-    { key: "writing", label: word("writing"), tone: "mu", count: data.writing.count, people: faces(data.writing) },
-    { key: "ready", label: word("ready"), tone: "ok", count: data.ready.count + data.released, people: faces(data.ready) },
-    data.toLookAt.count
-      ? { key: "toLookAt", label: word("toLookAt"), tone: "wa", count: data.toLookAt.count, people: faces(data.toLookAt), here: true, stateHead: "warn" }
-      : { key: "toLookAt", label: word("toLookAt"), tone: "wa", count: 0, people: [], ghost: 2 },
-  ];
-}
+type View = "flagged" | "manager" | "everyone";
 
 function ViewTab({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -158,15 +171,13 @@ function ViewTab({ on, onClick, children }: { on: boolean; onClick: () => void; 
   );
 }
 
-function NextCard({ title, due, action, children }: { title: string; due?: string; action?: ReactNode; children?: ReactNode }) {
-  const t = useTranslations("calibration.Page");
+function NextCard({ eyebrow, title, action, children }: { eyebrow?: string; title: ReactNode; action?: ReactNode; children?: ReactNode }) {
   return (
     <section aria-live="polite" className="grid gap-4 rounded-surface bg-card px-[26px] py-6 animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
       <div className="flex items-start justify-between gap-[18px]">
         <div className="grid gap-2">
-          <span className="type-meta text-muted-foreground">{t("yourNextStep")}</span>
+          {eyebrow ? <span className="type-meta text-muted-foreground">{eyebrow}</span> : null}
           <h2 className="type-metric text-foreground">{title}</h2>
-          {due ? <span className="inline-flex items-center gap-1.5 type-control text-muted-foreground"><Clock aria-hidden className="size-[15px]" />{due}</span> : null}
         </div>
         {action ? <div className="flex shrink-0 items-center gap-2.5">{action}</div> : null}
       </div>
@@ -186,34 +197,6 @@ function DecidedRow({ card, level, onUndo }: { card: CalibrationCardDto; level: 
       {decision.reason ? <q className="truncate font-serif type-control text-muted-foreground">{decision.reason}</q> : null}
       <span className="ms-auto shrink-0 type-body text-muted-foreground">{t("managerTold", { name: firstName(card.reviewerName) })}</span>
       <button type="button" onClick={onUndo} className="shrink-0 type-subsection-title text-primary-ink hover:underline">{t("undo")}</button>
-    </div>
-  );
-}
-
-/** The year as a thin line above the page (the drawing's thinYear): its name and step, filled to today, when results are due. */
-function ThinYear({ year, resultsOn }: { year: YearDto; resultsOn: string | null }) {
-  const t = useTranslations("calibration.Page");
-  const phase = useTranslations("year.phase");
-  const locale = useLocale();
-  const span = Math.max(1, daysBetween(year.startDate, year.endDate));
-  const at = yearPosition(year.startDate, year.endDate, year.today);
-  return (
-    <div className="flex items-center gap-3.5">
-      <span className="shrink-0 type-body"><b className="font-semibold text-foreground">{year.name}</b> <span className="text-muted-foreground">{year.phase ? phase(year.phase) : ""}</span></span>
-      <div className="relative flex h-1.5 flex-1 gap-[3px]" aria-hidden>
-        {year.steps.map((step) => {
-          const width = (Math.max(1, daysBetween(step.start, step.end)) / span) * 100;
-          const fill = step.state === "Done" ? 100 : step.state === "Ahead" ? 0
-            : Math.max(0, Math.min(100, (daysBetween(step.start, year.today) / Math.max(1, daysBetween(step.start, step.end))) * 100));
-          return (
-            <div key={step.phase} className="relative h-full overflow-hidden rounded-full bg-inlay" style={{ width: `calc(${width}% - 2px)` }}>
-              <i className={cn("absolute inset-y-0 start-0 block", step.state === "Current" ? "bg-primary" : "bg-primary/45")} style={{ width: `${fill}%` }} />
-            </div>
-          );
-        })}
-        <span className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-foreground" style={{ insetInlineStart: `${at * 100}%` }} />
-      </div>
-      {resultsOn ? <span className="inline-flex shrink-0 items-center gap-1.5 type-control text-muted-foreground"><Clock aria-hidden className="size-[15px]" />{t("resultsOut", { day: day(resultsOn, locale) })}</span> : null}
     </div>
   );
 }

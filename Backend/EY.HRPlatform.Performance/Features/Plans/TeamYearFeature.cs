@@ -28,7 +28,11 @@ public sealed record TeamYearGoalDto(Guid ObjectiveId, Guid OwnerEmployeeId, str
 public sealed record TeamYearBranchDto(TeamYearGoalDto Goal, string? Supports, IReadOnlyList<TeamYearGoalDto> Team);
 
 /// <summary>One goal of a person's plan as their bar draws it: its share of the plan, how far along, its state.</summary>
-public sealed record TeamYearPersonGoalDto(decimal Weight, decimal Progress, ObjectiveStatus? Status);
+public sealed record TeamYearPersonGoalDto(decimal Weight, decimal Progress, ObjectiveStatus? Status)
+{
+    /// <summary>The goal it sits under, so the bar colours it by the team's goal or another (D-174).</summary>
+    public Guid? ParentObjectiveId { get; init; }
+}
 
 /// <summary>
 /// One report's year: their plan's goals once put forward, the one thing they need from the viewer (the viewer's own Home
@@ -39,6 +43,12 @@ public sealed record TeamYearPersonDto(Guid EmployeeId, string Name, string? Job
 {
     /// <summary>The latest progress update on any of their goals once the plan runs.</summary>
     public DateTime? LastUpdateAt { get; init; }
+
+    /// <summary>Their plan once put forward, to open in the wide panel (D-174).</summary>
+    public Guid? PlanId { get; init; }
+
+    /// <summary>Since when the plan stands where it does: sent, sent back or approved (D-174).</summary>
+    public DateTime? Since { get; init; }
 }
 
 /// <summary>
@@ -123,17 +133,26 @@ public sealed class GetTeamYearHandler(PerformanceDbContext db, ICoreWorkforceCl
         var people = reports.Select(report =>
             {
                 var plan = visible.FirstOrDefault(p => p.EmployeeId == report.EmployeeId);
+                // A draft never put forward is the owner's alone: it reads as not started.
                 var own = plan is null ? [] : byPlan.GetValueOrDefault(plan.Id) ?? [];
                 var approved = plan?.State == PlanLifecycleState.Approved;
                 var even = own.Count == 0 ? 0m : 100m / own.Count;
                 return new TeamYearPersonDto(report.EmployeeId, report.DisplayName, report.JobTitle, report.StableEmployeeKey, report.PhotoUrl,
                     Status(plan),
                     own.Select(g => new TeamYearPersonGoalDto(g.PlanWeight ?? even, approved ? Math.Min(g.DerivedProgress, 100m) : 0m,
-                        approved ? g.CurrentStatus : null)).ToList(),
+                        approved ? g.CurrentStatus : null) { ParentObjectiveId = g.ParentObjectiveId }).ToList(),
                     due.GetValueOrDefault(report.EmployeeId),
                     next.TryGetValue(report.EmployeeId, out var at) ? at : null)
                 {
                     LastUpdateAt = approved ? own.Max(g => g.LastProgressAt) : null,
+                    PlanId = plan?.Id,
+                    Since = plan?.State switch
+                    {
+                        PlanLifecycleState.Approved => plan.ApprovedAt,
+                        PlanLifecycleState.Submitted => plan.SubmittedAt,
+                        null => null,
+                        _ => plan.Decisions.OrderBy(d => d.DecidedAt).LastOrDefault(d => d.Kind == PlanDecisionKind.Returned)?.DecidedAt,
+                    },
                 };
             })
             .OrderBy(p => p.Due is null).ThenBy(p => p.Name).ToList();

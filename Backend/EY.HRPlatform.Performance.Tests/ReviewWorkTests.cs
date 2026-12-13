@@ -102,7 +102,7 @@ public sealed class ReviewWorkTests
         await world.AskAsync(round, world.Aicha, world.Leila);
         var input = Assert.Single(await WorkAsync(world.As(world.Leila)), i => i.GetProperty("kind").GetString() == "peer-input");
         Assert.Equal("/performance/reviews", input.GetProperty("section").GetString());
-        Assert.Equal("Your view on Aicha Ben Ali", input.GetProperty("title").GetString());
+        Assert.Equal("Peer input on Aicha Ben Ali, asked by Mariam", input.GetProperty("title").GetString());
         Assert.Equal(Today.AddDays(14).ToString("yyyy-MM-dd"), input.GetProperty("dueOn").GetString());
         // The link hands over to Home, where it is answered in place (D-74).
         Assert.StartsWith("/performance/reviews/peer-requests/", input.GetProperty("href").GetString());

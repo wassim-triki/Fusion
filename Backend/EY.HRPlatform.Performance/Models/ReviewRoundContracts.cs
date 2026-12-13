@@ -5,8 +5,6 @@ using EY.HRPlatform.Performance.Domain.Settings;
 
 namespace EY.HRPlatform.Performance.Models;
 
-public sealed record CreateReviewRoundRequest(string Name, DateOnly PeriodStart, DateOnly PeriodEnd);
-
 /// <summary>
 /// The whole Draft configuration, saved as each section of the setup page changes. Fields added with peer input,
 /// questions and potential are optional: omitted keeps the current value.

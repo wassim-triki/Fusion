@@ -94,42 +94,12 @@
     "askForFeedback": "Demander un feedback",
     "giveFeedback": "Donner un feedback",
     "noFeedbackAboutYourTeam": "Aucun feedback sur votre équipe pour l’instant",
-    "youHaventGivenFeedbackYet": "Vous n’avez pas encore donné de feedback",
-    "tabs": {
-      "praise": "Reconnaissances",
-      "asked": "Pour vous",
-      "yours": "Les vôtres"
-    },
-    "views": {
-      "received": "Reçus",
-      "given": "Donnés",
-      "requests": "Vos demandes",
-      "team": "Sur votre équipe"
-    },
-    "show": "Afficher"
-  },
-  "ReceivedTab": {
-    "noFeedbackYet": "Aucun feedback pour l’instant",
-    "askAbout": "Demander à propos de {title}",
-    "askForFeedback": "Demander un feedback"
-  },
-  "ReceivedBand": {
-    "fromColleague": "de {fromCount} collègue",
-    "s": "s",
-    "nothingSpecific": "Rien de précis",
-    "toAnswer": "{toAnswer} à répondre",
-    "requestsWaitingOnYou": "Demandes qui vous attendent",
-    "yourFeedbackAtAGlance": "Votre feedback"
-  },
-  "ReceivedSidebar": {
-    "noFeedbackYet": "Aucun feedback pour l’instant",
-    "pieceOfFeedback": "{feedback} feedback",
-    "piecesOfFeedback": "{feedback} feedbacks",
-    "ask": "Demander",
-    "askAbout": "Demander à propos de",
-    "feedback": "feedback",
-    "praise": "reconnaissance",
-    "givenByYou": "Donnés par vous"
+    "toAnswer": "À répondre",
+    "whatYouGot": "Ce que vous avez reçu",
+    "aboutYourTeam": "À propos de votre équipe",
+    "nothingYet": "Rien ne vous est demandé, rien reçu pour l'instant",
+    "askAboutOneOfYourGoals": "Demander un avis sur l'un de vos objectifs",
+    "askAboutIt": "Demander"
   },
   "FeedbackPage": {
     "feedback": "Feedback",
@@ -143,25 +113,17 @@
     "answerTo": "Réponse à « {requestQuestion} »"
   },
   "RequestsTab": {
-    "askedOfYou": "Qui vous sont adressées",
-    "noOpenRequests": "Aucune demande ouverte",
-    "closed": "Clôturé",
-    "asked": "{name} a demandé :",
-    "answered": "Répondu",
-    "declined": "Refusé",
-    "answer": "{answered} réponse",
-    "answers": "{answered} réponses",
-    "nothingAskedOfYou": "Rien ne vous est demandé",
-    "earlier": "Plus tôt",
-    "openRequests": "Demandes ouvertes"
+    "whatYouAsked": "Ce que vous avez demandé"
   },
   "AskedOfYou": {
     "askedYou": "vous a demandé · {requestedAt}",
-    "answer": "Répondre"
+    "overdue": "En retard depuis le {dueDate}",
+    "by": "Avant le {dueDate}"
   },
   "YourRequest": {
     "overdue": "En retard",
     "due": "Échéance",
+    "closed": "Clôturée",
     "ofAnswered": "{answered} sur {invited} ont répondu"
   },
   "RequestView": {
@@ -245,20 +207,7 @@
     "loading": "Chargement de la demande"
   },
   "PraiseWall": {
-    "thisWeekAt": "Cette semaine chez {company}",
-    "yourCompany": "votre entreprise",
-    "noPraiseYet": "Aucune reconnaissance pour l’instant",
-    "countThisWeek": "{count, plural, one {# cette semaine} other {# cette semaine}}",
-    "quietWeek": "Rien encore cette semaine",
-    "earlier": "Plus tôt",
-    "showOlder": "Voir plus ancien",
-    "aColleague": "Un collègue",
-    "praised": "{author} a salué {recipients}",
-    "to": "à",
-    "justNow": "À l’instant",
-    "reactions": "Réactions",
     "praiseSomeone": "Saluer quelqu’un",
-    "starterValues": "Valeurs de départ, modifiables dans les paramètres",
     "who": "Qui",
     "searchAnyone": "Chercher quelqu’un",
     "anyone": "Quelqu’un d’autre",
@@ -272,13 +221,10 @@
     "sendPraise": "Envoyer",
     "sentTo": "Reconnaissance envoyée à {names}",
     "undo": "Annuler",
-    "couldNotUndo": "Impossible de l’annuler",
-    "valuesThisMonth": "Valeurs ce mois-ci",
-    "askedOfYou": "Pour vous",
-    "seeAll": "Voir les {count}",
-    "nothingAskedOfYou": "Rien ne vous est demandé",
-    "askedForYourFeedback": "vous demande un feedback",
-    "answer": "Répondre",
-    "askedOn": "Demandé le {day}"
+    "couldNotUndo": "Impossible de l’annuler"
+  },
+  "GotGroup": {
+    "ofAnswered": "{answered} sur {invited} ont répondu",
+    "hasntAnsweredYet": "{name} n'a pas encore répondu"
   }
 }

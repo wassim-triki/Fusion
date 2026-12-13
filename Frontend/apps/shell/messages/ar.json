@@ -195,9 +195,8 @@
         "AtRisk": "في خطر",
         "OffTrack": "خارج المسار"
       },
-      "noState": "لا تحديث بعد",
       "numeric": "{current} الآن · {measure}",
-      "done": "{percent} منجز",
+      "figure": "أنجزتَ {done} من سنتك، والوتيرة المتوقعة {pace}",
       "update": "حدّث التقدّم",
       "approves": "{name} يوافق عليها",
       "plan": {
@@ -214,7 +213,10 @@
         "Execution": "التنفيذ",
         "Review": "التقييم",
         "ResultsOut": "النتائج"
-      }
+      },
+      "shareOfPlan": "{percent}% من خطتك",
+      "weightedGrade": "الدرجة المرجحة {grade}",
+      "gradeOf": "الدرجة {grade}"
     },
     "open": {
       "title": "{company} مفتوحة",
@@ -335,12 +337,17 @@
       "work": {
         "plan": "خطة للموافقة",
         "book": "لا اجتماع ثنائي بعد",
-        "review": "تقييم للكتابة",
         "change": "تغيير للموافقة",
-        "checkIn": "مراجعة منتصف السنة"
+        "checkIn": "مراجعة منتصف السنة",
+        "asked": "طلب رأيك"
       },
       "joinsOn": "ينضم {day}",
-      "nothing": "لا شيء الآن"
+      "nothing": "لا شيء الآن",
+      "review": {
+        "ready": "جاهز للكتابة",
+        "sent": "أُرسل التقييم",
+        "late": "التقييم الذاتي متأخر"
+      }
     },
     "firstWeek": {
       "title": "أسبوعك الأول",
@@ -405,7 +412,8 @@
       "praise": "قدّم إشادة",
       "book": "احجز اجتماعًا ثنائيًا",
       "goal": "حدّث هدفًا",
-      "addPerson": "إضافة شخص"
+      "addPerson": "إضافة شخص",
+      "ask": "اطلب ملاحظات"
     },
     "row": {
       "lookAtIt": "اطّلع عليه",
@@ -416,13 +424,31 @@
       "open": "افتح",
       "booked": "تم الحجز",
       "bookHint": "اختر موعدًا، يُضاف إلى التقويمين",
-      "failed": "لم يتم ذلك. حاول مرة أخرى."
+      "failed": "لم يتم ذلك. حاول مرة أخرى.",
+      "close": "إغلاق",
+      "sendBack": "إعادة مع ملاحظة",
+      "toldCanStart": "يتم إعلام {name} ويمكنه البدء في تحديث الأهداف",
+      "more": "{count, plural, one {واحد آخر} other {# آخرين}}",
+      "putOnNext": "ضعه في الاجتماع الفردي القادم",
+      "openGoal": "افتح الهدف",
+      "markDone": "تم",
+      "answer": "أجب",
+      "book": "احجز اجتماعًا فرديًا",
+      "pace": "الوتيرة المتوقعة اليوم {percent}",
+      "updated": "آخر تحديث {day}",
+      "noUpdate": "لا تحديث بعد",
+      "goalFailed": "تعذّر تحميل الهدف",
+      "writeReview": "اكتب التقييم",
+      "continueReview": "تابع",
+      "nudge": "تذكير",
+      "nudged": "تم التذكير اليوم",
+      "moreReviews": "{count, plural, one {# تقييم آخر} other {# تقييمات أخرى}}"
     },
     "quiet": {
       "title": "لا شيء ينتظرك اليوم",
       "next": "التالي: {what}، {when}.",
       "at": "{day} الساعة {time}",
-      "agenda": "أضف إلى جدول الأعمال",
+      "agenda": "اعرض جدول الأعمال",
       "open": "افتح"
     },
     "week": {
@@ -431,7 +457,8 @@
       "loading": "جارٍ تحميل أسبوعك",
       "nothing": "لا شيء هذا الأسبوع",
       "failed": "تعذّر تحميل مواعيد {module}",
-      "book": "حجز 1:1"
+      "book": "حجز 1:1",
+      "agenda": "عرض جدول الأعمال"
     },
     "company": {
       "label": "سنة الشركة",
@@ -569,16 +596,26 @@
       "nothing": "لا ذكرى ولا عودة ولا انضمام في الأيام الثلاثين القادمة"
     },
     "people": {
-      "loading": "جارٍ تحميل فريقك",
-      "open": "صفحة {name}",
-      "talk": "ناقش الأمر",
-      "close": "إغلاق"
+      "loading": "جارٍ تحميل فريقك"
     },
     "firstOneOnOnes": {
       "title": "{count, plural, other {لا لقاءات فردية بعد مع # من فريقك}}",
       "names": "{names}{count, plural, =0 {} other { و# آخرين}}",
       "book": "احجزها"
-    }
+    },
+    "needsCount": "{count, plural, one {أمر واحد بانتظارك} other {# أمور بانتظارك}}",
+    "selfReview": {
+      "title": "تقييمك الذاتي مفتوح",
+      "due": "الموعد {due}.",
+      "after": "يقيّمك {manager} بعده.",
+      "start": "ابدأ"
+    },
+    "result": {
+      "title": "{round} الخاص بك صدر",
+      "from": "من {manager}",
+      "read": "اقرأه"
+    },
+    "reviewsDue": "تقييمات مستحقة {day}، {count} للكتابة"
   },
   "app": {
     "error": {

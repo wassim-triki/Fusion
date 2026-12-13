@@ -13,6 +13,7 @@ using EY.HRPlatform.Performance.Features.Settings;
 using EY.HRPlatform.Performance.Infrastructure.Core;
 using EY.HRPlatform.Performance.Tests.TestHelpers;
 using EY.HRPlatform.SharedKernel.Auth;
+using Microsoft.EntityFrameworkCore;
 
 namespace EY.HRPlatform.Performance.Tests;
 
@@ -152,6 +153,12 @@ public sealed class InsightsHttpTests
         Assert.Equal("Engineering", department.GetProperty("name").GetString());
         Assert.Equal(50m, department.GetProperty("share").GetDecimal());
         Assert.Equal(0m, department.GetProperty("lastShare").GetDecimal());
+        Assert.Equal(1, department.GetProperty("reported").GetInt32());
+
+        var companyGoal = Assert.Single(insights.GetProperty("companyGoals").EnumerateArray());
+        Assert.Equal("Grow retention", companyGoal.GetProperty("title").GetString());
+        Assert.Equal(JsonValueKind.Null, companyGoal.GetProperty("progress").ValueKind);
+        Assert.InRange(companyGoal.GetProperty("pace").GetDecimal(), 10m, 25m);
 
         var manager = Assert.Single(insights.GetProperty("notUpdatedByManager").EnumerateArray());
         Assert.Equal("Lina", manager.GetProperty("name").GetString());
@@ -181,5 +188,42 @@ public sealed class InsightsHttpTests
         using var admin = w.Factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: Admin);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/performance/insights/people?metric=salary")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/performance/insights/people?metric=strong&bucket=forever")).StatusCode);
+    }
+
+    [Fact]
+    public async Task At_the_year_end_calibration_changes_and_acknowledgements_are_counted_for_administrators_only()
+    {
+        await using var factory = new PerformanceApiFactory();
+        CalibrationWorld.World world;
+        await using (var db = factory.Store.NewContext())
+        {
+            world = await CalibrationWorld.SeedAsync(db, factory.Store, [new("Aya", "Lina"), new("Bilel", "Lina"), new("Cyrine", "Lina")],
+                potential: false, start: Today.AddMonths(-10), cycleName: "FY2027");
+            var released = DateTime.UtcNow.AddDays(-10);
+            // Aya's rating went down in calibration, Bilel's up, Cyrine's stayed; only Cyrine has acknowledged.
+            foreach (var (name, final) in new[] { ("Aya", 2), ("Bilel", 4), ("Cyrine", 3) })
+            {
+                var review = await db.PerformanceReviews.SingleAsync(r => r.Id == world.Of(name).Id);
+                review.SubmitManagerAssessment(review.ReviewerEmployeeId, "A year.", 3, released.AddDays(-1));
+                review.CompleteCalibration(final, true);
+                review.Finalize("{}", final, FinalRatingSources.Calibration, released);
+                if (name == "Cyrine") review.Acknowledge(review.SubjectEmployeeId, null, released.AddDays(1));
+            }
+            await db.SaveChangesAsync();
+        }
+
+        using var admin = factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: Admin);
+        using var response = await admin.GetAsync($"/api/performance/insights?cycleId={world.Cycle.Id}");
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        var end = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("end");
+        var calibration = end.GetProperty("calibration");
+        Assert.Equal((2, 1, 1), (calibration.GetProperty("changed").GetInt32(), calibration.GetProperty("down").GetInt32(), calibration.GetProperty("up").GetInt32()));
+        var acknowledgements = end.GetProperty("acknowledgements");
+        Assert.Equal((3, 1), (acknowledgements.GetProperty("released").GetInt32(), acknowledgements.GetProperty("acknowledged").GetInt32()));
+        Assert.True(acknowledgements.GetProperty("remindersStarted").GetBoolean());
+        Assert.NotEqual(JsonValueKind.Null, acknowledgements.GetProperty("nextReminderOn").ValueKind);
+
+        using var manager = factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: Manager);
+        Assert.Equal(HttpStatusCode.Forbidden, (await manager.GetAsync($"/api/performance/insights?cycleId={world.Cycle.Id}")).StatusCode);
     }
 }

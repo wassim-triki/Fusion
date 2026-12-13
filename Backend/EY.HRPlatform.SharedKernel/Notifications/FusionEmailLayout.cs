@@ -13,7 +13,13 @@ public sealed record FusionEmailContent(
     string Reason,
     string? Detail = null,
     FusionEmailLink? FooterLink = null,
-    FusionEmailBrand? Brand = null);
+    FusionEmailBrand? Brand = null,
+    FusionEmailList? List = null);
+
+/// <summary>A short list in an email, under its heading: each row a label and, at its end, a value.</summary>
+public sealed record FusionEmailList(string Heading, IReadOnlyList<FusionEmailListRow> Rows);
+
+public sealed record FusionEmailListRow(string Label, string? Value);
 
 /// <summary>The company the email was sent for. Its colour is a #rrggbb value or null for Fusion yellow.</summary>
 public sealed record FusionEmailBrand(string CompanyName, string? Color, FusionEmailImage? Logo = null, FusionEmailLook? Look = null);
@@ -107,6 +113,11 @@ public static class FusionEmailLayout
     {
         var lines = new List<string> { content.Heading };
         if (!string.IsNullOrWhiteSpace(content.Lead)) lines.AddRange(["", content.Lead]);
+        if (content.List is { Rows.Count: > 0 } list)
+        {
+            lines.AddRange(["", list.Heading]);
+            lines.AddRange(list.Rows.Select(row => string.IsNullOrWhiteSpace(row.Value) ? $"- {row.Label}" : $"- {row.Label}: {row.Value}"));
+        }
         lines.AddRange(["", content.ActionLabel, content.ActionUrl]);
         if (!string.IsNullOrWhiteSpace(content.Detail)) lines.AddRange(["", content.Detail]);
         lines.AddRange(["", content.Reason]);
@@ -154,6 +165,10 @@ public static class FusionEmailLayout
             """;
         var lead = string.IsNullOrWhiteSpace(content.Lead) ? string.Empty
             : $"""<p class="email-copy" style="margin:10px 0 0; color:#374151; font-size:15px; line-height:1.55; text-align:{headAlign};">{Lines(content.Lead)}</p>""";
+        var listMarkup = content.List is not { Rows.Count: > 0 } items ? string.Empty
+            : $"""<p class="email-heading" style="margin:20px 0 6px; color:#1b2230; font-size:14px; font-weight:700; text-align:{headAlign};">{E(items.Heading)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="{direction}">"""
+                + string.Concat(items.Rows.Select(row => $"""<tr><td class="email-copy" style="padding:9px 0; border-top:1px solid #eef0f3; color:#1b2230; font-size:15px; line-height:1.4; font-weight:600;">{E(row.Label)}</td><td class="email-copy" align="{(rtl ? "left" : "right")}" style="padding:9px 0 9px 12px; border-top:1px solid #eef0f3; color:#374151; font-size:14px; white-space:nowrap;">{E(row.Value ?? string.Empty)}</td></tr>"""))
+                + "</table>";
         var footerMarkup = footer is null ? string.Empty : $"""<p style="margin:6px 0 0;">{Lines(footer)}</p>""";
         var detail = string.IsNullOrWhiteSpace(content.Detail) ? string.Empty
             : $"""<p style="margin:12px 0 0; font-size:13px; line-height:1.5;">{E(content.Detail)}</p>""";
@@ -200,6 +215,7 @@ public static class FusionEmailLayout
             {{logoMarkup}}
             <h1 class="email-heading" style="margin:0; color:#1b2230; font-size:22px; line-height:1.23; font-weight:700; text-align:{{headAlign}};">{{E(content.Heading)}}</h1>
             {{lead}}
+            {{listMarkup}}
             </td></tr>
             <tr><td align="{{align}}" class="email-inset email-muted" style="padding:22px 36px 0; color:#545e70;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">

@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { newReviewRoundHref } from "@/lib/performance-routes";
 import { PageSkeleton } from "@repo/ds/shell";
 import { SettingsSectionSkeleton } from "@/features/settings/section-skeletons";
 import {
@@ -12,7 +11,6 @@ import {
 import {
   FeedbackPageSkeleton,
   RequestSkeleton,
-  TeamWorkspaceSkeleton,
   WorkspaceSkeleton,
 } from "./workspace-skeletons";
 
@@ -26,8 +24,6 @@ export function PerformanceRouteSkeleton({ label }: { label?: string }) {
   if (settingsSection) skeleton = <SettingsSectionSkeleton id={settingsSection} />;
   else if (path === "/one-on-ones") skeleton = <OneOnOnesSkeleton />;
   else if (path.startsWith("/one-on-ones/")) skeleton = <SeriesSkeleton />;
-  // A plan opened directly lies over Team (D-109).
-  else if (path === "/team" || /^\/cycles\/[^/]+\/plans\//.test(path)) skeleton = <TeamWorkspaceSkeleton />;
   else if (path === "/feedback") skeleton = <FeedbackPageSkeleton />;
   else if (path === "/year/setup") skeleton = <PageSkeleton rows={5} width="wide" />;
   else if (path === "/reviews") skeleton = <WorkspaceSkeleton />;
@@ -35,8 +31,6 @@ export function PerformanceRouteSkeleton({ label }: { label?: string }) {
     skeleton = <RequestSkeleton />;
   else if (path.startsWith("/reviews/peer-requests/"))
     skeleton = <PageSkeleton rows={5} />;
-  else if (path === newReviewRoundHref())
-    skeleton = <PageSkeleton rows={5} width="wide" />;
   else if (path.startsWith("/reviews/"))
     skeleton = <PageSkeleton rows={7} width="wide" />;
   else skeleton = <PageSkeleton rows={4} label={t("loading")} />;

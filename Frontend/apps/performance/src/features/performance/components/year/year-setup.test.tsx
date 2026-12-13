@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { YearSetupDto } from "@repo/api";
 import { YearSetupPage } from "./year-setup";
@@ -102,10 +102,11 @@ describe("Setting up a year", () => {
     render(<YearSetupPage />);
     expect(screen.getByRole("heading", { name: "When does FY2028 run?" })).toBeTruthy();
     goTo("Who's in");
-    goTo("Launch");
+    goTo("Company goals");
     expect(screen.getByText("41 unfinished goals")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: /Grow repeat business/ }));
+    fireEvent.click(within(screen.getByText("Grow repeat business with our clients").parentElement!).getByRole("button", { name: "Kept" }));
+    goTo("Launch");
     await hold("Hold to launch for 5 people");
 
     await waitFor(() => expect(m.launch).toHaveBeenCalledWith({ cycleId: "fy28", version: 3 }));
@@ -123,17 +124,25 @@ describe("Setting up a year", () => {
     m.setup = setup({ lastYearName: null, lastYearPhase: null, companyGoals: [], unfinishedGoals: 0, unfinishedOwners: [] });
     render(<YearSetupPage />);
     goTo("Who's in");
-    goTo("Launch");
+    goTo("Company goals");
 
-    fireEvent.click(screen.getByRole("button", { name: "Add a goal" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Company goal 1" }), { target: { value: "Win 12 new public tenders" } });
-    expect((screen.getByRole("button", { name: "Hold to launch for 5 people" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("combobox", { name: "Choose an owner" }));
+    // Written in the one composer (D-165): title, measure, owner; then it's a card with its figure.
+    fireEvent.click(screen.getByRole("button", { name: /Add a company goal/ }));
+    const composer = screen.getByRole("dialog");
+    fireEvent.change(within(composer).getByRole("textbox", { name: "The goal" }), { target: { value: "Win 12 new public tenders" } });
+    fireEvent.change(within(composer).getByLabelText(/Baseline/), { target: { value: "4" } });
+    fireEvent.change(within(composer).getByLabelText(/Target/), { target: { value: "12" } });
+    expect((within(composer).getByRole("button", { name: "Add to FY2028" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(composer).getByRole("combobox", { name: "Choose an owner" }));
     fireEvent.click(await screen.findByRole("option", { name: /Aicha Bouazizi/ }));
-    await hold("Hold to launch for 5 people");
+    fireEvent.click(within(composer).getByRole("button", { name: "Add to FY2028" }));
+    expect(screen.getByText("Win 12 new public tenders")).toBeTruthy();
 
+    goTo("Launch");
+    await hold("Hold to launch for 5 people");
     await waitFor(() => expect(m.launch).toHaveBeenCalled());
-    expect(m.save.mock.calls[0]![0].request.plan.newCompanyGoals).toEqual([{ id: null, title: "Win 12 new public tenders", ownerEmployeeId: "a" }]);
+    expect(m.save.mock.calls[0]![0].request.plan.newCompanyGoals).toEqual([{ id: null, title: "Win 12 new public tenders", ownerEmployeeId: "a",
+      measurement: { method: "NumericTarget", baseline: 4, target: 12, unit: "" } }]);
   });
 
   it("renames the year, picks a date on its month and drops the check-in, proposing the review moments a draft lacks", async () => {
@@ -172,6 +181,7 @@ describe("Setting up a year", () => {
     m.setup = setup({ launchBlocker: "lastYearRunning" });
     render(<YearSetupPage />);
     goTo("Who's in");
+    goTo("Company goals");
     goTo("Launch");
     expect((screen.getByRole("button", { name: /Hold to launch for/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("Opens after FY2027's results")).toBeTruthy();
@@ -196,6 +206,7 @@ describe("Setting up a year", () => {
     find("Aicha");
     fireEvent.click(screen.getByRole("button", { name: "Leave Aicha's team out (2)" }));
 
+    goTo("Company goals");
     goTo("Launch");
     await hold("Hold to launch for 2 people");
     await waitFor(() => expect(m.launch).toHaveBeenCalled());

@@ -9,6 +9,7 @@ vi.mock("../../api/use-workspace", () => ({ useSelectedCycleId: () => "cycle-1" 
 vi.mock("../../api/use-review-work", () => ({
   useReviewsWorkspace: () => ({ data: state.data, error: state.error, refetch: vi.fn() }),
   useDownloadReviewPdf: () => vi.fn(),
+  useReviewActions: () => ({ nudge: { mutateAsync: vi.fn(), isLoading: false } }),
 }));
 vi.mock("../content-unavailable", () => ({ ContentUnavailable: () => <div>Unavailable</div> }));
 
@@ -33,7 +34,8 @@ const row = (name: string, overrides: Partial<ReviewsWorkspaceDto["toWrite"][num
   peerStep: "Asked", peerCount: 3, selfStep: "Writing", selfSubmittedAt: null, peerAnswered: 1, peerTotal: 3, peerDeclined: 0,
   reviewStep: "Waiting", dueDate: "2099-09-15", daysLate: 0, nextAction: "Wait", selfOverallRating: null, selfOverallLabel: null,
   peerNames: [], planProgress: 74, atRisk: 1, feedback: 7, praise: 3,
-  managerRating: null, managerPotential: null, finalRating: null, finalPotential: null, calibrationChanged: false, ...overrides,
+  managerRating: null, managerPotential: null, finalRating: null, finalPotential: null, calibrationChanged: false,
+  managerSavedAt: null, managerDue: "2099-09-22", managerLabel: null, finalLabel: null, ...overrides,
 });
 
 beforeEach(() => {
@@ -50,27 +52,27 @@ describe("Reviews workspace", () => {
       pastResults: [{ reviewId: "old", cycleName: "FY2026", roundName: "Year-end", finalRating: 4, label: "Exceeds expectations", finalizedAt: "2098-09-28T10:00:00Z", acknowledgedAt: "2098-09-29T10:00:00Z" }],
     });
     render(<ReviewsWorkspace />);
-    expect(screen.getByRole("link", { name: /Continue self-assessment/ }).getAttribute("href")).toContain("/reviews/r-aicha");
+    expect(screen.getByRole("link", { name: /Continue self-review/ }).getAttribute("href")).toContain("/reviews/r-aicha");
     expect(screen.getByText("Your year, already in the review")).toBeTruthy();
     expect(screen.getByText("74%")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Give input" }).getAttribute("href")).toBe("/reviews/peer-requests/p1");
     expect(screen.getByText("Exceeds expectations")).toBeTruthy();
   });
 
-  it("leads a reviewer's page with the review ready for them and lists the team as steps", () => {
+  it("heads a reviewer's page with where their reviews stand and lists the team with one action each", () => {
     state.data = workspace({
       own: { ...own, reviewerName: "Amira Khelifi" },
       toWrite: [
-        row("Aicha Bouazizi", { state: "ManagerAssessment", selfStep: "Submitted", selfSubmittedAt: "2099-09-08T10:00:00Z", reviewStep: "ReadyToWrite", nextAction: "WriteReview", selfOverallLabel: "Exceeds", peerAnswered: 3 }),
-        row("Tarek Ayari", { peerTotal: 3, peerAnswered: 0, nextAction: "Wait" }),
+        row("Aicha Bouazizi", { state: "ManagerAssessment", selfStep: "Submitted", selfSubmittedAt: "2099-09-08T10:00:00Z", reviewStep: "ReadyToWrite", nextAction: "WriteReview", peerAnswered: 3 }),
+        row("Tarek Ayari", { daysLate: 2 }),
       ],
     });
     render(<ReviewsWorkspace />);
-    expect(screen.getByText("Ready for you")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Aicha Bouazizi" })).toBeTruthy();
-    // Fusion asked the peers at launch (D-40): nothing to approve.
-    expect(screen.getAllByText("3 asked").length).toBe(2);
-    expect(screen.getByText("Amira Khelifi reviews you")).toBeTruthy();
+    expect(screen.getByText(/^Year-end review, due /)).toBeTruthy();
+    expect(screen.getByText(/1 waiting on a self-review/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Write Aicha's" }).getAttribute("href")).toContain("/reviews/r-Aicha%20Bouazizi");
+    expect(screen.getByText(/^Not in, due /)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Nudge" })).toBeTruthy();
   });
 
   it("leads HR's page with the running round and lists the cycle's rounds", () => {
@@ -92,6 +94,5 @@ describe("Reviews workspace", () => {
     expect(screen.getByRole("heading", { name: "Year-end review" })).toBeTruthy();
     expect(screen.getByText("54 still open")).toBeTruthy();
     expect(screen.getByText("38 ready to write")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /New round/ })).toBeTruthy();
   });
 });

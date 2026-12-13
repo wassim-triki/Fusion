@@ -78,13 +78,40 @@ public sealed class WorkItemsHttpTests
         await using var _ = world.Factory;
         var item = Assert.Single(await WorkAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee)));
         Assert.Equal("plan-write", Kind(item));
-        Assert.Equal("Write your plan", item.GetProperty("title").GetString());
+        Assert.StartsWith("Send your FY2027 plan", item.GetProperty("title").GetString());
         Assert.Equal("performance", item.GetProperty("module").GetString());
         Assert.Equal(world.Cycle.PlanningDeadline.ToString("yyyy-MM-dd"), item.GetProperty("dueOn").GetString());
         Assert.Equal("/performance/goals", item.GetProperty("href").GetString());
         Assert.Equal("/performance/goals", item.GetProperty("section").GetString());
         Assert.StartsWith("performance:plan-write:", item.GetProperty("id").GetString());
         Assert.Equal(JsonValueKind.Null, item.GetProperty("waitingSince").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_goal_carried_into_next_years_draft_plan_waits_on_its_owner_only()
+    {
+        var world = await PlanningAsync();
+        await using var _ = world.Factory;
+        var tenant = world.Factory.Store.TenantId;
+        await using (var db = world.Factory.Store.NewContext())
+        {
+            var original = Domain.Objectives.Objective.CreateEmployee(tenant, world.Cycle.Id, world.SamiPlan.Id, world.Sami,
+                "Ship the playbook", null, null, world.Cycle.StartDate, world.Cycle.EndDate,
+                Domain.Objectives.ObjectiveMeasurement.ManualPercentage(), 100m, null, null, world.Cycle.StartDate, world.Cycle.EndDate);
+            var next = PerformanceCycle.CreateDraft(tenant, "FY2028", world.Cycle.EndDate.AddDays(1), world.Cycle.EndDate.AddYears(1), world.Cycle.EndDate.AddDays(15));
+            var participant = Participant.Create(tenant, next.Id, world.Sami, "Sami", null, null, "Learning", world.Lina, "Lina", false, next.StartDate);
+            var plan = EmployeePlan.Create(tenant, next.Id, participant.Id, world.Sami, "Sami", "Learning", world.Lina, "Lina");
+            db.Objectives.Add(original);
+            db.Cycles.Add(next);
+            db.Participants.Add(participant);
+            db.EmployeePlans.Add(plan);
+            db.Objectives.Add(original.CarryInto(next.Id, plan.Id, next.StartDate, next.EndDate));
+            await db.SaveChangesAsync();
+        }
+        var item = Assert.Single(await WorkAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Sami, permissions: Employee)), i => Kind(i) == "carried-goal");
+        Assert.Equal("Keep or drop your goal carried into FY2028: Ship the playbook", item.GetProperty("title").GetString());
+        Assert.DoesNotContain(await WorkAsync(world.Factory.CreateAuthenticatedClient(employeeId: world.Nour, permissions: Employee)), i => Kind(i) == "carried-goal");
+        Assert.DoesNotContain(await WorkAsync(world.Factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: world.Sami, permissions: Employee)), i => Kind(i) == "carried-goal");
     }
 
     [Fact]
@@ -101,8 +128,8 @@ public sealed class WorkItemsHttpTests
         }
         var lina = world.Factory.CreateAuthenticatedClient(employeeId: world.Lina, permissions: Manager);
         var decision = Assert.Single(await WorkAsync(lina), item => Kind(item) == "plan-decision");
-        Assert.Equal("Sami sent their plan for FY2027", decision.GetProperty("title").GetString());
-        Assert.StartsWith("1 goal · sent ", decision.GetProperty("context").GetString());
+        Assert.Matches("^Sami.*'s plan waits on you since ", decision.GetProperty("title").GetString());
+        Assert.Equal("1 goal", decision.GetProperty("context").GetString());
         // A goal without a weight carries the whole plan; the answer says what it did (D-111).
         var line = Assert.Single(decision.GetProperty("lines").EnumerateArray());
         Assert.Equal(100m, line.GetProperty("share").GetDecimal());
@@ -113,7 +140,7 @@ public sealed class WorkItemsHttpTests
         Assert.Equal("Sami is told; the goal is now live on Goals", answer.GetProperty("approved").GetProperty("detail").GetString());
         Assert.Equal("Sami", decision.GetProperty("subject").GetProperty("displayName").GetString());
         Assert.Equal($"/performance/cycles/{world.Cycle.Id}/plans/{world.SamiPlan.Id}", decision.GetProperty("href").GetString());
-        Assert.Equal("/performance/team", decision.GetProperty("section").GetString());
+        Assert.Equal("/performance/goals", decision.GetProperty("section").GetString());
         AssertWaitingSince(world.SamiPlan.SubmittedAt!.Value, decision);
 
         await DecideAsync(world, plan => plan.Approve(world.Lina));

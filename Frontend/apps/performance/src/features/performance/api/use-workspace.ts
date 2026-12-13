@@ -67,6 +67,9 @@ export function useYearCommands(cycleId: string | null) {
     (who: { employeeIds?: string[]; standings?: YearStanding[] }) => performance.nudge(cycleId as string, who),
     { invalidateQueries: [{ queryKey: fusionAttentionQueryKeys.all() }] }
   );
+  const nudgeManagers = useApiMutation(() => performance.nudgeManagers(cycleId as string), {
+    invalidateQueries: [{ queryKey: fusionAttentionQueryKeys.all() }],
+  });
   // Last year's company goals came along as drafts; using them publishes each as it is.
   const useCarriedGoals = useApiMutation(
     async (goals: YearCompanyGoalDto[]) => {
@@ -75,7 +78,15 @@ export function useYearCommands(cycleId: string | null) {
     },
     { invalidateQueries }
   );
-  return { move, nudge, useCarriedGoals };
+  // Teams with no goal yet (D-157): each team's lead is nudged once.
+  const nudgeTeams = useApiMutation(
+    async (orgUnitIds: string[]) => {
+      for (const id of orgUnitIds) await performance.nudgeUnitGoal(cycleId as string, id);
+      return orgUnitIds.length;
+    },
+    { invalidateQueries: [{ queryKey: fusionAttentionQueryKeys.all() }] }
+  );
+  return { move, nudge, nudgeManagers, useCarriedGoals, nudgeTeams };
 }
 
 /** Everyone in these standings at the viewer's reach (B-465): what a step's count opens. Null while nothing is open. */

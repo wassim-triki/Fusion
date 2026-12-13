@@ -55,6 +55,13 @@ export function proposeYear(start) {
   return stepOff(year, (d) => WORKING.has(isoWeekday(d)) && !isHoliday(d), 14);
 }
 
+/** The first working day after `d` (Core HR's work week, Tunisia's public holidays). */
+export function nextWorkingDay(d) {
+  let day = addDays(utcDay(d), 1);
+  while (!WORKING.has(isoWeekday(day)) || isHoliday(day)) day = addDays(day, 1);
+  return day;
+}
+
 /** The start, near `D - offset`, whose proposed `key` falls on `target` (or closest before it), starting on a working day. */
 export function startFor(key, target, offset) {
   let best = null;

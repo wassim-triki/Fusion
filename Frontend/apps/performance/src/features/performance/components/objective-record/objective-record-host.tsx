@@ -14,7 +14,6 @@ import { ObjectiveRecordSheet, type RecordSheetState } from "./objective-record-
 import { RecordActions } from "./record-actions";
 import { GoalHead, GoalHero, GoalUnits } from "./goal-panel";
 import { GoalUpdates } from "./goal-updates";
-import { ContributionSection } from "./sections/contribution-section";
 import { DescriptionSection } from "./sections/description-section";
 import { FeedbackSection } from "./sections/feedback-section";
 import { StatusSection } from "./sections/status-section";
@@ -149,8 +148,6 @@ function renderSection(
       return <GoalUnits record={record} onOpen={open} />;
     case "description":
       return <DescriptionSection record={record} />;
-    case "contribution":
-      return <ContributionSection record={record} />;
     case "feedback":
       return <FeedbackSection record={record} />;
   }

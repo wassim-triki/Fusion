@@ -63,9 +63,25 @@ public static class PerformanceNotificationTemplates
         => Message($"YearNudge.{stepKey}", "YearNudge.context", actorName, path, ("actor", actorName));
 
     /// <summary>"FY2028 is open: write your goals" with the planning deadline; a carried goal is said to be in the draft.</summary>
-    public static PerformanceNotificationMessage ForYearLaunched(string yearName, DateOnly planningEnds, int carried, string path)
-        => Message(carried > 0 ? "YearLaunched.carried" : "YearLaunched", "YearLaunched.context", null, path,
-            ("year", yearName), ("due", Date(planningEnds)), ("carried", carried > 0 ? carried.ToString(CultureInfo.InvariantCulture) : null));
+    /// <summary>
+    /// The year opened, worded for the reader (D-167): a team's lead is asked for the team's goal, a company goal's owner
+    /// hears they own it, everyone else writes their plan with their manager named; carried goals say they're in the draft.
+    /// <paramref name="goals"/> lists the company's goals for the email, one "title\tmeasure" per line.
+    /// </summary>
+    public static PerformanceNotificationMessage ForYearLaunched(string yearName, DateOnly planningEnds, int carried, string path,
+        YearLaunchReader? reader = null)
+    {
+        var key = carried > 0 ? "YearLaunched.carried"
+            : reader?.Unit is not null ? "YearLaunched.teamGoal"
+            : reader?.OwnedGoal is not null ? "YearLaunched.owner"
+            : reader?.Manager is not null ? "YearLaunched.reports"
+            : "YearLaunched";
+        return Message(key, "YearLaunched.context", null, path,
+            ("year", yearName), ("due", Date(planningEnds)), ("carried", carried > 0 ? carried.ToString(CultureInfo.InvariantCulture) : null),
+            ("manager", reader?.Manager), ("unit", reader?.Unit), ("people", reader?.Unit is null ? null : reader.People.ToString(CultureInfo.InvariantCulture)),
+            ("teamDue", reader?.Unit is null ? null : Date(reader.TeamDue)), ("goal", reader?.OwnedGoal),
+            ("goals", key == "YearLaunched.owner" ? null : reader?.Goals));
+    }
 
     public static string DevelopmentPath(Guid cycleId, Guid? planId, Guid employeeId, bool forOwner)
         => forOwner ? $"/performance/goals?cycle={cycleId}#development"
@@ -126,7 +142,7 @@ public static class PerformanceNotificationTemplates
 
     public const string ReviewsPath = "/performance/reviews";
     public const string YearPath = "/performance";
-    public const string TeamPath = "/performance/team";
+    public const string TeamPath = "/performance/goals?tab=unit";
     public const string OneOnOnesPath = "/performance/one-on-ones";
 
     public static string OneOnOnePath(Guid seriesId) => $"/performance/one-on-ones/{seriesId}";
@@ -191,3 +207,6 @@ public static class PerformanceNotificationTemplates
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
+
+/// <summary>Who the launch email speaks to: their manager, the team they lead (and its size), the company goal they own.</summary>
+public sealed record YearLaunchReader(string? Manager, string? Unit, int People, DateOnly TeamDue, string? OwnedGoal, string? Goals);

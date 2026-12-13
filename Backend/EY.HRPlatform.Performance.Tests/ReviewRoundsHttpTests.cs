@@ -36,8 +36,7 @@ public sealed class ReviewRoundsHttpTests
 
         using var admin = factory.CreateAuthenticatedClient(permissions:
             [new(PerformancePermissions.CycleManage, PermissionScopes.Tenant), new(PerformancePermissions.CycleView, PermissionScopes.Tenant)]);
-        using var create = await admin.PostAsJsonAsync($"/api/performance/cycles/{cycle.Id}/review-rounds",
-            new { name = "Mid-year", periodStart = start, periodEnd = end });
+        using var create = await admin.PostAsync($"/api/performance/cycles/{cycle.Id}/review-rounds", null);
         Assert.Equal(HttpStatusCode.OK, create.StatusCode);
         using var createdJson = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
         var round = createdJson.RootElement.GetProperty("data");

@@ -65,11 +65,11 @@ public sealed class ObjectiveCoachHttpTests
             Start, End, ObjectiveMeasurement.ManualPercentage(), Start, End);
         strategy.Publish();
         var talent = Objective.CreateOrganizational(tenant, cycle.Id, talentPod, "Talent Pod", "Grow talent", null,
-            nour.EmployeeId, strategy.Id, Start, End, ObjectiveProgressSource.Direct, ObjectiveMeasurement.ManualPercentage(),
+            nour.EmployeeId, strategy.Id, Start, End, ObjectiveMeasurement.ManualPercentage(),
             Start, End, Start, End);
         talent.Publish();
         var deliveryObjective = Objective.CreateOrganizational(tenant, cycle.Id, delivery, "Delivery Pod", "Ship faster", null,
-            deliveryOwner.EmployeeId, strategy.Id, Start, End, ObjectiveProgressSource.Direct, ObjectiveMeasurement.ManualPercentage(),
+            deliveryOwner.EmployeeId, strategy.Id, Start, End, ObjectiveMeasurement.ManualPercentage(),
             Start, End, Start, End);
         deliveryObjective.Publish();
         var participant = Participant.Create(tenant, cycle.Id, sami.EmployeeId, "Sami Member", null, talentPod, "Talent Pod",

@@ -26,7 +26,7 @@ public interface IPerformanceNotifications
         string stepKey, string path, Guid nudgeId);
 
     void EnqueueYearLaunched(Guid tenantId, Guid cycleId, Guid recipientEmployeeId, Guid actorEmployeeId, string actorName,
-        string yearName, DateOnly planningEnds, int carried);
+        string yearName, DateOnly planningEnds, int carried, YearLaunchReader? reader = null);
 
     void EnqueueDevelopmentGoalAdded(Guid tenantId, Guid cycleId, Guid developmentPlanId, Guid goalId, Guid recipientEmployeeId,
         Guid actorEmployeeId, string actorName, string goalTitle, string path);
@@ -117,13 +117,13 @@ public sealed class PerformanceNotifications(PerformanceDbContext db) : IPerform
 
     /// <summary>Everyone in a year hears it opened, with their first step; carried goals are already in their draft.</summary>
     public void EnqueueYearLaunched(Guid tenantId, Guid cycleId, Guid recipientEmployeeId, Guid actorEmployeeId, string actorName,
-        string yearName, DateOnly planningEnds, int carried)
+        string yearName, DateOnly planningEnds, int carried, YearLaunchReader? reader = null)
     {
         if (recipientEmployeeId == Guid.Empty || recipientEmployeeId == actorEmployeeId) return;
-        var path = $"/performance/goals?cycle={cycleId}";
+        var path = carried == 0 && reader?.Unit is not null ? $"/performance/goals?tab=unit&cycle={cycleId}&write=1" : $"/performance/goals?cycle={cycleId}";
         var message = PerformanceOutboxMessage.ForPath(tenantId, PerformanceNotificationKind.YearLaunched, recipientEmployeeId,
             "Cycle", cycleId, new PathNotificationPayload(cycleId, cycleId, actorName, path));
-        Stage(message, null, PerformanceNotificationTemplates.ForYearLaunched(yearName, planningEnds, carried, path) with { ActorEmployeeId = actorEmployeeId });
+        Stage(message, null, PerformanceNotificationTemplates.ForYearLaunched(yearName, planningEnds, carried, path, reader) with { ActorEmployeeId = actorEmployeeId });
     }
 
     public void EnqueueDevelopmentGoalAdded(Guid tenantId, Guid cycleId, Guid developmentPlanId, Guid goalId, Guid recipientEmployeeId,

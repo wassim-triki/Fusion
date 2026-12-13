@@ -3,42 +3,36 @@
 import { FeedSkeleton } from "@/shell/workspace-skeletons";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { FeedbackDto, FeedbackRequestRowDto, FeedbackSummaryDto, FeedbackView } from "@repo/api";
-import { useTenantSummary } from "@repo/api/query";
 import { Button } from "@repo/ds/components/ui/button";
-import { FilterChips } from "@repo/ds/choice";
-import { LinkTabs, PageContainer, Section, StatusBadge, Said, type LinkTab } from "@repo/ds/shell";
+import { PageContainer, Section, StatusBadge, Said } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
-import { AvatarStack, PersonInitials, VALUE_TONE, useValueTones } from "@repo/performance-ui";
-import { ChevronRight, Clapping, Inbox, MessageSquare, Send, Target } from "@repo/ds/icons";
-import { useFeedbackList, useFeedbackRequests, useFeedbackSummary, useOneOnOnes, usePraiseSummary } from "../../api/use-conversations";
+import { AvatarStack, PersonInitials } from "@repo/performance-ui";
+import { ChevronRight } from "@repo/ds/icons";
+import { useFeedbackList, useFeedbackRequests, useFeedbackSummary, useOneOnOnes } from "../../api/use-conversations";
 import { usePersonSummary } from "../../api/use-performance";
 
 import { formatDay } from "../one-on-ones/one-on-one-lib";
 import { ContentUnavailable } from "../content-unavailable";
-import { PlanDocument, SidebarSection } from "../plan/plan-layout";
 import type { PickedColleague } from "./colleague-picker";
 import { FeedbackComposer, RequestComposer, type FixedObjective } from "./composers";
-import { ByMonth, DueBlock, SubjectChip, firstName } from "./conversation-parts";
-import { FeedbackDrawer, PraiseDrawer, RequestDrawer } from "./drawers";
-import { PraiseWall } from "./praise-wall";
+import { SubjectChip, firstName } from "./conversation-parts";
+import { AddToNextOneOnOne, FeedbackDrawer, PraiseDrawer, RequestDrawer } from "./drawers";
+import { PraiseComposer } from "./praise-composer";
+import { AnswerForm } from "./request-record";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { PERFORMANCE_SPOTS } from "../screen-tours";
 import { useLanding } from "@/lib/use-landing";
 
-type Tab = "praise" | "asked" | "yours";
-type View = "received" | "given" | "requests" | "team";
-
-type Composing = { kind: "feedback"; to?: string } | { kind: "request"; objective?: FixedObjective; to?: string } | null;
+type Composing = { kind: "feedback"; to?: string } | { kind: "request"; objective?: FixedObjective; to?: string } | { kind: "praise"; to?: string } | null;
 
 /**
- * Feedback as drawn (D-36, D-66): Praise · Asked of you · Yours, each in the address so notifications and other
- * modules open the exact place. Praise is the company's wall with the composer on top; Asked of you is what colleagues
- * want from you; Yours is your feedback (received, given, your requests, and your team's for managers). Feedback and
- * praise open in drawers; nothing here follows the cycle.
+ * Feedback as one page (D-179): what's asked of you first, then what you got grouped by the question it answered, then
+ * what you asked; a manager also reads what's been said about their team. Text kinds stay apart: names in label, a
+ * person's own words in quotes (`Said`), sublines in meta. Feedback and requests open in drawers; the open-in-address
+ * entries (`?feedback=`, `?praise=`, `?give=`, `?compose=ask&to=`) keep landing from notifications and other modules.
  */
 export function FeedbackWorkspace() {
   const tr = useTranslations("conversations.FeedbackWorkspace");
@@ -47,23 +41,25 @@ export function FeedbackWorkspace() {
   const params = useSearchParams();
   const feedbackId = params.get("feedback");
   const praiseId = params.get("praise");
-  const requested = params.get("tab");
-  const tab: Tab = requested === "asked" || requested === "yours" ? requested : "praise";
   // `?give=<employeeId>` opens feedback for that person: the person page's "Give feedback" lands here (B-180).
   const giveTo = params.get("give");
-  // `?compose=praise|ask&to=<employeeId>` starts praise or a request for that person: the top bar search lands here (B-211).
+  // `?compose=ask&to=<employeeId>` starts a request for that person: the top bar search lands here (B-211).
   const composeTo = params.get("to") ?? undefined;
-  const praiseTo = params.get("compose") === "praise" ? composeTo : undefined;
   const [composing, setComposing] = useState<Composing>(
-    giveTo ? { kind: "feedback", to: giveTo } : params.get("compose") === "ask" ? { kind: "request", to: composeTo } : null,
+    giveTo
+      ? { kind: "feedback", to: giveTo }
+      : params.get("compose") === "ask"
+        ? { kind: "request", to: composeTo }
+        : params.get("compose") === "praise"
+          ? { kind: "praise", to: composeTo }
+          : null,
   );
-  const tenant = useTenantSummary();
   const summary = useFeedbackSummary();
-  const praise = usePraiseSummary();
   const requests = useFeedbackRequests();
+  const received = useFeedbackList({ view: "received", before: null, limit: 50 });
   const oneOnOnes = useOneOnOnes();
   const managesPeople = (oneOnOnes.data?.reports.length ?? 0) + (oneOnOnes.data?.startWithReports.length ?? 0) > 0;
-  const waiting = requests.data?.toAnswer.filter((r) => r.state === "Open" && r.myStatus === "Waiting");
+  const team = useFeedbackList({ view: "team", before: null, limit: 50 }, managesPeople);
 
   const update = (next: Record<string, string | null>) => {
     const query = new URLSearchParams(params.toString());
@@ -75,53 +71,59 @@ export function FeedbackWorkspace() {
     const text = query.toString();
     router.replace(text ? `${pathname}?${text}` : pathname, { scroll: false });
   };
-  const tabHref = (value: Tab) => {
-    const query = new URLSearchParams();
-    if (value !== "praise") query.set("tab", value);
-    const text = query.toString();
-    return text ? `${pathname}?${text}` : pathname;
-  };
+  const open = (id: string) => update({ feedback: id });
+  // A notification lands on its quote; one that isn't on the page opens in the drawer.
+  useLanding("feedback", Boolean(received.data) && (!managesPeople || Boolean(team.data)), open);
   const ask = (objective?: FixedObjective) => setComposing({ kind: "request", objective });
-  const tabs: LinkTab[] = [
-    { key: "praise", label: tr("tabs.praise"), href: tabHref("praise"), icon: Clapping, tour: PERFORMANCE_SPOTS.feedbackPraise },
-    { key: "asked", label: tr("tabs.asked"), href: tabHref("asked"), icon: Inbox, count: waiting?.length || undefined, tour: PERFORMANCE_SPOTS.feedbackAsked },
-    { key: "yours", label: tr("tabs.yours"), href: tabHref("yours"), icon: MessageSquare, tour: PERFORMANCE_SPOTS.feedbackYours },
-  ];
+
+  const waiting = requests.data?.toAnswer.filter((r) => r.state === "Open" && r.myStatus === "Waiting") ?? [];
+  const loaded = Boolean(requests.data && received.data);
+  const nothing = loaded && waiting.length === 0 && received.data!.items.length === 0 && requests.data!.mine.length === 0;
 
   return (
     <PageContainer width="wide">
       <div className="mx-auto grid max-w-[1120px] gap-[18px]">
         <header className="flex flex-wrap items-end gap-3 pt-2">
-          <div className="grid gap-2.5">
-            <h1 className="type-display text-foreground">{tr("feedback")}</h1>
-            <LinkTabs label={tr("feedback")} tabs={tabs} current={tab} />
+          <h1 className="type-display text-foreground">{tr("feedback")}</h1>
+          <div className="ms-auto flex items-center gap-2">
+            <Button variant="outline" data-tour={PERFORMANCE_SPOTS.feedbackGive} onClick={() => setComposing({ kind: "feedback" })}>{tr("giveFeedback")}</Button>
+            <Button onClick={() => ask()}>{tr("askForFeedback")}</Button>
           </div>
-          {tab !== "praise" ? (
-            <div className="ms-auto flex items-center gap-2">
-              <Button variant="outline" onClick={() => ask()}>{tr("askForFeedback")}</Button>
-              <Button data-tour={PERFORMANCE_SPOTS.feedbackGive} onClick={() => setComposing({ kind: "feedback" })}>
-                <Send className="size-4" data-icon="inline-start" /> {tr("giveFeedback")}
-              </Button>
-            </div>
-          ) : null}
         </header>
-        {tab === "praise" ? (
-          <PraiseTo employeeId={praiseTo}>
-            {(to) => (
-              <PraiseWall summary={praise.data} companyName={tenant.data?.name ?? null} asked={waiting} to={to} onOpen={(id) => update({ praise: id })} />
-            )}
-          </PraiseTo>
-        ) : tab === "asked" ? (
-          <AskedTab />
+        {requests.error ? (
+          <ContentUnavailable error={requests.error} onRetry={requests.refetch} />
+        ) : received.error ? (
+          <ContentUnavailable error={received.error} onRetry={received.refetch} />
+        ) : !loaded ? (
+          <FeedSkeleton />
         ) : (
-          <YoursTab
-            view={(["given", "requests", "team"] as const).find((v) => v === params.get("view") && (v !== "team" || managesPeople)) ?? "received"}
-            managesPeople={managesPeople}
-            summary={summary.data}
-            onView={(view) => update({ view: view === "received" ? null : view, feedback: null })}
-            onOpen={(id) => update({ feedback: id })}
-            onAsk={ask}
-          />
+          <>
+            {nothing ? <NothingYet summary={summary.data} onAsk={ask} /> : null}
+            {waiting.length > 0 ? (
+              <Section id="to-answer" title={tr("toAnswer")} meta={waiting.length} tour={PERFORMANCE_SPOTS.feedbackAsked}>
+                <ul className="grid gap-3">{waiting.map((row) => <ToAnswer key={row.id} row={row} />)}</ul>
+              </Section>
+            ) : null}
+            {received.data!.items.length > 0 ? (
+              <Section id="you-got" title={tr("whatYouGot")}>
+                <PagedFeedback view="received" render={(items) => <Got items={items} mine={requests.data!.mine} onOpen={open} />} />
+              </Section>
+            ) : null}
+            {managesPeople ? (
+              <Section id="about-your-team" title={tr("aboutYourTeam")}>
+                {team.error ? (
+                  <ContentUnavailable error={team.error} onRetry={team.refetch} />
+                ) : !team.data ? (
+                  <FeedSkeleton />
+                ) : team.data.items.length === 0 ? (
+                  <p className="type-body-secondary text-muted-foreground">{tr("noFeedbackAboutYourTeam")}</p>
+                ) : (
+                  <PagedFeedback view="team" render={(items) => <ul className="grid gap-4">{items.map((f) => <TeamItem key={f.id} feedback={f} onOpen={open} />)}</ul>} />
+                )}
+              </Section>
+            ) : null}
+            <YouAsked rows={requests.data!.mine} />
+          </>
         )}
       </div>
       <FeedbackDrawer feedbackId={feedbackId} onClose={() => update({ feedback: null })} />
@@ -140,219 +142,77 @@ export function FeedbackWorkspace() {
           )}
         </ComposeFor>
       ) : null}
+      {composing?.kind === "praise" ? (
+        <ComposeFor employeeId={composing.to}>
+          {(people) => <PraiseComposer to={people?.[0]} onClose={() => setComposing(null)} />}
+        </ComposeFor>
+      ) : null}
     </PageContainer>
   );
 }
 
-/** Praise started for one named person waits for their name, then opens the composer with them chosen. */
-function PraiseTo({ employeeId, children }: { employeeId?: string; children: (to: PickedColleague | undefined) => ReactNode }) {
-  return <ComposeFor employeeId={employeeId}>{(people) => children(people?.[0])}</ComposeFor>;
-}
-
-const VIEWS: readonly View[] = ["received", "given", "requests"];
-
-/** Your own feedback: what you received (with the year at a glance), what you gave, your requests, your team's. */
-function YoursTab({
-  view,
-  managesPeople,
-  summary,
-  onView,
-  onOpen,
-  onAsk,
-}: {
-  view: View;
-  managesPeople: boolean;
-  summary: FeedbackSummaryDto | undefined;
-  onView: (view: View) => void;
-  onOpen: (id: string) => void;
-  onAsk: (objective?: FixedObjective) => void;
-}) {
-  const tr = useTranslations("conversations.FeedbackWorkspace");
-  const views = managesPeople ? [...VIEWS, "team" as const] : VIEWS;
+/** Someone new: nothing asked, nothing in, nothing sent; the goals that could use a first question. */
+function NothingYet({ summary, onAsk }: { summary: FeedbackSummaryDto | undefined; onAsk: (objective?: FixedObjective) => void }) {
+  const t = useTranslations("conversations.FeedbackWorkspace");
+  const goals = summary?.askAbout ?? [];
   return (
-    <div className="grid gap-4">
-      <FilterChips
-        type="single"
-        label={tr("show")}
-        value={view}
-        onChange={(next) => { if (next) onView(next); }}
-        options={views.map((value) => ({ value, label: tr(`views.${value}`) }))}
-      />
-      {view === "received" ? (
-        <ReceivedTab summary={summary} onOpen={onOpen} onAsk={onAsk} />
-      ) : view === "team" ? (
-        <FeedbackFeed view="team" onOpen={onOpen} empty={<EmptyLine text={tr("noFeedbackAboutYourTeam")} />} />
-      ) : view === "given" ? (
-        <FeedbackFeed view="given" onOpen={onOpen} empty={<EmptyLine text={tr("youHaventGivenFeedbackYet")} />} />
-      ) : (
-        <YourRequestsView />
-      )}
-    </div>
-  );
-}
-
-function EmptyLine({ text, action }: { text: string; action?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-surface border border-dashed border-border px-5 py-4">
-      <p className="type-body-secondary text-muted-foreground">{text}</p>
-      {action}
-    </div>
-  );
-}
-
-// ── Received ───────────────────────────────────────────────────────────────────
-
-function ReceivedTab({
-  summary,
-  onOpen,
-  onAsk,
-}: {
-  summary: FeedbackSummaryDto | undefined;
-  onOpen: (id: string) => void;
-  onAsk: (objective?: FixedObjective) => void;
-}) {
-  const t = useTranslations("conversations.ReceivedTab");
-  const askFirst = summary?.askAbout[0];
-  const empty = askFirst ? (
-    <div className="flex flex-wrap items-center gap-4 rounded-surface bg-card px-5 py-4">
-      <span className="grid size-10 shrink-0 place-items-center rounded-control border border-primary-ring bg-primary-tint text-primary-ink" aria-hidden>
-        <MessageSquare className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="type-label text-foreground">{t("noFeedbackYet")}</p>
-        <p className="truncate type-meta text-muted-foreground">{t("askAbout", { title: askFirst.title })}</p>
-      </div>
-      <Button writes size="sm" onClick={() => onAsk({ cycleId: askFirst.cycleId, objectiveId: askFirst.objectiveId, title: askFirst.title })}>
-        {t("askForFeedback")}
-      </Button>
-    </div>
-  ) : (
-    <EmptyLine text={t("noFeedbackYet")} action={<Button size="sm" variant="outline" onClick={() => onAsk()}>{t("askForFeedback")}</Button>} />
-  );
-
-  return (
-    <div className="space-y-6">
-      {summary && summary.received > 0 ? <ReceivedBand summary={summary} /> : null}
-      <PlanDocument
-        main={<FeedbackFeed view="received" onOpen={onOpen} empty={empty} />}
-        sidebar={summary && (summary.received > 0 || summary.given > 0) ? <ReceivedSidebar summary={summary} onAsk={onAsk} /> : undefined}
-      />
-    </div>
-  );
-}
-
-/** The year in feedback at a glance: how much, from whom, about what, and what's waiting on you. */
-function ReceivedBand({ summary }: { summary: FeedbackSummaryDto }) {
-  const t = useTranslations("conversations.ReceivedBand");
-  const toneOf = useValueTones();
-  const total = summary.subjects.reduce((sum, s) => sum + s.count, 0) || 1;
-  const fill = (s: FeedbackSummaryDto["subjects"][number]) =>
-    s.kind === "Competency" && s.competencyId ? VALUE_TONE[toneOf(s.competencyId)].fill : s.kind === "Objective" ? "bg-primary" : "bg-muted-foreground/40";
-  return (
-    <section aria-label={t("yourFeedbackAtAGlance")} className="grid items-center gap-6 rounded-surface bg-card p-5 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-10 md:px-6">
-      <div className="flex items-center gap-4">
-        <span className="type-display tabular-nums text-foreground">{summary.received}</span>
-        <div className="space-y-1.5">
-          <p className="type-meta text-muted-foreground">{t("fromColleague", { fromCount: summary.fromCount })}{summary.fromCount === 1 ? "" : t("s")}</p>
-          <AvatarStack names={summary.from.map((p) => p.name)} ids={summary.from.map((p) => p.id)} size="xs" max={5} />
-        </div>
-      </div>
-      <div className="min-w-0 space-y-2.5">
-        {/* A share needs at least two parts; one subject is just its line below. */}
-        {summary.subjects.length > 1 ? <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-          {summary.subjects.map((s) => (
-            <span key={`${s.kind}-${s.objectiveId ?? s.competencyId ?? "none"}`} className={cn("h-full first:rounded-s-full last:rounded-e-full", fill(s))} style={{ width: `${(s.count / total) * 100}%` }} />
-          ))}
-        </div> : null}
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {summary.subjects.slice(0, 5).map((s) => (
-            <li key={`${s.kind}-${s.objectiveId ?? s.competencyId ?? "none"}`} className="flex min-w-0 items-center gap-1.5 type-meta text-muted-foreground">
-              <span aria-hidden className={cn("size-2 shrink-0 rounded-full", fill(s))} />
-              <span className="max-w-56 truncate">{s.label ?? t("nothingSpecific")}</span>
-              <span className="tabular-nums">{s.count}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      {summary.toAnswer > 0 ? (
-        <Link href="/feedback?tab=asked" className="group flex items-center gap-3 rounded-control bg-inlay px-4 py-3 text-start hover:bg-inlay/70">
-          <span className="grid size-9 place-items-center rounded-control border border-primary-ring bg-primary-tint text-primary-ink" aria-hidden>
-            <MessageSquare className="size-4" />
-          </span>
-          <span>
-            <span className="block type-label text-foreground">{t("toAnswer", { toAnswer: summary.toAnswer })}</span>
-            <span className="block type-meta text-muted-foreground">{t("requestsWaitingOnYou")}</span>
-          </span>
-          <ChevronRight className="size-4 text-muted-foreground group-hover:text-foreground" aria-hidden />
-        </Link>
+    <section className="grid gap-4 rounded-surface bg-card p-5">
+      <h2 className="type-section-title text-foreground">{t("nothingYet")}</h2>
+      {goals.length > 0 ? (
+        <>
+          <p className="type-label text-foreground">{t("askAboutOneOfYourGoals")}</p>
+          <ul className="grid gap-2">
+            {goals.map((goal) => (
+              <li key={goal.objectiveId} className="flex items-center gap-3 rounded-control bg-inlay px-4 py-3">
+                <Said as="span" className="min-w-0 flex-1 truncate">{goal.title}</Said>
+                <Button writes size="sm" variant="outline" onClick={() => onAsk({ cycleId: goal.cycleId, objectiveId: goal.objectiveId, title: goal.title })}>
+                  {t("askAboutIt")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
     </section>
   );
 }
 
-function ReceivedSidebar({ summary, onAsk }: { summary: FeedbackSummaryDto; onAsk: (objective: FixedObjective) => void }) {
-  const t = useTranslations("conversations.ReceivedSidebar");
-  const praise = usePraiseSummary();
+/** A question asked of you: who asked, the question in their words, when it's due, and the answer to write. */
+function ToAnswer({ row }: { row: FeedbackRequestRowDto }) {
+  const format = useFormat();
+  const t = useTranslations("conversations.AskedOfYou");
   return (
-    <>
-      {summary.askAbout.length > 0 ? (
-        <SidebarSection label={t("askAbout")}>
-          <ul className="mt-3.5 space-y-2">
-            {summary.askAbout.map((objective) => (
-              <li key={objective.objectiveId} className="flex items-center gap-3 rounded-surface bg-card px-4 py-3">
-                <span
-                  aria-hidden
-                  className={cn(
-                    "grid size-8 shrink-0 place-items-center rounded-control border",
-                    objective.status === "AtRisk" || objective.status === "OffTrack" ? "border-primary-ring bg-primary-tint text-primary-ink" : "border-border bg-inlay text-muted-foreground",
-                  )}
-                >
-                  <Target className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate type-label text-foreground">{objective.title}</span>
-                  <span className="block type-meta text-muted-foreground">
-                    {objective.feedback === 0 ? t("noFeedbackYet") : (objective.feedback === 1 ? t("pieceOfFeedback", { feedback: objective.feedback }) : t("piecesOfFeedback", { feedback: objective.feedback }))}
-                  </span>
-                </span>
-                <Button writes size="sm" variant="outline" onClick={() => onAsk({ cycleId: objective.cycleId, objectiveId: objective.objectiveId, title: objective.title })}>
-                  {t("ask")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </SidebarSection>
-      ) : null}
-      {summary.given > 0 || (praise.data?.given ?? 0) > 0 ? <SidebarSection label={t("givenByYou")}>
-        <div className="mt-3.5 flex gap-8">
-          <div>
-            <p className="type-metric text-foreground">{summary.given}</p>
-            <p className="type-meta text-muted-foreground">{t("feedback")}</p>
-          </div>
-          {praise.data ? (
-            <div>
-              <p className="type-metric text-foreground">{praise.data.given}</p>
-              <p className="type-meta text-muted-foreground">{t("praise")}</p>
-            </div>
-          ) : null}
+    <li className="grid gap-4 rounded-surface bg-inlay p-5">
+      <div className="flex items-start gap-3">
+        <PersonInitials name={row.requester.name} id={row.requester.id} />
+        <div className="grid min-w-0 flex-1 gap-1.5">
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className="type-label text-foreground">{row.requester.name}</span>
+            <span className="type-meta text-muted-foreground">{t("askedYou", { requestedAt: formatDay(row.requestedAt, format.locale) })}</span>
+          </span>
+          <Said>{row.question}</Said>
         </div>
-      </SidebarSection> : null}
-    </>
+        <span className={cn("shrink-0 type-meta-strong tabular-nums", row.overdue ? "text-destructive" : "text-foreground")}>
+          {row.overdue ? t("overdue", { dueDate: format.date(row.dueDate) }) : t("by", { dueDate: format.date(row.dueDate) })}
+        </span>
+      </div>
+      {row.subject ? <SubjectChip subject={row.subject} className="justify-self-start" /> : null}
+      <AnswerForm requestId={row.id} requester={row.requester.name} compact />
+    </li>
   );
 }
 
-/** Feedback, newest first, grouped by month, fifty at a time (keyset paging from the server). */
-function FeedbackFeed({ view, onOpen, empty }: { view: FeedbackView; onOpen: (id: string) => void; empty: ReactNode }) {
+/** Feedback, newest first, fifty at a time (keyset paging from the server); each page is drawn by `render`. */
+function PagedFeedback({ view, render }: { view: FeedbackView; render: (items: FeedbackDto[]) => ReactNode }) {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   return (
-    <div className="space-y-8">
+    <div className="grid gap-6">
       {cursors.map((before, index) => (
         <FeedbackPage
           key={before ?? "first"}
           view={view}
           before={before}
-          onOpen={onOpen}
-          empty={index === 0 ? empty : null}
+          render={render}
           onMore={index === cursors.length - 1 ? (next) => setCursors((current) => [...current, next]) : undefined}
         />
       ))}
@@ -363,28 +223,176 @@ function FeedbackFeed({ view, onOpen, empty }: { view: FeedbackView; onOpen: (id
 function FeedbackPage({
   view,
   before,
-  onOpen,
-  empty,
+  render,
   onMore,
 }: {
   view: FeedbackView;
   before: string | null;
-  onOpen: (id: string) => void;
-  empty: ReactNode;
+  render: (items: FeedbackDto[]) => ReactNode;
   onMore?: (next: string) => void;
 }) {
   const t = useTranslations("conversations.FeedbackPage");
   const page = useFeedbackList({ view, before, limit: 50 });
-  // A notification lands on its card in the newest page; an older one opens in the drawer.
-  useLanding("feedback", before === null && Boolean(page.data), onOpen);
   if (page.error) return <ContentUnavailable error={page.error} onRetry={page.refetch} />;
   if (!page.data) return <FeedSkeleton />;
-  if (page.data.items.length === 0) return <>{empty}</>;
   return (
     <>
-      <ByMonth items={page.data.items} at={(f) => f.sentAt} render={(f) => <FeedbackCard key={f.id} feedback={f} view={view} onOpen={onOpen} />} />
-      {page.data.next && onMore ? <Button variant="ghost" size="sm" onClick={() => onMore(page.data!.next!)}>{t("showOlder")}</Button> : null}
+      {render(page.data.items)}
+      {page.data.next && onMore ? <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => onMore(page.data!.next!)}>{t("showOlder")}</Button> : null}
     </>
+  );
+}
+
+/** What you got: the answers to your questions grouped under each question, then feedback nobody asked for. */
+function Got({ items, mine, onOpen }: { items: FeedbackDto[]; mine: FeedbackRequestRowDto[]; onOpen: (id: string) => void }) {
+  const answered = new Map<string, FeedbackDto[]>();
+  const single: FeedbackDto[] = [];
+  for (const item of items) {
+    if (item.requestId) answered.set(item.requestId, [...(answered.get(item.requestId) ?? []), item]);
+    else single.push(item);
+  }
+  return (
+    <div className="grid gap-6">
+      {[...answered].map(([requestId, answers]) => (
+        <GotGroup key={requestId} answers={answers} row={mine.find((r) => r.id === requestId)} onOpen={onOpen} />
+      ))}
+      {single.map((feedback) => (
+        <div key={feedback.id} className="grid gap-2 border-t border-border pt-4 first:border-0 first:pt-0">
+          {feedback.subject ? <SubjectChip subject={feedback.subject} className="justify-self-start" /> : null}
+          <Quote feedback={feedback} onOpen={onOpen} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function GotGroup({ answers, row, onOpen }: { answers: FeedbackDto[]; row: FeedbackRequestRowDto | undefined; onOpen: (id: string) => void }) {
+  const t = useTranslations("conversations.GotGroup");
+  const waiting = row?.state === "Open" ? (row.invitees ?? []).filter((i) => i.status === "Waiting") : [];
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <Said className="min-w-0 flex-1">{answers[0]!.requestQuestion}</Said>
+        <span className="type-meta tabular-nums text-muted-foreground">
+          {t("ofAnswered", { answered: row?.answered ?? answers.length, invited: row?.invited ?? answers.length })}
+        </span>
+      </div>
+      {answers.map((feedback) => <Quote key={feedback.id} feedback={feedback} onOpen={onOpen} />)}
+      {waiting.map((invitee) => (
+        <p key={invitee.person.id} className="flex items-center gap-2 type-meta text-muted-foreground">
+          <PersonInitials name={invitee.person.name} id={invitee.person.id} size="xs" />
+          {t("hasntAnsweredYet", { name: firstName(invitee.person.name) })}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** One piece of feedback you got: who said it, and their words; it opens in the drawer, and can go on the next 1:1. */
+function Quote({ feedback, onOpen }: { feedback: FeedbackDto; onOpen: (id: string) => void }) {
+  const format = useFormat();
+  const t = useTranslations("conversations.FeedbackCard");
+  return (
+    <div id={`feedback-${feedback.id}`} className="flex scroll-mt-24 items-start gap-3 rounded-control">
+      <button
+        type="button"
+        onClick={() => onOpen(feedback.id)}
+        className="flex min-w-0 flex-1 items-start gap-3 rounded-control text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <PersonInitials name={feedback.author.name} id={feedback.author.id} />
+        <span className="grid min-w-0 gap-1">
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className="type-label text-foreground">{feedback.author.name ?? t("aColleague")}</span>
+            <span className="type-meta text-muted-foreground">{formatDay(feedback.sentAt, format.locale)}</span>
+          </span>
+          <Said as="span" className="line-clamp-4">{feedback.message}</Said>
+        </span>
+      </button>
+      <AddToNextOneOnOne feedback={feedback} />
+    </div>
+  );
+}
+
+/** What was said about someone on your team: from whom to whom, about what, and their words. */
+function TeamItem({ feedback, onOpen }: { feedback: FeedbackDto; onOpen: (id: string) => void }) {
+  const format = useFormat();
+  const t = useTranslations("conversations.FeedbackCard");
+  return (
+    <li id={`feedback-${feedback.id}`} className="grid scroll-mt-24 gap-2 border-t border-border pt-4 first:border-0 first:pt-0">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <PersonInitials name={feedback.author.name} id={feedback.author.id} size="xs" />
+        <span className="type-label text-foreground">{feedback.author.name ?? t("aColleague")}</span>
+        <span className="type-meta text-muted-foreground">{t("to")}</span>
+        <PersonInitials name={feedback.receiver.name} id={feedback.receiver.id} size="xs" />
+        <span className="type-label text-foreground">{feedback.receiver.name}</span>
+        <span className="type-meta text-muted-foreground">{formatDay(feedback.sentAt, format.locale)}</span>
+        {feedback.visibility === "ManagerOnly" ? <StatusBadge tone="neutral" className="ms-auto">{t("managerOnly")}</StatusBadge> : null}
+      </div>
+      {feedback.subject ? <SubjectChip subject={feedback.subject} className="justify-self-start" /> : null}
+      <button
+        type="button"
+        onClick={() => onOpen(feedback.id)}
+        className="rounded-control text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Said as="span" className="line-clamp-4">{feedback.message}</Said>
+      </button>
+      <div className="flex justify-end"><AddToNextOneOnOne feedback={feedback} /></div>
+    </li>
+  );
+}
+
+/** What you asked: the open requests with who answered, then the closed ones; each opens beside the page. */
+function YouAsked({ rows }: { rows: FeedbackRequestRowDto[] }) {
+  const t = useTranslations("conversations.RequestsTab");
+  const [openId, setOpenId] = useState<string | null>(null);
+  if (rows.length === 0) return null;
+  const sorted = [...rows.filter((r) => r.state === "Open"), ...rows.filter((r) => r.state !== "Open")];
+  return (
+    <Section id="you-asked" title={t("whatYouAsked")} flush>
+      <ul className="divide-y divide-border">
+        {sorted.map((row) => <YourRequest key={row.id} row={row} active={openId === row.id} onOpen={() => setOpenId(row.id)} />)}
+      </ul>
+      <RequestDrawer requestId={openId} onClose={() => setOpenId(null)} />
+    </Section>
+  );
+}
+
+/** A list row inside a section: edge to edge, a quiet hover, focus kept inside the frame. */
+const LIST_ROW = "group px-5 py-3.5 transition-colors hover:bg-inlay/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+/** The row whose detail is open beside the list. */
+const LIST_ROW_ACTIVE = "bg-inlay/50 ring-1 ring-inset ring-primary-ring";
+
+/** One of your requests as a row: what you asked, who answered and who hasn't, and when it's due or closed. */
+function YourRequest({ row, active, onOpen }: { row: FeedbackRequestRowDto; active: boolean; onOpen: () => void }) {
+  const format = useFormat();
+  const t = useTranslations("conversations.YourRequest");
+  const invitees = row.invitees ?? [];
+  const open = row.state === "Open";
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        // eslint-disable-next-line no-restricted-syntax -- the row opens this request in the side panel; pressed marks the one open
+        aria-pressed={active}
+        className={cn(LIST_ROW, "grid w-full gap-3 text-start md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8", active && LIST_ROW_ACTIVE)}
+      >
+        <span className="grid min-w-0 gap-1.5">
+          <Said as="span">{row.question}</Said>
+          <span className="flex flex-wrap items-center gap-2">
+            <span className={cn("type-meta tabular-nums", open && row.overdue ? "text-destructive" : "text-muted-foreground")}>
+              {!open ? t("closed") : row.overdue ? t("overdue") : t("due")} {format.date(row.dueDate)}
+            </span>
+            {row.subject ? <SubjectChip subject={row.subject} /> : null}
+          </span>
+        </span>
+        <span className="flex items-center gap-3">
+          {invitees.length > 0 ? <AvatarStack names={invitees.map((i) => i.person.name)} size="sm" max={4} /> : null}
+          <span className="type-meta-strong tabular-nums text-foreground">{t("ofAnswered", { answered: row.answered, invited: row.invited })}</span>
+          <ChevronRight className="size-4 text-muted-foreground group-hover:text-foreground rtl:-scale-x-100" aria-hidden />
+        </span>
+      </button>
+    </li>
   );
 }
 
@@ -439,153 +447,6 @@ export function FeedbackCard({
         {feedback.requestQuestion ? (
           <span className="block truncate type-meta text-muted-foreground">{t("answerTo", { requestQuestion: feedback.requestQuestion })}</span>
         ) : null}
-      </button>
-    </li>
-  );
-}
-
-// ── Requests ───────────────────────────────────────────────────────────────────
-
-/** What colleagues asked of you: waiting first, with Answer; what you already answered, declined or saw closed below. */
-function AskedTab() {
-  const t = useTranslations("conversations.RequestsTab");
-  const requests = useFeedbackRequests();
-  if (requests.error) return <ContentUnavailable error={requests.error} onRetry={requests.refetch} />;
-  if (!requests.data) return <FeedSkeleton />;
-  const waiting = requests.data.toAnswer.filter((r) => r.state === "Open" && r.myStatus === "Waiting");
-  const done = requests.data.toAnswer.filter((r) => !(r.state === "Open" && r.myStatus === "Waiting"));
-  return (
-    <div className="grid max-w-4xl gap-5">
-      <Section id="asked-of-you" title={t("askedOfYou")} meta={waiting.length || undefined} flush={waiting.length > 0}>
-        {waiting.length === 0 ? (
-          <p className="type-body-secondary text-muted-foreground">{t("nothingAskedOfYou")}</p>
-        ) : (
-          <ul className="divide-y divide-border">{waiting.map((row) => <AskedOfYou key={row.id} row={row} />)}</ul>
-        )}
-      </Section>
-      {done.length > 0 ? (
-        <Section id="answered-requests" title={t("earlier")} meta={done.length} flush>
-          <ul className="divide-y divide-border">
-            {done.map((row) => (
-              <li key={row.id}>
-                <Link href={`/feedback/requests/${row.id}`} className={cn(LIST_ROW, "flex w-full items-center gap-3 text-start")}>
-                  <span className="min-w-0 flex-1 truncate type-body text-foreground">
-                    <span className="text-muted-foreground">{t("asked", { name: firstName(row.requester.name) })} </span>
-                    {row.question}
-                  </span>
-                  <span className="shrink-0 type-meta text-muted-foreground">
-                    {row.myStatus === "Answered" ? t("answered") : row.myStatus === "Declined" ? t("declined") : t("closed")}
-                  </span>
-                  <ChevronRight className="size-4 text-muted-foreground group-hover:text-foreground rtl:-scale-x-100" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-    </div>
-  );
-}
-
-/** Your requests: the open ones with who answered, then the closed ones; each opens beside the list. */
-function YourRequestsView() {
-  const t = useTranslations("conversations.RequestsTab");
-  const requests = useFeedbackRequests();
-  const [openId, setOpenId] = useState<string | null>(null);
-  if (requests.error) return <ContentUnavailable error={requests.error} onRetry={requests.refetch} />;
-  if (!requests.data) return <FeedSkeleton />;
-  const open = requests.data.mine.filter((r) => r.state === "Open");
-  const closed = requests.data.mine.filter((r) => r.state !== "Open");
-  return (
-    <div className="grid max-w-4xl gap-5">
-      <Section id="your-requests" title={t("openRequests")} meta={open.length || undefined} flush={open.length > 0}>
-        {open.length === 0 ? (
-          <p className="type-body-secondary text-muted-foreground">{t("noOpenRequests")}</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {open.map((row) => <YourRequest key={row.id} row={row} active={openId === row.id} onOpen={() => setOpenId(row.id)} />)}
-          </ul>
-        )}
-      </Section>
-      {closed.length > 0 ? (
-        <Section id="closed-requests" title={t("closed")} meta={closed.length} flush>
-          <ul className="divide-y divide-border">
-            {closed.map((row) => (
-              <li key={row.id}>
-                {/* eslint-disable-next-line no-restricted-syntax -- the row opens this request in the side panel; pressed marks the one open */}
-                <button type="button" aria-pressed={openId === row.id} onClick={() => setOpenId(row.id)}
-                  className={cn(LIST_ROW, "flex w-full items-center gap-3 text-start", openId === row.id && LIST_ROW_ACTIVE)}>
-                  <span className="min-w-0 flex-1 truncate type-body text-foreground">{row.question}</span>
-                  <span className="shrink-0 type-meta tabular-nums text-muted-foreground">
-                    {row.answered === 1 ? t("answer", { answered: row.answered }) : t("answers", { answered: row.answered })}
-                  </span>
-                  <ChevronRight className="size-4 text-muted-foreground group-hover:text-foreground rtl:-scale-x-100" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-      <RequestDrawer requestId={openId} onClose={() => setOpenId(null)} />
-    </div>
-  );
-}
-
-/** A list row inside a section: edge to edge, a quiet hover, focus kept inside the frame. */
-const LIST_ROW = "group px-5 py-3.5 transition-colors hover:bg-inlay/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
-/** The row whose detail is open beside the list. */
-const LIST_ROW_ACTIVE = "bg-inlay/50 ring-1 ring-inset ring-primary-ring";
-
-/** A question asked of you: who asked and when, the question in their words, the clock, and Answer. */
-function AskedOfYou({ row }: { row: FeedbackRequestRowDto }) {
-  const format = useFormat();
-  const t = useTranslations("conversations.AskedOfYou");
-  return (
-    <li className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 sm:flex-nowrap">
-      <div className="min-w-0 flex-1 space-y-2">
-        <p className="flex items-center gap-2 type-meta text-muted-foreground">
-          <PersonInitials name={row.requester.name} id={row.requester.id} size="xs" />
-          <span><span className="type-label text-foreground">{row.requester.name}</span> {t("askedYou", { requestedAt: formatDay(row.requestedAt, format.locale) })}</span>
-        </p>
-        <Said>{row.question}</Said>
-        {row.subject ? <SubjectChip subject={row.subject} /> : null}
-      </div>
-      <DueBlock date={row.dueDate} overdue={row.overdue} />
-      <Button asChild>
-        <Link href={`/feedback/requests/${row.id}`}>{t("answer")}</Link>
-      </Button>
-    </li>
-  );
-}
-
-/** One of your open requests as a row: what you asked and by when, who was asked and how many answered. It opens beside the list. */
-function YourRequest({ row, active, onOpen }: { row: FeedbackRequestRowDto; active: boolean; onOpen: () => void }) {
-  const format = useFormat();
-  const t = useTranslations("conversations.YourRequest");
-  const invitees = row.invitees ?? [];
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        // eslint-disable-next-line no-restricted-syntax -- the row opens this request in the side panel; pressed marks the one open
-        aria-pressed={active}
-        className={cn(LIST_ROW, "grid w-full gap-3 text-start md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8", active && LIST_ROW_ACTIVE)}
-      >
-        <span className="min-w-0 space-y-1">
-          <span className="block type-label text-foreground">{row.question}</span>
-          <span className="flex flex-wrap items-center gap-2">
-            <span className={cn("type-meta tabular-nums", row.overdue ? "text-destructive" : "text-muted-foreground")}>
-              {row.overdue ? t("overdue") : t("due")} {format.date(row.dueDate)}
-            </span>
-            {row.subject ? <SubjectChip subject={row.subject} /> : null}
-          </span>
-        </span>
-        <span className="flex items-center gap-3">
-          {invitees.length > 0 ? <AvatarStack names={invitees.map((i) => i.person.name)} size="sm" max={4} /> : null}
-          <span className="type-meta tabular-nums text-muted-foreground">{t("ofAnswered", { answered: row.answered, invited: row.invited })}</span>
-          <ChevronRight className="size-4 text-muted-foreground group-hover:text-foreground rtl:-scale-x-100" aria-hidden />
-        </span>
       </button>
     </li>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calibrationHref, newReviewRoundHref, objectiveHref, planHref, reviewHref, roundHref, withCycle, peerRequestHref, peerListHref } from "./performance-routes";
+import { calibrationHref, objectiveHref, planHref, reviewHref, roundHref, withCycle, peerRequestHref, peerListHref } from "./performance-routes";
 
 describe("canonical objective addresses", () => {
   it("addresses the supplied cycle independently of current workspace state", () => {
@@ -17,7 +17,6 @@ describe("other record addresses", () => {
     expect(roundHref("round 1")).toBe("/reviews/rounds/round%201");
     expect(peerRequestHref("p 1")).toBe("/reviews/peer-requests/p%201");
     expect(peerListHref("r1")).toBe("/reviews?peers=r1");
-    expect(newReviewRoundHref()).toBe("/reviews/rounds/new");
     expect(calibrationHref("round1")).toBe("/reviews/rounds/round1/calibration");
   });
 });

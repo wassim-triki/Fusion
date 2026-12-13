@@ -17,7 +17,7 @@
   },
   "GoalCard": {
     "by": "By {targetDate}",
-    "fromLastCycle": "From last cycle",
+    "fromLastCycle": "From last year",
     "carriedTo": "Carried to {carriedToCycleName}",
     "moreFor": "More for {title}",
     "edit": "Edit",
@@ -63,59 +63,51 @@
   },
   "PlanGoalComposer": {
     "addATitleFirst": "Add a title first",
-    "chooseTheObjectiveThisAligns": "Choose the objective this aligns to",
+    "chooseTheObjectiveThisAligns": "Choose the goal this aligns to",
     "chooseHowProgressIsMeasured": "Choose how progress is measured",
     "giveEachMilestoneAWeight": "Give each milestone a weight totalling 100%",
     "setABaselineTargetAnd": "Set a baseline, target, and unit for the measure",
-    "moveMilestoneDueDatesInside": "Move milestone due dates inside the objective's dates",
-    "giveThisObjectiveAPlan": "Give this objective a plan weight",
+    "moveMilestoneDueDatesInside": "Move milestone due dates inside the goal's dates",
+    "giveThisObjectiveAPlan": "Give this goal a plan weight",
     "planWeightCanBeAt": "Plan weight can be at most 100%",
-    "editObjective": "Edit objective",
-    "addObjective": "Add objective",
+    "editObjective": "Edit goal",
+    "addObjective": "Add goal",
     "allocated": "allocated",
     "percentOfPlanWeightAllocated": "{existing} percent of plan weight allocated",
     "left": "{remaining}% left",
     "alignedToDirection": "Aligned to direction",
-    "alignThisObjectiveToAn": "Align this objective to an existing organizational objective.",
-    "standaloneRoleObjective": "Standalone role objective",
-    "createAnObjectiveFocusedOn": "Create an objective focused on your role and responsibilities.",
-    "notPermittedThisCycleEvery": "Not permitted this cycle: every objective must align to direction.",
-    "noPublishedOrganizationalObjectivesTo": "No published organizational objectives to align to yet.",
-    "chooseAnOrganizationalObjective": "Choose an organizational objective",
-    "selectOrganizationalObjective": "Select organizational objective",
+    "alignThisObjectiveToAn": "Align this goal to an existing organizational goal.",
+    "standaloneRoleObjective": "Standalone role goal",
+    "createAnObjectiveFocusedOn": "Create a goal focused on your role and responsibilities.",
+    "notPermittedThisCycleEvery": "Not permitted this year: every goal must align to direction.",
+    "noPublishedOrganizationalObjectivesTo": "No published organizational goals to align to yet.",
+    "chooseAnOrganizationalObjective": "Choose an organizational goal",
+    "selectOrganizationalObjective": "Select organizational goal",
     "companyStrategy": "Company strategy",
     "organizational": "Organizational",
     "alignment": "Alignment",
-    "chooseHowThisObjectiveConnects": "Choose how this objective connects to organizational direction.",
+    "chooseHowThisObjectiveConnects": "Choose how this goal connects to organizational direction.",
     "title": "Title",
-    "enterAClearAndSpecific": "Enter a clear and specific objective title",
+    "enterAClearAndSpecific": "Enter a clear and specific goal title",
     "description": "Description",
     "optional": "(optional)",
-    "describeWhatSuccessLooksLike": "Describe what success looks like, key outcomes, and why this objective is important.",
-    "objectiveDefinition": "Objective definition",
+    "describeWhatSuccessLooksLike": "Describe what success looks like, key outcomes, and why this goal is important.",
+    "objectiveDefinition": "Goal definition",
     "measurement": "Measurement",
-    "howWillYouMeasureProgress": "How will you measure progress on this objective?",
+    "howWillYouMeasureProgress": "How will you measure progress on this goal?",
     "decreaseWeightBy5": "Decrease weight by 5",
     "planWeightPercent": "Plan weight percent",
     "increaseWeightBy5": "Increase weight by 5",
-    "inYourOtherObjectives": "in your other objectives",
+    "inYourOtherObjectives": "in your other goals",
     "planTotal": "Plan total",
     "planWeight": "Plan weight",
-    "assignTheWeightOfThis": "Assign the weight of this objective in your overall plan.",
+    "assignTheWeightOfThis": "Assign the weight of this goal in your overall plan.",
     "cancel": "Cancel",
     "saveChanges": "Save changes",
-    "couldNotSaveTheObjective": "Could not save the objective."
+    "couldNotSaveTheObjective": "Could not save the goal."
   },
   "TargetSummary": {
     "companyStrategy": "Company strategy"
-  },
-  "PlanStateBadge": {
-    "draft": "Draft",
-    "submitted": "Submitted",
-    "approved": "Approved"
-  },
-  "NotStartedBadge": {
-    "notStarted": "Not started"
   },
   "PlanRecordPage": {
     "sPlan": "{name}'s plan",
@@ -135,12 +127,12 @@
   },
   "checks": {
     "objective": {
-      "label": "Plan has at least one objective",
-      "detail": "Add an objective to your plan"
+      "label": "Plan has at least one goal",
+      "detail": "Add a goal to your plan"
     },
     "weightAssigned": {
-      "label": "Every objective carries a weight",
-      "detail": "Give every objective a weight above zero"
+      "label": "Every goal carries a weight",
+      "detail": "Give every goal a weight above zero"
     },
     "weightTotal": {
       "label": "Weights total 100%",

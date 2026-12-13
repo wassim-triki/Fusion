@@ -3,22 +3,22 @@
     "addATitleFirst": "Add a title first",
     "chooseAnAccountablePerson": "Choose an accountable person",
     "theEndDateMustBe": "The end date must be after the start date",
-    "keepTheDatesWithinThe": "Keep the dates within the cycle period",
-    "moveMilestoneDueDatesInside": "Move milestone due dates inside the objective's dates",
+    "keepTheDatesWithinThe": "Keep the dates within the year",
+    "moveMilestoneDueDatesInside": "Move milestone due dates inside the goal's dates",
     "setABaselineTargetAnd": "Set a baseline, target, and unit for the measure",
     "giveEachMilestoneAWeight": "Give each milestone a weight totalling 100%",
     "completeTheMeasurement": "Complete the measurement",
     "milestone": "{named} milestone · {weightSum}%",
     "milestones": "{named} milestones · {weightSum}%",
     "manualPercentage": "Manual percentage",
-    "editStrategicObjective": "Edit strategic objective",
-    "newStrategicObjective": "New strategic objective",
+    "editStrategicObjective": "Edit strategic goal",
+    "newStrategicObjective": "New strategic goal",
     "title": "Title",
     "growRecurringRevenue": "Grow recurring revenue",
     "description": "Description",
     "optional": "(optional)",
     "theOutcomeThisDirectionCommits": "The outcome this direction commits the company to.",
-    "objective": "Objective",
+    "objective": "Goal",
     "accountablePerson": "Accountable person",
     "accountability": "Accountability",
     "start": "Start",
@@ -26,24 +26,24 @@
     "timeline": "Timeline",
     "outcome": "Outcome",
     "measurement": "Measurement",
-    "howWillProgressOnThis": "How will progress on this objective be measured?",
+    "howWillProgressOnThis": "How will progress on this goal be measured?",
     "cancel": "Cancel",
     "saveDraft": "Save draft",
     "publishDirection": "Publish direction",
-    "saveObjective": "Save objective",
+    "saveObjective": "Save goal",
     "addToDirection": "Add to direction",
-    "couldNotSaveTheObjective": "Could not save the objective."
+    "couldNotSaveTheObjective": "Could not save the goal."
   },
   "ObjectiveRecordSheet": {
-    "loadingObjective": "Loading objective",
-    "thisObjectiveIsntAvailableTo": "This objective isn't available to you",
-    "thisObjectiveCouldNotBe": "This objective could not be loaded",
+    "loadingObjective": "Loading goal",
+    "thisObjectiveIsntAvailableTo": "This goal isn't available to you",
+    "thisObjectiveCouldNotBe": "This goal could not be loaded",
     "tryAgain": "Try again",
-    "objectiveRecordFor": "Objective record for {title}."
+    "objectiveRecordFor": "Goal record for {title}."
   },
   "RecordLoading": {
-    "objective": "Objective",
-    "loadingTheObjective": "Loading the objective."
+    "objective": "Goal",
+    "loadingTheObjective": "Loading the goal."
   },
   "RecordUnavailable": {
     "tryAgain": "Try again"
@@ -51,33 +51,17 @@
   "RecordActions": {
     "edit": "Edit",
     "remove": "Remove",
-    "draftObjectiveRemoved": "Draft objective removed.",
+    "draftObjectiveRemoved": "Draft goal removed.",
     "archive": "Archive",
     "archiving": "Archiving…",
-    "objectiveArchived": "Objective archived.",
+    "objectiveArchived": "Goal archived.",
     "openInOrganizationDirection": "Open in organization direction",
     "publish": "Publish",
-    "theObjectiveCouldNotBe": "The objective could not be removed.",
-    "theObjectiveCouldNotBe2": "The objective could not be archived.",
-    "theObjectiveCouldNotBe3": "The objective could not be published.",
+    "theObjectiveCouldNotBe": "The goal could not be removed.",
+    "theObjectiveCouldNotBe2": "The goal could not be archived.",
+    "theObjectiveCouldNotBe3": "The goal could not be published.",
     "publishedCompany": "Published as company direction.",
     "publishedOrg": "Published as organizational direction."
-  },
-  "ContributionSection": {
-    "baselineLocked": "Baseline locked",
-    "contributionBaseline": "Contribution baseline",
-    "noAlignedObjectivesContributeYet": "No aligned objectives contribute yet.",
-    "contributionOf": "Contribution of {title}",
-    "fullyAllocated": "Fully allocated",
-    "toAssign": "{value}% to assign",
-    "over": "{value}% over",
-    "save": "Save",
-    "contributionSaved": "Contribution saved.",
-    "lockBaseline": "Lock baseline",
-    "everyContributingObjectiveMustBe": "Every contributing objective must be published first",
-    "contributionBaselineLocked": "Contribution baseline locked.",
-    "couldNotSave": "Could not save.",
-    "couldNotLock": "Could not lock."
   },
   "DescriptionSection": {
     "description": "Description"
@@ -85,7 +69,7 @@
   "FeedbackSection": {
     "askForFeedbackOnThis": "Ask for feedback on this",
     "giveFeedback": "Give feedback",
-    "noFeedbackAboutThisObjective": "No feedback about this objective yet",
+    "noFeedbackAboutThisObjective": "No feedback about this goal yet",
     "feedback": "Feedback · {length}",
     "feedback2": "Feedback"
   },
@@ -100,10 +84,10 @@
   },
   "model": {
     "kind": {
-      "company": "Company strategic objective",
-      "team": "{unit} objective",
-      "aligned": "Aligned objective",
-      "standalone": "Standalone role objective"
+      "company": "Company strategic goal",
+      "team": "{unit} goal",
+      "aligned": "Aligned goal",
+      "standalone": "Standalone role goal"
     },
     "organizational": "Organizational",
     "companyStrategy": "Company strategy",

@@ -7,10 +7,14 @@ import { fusionAttentionQueryKeys, performanceQueryKeys, type YearDto, type Year
 import { useApiQueryClient } from "@repo/api/query";
 import { cn } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
-import { Bell, Check, Clock, Send, X } from "@repo/ds/icons";
+import { ArrowRight, Clock, Send, User, X } from "@repo/ds/icons";
 import { AvatarStack } from "@repo/performance-ui";
 import { useApis } from "../../api/use-performance";
 import { calibrationHref } from "@/lib/performance-routes";
+import { buildShellUrl } from "@/lib/shell-url";
+import { SpreadBar } from "../calibration/calibration-spread";
+import { em } from "./year-next";
+import { SeenCard, type SeenCardData } from "./year-round";
 
 const BATCH = 8;
 const HOLD_MS = 1200;
@@ -56,135 +60,172 @@ export function useReleaseRun(year: YearDto, onReleased: (count: number) => void
   return { run, start };
 }
 
+/** The name of the year after this one: "FY2027" becomes "FY2028"; null when the name carries no year. */
+function nextYearName(name: string): string | null {
+  const match = /^(.*?)(\d{4})$/.exec(name.trim());
+  return match ? `${match[1]}${Number(match[2]) + 1}` : null;
+}
+
 /**
- * Releasing results as the moment it is (D-72, B-433, D-107): the people who get their year today as the headline, held
- * to confirm; what goes out by level; who follows after a look and who once written. The
- * same card counts them out while it runs and says they're out after.
+ * Releasing results as the moment it is (D-72, B-433, D-107, D-187): the people who get their year today as the headline,
+ * held to confirm; what goes out, after a look and still being written, the final spread and who it reaches. The same card
+ * counts them out while it runs, and once out says what happened and what is next.
  */
-export function ReleaseMoment({ release, affected, roundId, insteadOf, run, released, pending, caret, onRelease, onCancel, onDone }: {
+export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf, run, released, acknowledged, today, pending, caret, onRelease, onCancel }: {
   release: YearReleaseDto;
+  yearName: string;
   affected: number;
   roundId: string | null;
   /** "Today instead of Thu 19 Nov" when results were due another day. */
   insteadOf: string | null;
   run: ReleaseRun | null;
-  /** After: how many went out, and the day. */
-  released: { count: number; day: string } | null;
+  /** After: how many went out, and when. */
+  released: { count: number; when: string } | null;
+  /** After: who has acknowledged their result so far. */
+  acknowledged: { count: number; faces: YearPersonDto[] };
+  /** Today's date, as the eyebrow says it. */
+  today: string;
   pending: boolean;
   caret?: ReactNode;
   onRelease: () => void;
   /** Not now: a round X beside the hold; none when the moment is the next step itself. */
   onCancel?: () => void;
-  onDone: () => void;
 }) {
   const t = useTranslations("year.Release");
   const phase = released ? "after" : run ? "running" : "before";
   const out = released ? released.count : run ? run.done : affected;
   const share = phase === "running" && run ? run.done / Math.max(1, run.total) : 1;
+  const kept = release.lookedAt.filter((d) => d.kept).length;
+  const next = nextYearName(yearName);
+  const cards: SeenCardData[] = [];
+  if (release.examplePerson)
+    cards.push({ key: "person", person: { name: release.examplePerson.name, id: release.examplePerson.employeeId },
+      title: t("seen.person", { name: release.examplePerson.name }), body: t("seen.personBody") });
+  if (release.exampleManager)
+    cards.push({ key: "manager", person: { name: release.exampleManager.name, id: release.exampleManager.employeeId },
+      title: t("seen.manager", { name: release.exampleManager.name }), body: t("seen.managerBody", { count: release.exampleManager.reports }) });
+  cards.push({ key: "you", icon: <span className="grid size-7 place-items-center rounded-full bg-card text-muted-foreground"><User aria-hidden className="size-4" /></span>,
+    title: t("seen.you"), body: t("seen.youBody") });
+  const columns = [
+    { key: "ready", number: out, label: t("ready"), when: t("eachTold"), bar: phase === "running", faces: release.asRatedFaces },
+    release.lookedAt.length ? { key: "look", number: release.lookedAt.length, label: t("afterALook"),
+      when: t("lookedAtSplit", { kept, changed: release.lookedAt.length - kept }) } : null,
+    release.toLookAt ? { key: "toLook", number: release.toLookAt, label: t("toLookAt"), when: t("whenLookedAt"),
+      action: roundId ? <Button asChild variant="outline" className="justify-self-start"><Link href={calibrationHref(roundId)}>{t("lookAt", { count: release.toLookAt })}</Link></Button> : null } : null,
+    { key: "writing", number: release.stillWriting, label: t("stillWriting"), when: release.stillWriting ? t("whenSubmitted") : t("everyReviewIn"),
+      faces: release.stillWritingFaces },
+  ].filter((c) => c !== null);
 
   return (
-    <section aria-live="polite" className="relative grid gap-[26px] rounded-surface bg-card px-9 pt-8 pb-7 animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
-      {caret}
-      <div className="flex items-start gap-7">
-        <div className="grid flex-1 gap-2.5">
-          {phase === "after" ? (
-            <span className="inline-flex items-center gap-2 justify-self-start rounded-full bg-success-subtle py-1.5 ps-2 pe-3.5 font-semibold text-success">
-              <Check aria-hidden className="size-[18px]" />{t("releasedOn", { day: released!.day })}
+    <div className="grid gap-3">
+      <section aria-live="polite" className="relative grid gap-[26px] rounded-surface bg-card px-9 pt-8 pb-7 animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
+        {caret}
+        <div className="flex items-start gap-7">
+          <div className="grid flex-1 gap-2.5">
+            <span className="type-eyebrow text-primary-ink">
+              {phase === "after" ? released!.when : phase === "running" ? t("releasing") : t("eyebrow", { day: today })}
             </span>
-          ) : (
-            <span className="type-eyebrow text-primary-ink">{phase === "running" ? t("releasing") : t("eyebrow")}</span>
-          )}
-          <h2 className="type-moment text-balance text-foreground">
-            {phase === "before" ? t("headline", { count: affected })
-              : phase === "running" ? <><span className="tabular-nums text-success">{run!.done}</span> {t("ofOut", { total: run!.total })}</>
-                : t("areOut", { count: released!.count })}
-          </h2>
-          <span className="inline-flex items-center gap-2 type-body text-muted-foreground">
-            {phase === "before" ? (insteadOf ? <><Clock aria-hidden className="size-4" />{insteadOf}</> : null)
-              : phase === "running" ? <><Clock aria-hidden className="size-4" />{t("keepOpen")}</>
-                : <><Bell aria-hidden className="size-4" />{t("told")}</>}
-          </span>
-        </div>
-        {phase === "before" ? (
-          <div className="flex shrink-0 items-center gap-2.5 pt-[22px]">
-            <HoldButton label={t("hold", { count: affected })} holding={t("keepHolding")} disabled={pending} onHeld={onRelease} />
-            {onCancel ? (
-              <Button variant="outline" size="icon" className="size-[52px] rounded-full text-muted-foreground" aria-label={t("notNow")} title={t("notNow")} onClick={onCancel}>
-                <X aria-hidden className="size-[18px]" />
-              </Button>
+            <h2 className="type-moment text-balance text-foreground">
+              {phase === "before" ? t.rich("headline", { count: affected, em })
+                : phase === "running" ? <><span className="tabular-nums text-success">{run!.done}</span> {t("ofOut", { total: run!.total })}</>
+                  : t.rich("areOut", { count: released!.count, em: (chunks) => <em className="not-italic text-success">{chunks}</em> })}
+            </h2>
+            {phase === "before" && insteadOf ? (
+              <span className="inline-flex items-center gap-2 type-body text-muted-foreground"><Clock aria-hidden className="size-4" />{insteadOf}</span>
+            ) : phase === "running" ? (
+              <span className="inline-flex items-center gap-2 type-body text-muted-foreground"><Clock aria-hidden className="size-4" />{t("keepOpen")}</span>
             ) : null}
           </div>
-        ) : phase === "running" ? (
-          <div className="grid w-[260px] shrink-0 justify-items-end gap-2.5">
-            <span className="type-section-title tabular-nums text-foreground">{t("toGo", { count: run!.total - run!.done })}</span>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-inlay">
-              <i className="block h-full rounded-full bg-success transition-[width] duration-300" style={{ width: `${share * 100}%` }} />
+          {phase === "before" ? (
+            <div className="flex shrink-0 items-center gap-2.5 pt-[22px]">
+              <HoldButton label={t("hold", { count: affected })} holding={t("keepHolding")} disabled={pending} onHeld={onRelease} />
+              {onCancel ? (
+                <Button variant="outline" size="icon" className="size-[52px] rounded-full text-muted-foreground" aria-label={t("notNow")} title={t("notNow")} onClick={onCancel}>
+                  <X aria-hidden className="size-[18px]" />
+                </Button>
+              ) : null}
+            </div>
+          ) : phase === "running" ? (
+            <div className="grid w-[260px] shrink-0 justify-items-end gap-2.5">
+              <span className="type-section-title tabular-nums text-foreground">{t("toGo", { count: run!.total - run!.done })}</span>
+              <Bar share={share} />
+            </div>
+          ) : (
+            <div className="flex shrink-0 items-center gap-2.5 pt-[22px]">
+              <Button asChild variant="outline" size="lg">
+                <a href={buildShellUrl("/core/insights/performance").toString()}>{t("seeHowItEnded")}<ArrowRight aria-hidden className="size-4" /></a>
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {phase === "after" ? (
+          <div className="grid grid-cols-3 border-t border-border">
+            <Column first number={released!.count} label={t("released")} when={t("toldByEmail")}><Bar share={1} /></Column>
+            <Column number={acknowledged.count} label={t("acknowledgedSoFar")}>
+              <Bar share={acknowledged.count / Math.max(1, released!.count)} />
+              <Faces people={acknowledged.faces} />
+            </Column>
+            <div className="grid content-start gap-1.5 border-s border-border ps-7 pt-[22px] pb-1">
+              <span className="type-moment text-foreground">{next ?? t("nextYear")}</span>
+              <b className="mt-1 type-subsection-title text-foreground">{t("yourNextStep")}</b>
+              <span className="type-body text-muted-foreground">{t("setUpNext")}</span>
+              <Button asChild className="mt-3 justify-self-start"><Link href="/year/setup">{next ? t("setUpYear", { year: next }) : t("setUpNextYear")}</Link></Button>
             </div>
           </div>
         ) : (
-          <div className="flex shrink-0 items-center gap-2.5">
-            <Button variant="ghost" onClick={onDone}>{t("done")}</Button>
-            <Button asChild size="lg"><Link href="/year/setup">{t("setUpNextYear")}</Link></Button>
-          </div>
+          <>
+            <div className="grid border-t border-border" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
+              {columns.map((c, i) => (
+                <Column key={c.key} first={i === 0} number={c.number} label={c.label} when={c.when}>
+                  {c.bar ? <Bar share={share} /> : null}
+                  {"action" in c ? c.action : null}
+                  {"faces" in c && c.faces && (c.key !== "ready" || phase === "running") ? <Faces people={c.faces} /> : null}
+                </Column>
+              ))}
+            </div>
+            {release.spread.some((l) => l.count > 0) ? (
+              <div className="grid gap-3">
+                <h3 className="type-section-title text-foreground">{t("spread")}</h3>
+                <SpreadBar levels={release.spread} />
+              </div>
+            ) : null}
+            <div className="grid gap-3">
+              <h3 className="type-section-title text-foreground">{t("reaches")}</h3>
+              <div className="grid gap-3 md:grid-cols-3">{cards.map((card) => <SeenCard key={card.key} card={card} />)}</div>
+            </div>
+          </>
         )}
-      </div>
-
-      <div className={cn("grid border-t border-border", release.toLookAt && release.stillWriting ? "grid-cols-[2.2fr_1fr_1fr]"
-        : release.toLookAt || release.stillWriting ? "grid-cols-[2.2fr_1fr]" : "grid-cols-1")}>
-        <Column first number={out} label={phase === "after" ? t("out") : phase === "running" ? t("goingOut") : t("ready")}
-          when={release.lookedAt.length ? t("withLookedAt", { count: release.lookedAt.length }) : t("eachTold")}>
-          <Mix release={release} share={share} />
-        </Column>
-        {release.toLookAt ? (
-          <Column number={release.toLookAt} label={t("toLookAt")} when={t("whenLookedAt")}>
-            {roundId ? <Button asChild variant="outline" className="justify-self-start"><Link href={calibrationHref(roundId)}>{t("lookAt", { count: release.toLookAt })}</Link></Button> : null}
-          </Column>
-        ) : null}
-        {release.stillWriting ? (
-          <Column number={release.stillWriting} label={t("stillWriting")} when={t("whenSubmitted")}>
-            <Faces people={release.stillWritingFaces} />
-          </Column>
-        ) : null}
-      </div>
-    </section>
-  );
-}
-
-function Column({ number, label, when, first = false, children }: { number: number; label: string; when: string; first?: boolean; children?: ReactNode }) {
-  return (
-    <div className={cn("grid content-start gap-1.5 pt-[22px] pb-1", first ? "pe-7" : "border-s border-border px-7 last:pe-0")}>
-      <span className="type-moment tabular-nums text-foreground">{number}</span>
-      <b className="mt-1 type-subsection-title text-foreground">{label}</b>
-      <span className="type-body text-muted-foreground">{when}</span>
-      {children ? <div className="mt-3 grid">{children}</div> : null}
+      </section>
+      {phase === "before" && roundId ? (
+        <div className="flex items-center gap-3 rounded-surface bg-card px-9 py-4">
+          <span className="type-control-strong text-foreground">{t("calibration", { looked: release.lookedAt.length, changed: release.lookedAt.length - kept })}</span>
+          <Link href={calibrationHref(roundId)} className="ms-auto inline-flex items-center gap-1 type-control-strong text-primary-ink hover:underline">
+            {t("calibrationLink")}<ArrowRight aria-hidden className="size-4" />
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-// What goes out by level, the highest strongest; while it runs each segment fills with the share out.
-const TONES = ["bg-primary", "bg-primary/75", "bg-primary/45", "bg-primary/25", "bg-primary/15"];
-
-function Mix({ release, share }: { release: YearReleaseDto; share: number }) {
-  if (!release.mix.length) return null;
-  const tone = (i: number) => TONES[Math.min(i, TONES.length - 1)]!;
+function Bar({ share }: { share: number }) {
   return (
-    <div className="grid gap-2.5">
-      <div className="flex h-3.5 gap-[3px]">
-        {release.mix.map((m, i) => (
-          <span key={m.value} className="block overflow-hidden rounded-full bg-inlay" style={{ flex: m.count }}>
-            <i className={cn("block h-full rounded-full transition-[width] duration-300", tone(i))} style={{ width: `${share * 100}%` }} />
-          </span>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-x-[18px] gap-y-1.5 type-body">
-        {release.mix.map((m, i) => (
-          <span key={m.value} className="inline-flex items-center gap-[7px]">
-            <i className={cn("size-2.5 rounded-full", tone(i))} />
-            <b className="font-semibold tabular-nums text-foreground">{m.count}</b>
-            <span className="text-muted-foreground">{m.label}</span>
-          </span>
-        ))}
-      </div>
+    <div className="h-2 w-full overflow-hidden rounded-full bg-inlay">
+      <i className="block h-full rounded-full bg-success transition-[width] duration-300" style={{ width: `${share * 100}%` }} />
+    </div>
+  );
+}
+
+function Column({ number, label, when, first = false, children }: { number: number; label: string; when?: string; first?: boolean; children?: ReactNode }) {
+  return (
+    <div className={cn("grid content-start gap-1.5 pt-[22px] pb-1", first ? "pe-7" : "border-s border-border px-7 last:pe-0")}>
+      <span className="flex items-baseline gap-2.5">
+        <span className="type-moment tabular-nums text-foreground">{number}</span>
+        <b className="type-subsection-title text-foreground">{label}</b>
+      </span>
+      {when ? <span className="type-body text-muted-foreground">{when}</span> : null}
+      {children ? <div className="mt-3 grid gap-3">{children}</div> : null}
     </div>
   );
 }

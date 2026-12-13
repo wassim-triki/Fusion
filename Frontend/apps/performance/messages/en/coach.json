@@ -16,7 +16,7 @@
     "suggested2": "Suggested {label}"
   },
   "CoachNothing": {
-    "noSuggestionsForThisObjective": "No suggestions for this objective"
+    "noSuggestionsForThisObjective": "No suggestions for this goal"
   },
   "AiSuggestedTag": {
     "aiSuggested": "AI-suggested"

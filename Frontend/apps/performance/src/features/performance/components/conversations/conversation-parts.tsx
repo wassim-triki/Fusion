@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
 import type { FeedbackSubjectDto } from "@repo/api";
 import { cn } from "@repo/ds/lib/utils";
@@ -37,37 +36,6 @@ export function SubjectChip({ subject, link = false, className }: { subject: Fee
     <Link href={inApp(subject.href)} className={cn(shape, "hover:underline")}>{chip}</Link>
   ) : (
     <span className={shape}>{chip}</span>
-  );
-}
-
-/** Items grouped under their month, the month set in its own column on wide screens. */
-export function ByMonth<T>({ items, at, render }: { items: readonly T[]; at: (item: T) => string; render: (item: T) => ReactNode }) {
-  const format = useFormat();
-  const groups: { key: string; label: string; items: T[] }[] = [];
-  const thisYear = new Date().getFullYear();
-  for (const item of items) {
-    const date = new Date(at(item));
-    const key = `${date.getFullYear()}-${date.getMonth()}`;
-    let group = groups[groups.length - 1];
-    if (!group || group.key !== key) {
-      group = {
-        key,
-        label: format.parts(date, { month: "long", ...(date.getFullYear() === thisYear ? {} : { year: "numeric" }) }),
-        items: [],
-      };
-      groups.push(group);
-    }
-    group.items.push(item);
-  }
-  return (
-    <div className="space-y-8">
-      {groups.map((group) => (
-        <section key={group.key} className="grid gap-3 md:grid-cols-[6rem_minmax(0,1fr)] md:gap-5">
-          <h3 className="type-meta text-muted-foreground md:pt-5">{group.label}</h3>
-          <ul className="space-y-3">{group.items.map(render)}</ul>
-        </section>
-      ))}
-    </div>
   );
 }
 

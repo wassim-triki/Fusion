@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Skeleton } from "@repo/ds";
-import { Building2, CalendarDays, Check, Clock } from "@repo/ds/icons";
+import { Button, PersonAvatar, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Skeleton } from "@repo/ds";
+import { Bell, Building2, CalendarDays, Check } from "@repo/ds/icons";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { cn } from "@repo/ds/lib/utils";
 import { Section } from "@repo/ds/shell";
@@ -25,17 +25,11 @@ import { useMemo, useState } from "react";
 import {
   Bar, Dumbbell, FigureRow, LAST_YEAR, LineChart, PairedColumns, ShareAxis, YearKeys, niceMax, shareRange,
 } from "./charts";
+import { CompanyGoals, FirstYearDepartments } from "./first-year-insights";
+import { ENDINGS, ENDING_COLOR, ENDING_METRIC, FirstYearEnded, NextStep } from "./year-end-insights";
 import { ChartCard, InsightsFrame, PeopleSheet } from "./insights-frame";
 
 const TENURE: InsightsTenureKey[] = ["under-1", "1-2", "2-4", "4-6", "over-6"];
-const ENDINGS = ["met", "partly", "notMet", "carried"] as const;
-const ENDING_COLOR: Record<(typeof ENDINGS)[number], string> = {
-  met: "var(--success)",
-  partly: "var(--chart-1)",
-  notMet: "var(--destructive)",
-  carried: "stripes",
-};
-const ENDING_METRIC: Record<(typeof ENDINGS)[number], InsightsMetric> = { met: "met", partly: "partly", notMet: "not-met", carried: "carried" };
 const DEPT_COLUMNS = "minmax(150px, 200px) minmax(0, 1fr) 72px";
 
 type Opened = { title: string; query: InsightsPeopleQuery };
@@ -147,7 +141,11 @@ function YearFigures({ data, unitId, lineOf, refetch }: { data: InsightsDto; uni
   const open = (title: string, query: InsightsPeopleQuery) => setOpened({ title, query: { ...query, unitId, lineOf } });
   return (
     <>
-      {data.end ? <Ended data={data} end={data.end} open={open} /> : <During data={data} open={open} refetch={refetch} />}
+      {data.end ? (
+        data.lastYear ? <Ended data={data} end={data.end} open={open} /> : <FirstYearEnded data={data} end={data.end} open={open} scoped={unitId !== null || lineOf !== null} />
+      ) : (
+        <During data={data} open={open} refetch={refetch} />
+      )}
       <FigurePeople cycleId={data.cycleId} opened={opened} onClose={() => setOpened(null)} />
       {data.trends.length === 0 && !data.end ? (
         <p className="type-body text-muted-foreground">{t("notStarted")}</p>
@@ -162,6 +160,30 @@ function During({ data, open, refetch }: { data: InsightsDto; open: (title: stri
   const t = useTranslations("insights.performance");
   const last = data.lastYear?.name ?? null;
   const range = shareRange(data.onTrackByDepartment.flatMap((d) => [d.share, ...(d.lastShare === null ? [] : [d.lastShare])]));
+  if (!data.lastYear) {
+    // A first year has nothing to compare: the company's goals lead, then the departments and who to nudge (D-182).
+    return (
+      <>
+        {data.companyGoals.length ? <CompanyGoals goals={data.companyGoals} cycleId={data.cycleId} /> : null}
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <ChartCard title={t("onTrackByDepartment")}>
+            {data.onTrackByDepartment.length ? (
+              <FirstYearDepartments rows={data.onTrackByDepartment} onOpen={(d) => open(d.name, { metric: "on-track", departmentId: d.unitId })} />
+            ) : (
+              <p className="type-body text-muted-foreground">{t("noGoals")}</p>
+            )}
+          </ChartCard>
+          <ChartCard title={t("nudges.title")}>
+            {data.notUpdatedByManager.length ? (
+              <Nudges data={data} open={open} refetch={refetch} />
+            ) : (
+              <p className="type-body text-muted-foreground">{t("nudges.everyoneUpdated")}</p>
+            )}
+          </ChartCard>
+        </div>
+      </>
+    );
+  }
   return (
     <>
       {data.trends.length ? (
@@ -256,7 +278,11 @@ function TrendRow({ data, trend, open, refetch }: {
           ) : null}
         </span>
       </button>
-      {expanded ? <Nudges data={data} open={open} refetch={refetch} /> : null}
+      {expanded ? (
+        <div className="mb-3 ms-2 rounded-inset bg-inlay p-3">
+          <Nudges data={data} open={open} refetch={refetch} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -278,39 +304,44 @@ function Nudges({ data, open, refetch }: { data: InsightsDto; open: (title: stri
   };
   const all = data.notUpdatedByManager.flatMap((m) => m.notUpdated.map((p) => p.employeeId));
   return (
-    <div className="mb-3 ms-2 flex flex-col gap-1 rounded-inset bg-inlay p-3">
+    <div className="flex flex-col gap-1">
+      {data.notUpdatedByManager.length > 1 && !sent.all ? (
+        <div className="flex justify-end pb-1">
+          <Button size="sm" disabled={busy !== null} onClick={() => void nudge("all", all)}>
+            <Bell aria-hidden />
+            {t("nudgeAll", { count: all.length })}
+          </Button>
+        </div>
+      ) : null}
       {data.notUpdatedByManager.map((manager) => (
-        <div key={manager.managerId} className="flex items-center gap-4 px-1 py-1.5">
+        <div key={manager.managerId} className="flex items-center gap-3 px-1 py-1.5">
           <button
             type="button"
             onClick={() => open(t("theirPeople", { name: manager.name }), { metric: "not-updated", managerId: manager.managerId })}
-            className="flex min-w-0 flex-1 flex-col text-start outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-inset text-start outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="type-label font-semibold">{manager.name}</span>
-            <span className="truncate type-caption text-muted-foreground">
-              {t("names", { names: manager.notUpdated.slice(0, 3).map((p) => p.name.split(" ")[0]).join(", "), more: Math.max(0, manager.notUpdated.length - 3) })}
-            </span>
+            <PersonAvatar name={manager.name} size="sm" />
+            <span className="truncate type-label font-semibold">{manager.name}</span>
           </button>
-          <span className="type-caption tabular-nums text-muted-foreground">{t("ofTheirs", { count: manager.notUpdated.length, total: manager.people })}</span>
+          <span className="type-label tabular-nums">{t("ofTheirs", { count: manager.notUpdated.length, total: manager.people })}</span>
           {sent[manager.managerId] || sent.all ? (
             <span className="flex items-center gap-1 type-caption font-semibold text-success">
               <Check aria-hidden className="size-3.5" />
               {t("nudged")}
             </span>
           ) : (
-            <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void nudge(manager.managerId, manager.notUpdated.map((p) => p.employeeId))}>
-              {t("nudge")}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy !== null}
+              onClick={() => void nudge(manager.managerId, manager.notUpdated.map((p) => p.employeeId))}
+            >
+              <Bell aria-hidden />
+              {t("nudgePeople", { count: manager.notUpdated.length })}
             </Button>
           )}
         </div>
       ))}
-      {data.notUpdatedByManager.length > 1 && !sent.all ? (
-        <div className="flex justify-end pt-1">
-          <Button size="sm" disabled={busy !== null} onClick={() => void nudge("all", all)}>
-            {t("nudgeAll", { count: all.length })}
-          </Button>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -364,21 +395,7 @@ function Ended({ data, end, open }: { data: InsightsDto; end: InsightsEndDto; op
   const nextName = data.nextYear?.name ?? null;
   return (
     <>
-      {!data.nextYearLaunched ? (
-        <section className="flex flex-wrap items-center gap-4 rounded-surface bg-card p-5 ring-1 ring-inset ring-primary/40">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="type-caption font-semibold uppercase tracking-wide text-muted-foreground">{t("nextStep")}</span>
-            <span className="type-panel-title">{nextName ? t("launch", { year: nextName }) : t("setUp")}</span>
-            <span className="flex items-center gap-1.5 type-caption text-muted-foreground">
-              <Clock aria-hidden className="size-3.5" />
-              {t("endedOn", { year: data.name, date: format.date(data.endDate) })}
-            </span>
-          </div>
-          <Button asChild>
-            <a href="/performance/year/setup">{nextName ? t("launch", { year: nextName }) : t("setUp")}</a>
-          </Button>
-        </section>
-      ) : null}
+      {!data.nextYearLaunched ? <NextStep data={data} carried={end.carriedCount} /> : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard title={t("ratings")} aside={<YearKeys mark="bar" current={data.name} previous={last} />}>
           <PairedColumns

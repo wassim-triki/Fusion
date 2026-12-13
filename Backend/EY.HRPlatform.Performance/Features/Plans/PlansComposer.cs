@@ -282,7 +282,6 @@ public static class PlansComposer
             objective.IsAligned,
             objective.StartDate,
             objective.EndDate,
-            objective.ProgressSource,
             PerformanceMappers.MeasurementSummary(objective),
             PerformanceMappers.ToDtoOrNull(objective.Measurement),
             objective.PlanWeight,

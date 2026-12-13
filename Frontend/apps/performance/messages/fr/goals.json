@@ -1,22 +1,4 @@
 {
-  "DirectionNode": {
-    "personal": "{total} personnels",
-    "hideThem": "{counts}. Les masquer",
-    "showThem": "{counts}. Les afficher",
-    "collapse": "Réduire {title}",
-    "expandHiddenObjective": "Développer {title}, {hiddenCount} objectif masqué",
-    "expandHiddenObjectives": "Développer {title}, {hiddenCount} objectifs masqués"
-  },
-  "PersonalNode": {
-    "you": "Vous",
-    "personalObjective": "Objectif personnel"
-  },
-  "HiddenNode": {
-    "notVisibleToYou": "+{count} non visibles pour vous"
-  },
-  "AlignmentMap": {
-    "statusKey": "Légende des statuts"
-  },
   "CompanyComposerHost": {
     "thisObjectiveCantBeEdited": "Cet objectif ne peut pas être modifié.",
     "openingObjective": "Ouverture de l’objectif…",
@@ -47,21 +29,16 @@
     "description": "Description",
     "optional": "(facultatif)",
     "theContributionThisObjectiveMakes": "La contribution de cet objectif à l’orientation ci-dessus.",
-    "objectiveDefinition": "Définition de l’objectif",
-    "organizationalScope": "Périmètre organisationnel",
+    "objectiveDefinition": "L'objectif",
+    "organizationalScope": "Équipe",
     "owningUnit": "Unité responsable",
     "chooseTheOwningTeamAbove": "Choisissez l’équipe responsable ci-dessus",
-    "accountablePerson": "Personne responsable",
-    "thisTeamHasNoEligible": "Cette équipe n’a aucun responsable éligible pour le cycle.",
+    "accountablePerson": "Responsable",
+    "thisTeamHasNoEligible": "Cette équipe n’a aucun responsable éligible pour l’année.",
     "start": "Début",
     "end": "Fin",
-    "scopeAccountability": "Périmètre et responsabilité",
-    "measureDirectly": "Mesurer directement",
-    "trackThisObjectiveWithIts": "Suivez cet objectif avec sa propre mesure métier.",
-    "calculateFromContributors": "Calculer à partir des contributeurs",
-    "rollUpFromPublishedDirect": "Agréger à partir des objectifs enfants directs publiés.",
+    "scopeAccountability": "Équipe et responsable",
     "readyToPublish": "Prêt à publier",
-    "progressRollsUpFromThe": "L’avancement est agrégé à partir des objectifs alignés sous celui-ci.",
     "measurement": "Mesure",
     "howWillProgressOnThis": "Comment l’avancement de cet objectif sera-t-il mesuré ?",
     "cancel": "Annuler",
@@ -70,18 +47,15 @@
     "publishing": "Publication…",
     "publishObjective": "Publier l’objectif",
     "couldNotSaveTheDraft": "Impossible d’enregistrer le brouillon.",
-    "couldNotSaveTheObjective": "Impossible d’enregistrer l’objectif."
+    "couldNotSaveTheObjective": "Impossible d’enregistrer l’objectif.",
+    "unitGoalFor": "Objectif de {unit} pour {year}",
+    "publishTo": "{count, plural, one {Publier pour # personne} other {Publier pour # personnes}}"
   },
   "AlignmentEditor": {
-    "alignment": "Alignement",
-    "chooseTheOrganizationalDirectionThis": "Choisissez l’orientation organisationnelle que cet objectif soutient.",
-    "alignToOrganizationalDirection": "Aligner sur l’orientation organisationnelle",
-    "connectThisObjectiveToA": "Reliez cet objectif à un objectif amont publié.",
-    "standaloneTeamObjective": "Objectif d’équipe autonome",
-    "keepThisObjectiveWithinMy": "Gardez cet objectif dans Mon équipe sans lien vers l’amont.",
-    "upstreamObjective": "Objectif amont",
     "teamOptionsCouldNotBe": "Les options d’équipe n’ont pas pu être chargées. Fermez et réessayez.",
-    "noPublishedUpstreamObjectivesAre": "Aucun objectif amont publié n’est disponible. Vous pouvez tout de même créer un objectif autonome."
+    "underWhich": "Sous quel objectif de l'entreprise ?",
+    "noneOfThese": "Aucun de ceux-ci",
+    "noCompanyGoalsYet": "L'entreprise n'a encore publié aucun objectif."
   },
   "AlignmentTargetPicker": {
     "organizationalDirection": "Orientation organisationnelle",
@@ -96,7 +70,7 @@
   },
   "OwnerPicker": {
     "teamMember": "Membre de l’équipe",
-    "activeTeamMemberAtCycle": "Membre actif de l’équipe au début du cycle",
+    "activeTeamMemberAtCycle": "Membre actif de l’équipe au début de l’année",
     "chooseAnAccountableOwner": "Choisissez un responsable",
     "searchTeamMembers": "Rechercher des membres de l’équipe…",
     "noEligibleTeamMembersMatch": "Aucun membre éligible de l’équipe ne correspond à votre recherche.",
@@ -117,39 +91,12 @@
     "companyStrategy": "Stratégie de l’entreprise",
     "organizational": "Organisationnel"
   },
-  "map": {
-    "status": {
-      "OnTrack": "En bonne voie",
-      "AtRisk": "À risque",
-      "OffTrack": "Hors trajectoire"
-    },
-    "notReported": "Non communiqué",
-    "noProgress": "Pas encore d’avancement",
-    "percent": "{value} %",
-    "company": "Entreprise",
-    "yourObjective": "Votre objectif",
-    "personalObjective": "Objectif personnel",
-    "unit": "Unité",
-    "companyObjective": "Objectif de l’entreprise",
-    "unitObjective": "Objectif {scope}",
-    "accessible": "{scope}, {title}, {status}, {progress}",
-    "onTrack": "{count, plural, one {# en bonne voie} other {# en bonne voie}}",
-    "atRisk": "{count, plural, one {# à risque} other {# à risque}}",
-    "offTrack": "{count, plural, one {# en difficulté} other {# en difficulté}}",
-    "noStatus": "{count} non communiqués",
-    "personal": "{count, plural, one {# objectif personnel} other {# objectifs personnels}}",
-    "personalWithParts": "{count, plural, one {# objectif personnel} other {# objectifs personnels}} : {parts}"
-  },
   "Place": {
     "loading": "Chargement des objectifs",
-    "loadingTheMap": "Chargement de la carte",
     "noYearYet": "Aucune année n'est encore en cours",
     "goals": "Objectifs",
     "you": "Vous",
     "company": "Entreprise",
-    "view": "Vue",
-    "goalsView": "Objectifs",
-    "map": "Carte",
     "addACompanyGoal": "Ajouter un objectif d'entreprise",
     "addAUnitGoal": "Ajouter un objectif d'unité"
   },
@@ -181,33 +128,34 @@
     "milestonesDone": "{done} sur {count} faits",
     "valueOn": "{value}, {day}",
     "noUpdateYet": "Pas encore de mise à jour",
-    "askedOn": "Demandé le {day}"
+    "askedOn": "Demandé le {day}",
+    "under": "sous",
+    "underIt": "{count} de vos {total, plural, one {# objectif} other {# objectifs}} en dessous",
+    "teamGoalBy": "{name} écrit l'objectif de votre équipe d'ici le {day}",
+    "teamGoalSoon": "{name} écrit bientôt l'objectif de votre équipe",
+    "teamGoalLine": "L'objectif de votre équipe, {line}",
+    "startUnderIt": "Commencer un objectif en dessous"
   },
   "Company": {
-    "noUpdateYet": "Pas encore de mise à jour",
     "you": "Vous",
-    "yourUnit": "votre unité",
     "noCompanyGoals": "Pas encore d'objectifs d'entreprise",
     "company": "Entreprise",
     "addAUnitGoal": "Ajouter un objectif d'unité",
     "drafts": "Pas encore publiés",
     "notPublished": "Brouillon",
-    "noUnitGoals": "Pas encore d'objectifs pour cette unité",
-    "noOnesGoalsYet": "Aucun objectif individuel ne le soutient encore",
-    "straightUnder": "{name}, directement rattaché",
     "goals": "{count, plural, one {# objectif} other {# objectifs}}",
-    "yours": "{name}, vous",
-    "yourTeamUnder": "Les objectifs de votre équipe",
-    "goalsUnder": "Objectifs rattachés",
     "people": "{count, plural, one {# personne} other {# personnes}}",
-    "othersGoals": "{count, plural, one {# autre objectif que vous ne pouvez pas ouvrir} other {# autres objectifs que vous ne pouvez pas ouvrir}}",
-    "noGoalYet": "Pas encore d'objectif",
     "nudgeHead": "Relancer {name}",
     "nudgeTitle": "{name} reçoit un rappel pour fixer l'objectif de l'unité",
     "nudged": "Relancé",
     "nudgedHead": "{name} relancé",
     "nudgeFailed": "La relance n'a pas pu être envoyée.",
-    "yoursToSet": "À vous de le fixer"
+    "yoursToSet": "À vous de le fixer",
+    "withoutGoal": "{count, plural, one {# équipe sans objectif} other {# équipes sans objectif}}",
+    "teamsUnder": "{count, plural, =0 {Aucune équipe en dessous} one {# équipe en dessous} other {# équipes en dessous}}",
+    "peopleStraightUnder": "{count, plural, one {# personne directement en dessous} other {# personnes directement en dessous}}",
+    "yourTeamLead": "{name}, votre équipe",
+    "moreTeams": "{count, plural, one {# autre équipe} other {# autres équipes}}"
   },
   "Carried": {
     "from": "Reporté de {year} · {progress} % atteint"
@@ -234,5 +182,39 @@
     "milestones": "{done} jalons sur {count}",
     "valueOf": "{value} sur {target}",
     "name": "Objectifs"
+  },
+  "Team": {
+    "noTeamGoal": "Votre équipe n'a pas encore d'objectif cette année",
+    "ofPeople": "{approved} sur {total}",
+    "plansApproved": "plans approuvés",
+    "waiting": "{count, plural, one {# plan vous attend, depuis le {day}} other {# plans vous attendent, le plus ancien depuis le {day}}}",
+    "waitingNoDay": "{count, plural, one {# plan vous attend} other {# plans vous attendent}}",
+    "openPlan": "Ouvrir le plan de {name}",
+    "openOldest": "Ouvrir celui de {name}",
+    "under": "Sous",
+    "goalsUnder": "Les objectifs de vos collaborateurs en dessous",
+    "goalsFrom": "{count, plural, one {# objectif} other {# objectifs}} de {people, plural, one {# personne} other {# personnes}}",
+    "noneUnder": "Aucun objectif en dessous pour l'instant. Ils apparaissent ici une fois un plan envoyé.",
+    "you": "Vous",
+    "moreGoals": "{count, plural, one {# autre objectif} other {# autres objectifs}}",
+    "plans": "Plans",
+    "stateSince": "{state} depuis le {day}",
+    "state": {
+      "Submitted": "Vous attend",
+      "ReturnedForChanges": "Renvoyé",
+      "Approved": "Approuvé",
+      "Draft": "En rédaction",
+      "NotStarted": "Pas commencé"
+    },
+    "goalsCount": "{count, plural, one {# objectif} other {# objectifs}}",
+    "nothingToRead": "Rien d'envoyé pour l'instant",
+    "open": "Ouvrir",
+    "nudge": "Relancer",
+    "nudgedShort": "Relancé",
+    "nudged": "{name} est relancé(e)",
+    "nudgeTitle": "Rappeler à {name} d'écrire et d'envoyer son plan",
+    "nudgeFailed": "Impossible d'envoyer le rappel",
+    "legendTeam": "Sous l'objectif de l'équipe",
+    "legendOther": "Sous un autre objectif"
   }
 }

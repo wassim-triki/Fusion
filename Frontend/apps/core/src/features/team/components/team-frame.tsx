@@ -37,7 +37,6 @@ export function TeamFrame({ tab, children }: { tab: TeamTab; children: (band: Te
 
   const tabs = [
     { key: "overview" as const, href: "/team" },
-    ...(performance ? [{ key: "performance" as const, href: "/performance/team", external: true }] : []),
     { key: "orgChart" as const, href: "/team/org-chart" },
   ];
   const { manager } = team.data;

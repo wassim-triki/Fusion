@@ -27,7 +27,6 @@ public static class GoalsComposer
         public required ILookup<Guid, Objective> ChildrenByParent { get; init; }
         public required Dictionary<Guid, string> Names { get; init; }
         public IReadOnlyDictionary<Guid, EmployeePlan> EmployeePlansById { get; init; } = new Dictionary<Guid, EmployeePlan>();
-        public IReadOnlyDictionary<Guid, ProgressCalc.Reported> ReportedProgress { get; init; } = new Dictionary<Guid, ProgressCalc.Reported>();
         public IReadOnlySet<Guid> ObjectivesWithChildren { get; init; } = new HashSet<Guid>();
     }
 
@@ -39,22 +38,8 @@ public static class GoalsComposer
         if (viewer is not null) query = ObjectivePolicy.Readable(query, db.EmployeePlans, viewer);
         var objectives = await query
             .Include(o => o.Measurement)
-            .Include(o => o.ContributionLinks)
             .ToListAsync(cancellationToken);
 
-        // Visibility filters named resources before materialization. Calculated figures still use all
-        // configured contributors, through a scalar-only projection with no titles, people or evidence.
-        var progress = new Dictionary<Guid, ProgressCalc.Reported>();
-        if (viewer is not null && objectives.Any(o => o.IsCalculated))
-        {
-            var inputs = await db.Objectives.AsNoTracking().Where(o => o.CycleId == cycle.Id)
-                .Select(o => new ProgressCalc.Input(o.Id, o.ProgressSource, o.HasProgress, o.DerivedProgress,
-                    o.ContributionLinks.Select(link => new ProgressCalc.Contributor(link.ChildObjectiveId, link.Weight)).ToList()))
-                .ToListAsync(cancellationToken);
-            var byId = inputs.ToDictionary(input => input.Id);
-            foreach (var objective in objectives.Where(o => o.IsCalculated))
-                progress[objective.Id] = ProgressCalc.For(objective.Id, byId);
-        }
         var parents = await db.Objectives.AsNoTracking()
             .Where(o => o.CycleId == cycle.Id && o.ParentObjectiveId != null)
             .Select(o => o.ParentObjectiveId!.Value).Distinct().ToListAsync(cancellationToken);
@@ -88,7 +73,6 @@ public static class GoalsComposer
                 .ToLookup(o => o.ParentObjectiveId!.Value),
             Names = names,
             EmployeePlansById = employeePlans.ToDictionary(plan => plan.Id),
-            ReportedProgress = progress,
             ObjectivesWithChildren = parents.ToHashSet(),
         };
     }
@@ -202,21 +186,6 @@ public static class GoalsComposer
         var isDraft = objective.State == ObjectiveLifecycleState.Draft;
         var isOrg = objective.OwnershipScope == ObjectiveOwnershipScope.OrgUnit;
         var canMaintain = open && objective.State != ObjectiveLifecycleState.Archived && ObjectivePolicy.CanMaintain(viewer, objective);
-        var canConfigureContribution = canMaintain
-            && objective.IsCalculated
-            && !objective.IsContributionBaselineLocked;
-
-        // Linked contributor records remain subject to objective visibility.
-        var contribution = objective.ContributionLinks
-            .Select(link => (link, child: graph.ById.GetValueOrDefault(link.ChildObjectiveId)))
-            .Where(pair => pair.child is not null)
-            .Select(pair => new ContributionLinkDto(
-                pair.link.ChildObjectiveId,
-                pair.child?.Title ?? "Removed objective",
-                pair.child?.State ?? ObjectiveLifecycleState.Draft,
-                pair.link.Weight))
-            .ToList();
-
         // Removal needs no aligned objective of any kind — plan objectives included — beneath it.
         var hasAnyChild = graph.ObjectivesWithChildren.Contains(objective.Id) || graph.All.Any(child => child.ParentObjectiveId == objective.Id);
         // A plan objective's owner is the plan's employee; the plan keeps their name from Cycle start.
@@ -232,11 +201,9 @@ public static class GoalsComposer
             parent is null ? null : ToNode(parent, graph),
             children.Select(c => ToNode(c, graph)).ToList(),
             PerformanceMappers.ToDtoOrNull(objective.Measurement),
-            contribution,
             // Company direction is edited through Strategy; team objectives here. Both only as Drafts.
             CanEdit: canMaintain && isDraft,
             CanPublish: open && isDraft && ObjectivePolicy.CanGovern(viewer, objective),
-            CanConfigureContribution: canConfigureContribution,
             CycleId: cycle.Id,
             Plan: objective.OwnershipScope == ObjectiveOwnershipScope.Employee && plan is not null
                 ? new GoalPlanFacetDto(plan.Id, plan.State, objective.PlanWeight, new PersonRefDto(plan.EmployeeId, ownerName),
@@ -270,15 +237,7 @@ public static class GoalsComposer
     public static GoalNodeDto ToNode(Objective objective, Graph graph)
     {
         var childCount = graph.ChildrenByParent[objective.Id].Count();
-        var reported = graph.ReportedProgress.TryGetValue(objective.Id, out var figure) ? figure : ProgressCalc.For(objective, graph);
-
-        decimal? contributionToParent = null;
-        if (objective.ParentObjectiveId is not null
-            && graph.ById.TryGetValue(objective.ParentObjectiveId.Value, out var parent))
-        {
-            var link = parent.ContributionLinks.FirstOrDefault(l => l.ChildObjectiveId == objective.Id);
-            if (link is not null) contributionToParent = link.Weight;
-        }
+        var reported = ProgressCalc.For(objective);
 
         return new GoalNodeDto(
             objective.Id,
@@ -292,17 +251,11 @@ public static class GoalsComposer
             graph.Names.GetValueOrDefault(objective.AccountablePersonId),
             objective.StartDate,
             objective.EndDate,
-            objective.ProgressSource,
             PerformanceMappers.MeasurementSummary(objective),
             objective.IsAlignmentBaseline,
-            objective.IsContributionBaselineLocked,
-            objective.ContributionWeightTotal,
             childCount,
-            objective.ContributionLinks.Count(link => graph.ById.ContainsKey(link.ChildObjectiveId)),
-            contributionToParent,
             reported.HasProgress,
             reported.Progress,
-            reported.Coverage,
             objective.PublishedAt,
             objective.CreatedAt,
             objective.UpdatedAt) { Version = objective.Version };
@@ -327,19 +280,5 @@ public static class GoalsComposer
             current = parentOf.GetValueOrDefault(current.Value);
         }
         return false;
-    }
-
-    /// <summary>
-    /// A new contribution link reached through an already-tracked objective carries a client-generated
-    /// key, so EF detects it as Modified rather than Added; correct it so the row inserts. Mirrors the
-    /// Population child-row fix.
-    /// </summary>
-    public static void FixNewChildRowState(PerformanceDbContext db)
-    {
-        foreach (var entry in db.ChangeTracker.Entries().Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Modified))
-        {
-            if (entry.Entity is ContributionLink)
-                entry.State = Microsoft.EntityFrameworkCore.EntityState.Added;
-        }
     }
 }

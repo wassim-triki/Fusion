@@ -142,7 +142,7 @@ public sealed class AlignmentMapHttpTests
 
     private static Objective Org(Guid tenant, Guid cycleId, Guid unit, string unitName, string title, Guid owner, Guid? parent)
         => Objective.CreateOrganizational(tenant, cycleId, unit, unitName, title, null, owner, parent, Start, End,
-            ObjectiveProgressSource.Direct, ObjectiveMeasurement.ManualPercentage(),
+            ObjectiveMeasurement.ManualPercentage(),
             parent is null ? null : Start, parent is null ? null : End, Start, End);
 
     [Fact]

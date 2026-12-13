@@ -103,8 +103,8 @@
     "move": "Move: {text}"
   },
   "reviews": {
-    "selfAssessment": "Self-assessment",
-    "ratings": "Objective ratings",
+    "selfAssessment": "Self-review",
+    "ratings": "Goal ratings",
     "calibration": "Calibration",
     "peerInput": "Peer input",
     "managerAssessment": "Manager assessment",
@@ -113,7 +113,7 @@
     "middle": "Middle",
     "high": "High",
     "daysAfterLaunch": "days after launch",
-    "daysAfterSelf": "days after the self-assessment",
+    "daysAfterSelf": "days after the self-review",
     "daysAfterRelease": "days after results",
     "parts": "Parts of a review",
     "deadlines": "Deadlines",

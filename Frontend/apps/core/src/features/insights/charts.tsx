@@ -101,11 +101,38 @@ export function LineChart({
   );
 }
 
+/** A goal's months in a small line on one scale, this year only, with a dot on where it stands now. */
+export function Sparkline({ values, lo, hi, label, color = THIS_YEAR }: { values: number[]; lo: number; hi: number; label: string; color?: string }) {
+  const X = (i: number) => (values.length < 2 ? 50 : (i / (values.length - 1)) * 100);
+  const Y = (v: number) => 100 - ((Math.min(Math.max(v, lo), hi) - lo) / (hi - lo)) * 100;
+  const end = values.length - 1;
+  return (
+    <figure aria-label={label} className="relative m-0 h-12">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+        <polyline
+          points={values.map((v, i) => `${X(i)},${Y(v)}`).join(" ")}
+          fill="none"
+          stroke={color}
+          strokeWidth="2.25"
+          vectorEffect="non-scaling-stroke"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      </svg>
+      <span
+        aria-hidden
+        className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card rtl:translate-x-1/2"
+        style={{ insetInlineStart: `${X(end)}%`, top: `${Y(values[end]!)}%`, background: color }}
+      />
+    </figure>
+  );
+}
+
 /** Columns this year beside last year's, each with its count on top. */
 export function PairedColumns({
   columns, max, height = 180, label,
 }: {
-  columns: { key: string; label: string; current: number; previous?: number | null; onOpen?: () => void; tip: string }[];
+  columns: { key: string; label: string; current: number; previous?: number | null; onOpen?: () => void; tip: string; color?: string }[];
   max: number;
   height?: number;
   label: string;
@@ -124,7 +151,7 @@ export function PairedColumns({
         >
           {/* Room above the tallest column for its count. */}
           <span className="flex items-end gap-1" style={{ height: height + 22 }}>
-            <Column value={column.current} height={h(column.current)} color={THIS_YEAR} />
+            <Column value={column.current} height={h(column.current)} color={column.color ?? THIS_YEAR} />
             {column.previous != null ? (
               <Column value={column.previous} height={h(column.previous)} color={`color-mix(in oklab, ${LAST_YEAR} 45%, transparent)`} muted />
             ) : null}

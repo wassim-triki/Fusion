@@ -61,8 +61,10 @@ public sealed class CalibrationByExceptionTests
         var cycle = await db.Cycles.AsNoTracking().SingleAsync(c => c.Id == world.Cycle.Id);
         var move = await EY.HRPlatform.Performance.Features.Cycles.YearComposer.NextMoveAsync(db, cycle, EY.HRPlatform.Performance.Domain.Cycles.CyclePhase.Review,
             DateOnly.FromDateTime(DateTime.UtcNow), [], CancellationToken.None);
-        Assert.Equal(3, Assert.Single(move!.Release!.Mix).Value);
-        Assert.Equal(1, move.Release.Mix[0].Count);
+        var spread = Assert.Single(move!.Release!.Spread, l => l.Count > 0);
+        Assert.Equal((3, 1), (spread.Value, spread.Count));
+        Assert.Equal("Khaled", move.Release.ExamplePerson!.Name);
+        Assert.Equal(("Omar", 1), (move.Release.ExampleManager!.Name, move.Release.ExampleManager.Reports));
 
         var released = (await ReleaseAsync(db, world)).Value;
         Assert.Equal(world.Of("Khaled").Id, Assert.Single(released.Finalized).ReviewId);

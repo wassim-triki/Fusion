@@ -26,9 +26,23 @@
       "closePlanning": "Passer à l’exécution",
       "launchRound": "Lancer la campagne d’évaluation",
       "release": "Publier les résultats"
-    }
+    },
+    "theRound": "La campagne ›"
   },
   "NextStep": {
+    "quietAsk": "{count, plural, one {personne n'a pas mis à jour un objectif depuis 30 jours} other {personnes n'ont pas mis à jour un objectif depuis 30 jours}}",
+    "oneOnOneAsk": "{count, plural, one {manager sans entretien individuel depuis six semaines} other {managers sans entretien individuel depuis six semaines}}",
+    "latePlansAsk": "{count, plural, one {plan non approuvé} other {plans non approuvés}}",
+    "noOneOnOne": "{count, plural, one {<em># manager</em> n'a pas tenu} other {<em># managers</em> n'ont pas tenu}} d'entretien individuel avec quelqu'un depuis six semaines",
+    "plansNotApproved": "{count, plural, one {<em># plan</em> n'est pas encore approuvé} other {<em># plans</em> ne sont pas encore approuvés}}",
+    "goalsBar": {
+      "title": "{count, plural, one {# objectif approuvé} other {# objectifs approuvés}}",
+      "onTrack": "dans les temps",
+      "atRisk": "à risque",
+      "offTrack": "en retard",
+      "noUpdate": "sans mise à jour",
+      "insights": "Analyses ›"
+    },
     "yourNextStep": "Votre prochaine étape",
     "nothingForYou": "Rien pour vous pour l’instant",
     "open": "Ouvrir",
@@ -69,38 +83,36 @@
     "nextForEveryone": "Ensuite pour tous",
     "nothingWaiting": "Rien ne vous attend.",
     "toldThatMorning": "Rien ne vous attend. Tout le monde est prévenu ce matin-là.",
-    "toldToday": "Rien ne vous attend. {count, plural, one {# personne prévenue} other {# personnes prévenues}} aujourd'hui.",
     "milestone": {
       "plansDue": "Plans attendus le {day}",
       "reviewsOpen": "Évaluations ouvertes le {day}",
-      "selfReviewsDue": "Auto-évaluations attendues le {day}",
-      "reviewsDue": "Évaluations attendues le {day}",
       "resultsOut": "Résultats prévus le {day}",
       "yearEnds": "{name} se termine le {day}"
     },
-    "nudgeManagers": "Relancer les {count} managers",
     "nudgedToday": "Relancé aujourd'hui",
     "reminder": {
+      "oneOnOne": "Une relance chacun, qui ouvre leurs entretiens individuels",
       "plan": "Un rappel chacun, qui ouvre son plan",
       "goal": "Un rappel chacun, qui ouvre le dernier objectif touché",
       "reviews": "Un rappel chacun, qui ouvre les évaluations dues",
       "selfReview": "Un rappel chacun, qui ouvre son auto-évaluation",
       "managers": "Un rappel à chaque manager avec des plans en attente",
-      "manager": "Un rappel à {name}"
+      "manager": "Un rappel à {name}",
+      "teamGoal": "Un rappel chacun, qui ouvre l'objectif de leur équipe"
     },
     "openItToday": "L'ouvrir aujourd'hui",
-    "draftTheRound": "Préparer la campagne",
     "resultsOutToday": "{count, plural, one {# résultat publié} other {# résultats publiés}} aujourd'hui, chaque personne et son manager prévenus",
     "round": {
       "selfReviews": "Auto-évaluations ouvertes",
       "everyone": "Tout le monde dans la campagne",
       "peers": "Pairs sollicités",
-      "threeEach": "Trois par personne",
-      "managers": "Les managers commencent",
+      "managers": "Les managers rédigent",
       "onceSelf": "Dès qu'une auto-évaluation est rendue",
       "reviewsDue": "Évaluations attendues le {day}",
       "calibration": "Calibrage",
-      "youAndManagers": "Vous et les managers"
+      "youAndManagers": "Vous et les managers, {day}",
+      "due": "à rendre {day}",
+      "peersEach": "{count, plural, =1 {Un} =2 {Deux} =3 {Trois} =4 {Quatre} =5 {Cinq} other {#}} par personne, choisis par leurs managers"
     },
     "release": {
       "ready": "Prêts",
@@ -111,6 +123,8 @@
       "follow": "Suivent une fois écrits"
     },
     "companyGoals": {
+      "noUpdate": "Pas encore de mise à jour",
+      "againstPace": "{now} % aujourd'hui, {pace} % attendu",
       "set": "Fixer les objectifs de l'entreprise",
       "use": "{count, plural, =1 {Utiliser celui-ci} =2 {Utiliser ces deux} =3 {Utiliser ces trois} other {Utiliser ces #}}",
       "useTitle": "Les publie tels quels ; tout le monde les voit dans Objectifs",
@@ -118,7 +132,46 @@
       "failed": "Les objectifs n'ont pas pu être publiés.",
       "writeNew": "En écrire de nouveaux",
       "write": "Écrire les objectifs de l'entreprise",
-      "from": "De {name}"
+      "from": "De {name}",
+      "teams": "{count, plural, =0 {Aucune équipe en dessous} one {# équipe en dessous} other {# équipes en dessous}}",
+      "title": "Objectifs de l’entreprise",
+      "open": "Objectifs ›"
+    },
+    "teamGoalsDue": "Objectifs d'équipe attendus le {day}, {days, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}",
+    "teamsWithoutGoal": "{count, plural, one {<em># équipe</em> n'a} other {<em># équipes</em> n'ont}} pas encore d'objectif",
+    "nudgeTheLeads": "{count, plural, one {Relancer son responsable} other {Relancer les # responsables}}",
+    "nudgedLeads": "{count, plural, one {# responsable d'équipe relancé} other {# responsables d'équipe relancés}}",
+    "teamsNoGoal": "{count, plural, one {équipe sans objectif} other {équipes sans objectif}}",
+    "dueLate": "Attendu le {day}, {count, plural, one {# jour} other {# jours}} de retard",
+    "stillWriting": "{count, plural, one {plan pas encore envoyé} other {plans pas encore envoyés}}",
+    "notStartedYet": "{count, plural, one {# n'a pas commencé} other {# n'ont pas commencé}}",
+    "withManagers": "{count, plural, one {plan chez son manager} other {plans chez leurs managers}}",
+    "oldestSince": "Le plus ancien depuis le {day}",
+    "plansBar": {
+      "title": "Plans",
+      "approvedOf": "{count} sur {total} approuvés",
+      "approved": "approuvés",
+      "withManagers": "chez les managers",
+      "writing": "en rédaction",
+      "notStarted": "pas commencés"
+    },
+    "roundOpenFor": "La campagne d'évaluation est ouverte pour {count, plural, one {<em># personne</em>} other {<em># personnes</em>}}",
+    "toldThisMorning": "Tout le monde a été prévenu ce matin",
+    "reviewsStillWith": "{reviews, plural, one {<em># évaluation</em>} other {<em># évaluations</em>}} encore chez {managers, plural, one {# manager} other {# managers}}",
+    "underWay": {
+      "selfIn": "Auto-évaluations rendues",
+      "everyone": "Tout le monde",
+      "notIn": "{count} manquantes",
+      "notInLate": "{count} manquantes, {days, plural, one {# jour} other {# jours}} de retard",
+      "peersIn": "Réponses des pairs",
+      "peersOf": "sur {total}",
+      "peersOfDeclined": "sur {total}, {declined} refusées",
+      "written": "Évaluations rédigées",
+      "toGo": "{count} à rédiger",
+      "flagged": "Signalées à ce jour",
+      "calibrationOn": "Calibrage le {day}",
+      "checkedAsCame": "Vérifiées au fil de l'eau",
+      "lookAt": "Les examiner ›"
     }
   },
   "MovePreview": {
@@ -146,7 +199,6 @@
       "noDraftRound": "Préparez d’abord la campagne d’évaluation ; la lancer fait passer l’année à l’évaluation.",
       "nothingReady": "Aucune évaluation n’est encore prête à publier."
     },
-    "draftTheRound": "Préparer la campagne",
     "everyone": "Tout le monde",
     "approvedPlans": "Plans approuvés",
     "stillWriting": "En rédaction ou chez un manager",
@@ -209,30 +261,47 @@
     "noUpdateYet": "Pas encore de mise à jour"
   },
   "Release": {
-    "eyebrow": "Publier les résultats",
+    "eyebrow": "{day}, résultats publiés aujourd’hui",
     "releasing": "Publication",
-    "headline": "{count, plural, one {# personne reçoit son année aujourd'hui} other {# personnes reçoivent leur année aujourd'hui}}",
+    "headline": "{count, plural, one {<em># résultat</em> est publié aujourd’hui} other {<em># résultats</em> sont publiés aujourd’hui}}",
     "ofOut": "sur {total} publiés",
     "keepOpen": "Gardez cette page ouverte jusqu'à la fin du décompte",
     "toGo": "Encore {count}",
     "hold": "{count, plural, one {Maintenir pour publier # résultat} other {Maintenir pour publier # résultats}}",
     "keepHolding": "Maintenez",
-    "releasedOn": "Publiés aujourd'hui, {day}",
-    "areOut": "{count, plural, one {# résultat est publié} other {# résultats sont publiés}}",
-    "told": "Chaque personne et son manager prévenus",
-    "ready": "Prêts",
-    "goingOut": "En cours de publication",
-    "out": "Publiés",
+    "areOut": "{count, plural, one {<em># résultat</em> est publié ; l’année est clôturée} other {<em># résultats</em> sont publiés ; l’année est clôturée}}",
+    "ready": "Prêts tels quels",
     "eachTold": "Chaque personne et son manager prévenus",
-    "withLookedAt": "{count, plural, one {Dont # regardé} other {Dont # regardés}}",
     "toLookAt": "À regarder",
     "whenLookedAt": "Publiés une fois regardés",
     "lookAt": "Regarder les {count}",
     "stillWriting": "En cours de rédaction",
     "whenSubmitted": "Publiés quand leur manager les envoie",
-    "done": "Terminé",
     "setUpNextYear": "Préparer l'année suivante",
-    "notNow": "Pas maintenant"
+    "notNow": "Pas maintenant",
+    "afterALook": "Après examen",
+    "lookedAtSplit": "{kept} maintenus, {changed} modifiés avec un motif",
+    "everyReviewIn": "Toutes les évaluations sont rendues",
+    "spread": "La répartition finale",
+    "reaches": "Qui est concerné",
+    "calibration": "Calibrage : {looked} examinés, {changed} modifiés",
+    "calibrationLink": "Calibrage",
+    "seeHowItEnded": "Voir comment l’année s’est terminée",
+    "released": "Publiés",
+    "toldByEmail": "Chacun prévenu par e-mail et sur Accueil",
+    "acknowledgedSoFar": "Accusés de réception",
+    "yourNextStep": "Votre prochaine étape",
+    "setUpNext": "Préparer l’année suivante",
+    "setUpYear": "Préparer {year}",
+    "nextYear": "Année suivante",
+    "seen": {
+      "person": "{name}, qui reçoit un résultat",
+      "personBody": "Le lit sur Accueil et par e-mail, et peut en accuser réception",
+      "manager": "{name}, manager",
+      "managerBody": "{count, plural, one {Voit le résultat de son collaborateur et peut en parler en 1:1} other {Voit le résultat de chacun de ses {count} collaborateurs et peut en parler en 1:1}}",
+      "you": "Vous",
+      "youBody": "Insights montre comment l’année s’est terminée"
+    }
   },
   "YearSetup": {
     "loading": "Chargement de la préparation de l'année",
@@ -302,7 +371,8 @@
     "step": {
       "when": "Quand",
       "who": "Qui participe",
-      "launch": "Lancement"
+      "launch": "Lancement",
+      "goals": "Objectifs de l'entreprise"
     },
     "view": {
       "label": "Comment voir l'entreprise",
@@ -363,7 +433,7 @@
     "showTeam": "Tout voir",
     "hideTeam": "Replier",
     "notReviewed": "Personne n'évalue la tête de l'entreprise",
-    "teamOut": "{count} hors du cycle",
+    "teamOut": "{count} hors de l’année",
     "leaveOutTeam": "Exclure l'équipe de {name} ({count})",
     "bringBackTeam": "Réintégrer l'équipe de {name} ({count})",
     "launchHeading": "Lancer {name}",
@@ -375,8 +445,6 @@
       "checkInAndReviews": "Point et évaluations",
       "twoDays": "{a} et {b}",
       "reviews": "Ouverture des évaluations",
-      "keptFrom": "Repris de {name}",
-      "keptOf": "{kept} objectifs d'entreprise sur {total}",
       "goals": "{count, plural, =0 {Aucun pour l'instant} one {# objectif} other {# objectifs}}"
     },
     "takePartWord": "{count, plural, one {personne participe} other {personnes participent}}",
@@ -384,13 +452,9 @@
     "told": "{count, plural, one {# personne prévenue} other {# personnes prévenues}}",
     "holdToLaunch": "Maintenir pour lancer pour {count, plural, one {# personne} other {# personnes}}",
     "holdTip": "Appuyer et maintenir",
-    "companyGoalsFrom": "Objectifs d'entreprise, depuis {name}",
     "keptCount": "{count} repris",
-    "goalsOf": "{count} sur {max}",
-    "goalNumber": "Objectif d'entreprise {n}",
     "goalTitle": "Ce que vise l'entreprise",
     "removeGoal": "Retirer cet objectif",
-    "addGoal": "Ajouter un objectif",
     "chooseOwner": "Choisir un responsable",
     "noOwner": "Personne à ce nom",
     "ownerIs": "Responsable : {name}",
@@ -398,8 +462,34 @@
     "holdTitle": "Maintenir pour lancer",
     "opensAfter": "Ouvre après les résultats de {name}",
     "areTold": "{count, plural, one {# personne est prévenue} other {# personnes sont prévenues}}",
-    "launched": {"title": "{name} est lancée", "told": "{count, plural, one {# personne et son manager ont été prévenus} other {# personnes et leurs managers ont été prévenus}}", "goalsLabel": "Objectifs validés d'ici le {day}", "days": "{count, plural, one {jour} other {jours}}", "reviewsLabel": "Ouverture des évaluations", "open": "Ouvrir l'année"},
-    "launchedWord": "Lancé"
+    "launched": {
+      "title": "{name} est lancée",
+      "told": "{count, plural, one {# personne et son manager ont été prévenus} other {# personnes et leurs managers ont été prévenus}}",
+      "goalsLabel": "Objectifs validés d'ici le {day}",
+      "days": "{count, plural, one {jour} other {jours}}",
+      "reviewsLabel": "Ouverture des évaluations",
+      "open": "Ouvrir l'année"
+    },
+    "launchedWord": "Lancé",
+    "goalsHeading": "Objectifs de l'entreprise pour {name}",
+    "goalsFrom": "Depuis {name}",
+    "kept": "Gardé",
+    "keepIt": "Le garder",
+    "addCompanyGoal": "Ajouter un objectif de l'entreprise",
+    "goalsLeft": "{count, plural, one {# de plus} other {# de plus}}",
+    "teamsCount": "{count, plural, one {# équipe} other {# équipes}}",
+    "teamsUnder": "fixent leur objectif sous ceux-ci",
+    "figureFrom": "{what}, depuis {from}",
+    "figureFromOnly": "depuis {from}",
+    "figureMilestones": "{count, plural, one {étape} other {étapes}}",
+    "figureManual": "atteint, compté à la main",
+    "noOwnerYet": "Pas encore de responsable",
+    "goalFor": "Un objectif de l'entreprise pour {name}",
+    "theGoal": "L'objectif",
+    "owner": "Responsable",
+    "cancel": "Annuler",
+    "addTo": "Ajouter à {name}",
+    "saveGoal": "Enregistrer l'objectif"
   },
   "People": {
     "loading": "Chargement des personnes",
@@ -451,5 +541,26 @@
     "reviews": {
       "title": "Évaluations"
     }
+  },
+  "RoundSeen": {
+    "title": "Ce que chacun voit aujourd'hui",
+    "takingPart": "{name}, participante ou participant",
+    "takingPartSelf": "Rédiger son auto-évaluation avant le {day}, sur l'accueil et dans l'e-mail",
+    "takingPartManager": "Son manager rédige son évaluation avant le {day}",
+    "manager": "{name}, manager",
+    "managerSelf": "{count, plural, one {L'auto-évaluation d'une personne arrive; elle ouvre son évaluation, préparée à partir de son année} other {Les auto-évaluations de {count} personnes arrivent une à une; chacune ouvre une évaluation, préparée à partir de leur année}}",
+    "managerNow": "{count, plural, one {L'évaluation d'une personne s'ouvre maintenant, préparée à partir de son année} other {Les évaluations de {count} personnes s'ouvrent maintenant, préparées à partir de leur année}}",
+    "peer": "{name}, sollicité comme pair",
+    "peerBody": "{count, plural, one {Invité à écrire quelques lignes sur {names}} other {Invité à écrire quelques lignes sur {count} personnes : {names}}}"
+  },
+  "ManagersBehind": {
+    "title": "Les managers les plus en retard d'abord",
+    "written": "Évaluations rédigées",
+    "nudge": "Relancer",
+    "nudged": "Relancé",
+    "more": "{count, plural, one {# autre manager ›} other {# autres managers ›}}",
+    "writtenOf": "{written} sur {total} rédigées",
+    "late": "{count} en retard",
+    "bar": "{written} sur {total} rédigées, {late} en retard"
   }
 }

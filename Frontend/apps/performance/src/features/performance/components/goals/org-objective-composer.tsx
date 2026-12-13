@@ -3,7 +3,7 @@
 import { reportPerformanceFailure } from "@/features/performance/api/performance-failure";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Building2, Gauge, Info, Sigma, Target, UserRound, Waypoints } from "@repo/ds/icons";
+import { Building2, Target, UserRound, Waypoints } from "@repo/ds/icons";
 import { toast } from "sonner";
 import type {
   CreateOrganizationalObjectiveRequest,
@@ -12,7 +12,6 @@ import type {
   AlignmentTargetDto,
   MeasurementInput,
   MeasurementMethod,
-  ObjectiveProgressSource,
   UpdateOrganizationalObjectiveRequest,
 } from "@repo/api";
 import { Avatar, AvatarFallback } from "@repo/ds/components/ui/avatar";
@@ -81,7 +80,7 @@ import { useFormat } from "@repo/ds/lib/use-format";
  * caller owns mutations, query invalidation, and where to return focus.
  *
  * Its grammar: fixed parent direction (header) → objective definition → scope & accountability →
- * "how is progress measured?" (Direct vs Calculated, then the shared measurement editor). Draft is a
+ * "how is progress measured?" (the shared measurement editor). Draft is a
  * resumable state; the happy path ends in Publish once requirements are met.
  */
 export function OrgObjectiveComposer({
@@ -172,9 +171,6 @@ export function OrgObjectiveComposer({
       : cycle.endDate;
   const [startDate, setStartDate] = useState(node?.startDate ?? minDate);
   const [endDate, setEndDate] = useState(node?.endDate ?? maxDate);
-  const [source, setSource] = useState<ObjectiveProgressSource>(
-    node?.progressSource ?? "Direct"
-  );
   const measurement = objective?.measurement;
   const [method, setMethod] = useState<MeasurementMethod>(
     measurement?.method ?? "NumericTarget"
@@ -267,13 +263,13 @@ export function OrgObjectiveComposer({
   if (workspace.error) missing.push("available team options");
   if (person === null) missing.push("an accountable person");
   if (!(endDate > startDate)) missing.push("valid dates");
-  if (source === "Direct" && method === "NumericTarget") {
+  if (method === "NumericTarget") {
     if (base.num === null || tgt.num === null || numericInvalid)
       missing.push("a baseline and target");
     else if (sameValue) missing.push("a target that differs from the baseline");
     if (unit.trim() === "") missing.push("a unit");
   }
-  if (source === "Direct" && method === "WeightedMilestones") {
+  if (method === "WeightedMilestones") {
     const everyRowValid = milestones.every(
       (row) =>
         row.title.trim() !== "" &&
@@ -288,7 +284,7 @@ export function OrgObjectiveComposer({
   const canSaveDraft = missing.length === 0;
 
   const weightedIncomplete =
-    source === "Direct" && method === "WeightedMilestones" && weightSum !== 100;
+    method === "WeightedMilestones" && weightSum !== 100;
   const publishBlocker = !canSaveDraft
     ? null // draft-level requirements are surfaced first
     : weightedIncomplete
@@ -302,16 +298,7 @@ export function OrgObjectiveComposer({
   const coachDraft = () => ({
     title: title.trim(),
     description: description.trim() || null,
-    measurement:
-      source === "Calculated"
-        ? null
-        : draftMeasurement({
-            method,
-            baseline,
-            target,
-            unit,
-            milestones,
-          }),
+    measurement: draftMeasurement({ method, baseline, target, unit, milestones }),
     parentObjectiveId:
       alignmentMode === "aligned" && parentId ? parentId : null,
   });
@@ -325,7 +312,6 @@ export function OrgObjectiveComposer({
   function applyMeasure() {
     const measure = suggestions?.measure;
     if (!measure) return;
-    setSource("Direct");
     setMethod(measure.method);
     if (measure.method === "NumericTarget") {
       // The baseline is the author's fact: it is filled only when the draft stated one.
@@ -349,8 +335,7 @@ export function OrgObjectiveComposer({
     };
   }
 
-  function buildMeasurement(): MeasurementInput | null {
-    if (source === "Calculated") return null;
+  function buildMeasurement(): MeasurementInput {
     if (method === "NumericTarget")
       return {
         method,
@@ -379,7 +364,6 @@ export function OrgObjectiveComposer({
       parentObjectiveId: alignmentMode === "aligned" ? parentId : null,
       startDate,
       endDate,
-      progressSource: source,
       measurement: buildMeasurement(),
     };
   }
@@ -395,7 +379,6 @@ export function OrgObjectiveComposer({
       parentObjectiveId: alignmentMode === "aligned" ? parentId : null,
       startDate,
       endDate,
-      progressSource: source,
       measurement: buildMeasurement(),
     };
   }
@@ -456,7 +439,9 @@ export function OrgObjectiveComposer({
         {/* Header — identity only; the fixed parent context leads the scrolling body. */}
         <div className="border-b border-border px-6 py-5 pe-14">
           <DialogTitle>
-            {isEdit ? tr("editTeamObjective") : tr("createTeamObjective")}
+            {orgUnit
+              ? tr("unitGoalFor", { unit: orgUnit.name, year: cycle.name })
+              : isEdit ? tr("editTeamObjective") : tr("createTeamObjective")}
           </DialogTitle>
         </div>
 
@@ -680,7 +665,7 @@ export function OrgObjectiveComposer({
               </div>
             </ObjectiveComposerSection>
 
-            {/* 3. Measurement — the progress source, then the shared measurement editor when Direct. */}
+            {/* 3. Measurement — the shared measurement editor. */}
             <ObjectiveComposerSection
               n={3}
               title={tr("measurement")}
@@ -697,18 +682,6 @@ export function OrgObjectiveComposer({
                   {measurePreview(suggestions.measure)}
                 </CoachSuggestion>
               ) : null}
-              <OptionCards
-                columns={2}
-                label={tr("measurement")}
-                value={source}
-                onChange={setSource}
-                options={[
-                  { value: "Direct", label: tr("measureDirectly"), description: tr("trackThisObjectiveWithIts"), icon: <Gauge aria-hidden /> },
-                  { value: "Calculated", label: tr("calculateFromContributors"), description: tr("rollUpFromPublishedDirect"), icon: <Sigma aria-hidden /> },
-                ]}
-              />
-
-              {source === "Direct" ? (
                 <MeasurementEditor
                   method={method}
                   onMethodChange={edited(setMethod)}
@@ -727,12 +700,6 @@ export function OrgObjectiveComposer({
                   minDate={startDate}
                   maxDate={endDate}
                 />
-              ) : (
-                <div className="flex items-center gap-2.5 rounded-surface border border-info/25 bg-info-subtle px-4 py-3 type-body text-info">
-                  <Info className="size-4 shrink-0" aria-hidden />
-                  {tr("progressRollsUpFromThe")}
-                </div>
-              )}
             </ObjectiveComposerSection>
           </div>
         </div>
@@ -759,7 +726,11 @@ export function OrgObjectiveComposer({
               disabled={!canPublish || busy !== null}
               title={publishBlocker ?? undefined}
             >
-              {busy === "publish" ? tr("publishing") : tr("publishObjective")}
+              {busy === "publish"
+                ? tr("publishing")
+                : owners.length > 0
+                  ? tr("publishTo", { count: owners.length })
+                  : tr("publishObjective")}
             </Button>
           </div>
         </div>
@@ -769,6 +740,9 @@ export function OrgObjectiveComposer({
 }
 
 // ── Alignment and owner selection ─────────────────────────────────────────────
+
+/** "None of these" among the company's goals: the team's goal stands on its own. */
+const STANDALONE = "standalone";
 
 function AlignmentEditor({
   mode,
@@ -800,79 +774,43 @@ function AlignmentEditor({
   } | null;
 }) {
   const t = useTranslations("goals.AlignmentEditor");
+  // Few goals above (a company's three to five): each is a choice in full; more fall back to the picker.
+  const few = targets.length > 0 && targets.length <= 5;
+  const choose = (id: string) => {
+    onModeChange("aligned");
+    onParentChange(id);
+  };
   return (
-    <section
-      className="rounded-surface border border-border p-5"
-      aria-labelledby="objective-alignment-heading"
-    >
-      <div>
-        <h2
-          id="objective-alignment-heading"
-          className="type-section-title text-foreground"
-        >
-          {t("alignment")}
-        </h2>
-        <p className="mt-1 type-body text-muted-foreground">
-          {t("chooseTheOrganizationalDirectionThis")}
-        </p>
-      </div>
-      <OptionCards
-        columns={2}
-        className="mt-4"
-        label={t("alignToOrganizationalDirection")}
-        value={mode}
-        disabled={disabled}
-        onChange={onModeChange}
-        options={[
-          {
-            value: "aligned",
-            label: t("alignToOrganizationalDirection"),
-            description: t("connectThisObjectiveToA"),
-            disabled: targets.length === 0,
-          },
-          { value: "standalone", label: t("standaloneTeamObjective"), description: t("keepThisObjectiveWithinMy") },
-        ]}
-      />
-
-      {mode === "aligned" ? (
-        <div className="mt-4 space-y-1.5">
-          <Label>
-            {t("upstreamObjective")}
-            {aiFilled ? <AiSuggestedTag /> : null}
-          </Label>
-          <CoachField
-            label="parent"
-            suggestion={suggestion?.content ?? null}
-            onApply={() => suggestion?.onApply()}
-            onDismiss={() => suggestion?.onDismiss()}
-          >
-            <AlignmentTargetPicker
-              targets={targets}
-              value={parentId || null}
-              onChange={onParentChange}
-              disabled={disabled || loading}
-            />
-          </CoachField>
-        </div>
-      ) : suggestion ? (
-        <div className="mt-4">
-          <CoachField
-            label="parent"
-            suggestion={suggestion.content}
-            onApply={suggestion.onApply}
-            onDismiss={suggestion.onDismiss}
-          />
-        </div>
+    <section className="grid gap-3" aria-labelledby="objective-alignment-heading">
+      <h2 id="objective-alignment-heading" className="type-section-title text-foreground">
+        {t("underWhich")}
+        {aiFilled ? <AiSuggestedTag /> : null}
+      </h2>
+      {few ? (
+        <OptionCards
+          columns={1}
+          label={t("underWhich")}
+          value={mode === "aligned" ? parentId || null : mode === "standalone" ? STANDALONE : null}
+          disabled={disabled}
+          onChange={(value) => (value === STANDALONE ? onModeChange("standalone") : choose(value))}
+          options={[
+            ...targets.map((target) => ({ value: target.id, label: target.title })),
+            { value: STANDALONE, label: t("noneOfThese") },
+          ]}
+        />
+      ) : targets.length > 0 ? (
+        <CoachField label="parent" suggestion={suggestion?.content ?? null} onApply={() => suggestion?.onApply()} onDismiss={() => suggestion?.onDismiss()}>
+          <AlignmentTargetPicker targets={targets} value={mode === "aligned" ? parentId || null : null} onChange={choose}
+            includeStandalone onStandalone={() => onModeChange("standalone")} disabled={disabled || loading} />
+        </CoachField>
       ) : null}
-
+      {few && suggestion && mode !== "aligned" ? (
+        <CoachField label="parent" suggestion={suggestion.content} onApply={suggestion.onApply} onDismiss={suggestion.onDismiss} />
+      ) : null}
       {error ? (
-        <p className="mt-3 type-body text-destructive">
-          {t("teamOptionsCouldNotBe")}
-        </p>
+        <p className="type-body text-destructive">{t("teamOptionsCouldNotBe")}</p>
       ) : !loading && targets.length === 0 ? (
-        <p className="mt-3 type-body text-muted-foreground">
-          {t("noPublishedUpstreamObjectivesAre")}
-        </p>
+        <p className="type-body text-foreground">{t("noCompanyGoalsYet")}</p>
       ) : null}
     </section>
   );

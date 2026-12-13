@@ -20,9 +20,9 @@ export function FlowSteps({ steps, current, label, className }: { steps: FlowSte
         const on = index === current;
         return (
           <li key={index} aria-current={on ? "step" : undefined} className={cn("grid gap-1.5 text-xs", on ? "font-semibold text-foreground" : "text-muted-foreground")}>
-            <span className="truncate">
-              {step.label}
-              {step.detail ? <span className="ms-1 font-normal text-muted-foreground">{step.detail}</span> : null}
+            <span className="grid min-w-0">
+              <span className="truncate">{step.label}</span>
+              {step.detail ? <span className="truncate font-normal text-muted-foreground">{step.detail}</span> : null}
             </span>
             <i aria-hidden className={cn("block h-[5px] rounded-full", on ? "bg-primary" : done ? "bg-primary/45" : "bg-inlay")} />
           </li>

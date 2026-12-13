@@ -308,3 +308,72 @@ From the explorer `plans/B-510-explorer.html` ([link](https://claude.ai/artifact
 | D-153 | **The landing page is its own static app (B-535).** `apps/site` in the monorepo, a static export on `@repo/ds` and the brand's assets; no auth, no session, no backend. Hosted: the bare domain is the site on a free static host (up while the stack sleeps), `app.<domain>` is the shell (Fusion's sign-in, platform), `<company>.<domain>` each company (B-542; `app` becomes a reserved slug). Locally `localhost:3000/` reaches it through a shell rewrite when no session cookie is set; signed in, `/` stays Home. Rejected: a route in the shell (tied to the stack's uptime, carries the app's JS, renders per cookie), a separate repo (loses the shared DS). Open: the demo request (cross-origin post to the gateway, or mailto); FR/AR as `/fr`, `/ar`. | ✓ User, 2026-11-19: "ok good enough with your recommendation" |
 | D-154 | **The landing page as drawn, with everything a platform's landing page has (B-535).** The [round 6 proposal](https://claude.ai/artifact/8zQFuARm78uaidzmKVupDG) (`plans/B-535-landing-r3.html`): light and dark, the top screen split diagonally on a draggable seam, seven real screens of Carthage. English, French and Arabic. Request a demo, Privacy, Terms and a 404 kept, built for the page and its look, without a sales pipeline behind the form: no endpoint, no requests list. Its words never claim a request was received when nothing was sent (how the form ends is the build's call). | ✓ User, 2026-11-19: "good enough for now … visually"; "we'd like to keep everything that's needed for a normal landing page for such a platform, even though visually and without the whole pipeline" |
 | D-155 | **The demo request ends honestly without a pipeline (B-535, settles D-153's open points).** No endpoint and no stored requests: with `NEXT_PUBLIC_DEMO_EMAIL` set the form opens the visitor's email app with the request written out and says to send it from there; without it, the form says nothing was sent. FR and AR live at `/fr` and `/ar`, English at `/`. Rejected: a cross-origin post to the gateway (a pipeline D-154 left out), a "Request sent" that sends nothing. | Build's call under D-154 |
+
+## Performance after Launch, one flow (B-717, 2026-12-13)
+
+From the product map `plans/B-717-product-map.html` ([link](https://claude.ai/artifact/RsZVoGxrFYw5TngQECQGsE)), drawn after walking the four copies as Nadia, Karim and Yasmine. User: "i think im on board. yeah". Every feature after Launch is judged on needed, shape, wired, shown; nothing stays because it was built.
+
+| ID | Decision | Verdict |
+| --- | --- | --- |
+| D-156 | **Company goals are a step of setting up the year:** When · Who's in · Company goals · Launch. Real goals with a measure and an owner (Mourad, the director); Launch publishes them. The Year page's "Write the company's goals" and B-711's Launch row go (settles B-712). | ✓ |
+| D-157 | **Fusion asks managers for their team's goal from Launch:** Needs you and their launch email, due a week in. People plan from day one; their starters pick up the team's goal once it lands. The Year page counts teams without one, with Nudge. | ✓ |
+| D-158 | **Launch names who is left out** before the click ("15 people left out: Karim Belhadj's team"). | ✓ |
+| D-159 | **Home for everyone's own year; the Year page for HR only** (changes D-33). For managers and employees Performance opens on Goals. | ✓ |
+| D-160 | **One door per job, Home in order:** plan, approval, goal, round, release each have one place. On a manager's Home what blocks someone comes first, one line each until opened; bookings after. | ✓ |
+| D-161 | **The manager's goals place is Goals › the team's tab;** the Team page's Performance tab goes (changes D-79, settles B-660's Performance half). | ✓ |
+| D-162 | **Feedback rebuilt from its job:** ask, answer, read what you got. Praise lives on Home and the wall. | ✓ |
+| D-163 | **The copies are rebuilt to the story:** Yasmine's plan a draft, most teams with a team goal and two without, a realistic spread at risk, 1:1s across the company, the welcome done, the round opening the day after the build, the meanwhile run. The date shows nowhere big (the timeline's Today mark stays); each card names the month. | ✓ |
+| D-164 | **One set of words, the older generation deleted:** goal, year, self-review. Leftover screens and wording deleted; tour prompts only on a first visit. Cut: the alignment map, contribution baseline, Reviews › New round, the Year page for managers and employees. | ✓ |
+
+## Day one, Explorer A (B-727, 2026-12-13)
+
+From `plans/B-721-day-one.html` ([link](https://claude.ai/artifact/QGW8PWj6Q5o4pr2mpjPAJR)), picks in `plans/B-721-day-one.answers.json`. User: "I pretty much agree … you can proceed."
+
+| # | Decision | Verdict |
+|---|---|---|
+| D-165 | **Company goals step, big figures side by side (b):** each goal a card with its owner, the target large in the goal's colour, the measure and where it starts, the title; an outlined card adds one; a year on, last year's kept or dropped above. Written in the one goal composer (title, measure, owner). Richer than drawn, without the dead space. | ✓ picked b; "a lot of empty space and dead space … a little richer, nothing too crazy" |
+| D-166 | **Launch as built (a):** the left-out strip under the mosaic names who's out with the reason; the Company goals section leaves Launch for its step, its fact row opens the step. The held button's progress ring in the accent with a fade, as drawn. | ✓ picked a; note on the ring |
+| D-167 | **The launch email per person (a):** someone taking part, a manager (the team's goal, due a week in), a goal's owner; the company's goals listed. Shared email card kept. | ✓ picked a |
+| D-168 | **The Year page on day one (a):** the two asks open now as two cards (teams without a goal with Nudge; people writing their plan), the company goals with their owners under them. | ✓ picked a |
+| D-169 | **A manager's Home asks for the team's goal as Needs you's first row (a)**, with the team's faces; the team cards in the band polished. | ✓ picked a; "team cards should be more polished" |
+| D-170 | **The team goal composer is the one goal composer over Home (a):** the company goal picked first from three choices, the older words gone, Publish says how many people it reaches. | ✓ picked a |
+
+## Plans, Explorer B (B-722, 2026-12-13)
+
+From `plans/B-722-plans.html` ([link](https://claude.ai/artifact/MfmLNNyxdCARsgdjqJufGw)), picks in `plans/B-722-plans.answers.json`. Across all of it (user): the goal and progress drawers polished in earlier work are liked and stay, as they are or lightly polished, inside the redesign.
+
+| # | Decision | Verdict |
+|---|---|---|
+| D-171 | **Yasmine's Home (b):** the band as built; her plan as a Needs you row ("Send your FY2027 plan to Karim by Mon 11 Jan") and the Your year card showing her goals as columns, weights while written, progress once approved. | ✓ picked b |
+| D-172 | **Goals › You (a):** the team's goal above her plan with its figure, Karim and the company goal it sits under, "2 of your 3 goals under it" and Start a goal under it; each lane names what it sits under; before the team goal lands, one line says when. Plan card and lanes as built. | ✓ picked a |
+| D-173 | **Karim's Home (a):** a waiting plan is one line each in Needs you, opened in place with its goals and Approve / Send back; his own plan after; This week after. Must stay clean with many more rows (a long team, several waiting). | ✓ picked a; "deal with possibly a lot more rows cleanly" |
+| D-174 | **Goals › his team (b, with a):** the waiting plans strip, the team's goal as its big figure, his people's goals under it; plus a's per-person plan rows with state and weights, in one page (a view of both). Plans open in the kept wide panel. | ✓ picked b; "I like both representations, there's got to be a way to have both" |
+| D-175 | **Goals › Company (b):** goals side by side with their big figure, teams stacked under each, teams without a goal dashed (Nudge for HR); richer and more polished than drawn, with its states (HR, a reader, own team, many teams, none yet) drawn and polished. | ✓ picked b; "could be richer and more polished" |
+| D-176 | **The Year page while planning (a):** day one's ask cards carried on (teams without a goal, people writing, plans with managers), approved plans as the growing count, company goals with their teams; a few of b's good parts folded in (the plans bar, a list per state); Move to Execution previewed in place. | ✓ picked a; "leaning heavily A, could incorporate a few good things from B" |
+
+## During the year, Explorer C (B-723, 2026-12-13)
+
+From the [explorer](https://claude.ai/artifact/S9n8HTV4yQ4nWH2AumUr1X) (`plans/B-723-during-the-year.html`), db doc `round2/main` v96, snapshot `plans/B-723-during-the-year.answers.json`.
+
+| # | Decision | Verdict |
+|---|---|---|
+| D-177 | **Karim's Home at mid-year (a):** Needs you one line each (goal off track, feedback asked, an action he owes ticked in place, no 1:1 lately), the first opened in place with the goal's line against the pace, the last note, Put it on the next 1:1; 5 then N more; the quiet card. Icons carry the actions, button colours by weight; the band's team cards cleaner and slightly redesigned. | ✓ picked a; "lean on good use of icons … the hero chart thing could be polished" |
+| D-178 | **The 1:1 (a, with B's richness):** agenda with each item's source, notes in place, her goals beside; a middle ground where items that have something to show (a goal's line and note, the praise's words) show it inside the item, without B's uneven card grid. The 1:1s page keeps B-553's right column. | ✓ picked a; "we need a good middle ground" |
+| D-179 | **Feedback as one page (a):** To answer first, What you got grouped by the question it answered, What you asked; a manager also reads About your team; praise leaves the page. Text kinds (names, sentences, quotes, sublines) made clearly distinct, across surfaces. | ✓ picked a; note on telling text apart |
+| D-180 | **Yasmine's Home at mid-year (a):** Needs you rows (an update asked opens the goal drawer), This week naming today's 1:1, Your year as columns with each goal's line against the pace and its state; b's weighted year figure may fold in if it reconciles. | ✓ picked a; "open to a good match" |
+| D-181 | **The Year page in Execution (a):** ask cards with a bell Nudge each (not updated in 30 days, managers without a 1:1 in six weeks, plans not approved), the goals bar by state, company goals against the pace; before the round, its next step leads the page with Open it today. | ✓ picked a |
+| D-182 | **Insights in a first year (b):** the company's goals lead, each with its figure, its line and the pace, and its teams' states; then by department and a manager's people not updated, both polished further. No last year: figures show this year's own months. | ✓ picked b; "the rest of the layout and sections might need to be polished more" |
+
+## Reviews and results, Explorer D (B-724, 2026-12-13)
+
+From `plans/B-724-reviews-results.html` ([link](https://claude.ai/artifact/VmiK7NMQUFrKgF9WsBiovP)), picks in `plans/B-724-reviews-results.answers.json`.
+
+| # | Decision | Verdict |
+|---|---|---|
+| D-183 | **The Year page runs the round (a):** the round's one door for HR (D-160); its next step card with the round's columns and a bell Nudge each, managers furthest behind first; the day it opens says who was told and what each person sees. Reviews › the round keeps only due dates, activity and the frozen setup. | ✓ picked a; "b has nothing in it" |
+| D-184 | **The self-review on the review page as built (a):** the steps line, goals graded from their measures, empty answers with a draft per answer, her year beside; Home leads with it. Polished further in its UI and UX. | ✓ picked a; "better ui/ux" |
+| D-185 | **The manager's review drafted from her year (a):** her self-review's words above each answer, cited drafts, the two small cards kept; before sending he sees that calibration will look at it and why. His Home lists one line per review to write, ready first. | ✓ picked a |
+| D-186 | **Calibration, a and b together:** the spread across the six levels with its bands on top, the flagged reviews as one row each with the first opened (why, the words, where the person sits, Keep or Change), and a by-manager view of each manager's average against everyone's with their flags inside. Everyone's grid as built. | ✓ picked a; "both good in their own ways … consolidate" |
+| D-187 | **Release on the Year page's next step (a):** previewed in place with who it reaches, Hold to release, the live count, then done with what's next; a little richer than drawn. | ✓ picked a; "needs to be a bit richer" |
+| D-188 | **The result with the scale drawn, question by question (b):** her level marked on the six-level scale, Karim's words, her answers beside his per question, goals and peers in a side column; Acknowledge, a comment, Talk it over in our 1:1. Needs more structure and layout work than drawn. | ✓ picked b; "needs more structuring and layout work" |
+| D-189 | **Insights at the year's end, the company's goals first (a):** Set up FY2028 on top, the company goals' end figures, then how the ratings came out, how the goals ended, acknowledged so far, met by department, Strong or above by time with the company. | ✓ picked a; "seems richer" |

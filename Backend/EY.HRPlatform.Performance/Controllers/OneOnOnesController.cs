@@ -95,6 +95,11 @@ public sealed class OneOnOnesController(IMediator mediator, IPerformanceAccessPo
         CancellationToken cancellationToken)
         => Allowed ? MapResult(await mediator.Send(new SetActionDoneCommand(seriesId, actionId, request.Done, Viewer), cancellationToken)) : CapabilityForbidden();
 
+    /// <summary>Home's one-click Mark done (D-177): a work item action posts <c>{}</c>.</summary>
+    [HttpPost("{seriesId:guid}/actions/{actionId:guid}/done")]
+    public async Task<ActionResult<ApiResponse<OneOnOneSeriesDto>>> MarkActionDone(Guid seriesId, Guid actionId, CancellationToken cancellationToken)
+        => Allowed ? MapResult(await mediator.Send(new SetActionDoneCommand(seriesId, actionId, true, Viewer), cancellationToken)) : CapabilityForbidden();
+
     [HttpPut("meetings/{meetingId:guid}/schedule")]
     public async Task<ActionResult<ApiResponse<OneOnOneSeriesDto>>> Reschedule(Guid meetingId, [FromBody] RescheduleOneOnOneRequest request,
         CancellationToken cancellationToken)

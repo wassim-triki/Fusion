@@ -141,7 +141,7 @@ if (!only || only === "2") {
     const { flagged } = await t.hr.get(calibration);
     let changed = 0;
     for (const card of flagged.filter((c) => !c.decision)) {
-      const generous = card.rating === 5;
+      const generous = card.rating >= 5; // six levels since B-695: the generous 5s and 6s
       await t.hr.put(`${calibration}/subjects/${card.reviewId}/decision`, generous
         ? { rating: 4, reason: "Strong delivery, but the year's main goal is behind; 4 reflects it.", expectedVersion: card.version }
         : { rating: card.rating, reason: null, expectedVersion: card.version });

@@ -104,10 +104,29 @@ const COMPANY = [
   ["Make every site we supervise safer", "Audit every active site for safety each quarter and close what we find.", 100, "% of sites audited"],
   ["Grow Tunisian engineering talent", "Give every engineer the skills, certifications and career path that keep them with us.", 85, "% with a growth plan"],
 ];
+// Each team's goal under a company goal (D-163), keyed by the team's unit and owned by its manager. Two teams have none:
+// the electrical team, whose lead is seconded to a client and left out of the year, and Industrial Plants.
+const num = (baseline, target, unit) => ({ method: "NumericTarget", baseline, target, unit, direction: target >= baseline ? "Increase" : "Decrease" });
+const manual = { method: "ManualPercentage" };
 const TEAM = {
-  [P.MANAGER]: { title: "Cut design revisions after client review by 30%", parent: 0, measurement: { method: "NumericTarget", baseline: 20, target: 14, unit: "revisions a quarter", direction: "Decrease" } },
-  [P.GENEROUS]: { title: "Hand over every MEP design with its BIM model", parent: 0, measurement: { method: "ManualPercentage" } },
-  [P.ADMIN]: { title: "Give every engineer a growth plan", parent: 2, measurement: { method: "ManualPercentage" } },
+  "TMS-BLD-STR-T1": { title: "Cut design revisions after client review by 30%", parent: 0, measurement: num(20, 14, "revisions a quarter") },
+  "TMS-BLD-MEP-T1": { title: "Hand over every MEP design with its BIM model", parent: 0, measurement: manual, slips: true },
+  "TMS-COR-PPL-T1": { title: "Give every engineer a growth plan", parent: 2, measurement: manual },
+  "TMS-BLD-STR-T2": { title: "No structural findings left open after a site inspection", parent: 1, measurement: num(6, 0, "open findings") },
+  "TMS-BLD-BIM-T1": { title: "Model every new building project in BIM from day one", parent: 0, measurement: num(40, 100, "% of projects") },
+  "TMS-BLD-BIM-T2": { title: "Get architecture packages approved at first submission", parent: 0, measurement: num(50, 80, "% approved first time") },
+  "TMS-INF-RDS-T1": { title: "Deliver the coastal road studies on the agreed dates", parent: 0, measurement: manual, slips: true },
+  "TMS-INF-RDS-T2": { title: "Inspect every bridge in our portfolio this year", parent: 1, measurement: num(0, 24, "bridges inspected") },
+  "TMS-INF-WAT-T1": { title: "Hand over the water treatment studies with no client rework", parent: 0, measurement: manual },
+  "TMS-INF-WAT-T2": { title: "File every environmental study within the permit window", parent: 0, measurement: num(70, 95, "% on time") },
+  "TMS-ENR-PWR-T1": { title: "Bring three solar plant designs to permit", parent: 0, measurement: num(0, 3, "designs at permit") },
+  "TMS-PRJ-PMO-T1": { title: "Report every project's cost and schedule each month", parent: 0, measurement: num(60, 100, "% of projects reported") },
+  "TMS-PRJ-SIT-T1": { title: "Audit every active site for safety each quarter", parent: 1, measurement: num(0, 100, "% of sites audited") },
+  "TMS-PRJ-SIT-T2": { title: "Close site safety findings in the south within two weeks", parent: 1, measurement: num(30, 14, "days to close") },
+  "TMS-COR-FIN-T1": { title: "Invoice every milestone within five days", parent: 0, measurement: num(12, 5, "days to invoice") },
+  "TMS-COR-BID-T1": { title: "Win one bid in three", parent: 0, measurement: num(20, 33, "% of bids won") },
+  "TMS-COR-IT-T1": { title: "Move every project's drawings to the shared model server", parent: 0, measurement: manual },
+  "TMS-COR-IT-T2": { title: "Train every site engineer on the new HSE procedure", parent: 1, measurement: num(0, 100, "% trained") },
 };
 const FIRST = [
   ["Deliver my project's studies on schedule", 0, 100, "%"], ["Cut design check turnaround", 10, 5, "days"],
@@ -120,10 +139,15 @@ const THIRD = ["Deliver the hospital extension's structural package", "Move the 
   "Set up the site inspection app", "Roll out the new bid templates"];
 const MILESTONES = [["Plan agreed", 30, 75], ["First submission", 30, 180], ["Handover", 40, 300]];
 const NOTES = {
+  OnTrack: ["Second submission went in on time.", "Client signed off the concept this month.", "Ahead of plan after a quiet month on site.",
+    "Templates done; the team is using them.", "Caught up after the holiday weeks.", "Review with the client went well; no rework."],
   AtRisk: ["Two rounds of client comments came back late; recovering next month.", "The geotechnical survey is late; the design moves a month.",
-    "Waiting on the client's sign-off before the next submission."],
+    "Waiting on the client's sign-off before the next submission.", "Two people on leave this month; catching up in the next one.",
+    "The architect changed the layout; part of the model is redone.", "Supplier data for the equipment is still missing.",
+    "Picked up an urgent tender; this slipped behind it.", "Site access was closed for two weeks after the rains."],
   OffTrack: ["The permit is stuck at the municipality; replanning with the client.",
-    "Lost two engineers to the site emergency; this goal needs a new date."],
+    "Lost two engineers to the site emergency; this goal needs a new date.", "The client paused the project; nothing moves until they restart.",
+    "Scope doubled after the client's change request; the date no longer holds.", "Moved to the hospital project full time since spring."],
 };
 const PRAISE = [
   "Kept two submissions on track while covering design checks for the Sfax team.",
@@ -139,23 +163,32 @@ const FEEDBACK = [
   "Thanks for pairing on the clash detection. The model has been clean all week.",
 ];
 
-// Per objective: how the year goes. Most on track; the employee's first objective is at risk; one of the manager's people is off
-// track on everything but is rated top (the rating that disagrees with its results).
-function profile(ctx, index, objective) {
-  if (index === P.EMPLOYEE && objective === 0) return "AtRisk";
-  if (index === ctx.disagreeing) return "OffTrack";
-  const h = hash("profile", index, objective) % 100;
-  return h < 70 ? "OnTrack" : h < 88 ? "AtRisk" : h < 96 ? "OffTrack" : "Silent";
+// How a person's year goes (D-163): most have every goal on track; about one in four has one goal in trouble (at risk, off
+// track, or never updated). The employee's first goal is at risk; one of the manager's people is off track on everything but
+// is rated top (the rating that disagrees with its results).
+function trouble(ctx, index) {
+  if (index === P.EMPLOYEE) return { objective: 0, kind: "AtRisk" };
+  if (index === ctx.disagreeing) return { objective: null, kind: "OffTrack" };
+  const h = hash("trouble", index) % 100;
+  if (h < 74) return null;
+  return { objective: hash("troubleGoal", index) % 3, kind: h < 90 ? "AtRisk" : h < 97 ? "OffTrack" : "Silent" };
 }
 
+function profile(ctx, index, objective) {
+  const t = trouble(ctx, index);
+  return t && (t.objective === null || t.objective === objective) ? t.kind : "OnTrack";
+}
+
+const TOP = 6; // the six levels, Outstanding above Exceptional (B-695)
+
 function rating(ctx, person) {
-  if (person.index === ctx.disagreeing) return 5;
+  if (person.index === ctx.disagreeing) return TOP;
   if (person.index === P.EMPLOYEE) return 4;
-  // A believable spread (about 10% 5, 30% 4, 45% 3, 13% 2, 2% 1), held at 3 for anyone with an objective off track.
+  // A believable spread (about 2% 6, 9% 5, 29% 4, 45% 3, 13% 2, 2% 1), held at 3 for anyone with an objective off track.
   const h = hash("rating", person.index) % 100;
-  let r = h < 10 ? 5 : h < 40 ? 4 : h < 85 ? 3 : h < 98 ? 2 : 1;
+  let r = h < 2 ? 6 : h < 11 ? 5 : h < 40 ? 4 : h < 85 ? 3 : h < 98 ? 2 : 1;
   if ([0, 1, 2].some((o) => profile(ctx, person.index, o) === "OffTrack")) r = Math.min(r, 3);
-  if (person.managerIndex === P.GENEROUS) r = Math.min(5, r + 1); // the generous manager
+  if (person.managerIndex === P.GENEROUS) r = Math.min(TOP, r + 1); // the generous manager
   return r;
 }
 
@@ -169,6 +202,13 @@ const MANAGER_WORDS = [
 const SELF_WORDS = [
   "Taking a structural package from concept to permit.", "The client workshop that turned a complaint into a renewal.", "Cutting our design check time in half.",
   "Covering for the team during the summer without missing a submission.", "The onboarding guide new joiners now use.", "Getting the safety audit closed a month early.",
+];
+// The company's own manager question, added on stage in 3.1 ("How did they keep their sites safe?", B-703).
+const SAFETY_QUESTION = "How did they keep their sites safe?";
+const SAFETY_WORDS = [
+  "Ran the monthly site walk without missing one and closed every finding within the week.", "Stopped work on the scaffold until it was fixed, and told the client why.",
+  "Briefed every new joiner on site before their first visit.", "Kept the permit-to-work log clean on both sites all year.",
+  "Raised the near miss at the pump station and led the fix.", "Mostly office-based this year; on the two site visits, followed every rule.",
 ];
 const MANAGER_SUMMARY_HIGH = ["A strong year: delivered what mattered and lifted the team around them.", "The team's anchor this year; clients ask for them by name.", "Raised the bar on quality and brought others with them."];
 const MANAGER_SUMMARY_MID = ["Met most of the role; the hardest objective is still open.", "Solid and dependable; next year is about owning more.", "Good delivery, uneven communication; both are fixable."];
@@ -184,7 +224,8 @@ export function storyContext(people) {
     people,
     byIndex,
     reportsOf,
-    participants: people.filter((p) => p.index !== 1),
+    // The top of the company has nobody to review them; the seconded lead is left out at launch, as Nadia does in 3.1.
+    participants: people.filter((p) => p.index !== 1 && p.index !== P.SECONDED),
     reviewerOf: (p) => byIndex(p.managerIndex),
     disagreeing: managersOthers[0]?.index ?? null,
     admin: () => as(byIndex(P.ADMIN).email),
@@ -230,13 +271,58 @@ export async function setUpCompetencies(admin, { trim = false } = {}) {
   return left;
 }
 
-/** Competencies with their ladders, and the company's values praise is tagged with; once per preset. */
+/** The six-level scale Nadia saves on stage in 3.1 (B-695): Outstanding added above Exceptional. */
+export async function sixLevels(admin) {
+  const path = "/api/performance/settings/rating-scale";
+  const scale = await admin.get(path);
+  if (scale.levels.some((l) => l.label === "Outstanding")) return;
+  await admin.put(path, {
+    expectedVersion: scale.version,
+    levels: [...scale.levels, { value: scale.levels.length + 1, label: "Outstanding", description: "Set the standard the whole company works to" }],
+  });
+}
+
+/** Competencies with their ladders, the six-level scale, and the company's values praise is tagged with; once per preset. */
 export function companySetup(t, ctx, when) {
-  t.add(moment(when, 9), "HR sets up the competencies", async () => {
+  t.add(moment(when, 9), "HR sets up the competencies and the rating scale", async () => {
     await setUpCompetencies(ctx.admin());
+    await sixLevels(ctx.admin());
     ctx.values = (await ctx.admin().get("/api/performance/settings/competencies")).filter((c) => c.state === "Active").map((c) => c.id);
     ctx.praiseValues = (await ctx.admin().get("/api/performance/values")).map((v) => v.id);
   });
+}
+
+/** What Nadia adds live in 3.1 and the later copies carry (B-703): the manager's safety question. */
+export function setUpOnStage(t, ctx, when) {
+  t.add(moment(when, 10), "HR adds the manager's safety question", async () => {
+    const path = "/api/performance/settings/review-questions";
+    if (!(await ctx.admin().get(path)).some((q) => q.text === SAFETY_QUESTION && q.state === "Active"))
+      await ctx.admin().post(path, { text: SAFETY_QUESTION, audience: "Manager" });
+  });
+}
+
+/**
+ * Everyone who can sign in has finished Home's welcome (D-163): the company arrived weeks before every copy's moment.
+ * People whose invitation is still open (on `fresh`) are skipped.
+ */
+export async function welcomeDone(people, width = 6) {
+  const queue = [...people];
+  let done = 0;
+  const worker = async () => {
+    for (let person; (person = queue.shift());) {
+      let guidance;
+      try { guidance = await as(person.email).get("/api/identity/guidance"); }
+      catch { continue; } // no account yet
+      if (guidance.tours?.["core.welcome"]?.state === "finished") { done++; continue; }
+      await as(person.email).put("/api/identity/guidance", {
+        guideHidden: guidance.guideHidden, toursOff: guidance.toursOff, active: guidance.active,
+        tours: { ...Object.fromEntries(Object.entries(guidance.tours ?? {}).map(([id, mark]) => [id, mark.state])), "core.welcome": "finished" },
+      });
+      done++;
+    }
+  };
+  await Promise.all(Array.from({ length: width }, worker));
+  return done;
 }
 
 // ── A cycle ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -254,6 +340,7 @@ function prepareCycle(t, ctx, cycle, when, hour = 9) {
         reviewOpensOn: ymd(cycle.plan.reviewOpensOn), resultsOutOn: ymd(cycle.plan.resultsOutOn), midYearCheckInOn: ymd(cycle.plan.midYearCheckInOn),
         selfReviewsDueOn: ymd(cycle.plan.selfReviewsDueOn), managerReviewsDueOn: ymd(cycle.plan.managerReviewsDueOn), calibrationOn: ymd(cycle.plan.calibrationOn),
         joinersJoin: true, droppedCompanyGoalIds: [],
+        whoIsIn: { leaveOut: [], exceptions: [{ employeeId: ctx.byIndex(P.SECONDED).employeeId, in: false, reason: "Seconded to a client this year" }] },
       },
     });
     cycle.id = created.id ?? created.cycle?.id;
@@ -290,12 +377,17 @@ export function runCycle(t, ctx, cycle) {
   if (cycle.askUpdateAt) askForUpdate(t, ctx, cycle, cycle.askUpdateAt);
 }
 
+/** The manager who leads a team's unit: the one in it whose reports sit in it too. */
+const teamOwner = (ctx, unit) =>
+  ctx.people.find((p) => p.organization === unit && ctx.people.some((q) => q.managerIndex === p.index && q.organization === unit));
+
+/** Each team's goal, published the day after launch, before anyone writes a plan (written with its manager, HR publishes it). */
 function teamObjectives(t, ctx, cycle, when) {
   cycle.team = {};
-  t.add(moment(when, 11), "HR publishes the team objectives", async () => {
-    const hr = ctx.admin();
-    for (const [ownerIndex, spec] of Object.entries(TEAM)) {
-      const owner = ctx.byIndex(Number(ownerIndex));
+  for (const [k, [unit, spec]] of Object.entries(TEAM).entries()) {
+    t.add(moment(when, 10, k * 3), `${unit}'s team goal is published`, async () => {
+      const hr = ctx.admin();
+      const owner = teamOwner(ctx, unit);
       const me = (await as(owner.email).get("/api/corehr/workforce/me")).employee;
       const created = await hr.post(`${cycle.base}/goals`, {
         orgUnitId: me.orgUnit.orgUnitId, orgUnitName: me.orgUnit.name, title: spec.title, description: null,
@@ -303,14 +395,14 @@ function teamObjectives(t, ctx, cycle, when) {
         progressSource: "Direct", measurement: spec.measurement, expectedVersion: await cycleVersion(hr, cycle),
       });
       await hr.post(`${cycle.base}/goals/${created.node.id}/publish`, { expectedVersion: created.node.version });
-      cycle.team[ownerIndex] = created.node.id;
-    }
-  });
+      cycle.team[unit] = created.node.id;
+    });
+  }
 }
 
 function objectivesFor(ctx, cycle, person) {
   const first = FIRST[hash("first", person.index) % FIRST.length];
-  const parent = cycle.team[person.managerIndex] ?? cycle.strategy[person.index % 3];
+  const parent = cycle.team[person.organization] ?? cycle.strategy[person.index % 3];
   return [
     { title: first[0], description: null, parentObjectiveId: parent, startDate: null, endDate: null, planWeight: 40,
       measurement: { method: "NumericTarget", baseline: first[1], target: first[2], unit: first[3], direction: first[2] >= first[1] ? "Increase" : "Decrease", milestones: [] } },
@@ -347,15 +439,25 @@ function planning(t, ctx, cycle, person) {
   const me = as(person.email);
   const reviewer = () => as(ctx.reviewerOf(person).email);
 
+  // On `planning` the employee has started a draft with two goals and writes the rest live in 3.2 (D-163).
+  const draftOnly = i === P.EMPLOYEE && cycle.employeeDraft;
   t.addBatched(`${cycle.name} plans`, moment(addDays(s, plan.write), hour), `${person.name} writes a plan`, async () => {
     let written = await me.post(`${base()}/plan`, { expectedVersion: await cycleVersion(me, cycle) });
     // Goals carried from last year wait in the draft; this cast writes its own year, so they drop them.
     for (const carried of written.objectives ?? [])
       written = await me.call("DELETE", `${base()}/plan/objectives/${carried.id}`, { expectedVersion: written.version });
-    for (const objective of objectivesFor(ctx, cycle, person))
+    for (const objective of objectivesFor(ctx, cycle, person).slice(0, draftOnly ? 2 : 3))
       written = await me.post(`${base()}/plan/objectives`, { ...objective, expectedVersion: written.version });
+    // A retried call whose first try had landed leaves a goal twice (weights then pass 100%): drop the copy.
+    let { plan: current } = await me.get(`${base()}/plan`);
+    const seen = new Set();
+    for (const objective of current.objectives) {
+      if (!seen.has(objective.title)) { seen.add(objective.title); continue; }
+      current = await me.call("DELETE", `${base()}/plan/objectives/${objective.id}`, { expectedVersion: current.version });
+    }
     cycle.plans[i] = written.id;
   });
+  if (draftOnly) return;
   t.addBatched(`${cycle.name} plans`, moment(addDays(s, plan.submit), hour, 30), `${person.name} submits`, async () => {
     const { plan: current } = await me.get(`${base()}/plan`);
     await me.post(`${base()}/plan/submit`, { expectedVersion: current.version });
@@ -387,8 +489,14 @@ function progressInput(ctx, cycle, person, index, objective, progress, when) {
   const elapsed = Math.min(1, daysBetween(cycle.start, when) / daysBetween(cycle.start, cycle.end));
   const early = daysBetween(cycle.start, when) < 75;
   const status = kind === "OnTrack" ? "OnTrack" : kind === "AtRisk" ? (early ? "OnTrack" : "AtRisk") : (early ? "AtRisk" : "OffTrack");
-  const pct = Math.min(100, Math.round(100 * elapsed * (status === "OnTrack" ? 1.05 : status === "AtRisk" ? 0.75 : 0.45)));
-  const note = status === "OnTrack" ? null : NOTES[status][hash("note", person.index, index, when) % NOTES[status].length];
+  // Each goal keeps its own pace, so a team's numbers differ (D-163): on track 90–125% of the time gone, at risk 55–79%, off track 30–49%.
+  const spread = hash("pace", person.index, index) % 100;
+  const pace = status === "OnTrack" ? 0.9 + spread * 0.0035 : status === "AtRisk" ? 0.55 + spread * 0.0025 : 0.3 + spread * 0.002;
+  const pct = Math.min(100, Math.round(100 * elapsed * pace));
+  // A note for every goal in trouble, and now and then for one on track; each goal moves through its own notes.
+  const pool = NOTES[status];
+  const note = status === "OnTrack" && hash("onTrackNote", person.index, index, when) % 4 ? null
+    : pool[(hash("note", person.index, index) + daysBetween(cycle.start, when)) % pool.length];
   const body = { expectedVersion: progress.version, percentage: null, numericActual: null, milestones: null, status, contextNote: note, isCorrection: false, evidence: [] };
   const m = objective.measurement ?? {};
   if (m.method === "NumericTarget") body.numericActual = Math.round((m.baseline + ((m.target - m.baseline) * pct) / 100) * 10) / 10;
@@ -437,17 +545,20 @@ function checkIns(t, ctx, cycle) {
         }
       });
     }
-    // Team objective owners report on their team objective at the same rhythm.
-    for (const ownerIndex of Object.keys(TEAM)) {
-      const owner = ctx.byIndex(Number(ownerIndex));
-      add(moment(when, 17), `${owner.name} checks in on the team objective`, async () => {
-        const route = `${cycle.base}/objectives/${cycle.team[ownerIndex]}/progress`;
-        const status = ownerIndex === String(P.GENEROUS) && offset > 120 ? "AtRisk" : "OnTrack";
-        const pct = Math.min(100, Math.round((100 * offset) / daysBetween(cycle.start, cycle.end)));
-        const m = TEAM[ownerIndex].measurement;
+    // Team goal owners report on their team's goal at the same rhythm; two teams slip after four months.
+    for (const [unit, spec] of Object.entries(TEAM)) {
+      const owner = teamOwner(ctx, unit);
+      add(moment(when, 17), `${owner.name} checks in on the team goal`, async () => {
+        if (!cycle.team[unit]) return;
+        const route = `${cycle.base}/objectives/${cycle.team[unit]}/progress`;
+        const status = spec.slips && offset > 120 ? "AtRisk" : "OnTrack";
+        const pace = status === "AtRisk" ? 0.75 : 0.92 + (hash("teamPace", unit) % 20) / 100;
+        const pct = Math.min(100, Math.round((100 * offset * pace) / daysBetween(cycle.start, cycle.end)));
+        const m = spec.measurement;
         await record(as(owner.email), route, (progress) => ({
           expectedVersion: progress.version, milestones: null, isCorrection: false, evidence: [], status,
-          contextNote: status === "AtRisk" ? "The pump supplier slipped; three buildings still wait for their MEP drawings." : null,
+          contextNote: status === "AtRisk" ? (unit === "TMS-BLD-MEP-T1" ? "The pump supplier slipped; three buildings still wait for their MEP drawings."
+            : "The ministry moved two review meetings; the last study follows them.") : null,
           percentage: m.method === "ManualPercentage" ? pct : null,
           numericActual: m.method === "NumericTarget" ? Math.round(m.baseline + ((m.target - m.baseline) * pct) / 100) : null,
         }));
@@ -506,18 +617,18 @@ async function setUpRound(ctx, cycle, r, periodEnd) {
   const hr = ctx.admin();
   // The year drafts its own round two weeks ahead (B-678); one the scanner already drafted is the one set up.
   const drafted = (await hr.get(`${cycle.base}/review-rounds`)).find((x) => x.state === "Draft");
-  r.id = drafted?.id ?? (await hr.post(`${cycle.base}/review-rounds`, { name: "Year-end review", periodStart: ymd(cycle.start), periodEnd: ymd(periodEnd) })).id;
+  r.id = drafted?.id ?? (await hr.post(`${cycle.base}/review-rounds`)).id; // drafted from the year (B-725)
   const library = await hr.get("/api/performance/settings/review-questions");
-  const pick = (audience, n) => library.filter((q) => q.audience === audience && q.state === "Active").slice(0, n).map((q) => q.id);
   const competencies = (await hr.get("/api/performance/settings/competencies")).filter((c) => c.state === "Active").map((c) => c.id);
   let round = await hr.get(`/api/performance/review-rounds/${r.id}`);
   round = await hr.put(`/api/performance/review-rounds/${r.id}`, {
-    expectedVersion: round.version, name: "Year-end review", periodStart: round.periodStart, periodEnd: round.periodEnd,
+    expectedVersion: round.version, name: "Year-end review", periodStart: round.periodStart, periodEnd: ymd(periodEnd),
     selfAssessmentEnabled: true, objectiveRatingsEnabled: true, calibrationEnabled: true,
     selfAssessmentDueDate: r.selfDue ? ymd(r.selfDue) : null, managerAssessmentDueDate: r.managerDue ? ymd(r.managerDue) : null,
     ...(r.opensOn ? { opensOn: ymd(r.opensOn) } : {}), competencyIds: competencies,
     peerInputEnabled: true, questionsEnabled: true, potentialEnabled: true,
-    questionIds: [...pick("Person", 3), ...pick("Manager", 2), ...pick("Peer", 3)],
+    // The company's questions, the safety question among them (B-703).
+    questionIds: library.filter((q) => q.state === "Active").map((q) => q.id),
   });
   const blocked = round.subjects.filter((s) => !s.isExcluded && s.readinessIssues?.length);
   if (blocked.length) await hr.put(`/api/performance/review-rounds/${r.id}/population`, {
@@ -550,7 +661,7 @@ export async function writeReviewsNow(ctx, cycleId, share = 0.8, width = 6) {
       if (!id) continue;
       let review = await me.get(`/api/performance/reviews/${id}`);
       if (review.canEditSelfAssessment) {
-        const own = Math.min(5, rating(ctx, person) + (hash("selfHigh", person.index) % 3 === 0 ? 1 : 0));
+        const own = Math.min(TOP, rating(ctx, person) + (hash("selfHigh", person.index) % 3 === 0 ? 1 : 0));
         await me.post(`/api/performance/reviews/${id}/self-assessment`, {
           expectedVersion: review.version, summary: "Most of what I set out to do landed; one objective moves to next year.", overallRating: own,
           items: review.items.map((item) => ({ kind: item.kind, itemId: item.itemId, rating: own,
@@ -570,7 +681,9 @@ export async function writeReviewsNow(ctx, cycleId, share = 0.8, width = 6) {
         summary: pickWords(value >= 4 ? MANAGER_SUMMARY_HIGH : MANAGER_SUMMARY_MID, "summary", person.index),
         potential: review.potentialEnabled ? POTENTIAL[hash("potential", person.index) % POTENTIAL.length] : null,
         items: review.items.map((item) => ({ kind: item.kind, itemId: item.itemId, rating: value, assessment: "Consistent across the year." })),
-        answers: review.questions.filter((q) => q.audience === "Manager").map((q, i) => ({ questionId: q.questionId, text: pickWords(MANAGER_WORDS, `manager${i}`, person.index) })),
+        answers: review.questions.filter((q) => q.audience === "Manager").map((q, i) => ({
+          questionId: q.questionId, text: q.text === SAFETY_QUESTION ? pickWords(SAFETY_WORDS, "safety", person.index) : pickWords(MANAGER_WORDS, `manager${i}`, person.index),
+        })),
       });
       done.manager++;
     }
@@ -659,6 +772,50 @@ export function conversations(t, ctx, from, today) {
           id: crypto.randomUUID(), receiverEmployeeId: receiver.employeeId, visibility: k % 5 === 1 ? "ManagerOnly" : "Shared",
           competencyId: k % 2 ? ctx.values[k % ctx.values.length] : null, message: FEEDBACK[k % FEEDBACK.length],
         });
+      });
+    }
+  }
+}
+
+/**
+ * 1:1s across the company (D-163): most managers meet each of their people from the year's first weeks, every two weeks
+ * or monthly (managers with their own director monthly). The manager's team all meet. Meetings complete on their own
+ * dates; no agenda or notes (the cast's pairs in `conversations` carry those).
+ */
+export function teamOneOnOnes(t, ctx, from, today) {
+  const cast = new Set([`${P.MANAGER}:${P.EMPLOYEE}`, `${P.DIRECTOR}:${P.MANAGER}`, `${P.DIRECTOR}:${P.GENEROUS}`]);
+  const step = (at, cadence) => {
+    const next = new Date(at);
+    if (cadence === "Monthly") next.setUTCMonth(next.getUTCMonth() + 1);
+    else next.setUTCDate(next.getUTCDate() + (cadence === "Weekly" ? 7 : 14));
+    return next;
+  };
+  for (const person of ctx.people) {
+    const manager = person.managerIndex ? ctx.byIndex(person.managerIndex) : null;
+    if (!manager || cast.has(`${manager.index}:${person.index}`)) continue;
+    if (manager.index !== P.MANAGER && hash("meets", person.index) % 100 >= 85) continue;
+    const leads = ctx.people.some((p) => p.managerIndex === person.index);
+    const cadence = leads || hash("cadence", person.index) % 4 === 0 ? "Monthly" : "EveryTwoWeeks";
+    let first = addDays(from, 2 + (hash("firstOneOnOne", person.index) % 20));
+    while ([0, 6].includes(first.getUTCDay())) first = addDays(first, 1);
+    first = new Date(moment(first, 9 + (person.index % 8), (person.index % 2) * 30));
+    const series = {};
+    t.addBatched("1:1s start", moment(addDays(first, -3), 9), `${manager.name} starts 1:1s with ${person.name}`, async () => {
+      const started = await as(manager.email).post("/api/performance/one-on-ones",
+        { withEmployeeId: person.employeeId, cadence, firstMeetingAt: first.toISOString() });
+      series.id = started.id;
+    });
+    for (let at = first; ymd(at) < ymd(today); at = step(at, cadence)) {
+      const meetingAt = at;
+      const next = step(at, cadence);
+      t.addBatched("1:1s held", new Date(meetingAt.getTime() + 45 * 60_000).toISOString(), `${manager.name}'s 1:1 with ${person.name}`, async () => {
+        const me = as(manager.email);
+        const route = `/api/performance/one-on-ones/${series.id}`;
+        if (await me.post(`${route}/demo/complete-over`, {})) return;
+        // Performance's own job got there first on the real clock and booked the next one after today: put it back on the rhythm.
+        const latest = await me.get(route);
+        if (latest.upcoming && latest.upcoming.scheduledAt > next.toISOString() && ymd(next) < ymd(today))
+          await me.put(`/api/performance/one-on-ones/meetings/${latest.upcoming.id}/schedule`, { scheduledAt: next.toISOString(), expectedVersion: latest.upcoming.version });
       });
     }
   }

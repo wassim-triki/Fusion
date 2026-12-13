@@ -38,26 +38,6 @@ public sealed class ProgressTests
         Assert.Equal(0m, m.DerivedProgress(null, null));
     }
 
-    // ── Calculated roll-up & coverage ─────────────────────────────────────
-
-    [Fact]
-    public void Calculated_rollup_counts_only_contributors_and_a_missing_child_reduces_coverage_not_progress()
-    {
-        BuildCalculatedGraph(out var parent, out var childA, out var childB, out var alignedNonContributor);
-
-        // childA (60%) reports 50%; childB (40%) never reports; the aligned non-contributor reports 100%.
-        childA.ApplyManualPercentage(50m);
-        alignedNonContributor.ApplyManualPercentage(100m);
-
-        var graph = BuildGraph(parent, childA, childB, alignedNonContributor);
-        var reported = ProgressCalc.For(parent, graph);
-
-        // Progress = min(50,100)*0.6 = 30; the non-contributor is ignored; missing childB is not 0-counted.
-        Assert.Equal(30m, reported.Progress);
-        Assert.Equal(60m, reported.Coverage); // only childA reported
-        Assert.True(reported.HasProgress);
-    }
-
     // ── Recording rules through the handler ───────────────────────────────
 
     private sealed record Fx(TestStore Store, FakeCoreWorkforceClient Workforce, Guid CycleId, Guid StrategicId, Guid OwnerId);
@@ -122,7 +102,7 @@ public sealed class ProgressTests
         var cycle = PerformanceCycle.CreateDraft(store.TenantId, "FY2026", Start, End, Start.AddDays(30));
         var objective = Objective.CreateOrganizational(
             store.TenantId, cycle.Id, teamId, "Talent", "Grow leaders", null, owner.EmployeeId, null,
-            Start, End, ObjectiveProgressSource.Direct, ObjectiveMeasurement.ManualPercentage(), null, null, Start, End);
+            Start, End, ObjectiveMeasurement.ManualPercentage(), null, null, Start, End);
         objective.Publish();
         objective.ApplyManualPercentage(35m);
         await using (var db = store.NewContext())
@@ -146,34 +126,4 @@ public sealed class ProgressTests
         Assert.True(outside.IsFailure);
         Assert.Equal("Progress.ViewForbidden", outside.Error.Code);
     }
-
-    // ── Graph builders ────────────────────────────────────────────────────
-
-    private static void BuildCalculatedGraph(out Objective parent, out Objective childA, out Objective childB, out Objective alignedNonContributor)
-    {
-        var tenant = Guid.NewGuid();
-        var cycleId = Guid.NewGuid();
-        var strategicId = Guid.NewGuid();
-
-        parent = Objective.CreateOrganizational(tenant, cycleId, Guid.NewGuid(), "Ops", "Excellence", null, Guid.NewGuid(), strategicId,
-            Start, End, ObjectiveProgressSource.Calculated, null, Start, End, Start, End);
-        childA = Objective.CreateOrganizational(tenant, cycleId, Guid.NewGuid(), "A", "A", null, Guid.NewGuid(), parent.Id,
-            Start, End, ObjectiveProgressSource.Direct, ObjectiveMeasurement.ManualPercentage(), Start, End, Start, End);
-        childB = Objective.CreateOrganizational(tenant, cycleId, Guid.NewGuid(), "B", "B", null, Guid.NewGuid(), parent.Id,
-            Start, End, ObjectiveProgressSource.Direct, ObjectiveMeasurement.ManualPercentage(), Start, End, Start, End);
-        alignedNonContributor = Objective.CreateOrganizational(tenant, cycleId, Guid.NewGuid(), "C", "C", null, Guid.NewGuid(), parent.Id,
-            Start, End, ObjectiveProgressSource.Direct, ObjectiveMeasurement.ManualPercentage(), Start, End, Start, End);
-
-        // Configure only A (60%) and B (40%) as contributors — C is aligned but not a contributor.
-        parent.ConfigureContribution([(childA.Id, 60m), (childB.Id, 40m)]);
-    }
-
-    private static GoalsComposer.Graph BuildGraph(params Objective[] objectives)
-        => new()
-        {
-            All = objectives,
-            ById = objectives.ToDictionary(o => o.Id),
-            ChildrenByParent = objectives.Where(o => o.ParentObjectiveId is not null).ToLookup(o => o.ParentObjectiveId!.Value),
-            Names = new Dictionary<Guid, string>(),
-        };
 }

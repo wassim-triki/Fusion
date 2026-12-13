@@ -42,7 +42,7 @@ function RequestView({ request }: { request: FeedbackRequestDto }) {
     <PageContainer>
       <div className="mx-auto max-w-3xl">
         <PageHeader className="mb-4"
-          back={invitee ? { href: "/feedback?tab=asked", label: t("askedOfYou") } : { href: "/feedback?tab=yours&view=requests", label: t("yourRequests") }}
+          back={invitee ? { href: "/feedback", label: t("askedOfYou") } : { href: "/feedback", label: t("yourRequests") }}
           eyebrow={
             invitee ? (
               <span className="mb-3 flex items-center gap-3">
@@ -170,12 +170,6 @@ function FullView({ request }: { request: FeedbackRequestDto }) {
 function InviteeView({ request }: { request: FeedbackRequestDto }) {
   const format = useFormat();
   const t = useTranslations("conversations.InviteeView");
-  const commands = useFeedbackRequestCommands(request.id);
-  const [id] = useState(newClientId);
-  const [message, setMessage] = useState("");
-  const [declining, setDeclining] = useState(false);
-  const [reason, setReason] = useState("");
-  const name = firstName(request.requester.name);
 
   if (request.myAnswer) {
     return (
@@ -189,15 +183,29 @@ function InviteeView({ request }: { request: FeedbackRequestDto }) {
   }
   if (request.mine?.status === "Declined") return <p className="type-body text-muted-foreground">{t("youDeclinedThisRequest")}</p>;
   if (!request.can.answer) return <p className="type-body text-muted-foreground">{t("closedThisRequest", { name: request.requester.name ?? "" })}</p>;
+  return <AnswerForm requestId={request.id} requester={request.requester.name} />;
+}
+
+/** The answer to one request: the words, who reads them, Decline and Send. On the request's page and inline on Feedback. */
+export function AnswerForm({ requestId, requester, compact = false }: { requestId: string; requester: string | null; compact?: boolean }) {
+  const format = useFormat();
+  const t = useTranslations("conversations.InviteeView");
+  const commands = useFeedbackRequestCommands(requestId);
+  const [id] = useState(newClientId);
+  const [message, setMessage] = useState("");
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState("");
+  const name = firstName(requester);
+  const field = `answer-message-${requestId}`;
 
   return (
     <section aria-label={t("yourAnswer")} className="space-y-5">
       <div className="overflow-hidden rounded-surface bg-card">
-        <Label htmlFor="answer-message" className="sr-only">{t("yourFeedbackFor", { name: request.requester.name ?? "" })}</Label>
+        <Label htmlFor={field} className="sr-only">{t("yourFeedbackFor", { name: requester ?? "" })}</Label>
         <Textarea
-          id="answer-message"
+          id={field}
           voice="narrative"
-          className="min-h-56 resize-y rounded-none border-0 bg-transparent px-6 py-5 shadow-none focus-visible:ring-0 dark:bg-transparent"
+          className={cn(compact ? "min-h-24" : "min-h-56", "resize-y rounded-none border-0 bg-transparent px-6 py-5 shadow-none focus-visible:ring-0 dark:bg-transparent")}
           maxLength={FEEDBACK_MAX}
           placeholder={t("yourAnswerFor", { name })}
           value={message}
@@ -223,8 +231,8 @@ function InviteeView({ request }: { request: FeedbackRequestDto }) {
       </div>
       {declining ? (
         <div className="space-y-3 rounded-surface border border-border p-4">
-          <Label htmlFor="decline-reason">{t("reason")} <span className="text-muted-foreground">{t("optional")}</span></Label>
-          <Input id="decline-reason" maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />
+          <Label htmlFor={`decline-${requestId}`}>{t("reason")} <span className="text-muted-foreground">{t("optional")}</span></Label>
+          <Input id={`decline-${requestId}`} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />
           <AsyncButton variant="outline" pending={commands.decline.isLoading} onClick={() => commands.decline.mutate(reason.trim() || null)}>
             {t("declineRequest")}
           </AsyncButton>

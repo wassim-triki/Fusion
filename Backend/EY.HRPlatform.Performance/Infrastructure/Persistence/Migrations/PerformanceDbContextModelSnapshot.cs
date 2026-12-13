@@ -1596,46 +1596,6 @@ namespace EY.HRPlatform.Performance.Infrastructure.Persistence.Migrations
                     b.ToTable("PerformanceOutboxMessages", "performance");
                 });
 
-            modelBuilder.Entity("EY.HRPlatform.Performance.Domain.Objectives.ContributionLink", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("ChildObjectiveId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("ObjectiveId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("UpdatedBy")
-                        .HasColumnType("text");
-
-                    b.Property<decimal>("Weight")
-                        .HasColumnType("numeric(6,2)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ObjectiveId");
-
-                    b.HasIndex("ObjectiveId", "ChildObjectiveId")
-                        .IsUnique();
-
-                    b.ToTable("ObjectiveContributionLinks", "performance");
-                });
-
             modelBuilder.Entity("EY.HRPlatform.Performance.Domain.Objectives.Objective", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1650,9 +1610,6 @@ namespace EY.HRPlatform.Performance.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("CarriedFromObjectiveId")
                         .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("ContributionBaselineLockedAt")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1706,11 +1663,6 @@ namespace EY.HRPlatform.Performance.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("PlanWeightIsSet")
                         .HasColumnType("boolean");
-
-                    b.Property<string>("ProgressSource")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
 
                     b.Property<DateTime?>("PublishedAt")
                         .HasColumnType("timestamp with time zone");
@@ -3907,15 +3859,6 @@ namespace EY.HRPlatform.Performance.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("EY.HRPlatform.Performance.Domain.Objectives.ContributionLink", b =>
-                {
-                    b.HasOne("EY.HRPlatform.Performance.Domain.Objectives.Objective", null)
-                        .WithMany("ContributionLinks")
-                        .HasForeignKey("ObjectiveId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("EY.HRPlatform.Performance.Domain.Objectives.Objective", b =>
                 {
                     b.OwnsOne("EY.HRPlatform.Performance.Domain.Objectives.ObjectiveMeasurement", "Measurement", b1 =>
@@ -4329,11 +4272,6 @@ namespace EY.HRPlatform.Performance.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("EY.HRPlatform.Performance.Domain.Development.DevelopmentPlan", b =>
                 {
                     b.Navigation("Goals");
-                });
-
-            modelBuilder.Entity("EY.HRPlatform.Performance.Domain.Objectives.Objective", b =>
-                {
-                    b.Navigation("ContributionLinks");
                 });
 
             modelBuilder.Entity("EY.HRPlatform.Performance.Domain.Plans.EmployeePlan", b =>

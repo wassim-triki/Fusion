@@ -6,17 +6,16 @@ import { goalsTab } from "./goals-place";
 function node(id: string, kind: AlignmentMapNodeDto["kind"], parentId: string | null, orgUnitId: string | null = null): AlignmentMapNodeDto {
   return {
     id, kind, parentId, title: id, orgUnitName: null, ownerName: null, isOwn: false, status: null, statusSince: null,
-    hasProgress: false, progress: 0, personal: null, measure: null, orgUnitId, line: [], ownerEmployeeId: "owner",
+    hasProgress: false, progress: 0, personal: null, measure: null, orgUnitId, line: [], ownerEmployeeId: "owner", measurement: null, people: null,
   };
 }
 
 describe("Goals", () => {
-  it("opens on your plan, on the company's goals without one, and on the company for the map", () => {
-    expect(goalsTab(null, false, { plan: true, unit: true })).toBe("you");
-    expect(goalsTab(null, false, { plan: false, unit: true })).toBe("company");
-    expect(goalsTab("unit", false, { plan: true, unit: true })).toBe("unit");
-    expect(goalsTab("unit", false, { plan: true, unit: false })).toBe("you");
-    expect(goalsTab("you", true, { plan: true, unit: true })).toBe("company");
+  it("opens on your plan, and on the company's goals without one", () => {
+    expect(goalsTab(null, { plan: true, unit: true })).toBe("you");
+    expect(goalsTab(null, { plan: false, unit: true })).toBe("company");
+    expect(goalsTab("unit", { plan: true, unit: true })).toBe("unit");
+    expect(goalsTab("unit", { plan: true, unit: false })).toBe("you");
   });
 
   it("puts units' goals under their company goal, your unit first, and people's goals under either", () => {

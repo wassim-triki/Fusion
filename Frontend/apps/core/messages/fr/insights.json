@@ -89,15 +89,17 @@
     },
     "nudges": {
       "theirPeople": "Personnes de {name} sans mise à jour",
-      "names": "{more, plural, =0 {{names}} other {{names} et # autres}}",
       "ofTheirs": "{count} sur {total}",
       "nudge": "Relancer",
       "nudged": "Relancé",
-      "nudgeAll": "Relancer les {count}"
+      "nudgeAll": "Relancer les {count}",
+      "title": "Personnes sans mise à jour, par manager",
+      "everyoneUpdated": "Tout le monde a fait une mise à jour ces 30 derniers jours.",
+      "nudgePeople": "Relancer {count, plural, one {# personne} other {# personnes}}"
     },
     "nextStep": "Votre prochaine étape",
     "setUp": "Préparer l'année suivante",
-    "launch": "Lancer {year}",
+    "launch": "Préparer {year}",
     "endedOn": "{year} terminée le {date}",
     "ratings": "Répartition des évaluations",
     "ratingTip": "{count} évalués {label}",
@@ -123,6 +125,38 @@
     "carriedMore": "et {count, plural, one {# autre objectif} other {# autres objectifs}}",
     "units": "Unités",
     "managersPeople": "L’équipe d’un responsable",
-    "peopleOf": "Équipe de {name} ({count})"
+    "peopleOf": "Équipe de {name} ({count})",
+    "noUpdate": "Pas encore de mise à jour",
+    "paceLabel": "{progress} % réalisé, {pace} % de l'année écoulé",
+    "paceNow": "Rythme {pace} %",
+    "ahead": "En avance sur le rythme",
+    "behind": "En retard sur le rythme",
+    "goalState": {
+      "OnTrack": "Sur la bonne voie",
+      "AtRisk": "À risque",
+      "OffTrack": "En retard",
+      "none": "Pas encore de mise à jour"
+    },
+    "setUpYear": "Préparer <name>{year}</name>",
+    "unfinishedWait": "{count, plural, one {# objectif inachevé attend dans le brouillon de son responsable} other {# objectifs inachevés attendent dans les brouillons de leurs responsables}}",
+    "companyGoals": "Les objectifs de l'entreprise",
+    "goalOfFrom": "sur {target}, depuis {start}",
+    "goalPartly": "Partiellement atteint : {share} % du chemin",
+    "ratedFirstYear": "{count, plural, one {# personne} other {# personnes}}, la première année",
+    "calibrationChanged": "{count} modifiées en calibration : {down} à la baisse, {up} à la hausse",
+    "legend": {
+      "met": "{count} atteints",
+      "partly": "{count} partiellement",
+      "notMet": "{count} non atteints"
+    },
+    "goalsCarried": "{count} reportés sur {year}",
+    "acknowledged": "Pris en compte",
+    "ofTotal": "sur {total}",
+    "everyoneAcknowledged": "Tout le monde a pris connaissance",
+    "remindersGoOut": "Les rappels partent {date}",
+    "notYetNext": "{count} pas encore ; prochain rappel {date}",
+    "nudgeThem": "Relancer les {count}",
+    "nudgeFailed": "Les rappels n'ont pas pu être envoyés.",
+    "noTenure": "Aucune date d'entrée pour calculer l'ancienneté."
   }
 }

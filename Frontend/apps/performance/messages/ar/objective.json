@@ -3,7 +3,7 @@
     "addATitleFirst": "أضف عنوانًا أولًا",
     "chooseAnAccountablePerson": "اختر شخصًا مسؤولًا",
     "theEndDateMustBe": "يجب أن يكون تاريخ النهاية بعد تاريخ البداية",
-    "keepTheDatesWithinThe": "أبقِ التواريخ ضمن فترة الدورة",
+    "keepTheDatesWithinThe": "أبقِ التواريخ ضمن السنة",
     "moveMilestoneDueDatesInside": "انقل مواعيد المراحل إلى داخل تواريخ الهدف",
     "setABaselineTargetAnd": "حدّد البداية والهدف ووحدة القياس",
     "giveEachMilestoneAWeight": "امنح كل مرحلة وزنًا بمجموع 100%",
@@ -62,22 +62,6 @@
     "theObjectiveCouldNotBe3": "تعذّر نشر الهدف.",
     "publishedCompany": "نُشر كتوجه للشركة.",
     "publishedOrg": "نُشر كتوجه تنظيمي."
-  },
-  "ContributionSection": {
-    "baselineLocked": "الأساس مقفل",
-    "contributionBaseline": "أساس المساهمة",
-    "noAlignedObjectivesContributeYet": "لا أهداف مرتبطة تساهم بعد.",
-    "contributionOf": "مساهمة {title}",
-    "fullyAllocated": "موزّع بالكامل",
-    "toAssign": "{value}% للتوزيع",
-    "over": "تجاوز بـ{value}%",
-    "save": "حفظ",
-    "contributionSaved": "حُفظت المساهمة.",
-    "lockBaseline": "قفل الأساس",
-    "everyContributingObjectiveMustBe": "يجب نشر كل هدف مساهم أولًا",
-    "contributionBaselineLocked": "أُقفل أساس المساهمة.",
-    "couldNotSave": "تعذّر الحفظ.",
-    "couldNotLock": "تعذّر القفل."
   },
   "DescriptionSection": {
     "description": "الوصف"

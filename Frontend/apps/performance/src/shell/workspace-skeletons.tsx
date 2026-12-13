@@ -1,20 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
-import { PageContainer, PageHeader, TeamBandSkeleton } from "@repo/ds/shell";
-
-export function TeamWorkspaceSkeleton() {
-  return (
-    <PageContainer width="wide" className="max-w-6xl pb-16" aria-busy>
-      <TeamBandSkeleton />
-      <div className="mt-8 space-y-6" aria-hidden="true">
-        <Skeleton className="h-9 w-72 max-w-full" />
-        <Skeleton className="h-5 w-96 max-w-full" />
-        <Skeleton className="h-72 w-full rounded-surface" />
-        <Skeleton className="h-48 w-full rounded-surface" />
-      </div>
-    </PageContainer>
-  );
-}
+import { PageContainer, PageHeader } from "@repo/ds/shell";
 
 export function FeedSkeleton() {
   return (
@@ -30,11 +16,6 @@ export function FeedbackPageSkeleton() {
   return (
     <PageContainer width="wide" aria-busy>
       <PageHeader className="mb-4" title={t("feedback")} />
-      <div className="mt-4 flex gap-3" aria-hidden="true">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-9 w-24" />
-        ))}
-      </div>
       <div className="mt-6">
         <FeedSkeleton />
       </div>

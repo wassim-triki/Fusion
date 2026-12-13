@@ -97,7 +97,7 @@ function focusUnitOf(node: GoalNodeDto): FocusUnit {
     return { scope: "OrgUnit", name: node.orgUnitName ?? "Organizational unit" };
   }
   if (node.ownershipScope === "Employee") {
-    return { scope: "Employee", name: node.orgUnitName ?? "Individual objective" };
+    return { scope: "Employee", name: node.orgUnitName ?? "Individual goal" };
   }
   return { scope: "Company", name: "Organization-wide" };
 }

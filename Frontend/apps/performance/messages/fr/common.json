@@ -1,30 +1,6 @@
 {
-  "PerformanceError": {
-    "goToOverview": "Aller à la vue d’ensemble"
-  },
-  "PagesLayout": {
-    "loadingPerformance": "Chargement de Performance"
-  },
   "PagesLoading": {
     "loading": "Chargement"
-  },
-  "PerformanceNotFound": {
-    "goToOverview": "Aller à la vue d’ensemble"
-  },
-  "CompetencyCatalog": {
-    "competencies": "Compétences",
-    "name": "Nom",
-    "description": "Description",
-    "cancel": "Annuler",
-    "archived": "Archivée",
-    "edit": "Modifier",
-    "archive": "Archiver",
-    "delete": "Supprimer",
-    "no": "Non"
-  },
-  "ContentUnavailable": {
-    "unavailable": "{subject} indisponible",
-    "goToOverview": "Aller à la vue d’ensemble"
   },
   "PerformanceWorkspaceAccessBoundary": {
     "checkingPerformanceAccess": "Vérification de l’accès à Performance",
@@ -73,7 +49,7 @@
     "reviews": "Évaluations",
     "direction": "Orientation de l’organisation",
     "administration": "Administration",
-    "cycle": "Cycle",
+    "cycle": "Année",
     "settings": "Paramètres"
   },
   "metadata": {
@@ -115,12 +91,8 @@
     "feedback": {
       "name": "Feedback",
       "finished": "Visite du feedback terminée",
-      "praiseTitle": "Reconnaissances",
-      "praiseBody": "Des remerciements que toute l’entreprise voit. Adressez-en à qui vous voulez.",
       "askedTitle": "Pour vous",
       "askedBody": "Les demandes de feedback attendent ici votre réponse.",
-      "yoursTitle": "Les vôtres",
-      "yoursBody": "Le feedback reçu et donné, et les demandes envoyées.",
       "giveTitle": "Donner un feedback",
       "giveBody": "À n’importe quel collègue, sur n’importe quoi."
     },
@@ -133,14 +105,6 @@
       "teamBody": "Chacune et où elle en est. Ouvrez-en une pour la rédiger.",
       "roundsTitle": "Campagnes",
       "roundsBody": "Chaque campagne d’évaluation de l’année, et son avancement."
-    },
-    "team": {
-      "name": "L’année de votre équipe",
-      "finished": "Visite de l’équipe terminée",
-      "treeTitle": "Les objectifs, de haut en bas",
-      "treeBody": "Vos objectifs, avec ceux de votre équipe sous ceux qu’ils servent. Ouvrez-en un pour voir où il en est.",
-      "peopleTitle": "L’année de chacun",
-      "peopleBody": "Où en est chacun, et ce qu’on attend de vous, à faire dans la ligne."
     },
     "year": {
       "finished": "Visite de l’année terminée",

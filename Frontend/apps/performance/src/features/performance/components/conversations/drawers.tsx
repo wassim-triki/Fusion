@@ -128,7 +128,7 @@ export function FeedbackDrawer({ feedbackId, initial, onClose }: { feedbackId: s
  * Shared feedback to the caller or one of their reports can go on the next 1:1 with them, when the series offers it
  * as a talking point (the server's rule: since the last meeting, never manager-only).
  */
-function AddToNextOneOnOne({ feedback }: { feedback: FeedbackDto }) {
+export function AddToNextOneOnOne({ feedback }: { feedback: FeedbackDto }) {
   const t = useTranslations("conversations.AddToNextOneOnOne");
   const { user } = useAuth();
   const list = useOneOnOnes(feedback.visibility === "Shared");

@@ -27,11 +27,19 @@ import { dayMonth, firstName, fullDay } from "../year/year-words";
 import { CarriedFrom } from "./carried-from";
 import { PlanStarters, usePlanStarters } from "./plan-starters";
 import { GOALS_SPOTS } from "./goals-tour";
+import { TeamGoalStrip, type TeamGoal } from "./team-goal-strip";
 
 export const todayIso = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 };
+
+/** When the launch asked managers for their team's goal: a week after the year launched (D-157, as the server says). */
+function teamGoalsDueOn(cycle: CycleSummaryDto): string {
+  const from = new Date(`${(cycle.activatedAt ?? cycle.startDate).slice(0, 10)}T12:00:00`);
+  from.setDate(from.getDate() + 7);
+  return `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}-${String(from.getDate()).padStart(2, "0")}`;
+}
 
 /** Each goal's share of the plan: its weight, or an even share before any weight exists. */
 
@@ -53,7 +61,12 @@ const LANE = "grid grid-cols-[320px_minmax(0,1fr)_150px] items-center gap-[26px]
  * being written the bar shows the weights and the lanes the pace to come; once approved, progress in each goal's
  * state colour. A lane opens the goal's panel; the page's one action sends the plan or updates progress.
  */
-export function GoalsYou({ cycle, header }: { cycle: CycleSummaryDto; header: (actions?: ReactNode) => ReactNode }) {
+export function GoalsYou({ cycle, header, team }: {
+  cycle: CycleSummaryDto;
+  header: (actions?: ReactNode) => ReactNode;
+  /** The team's goal over the plan (D-172); undefined while the map loads. */
+  team: TeamGoal | null | undefined;
+}) {
   const t = useTranslations("goals.You");
   const locale = useLocale();
   const { user } = useAuth();
@@ -142,6 +155,17 @@ export function GoalsYou({ cycle, header }: { cycle: CycleSummaryDto; header: (a
   return (
     <>
       {header(actions)}
+      {team !== undefined && (team || !running) ? (
+        <TeamGoalStrip
+          team={team}
+          lead={reviewer ? { name: reviewer, id: reviewerId } : null}
+          dueOn={teamGoalsDueOn(cycle)}
+          under={team ? goals.filter((goal) => goal.parentObjectiveId === team.goal.id).length : 0}
+          total={goals.length}
+          onOpen={(objectiveId) => record.open(refFor(objectiveId))}
+          onStart={team && drafting && canAuthor ? () => setComposing({ title: "", parentObjectiveId: team.goal.id, parentTitle: team.goal.title }) : undefined}
+        />
+      ) : null}
       <section data-tour={GOALS_SPOTS.plan} className="grid gap-1.5 rounded-surface bg-card px-6 py-[22px]">
         <PlanTop plan={plan} cycle={cycle} even={even} reviewer={reviewer} reviewerId={reviewerId} today={today} />
         {returned ? (

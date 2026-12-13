@@ -23,7 +23,7 @@ export interface FusionWorkItem {
   href: string;
   /** The person the work concerns, when it isn't the viewer. */
   subject?: { displayName: string; employeeId?: string | null; photoUrl?: string | null } | null;
-  /** Module navigation path the item is counted under in the sidebar, e.g. `/performance/team`. */
+  /** Module navigation path the item is counted under in the sidebar, e.g. `/performance/goals`. */
   section?: string | null;
   /** The path the work belongs to, so the home can show where it stands. */
   steps?: FusionWorkStep[] | null;
@@ -41,6 +41,8 @@ export interface FusionWorkItem {
   actions?: FusionWorkAction[] | null;
   /** A time to book in place. */
   booking?: FusionWorkBooking | null;
+  /** The people waiting on this work, shown as faces (a team waiting on its goal). */
+  people?: Array<{ displayName: string; employeeId?: string | null; photoUrl?: string | null }> | null;
 }
 
 export interface FusionWorkLine {

@@ -1,0 +1,3 @@
+{"artifact":"a7605bb4-6f05-40e4-bfda-1d80a4bda6a4","doc":"round2/main","at":"2026-12-13","picks":{"s1":"b","s2":"a","s3":"a","s4":"b","s5":"b","s6":"a"},
+"notes":{"s3":"user: A, but it must handle many more rows cleanly","s4":"user: likes both representations; find a way to have both","s5":"user: B, richer and more polished; its other states considered and polished too","s6":"user: leaning heavily A, could take a few good things from B"},
+"extra":"user: the goal and progress drawers polished in earlier planning and execution work are liked; fit them into the redesign as they are or with a little polish"}

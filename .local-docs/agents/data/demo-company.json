@@ -94,7 +94,7 @@
     { "index": 21, "first": "Ines", "last": "Mejri", "title": "Senior Structural Engineer", "unit": "TMS-BLD-STR-T1", "manager": 5, "role": "peerA" },
     { "index": 22, "first": "Ahmed", "last": "Ben Slimane", "title": "BIM Coordinator", "unit": "TMS-BLD-BIM-T1", "manager": 10, "role": "peerB" },
     { "index": 23, "first": "Clara", "last": "Weber", "title": "MEP Engineer", "unit": "TMS-BLD-MEP-T1", "manager": 6, "role": "peerC" },
-    { "index": 24, "first": "Bechir", "last": "Sakka", "title": "Electrical Systems Lead", "unit": "TMS-BLD-MEP-T2", "manager": 6 },
+    { "index": 24, "first": "Bechir", "last": "Sakka", "title": "Electrical Systems Lead", "unit": "TMS-BLD-MEP-T2", "manager": 6, "role": "seconded" },
     { "index": 25, "first": "Meriem", "last": "Ayadi", "title": "Architecture Lead", "unit": "TMS-BLD-BIM-T2", "manager": 10 },
     { "index": 26, "first": "Skander", "last": "Ben Hmida", "title": "Bridges Lead", "unit": "TMS-INF-RDS-T2", "manager": 11 },
     { "index": 27, "first": "Yasmine", "last": "Hamdi", "title": "Structural Engineer", "unit": "TMS-BLD-STR-T1", "manager": 5, "role": "employee" },

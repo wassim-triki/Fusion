@@ -38,15 +38,3 @@ public enum ImprovementDirection
     Increase = 0,
     Decrease = 1,
 }
-
-/// <summary>
-/// Where an objective's authoritative progress comes from. Strategic and employee objectives are
-/// always <see cref="Direct"/>; an organizational objective is Direct or <see cref="Calculated"/>
-/// but never both (product-spec §21). Calculated progress rolls up configured contributing
-/// children only — alignment and contribution are distinct.
-/// </summary>
-public enum ObjectiveProgressSource
-{
-    Direct = 0,
-    Calculated = 1,
-}

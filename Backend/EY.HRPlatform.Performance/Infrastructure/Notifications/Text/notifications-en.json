@@ -51,6 +51,7 @@
   "YearNudge.peerInput": "{actor} nudged you: give your view, a colleague's review waits on it",
   "YearNudge.acknowledge": "{actor} nudged you: read and acknowledge your review",
   "YearNudge.unitGoal": "{actor} nudged you: set your unit's goals",
+  "YearNudge.oneOnOne": "{actor} nudged you: hold a 1:1 with your people",
   "YearNudge.context": "A nudge from {actor}",
   "YearNudge.subject": "A nudge from {actor}",
   "YearNudge.lead": "{actor} nudged you toward your next step in the year.",
@@ -177,5 +178,17 @@
   "OneOnOneInvite.action": "Open the 1:1",
   "OneOnOneInvite.cancelled.subject": "Your 1:1 with {subject} was cancelled",
   "OneOnOneInvite.cancelled.lead": "This meeting has been removed from your calendar.",
-  "OneOnOneInvite.reason": "You’re receiving this as a meeting participant."
+  "OneOnOneInvite.reason": "You’re receiving this as a meeting participant.",
+  "YearLaunched.reports": "{year} is open: write your goals",
+  "YearLaunched.reports.lead": "Put your plan forward to {manager} by {due:date}. Your first goal sits under your team's once it's written.",
+  "YearLaunched.reports.subject": "{title}",
+  "YearLaunched.teamGoal": "Write your team's goal for {year}",
+  "YearLaunched.teamGoal.subject": "{title}",
+  "YearLaunched.teamGoal.lead": "{unit} plans under it, {people} people in all. Publish it by {teamDue:date}; their plans are due {due:date}, and so is yours.",
+  "YearLaunched.teamGoal.action": "Write the team's goal",
+  "YearLaunched.owner": "You own a company goal for {year}",
+  "YearLaunched.owner.subject": "{title}",
+  "YearLaunched.owner.lead": "{goal}. Teams set their goals under it in the coming week; you see them land on Goals.",
+  "YearLaunched.owner.action": "See your goal",
+  "YearLaunched.items": "The company's goals for {year}"
 }

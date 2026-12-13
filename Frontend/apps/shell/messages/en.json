@@ -195,9 +195,8 @@
         "AtRisk": "At risk",
         "OffTrack": "Off track"
       },
-      "noState": "No update yet",
       "numeric": "{current} now · {measure}",
-      "done": "{percent} done",
+      "figure": "{done} of your year done, the pace is {pace}",
       "update": "Update progress",
       "approves": "{name} approves it",
       "plan": {
@@ -214,7 +213,10 @@
         "Execution": "Execution",
         "Review": "Review",
         "ResultsOut": "Results out"
-      }
+      },
+      "shareOfPlan": "{percent}% of your plan",
+      "weightedGrade": "Weighted grade {grade}",
+      "gradeOf": "Grade {grade}"
     },
     "open": {
       "title": "{company} is open",
@@ -335,12 +337,17 @@
       "work": {
         "plan": "Plan to approve",
         "book": "No 1:1 yet",
-        "review": "Review to write",
         "change": "Change to approve",
-        "checkIn": "Mid-year check-in"
+        "checkIn": "Mid-year check-in",
+        "asked": "Asked you"
       },
       "joinsOn": "Joins {day}",
-      "nothing": "Nothing for now"
+      "nothing": "Nothing for now",
+      "review": {
+        "ready": "Ready to write",
+        "sent": "Review sent",
+        "late": "Self-review late"
+      }
     },
     "firstWeek": {
       "title": "Your first week",
@@ -405,7 +412,8 @@
       "praise": "Give praise",
       "book": "Book a 1:1",
       "goal": "Update a goal",
-      "addPerson": "Add a person"
+      "addPerson": "Add a person",
+      "ask": "Ask for feedback"
     },
     "row": {
       "lookAtIt": "Look at it",
@@ -416,13 +424,31 @@
       "open": "Open",
       "booked": "Booked",
       "bookHint": "Book one, it lands in both calendars",
-      "failed": "That didn't go through. Try again."
+      "failed": "That didn't go through. Try again.",
+      "close": "Close",
+      "sendBack": "Send back with a note",
+      "toldCanStart": "{name} is told and can start updating the goals",
+      "more": "{count, plural, one {# more} other {# more}}",
+      "putOnNext": "Put it on the next 1:1",
+      "openGoal": "Open the goal",
+      "markDone": "Mark done",
+      "answer": "Answer",
+      "book": "Book a 1:1",
+      "pace": "The pace today is {percent}",
+      "updated": "Updated {day}",
+      "noUpdate": "No update yet",
+      "goalFailed": "The goal couldn't be loaded",
+      "writeReview": "Write review",
+      "continueReview": "Continue",
+      "nudge": "Nudge",
+      "nudged": "Reminded today",
+      "moreReviews": "{count, plural, one {# more review} other {# more reviews}}"
     },
     "quiet": {
       "title": "Nothing needs you today",
       "next": "Next: {what}, {when}.",
       "at": "{day} at {time}",
-      "agenda": "Add to the agenda",
+      "agenda": "See the agenda",
       "open": "Open"
     },
     "week": {
@@ -431,7 +457,8 @@
       "loading": "Loading your week",
       "nothing": "Nothing on this week",
       "failed": "{module}'s dates couldn't be loaded",
-      "book": "Book a 1:1"
+      "book": "Book a 1:1",
+      "agenda": "See the agenda"
     },
     "company": {
       "label": "The company's year",
@@ -569,16 +596,26 @@
       "nothing": "Nobody's anniversary, return or start in the next 30 days"
     },
     "people": {
-      "loading": "Loading your people",
-      "open": "{name}'s page",
-      "talk": "Talk it over",
-      "close": "Close"
+      "loading": "Loading your people"
     },
     "firstOneOnOnes": {
       "title": "{count, plural, other {No 1:1s yet with # of your team}}",
       "names": "{names}{count, plural, =0 {} other { and # more}}",
       "book": "Book them"
-    }
+    },
+    "needsCount": "{count, plural, one {One thing needs you} other {# things need you}}",
+    "selfReview": {
+      "title": "Your self-review is open",
+      "due": "Due {due}.",
+      "after": "{manager} reviews you after it.",
+      "start": "Start"
+    },
+    "result": {
+      "title": "Your {round} is out",
+      "from": "From {manager}",
+      "read": "Read it"
+    },
+    "reviewsDue": "Reviews due {day}, {count} to write"
   },
   "app": {
     "error": {

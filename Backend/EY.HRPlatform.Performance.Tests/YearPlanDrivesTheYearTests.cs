@@ -68,11 +68,11 @@ public sealed class YearPlanDrivesTheYearTests
         await using (var db = store.NewContext())
             Assert.Null(await ReviewRoundOpeningScanner.DraftTenantAsync(db, new TestPerformanceAudit(db), store.TenantId, ReviewOpens.AddDays(-13), default));
 
-        // HR drafting a round by hand takes the plan's dates too.
+        // HR drafting the round early takes the plan's dates too.
         await using (var db = store.NewContext())
         {
             var made = await new CreateReviewRoundHandler(db, store.Tenant, new TestPerformanceAudit(db), new FakeCoreWorkforceClient())
-                .Handle(new(cycle.Id, new("Second look", Start, End)), default);
+                .Handle(new(cycle.Id), default);
             Assert.True(made.IsSuccess);
             var second = await db.ReviewRounds.AsNoTracking().SingleAsync(r => r.Id == made.Value.Id);
             Assert.Equal(ReviewOpens, second.OpensOn);

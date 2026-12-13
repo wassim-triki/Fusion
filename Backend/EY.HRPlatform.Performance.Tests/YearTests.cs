@@ -1,4 +1,5 @@
 using EY.HRPlatform.Performance.Domain.Audit;
+using EY.HRPlatform.Performance.Domain.Conversations;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Notifications;
 using EY.HRPlatform.Performance.Domain.Objectives;
@@ -224,6 +225,39 @@ public sealed class YearTests
         public Task<object?> Send(object request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamRequest<TResponse> request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public IAsyncEnumerable<object?> CreateStream(object request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task HR_nudges_the_managers_without_a_recent_1on1_and_only_HR_may()
+    {
+        var w = await World.ArrangeAsync();
+        await using var db = w.Store.NewContext();
+        var now = DateTime.UtcNow;
+        // Lina met Nour last week but not Sami; Karim met Yasmine: only Lina has someone she hasn't met in six weeks.
+        foreach (var (manager, report, name) in new[] { (w.Lina, w.Nour, "Lina"), (w.Karim, w.Yasmine, "Karim") })
+        {
+            var (series, meeting) = OneOnOneSeries.Start(w.Store.TenantId, manager, report, OneOnOneCadence.Weekly, manager, now.AddDays(-7), now.AddDays(-8), name, "Report");
+            meeting.Complete(series, manager, now.AddDays(-7));
+            db.AddRange(series, meeting);
+        }
+        await db.SaveChangesAsync();
+        var lapsed = await ManagersWithoutOneOnOne.ListAsync(db, w.Cycle.Id, Today, default);
+        Assert.Equal((w.Lina, 1), (Assert.Single(lapsed).EmployeeId, lapsed[0].People));
+
+        var handler = new NudgeManagersHandler(db, new TestPerformanceAudit(db), new PerformanceNotifications(db));
+        var refused = await handler.Handle(new(w.Cycle.Id, new CycleVisibilityActor(w.Lina, false, null)), default);
+        Assert.True(refused.IsFailure);
+        Assert.Empty(await db.Notifications.ToListAsync());
+
+        var sent = await handler.Handle(new(w.Cycle.Id, new CycleVisibilityActor(Guid.NewGuid(), true, "Tenant")), default);
+        Assert.Equal(1, sent.Value.Nudged);
+        var told = Assert.Single(await db.Notifications.ToListAsync());
+        Assert.Equal((w.Lina, "YearNudge.oneOnOne"), (told.RecipientEmployeeId, told.TitleKey));
+
+        // Another company never finds the year.
+        await using var other = w.Store.NewContext(new TestTenantContext(Guid.NewGuid()));
+        Assert.True((await new NudgeManagersHandler(other, new TestPerformanceAudit(other), new PerformanceNotifications(other))
+            .Handle(new(w.Cycle.Id, new CycleVisibilityActor(Guid.NewGuid(), true, "Tenant")), default)).IsFailure);
     }
 
     /// <summary>Lina manages Nour (no plan) and Sami (plan submitted); Yasmine, under Karim, has an approved plan nobody updated.</summary>

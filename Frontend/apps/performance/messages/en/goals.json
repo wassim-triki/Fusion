@@ -1,44 +1,26 @@
 {
-  "DirectionNode": {
-    "personal": "{total} personal",
-    "hideThem": "{counts}. Hide them",
-    "showThem": "{counts}. Show them",
-    "collapse": "Collapse {title}",
-    "expandHiddenObjective": "Expand {title}, {hiddenCount} hidden objective",
-    "expandHiddenObjectives": "Expand {title}, {hiddenCount} hidden objectives"
-  },
-  "PersonalNode": {
-    "you": "You",
-    "personalObjective": "Personal objective"
-  },
-  "HiddenNode": {
-    "notVisibleToYou": "+{count} not visible to you"
-  },
-  "AlignmentMap": {
-    "statusKey": "Status key"
-  },
   "CompanyComposerHost": {
-    "thisObjectiveCantBeEdited": "This objective can’t be edited.",
-    "openingObjective": "Opening objective…",
+    "thisObjectiveCantBeEdited": "This goal can’t be edited.",
+    "openingObjective": "Opening goal…",
     "published": "Company direction published.",
-    "updated": "Objective updated.",
-    "savedDraft": "Company objective saved as draft."
+    "updated": "Goal updated.",
+    "savedDraft": "Company goal saved as draft."
   },
   "OrgComposerHost": {
-    "thisObjectiveCantBeEdited": "This objective can’t be edited."
+    "thisObjectiveCantBeEdited": "This goal can’t be edited."
   },
   "ComposerSkeleton": {
-    "createTeamObjective": "Create team objective",
-    "editTeamObjective": "Edit team objective",
-    "loadingObjective": "Loading objective"
+    "createTeamObjective": "Create team goal",
+    "editTeamObjective": "Edit team goal",
+    "loadingObjective": "Loading goal"
   },
   "OrgObjectiveComposer": {
     "milestoneWeightsTotalAssignMore": "Milestone weights total {weightSum}%. Assign {value}% more to publish.",
     "milestoneWeightsTotalRemoveTo": "Milestone weights total {weightSum}%. Remove {value}% to publish.",
     "draftSaved": "Draft saved.",
-    "teamObjectivePublished": "Team objective published.",
-    "editTeamObjective": "Edit team objective",
-    "createTeamObjective": "Create team objective",
+    "teamObjectivePublished": "Team goal published.",
+    "editTeamObjective": "Edit team goal",
+    "createTeamObjective": "Create team goal",
     "owningTeam": "Owning team",
     "companyStrategy": "Company strategy",
     "organizational": "Organizational",
@@ -46,42 +28,34 @@
     "improveTalentDevelopmentExecution": "Improve talent development execution",
     "description": "Description",
     "optional": "(optional)",
-    "theContributionThisObjectiveMakes": "The contribution this objective makes to the direction above.",
-    "objectiveDefinition": "Objective definition",
-    "organizationalScope": "Organizational scope",
+    "theContributionThisObjectiveMakes": "The contribution this goal makes to the direction above.",
+    "objectiveDefinition": "The goal",
+    "organizationalScope": "Team",
     "owningUnit": "Owning unit",
     "chooseTheOwningTeamAbove": "Choose the owning team above",
-    "accountablePerson": "Accountable person",
-    "thisTeamHasNoEligible": "This team has no eligible owners for the cycle.",
+    "accountablePerson": "Owner",
+    "thisTeamHasNoEligible": "This team has no eligible owners for the year.",
     "start": "Start",
     "end": "End",
-    "scopeAccountability": "Scope & accountability",
-    "measureDirectly": "Measure directly",
-    "trackThisObjectiveWithIts": "Track this objective with its own business measure.",
-    "calculateFromContributors": "Calculate from contributors",
-    "rollUpFromPublishedDirect": "Roll up from published direct child objectives.",
+    "scopeAccountability": "Team and owner",
     "readyToPublish": "Ready to publish",
-    "progressRollsUpFromThe": "Progress rolls up from the objectives aligned beneath this one.",
     "measurement": "Measurement",
-    "howWillProgressOnThis": "How will progress on this objective be measured?",
+    "howWillProgressOnThis": "How will progress on this goal be measured?",
     "cancel": "Cancel",
     "saving": "Saving…",
     "saveAsDraft": "Save as draft",
     "publishing": "Publishing…",
-    "publishObjective": "Publish objective",
+    "publishObjective": "Publish goal",
     "couldNotSaveTheDraft": "Could not save the draft.",
-    "couldNotSaveTheObjective": "Could not save the objective."
+    "couldNotSaveTheObjective": "Could not save the goal.",
+    "unitGoalFor": "{unit}'s goal for {year}",
+    "publishTo": "{count, plural, one {Publish to # person} other {Publish to # people}}"
   },
   "AlignmentEditor": {
-    "alignment": "Alignment",
-    "chooseTheOrganizationalDirectionThis": "Choose the organizational direction this objective supports.",
-    "alignToOrganizationalDirection": "Align to organizational direction",
-    "connectThisObjectiveToA": "Connect this objective to a published upstream objective.",
-    "standaloneTeamObjective": "Standalone team objective",
-    "keepThisObjectiveWithinMy": "Keep this objective within My Team without an upstream link.",
-    "upstreamObjective": "Upstream objective",
     "teamOptionsCouldNotBe": "Team options could not be loaded. Close and try again.",
-    "noPublishedUpstreamObjectivesAre": "No published upstream objectives are available. You can still create a standalone objective."
+    "underWhich": "Under which company goal?",
+    "noneOfThese": "None of these",
+    "noCompanyGoalsYet": "The company has no goals published yet."
   },
   "AlignmentTargetPicker": {
     "organizationalDirection": "Organizational direction",
@@ -90,13 +64,13 @@
     "noAlignment": "No alignment",
     "company": "Company",
     "organizational": "Organizational",
-    "chooseAnUpstreamObjective": "Choose an upstream objective",
+    "chooseAnUpstreamObjective": "Choose an upstream goal",
     "standalone": "Standalone",
-    "createATeamObjectiveWithout": "Create a team objective without an upstream link."
+    "createATeamObjectiveWithout": "Create a team goal without an upstream link."
   },
   "OwnerPicker": {
     "teamMember": "Team member",
-    "activeTeamMemberAtCycle": "Active team member at cycle start",
+    "activeTeamMemberAtCycle": "Active team member at the start of the year",
     "chooseAnAccountableOwner": "Choose an accountable owner",
     "searchTeamMembers": "Search team members…",
     "noEligibleTeamMembersMatch": "No eligible team members match your search.",
@@ -113,43 +87,16 @@
     "employee": "Employee",
     "yourUnit": "Your {type}",
     "yourOrganization": "Your company",
-    "companyObjective": "Company objective",
+    "companyObjective": "Company goal",
     "companyStrategy": "Company strategy",
     "organizational": "Organizational"
   },
-  "map": {
-    "status": {
-      "OnTrack": "On track",
-      "AtRisk": "At risk",
-      "OffTrack": "Off track"
-    },
-    "notReported": "Not reported",
-    "noProgress": "No progress yet",
-    "percent": "{value}%",
-    "company": "Company",
-    "yourObjective": "Your objective",
-    "personalObjective": "Personal objective",
-    "unit": "Unit",
-    "companyObjective": "Company objective",
-    "unitObjective": "{scope} objective",
-    "accessible": "{scope}, {title}, {status}, {progress}",
-    "onTrack": "{count} on track",
-    "atRisk": "{count} at risk",
-    "offTrack": "{count} off track",
-    "noStatus": "{count} not reported",
-    "personal": "{count, plural, one {# personal objective} other {# personal objectives}}",
-    "personalWithParts": "{count, plural, one {# personal objective} other {# personal objectives}}: {parts}"
-  },
   "Place": {
     "loading": "Loading goals",
-    "loadingTheMap": "Loading the map",
     "noYearYet": "No year is running yet",
     "goals": "Goals",
     "you": "You",
     "company": "Company",
-    "view": "View",
-    "goalsView": "Goals",
-    "map": "Map",
     "addACompanyGoal": "Add a company goal",
     "addAUnitGoal": "Add a unit goal"
   },
@@ -181,33 +128,34 @@
     "milestonesDone": "{done} of {count} done",
     "valueOn": "{value}, {day}",
     "noUpdateYet": "No update yet",
-    "askedOn": "Asked {day}"
+    "askedOn": "Asked {day}",
+    "under": "under",
+    "underIt": "{count} of your {total, plural, one {# goal} other {# goals}} under it",
+    "teamGoalBy": "{name} writes your team's goal by {day}",
+    "teamGoalSoon": "{name} writes your team's goal soon",
+    "teamGoalLine": "Your team's goal, {line}",
+    "startUnderIt": "Start a goal under it"
   },
   "Company": {
-    "noUpdateYet": "No update yet",
     "you": "You",
-    "yourUnit": "your unit",
     "noCompanyGoals": "No company goals yet",
     "company": "Company",
     "addAUnitGoal": "Add a unit goal",
     "drafts": "Not published yet",
     "notPublished": "Draft",
-    "noUnitGoals": "No goals for this unit yet",
-    "noOnesGoalsYet": "Nobody's goals support it yet",
-    "straightUnder": "{name}, straight under it",
     "goals": "{count, plural, one {# goal} other {# goals}}",
-    "yours": "{name}, yours",
-    "yourTeamUnder": "Your team’s goals under it",
-    "goalsUnder": "Goals under it",
     "people": "{count, plural, one {# person} other {# people}}",
-    "othersGoals": "{count, plural, one {# more goal you can’t open} other {# more goals you can’t open}}",
-    "noGoalYet": "No goal yet",
     "nudgeHead": "Nudge {name}",
     "nudgeTitle": "{name} gets one reminder to set the unit's goal",
     "nudged": "Nudged",
     "nudgedHead": "Nudged {name}",
     "nudgeFailed": "The nudge couldn't be sent.",
-    "yoursToSet": "Yours to set"
+    "yoursToSet": "Yours to set",
+    "withoutGoal": "{count, plural, one {# team without a goal} other {# teams without a goal}}",
+    "teamsUnder": "{count, plural, =0 {No team under it yet} one {# team under it} other {# teams under it}}",
+    "peopleStraightUnder": "{count, plural, one {# person straight under it} other {# people straight under it}}",
+    "yourTeamLead": "{name}, your team",
+    "moreTeams": "{count, plural, one {# more team} other {# more teams}}"
   },
   "Carried": {
     "from": "Carried from {year} · {progress}% there"
@@ -234,5 +182,39 @@
     "milestones": "{done} of {count} milestones",
     "valueOf": "{value} of {target}",
     "name": "Goals"
+  },
+  "Team": {
+    "noTeamGoal": "Your team has no goal for this year yet",
+    "ofPeople": "{approved} of {total}",
+    "plansApproved": "plans approved",
+    "waiting": "{count, plural, one {# plan waits on you, since {day}} other {# plans wait on you, the oldest since {day}}}",
+    "waitingNoDay": "{count, plural, one {# plan waits on you} other {# plans wait on you}}",
+    "openPlan": "Open {name}'s plan",
+    "openOldest": "Open {name}'s first",
+    "under": "Under",
+    "goalsUnder": "Your people's goals under it",
+    "goalsFrom": "{count, plural, one {# goal} other {# goals}} from {people, plural, one {# person} other {# people}}",
+    "noneUnder": "No goals under it yet. They show here once a plan is sent.",
+    "you": "You",
+    "moreGoals": "{count, plural, one {# more goal} other {# more goals}}",
+    "plans": "Plans",
+    "stateSince": "{state} since {day}",
+    "state": {
+      "Submitted": "Waits on you",
+      "ReturnedForChanges": "Sent back",
+      "Approved": "Approved",
+      "Draft": "Writing",
+      "NotStarted": "Not started"
+    },
+    "goalsCount": "{count, plural, one {# goal} other {# goals}}",
+    "nothingToRead": "Nothing sent yet",
+    "open": "Open",
+    "nudge": "Nudge",
+    "nudgedShort": "Nudged",
+    "nudged": "{name} is reminded",
+    "nudgeTitle": "Remind {name} to write and send their plan",
+    "nudgeFailed": "Couldn't send the reminder",
+    "legendTeam": "Under the team's goal",
+    "legendOther": "Under another goal"
   }
 }

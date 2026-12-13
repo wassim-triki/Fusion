@@ -135,6 +135,33 @@ public sealed class FeedbackHttpTests
     }
 
     [Fact]
+    public async Task A_managers_team_view_holds_feedback_about_their_reports_only_and_never_what_is_private_to_another()
+    {
+        var w = await ArrangeAsync();
+        await using var _ = w.Factory;
+        var aboutRim = (await GiveAsync(w, w.Leila, w.Rim, message: "Rim is a good teammate")).GetProperty("id").GetGuid();
+        var aboutRimPrivately = (await GiveAsync(w, w.Leila, w.Rim, "ManagerOnly", "Rim struggled with the release")).GetProperty("id").GetGuid();
+        var aboutLeila = (await GiveAsync(w, w.Rim, w.Leila, message: "Leila reviews fast")).GetProperty("id").GetGuid();
+        var aboutKarimPrivately = (await GiveAsync(w, w.Leila, w.Karim, "ManagerOnly", "Karim is stretched")).GetProperty("id").GetGuid();
+
+        var karimTeam = await ListAsync(w, w.Karim, Manager, "team");
+        Assert.Contains(aboutRim, karimTeam);
+        Assert.Contains(aboutRimPrivately, karimTeam); // addressed to him
+        Assert.DoesNotContain(aboutLeila, karimTeam); // someone outside his team
+        Assert.DoesNotContain(aboutKarimPrivately, karimTeam);
+
+        // Amira manages Karim: shared feedback about him reaches her, what was private to Karim's manager (her) too, but not about Rim.
+        var amiraTeam = await ListAsync(w, w.Amira, Manager, "team");
+        Assert.Contains(aboutKarimPrivately, amiraTeam);
+        Assert.Contains(aboutLeila, amiraTeam);
+        Assert.DoesNotContain(aboutRim, amiraTeam);
+        Assert.DoesNotContain(aboutRimPrivately, amiraTeam);
+
+        // An employee without reports gets nothing from the team view.
+        Assert.Empty(await ListAsync(w, w.Rim, Employee, "team"));
+    }
+
+    [Fact]
     public async Task Feedback_about_an_objective_must_be_the_receivers_own_or_published_direction()
     {
         var w = await ArrangeAsync();

@@ -7,6 +7,7 @@ import { ReviewPage } from "./review-page";
 const m = vi.hoisted(() => ({
   record: null as PerformanceReviewDto | null,
   year: [] as ReviewYearItemDto[],
+  look: null as { flag: { kind: string; managerAverage: number; everyoneAverage: number } } | null,
   saveSelf: vi.fn(), submitSelf: vi.fn(), saveManager: vi.fn(), submitManager: vi.fn(), close: vi.fn(),
   acknowledge: vi.fn(), draft: vi.fn(), takeBack: vi.fn(), nudge: vi.fn(), talk: vi.fn(), comment: vi.fn(), change: vi.fn(),
 }));
@@ -35,6 +36,7 @@ vi.mock("../../api/use-review-work", () => ({
   useScheduleCommands: () => ({ moveReview: { mutateAsync: vi.fn(), isLoading: false } }),
   useReviewsApi: () => ({ draft: m.draft }),
   useReviewYear: () => ({ data: m.year, isLoading: false }),
+  useCalibrationLook: () => ({ data: m.look }),
   useReviewActions: () => ({
     takeBack: { mutateAsync: m.takeBack, isLoading: false }, nudge: { mutateAsync: m.nudge, isLoading: false },
     talkItOver: { mutateAsync: m.talk, isLoading: false }, comment: { mutateAsync: m.comment, isLoading: false },
@@ -79,6 +81,7 @@ function review(overrides: Partial<PerformanceReviewDto>): PerformanceReviewDto 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.look = null;
   m.year = [{ number: 1, key: praiseKey, kind: "praise", at: "2026-10-05T10:00:00Z", who: "Salah Ben Hassine", title: null, body: "The incident drill was the best we have run.", path: null, private: false }];
   for (const fn of [m.saveSelf, m.submitSelf, m.saveManager, m.submitManager]) fn.mockResolvedValue({ id: "review-1", state: "ManagerAssessment", dueDate: null, version: 3 });
 });
@@ -134,7 +137,10 @@ describe("Writing a review beside the year (H3)", () => {
       ] } });
     m.draft.mockResolvedValue({ outcome: "Abstained", sentences: [], sourceCount: 1, privateSentenceCount: 0, sourceKinds: [] });
     m.nudge.mockResolvedValue({ nudged: 1 });
+    // Before sending, he learns calibration will look at this one and why (D-185).
+    m.look = { flag: { kind: "ratesHigh", managerAverage: 4.4, everyoneAverage: 3.6 } };
     render(<ReviewPage />);
+    expect(screen.getByText("you rate higher than most managers, 4.4 against 3.6")).toBeTruthy();
     await waitFor(() => expect(m.draft).toHaveBeenCalledWith("review-1", "Question", "q-m"));
     expect(await screen.findByText("AI drafts this when Aicha's self-review is in")).toBeTruthy();
     // Where each part comes from, and what the review waits on in plain words (B-454, B-464).
@@ -151,7 +157,7 @@ describe("Writing a review beside the year (H3)", () => {
 });
 
 describe("Results, read like a letter (D-73)", () => {
-  it("leads with the overall rating, reads peers' words with their names, and is acknowledged or talked over in place", async () => {
+  it("leads with the overall rating, reads a peer's words, and is acknowledged or talked over in place", async () => {
     m.record = review({ state: "Finalized", canEditSelfAssessment: false, canAcknowledge: true, finalRating: 4, finalizedAt: "2099-04-09T10:00:00Z",
       selfAssessment: { summary: "", overallRating: 4, savedAt: null, submittedAt: "2099-03-10T10:00:00Z" },
       managerAssessment: { summary: "", overallRating: 4, savedAt: null, submittedAt: "2099-03-20T10:00:00Z" },
@@ -166,7 +172,6 @@ describe("Results, read like a letter (D-73)", () => {
     expect(screen.getByRole("heading", { name: "Your FY2027 year-end" })).toBeTruthy();
     expect(screen.getAllByText("Strong").length).toBeGreaterThan(0);
     expect(screen.getByText("You ran the best incident drill the team has had.")).toBeTruthy();
-    expect(screen.getByText("Leila Ben Salah")).toBeTruthy();
     expect(screen.getByText("“Calm in release week.”")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Talk it over in our 1:1/ }));
     await waitFor(() => expect(m.talk).toHaveBeenCalled());

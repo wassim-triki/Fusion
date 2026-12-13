@@ -1,22 +1,4 @@
 {
-  "NewReviewRoundPage": {
-    "loadingCycle": "جارٍ تحميل الدورة",
-    "cycle": "الدورة",
-    "noActiveCycle": "لا دورة نشطة",
-    "aReviewRoundBelongsTo": "تنتمي جولة التقييم إلى دورة نشطة. اختر واحدة قبل بدء جولة.",
-    "cycleIsNotActive": "الدورة غير نشطة",
-    "reviewRoundsCanOnlyBe": "لا يمكن إنشاء جولات التقييم إلا داخل دورة نشطة.",
-    "startAReviewRound": "بدء جولة تقييم",
-    "reviews": "التقييمات",
-    "aRoundOpensAReview": "تفتح الجولة فترة تقييم لهذه الدورة. تبدأ قائمة المشمولين بقائمة الدورة المؤكدة.",
-    "roundName": "اسم الجولة",
-    "reviewPeriodStarts": "بداية فترة التقييم",
-    "reviewPeriodEnds": "نهاية فترة التقييم",
-    "cancel": "إلغاء",
-    "creating": "جارٍ الإنشاء…",
-    "createRound": "إنشاء الجولة",
-    "couldNotCreateThisReview": "تعذّر إنشاء جولة التقييم هذه."
-  },
   "CalibratedOutcome": {
     "afterCalibration": "بعد المعايرة",
     "youGave": "قدّرتَ {originalRating} · {originalRating2}",
@@ -26,133 +8,12 @@
     "wontSee": "لن يرى {subject}",
     "yourRatingTheReason": "تقديرك، والسبب"
   },
-  "PeerListDrawer": {
-    "askedColleague": "سأل {first} {length} زميل",
-    "askedColleagues": "سأل {first} {length} زملاء",
-    "keep": "إبقاء",
-    "swap": "استبدال",
-    "remove": "إزالة {displayName}",
-    "add": "إضافة",
-    "later": "لاحقًا",
-    "approve": "اعتماد {length}",
-    "praise": "{praiseExchanged} إشادات"
-  },
-  "PeerRequestForm": {
-    "youDeclinedThisRequest": "اعتذرت عن هذا الطلب.",
-    "reviews": "التقييمات",
-    "due": "مستحق في {dueDate}",
-    "sent": "أُرسلت",
-    "hr": "الموارد البشرية",
-    "of": "{value} من {length}",
-    "declineRequest": "الاعتذار عن الطلب",
-    "decline": "اعتذار",
-    "saving": "جارٍ الحفظ…",
-    "saved": "حُفظت {savedAt}"
-  },
-  "ReviewDraftBlock": {
-    "draft": "صياغة",
-    "undo": "تراجع",
-    "drafting": "جارٍ الصياغة",
-    "regenerate": "إعادة التوليد"
-  },
-  "ReadyDraft": {
-    "discard": "تجاهل",
-    "insert": "إدراج",
-    "kind": {
-      "objective": "الأهداف",
-      "evidence": "الأدلة",
-      "feedback": "الملاحظات",
-      "praise": "الإشادات",
-      "one-on-one": "ملاحظات اللقاءات الفردية",
-      "private-note": "ملاحظاتك الخاصة",
-      "peer": "مساهمات الزملاء"
-    }
-  },
-  "SourceChip": {
-    "open": "فتح"
-  },
   "LevelCards": {
     "theirView": "رأيه"
   },
   "ProgressRing": {
     "noProgressYet": "لا تقدم بعد",
     "progress": "تقدم {share}%"
-  },
-  "ReviewRecordPage": {
-    "review": "التقييم"
-  },
-  "YearChips": {
-    "developmentGoals": "{developmentGoals} أهداف تطوير",
-    "feedback": "{feedback} ملاحظات",
-    "praise": "{praise} إشادات",
-    "oneOnOnes": "{count} لقاءات فردية",
-    "released": "منشور"
-  },
-  "SubjectHeading": {
-    "reviews": "التقييمات",
-    "your": "{toLowerCase} الخاص بك",
-    "reviewsYou": "{slice}–{slice2} · يقيّمك {reviewerDisplayName}"
-  },
-  "SelfAssessmentWriter": {
-    "reviewsYou": "{slice}–{slice2} · يقيّمك {reviewerDisplayName}{value}",
-    "yourReviewsStages": "مراحل تقييمك",
-    "objectives": "الأهداف",
-    "competencies": "الكفاءات",
-    "questions": "الأسئلة",
-    "left": "متبقية",
-    "due": "مستحق في {selfAssessmentDue}",
-    "questionsLeft": "{count, plural, one {سؤال واحد} two {سؤالان} other {# أسئلة}}"
-  },
-  "PeersAsked": {
-    "remove": "إزالة {displayName}",
-    "sendTo": "إرسال إلى {reviewer}",
-    "cancel": "إلغاء",
-    "change": "تغيير"
-  },
-  "ObjectiveCard": {
-    "feedback": "{authorName} · ملاحظات، {dayLabel}"
-  },
-  "SubmittedView": {
-    "submitted": "أُرسل {dayLabel}",
-    "isWritingYourReview": "يكتب {reviewer} تقييمك",
-    "yourReviewsStages": "مراحل تقييمك",
-    "locked": "مقفل",
-    "competencies": "الكفاءات",
-    "rated": "{length} مقدّرة · {join}",
-    "questions": "الأسئلة",
-    "answered": "{length} مُجاب عنها",
-    "overall": "العام{value}"
-  },
-  "ReleasedView": {
-    "acknowledged": "اطُّلع عليه",
-    "pdf": "PDF",
-    "yourResult": "نتيجتك",
-    "objectives": "الأهداف",
-    "competencies": "الكفاءات",
-    "acknowledge": "اطّلاع",
-    "released": "منشور"
-  },
-  "ReviewerView": {
-    "reviews": "التقييمات",
-    "submitReview": "إرسال التقييم",
-    "pdf": "PDF",
-    "reviewStages": "مراحل التقييم",
-    "whereTheReviewStands": "أين وصل التقييم",
-    "yours": "رأيك",
-    "objectives": "الأهداف",
-    "you": "أنت",
-    "competencies": "الكفاءات",
-    "competency": "الكفاءة",
-    "comment": "التعليق",
-    "overall": "العام",
-    "potential": "الإمكانات",
-    "theirView": "رأي {subject}: {level}"
-  },
-  "PeerAnswers": {
-    "noAnswersYet": "لا إجابات بعد.",
-    "showLess": "عرض أقل",
-    "showAll": "عرض الكل",
-    "declined": "اعتذر {displayName}"
   },
   "AdministratorView": {
     "managerAssessment": "تقييم المدير",
@@ -204,16 +65,10 @@
   },
   "Workspace": {
     "reviews": "التقييمات",
-    "newRound": "جولة جديدة",
     "noReviewYetIn": "لا تقييم بعد في",
-    "thisCycle": "هذه الدورة",
+    "thisCycle": "هذه السنة",
     "reviewsYouWrite": "التقييمات التي تكتبها",
     "yourTeam": "فريقك"
-  },
-  "YourReviewsCount": {
-    "yourReviews": "تقييماتك",
-    "due": "مستحقة في {due}",
-    "readyNow": "{ready} جاهزة الآن"
   },
   "OwnReviewCard": {
     "yourResultIsReleased": "نُشرت نتيجتك",
@@ -249,50 +104,34 @@
   "NotIncluded": {
     "youreNotInThe": "لست مشمولًا في {roundName}"
   },
-  "ReadyForYou": {
-    "readyForYou": "جاهزة لك",
-    "writeReview": "كتابة التقييم",
-    "overall": "عام",
-    "noSelfAssessment": "لا تقييم ذاتي",
-    "view": "رأي {row}",
-    "of": "{peerAnswered} من {peerTotal}",
-    "noneAsked": "لم يُسأل أحد",
-    "peers": "الزملاء",
-    "noProgressYet": "لا تقدم بعد",
-    "atRisk": "· {atRisk} في خطر",
-    "plan": "الخطة",
-    "feedback": "ملاحظات ·",
-    "praise": "إشادات",
-    "theirYear": "عامه"
-  },
   "TeamTable": {
     "person": "الشخص",
     "peers": "الزملاء",
     "selfAssessment": "التقييم الذاتي",
-    "peerInput": "مساهمات الزملاء",
     "yourReview": "تقييمك",
     "action": "الإجراء"
   },
   "TeamRow": {
-    "notAsked": "لم يُطلب",
-    "submitted": "مُرسل",
     "writing": "قيد الكتابة",
-    "notStarted": "لم يبدأ",
-    "due": "مستحق في {dueDate}",
-    "of": "{peerAnswered} من {peerTotal}",
-    "declined": "{peerDeclined} اعتذروا",
-    "inCalibration": "في المعايرة",
-    "youRated": "قدّرتَ {value}",
-    "final": "النهائي {finalRating}",
-    "changedInCalibration": "تغيّر في المعايرة",
-    "calibrated": "مُعايَر",
-    "after": "بعد {name}",
     "readyToWrite": "جاهز للكتابة",
     "closed": "مغلق",
-    "released": "منشور",
     "writeReview": "كتابة التقييم",
     "openSReview": "فتح تقييم {subjectDisplayName}",
-    "asked": "سُئل {peerCount}"
+    "selfIn": "وصل {day}",
+    "selfNotIn": "لم يصل، الاستحقاق {day}",
+    "selfDue": "الاستحقاق {day}",
+    "peers": "{answered} من {total}",
+    "peersDeclined": "{answered} من {total}، اعتذر {declined}",
+    "onceItsIn": "بعد وصوله",
+    "writingSaved": "قيد الكتابة، حُفظ {day}",
+    "sent": "أُرسل، {label}",
+    "sentChanged": "أُرسل، {label}، الآن {final}",
+    "sentPlain": "أُرسل",
+    "continue": "تابع",
+    "nudge": "تذكير",
+    "nudged": "تم التذكير اليوم",
+    "couldntNudge": "تعذّر إرسال التذكير.",
+    "open": "فتح"
   },
   "SessionLead": {
     "toLookAt": "{count, plural, one {تقييم واحد للمراجعة} other {# تقييمات للمراجعة}}",
@@ -305,7 +144,7 @@
     "managerReviewsClose": "إغلاق تقييمات المديرين",
     "calibration": "المعايرة",
     "whenManagerReviewsAreIn": "عند وصول تقييمات المديرين",
-    "cycleEnds": "نهاية الدورة",
+    "cycleEnds": "نهاية السنة",
     "runningLaunched": "جارية · أُطلقت {dayLabel}",
     "person": "شخص",
     "people": "أشخاص",
@@ -326,7 +165,6 @@
   "FirstRoundCard": {
     "eyebrow": "خطوتك التالية",
     "headline": "جهّز جولة التقييم لـ <em>{year}</em>",
-    "setUp": "تجهيز الجولة",
     "inYear": "في السنة",
     "approved": "خطط معتمدة",
     "yearEnds": "نهاية السنة"
@@ -386,16 +224,10 @@
     "closed": "مغلقة"
   },
   "RunningActions": {
-    "calibration": "المعايرة",
-    "finalizeAndRelease": "اعتماد ونشر {ready}",
-    "finalizeAndRelease2": "اعتماد ونشر",
-    "reviewReleased": "نُشر {length} تقييم.",
-    "reviewsReleased": "نُشرت {length} تقييمات.",
-    "readyReviewsCouldntBeReleased": "تعذّر نشر التقييمات الجاهزة."
+    "calibration": "المعايرة"
   },
   "MoveDueDates": {
     "dueDatesMovedEveryoneAffected": "نُقلت مواعيد الاستحقاق. أُبلغ كل المعنيين.",
-    "dueDates": "مواعيد الاستحقاق",
     "moveDueDates": "نقل مواعيد الاستحقاق",
     "everyoneAffectedIsNotifiedRecorded": "يُبلّغ كل المعنيين، يُسجّل في نشاط الجولة",
     "due": "موعد {label}",
@@ -412,38 +244,8 @@
     }
   },
   "RoundRunning": {
-    "due": "مستحق في {dueDate}",
-    "released": "منشورة",
-    "byTeam": "حسب الفريق",
-    "furthestBehindFirst": "الأكثر تأخرًا أولًا",
-    "team": "الفريق",
-    "self": "ذاتي",
-    "peers": "الزملاء",
-    "manager": "المدير",
-    "attention": "انتباه",
-    "person": "شخص",
-    "people": "أشخاص",
-    "reminders": "التذكيرات",
-    "next": "التالي: {date}",
-    "nothingOpenToRemind": "لا شيء مفتوح للتذكير.",
-    "n3DaysBeforeEachDue": "قبل 3 أيام من كل موعد، واليوم التالي، ثم أسبوعيًا، داخل التطبيق وبالبريد",
     "roundActivity": "نشاط الجولة",
-    "configurationFrozenAtLaunch": "الإعدادات، مثبّتة عند الإطلاق",
-    "selfTile": "التقييمات الذاتية",
-    "peerTile": "مساهمات الزملاء",
-    "managerTile": "تقييمات المديرين",
-    "open": "{open} مفتوحة",
-    "openLate": "{open} مفتوحة، {late} متأخرة",
-    "declined": "{declined} اعتذروا",
-    "readyToWrite": "{count} جاهزة للكتابة",
-    "afterCalibration": "بعد المعايرة",
-    "readyToRelease": "{count} جاهزة للنشر",
-    "reminder": {
-      "self": "{count} تقييمات ذاتية",
-      "peerLists": "{count} قوائم زملاء",
-      "peerInputs": "{count} إجابات زملاء",
-      "managers": "{count} تقييمات مديرين"
-    }
+    "configurationFrozenAtLaunch": "الإعدادات، مثبّتة عند الإطلاق"
   },
   "Activity": {
     "noActivityYet": "لا نشاط بعد."
@@ -490,7 +292,7 @@
     "to": "إلى",
     "reviewPeriodEnds": "نهاية فترة التقييم",
     "period": "الفترة",
-    "withinTheCycle": "ضمن الدورة",
+    "withinTheCycle": "ضمن السنة",
     "selfAssessment": "التقييم الذاتي",
     "thePersonReflectsFirst": "يتأمل الشخص أولًا",
     "peerInput": "مساهمات الزملاء",
@@ -517,14 +319,14 @@
     "reminders3DaysBeforeThe": "تذكيرات قبل 3 أيام، واليوم التالي، ثم أسبوعيًا",
     "whosIn": "المشمولون",
     "reviewers": "المراجعون",
-    "managerAtCycleStartFrom": "المدير عند بدء الدورة، من الموارد البشرية الأساسية",
+    "managerAtCycleStartFrom": "المدير عند بدء السنة، من الموارد البشرية الأساسية",
     "readyToLaunch": "جاهزة للإطلاق",
     "launch": "الإطلاق",
-    "periodInsideTheCycle": "الفترة داخل الدورة",
+    "periodInsideTheCycle": "الفترة داخل السنة",
     "componentsCompetencies": "{round} عناصر، {length} كفاءات",
     "questionsFor": "{length} أسئلة لـ",
     "audiences": "فئات",
-    "dueDatesBeforeTheCycle": "مواعيد الاستحقاق قبل نهاية الدورة",
+    "dueDatesBeforeTheCycle": "مواعيد الاستحقاق قبل نهاية السنة",
     "person": "شخص",
     "people": "أشخاص",
     "toResolve": "· {subjectIssueCount} للمعالجة",
@@ -554,7 +356,7 @@
       "NoPeerQuestions": "تحتاج مساهمات الزملاء إلى سؤال واحد على الأقل للزملاء",
       "NoCompetencies": "الكفاءات مفعّلة لكن لم تُختر أي كفاءة",
       "DueDateBeforeLaunch": "موعد استحقاق قبل اليوم",
-      "DueDateAfterCycleEnd": "موعد استحقاق بعد نهاية الدورة",
+      "DueDateAfterCycleEnd": "موعد استحقاق بعد نهاية السنة",
       "ManagerBeforeSelf": "تقييم المدير مستحق قبل التقييم الذاتي",
       "RoundRunning": "جولة أخرى جارية"
     }
@@ -569,13 +371,13 @@
     "self": "ذاتي",
     "peers": "الزملاء",
     "manager": "المدير",
-    "cycleEnds": "نهاية الدورة"
+    "cycleEnds": "نهاية السنة"
   },
   "WhoIsIn": {
     "of": "من {total}",
     "ofInTheRound": "{included} من {total} في الجولة",
-    "everyoneInTheCycleExcept": "كل من في الدورة، باستثناء",
-    "everyoneInTheCycle": "كل من في الدورة",
+    "everyoneInTheCycleExcept": "كل من في السنة، باستثناء",
+    "everyoneInTheCycle": "كل من في السنة",
     "done": "تم",
     "manage": "إدارة",
     "leftOut": "مستبعدون",
@@ -599,10 +401,6 @@
       "InactiveReviewer": "غادر المراجع",
       "SelfReview": "سيقيّم نفسه"
     }
-  },
-  "useDraft": {
-    "sentTo": "أُرسل إلى {name}.",
-    "submitted": "أُرسل تقييمك."
   },
   "parts": {
     "dueToday": "مستحق اليوم",
@@ -704,6 +502,17 @@
       "OnTrack": "على المسار",
       "AtRisk": "في خطر",
       "OffTrack": "خارج المسار"
+    },
+    "said": "قال {name}",
+    "saidTo": "قال {name} عن «{question}»",
+    "source": {
+      "objective": "تحديث هدف، {day}",
+      "evidence": "دليل، {day}",
+      "praise": "إشادة، {who}، {day}",
+      "feedback": "ملاحظات، {who}، {day}",
+      "oneOnOne": "لقاء فردي، {day}",
+      "note": "ملاحظتك، {day}",
+      "peer": "زميل، {who}"
     }
   },
   "Review": {
@@ -739,7 +548,12 @@
       "you": "أنت",
       "self": "{name}",
       "peers": "الزملاء",
-      "results": "النتائج"
+      "results": "النتائج",
+      "yourSelf": "التقييم الذاتي",
+      "with": "عند {name}",
+      "theirReview": "تقييم {name}",
+      "calibration": "المعايرة",
+      "hr": "الموارد البشرية"
     },
     "sendTo": "إرسال إلى {name}",
     "takenBack": "استُرجعت؛ يمكنك تعديلها",
@@ -780,7 +594,21 @@
     "remindThem": "تذكير الجميع ({count})",
     "remindSends": "يرسل إشعاراً بأنك تنتظر ردّهم",
     "stillToAnswer": "لم يجب بعد: {names}",
-    "askedOfFive": "{count} من 5"
+    "askedOfFive": "{count} من 5",
+    "subDue": "{round}، الموعد {day}{left, plural, =0 {، اليوم} one {، بعد # يوم} other {، بعد # أيام}}",
+    "subSent": "{round}، أُرسلت إلى {name} في {day}",
+    "ratingBeside": "يرى {name} تقييمك بجانب تقييمه؛ ولا يحدد تقييمه.",
+    "weightedGrade": "الدرجة المرجّحة",
+    "dueSaved": "الاستحقاق {day}{saved, select, saved {، حُفظ للتو} saving {، جارٍ الحفظ} other {}}",
+    "sendToCalibration": "إرسال إلى المعايرة",
+    "look": {
+      "label": "ستنظر المعايرة في هذا التقييم:",
+      "ratesHigh": "تقيّم أعلى من أغلب المديرين، {manager} مقابل {everyone}",
+      "ratesLow": "تقيّم أقل من أغلب المديرين، {manager} مقابل {everyone}",
+      "moved": "تحرّك {name} مستويين أو أكثر منذ {cycle}، حين كانت النتيجة {label}",
+      "goalsHigh": "بلغت أهداف {name} {grade}، أكثر مما يناسب «{level}»",
+      "goalsLow": "بلغت أهداف {name} {grade}، أقل مما يناسب «{level}»"
+    }
   },
   "Letter": {
     "from": "من {name}، نُشرت في {day}",
@@ -791,14 +619,11 @@
     "lastYear": "العام الماضي {label}",
     "firstReview": "أول مراجعة لك",
     "yourGoals": "أهدافك",
-    "forTheYear": "للسنة",
     "youSaid": "قلتَ",
-    "inYourSelfReview": "في تقييمك الذاتي",
     "gradeChanged": "غيّر {name} الدرجة: {reason}",
     "howYouWorked": "طريقة عملك",
     "you": "أنت",
     "fromYourPeers": "من زملائك",
-    "answered": "{count, plural, one {أجاب واحد} other {أجاب #}}",
     "onAgenda": "على جدول لقائك الفردي في {day}",
     "talkItOver": "نناقشها في لقائنا الفردي",
     "couldntTalk": "لا يوجد لقاء فردي مع {name} بعد.",
@@ -814,9 +639,31 @@
     "cancel": "إلغاء",
     "commentSent": "يمكن لـ{name} قراءة تعليقك",
     "couldntComment": "تعذّر إرسال التعليق.",
-    "send": "إرسال"
+    "send": "إرسال",
+    "words": "كلمات {name}",
+    "questionByQuestion": "سؤالاً سؤالاً",
+    "youSaidLevel": "قلتَ {level}",
+    "allAnswers": "كل الإجابات ({count})",
+    "fewerAnswers": "إجابات أقل"
   },
   "Handover": {
     "openingOnHome": "جارٍ الفتح في الصفحة الرئيسية"
+  },
+  "DraftRoundButton": {
+    "draftTheRound": "إعداد الجولة",
+    "drafting": "جارٍ التحضير…",
+    "couldNotDraft": "تعذّر تحضير الجولة."
+  },
+  "RoundDue": {
+    "roundDue": "{round}، الاستحقاق {day}"
+  },
+  "WriteHeadline": {
+    "label": "تقييمات للكتابة",
+    "ready": "<em>{count}</em> جاهز للكتابة",
+    "sent": "{count} أُرسلت",
+    "waiting": "{count, plural, one {# ينتظر تقييمًا ذاتيًا} other {# ينتظرون تقييمًا ذاتيًا}}",
+    "nothing": "لا تقييمات للكتابة",
+    "write": "اكتب تقييم {name}",
+    "continue": "تابع تقييم {name}"
   }
 }

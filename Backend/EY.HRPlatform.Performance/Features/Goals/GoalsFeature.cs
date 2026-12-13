@@ -41,8 +41,6 @@ public sealed record UpdateOrganizationalObjectiveCommand(Guid CycleId, Guid Obj
 public sealed record AlignObjectiveCommand(Guid CycleId, Guid ObjectiveId, AlignObjectiveRequest Request, GoalActorContext Actor) : ICommand<Result<GoalDetailDto>>;
 public sealed record PublishObjectiveCommand(Guid CycleId, Guid ObjectiveId, GoalActorContext Actor, uint ExpectedVersion = 0) : ICommand<Result<GoalDetailDto>>;
 public sealed record ArchiveObjectiveCommand(Guid CycleId, Guid ObjectiveId, GoalActorContext Actor, uint ExpectedVersion = 0) : ICommand<Result<GoalDetailDto>>;
-public sealed record ConfigureContributionCommand(Guid CycleId, Guid ObjectiveId, ConfigureContributionRequest Request, GoalActorContext Actor) : ICommand<Result<GoalDetailDto>>;
-public sealed record LockContributionCommand(Guid CycleId, Guid ObjectiveId, GoalActorContext Actor, uint ExpectedVersion = 0) : ICommand<Result<GoalDetailDto>>;
 public sealed record DeleteObjectiveCommand(Guid CycleId, Guid ObjectiveId, GoalActorContext Actor, uint ExpectedVersion = 0) : ICommand<Result<bool>>;
 
 // ── Queries ──────────────────────────────────────────────────────────────────
@@ -71,7 +69,7 @@ public sealed class GetGoalDetailHandler(PerformanceDbContext db, ICoreWorkforce
         if (cycle is null)
             return Result.Failure<GoalDetailDto>(PerformanceErrors.NotFound("Cycle", request.CycleId));
 
-        var target = await db.Objectives.AsNoTracking().Include(o => o.Measurement).Include(o => o.ContributionLinks)
+        var target = await db.Objectives.AsNoTracking().Include(o => o.Measurement)
             .FirstOrDefaultAsync(o => o.CycleId == cycle.Id && o.Id == request.ObjectiveId, cancellationToken);
         if (target is null)
             return Result.Failure<GoalDetailDto>(PerformanceErrors.NotFound("Objective", request.ObjectiveId));
@@ -161,7 +159,6 @@ public abstract class GoalCommandHandlerBase(PerformanceDbContext db, ICoreWorkf
 
     protected Task<Objective?> LoadTrackedAsync(Guid cycleId, Guid objectiveId, CancellationToken cancellationToken)
         => db.Objectives
-            .Include(o => o.ContributionLinks)
             .FirstOrDefaultAsync(o => o.Id == objectiveId && o.CycleId == cycleId, cancellationToken);
 
     protected async Task<Result<GoalDetailDto>> ProjectAsync(PerformanceCycle cycle, Guid objectiveId, GoalActorContext actor, CancellationToken cancellationToken)
@@ -224,9 +221,8 @@ public sealed class CreateOrganizationalObjectiveHandler(PerformanceDbContext db
 
         try
         {
-            var measurement = request.ProgressSource == ObjectiveProgressSource.Direct && request.Measurement is not null
-                ? PerformanceMappers.ToMeasurement(request.Measurement, Tenant.TenantId)
-                : null;
+            var measurement = PerformanceMappers.ToMeasurement(
+                request.Measurement ?? throw new ArgumentException("A goal needs a measure.", nameof(request.Measurement)), Tenant.TenantId);
 
             var objective = Objective.CreateOrganizational(
                 Tenant.TenantId,
@@ -239,7 +235,6 @@ public sealed class CreateOrganizationalObjectiveHandler(PerformanceDbContext db
                 request.ParentObjectiveId,
                 request.StartDate ?? parent?.StartDate ?? cycle.StartDate,
                 request.EndDate ?? parent?.EndDate ?? cycle.EndDate,
-                request.ProgressSource,
                 measurement,
                 parent?.StartDate,
                 parent?.EndDate,
@@ -297,9 +292,8 @@ public sealed class UpdateOrganizationalObjectiveHandler(PerformanceDbContext db
         var before = objective.ParentObjectiveId;
         try
         {
-            var measurement = request.ProgressSource == ObjectiveProgressSource.Direct && request.Measurement is not null
-                ? PerformanceMappers.ToMeasurement(request.Measurement, Tenant.TenantId)
-                : null;
+            var measurement = PerformanceMappers.ToMeasurement(
+                request.Measurement ?? throw new ArgumentException("A goal needs a measure.", nameof(request.Measurement)), Tenant.TenantId);
 
             objective.UpdateOrganizationalDetails(
                 request.Title,
@@ -308,14 +302,12 @@ public sealed class UpdateOrganizationalObjectiveHandler(PerformanceDbContext db
                 request.ParentObjectiveId,
                 request.StartDate,
                 request.EndDate,
-                request.ProgressSource,
                 measurement,
                 parent?.StartDate,
                 parent?.EndDate,
                 cycle.StartDate,
                 cycle.EndDate);
 
-            GoalsComposer.FixNewChildRowState(Db);
             if (before != objective.ParentObjectiveId)
                 audit.Record(objective.TenantId, "Objective", objective.Id, cycle.Id, PerformanceAuditActions.ObjectiveRealigned,
                     new { before, after = objective.ParentObjectiveId });
@@ -420,7 +412,6 @@ public sealed class PublishObjectiveHandler(PerformanceDbContext db, ICoreWorkfo
         {
             var before = objective.State;
             objective.Publish();
-            GoalsComposer.FixNewChildRowState(Db);
             if (before != objective.State)
                 audit.Record(objective.TenantId, "Objective", objective.Id, cycle.Id, PerformanceAuditActions.ObjectivePublished,
                     new { before = before.ToString(), after = objective.State.ToString() });
@@ -430,94 +421,6 @@ public sealed class PublishObjectiveHandler(PerformanceDbContext db, ICoreWorkfo
         catch (InvalidOperationException ex)
         {
             return Result.Failure<GoalDetailDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.ObjectiveNotPublishable, ex.Message));
-        }
-    }
-}
-
-// ── Contribution baseline ────────────────────────────────────────────────────
-
-public sealed class ConfigureContributionHandler(PerformanceDbContext db, ICoreWorkforceClient workforce, ITenantContext tenant, PerformanceViewer? caller = null)
-    : GoalCommandHandlerBase(db, workforce, tenant, caller), ICommandHandler<ConfigureContributionCommand, Result<GoalDetailDto>>
-{
-    public async Task<Result<GoalDetailDto>> Handle(ConfigureContributionCommand command, CancellationToken cancellationToken)
-    {
-        var cycleResult = await LoadOpenCycleAsync(command.CycleId, cancellationToken);
-        if (cycleResult.IsFailure) return Result.Failure<GoalDetailDto>(cycleResult.Error);
-        var cycle = cycleResult.Value;
-
-        var objective = await LoadTrackedAsync(cycle.Id, command.ObjectiveId, cancellationToken);
-        if (objective is null)
-            return Result.Failure<GoalDetailDto>(PerformanceErrors.NotFound("Objective", command.ObjectiveId));
-        if (!await CanMaintainTeamObjectiveAsync(cycle, objective, command.Actor, cancellationToken))
-            return Result.Failure<GoalDetailDto>(PerformanceErrors.Forbidden(PerformanceErrors.Codes.ObjectiveMaintainForbidden, "You are not authorized to maintain this objective."));
-
-        // A contributor must be an aligned child of this objective (alignment ≠ contribution, but a
-        // contributor is necessarily aligned).
-        var alignedChildIds = await Db.Objectives.AsNoTracking()
-            .Where(o => o.ParentObjectiveId == objective.Id)
-            .Select(o => o.Id)
-            .ToListAsync(cancellationToken);
-
-        var invalid = command.Request.Contributors.Select(c => c.ChildObjectiveId).Except(alignedChildIds).ToList();
-        if (invalid.Count > 0)
-            return Result.Failure<GoalDetailDto>(PerformanceErrors.Validation(PerformanceErrors.Codes.ObjectiveContribution, "Only aligned children can be configured as contributors."));
-
-        if (VersionGuard.Check(objective, command.Request.ExpectedVersion) is { } stale)
-            return Result.Failure<GoalDetailDto>(stale);
-
-        try
-        {
-            objective.ConfigureContribution(command.Request.Contributors.Select(c => (c.ChildObjectiveId, c.Weight)));
-            GoalsComposer.FixNewChildRowState(Db);
-            await Db.SaveChangesAsync(cancellationToken);
-            return await ProjectAsync(cycle, objective.Id, command.Actor, cancellationToken);
-        }
-        catch (ArgumentException ex)
-        {
-            return Result.Failure<GoalDetailDto>(PerformanceErrors.Validation(PerformanceErrors.Codes.ObjectiveContribution, ex.Message));
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Result.Failure<GoalDetailDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.ObjectiveContribution, ex.Message));
-        }
-    }
-}
-
-public sealed class LockContributionHandler(PerformanceDbContext db, ICoreWorkforceClient workforce, ITenantContext tenant, IPerformanceAudit audit, PerformanceViewer? caller = null)
-    : GoalCommandHandlerBase(db, workforce, tenant, caller), ICommandHandler<LockContributionCommand, Result<GoalDetailDto>>
-{
-    public async Task<Result<GoalDetailDto>> Handle(LockContributionCommand command, CancellationToken cancellationToken)
-    {
-        var cycleResult = await LoadOpenCycleAsync(command.CycleId, cancellationToken);
-        if (cycleResult.IsFailure) return Result.Failure<GoalDetailDto>(cycleResult.Error);
-        var cycle = cycleResult.Value;
-
-        var objective = await LoadTrackedAsync(cycle.Id, command.ObjectiveId, cancellationToken);
-        if (objective is null)
-            return Result.Failure<GoalDetailDto>(PerformanceErrors.NotFound("Objective", command.ObjectiveId));
-        if (!await CanMaintainTeamObjectiveAsync(cycle, objective, command.Actor, cancellationToken))
-            return Result.Failure<GoalDetailDto>(PerformanceErrors.Forbidden(PerformanceErrors.Codes.ObjectiveMaintainForbidden, "You are not authorized to maintain this objective."));
-
-        var childIds = objective.ContributionLinks.Select(l => l.ChildObjectiveId).ToList();
-        var publishedChildCount = await Db.Objectives.AsNoTracking()
-            .CountAsync(o => childIds.Contains(o.Id) && o.State == ObjectiveLifecycleState.Published, cancellationToken);
-        var allPublished = childIds.Count > 0 && publishedChildCount == childIds.Count;
-
-        if (VersionGuard.Check(objective, command.ExpectedVersion) is { } stale)
-            return Result.Failure<GoalDetailDto>(stale);
-
-        try
-        {
-            var wasLocked = objective.IsContributionBaselineLocked;
-            objective.LockContributionBaseline(allPublished);
-            if (!wasLocked) audit.Record(objective.TenantId, "Objective", objective.Id, cycle.Id, PerformanceAuditActions.ContributionLocked,
-                new { before = "Unlocked", after = "Locked", objective.ContributionBaselineLockedAt, contributors = objective.ContributionLinks.Select(l => new { l.ChildObjectiveId, l.Weight }) });
-            await Db.SaveChangesAsync(cancellationToken);
-            return await ProjectAsync(cycle, objective.Id, command.Actor, cancellationToken);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Result.Failure<GoalDetailDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.ObjectiveContribution, ex.Message));
         }
     }
 }

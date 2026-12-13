@@ -2,28 +2,22 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
-import { performancePaths, type ReviewRoundDto, type ReviewStage, type ReviewStageProgressDto } from "@repo/api";
+import type { ReactNode } from "react";
+import { performancePaths, type ReviewRoundDto } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";
-import { DatePicker } from "@repo/ds/components/ui/date-picker";
-import { Popover, PopoverContent, PopoverTrigger } from "@repo/ds/components/ui/popover";
-import { Textarea } from "@repo/ds/components/ui/textarea";
-import { AsyncButton, PageContainer, PageHeader, PageSkeleton, StatusBadge, useBreadcrumbLabel } from "@repo/ds/shell";
+import { PageContainer, PageHeader, PageSkeleton, StatusBadge, useBreadcrumbLabel } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
-import { Bell, CalendarDays, Check, Download, FileText, Send } from "@repo/ds/icons";
+import { Check, Download, FileText } from "@repo/ds/icons";
 import { RecordCycleScope, useWorkspaceContext } from "../../api/use-workspace";
-import { useReviewRound, useReviewRoundFinalization } from "../../api/use-reviews";
-import { useScheduleCommands } from "../../api/use-review-work";
-import { useApis } from "../../api/use-performance";
+import { useReviewRound } from "../../api/use-reviews";
 import { ContentUnavailable } from "../content-unavailable";
 import { calibrationHref, reviewHref, withCycle } from "@/lib/performance-routes";
-import { CountTile, DueChip, ReviewSection, dayLabel } from "./review-parts";
+import { CountTile, dayLabel } from "./review-parts";
+import { MoveDueDates } from "./move-due-dates";
 import { RoundSetup } from "./round-setup";
 import { useRecentRecord } from "@repo/api/react";
 import { useTranslations } from "next-intl";
-import { reportPerformanceFailure } from "@/features/performance/api/performance-failure";
 import { useFormat } from "@repo/ds/lib/use-format";
 import type { Format } from "@repo/ds/lib/use-format";
 import type { Say } from "@/i18n/say";
@@ -94,189 +88,29 @@ function describe(round: ReviewRoundDto, say: Say, format: Format): string {
 
 function RunningActions({ round, canCalibrate }: { round: ReviewRoundDto; canCalibrate: boolean }) {
   const t = useTranslations("reviews.RunningActions");
-  const finalize = useReviewRoundFinalization(round.id, round.cycleId);
-  const ready = round.progress?.readyToFinalize ?? 0;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <MoveDueDates round={round} />
       {round.calibrationEnabled && canCalibrate ? (
         <Button variant="outline" asChild><Link href={withCycle(calibrationHref(round.id), round.cycleId)}>{t("calibration")}</Link></Button>
       ) : null}
-      <AsyncButton pending={finalize.isLoading} disabled={ready === 0} onClick={() => void finalize.mutateAsync(round.version)
-        .then((result) => toast.success((result.finalized.length === 1 ? t("reviewReleased", { length: result.finalized.length }) : t("reviewsReleased", { length: result.finalized.length }))))
-        .catch((error) => reportPerformanceFailure(error, t("readyReviewsCouldntBeReleased")))}>
-        <Send className="size-4" aria-hidden />{ready ? t("finalizeAndRelease", { ready }) : t("finalizeAndRelease2")}
-      </AsyncButton>
     </div>
-  );
-}
-
-const STAGES: { stage: ReviewStage; key: "selfAssessment" | "peerInput" | "managerAssessment" }[] = [
-  { stage: "SelfAssessment", key: "selfAssessment" },
-  { stage: "PeerInput", key: "peerInput" },
-  { stage: "ManagerAssessment", key: "managerAssessment" },
-];
-
-/** HR moves one or more stage dates for the whole round, with a reason; everyone affected is told (D-02). */
-function MoveDueDates({ round }: { round: ReviewRoundDto }) {
-  const format = useFormat();
-  const t = useTranslations("reviews.MoveDueDates");
-  const { moveRound } = useScheduleCommands();
-  const { performance } = useApis();
-  const [open, setOpen] = useState(false);
-  const stages = STAGES.filter((s) => s.stage === "SelfAssessment" ? round.selfAssessmentEnabled : s.stage === "PeerInput" ? round.peerInputEnabled : true);
-  const current = (key: (typeof STAGES)[number]["key"]) => round.schedule[key].date;
-  const [dates, setDates] = useState<Record<string, string>>({});
-  const [reason, setReason] = useState("");
-  const changed = stages.filter((s) => dates[s.key] && dates[s.key] !== current(s.key));
-  const submit = async () => {
-    try {
-      for (const [index, stage] of changed.entries()) {
-        // Each move changes the round's version: read it again before the next one.
-        const version = index === 0 ? round.version : (await performance.getReviewRound(round.id)).version;
-        await moveRound.mutateAsync({ roundId: round.id, request: { expectedVersion: version, stage: stage.stage, dueDate: dates[stage.key]!, reason: reason.trim() } });
-      }
-      toast.success(t("dueDatesMovedEveryoneAffected"));
-      setOpen(false);
-      setDates({});
-      setReason("");
-    } catch (error) {
-      reportPerformanceFailure(error, t("theDueDatesCouldntMove"));
-    }
-  };
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild><Button variant="outline"><CalendarDays className="size-4" aria-hidden />{t("dueDates")}</Button></PopoverTrigger>
-      <PopoverContent align="end" className="w-96 p-5">
-        <p className="type-panel-title text-foreground">{t("moveDueDates")}</p>
-        <p className="mt-0.5 type-meta text-muted-foreground">{t("everyoneAffectedIsNotifiedRecorded")}</p>
-        <div className="mt-4 space-y-2.5">
-          {stages.map((stage) => (
-            <div key={stage.key} className="flex items-center gap-3">
-              <span className="flex-1 type-label text-foreground">{t(`stage.${stage.key}`)}</span>
-              {dates[stage.key] && dates[stage.key] !== current(stage.key) ? <span className="type-meta text-muted-foreground line-through">{dayLabel(current(stage.key), format.locale)}</span> : null}
-              <DatePicker aria-label={t("due", { label: t(`stage.${stage.key}`) })} className="w-40" min={round.schedule.launchDay} max={round.cycleEnd}
-                value={dates[stage.key] ?? current(stage.key)} onChange={(value) => setDates({ ...dates, [stage.key]: value })} />
-            </div>
-          ))}
-        </div>
-        <Textarea className="mt-4" aria-label={t("reason")} placeholder={t("whyTheDatesMove")} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>
-          <AsyncButton pending={moveRound.isLoading} disabled={changed.length === 0 || !reason.trim()} onClick={() => void submit()}>
-            {changed.length > 1 ? t("moveDates") : t("moveDate")}
-          </AsyncButton>
-        </div>
-      </PopoverContent>
-    </Popover>
   );
 }
 
 function RoundRunning({ round }: { round: ReviewRoundDto }) {
-  const format = useFormat();
   const tr = useTranslations("reviews.RoundRunning");
-  const progress = round.progress!;
-  const today = new Date().toISOString().slice(0, 10);
-  const stage = (name: string) => progress.stages.find((s) => s.stage === name);
-  const self = stage("SelfAssessment");
-  const peers = stage("PeerInput");
-  const manager = stage("ManagerAssessment");
-  const released = stage("Released");
-  const tile = (s: ReviewStageProgressDto | undefined, label: string, foot: string, tone: "success" | "primary" = "success") => s ? (
-    <CountTile label={label} value={s.done} total={s.total} tone={tone} foot={foot}
-      aside={s.dueDate ? <DueChip date={s.dueDate} late={s.dueDate < today && s.open > 0} label={tr("due", { dueDate: dayLabel(s.dueDate, format.locale) })} /> : null} />
-  ) : null;
-
   return (
-    <div className="space-y-10">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {tile(self, tr("selfTile"), self?.late ? tr("openLate", { open: self.open, late: self.late }) : tr("open", { open: self?.open ?? 0 }))}
-        {tile(peers, tr("peerTile"), tr("declined", { declined: peers?.declined ?? 0 }))}
-        {tile(manager, tr("managerTile"), tr("readyToWrite", { count: manager?.readyToWrite ?? 0 }), "primary")}
-        {released ? <CountTile label={tr("released")} value={released.done} total={released.total} foot={round.calibrationEnabled ? tr("afterCalibration") : tr("readyToRelease", { count: progress.readyToFinalize })} /> : null}
-      </div>
-
-      <ReviewSection id="teams" title={tr("byTeam")} count={progress.teams.length} aside={tr("furthestBehindFirst")} flush>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[52rem] text-start">
-            <thead className="bg-inlay">
-              <tr className="type-meta text-muted-foreground">
-                <th scope="col" className="px-5 py-3 font-semibold">{tr("team")}</th>
-                {round.selfAssessmentEnabled ? <th scope="col" className="px-3 py-3 font-semibold">{tr("self")}</th> : null}
-                {round.peerInputEnabled ? <th scope="col" className="px-3 py-3 font-semibold">{tr("peers")}</th> : null}
-                <th scope="col" className="px-3 py-3 font-semibold">{tr("manager")}</th>
-                <th scope="col" className="px-5 py-3"><span className="sr-only">{tr("attention")}</span></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {progress.teams.map((team, index) => (
-                <tr key={team.reviewerEmployeeId}>
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <PersonInitials name={team.reviewerDisplayName} id={team.reviewerEmployeeId} size="md" />
-                      <div className="min-w-0">
-                        <p className="type-label text-foreground">{team.orgUnitName ?? team.reviewerDisplayName}</p>
-                        <p className="type-meta text-muted-foreground">{team.reviewerDisplayName} · {team.people} {team.people === 1 ? tr("person") : tr("people")}</p>
-                      </div>
-                    </div>
-                  </td>
-                  {round.selfAssessmentEnabled ? <td className="px-3 py-3.5"><RatioBar done={team.self.done} total={team.self.total} warn={index === 0 && team.self.done * 2 < team.self.total} /></td> : null}
-                  {round.peerInputEnabled ? <td className="px-3 py-3.5"><RatioBar done={team.peers.done} total={team.peers.total} /></td> : null}
-                  <td className="px-3 py-3.5"><span className="type-body tabular-nums text-foreground">{team.manager.done}/{team.manager.total}</span></td>
-                  <td className="px-5 py-3.5 text-end">
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </ReviewSection>
-
-      <div className="grid gap-8 lg:grid-cols-3">
-        <section aria-labelledby="reminders-heading">
-          <h2 id="reminders-heading" className="mb-3 type-meta text-muted-foreground">{tr("reminders")}</h2>
-          <div className="rounded-surface bg-card p-5">
-            {progress.nextReminder ? (
-              <div className="flex gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-primary-tint text-primary"><Bell className="size-4" aria-hidden /></span>
-                <div>
-                  <p className="type-label text-foreground">{tr("next", { date: dayLabel(progress.nextReminder.date, format.locale) })}</p>
-                  <p className="type-meta text-muted-foreground">{reminderCounts(progress.nextReminder, (key, values) => tr(`reminder.${key}` as "reminder.self", values as never))}</p>
-                </div>
-              </div>
-            ) : <p className="type-body-secondary text-muted-foreground">{tr("nothingOpenToRemind")}</p>}
-            <p className="mt-3 type-meta text-muted-foreground">{tr("n3DaysBeforeEachDue")}</p>
-          </div>
-        </section>
-        <section aria-labelledby="activity-heading">
-          <h2 id="activity-heading" className="mb-3 type-meta text-muted-foreground">{tr("roundActivity")}</h2>
-          <Activity round={round} />
-        </section>
-        <section aria-labelledby="config-heading">
-          <h2 id="config-heading" className="mb-3 type-meta text-muted-foreground">{tr("configurationFrozenAtLaunch")}</h2>
-          <FrozenConfiguration round={round} />
-        </section>
-      </div>
+    <div className="grid gap-8 lg:grid-cols-2">
+      <section aria-labelledby="activity-heading">
+        <h2 id="activity-heading" className="mb-3 type-meta text-muted-foreground">{tr("roundActivity")}</h2>
+        <Activity round={round} />
+      </section>
+      <section aria-labelledby="config-heading">
+        <h2 id="config-heading" className="mb-3 type-meta text-muted-foreground">{tr("configurationFrozenAtLaunch")}</h2>
+        <FrozenConfiguration round={round} />
+      </section>
     </div>
-  );
-}
-
-function reminderCounts(next: NonNullable<NonNullable<ReviewRoundDto["progress"]>["nextReminder"]>, say: Say) {
-  return [
-    next.selfAssessments ? say("self", { count: next.selfAssessments }) : null,
-    next.peerInputs ? say("peerInputs", { count: next.peerInputs }) : null,
-    next.managerAssessments ? say("managers", { count: next.managerAssessments }) : null,
-  ].filter(Boolean).join(" · ");
-}
-
-function RatioBar({ done, total, warn = false }: { done: number; total: number; warn?: boolean }) {
-  if (total === 0) return <span className="type-meta text-muted-foreground">–</span>;
-  const share = total ? (done / total) * 100 : 0;
-  return (
-    <span className="flex items-center gap-3">
-      <span className="h-1.5 w-32 overflow-hidden rounded-full bg-inlay"><span className={cn("block h-full rounded-full", warn ? "bg-warning" : "bg-success")} style={{ width: `${share}%` }} /></span>
-      <span className="type-meta tabular-nums text-muted-foreground">{done}/{total}</span>
-    </span>
   );
 }
 

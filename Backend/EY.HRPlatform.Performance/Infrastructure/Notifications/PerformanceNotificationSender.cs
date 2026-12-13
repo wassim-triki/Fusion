@@ -47,12 +47,18 @@ public static class PerformanceNotificationRenderer
         var group = NotificationGroups.Of(notification.Kind);
         return FusionNotificationEmail.Render(language,
             new NotificationEmailText(Part("subject") ?? title, Part("lead"),
-                Part("action") ?? FusionNotificationEmail.Text.Text(language, "action.open")!),
+                Part("action") ?? FusionNotificationEmail.Text.Text(language, "action.open")!) { List = ListOf(values, Part("items")) },
             $"{address.TrimEnd('/')}{notification.Href}",
             new NotificationEmailGroup(Catalog.Text(language, $"group.{group}") ?? group,
                 NotificationDefaults.ModeOf(defaults, group) != NotificationEmailMode.Required),
             company, address);
     }
+
+    /// <summary>A list carried as "label\tvalue" lines (the launch email's company goals), under its heading.</summary>
+    private static FusionEmailList? ListOf(IReadOnlyDictionary<string, string> values, string? heading)
+        => heading is null || !values.TryGetValue("goals", out var lines) || string.IsNullOrWhiteSpace(lines) ? null
+            : new FusionEmailList(heading, lines.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(line => line.Split('\t', 2)).Select(cells => new FusionEmailListRow(cells[0], cells.Length > 1 ? cells[1] : null)).ToList());
 
     /// <summary>The one-click link that turns off this email's group; none for a group the company requires or without a key.</summary>
     public static string? UnsubscribeUrl(PerformanceOutboxMessage message, string address, string? key, NotificationDefaults? defaults = null)

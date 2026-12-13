@@ -1,9 +1,7 @@
 import type {
-  ContributionLinkDto,
   GoalDetailDto,
   GoalNodeDto,
   MeasurementDto,
-  ObjectiveProgressSource,
   PersonRefDto,
 } from "@repo/api";
 import type { ObjectiveRef } from "./objective-ref";
@@ -29,15 +27,13 @@ export type ObjectiveRecord = {
   parent: { ref: ObjectiveRef; title: string; scopeLabel: string; archived: boolean } | null;
   children: GoalNodeDto[];
   measurement: MeasurementDto | null;
-  progressSource: ObjectiveProgressSource;
   startDate: string;
   endDate: string;
   /** A plan objective's share of its plan; null for direction. */
   planWeight: number | null;
   /** Execution has begun — the plan is approved, or the direction is published — so progress is meaningful. */
   isExecuting: boolean;
-  progress: { has: boolean; derived: number; coverage: number | null };
-  contribution: { links: ContributionLinkDto[]; locked: boolean };
+  progress: { has: boolean; derived: number };
   can: {
     edit: boolean;
     publish: boolean;
@@ -45,22 +41,10 @@ export type ObjectiveRecord = {
     remove: boolean;
     updateProgress: boolean;
     readProgressHistory: boolean;
-    configureContribution: boolean;
   };
-  /** The canonical detail the record was built from, for sections that edit it (contribution). */
+  /** The canonical detail the record was built from. */
   source: GoalDetailDto;
 };
-
-/**
- * Where this objective sits on the alignment map: itself when it is published direction; for an aligned
- * personal objective, itself under its parent (`near` is the parent, for when the plan has not been put
- * forward and the objective is not on the map yet). Draft and standalone objectives are not on the map.
- */
-export function mapFocusFor(record: ObjectiveRecord): { focus: string; near: string | null } | null {
-  if (record.kind === "plan")
-    return record.isAligned && record.parent ? { focus: record.ref.objectiveId, near: record.parent.ref.objectiveId } : null;
-  return record.source.node.state === "Published" ? { focus: record.ref.objectiveId, near: null } : null;
-}
 
 const en = english("objective.model");
 
@@ -106,13 +90,11 @@ export function toObjectiveRecord(detail: GoalDetailDto, say: Say = en): Objecti
       : null,
     children: detail.children,
     measurement: detail.measurement,
-    progressSource: node.progressSource,
     startDate: node.startDate,
     endDate: node.endDate,
     planWeight: kind === "plan" ? (detail.plan?.planWeight ?? null) : null,
     isExecuting: kind === "plan" ? planState === "Approved" : node.state !== "Draft",
-    progress: { has: node.hasProgress, derived: node.derivedProgress, coverage: node.progressCoverage },
-    contribution: { links: detail.contribution, locked: node.isContributionBaselineLocked },
+    progress: { has: node.hasProgress, derived: node.derivedProgress },
     can: {
       edit: detail.canEdit,
       publish: detail.canPublish,
@@ -120,7 +102,6 @@ export function toObjectiveRecord(detail: GoalDetailDto, say: Say = en): Objecti
       remove: detail.canDelete,
       updateProgress: detail.canUpdateProgress,
       readProgressHistory: detail.canReadProgressHistory,
-      configureContribution: detail.canConfigureContribution,
     },
     source: detail,
   };
@@ -137,7 +118,6 @@ export type RecordSectionId =
   | "story"
   | "units"
   | "description"
-  | "contribution"
   | "feedback";
 
 /** One row of the record's body: a section on its own, or two read side by side. */
@@ -145,8 +125,8 @@ export type RecordSectionRow = RecordSectionId | readonly [RecordSectionId, Reco
 
 /**
  * Which sections this record shows, in reading order (D-83): the goal's year against its pace, the owner's state for the
- * reviewer to acknowledge, then its story of updates (a person's goal) or the units carrying it (direction), its words, how it's
- * calculated, and feedback about it. A section appears only when it has something true to say.
+ * reviewer to acknowledge, then its story of updates (a person's goal) or the units carrying it (direction), its words, and feedback
+ * about it. A section appears only when it has something true to say.
  */
 export function resolveSections(record: ObjectiveRecord): RecordSectionRow[] {
   const rows: RecordSectionRow[] = ["hero"];
@@ -157,7 +137,6 @@ export function resolveSections(record: ObjectiveRecord): RecordSectionRow[] {
   if (record.kind === "plan" || (record.can.updateProgress && record.isExecuting)) rows.push("story");
   if (record.kind !== "plan" && record.children.length > 0) rows.push("units");
   if (record.description) rows.push("description");
-  if (record.progressSource === "Calculated") rows.push("contribution");
   // Feedback about the objective (D-13): there's always an action for a person, the owner's or anyone else's.
   if (record.source.canGiveFeedback || record.source.canAskForFeedback) rows.push("feedback");
   return rows;

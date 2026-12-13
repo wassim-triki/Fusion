@@ -1,12 +1,12 @@
 {
   "MeasurementEditor": {
     "manualPercentage": "نسبة يدوية",
-    "updateProgressAsAPercentage": "حدّث التقدم كنسبة مئوية طوال الدورة.",
+    "updateProgressAsAPercentage": "حدّث التقدم كنسبة مئوية طوال السنة.",
     "numericTarget": "هدف رقمي",
     "defineATargetWithA": "حدّد هدفًا بقيمة بداية ونهاية رقمية.",
     "weightedMilestones": "مراحل موزونة",
     "breakTheObjectiveIntoMilestones": "قسّم الهدف إلى مراحل بأوزان محددة.",
-    "youllUpdateProgressAsA": "ستحدّث التقدم كنسبة مئوية خلال الدورة.",
+    "youllUpdateProgressAsA": "ستحدّث التقدم كنسبة مئوية خلال السنة.",
     "measurement": "طريقة قياس التقدم"
   },
   "NumericTargetEditor": {
@@ -21,10 +21,6 @@
   "UnitCombobox": {
     "percent": "نسبة مئوية (%)",
     "usesAsACustomUnit": "يستخدم «{trim}» كوحدة مخصصة."
-  },
-  "MilestoneDue": {
-    "overdue": "متأخرة ·",
-    "due": "الاستحقاق"
   },
   "MilestoneEditor": {
     "addMilestone": "إضافة مرحلة",

@@ -131,6 +131,14 @@ export function useReviewYear(reviewId: string | null, enabled = true) {
   });
 }
 
+/** Whether calibration would look at the review at the rating being written, and why (D-185): the reviewer's, before sending. */
+export function useCalibrationLook(reviewId: string, rating: number | null, enabled: boolean) {
+  const api = useReviewsApi();
+  return useApiQuery(reviewQueryKeys.calibrationLook(reviewId, rating ?? 0), (signal) => api.getCalibrationLook(reviewId, rating as number, signal), {
+    enabled: enabled && rating !== null,
+  });
+}
+
 /** What a review's people do from its page: take a self-review back, nudge, talk it over in a 1:1, comment after reading. */
 export function useReviewActions(reviewId: string) {
   const api = useReviewsApi();

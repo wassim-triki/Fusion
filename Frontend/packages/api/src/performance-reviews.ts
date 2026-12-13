@@ -1,6 +1,6 @@
 // Performance reviews, slice 4: round setup and monitoring, the per-viewer workspace, peer input (D-18), questions (D-19),
 // due-date moves (D-02), acknowledgement (D-20) and the PDF (D-21). Transport only; mirrors the Performance contracts.
-import type { ObjectiveStatus, PerformanceReviewState, ReviewRoundState } from "./performance";
+import type { CalibrationFlagDto, ObjectiveStatus, PerformanceReviewState, ReviewRoundState } from "./performance";
 import type { ApiClient } from "./types";
 
 export type ReviewQuestionAudience = "Person" | "Manager" | "Peer";
@@ -320,6 +320,8 @@ export interface ReviewYearItemDto {
   path: string | null;
   private: boolean;
 }
+/** Why calibration would look at the review at the rating being written, null when it would not (D-185). */
+export interface ReviewCalibrationLookDto { flag: CalibrationFlagDto | null }
 export interface ReviewTalkDto { meetingId: string; at: string }
 /** What a submit lacks: the failure `extra` of a rejected self or manager submit. */
 export interface ReviewMissingDto {
@@ -431,6 +433,12 @@ export interface ReviewsWorkspaceTeamRowDto {
   finalRating: number | null;
   finalPotential: ReviewPotential | null;
   calibrationChanged: boolean;
+  /** When the reviewer last saved their unsent draft, and when their review is due (D-185). */
+  managerSavedAt: string | null;
+  managerDue: string | null;
+  /** The scale's words for the reviewer's rating and, once calibrated, the final one. */
+  managerLabel: string | null;
+  finalLabel: string | null;
 }
 export interface ReviewsWorkspaceRoundDto {
   roundId: string;
@@ -522,6 +530,7 @@ export const reviewPaths = {
   pdf: (reviewId: string) => `/performance/reviews/${reviewId}/pdf`,
   peers: (reviewId: string) => `/performance/reviews/${reviewId}/peers`,
   year: (reviewId: string) => `/performance/reviews/${reviewId}/year`,
+  calibrationLook: (reviewId: string) => `/performance/reviews/${reviewId}/calibration-look`,
   takeBack: (reviewId: string) => `/performance/reviews/${reviewId}/self-assessment/take-back`,
   nudge: (reviewId: string) => `/performance/reviews/${reviewId}/nudge`,
   talkItOver: (reviewId: string) => `/performance/reviews/${reviewId}/talk-it-over`,
@@ -539,6 +548,7 @@ export const reviewQueryKeys = {
   peerSuggestions: (reviewId: string) => [...reviewQueryKeys.all(), "peer-suggestions", reviewId] as const,
   peerRequest: (requestId: string) => [...reviewQueryKeys.all(), "peer-request", requestId] as const,
   year: (reviewId: string) => [...reviewQueryKeys.all(), "year", reviewId] as const,
+  calibrationLook: (reviewId: string, rating: number) => [...reviewQueryKeys.all(), "calibration-look", reviewId, rating] as const,
 } as const;
 
 export function createReviewsApi(client: ApiClient) {
@@ -573,6 +583,8 @@ export function createReviewsApi(client: ApiClient) {
 
     // The review beside the year
     getYear: (reviewId: string, signal?: AbortSignal) => client.get<ReviewYearItemDto[]>(reviewPaths.year(reviewId), { signal }),
+    getCalibrationLook: (reviewId: string, rating: number, signal?: AbortSignal) =>
+      client.get<ReviewCalibrationLookDto>(reviewPaths.calibrationLook(reviewId), { params: { rating }, signal }),
     takeBack: (reviewId: string) => client.post<{ id: string; state: PerformanceReviewState; dueDate: string | null; version: number }>(reviewPaths.takeBack(reviewId), {}),
     nudge: (reviewId: string, who: "self" | "peers") => client.post<{ nudged: number }>(reviewPaths.nudge(reviewId), { who }),
     talkItOver: (reviewId: string) => client.post<ReviewTalkDto>(reviewPaths.talkItOver(reviewId), {}),

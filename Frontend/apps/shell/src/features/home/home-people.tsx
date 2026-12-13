@@ -1,73 +1,66 @@
 "use client";
 
-import { useState, type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { FusionWorkItem } from "@repo/api";
 import { useTeamBand } from "@repo/api/query";
-import { Button, Popover, PopoverArrow, PopoverContent, PopoverTrigger, Skeleton, cn } from "@repo/ds";
-import { OneOnOnes, X } from "@repo/ds/icons";
+import { Skeleton, cn } from "@repo/ds";
 import { dateFormatter } from "@repo/ds/lib/dates";
-import { orderWork } from "@repo/ds/shell";
 import { OneWords, oneThing } from "./home-band";
-import { HomeRow } from "./home-row";
 import { Face } from "./home-week";
+import { firstName } from "./welcome-model";
 
-const NODE = 162;
-const GAP = 14;
+const NODE = 112;
+const GAP = 8;
 
-/** One face on the chart: photo, name, job, and the one thing under a hairline; a count where they need you. Pressable faces take the popover trigger's props. */
-function Node({ name, job, photo, photoUrl, you, dim, selected, count, one, pressable, youLabel, needsLabel, className: extra, ...button }: Omit<ComponentProps<"button">, "children"> & {
+/** One face on the chart: photo, name, and under it the job for the chain or, for a report, their one thing (D-110, D-169). A report's card opens their page. */
+function Node({ name, job, photo, photoUrl, you, dim, one, href, youLabel, className: extra, ...rest }: Omit<ComponentProps<"div">, "children"> & {
   name: string;
   job: string | null;
   photo?: string | null;
   photoUrl?: string | null;
   you?: boolean;
   dim?: boolean;
-  selected?: boolean;
-  count?: number;
   one?: ReactNode;
-  pressable?: boolean;
+  href?: string;
   youLabel?: string;
-  needsLabel?: string;
 }) {
+  const report = one !== undefined;
   const body = (
     <>
-      {count ? (
-        <span aria-label={needsLabel} className="absolute end-[9px] top-[9px] grid size-5 place-items-center rounded-full bg-primary text-[11.5px] font-bold text-primary-foreground">{count}</span>
-      ) : null}
-      <Face name={name} photoUrl={photoUrl ?? null} preloaded={photo === undefined ? undefined : photo} size="md" />
-      <span className="mt-2 max-w-full truncate text-[13.5px] font-medium text-foreground">
-        {name}
+      <span className="rounded-full ring-[3px] ring-card">
+        <Face name={name} photoUrl={photoUrl ?? null} preloaded={photo === undefined ? undefined : photo} size={report ? "lg" : "md"} />
+      </span>
+      <span className="mt-2.5 max-w-full truncate type-control-strong text-foreground">
+        {report ? firstName(name) : name}
         {you ? <span className="ms-1.5 text-[11px] font-semibold text-primary-ink">{youLabel}</span> : null}
       </span>
-      <span className="max-w-full truncate text-[12.5px] text-muted-foreground">{job ?? ""}</span>
-      {one !== undefined ? (
-        <span className="mt-2.5 flex h-9 items-center justify-center gap-1.5 self-stretch border-t border-border text-[12.5px] font-semibold whitespace-nowrap">{one}</span>
+      {report ? (
+        <span className="mt-2 mb-3 grid min-h-7 max-w-full place-items-center rounded-full bg-card px-2.5 py-1 text-center text-[12px] leading-tight font-semibold">{one}</span>
       ) : (
-        <span className="h-3.5" />
+        <span className="mb-3.5 max-w-full truncate text-[12.5px] text-foreground/70">{job ?? ""}</span>
       )}
     </>
   );
   const className = cn(
-    "relative grid w-[162px] shrink-0 justify-items-center overflow-hidden rounded-inset bg-inlay px-2.5 pt-3.5 text-center",
+    "grid shrink-0 justify-items-center overflow-hidden rounded-inset bg-inlay px-2 pt-3.5 text-center transition-[transform,box-shadow] duration-200",
+    report ? "w-[112px]" : "w-[162px]",
     you && "shadow-[0_0_0_1.5px_var(--primary)]",
-    selected && "shadow-[0_0_0_1.5px_var(--foreground)]",
     dim && "opacity-60",
     extra
   );
-  return pressable ? (
-    <button type="button" {...button} className={cn(className, "outline-none hover:shadow-[inset_0_0_0_1px_var(--input)] focus-visible:ring-2 focus-visible:ring-ring")}>
+  return href ? (
+    <a href={href} aria-label={name} className={cn(className, "outline-none hover:-translate-y-0.5 hover:shadow-[0_6px_18px_-10px_color-mix(in_oklab,var(--foreground)_45%,transparent)] focus-visible:ring-2 focus-visible:ring-ring")}>
       {body}
-    </button>
+    </a>
   ) : (
-    <div className={className}>{body}</div>
+    <div {...rest} className={className}>{body}</div>
   );
 }
 
 /**
  * A manager's Home (D-150): their corner of the org chart on its dot grid, their manager above, them, then each person
- * with their one thing (D-110) and a count where they need the manager. A face opens a popover over the page, kept inside this section so it never covers the sidebar (B-525, B-527), with
- * what it's about, their own words and the answers under them (Ask for an update), and one Talk it over; nothing is open on arrival.
+ * with their one thing (D-110); a card opens their page. What they need from the manager is in Needs you below (D-177).
  */
 export function HomePeople({ work, performance, greeting, sub, actions }: {
   work: FusionWorkItem[];
@@ -78,23 +71,19 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
 }) {
   const t = useTranslations("home.people");
   const tOrg = useTranslations("home.org");
-  const tTeam = useTranslations("home.team");
   const locale = useLocale();
   const band = useTeamBand({ performance });
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [frame, setFrame] = useState<HTMLElement | null>(null);
   const day = (iso: string) => dateFormatter({ weekday: "short" }, locale).format(new Date(`${iso}T12:00:00`));
   const team = band.team.data;
   const goals = new Map((band.perf.year.data?.people ?? []).map((person) => [person.employeeId, person.goals.map((goal) => goal.status ?? "")]));
   const people = band.members.map((person) => {
     const theirs = work.filter((item) => item.subject?.employeeId === person.employeeId);
-    return { person, theirs, one: oneThing(goals.get(person.employeeId) ?? [], theirs, person.joinsOn) };
+    return { person, one: oneThing(goals.get(person.employeeId) ?? [], theirs, person.joinsOn, person.review) };
   });
   const rowWidth = people.length * NODE + Math.max(0, people.length - 1) * GAP;
 
   return (
     <section
-      ref={setFrame}
       aria-labelledby="home-people-title"
       className="relative overflow-hidden rounded-surface bg-card bg-[radial-gradient(circle,color-mix(in_oklab,var(--foreground)_7%,transparent)_1px,transparent_1.4px)] [background-size:18px_18px] px-8 pt-7 pb-10"
     >
@@ -108,7 +97,7 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
       {band.team.isLoading && !team ? (
         <div role="status" aria-label={t("loading")} className="mt-8 grid justify-items-center gap-6">
           <Skeleton className="h-28 w-[162px] rounded-inset" />
-          <div className="flex gap-3.5">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-36 w-[162px] rounded-inset" />)}</div>
+          <div className="flex gap-2">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-36 w-[162px] rounded-inset" />)}</div>
         </div>
       ) : !team ? null : (
         <div className="mt-2 overflow-x-auto pb-1">
@@ -125,53 +114,14 @@ export function HomePeople({ work, performance, greeting, sub, actions }: {
                 <span aria-hidden className="h-7 w-[1.5px] bg-muted" />
                 <div className="relative" style={{ width: rowWidth }}>
                   <span aria-hidden className="absolute top-0 h-[1.5px] bg-muted" style={{ insetInlineStart: NODE / 2, insetInlineEnd: NODE / 2 }} />
-                  <ul className="flex gap-3.5 pt-6">
-                    {people.map(({ person, theirs, one }) => {
-                      const item = orderWork(theirs, new Date())[0];
-                      // The row's own Talk it over puts it on their next 1:1; the link to 1:1s only where it doesn't (B-531).
-                      const talksInRow = Boolean((item as FusionWorkItem | undefined)?.actions?.some((action) => !action.primary));
-                      return (
-                        <li key={person.employeeKey} className="relative">
-                          <span aria-hidden className="absolute -top-6 start-1/2 h-6 w-[1.5px] bg-muted" />
-                          <Popover open={person.employeeId === openId} onOpenChange={(next) => setOpenId(next ? person.employeeId : null)}>
-                            <PopoverTrigger asChild>
-                              <Node pressable name={person.name} job={person.jobTitle} photo={person.photo} count={theirs.length}
-                                needsLabel={tTeam("needs", { count: theirs.length })}
-                                selected={person.employeeId === openId}
-                                one={one ? <OneWords one={one} day={day} className="text-[12.5px]" /> : <span className="font-medium text-muted-foreground">{tOrg("sayHi")}</span>} />
-                            </PopoverTrigger>
-                            <PopoverContent side="bottom" sideOffset={10} collisionPadding={16} collisionBoundary={frame}
-                              aria-label={person.name}
-                              className="relative w-[min(480px,calc(100vw-32px))] gap-0 rounded-inset p-0">
-                              <PopoverArrow />
-                              <div className="overflow-hidden rounded-t-inset pe-10">
-                                {item ? (
-                                  <HomeRow item={item} stacked />
-                                ) : (
-                                  <p className="px-6 pt-4 text-[14.5px] font-medium text-foreground">
-                                    {one ? <OneWords one={one} day={day} /> : person.name}
-                                  </p>
-                                )}
-                              </div>
-                              <Button variant="ghost" size="icon-sm" aria-label={t("close")} onClick={() => setOpenId(null)}
-                                className="absolute end-2.5 top-2.5 text-muted-foreground">
-                                <X aria-hidden />
-                              </Button>
-                              <div className="flex items-center justify-end gap-2 px-6 pt-1 pb-4">
-                                <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-                                  <a href={`/core/people/${encodeURIComponent(person.employeeKey)}`}>{t("open", { name: person.name.split(" ")[0]! })}</a>
-                                </Button>
-                                {performance && !talksInRow ? (
-                                  <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-                                    <a href="/performance/one-on-ones"><OneOnOnes data-icon="inline-start" aria-hidden />{t("talk")}</a>
-                                  </Button>
-                                ) : null}
-                              </div>
-                            </PopoverContent>
-                          </Popover>
-                        </li>
-                      );
-                    })}
+                  <ul className="flex gap-2 pt-6">
+                    {people.map(({ person, one }) => (
+                      <li key={person.employeeKey} className="relative">
+                        <span aria-hidden className="absolute -top-6 start-1/2 h-6 w-[1.5px] bg-muted" />
+                        <Node name={person.name} job={person.jobTitle} photo={person.photo} href={`/core/people/${encodeURIComponent(person.employeeKey)}`}
+                          one={one ? <OneWords one={one} day={day} /> : <span className="font-medium text-foreground/75">{tOrg("sayHi")}</span>} />
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </>

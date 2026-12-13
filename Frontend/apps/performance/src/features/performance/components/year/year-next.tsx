@@ -24,6 +24,10 @@ export interface NextColumn {
   /** The column the headline is about. */
   here?: boolean;
   when?: string;
+  /** The `when` line in the warning tone, for what is late. */
+  late?: boolean;
+  /** A bar under the label: how much of the whole is done. */
+  progress?: { done: number; total: number };
   faces?: NextFace[];
   /** Everyone in the column, when it holds more than the faces shown. */
   count?: number;
@@ -86,14 +90,19 @@ export function NextCard({
         {action ? <div className="flex shrink-0 items-center gap-2.5 pt-[22px]">{action}</div> : null}
       </div>
       {children}
-      {columns?.length ? (
-        <div className="grid auto-cols-[minmax(0,1fr)] grid-flow-col border-t border-border">
-          {columns.map((column, index) => (
-            <Column key={column.key} column={column} first={index === 0} />
-          ))}
-        </div>
-      ) : null}
+      {columns?.length ? <NextColumns columns={columns} /> : null}
     </section>
+  );
+}
+
+/** The columns under a rule, on their own where the card's headline is about something else. */
+export function NextColumns({ columns }: { columns: NextColumn[] }) {
+  return (
+    <div className="grid auto-cols-[minmax(0,1fr)] grid-flow-col border-t border-border">
+      {columns.map((column, index) => (
+        <Column key={column.key} column={column} first={index === 0} />
+      ))}
+    </div>
   );
 }
 
@@ -125,7 +134,12 @@ function Column({ column, first }: { column: NextColumn; first: boolean }) {
         <i aria-hidden className={cn("size-2 shrink-0 rounded-full", DOT[column.tone])} />
         {column.label}
       </span>
-      {column.when ? <span className="type-meta text-muted-foreground">{column.when}</span> : null}
+      {column.progress ? (
+        <div className="h-1.5 overflow-hidden rounded-full bg-inlay">
+          <i className="block h-full rounded-full bg-primary" style={{ width: `${column.progress.total ? Math.min(100, (column.progress.done / column.progress.total) * 100) : 0}%` }} />
+        </div>
+      ) : null}
+      {column.when ? <span className={cn("type-meta", column.late ? "text-warning" : "text-muted-foreground")}>{column.when}</span> : null}
       {shown.length ? (
         <div className="flex flex-wrap items-center gap-1 pt-1">
           {shown.map((face, i) =>

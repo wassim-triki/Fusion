@@ -23,7 +23,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@repo/ds/components/ui/input";
 import { Label } from "@repo/ds/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ds/components/ui/select";
-import { AsyncButton, Bar, PageContainer, Said, StateWord, useBreadcrumbLabel, type BarTone } from "@repo/ds/shell";
+import { AsyncButton, PageContainer, Said, StateWord, useBreadcrumbLabel, type BarTone } from "@repo/ds/shell";
 import { cn } from "@repo/ds/lib/utils";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { CalendarCheck, Check, ChevronDown, Clapping, MessageSquare, Plus, Send, Sparkles, Target, TriangleAlert, Users } from "@repo/ds/icons";
@@ -35,6 +35,7 @@ import { useObjectiveRecord } from "../objective-record/use-objective-record";
 import { usePersonSummary } from "../../api/use-performance";
 import { appHref, dayMonth, daysBetween, firstName, fullDay } from "../year/year-words";
 import { CalendarLink } from "./calendar-link";
+import { PaceBar } from "./one-on-one-parts";
 import { NotesEditor } from "./notes-editor";
 import { CADENCES, TIME_SLOTS, localDate, localTime, toInstant, useAgendaText, useOneOnOneWords } from "./one-on-one-lib";
 import { useRecentRecord } from "@repo/api/react";
@@ -142,7 +143,7 @@ function MeetingPage({ series }: { series: OneOnOneSeriesDto }) {
                     />
                   ) : null}
                 </section>
-                <PrivateNote series={series} meeting={upcoming} />
+                <ActionsCard series={series} />
               </>
             ) : null}
             {lastWritable && !series.ended ? (
@@ -160,7 +161,7 @@ function MeetingPage({ series }: { series: OneOnOneSeriesDto }) {
           <aside className="grid gap-3">
             <GoalsCard series={series} other={other} />
             <GrowthCard series={series} other={other} />
-            <ActionsCard series={series} />
+            {upcoming && !series.ended ? <PrivateNote series={series} meeting={upcoming} /> : null}
             <AboutCard series={series} other={other} />
           </aside>
         </div>
@@ -253,6 +254,7 @@ function AgendaRow({ entry, first, open, onOpen, series, meeting, me, other, wri
   writable: boolean;
 }) {
   const t = useTranslations("oneOnOnes.Meeting");
+  const locale = useLocale();
   const commands = useOneOnOneCommands(series.id);
   const item = entry.kind === "item" ? entry.item : null;
   const noted = Boolean(item?.discussed);
@@ -288,6 +290,7 @@ function AgendaRow({ entry, first, open, onOpen, series, meeting, me, other, wri
           <EntryTitle entry={entry} series={series} me={me} />
         </button>
         <EntrySource entry={entry} series={series} me={me} />
+        <EntryDetail entry={entry} series={series} />
         {open ? (
           <div className="mt-2 grid gap-1.5" onClick={(event) => event.stopPropagation()}>
             <div className="rounded-inset bg-card px-3.5 py-2.5">
@@ -306,9 +309,42 @@ function AgendaRow({ entry, first, open, onOpen, series, meeting, me, other, wri
           </div>
         ) : null}
       </div>
-      {noted ? <Mark tone="ok" icon={<Check className="size-3.5" />}>{t("noted")}</Mark> : <span />}
+      {noted ? <Mark tone="ok" icon={<Check className="size-3.5" />}>{t("noted")}</Mark>
+        : meeting.state === "Completed" && series.carriesTo
+          ? <Mark icon={<Sparkles className="size-3.5" />}>{t("carriesItem", { day: dayMonth(series.carriesTo, locale) })}</Mark>
+          : <span />}
     </div>
   );
+}
+
+/**
+ * What a line has to show, inside the same row (D-178): a goal's progress against the pace and its last update's words,
+ * a praise's words. A line with nothing to show stays one line.
+ */
+function EntryDetail({ entry, series }: { entry: Entry; series: OneOnOneSeriesDto }) {
+  const t = useTranslations("oneOnOnes.Meeting");
+  const kind = entry.kind === "item" ? entry.item.sourceKind : entry.suggestion.kind;
+  const sourceId = entry.kind === "item" ? entry.item.sourceId : entry.suggestion.sourceId;
+  if (kind === "Objective") {
+    const goal = series.context?.planApproved ? series.context.goals.find((g) => g.id === sourceId) : undefined;
+    if (!goal || goal.percent === null) return null;
+    return (
+      <div className="mt-1.5 grid gap-1.5">
+        <div className="flex items-center gap-3">
+          <span className="type-body tabular-nums text-foreground">{Math.round(goal.percent)}%</span>
+          <PaceBar value={goal.percent} pace={goal.pace} tone={goal.status ? BAR[goal.status] : "muted"} label={goal.title} />
+          <span className="type-meta tabular-nums text-muted-foreground">{t("paceToday", { pace: Math.round(goal.pace) })}</span>
+        </div>
+        {goal.lastNote ? <Said className="type-body">{goal.lastNote}</Said> : null}
+      </div>
+    );
+  }
+  if (kind === "Praise") {
+    const words = entry.kind === "suggestion" ? entry.suggestion.note
+      : series.context?.latestPraise?.id === sourceId ? series.context.latestPraise.message : null;
+    return words ? <Said className="mt-1.5 type-body">{words}</Said> : null;
+  }
+  return null;
 }
 
 function SourceIcon({ kind, entry }: { kind: string | null; entry: Entry }) {
@@ -586,7 +622,7 @@ function GoalsCard({ series, other }: { series: OneOnOneSeriesDto; other: OneOnO
             {context?.planApproved ? (
               <span className="flex items-center gap-2.5">
                 {goal.status ? <GoalState status={goal.status} /> : <StateWord tone="muted">{t("noUpdate")}</StateWord>}
-                <span className="flex-1"><Bar value={goal.percent ?? 0} tone={goal.status ? BAR[goal.status] : "muted"} size="sm" label={goal.title} /></span>
+                <PaceBar value={goal.percent ?? 0} pace={goal.pace} tone={goal.status ? BAR[goal.status] : "muted"} label={goal.title} />
                 <span className="type-body tabular-nums text-muted-foreground">{Math.round(goal.percent ?? 0)}%</span>
               </span>
             ) : null}

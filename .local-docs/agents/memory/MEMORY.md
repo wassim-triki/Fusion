@@ -25,6 +25,7 @@
 - [Data table kit](data-table-kit.md) — `@repo/ds/data-table` on TanStack v9.
 - [Icon set: Hugeicons](icon-set-hugeicons.md) — via `src/lib/icons.tsx` adapters (lint-guarded).
 - [No edge-stripe accents](no-side-stripe-accents.md) — never a coloured border/bar on any side of a card; user hates it (B-083, B-709).
+- [One thing at a time](one-thing-at-a-time.md) — no batches of explorers; one with full effort, built on what's accepted.
 - [Self-critique before handover](self-critique-before-handover.md) — working ≠ done; polish pass on the screens before sending (B-709).
 - [Refine the liked version](vibecode-tells-tinted-hero-cards.md) — "could be nicer" = polish, not redraw; steppers and tinted hero cards read vibe-coded.
 - [Slop means research real UI](slop-means-research-real-ui.md) — after "AI slop", study shipped products for that moment, then one real idea.
@@ -55,10 +56,12 @@
 - [Engineering-first workflow](engineering-first-agent-workflow.md) — features over process; rendered QA on request.
 - [Commit only when asked](commit-only-when-asked.md) — since 2026-12-11: no commits unless asked or needed; overrides the rows below.
 - [`next` takes the top row](next-takes-top-row.md) — "next" runs STATE's top queue row end to end (commit only if asked, see above).
+- [Queue order is considered](queue-order-is-considered.md) — the plan's order is a starting point; re-judge it before running the next row.
 - ["Proceed" is not "next"](proceed-is-not-next.md) — accepting a review item never starts the next row; one big feature per decision page.
 - [Rehearse again after polish](rehearsal-rerun-after-polish.md) — a polished step is re-run as its beat before the next step.
 - [Rehearsal run log, I lead](rehearsal-run-log-i-lead.md) — log each step in the plan §9 as done; in the final run I drive.
 - [Fresh session for applies](fresh-session-for-applies.md) — each coding task in a new session; cold-pickup recipe in STATE first.
+- [No delegation unless told](no-delegation-unless-told.md) — since 2026-12-13: no subagents, Codex or other models unless the user explicitly asks for that task.
 - [Minimize ETA, no fluff](minimize-eta-no-fluff.md) — shortest path, checks in background, few screenshots.
 - [Tests: main demo path only](tests-main-demo-path-only.md) — one test per real flow; no edge-case extras or repeat runs.
 - [Commit hook + message shape](commit-hook-and-message-shape.md) — hook = lint + type-check of our apps (minutes, background it); blank line after the subject.
@@ -109,3 +112,4 @@
 - [Memory archive](HISTORY.md) — replaced work, feature notes (Reports, org chart, people changes, Performance slices…) and rules AGENTS.md now carries.
 - `.local-docs/agents/` is tracked publicly (`archive/`, screens, `data/*.local.json`, `.work/` stay local); this folder is a junction to `memory/`. Passwords live only in `FUSION_LOCAL_PASSWORD` and `FUSION_PG_PASSWORD`.
 - [Brand from outside](brand-from-outside.md) — B-332: research brands outside, not today's screens; brand before landing page.
+- [Builds reviewed at rehearsal](review-builds-at-rehearsal.md) — explorer-agreed builds aren't reviewed one by one; checked when the rehearsal reaches them.

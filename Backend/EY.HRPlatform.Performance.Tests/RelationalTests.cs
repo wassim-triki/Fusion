@@ -199,9 +199,8 @@ public sealed class RelationalTests
                 Assert.Contains("ceo", active.ActivationSnapshot.StrategyJson);
             }
 
-            // Organizational goals (Chunk B): a calculated objective persists with a null direct
-            // measurement (optional owned in the same table) and a contribution link, proving the
-            // new columns and tables round-trip on real PostgreSQL.
+            // Organizational goals (Chunk B): a team goal persists with its measurement (owned in the
+            // same table) on real PostgreSQL.
             await using (var db = CreateDb(connectionString, tenantA))
             {
                 var cycle = await db.Cycles.FirstAsync(c => c.State == CycleLifecycleState.Active);
@@ -212,20 +211,17 @@ public sealed class RelationalTests
                 await db.SaveChangesAsync();
 
                 var org = Objective.CreateOrganizational(tenantA, cycle.Id, Guid.NewGuid(), "Operations", "Reliability", null,
-                    Guid.NewGuid(), strategic.Id, cycle.StartDate, cycle.EndDate, ObjectiveProgressSource.Calculated, null,
+                    Guid.NewGuid(), strategic.Id, cycle.StartDate, cycle.EndDate, ObjectiveMeasurement.ManualPercentage(),
                     cycle.StartDate, cycle.EndDate, cycle.StartDate, cycle.EndDate);
-                org.ConfigureContribution([(Guid.NewGuid(), 100m)]);
                 db.Objectives.Add(org);
                 await db.SaveChangesAsync();
             }
 
             await using (var db = CreateDb(connectionString, tenantA))
             {
-                var org = await db.Objectives.Include(o => o.ContributionLinks)
+                var org = await db.Objectives.Include(o => o.Measurement)
                     .SingleAsync(o => o.OwnershipScope == ObjectiveOwnershipScope.OrgUnit);
-                Assert.Equal(ObjectiveProgressSource.Calculated, org.ProgressSource);
-                Assert.Null(org.Measurement);
-                Assert.Single(org.ContributionLinks);
+                Assert.Equal(MeasurementMethod.ManualPercentage, org.Measurement!.Method);
             }
 
             // Another tenant sees no cycles at all.
@@ -248,7 +244,7 @@ public sealed class RelationalTests
         var connection = new NpgsqlConnectionStringBuilder(baseConnection) { Database = databaseName, Pooling = false }.ConnectionString;
         var tenant = Guid.NewGuid();
         var employee = Guid.NewGuid();
-        Guid cycleId, strategyId, milestoneId, teamId, calculatedId, planId, employeeObjectiveId;
+        Guid cycleId, strategyId, milestoneId, teamId, planId, employeeObjectiveId;
         try
         {
             await RelationalTemplate.CreateDatabaseAsync(baseConnection, databaseName);
@@ -260,17 +256,14 @@ public sealed class RelationalTests
                 strategy.Publish();
                 var milestone = ObjectiveMilestone.Create(tenant, "Deliver", 100m, null);
                 var team = Objective.CreateOrganizational(tenant, cycle.Id, Guid.NewGuid(), "Team", "Delivery", null, employee, strategy.Id, Start, End,
-                    ObjectiveProgressSource.Direct, ObjectiveMeasurement.WeightedMilestones([milestone]), Start, End, Start, End);
+                    ObjectiveMeasurement.WeightedMilestones([milestone]), Start, End, Start, End);
                 team.Publish();
-                var calculated = Objective.CreateOrganizational(tenant, cycle.Id, Guid.NewGuid(), "Team", "Calculated", null, employee, strategy.Id, Start, End,
-                    ObjectiveProgressSource.Calculated, null, Start, End, Start, End);
-                calculated.Publish();
                 var plan = EY.HRPlatform.Performance.Domain.Plans.EmployeePlan.Create(tenant, cycle.Id, Guid.NewGuid(), employee, "Employee", "Team", Guid.NewGuid(), "Manager");
                 db.Cycles.Add(cycle);
-                db.Objectives.AddRange(strategy, team, calculated);
+                db.Objectives.AddRange(strategy, team);
                 db.EmployeePlans.Add(plan);
                 await db.SaveChangesAsync();
-                cycleId = cycle.Id; strategyId = strategy.Id; milestoneId = milestone.Id; teamId = team.Id; calculatedId = calculated.Id; planId = plan.Id;
+                cycleId = cycle.Id; strategyId = strategy.Id; milestoneId = milestone.Id; teamId = team.Id; planId = plan.Id;
                 Assert.NotEqual(0u, cycle.Version);
             }
             await using (var db = CreateDb(connection, tenant))
@@ -280,15 +273,6 @@ public sealed class RelationalTests
                 team.ApplyMilestones([(milestoneId, true)]);
                 await db.SaveChangesAsync();
                 Assert.NotEqual(version, team.Version);
-            }
-            await using (var db = CreateDb(connection, tenant))
-            {
-                var parent = await db.Objectives.Include(o => o.ContributionLinks).SingleAsync(o => o.Id == calculatedId);
-                var version = parent.Version;
-                parent.ConfigureContribution([(teamId, 100m)]);
-                foreach (var link in parent.ContributionLinks) db.Entry(link).State = EntityState.Added;
-                await db.SaveChangesAsync();
-                Assert.NotEqual(version, parent.Version);
             }
             var actor = new EY.HRPlatform.Performance.Features.Plans.PlanActorContext(employee, false, false);
             var workforce = new FakeCoreWorkforceClient();

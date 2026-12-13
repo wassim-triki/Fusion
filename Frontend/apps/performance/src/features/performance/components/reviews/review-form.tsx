@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type {
   PerformanceReviewDto,
+  ReviewYearItemDto,
   RatingScaleLevelDto,
   ReviewAnswerInput,
   ReviewCitation,
@@ -24,7 +25,7 @@ import { useReviewsApi } from "../../api/use-review-work";
 import { useReviewAssessmentMutations } from "../../api/use-reviews";
 import { useWorkspaceContext } from "../../api/use-workspace";
 import { reportPerformanceFailure } from "../../api/performance-failure";
-import { firstName } from "../year/year-words";
+import { dayMonth, firstName } from "../year/year-words";
 
 export type Side = "self" | "manager";
 
@@ -93,11 +94,11 @@ export function Scale({ levels, value, onPick, label, readOnly, mine }: {
   const meaning = levels.find((level) => level.value === value)?.description;
   return (
     <div className="grid gap-2">
-      <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label={label} className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-1.5">
         {levels.map((level) => (
           <button key={level.value} type="button" aria-pressed={value === level.value} disabled={readOnly}
             onClick={() => onPick(level.value)}
-            className={cn("relative rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-default",
+            className={cn("relative rounded-full px-3 py-2 text-center text-[13px] font-medium transition-colors disabled:cursor-default",
               value === level.value ? "bg-primary font-semibold text-primary-foreground" : "bg-inlay text-foreground enabled:hover:bg-foreground/[0.08]")}>
             {level.label}
             {mine && mine.value === level.value ? (
@@ -199,7 +200,7 @@ export function useReviewDraftForm(record: PerformanceReviewDto, side: Side) {
 }
 
 /** One of the round's questions: the person's or manager's words, drafted from the year with each sentence's source. */
-export function Answer({ question, value, onChange, readOnly, numbers, cite, onCite, draftLabel, waitingLabel, autoDraft, reviewId }: {
+export function Answer({ question, value, onChange, readOnly, numbers, cite, onCite, draftLabel, waitingLabel, autoDraft, reviewId, said, sources }: {
   question: { questionId: string; text: string };
   value: AnswerState;
   onChange: (next: AnswerState) => void;
@@ -214,6 +215,10 @@ export function Answer({ question, value, onChange, readOnly, numbers, cite, onC
   /** The manager's review opens drafted (H3); the person's on empty answers with a draft a click away (D-68). */
   autoDraft: boolean;
   reviewId: string;
+  /** The person's own words on this question, quoted above the manager's answer (D-185). */
+  said?: { name: string; question?: string; text: string }[];
+  /** The year's items by key: the draft names where it came from in chips under it (the manager's review, D-185). */
+  sources?: Map<string, ReviewYearItemDto>;
 }) {
   const t = useTranslations("reviews.Form");
   const reviews = useReviewsApi();
@@ -253,7 +258,8 @@ export function Answer({ question, value, onChange, readOnly, numbers, cite, onC
   let right: ReactNode = null;
   if (editing) right = <Button size="sm" variant="outline" onClick={() => setEditing(false)}>{t("done")}</Button>;
   else if (!empty) {
-    right = (
+    // With sources, the drafted answer carries its own label and Edit inside its box.
+    right = sources && cited ? null : (
       <>
         {cited ? <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--identity-4)_14%,var(--card))] px-2 py-0.5 text-xs font-medium text-[var(--identity-4)]"><Sparkles aria-hidden className="size-3.5" />{draftLabel}</span>
           : <span className="text-xs text-muted-foreground">{t("yourWords")}</span>}
@@ -297,24 +303,47 @@ export function Answer({ question, value, onChange, readOnly, numbers, cite, onC
         }} />
     );
   } else if (cited) {
+    const chips = sources ? [...new Set(value.citations.map((c) => c.key))].map((key) => sources.get(key)).filter((item): item is ReviewYearItemDto => Boolean(item)) : [];
     body = (
-      <div data-drafted className="type-narrative rounded-inset bg-[color-mix(in_oklab,var(--identity-4)_9%,var(--card))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--identity-4)_28%,transparent)] px-4 py-3.5 text-[15.5px] leading-normal text-foreground">
-        {value.citations.map((c, i) => {
-          const n = numbers.get(c.key);
-          return (
-            <span key={i}>
-              <span role="button" tabIndex={0} onClick={() => onCite(c.key)} onKeyDown={(e) => { if (e.key === "Enter") onCite(c.key); }}
-                className={cn("cursor-pointer rounded-md transition-colors hover:bg-[color-mix(in_oklab,var(--identity-4)_22%,transparent)]", cite === c.key && "bg-[color-mix(in_oklab,var(--identity-4)_22%,transparent)]")}>
-                {/* The number stays with the sentence's last word, never wrapping onto the next line. */}
-                {c.text.slice(0, c.text.lastIndexOf(" ") + 1)}
-                <span className="whitespace-nowrap">
-                  {c.text.slice(c.text.lastIndexOf(" ") + 1)}
-                  {n ? <span className="ms-[3px] inline-flex h-[18px] min-w-[18px] -translate-y-0.5 items-center justify-center rounded-md bg-card px-[5px] font-sans text-[11px] font-semibold text-muted-foreground">{n}</span> : null}
-                </span>
-              </span>{" "}
-            </span>
-          );
-        })}
+      <div data-drafted className="grid gap-2.5 rounded-inset bg-[color-mix(in_oklab,var(--identity-4)_9%,var(--card))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--identity-4)_28%,transparent)] px-4 py-3.5">
+        {sources ? (
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--identity-4)]"><Sparkles aria-hidden className="size-3.5" />{draftLabel}</span>
+            {readOnly ? null : (
+              <button type="button" className="ms-auto inline-flex items-center gap-1 text-[13px] font-semibold text-primary-ink hover:underline" onClick={() => setEditing(true)}>
+                <Pencil aria-hidden className="size-3.5" />{t("edit")}
+              </button>
+            )}
+          </div>
+        ) : null}
+        <div className="type-narrative text-[15.5px] leading-normal text-foreground">
+          {value.citations.map((c, i) => {
+            const n = numbers.get(c.key);
+            return (
+              <span key={i}>
+                <span role="button" tabIndex={0} onClick={() => onCite(c.key)} onKeyDown={(e) => { if (e.key === "Enter") onCite(c.key); }}
+                  className={cn("cursor-pointer rounded-md transition-colors hover:bg-[color-mix(in_oklab,var(--identity-4)_22%,transparent)]", cite === c.key && "bg-[color-mix(in_oklab,var(--identity-4)_22%,transparent)]")}>
+                  {/* The number stays with the sentence's last word, never wrapping onto the next line. */}
+                  {c.text.slice(0, c.text.lastIndexOf(" ") + 1)}
+                  <span className="whitespace-nowrap">
+                    {c.text.slice(c.text.lastIndexOf(" ") + 1)}
+                    {n ? <span className="ms-[3px] inline-flex h-[18px] min-w-[18px] -translate-y-0.5 items-center justify-center rounded-md bg-card px-[5px] font-sans text-[11px] font-semibold text-muted-foreground">{n}</span> : null}
+                  </span>
+                </span>{" "}
+              </span>
+            );
+          })}
+        </div>
+        {chips.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {chips.map((item) => (
+              <button key={item.key} type="button" onClick={() => onCite(item.key)}
+                className={cn("rounded-full bg-card px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/[0.08]", cite === item.key && "ring-2 ring-primary")}>
+                <SourceWords item={item} />
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
     );
   } else if (!empty) {
@@ -329,9 +358,32 @@ export function Answer({ question, value, onChange, readOnly, numbers, cite, onC
         <span className="type-narrative text-base font-medium text-foreground">{question.text}</span>
         <span className="ms-auto flex shrink-0 items-center gap-3">{right}</span>
       </div>
+      {said?.map((words, index) => (
+        <div key={index} className="grid gap-1 ps-3.5">
+          <span className="text-[12.5px] font-semibold text-muted-foreground">{words.question ? t("saidTo", { name: words.name, question: words.question }) : t("said", { name: words.name })}</span>
+          <q dir="auto" className="type-narrative text-[15px] italic leading-normal text-muted-foreground">{words.text}</q>
+        </div>
+      ))}
       {body}
     </div>
   );
+}
+
+/** Where a drafted sentence came from, as a chip's words: "Goal update, 19 Oct", "Praise, Sonia, 3 Sept", "Peer, Mariem". */
+function SourceWords({ item }: { item: ReviewYearItemDto }) {
+  const t = useTranslations("reviews.Form.source");
+  const locale = useLocale();
+  const day = dayMonth(item.at, locale);
+  const who = firstName(item.who ?? "");
+  switch (item.kind) {
+    case "objective": return t("objective", { day });
+    case "evidence": return t("evidence", { day });
+    case "praise": return t("praise", { who, day });
+    case "feedback": return t("feedback", { who, day });
+    case "one-on-one": return t("oneOnOne", { day });
+    case "private-note": return t("note", { day });
+    default: return t("peer", { who });
+  }
 }
 
 const STATUS_DOT: Record<string, string> = { OnTrack: "bg-success", AtRisk: "bg-warning", OffTrack: "bg-destructive" };
@@ -382,8 +434,11 @@ export function GoalGradeRow({ item, side, value, onChange, readOnly, who }: {
           <span className="text-[13px] text-primary-ink">{t("changedBy", { who, reason: value.reason })}</span>
         ) : null}
       </div>
-      <div className="grid justify-items-end gap-0.5">
+      <div className="grid justify-items-end gap-1">
         <Grade value={shown} words={words(item)} />
+        <span aria-hidden className="h-1.5 w-32 overflow-hidden rounded-full bg-inlay">
+          <span className={cn("block h-full rounded-full", shown >= 1 ? "bg-success" : "bg-warning")} style={{ width: `${Math.round(Math.min(1, Math.max(0, shown)) * 100)}%` }} />
+        </span>
         <div className="flex items-center gap-2.5">
           {value ? (
             readOnly ? null : <button type="button" className="text-[12.5px] font-semibold text-primary-ink hover:underline" onClick={() => onChange(null)}>{t("useTheMeasure")}</button>

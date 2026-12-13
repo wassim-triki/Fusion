@@ -59,8 +59,7 @@ public sealed class ReviewRoundOpeningScanner(IServiceScopeFactory scopes, ILogg
             && c.ReviewOpensOn >= today && c.ReviewOpensOn <= lead && !db.ReviewRounds.Any(r => r.CycleId == c.Id), cancellationToken);
         if (cycle is null) return null;
         var settings = await db.CycleSettings.AsNoTracking().FirstOrDefaultAsync(cancellationToken) ?? CycleSettings.CreateDefault(tenantId);
-        var round = ReviewRound.CreateDraft(tenantId, cycle, $"{cycle.Name} review", cycle.StartDate, cycle.EndDate, settings);
-        round.FollowPlan(cycle);
+        var round = ReviewRoundDrafts.FromYear(tenantId, cycle, settings);
         await ReviewRoundDrafts.AddAsync(db, audit, tenantId, cycle, round, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return round;

@@ -108,6 +108,14 @@ public sealed class PerformanceReviewsController(IMediator mediator, IPerformanc
         return MapResult(await mediator.Send(new GetReviewYearQuery(reviewId, AssessmentActor()), token));
     }
 
+    /// <summary>Whether calibration would look at the review at this rating, and why (D-185): the reviewer of record only.</summary>
+    [HttpGet("{reviewId:guid}/calibration-look")]
+    public async Task<ActionResult<ApiResponse<ReviewCalibrationLookDto>>> CalibrationLook(Guid reviewId, [FromQuery] int rating, CancellationToken token)
+    {
+        if (!policy.CanEnterPerformance(User)) return CapabilityForbidden();
+        return MapResult(await mediator.Send(new GetReviewCalibrationLookQuery(reviewId, rating, AssessmentActor()), token));
+    }
+
     [HttpPost("{reviewId:guid}/self-assessment/take-back")]
     public async Task<ActionResult<ApiResponse<PerformanceReviewMutationDto>>> TakeBack(Guid reviewId, CancellationToken token)
     {
@@ -122,6 +130,15 @@ public sealed class PerformanceReviewsController(IMediator mediator, IPerformanc
         if (!policy.CanEnterPerformance(User)) return CapabilityForbidden();
         return MapResult(await mediator.Send(new NudgeForReviewCommand(reviewId, User.GetEmployeeId() ?? Guid.Empty,
             policy.CanReviewDirectReports(User), User.GetFullName(), request.Who), token));
+    }
+
+    /// <summary>The reviewer's one-click reminder from Home to a self-review that is late (D-185): the same as nudging <c>self</c>.</summary>
+    [HttpPost("{reviewId:guid}/nudge-self")]
+    public async Task<ActionResult<ApiResponse<ReviewNudgeDto>>> NudgeSelf(Guid reviewId, CancellationToken token)
+    {
+        if (!policy.CanEnterPerformance(User)) return CapabilityForbidden();
+        return MapResult(await mediator.Send(new NudgeForReviewCommand(reviewId, User.GetEmployeeId() ?? Guid.Empty,
+            policy.CanReviewDirectReports(User), User.GetFullName(), "self"), token));
     }
 
     /// <summary>"Talk it over in our 1:1": the released review goes on the next 1:1's agenda with the manager.</summary>

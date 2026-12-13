@@ -118,6 +118,8 @@ export interface OneOnOneSuggestionDto {
   dueDate: string | null;
   /** For an update request: the goal it asks about. */
   goalTitle: string | null;
+  /** For praise: its words. */
+  note: string | null;
 }
 
 export interface OneOnOneMeetingDto {
@@ -165,6 +167,10 @@ export interface OneOnOneGoalDto {
   title: string;
   status: ObjectiveStatus | null;
   percent: number | null;
+  /** Where the goal should be today, 0 to 100. */
+  pace: number;
+  /** The note on its latest update. */
+  lastNote: string | null;
 }
 
 /** What sits beside the meeting about the report. */

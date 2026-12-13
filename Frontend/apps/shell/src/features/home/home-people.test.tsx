@@ -7,7 +7,7 @@ import { shellMessages } from "@/test/intl";
 import { HomePeople } from "./home-people";
 
 const person = (employeeId: string, name: string, jobTitle: string) => ({
-  employeeId, employeeKey: `E-${employeeId}`, name, jobTitle, photo: null, joinsOn: null, events: [], oneOnOneAt: null, attention: null, away: false,
+  employeeId, employeeKey: `E-${employeeId}`, name, jobTitle, photo: null, joinsOn: null, events: [], oneOnOneAt: null, attention: null, away: false, review: null,
 });
 vi.mock("@repo/api/photo", () => ({ usePersonPhoto: () => null }));
 vi.mock("@repo/api/query", () => ({
@@ -63,13 +63,13 @@ const view = () =>
   );
 
 describe("A manager's people (D-150)", () => {
-  it("draws the manager under theirs with each report's one thing and a count where they need the manager", () => {
+  it("draws the manager under theirs with each report's one thing, each card opening their page", () => {
     view();
     expect(screen.getByRole("heading", { level: 1, name: "Good morning, Mariam" })).toBeTruthy();
     expect(screen.getByText("Amira Khelifi")).toBeTruthy();
     expect(screen.getByText("You")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Aicha Bouazizi/ }).textContent).toContain("Goal at risk");
-    expect(screen.getByRole("button", { name: /Salah Ben Hassine/ }).textContent).toContain("No 1:1 yet");
-    expect(screen.getByRole("button", { name: /Sofiene Jebali/ }).querySelector("[aria-label='1 thing needs you']")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Aicha Bouazizi/ }).textContent).toContain("Goal at risk");
+    expect(screen.getByRole("link", { name: /Salah Ben Hassine/ }).textContent).toContain("No 1:1 yet");
+    expect(screen.getByRole("link", { name: /Sofiene Jebali/ }).getAttribute("href")).toBe("/core/people/E-sofiene");
   });
 });

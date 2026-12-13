@@ -51,6 +51,7 @@
   "YearNudge.peerInput": "{actor} vous relance : donnez votre avis, la revue d'un collègue l'attend",
   "YearNudge.acknowledge": "{actor} vous relance : lisez et confirmez votre évaluation",
   "YearNudge.unitGoal": "{actor} vous relance : fixez les objectifs de votre unité",
+  "YearNudge.oneOnOne": "{actor} vous relance : tenez un entretien individuel avec vos collaborateurs",
   "YearNudge.context": "Une relance de {actor}",
   "YearNudge.subject": "Une relance de {actor}",
   "YearNudge.lead": "{actor} vous relance vers votre prochaine étape de l’année.",
@@ -177,5 +178,17 @@
   "OneOnOneInvite.action": "Ouvrir le 1:1",
   "OneOnOneInvite.cancelled.subject": "Votre 1:1 avec {subject} a été annulé",
   "OneOnOneInvite.cancelled.lead": "Cette réunion a été retirée de votre agenda.",
-  "OneOnOneInvite.reason": "Vous recevez cet e-mail parce que vous participez à la réunion."
+  "OneOnOneInvite.reason": "Vous recevez cet e-mail parce que vous participez à la réunion.",
+  "YearLaunched.reports": "{year} est ouvert : écrivez vos objectifs",
+  "YearLaunched.reports.lead": "Proposez votre plan à {manager} avant le {due:date}. Votre premier objectif se place sous celui de votre équipe dès qu'il est écrit.",
+  "YearLaunched.reports.subject": "{title}",
+  "YearLaunched.teamGoal": "Écrivez l'objectif de votre équipe pour {year}",
+  "YearLaunched.teamGoal.subject": "{title}",
+  "YearLaunched.teamGoal.lead": "{unit} planifie sous cet objectif, {people} personnes en tout. Publiez-le avant le {teamDue:date} ; leurs plans sont attendus le {due:date}, le vôtre aussi.",
+  "YearLaunched.teamGoal.action": "Écrire l'objectif de l'équipe",
+  "YearLaunched.owner": "Vous portez un objectif de l'entreprise pour {year}",
+  "YearLaunched.owner.subject": "{title}",
+  "YearLaunched.owner.lead": "{goal}. Les équipes fixent leurs objectifs sous celui-ci cette semaine ; vous les voyez arriver dans Objectifs.",
+  "YearLaunched.owner.action": "Voir votre objectif",
+  "YearLaunched.items": "Les objectifs de l'entreprise pour {year}"
 }

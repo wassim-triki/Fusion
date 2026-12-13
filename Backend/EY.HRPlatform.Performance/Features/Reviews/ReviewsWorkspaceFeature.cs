@@ -68,6 +68,12 @@ public sealed record ReviewsWorkspaceTeamRowDto(Guid ReviewId, Guid SubjectEmplo
     public int? FinalRating { get; init; }
     public ReviewPotential? FinalPotential { get; init; }
     public bool CalibrationChanged { get; init; }
+    /// <summary>When the reviewer last saved their draft, and when their review is due (D-185).</summary>
+    public DateTime? ManagerSavedAt { get; init; }
+    /// <summary>The scale's words for <c>ManagerRating</c> and <c>FinalRating</c>.</summary>
+    public string? ManagerLabel { get; init; }
+    public string? FinalLabel { get; init; }
+    public DateOnly? ManagerDue { get; init; }
 }
 public sealed record ReviewsWorkspacePeerRequestDto(Guid RequestId, string SubjectDisplayName, string RoundName, int Questions,
     DateOnly? DueDate, int DaysLate, PeerRequestState State, DateTime? RespondedAt)
@@ -127,6 +133,8 @@ public sealed class GetReviewsWorkspaceHandler(PerformanceDbContext db) : IQuery
                     FinalRating = pair.Second.State == PerformanceReviewState.ReadyToFinalize ? pair.Second.FinalRating : null,
                     FinalPotential = pair.Second.State == PerformanceReviewState.ReadyToFinalize ? pair.Second.FinalPotential : null,
                     CalibrationChanged = pair.Second.CalibrationChangedRating,
+                    ManagerSavedAt = pair.Second.ManagerAssessment.IsSubmitted ? null : pair.Second.ManagerAssessment.SavedAt,
+                    ManagerDue = pair.Second.ManagerAssessmentDueDate ?? launched[pair.Second.ReviewRoundId].ManagerAssessmentDueDate,
                 })
                 .OrderBy(row => row.NextAction switch { "WriteReview" => 0, "Wait" => 1, _ => 2 })
                 .ThenBy(row => row.SubjectDisplayName, StringComparer.OrdinalIgnoreCase).ToArray(),
@@ -276,7 +284,11 @@ public sealed class GetReviewsWorkspaceHandler(PerformanceDbContext db) : IQuery
             reviewStep, review.CurrentStageDueDate,
             review.State is PerformanceReviewState.SelfAssessment or PerformanceReviewState.ManagerAssessment
                 ? ReviewReminderSchedule.DaysLate(review.CurrentStageDueDate, today) : 0,
-            next, selfRating, levels.FirstOrDefault(l => l.Value == selfRating)?.Label);
+            next, selfRating, levels.FirstOrDefault(l => l.Value == selfRating)?.Label)
+        {
+            ManagerLabel = review.ManagerAssessment.IsSubmitted ? levels.FirstOrDefault(l => l.Value == review.ManagerAssessment.OverallRating)?.Label : null,
+            FinalLabel = review.State == PerformanceReviewState.ReadyToFinalize ? levels.FirstOrDefault(l => l.Value == review.FinalRating)?.Label : null,
+        };
     }
 
     private async Task<IReadOnlyList<ReviewsWorkspacePeerRequestDto>> AskedOfYouAsync(Guid cycleId, Guid me, DateOnly today, CancellationToken token)

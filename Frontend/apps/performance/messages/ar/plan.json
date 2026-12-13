@@ -17,7 +17,7 @@
   },
   "GoalCard": {
     "by": "قبل {targetDate}",
-    "fromLastCycle": "من الدورة السابقة",
+    "fromLastCycle": "من السنة السابقة",
     "carriedTo": "رُحّل إلى {carriedToCycleName}",
     "moreFor": "المزيد لـ{title}",
     "edit": "تعديل",
@@ -79,7 +79,7 @@
     "alignThisObjectiveToAn": "اربط هذا الهدف بهدف تنظيمي قائم.",
     "standaloneRoleObjective": "هدف وظيفي مستقل",
     "createAnObjectiveFocusedOn": "أنشئ هدفًا يركز على دورك ومسؤولياتك.",
-    "notPermittedThisCycleEvery": "غير مسموح في هذه الدورة: يجب أن يرتبط كل هدف بالتوجه.",
+    "notPermittedThisCycleEvery": "غير مسموح في هذه السنة: يجب أن يرتبط كل هدف بالتوجه.",
     "noPublishedOrganizationalObjectivesTo": "لا أهداف تنظيمية منشورة للارتباط بها بعد.",
     "chooseAnOrganizationalObjective": "اختر هدفًا تنظيميًا",
     "selectOrganizationalObjective": "اختيار هدف تنظيمي",
@@ -108,14 +108,6 @@
   },
   "TargetSummary": {
     "companyStrategy": "استراتيجية الشركة"
-  },
-  "PlanStateBadge": {
-    "draft": "مسودة",
-    "submitted": "مُرسلة",
-    "approved": "معتمدة"
-  },
-  "NotStartedBadge": {
-    "notStarted": "لم تبدأ"
   },
   "PlanRecordPage": {
     "sPlan": "خطة {name}",

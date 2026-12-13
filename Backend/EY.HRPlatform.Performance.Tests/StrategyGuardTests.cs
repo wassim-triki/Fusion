@@ -21,7 +21,7 @@ public sealed class StrategyGuardTests
         var store = TestStore.ForNewTenant();
         await using var db = store.NewContext();
         var cycle = PerformanceCycle.CreateDraft(store.TenantId, "FY2026", Start, End, Start.AddDays(30));
-        var objective = Objective.CreateOrganizational(store.TenantId, cycle.Id, Guid.NewGuid(), "Team", "Private draft", null, Guid.NewGuid(), null, Start, End, ObjectiveProgressSource.Direct, ObjectiveMeasurement.ManualPercentage(), null, null, Start, End);
+        var objective = Objective.CreateOrganizational(store.TenantId, cycle.Id, Guid.NewGuid(), "Team", "Private draft", null, Guid.NewGuid(), null, Start, End, ObjectiveMeasurement.ManualPercentage(), null, null, Start, End);
         db.Cycles.Add(cycle);
         db.Objectives.Add(objective);
         await db.SaveChangesAsync();

@@ -186,7 +186,8 @@ public sealed record YearPlanInput(
     WhoIsInInput? WhoIsIn = null,
     IReadOnlyList<SetupCompanyGoalInput>? NewCompanyGoals = null);
 
-public sealed record SetupCompanyGoalInput(string Title, Guid OwnerEmployeeId, Guid? Id = null);
+/// <summary>A company goal written while setting up the year (D-156): its title, owner and measure; null measure is a manual percentage.</summary>
+public sealed record SetupCompanyGoalInput(string Title, Guid OwnerEmployeeId, MeasurementInput? Measurement = null, Guid? Id = null);
 
 /// <summary>Who's in (D-104): the Leave out rules as written ("employmentType:Contractor", "unit:{id}", "team:{managerEmployeeId}", "startedAfter:2028-03-01", "onLeave") and exceptions by name.</summary>
 public sealed record WhoIsInInput(
@@ -315,13 +316,37 @@ public sealed record YearPersonDto(Guid EmployeeId, string Name, string? UnitNam
 }
 
 /// <summary>A company goal that came along from last year as a draft, with how it's measured.</summary>
-public sealed record YearCompanyGoalDto(Guid Id, string Title, string Measure, uint Version);
+public sealed record YearCompanyGoalDto(Guid Id, string Title, string Measure, uint Version, string? OwnerName = null, Guid? OwnerEmployeeId = null)
+{
+    /// <summary>How many teams have published a goal under it (D-176).</summary>
+    public int Teams { get; init; }
+    /// <summary>How far it is, as a percentage, and where a straight line from its start to its end puts it today.</summary>
+    public decimal? Progress { get; init; }
+    public decimal Pace { get; init; }
+}
+
+/// <summary>The approved goals of the company's people by their state, for the Year page's goals bar while goals run.</summary>
+public sealed record YearGoalStatesDto(int OnTrack, int AtRisk, int OffTrack, int NoUpdate);
+
+/// <summary>A manager with at least one person they haven't had a 1:1 with in six weeks.</summary>
+public sealed record YearManagerDto(Guid EmployeeId, string Name, int People);
+
+/// <summary>What HR asks about while goals run: the goals by state, and the managers whose 1:1s have lapsed.</summary>
+public sealed record YearExecutionDto(YearGoalStatesDto Goals, IReadOnlyList<YearManagerDto> ManagersWithoutOneOnOne);
 
 /// <summary>
 /// The company's goals while plans are written, for the administrator: how many are published, and last year's that
 /// came along as drafts, ready to use as they are.
 /// </summary>
-public sealed record YearCompanyGoalsDto(int Published, string? FromYear, IReadOnlyList<YearCompanyGoalDto> Carried);
+public sealed record YearCompanyGoalsDto(int Published, string? FromYear, IReadOnlyList<YearCompanyGoalDto> Carried)
+{
+    /// <summary>The published goals with who owns each (D-168).</summary>
+    public IReadOnlyList<YearCompanyGoalDto> Goals { get; init; } = [];
+    /// <summary>The teams with people in the year and no goal yet, with their head to nudge (D-157).</summary>
+    public IReadOnlyList<UnitWithoutGoalDto> TeamsWithoutGoal { get; init; } = [];
+    /// <summary>When the launch asked the teams for their goal: a week after it.</summary>
+    public DateOnly? TeamGoalsDueOn { get; init; }
+}
 
 /// <summary>The people of one standing inside a step: the count, and faces (all of them, or the first few for a company).</summary>
 public sealed record YearGroupDto(string Standing, int Count, IReadOnlyList<YearPersonDto> People);
@@ -357,9 +382,15 @@ public sealed record YearMoveDto(CyclePhase From, CyclePhase To, string Kind, bo
 public sealed record YearReleaseDto(int AsRated, IReadOnlyList<YearPersonDto> AsRatedFaces, IReadOnlyList<YearDecisionDto> LookedAt,
     int ToLookAt, int StillWriting, IReadOnlyList<YearPersonDto> StillWritingFaces, IReadOnlyList<Guid> ReviewIds, uint RoundVersion)
 {
-    /// <summary>What goes out, by the level it goes out with: highest first, levels nobody has left out.</summary>
-    public IReadOnlyList<YearLevelCountDto> Mix { get; init; } = [];
+    /// <summary>The final spread of what goes out: every level of the scale, lowest first, with how many go out at it.</summary>
+    public IReadOnlyList<YearLevelCountDto> Spread { get; init; } = [];
+    /// <summary>A person going out and their manager, to tell what each of them sees through; none when nothing is ready.</summary>
+    public YearPersonDto? ExamplePerson { get; init; }
+    public YearManagerExampleDto? ExampleManager { get; init; }
 }
+
+/// <summary>A manager whose reports' results go out, and how many.</summary>
+public sealed record YearManagerExampleDto(Guid EmployeeId, string Name, int Reports);
 
 /// <summary>How many people a level of the rating scale holds.</summary>
 public sealed record YearLevelCountDto(int Value, string Label, int Count);
@@ -372,7 +403,11 @@ public sealed record YearDecisionDto(Guid EmployeeId, string Name, string From, 
 /// from the person's year, and the goals graded from their measures; with a few faces of each and the due dates.
 /// </summary>
 public sealed record YearRoundOpensDto(int People, IReadOnlyList<string> PeopleFaces, int Peers, int Managers, IReadOnlyList<string> ManagerFaces,
-    int Goals, bool SelfReview, bool PeerInput, DateOnly? SelfDue, DateOnly ManagerDue);
+    int Goals, bool SelfReview, bool PeerInput, DateOnly? SelfDue, DateOnly ManagerDue)
+{
+    /// <summary>The year's calibration day, when it has one.</summary>
+    public DateOnly? CalibrationOn { get; init; }
+}
 
 /// <summary>
 /// The running round as HR follows it from the Year page (D-74): when it opened, its due dates, how many are reviewed,
@@ -384,11 +419,30 @@ public sealed record YearReviewRoundDto(Guid RoundId, DateOnly OpenedOn, DateOnl
     /// <summary>Flagged reviews waiting on a look in calibration (D-35), with a few faces.</summary>
     public int ToLookAt { get; init; }
     public IReadOnlyList<YearPersonDto> ToLookAtFaces { get; init; } = [];
+    /// <summary>Self-reviews handed in so far.</summary>
+    public int SelfIn { get; init; }
+    /// <summary>Peers asked, answered and declined across the round.</summary>
+    public int PeersAsked { get; init; }
+    public int PeersAnswered { get; init; }
+    public int PeersDeclined { get; init; }
+    /// <summary>Reviews flagged for calibration so far, looked at or not.</summary>
+    public int Flagged { get; init; }
+    /// <summary>The year's calibration day, when it has one.</summary>
+    public DateOnly? CalibrationOn { get; init; }
+    /// <summary>One colleague asked as a peer, with the people they were asked about: an example of what a peer sees.</summary>
+    public YearPeerDto? Peer { get; init; }
 }
+
+/// <summary>A colleague asked for input on some people's reviews.</summary>
+public sealed record YearPeerDto(Guid EmployeeId, string Name, IReadOnlyList<string> People);
 
 /// <summary>One manager's reviews in the round; <c>OnPace</c> when what they've written keeps up with the days gone.</summary>
 public sealed record YearReviewerDto(Guid EmployeeId, string Name, string? UnitName, int People, int Written, int ToWrite, int WaitingOnSelf,
-    bool OnPace, IReadOnlyList<YearPersonDto> WrittenPeople, IReadOnlyList<YearPersonDto> ToWritePeople, IReadOnlyList<YearPersonDto> WaitingPeople);
+    bool OnPace, IReadOnlyList<YearPersonDto> WrittenPeople, IReadOnlyList<YearPersonDto> ToWritePeople, IReadOnlyList<YearPersonDto> WaitingPeople)
+{
+    /// <summary>Reviews the days gone say should be written by now and aren't.</summary>
+    public int Late { get; init; }
+}
 
 /// <summary>The year as one object: its phase, its steps with the people in each, and HR's next move.</summary>
 public sealed record YearDto(Guid CycleId, string Name, DateOnly StartDate, DateOnly EndDate, DateOnly Today,
@@ -397,8 +451,10 @@ public sealed record YearDto(Guid CycleId, string Name, DateOnly StartDate, Date
 {
     /// <summary>The running review round, for administrators while the year is in Review.</summary>
     public YearReviewRoundDto? Review { get; init; }
-    /// <summary>The company's goals, for administrators while the year is in Planning.</summary>
+    /// <summary>The company's goals, for administrators while the year is in Planning or Execution.</summary>
     public YearCompanyGoalsDto? CompanyGoals { get; init; }
+    /// <summary>The goals bar and lapsed 1:1s, for administrators while the year is in Execution.</summary>
+    public YearExecutionDto? Execution { get; init; }
 }
 
 public sealed record MoveYearOnRequest([property: System.Text.Json.Serialization.JsonRequired] uint ExpectedVersion, CyclePhase To);
@@ -531,20 +587,12 @@ public sealed record GoalNodeDto(
     string? AccountablePersonName,
     DateOnly StartDate,
     DateOnly EndDate,
-    ObjectiveProgressSource ProgressSource,
     string MeasurementSummary,
     bool IsAlignmentBaseline,
-    bool IsContributionBaselineLocked,
-    decimal ContributionWeightTotal,
     int ChildCount,
-    int ContributorCount,
-    // This node's contribution weight to its parent, if the parent counts it as a contributor.
-    decimal? ContributionToParent,
-    // Canonical execution truth. Missing progress remains distinct from a reported 0; calculated
-    // objectives contain only their explicitly configured contributors, never every aligned child.
+    // Canonical execution truth. Missing progress remains distinct from a reported 0.
     bool HasProgress,
     decimal DerivedProgress,
-    decimal? ProgressCoverage,
     // When this objective was published as direction; null while it is still a Draft.
     DateTime? PublishedAt,
     // Creation and last-edit timestamps — used to show a Draft's "saved" date.
@@ -590,6 +638,12 @@ public sealed record AlignmentMapNodeDto(
 
     /// <summary>The accountable person, so the owner's face shows their photo (B-382).</summary>
     public Guid OwnerEmployeeId { get; init; }
+
+    /// <summary>How a company or unit goal is measured, for its big figure (D-175). Null on a personal goal.</summary>
+    public MeasurementDto? Measurement { get; init; }
+
+    /// <summary>A unit goal's team: how many of the year's people are in its unit (D-175). Null otherwise.</summary>
+    public int? People { get; init; }
 }
 
 /// <summary>A goal's progress (0–100) as it stood after an update.</summary>
@@ -618,12 +672,6 @@ public sealed record GoalsOverviewDto(
     int DraftCount,
     IReadOnlyList<GoalNodeDto> Nodes);
 
-public sealed record ContributionLinkDto(
-    Guid ChildObjectiveId,
-    string ChildTitle,
-    ObjectiveLifecycleState ChildState,
-    decimal Weight);
-
 public sealed record AlignedPlanObjectiveDto(
     Guid ObjectiveId,
     string Title,
@@ -631,7 +679,7 @@ public sealed record AlignedPlanObjectiveDto(
     PlanLifecycleState PlanState,
     decimal? Progress);
 
-/// <summary>The full context surface for one objective — summary, alignment, contribution.</summary>
+/// <summary>The full context surface for one objective — summary and alignment.</summary>
 public sealed record GoalDetailDto(
     GoalNodeDto Node,
     string? Description,
@@ -639,11 +687,9 @@ public sealed record GoalDetailDto(
     GoalNodeDto? Parent,
     IReadOnlyList<GoalNodeDto> Children,
     MeasurementDto? Measurement,
-    IReadOnlyList<ContributionLinkDto> Contribution,
     // What the current caller may do on this objective, resolved server-side (hide, don't deny).
     bool CanEdit,
     bool CanPublish,
-    bool CanConfigureContribution,
     // The Cycle this objective belongs to — an objective is addressed by (cycle, objective), never by
     // whichever Cycle happens to be current.
     Guid CycleId,
@@ -695,7 +741,6 @@ public sealed record CreateOrganizationalObjectiveRequest(
     Guid? ParentObjectiveId,
     DateOnly? StartDate,
     DateOnly? EndDate,
-    ObjectiveProgressSource ProgressSource,
     MeasurementInput? Measurement)
 {
     [System.Text.Json.Serialization.JsonRequired]
@@ -709,7 +754,6 @@ public sealed record UpdateOrganizationalObjectiveRequest(
     Guid? ParentObjectiveId,
     DateOnly StartDate,
     DateOnly EndDate,
-    ObjectiveProgressSource ProgressSource,
     MeasurementInput? Measurement)
 {
     [System.Text.Json.Serialization.JsonRequired]
@@ -736,15 +780,6 @@ public sealed record TeamObjectiveWorkspaceDto(
     bool CanCreate,
     bool CanChooseTeam);
 
-/// <summary>A contributing child, with a weight or null to share what the weighted ones leave (D-40).</summary>
-public sealed record ContributionInput(Guid ChildObjectiveId, decimal? Weight);
-
-public sealed record ConfigureContributionRequest(IReadOnlyList<ContributionInput> Contributors)
-{
-    [System.Text.Json.Serialization.JsonRequired]
-    public uint ExpectedVersion { get; init; }
-}
-
 // ----- Employee plans (Chunk C) -----
 
 /// <summary>
@@ -763,7 +798,6 @@ public sealed record PlanObjectiveDto(
     bool IsAligned,
     DateOnly StartDate,
     DateOnly EndDate,
-    ObjectiveProgressSource ProgressSource,
     string MeasurementSummary,
     MeasurementDto? Measurement,
     decimal? PlanWeight,
@@ -1028,7 +1062,7 @@ public sealed record ExceptionalApprovePlanRequest(string Reason)
     public uint ExpectedVersion { get; init; }
 }
 
-// ----- Progress & contribution (Chunk D) -----
+// ----- Progress (Chunk D) -----
 
 public sealed record EvidenceDto(
     Guid Id,

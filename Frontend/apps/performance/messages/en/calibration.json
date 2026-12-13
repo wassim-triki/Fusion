@@ -8,16 +8,12 @@
     "toLookAtCount": "To look at {count}",
     "everyone": "Everyone",
     "yourNextStep": "Your next step",
-    "allReadyAsRated": "{count, plural, one {The # review in is ready as rated} other {All # reviews in are ready as rated}}",
-    "allReady": "{count, plural, one {The # review in is ready} other {All # reviews in are ready}}",
+    "allReady": "{count, plural, one {The <em># review</em> is ready} other {All <em># reviews</em> are ready}}",
     "nothingInYet": "No manager reviews in yet",
-    "resultsOut": "Results out {day}",
     "lookAtEveryone": "Look at everyone",
-    "release": "{count, plural, one {Release # result} other {Release # results}}",
+    "release": "Release on the Year page",
     "checkedAsTheyCame": "Checked against the round's flags as each came in",
     "stillWritingGoOut": "{count, plural, one {# still being written goes out} other {# still being written go out}} when their manager submits",
-    "reviews": "Reviews",
-    "inOf": "{count} of {total} in",
     "kept": "Kept {level}",
     "fromTo": "{from} to {to}",
     "managerTold": "{name} told",
@@ -26,14 +22,13 @@
     "changedToast": "{name} now {level}; {manager} told",
     "couldntSave": "That decision couldn't be saved.",
     "couldntUndo": "That couldn't be undone.",
-    "flow": {
-      "writing": "Still being written",
-      "ready": "Ready as rated",
-      "toLookAt": "To look at"
-    }
+    "roundOut": "{cycle} {round}, results out {day}",
+    "byManager": "By manager",
+    "headline": "<em>{count, plural, one {# review} other {# reviews}}</em> to look at; {ready} ready as rated",
+    "lookedAt": "{count} looked at: {kept} kept, {changed} changed",
+    "changes": "Changes: {down} down, {up} up, each with a reason"
   },
   "FlagCard": {
-    "roleReviewedBy": "{role}, reviewed by {name}",
     "reviewedBy": "Reviewed by {name}",
     "why": {
       "goals": "Rating and goals disagree",
@@ -43,21 +38,54 @@
       "ratesLow": "{name} rates lower than most",
       "label": "Why"
     },
-    "mark": {
-      "rating": "{name}'s rating",
-      "goals": "Goals {grade}",
-      "lastYear": "Last year",
-      "thisYear": "This year",
-      "average": "{name}'s average, {count, plural, one {# person} other {# people}}",
-      "everyone": "Everyone's, {count}"
-    },
     "words": "{name}'s words",
     "ratingFor": "Rating for {name}",
     "whyPlaceholder": "Why, {name} reads this",
     "cancel": "Cancel",
     "changeTo": "Change to {level}",
     "readTheReview": "Read the review",
-    "keep": "Keep {level}"
+    "keep": "Keep {level}",
+    "reason": {
+      "goals": "{level}; the goals' grade is {grade}",
+      "moved": "{level}; {move}",
+      "average": "{level}; {name}'s average is {manager} against everyone's {everyone}"
+    },
+    "where": {
+      "title": "Where {name} sits",
+      "rating": "{name}'s rating",
+      "goals": "Goals' grade",
+      "manager": "{name}'s average, {count, plural, one {# person} other {# people}}",
+      "everyone": "Everyone's, {count}"
+    },
+    "more": "{count} more ›",
+    "change": "Change to…",
+    "keepShort": "Keep",
+    "changeShort": "Change",
+    "keepFor": "Keep {level} for {name}",
+    "changeFor": "Change {name}'s rating"
+  },
+  "Spread": {
+    "title": "The spread",
+    "reviewsIn": "{count, plural, one {# review in} other {# reviews in}}",
+    "bands": {
+      "low": "Low",
+      "middle": "Middle",
+      "high": "High"
+    }
+  },
+  "Managers": {
+    "title": "By manager",
+    "against": "Average against everyone's {average}",
+    "teamPeople": "{team}, {count, plural, one {# person} other {# people}}",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "flag": {
+      "goals": "Rating and goals disagree",
+      "moved": "Ratings moved since last year",
+      "ratesHigh": "Rates higher than most",
+      "ratesLow": "Rates lower than most"
+    },
+    "toLookAt": "{count} to look at",
+    "ready": "Ready"
   },
   "Grid": {
     "goalsGrade": "Goals' grade",

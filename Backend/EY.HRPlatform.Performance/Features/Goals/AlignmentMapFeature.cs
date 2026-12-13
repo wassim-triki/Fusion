@@ -86,19 +86,25 @@ public sealed class GetAlignmentMapHandler(PerformanceDbContext db, ICoreWorkfor
         var lined = direction.Concat(personal).Concat(personalUnderCompany).DistinctBy(o => o.Id).ToList();
         var lines = await ProgressComposer.LinesAsync(db, lined, cancellationToken);
 
+        var unitIds = direction.Where(o => o.OrgUnitId != null).Select(o => o.OrgUnitId!.Value).ToHashSet();
+        var teamSizes = unitIds.Count == 0 ? new Dictionary<Guid, int>() : await db.Participants.AsNoTracking()
+            .Where(p => p.CycleId == cycle.Id && p.OrgUnitId != null && unitIds.Contains(p.OrgUnitId.Value))
+            .GroupBy(p => p.OrgUnitId!.Value).Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken);
+
         var nodes = new List<AlignmentMapNodeDto>(direction.Count + personal.Count);
         foreach (var objective in direction
             .OrderBy(o => o.OwnershipScope)
             .ThenBy(o => o.OrgUnitName)
             .ThenBy(o => o.Title))
         {
-            var reported = ProgressCalc.For(objective, graph);
+            var reported = ProgressCalc.For(objective);
             var line = lines[objective.Id];
             var children = underCompany[objective.Id].ToList();
             if (children.Count > 0)
             {
-                var progress = children.Select(child => Math.Min(ProgressCalc.For(child, graph).Progress, 100m)).Average();
-                reported = new ProgressCalc.Reported(children.Any(child => ProgressCalc.For(child, graph).HasProgress), decimal.Round(progress, 0), null);
+                var progress = children.Select(child => Math.Min(ProgressCalc.For(child).Progress, 100m)).Average();
+                reported = new ProgressCalc.Reported(children.Any(child => ProgressCalc.For(child).HasProgress), decimal.Round(progress, 0));
                 line = MeanLine(children.Select(child => lines[child.Id]).ToList());
             }
             var rows = countsByParent.GetValueOrDefault(objective.Id) ?? [];
@@ -124,12 +130,19 @@ public sealed class GetAlignmentMapHandler(PerformanceDbContext db, ICoreWorkfor
                     Count(null),
                     Math.Min(total, readableByParent.GetValueOrDefault(objective.Id))),
                 PerformanceMappers.MeasurementSummary(objective),
-                objective.OrgUnitId) { Line = line, OwnerEmployeeId = objective.AccountablePersonId });
+                objective.OrgUnitId)
+            {
+                Line = line,
+                OwnerEmployeeId = objective.AccountablePersonId,
+                Measurement = PerformanceMappers.ToDtoOrNull(objective.Measurement),
+                People = objective.OwnershipScope == ObjectiveOwnershipScope.OrgUnit && objective.OrgUnitId is Guid unitId
+                    ? teamSizes.GetValueOrDefault(unitId) : null,
+            });
         }
 
         foreach (var objective in personal.OrderByDescending(o => IsOwn(o, request.Actor)).ThenBy(o => o.Title))
         {
-            var reported = ProgressCalc.For(objective, graph);
+            var reported = ProgressCalc.For(objective);
             var plan = objective.EmployeePlanId is Guid planId ? graph.EmployeePlansById.GetValueOrDefault(planId) : null;
             nodes.Add(new AlignmentMapNodeDto(
                 objective.Id,

@@ -7,6 +7,7 @@ using EY.HRPlatform.Performance.Domain.Population;
 using EY.HRPlatform.Performance.Domain.Settings;
 using EY.HRPlatform.Performance.Features.Cycles;
 using EY.HRPlatform.Performance.Features.Population;
+using EY.HRPlatform.Performance.Features.Work;
 using EY.HRPlatform.Performance.Infrastructure.Core;
 using EY.HRPlatform.Performance.Infrastructure.Notifications;
 using EY.HRPlatform.Performance.Models;
@@ -85,13 +86,19 @@ public sealed class BehaviorTests
     }
 
     [Fact]
-    public async Task First_year_company_goals_are_kept_in_the_draft_and_published_on_launch()
+    public async Task First_year_company_goals_are_kept_in_the_draft_and_published_on_launch_and_teams_are_asked_for_theirs()
     {
         var store = TestStore.ForNewTenant();
         var workforce = new FakeCoreWorkforceClient();
         var resolver = new PopulationResolutionService(workforce);
         var owner = workforce.Add("Nadia", orgUnitId: Guid.NewGuid(), managerId: Guid.NewGuid()).EmployeeId;
-        var goal = new SetupCompanyGoalInput("Win more repeat work", owner);
+        // Karim leads Structures: both its people report to him.
+        var karim = workforce.Add("Karim", orgUnitId: Guid.NewGuid(), orgUnitName: "Direction", managerId: Guid.NewGuid()).EmployeeId;
+        var structures = Guid.NewGuid();
+        var yasmine = workforce.Add("Yasmine", orgUnitId: structures, orgUnitName: "Structures", managerId: karim).EmployeeId;
+        workforce.Add("Omar", orgUnitId: structures, orgUnitName: "Structures", managerId: karim);
+        var goal = new SetupCompanyGoalInput("Win more repeat work", owner,
+            new MeasurementInput(MeasurementMethod.NumericTarget, 40m, 60m, "%", null));
         var plan = Plan(Start, End);
         var deadline = Start.AddDays(30);
         Guid cycleId;
@@ -139,6 +146,24 @@ public sealed class BehaviorTests
         await using var check = store.NewContext();
         var published = Assert.Single(await YearSetup.CompanyGoalsAsync(check, cycleId, default));
         Assert.Equal((goal.Title, owner), (published.Title, published.AccountablePersonId));
+        Assert.Equal(MeasurementMethod.NumericTarget, published.Measurement!.Method);
+
+        // Each reader's email (D-167): Karim is asked for Structures' goal, Nadia owns hers, Yasmine writes her plan.
+        var told = await check.Notifications.IgnoreQueryFilters().AsNoTracking()
+            .Where(n => n.Kind == Domain.Notifications.PerformanceNotificationKind.YearLaunched).ToListAsync();
+        var toKarim = told.Single(n => n.RecipientEmployeeId == karim);
+        Assert.Equal("YearLaunched.teamGoal", toKarim.TitleKey);
+        Assert.Contains("Structures", toKarim.ValuesJson);
+        Assert.Contains("Win more repeat work", toKarim.ValuesJson);
+        Assert.Equal("YearLaunched.owner", told.Single(n => n.RecipientEmployeeId == owner).TitleKey);
+        Assert.Equal("YearLaunched.reports", told.Single(n => n.RecipientEmployeeId == yasmine).TitleKey);
+
+        // Karim's Home asks him first for the team's goal, with the two people waiting on it.
+        var work = await new GetWorkItemsHandler(check).Handle(
+            new GetWorkItemsQuery(new WorkActor(karim, Guid.NewGuid(), true, true, false, false)), default);
+        var ask = Assert.Single(work.Value, item => item.Kind == "team-goal");
+        Assert.Equal("Write Structures' goal", ask.Title);
+        Assert.Equal(2, ask.People!.Count);
     }
 
     [Fact]

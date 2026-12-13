@@ -3,10 +3,10 @@
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { AuthUser } from "@repo/auth";
-import { useFusionUpcoming, useFusionWork, useGuidance, useMyTeam, useMyWelcome, useTenantSummary } from "@repo/api/query";
+import { useFusionUpcoming, useFusionWork, useGuidance, useMyWelcome, useTenantSummary } from "@repo/api/query";
 import { canAccessCoreTeam, canManageCoreEmployees, canViewTenantAdministration, resolveFusionAttentionModules, useAuth, useCompanySetup } from "@repo/auth";
 import { Button } from "@repo/ds";
-import { Clapping, OneOnOnes, Target, UserPlus } from "@repo/ds/icons";
+import { Clapping, MessagesSquare, OneOnOnes, Target, UserPlus } from "@repo/ds/icons";
 import { PageContainer } from "@repo/ds/shell";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { HomeSkeleton } from "./home-skeleton";
@@ -15,6 +15,7 @@ import { SetupGuideCard } from "./setup-guide";
 import { SetupRecap } from "./setup-recap";
 import { HomeYearLead, useLeadYear } from "./home-company";
 import { HomeNeeds } from "./home-needs";
+import { ResultLead, SelfReviewLead, resultItem, selfReviewItem } from "./home-self-review";
 import { HomeOpen } from "./home-open";
 import { HomeAround } from "./home-around";
 import { HomeBand, PeersCorner, ReportsCorner } from "./home-band";
@@ -23,7 +24,7 @@ import { HomePeople } from "./home-people";
 import { HomeWeek } from "./home-week";
 import { HomeWelcome, WelcomeTeam } from "./home-welcome";
 import { PLAN_READ, WELCOME_TOUR, inFirstWeek } from "./welcome-model";
-import { YourYear, YourYearLead, useUpdateGoalHref } from "./your-year";
+import { YourYear, useUpdateGoalHref } from "./your-year";
 
 function greeting(now: Date): "morning" | "afternoon" | "evening" {
   const hour = now.getHours();
@@ -54,7 +55,7 @@ export function homeLayout(user: AuthUser | null): HomeLayout {
 }
 
 /** The greeting's actions (D-110, D-148, D-149): Give praise, and one action for the person. */
-function QuickActions({ manager, hr = false, employeeId, praise = true }: { manager: boolean; hr?: boolean; employeeId: string | null | undefined; praise?: boolean }) {
+function QuickActions({ manager, hr = false, employeeId, praise = true, ask = false }: { manager: boolean; hr?: boolean; employeeId: string | null | undefined; praise?: boolean; ask?: boolean }) {
   const t = useTranslations("home.quick");
   const goal = useUpdateGoalHref(employeeId, !manager && !hr && praise);
   return (
@@ -71,6 +72,10 @@ function QuickActions({ manager, hr = false, employeeId, praise = true }: { mana
       ) : !praise ? null : manager ? (
         <Button asChild variant="outline">
           <a href="/performance/one-on-ones"><OneOnOnes data-icon="inline-start" aria-hidden />{t("book")}</a>
+        </Button>
+      ) : ask ? (
+        <Button asChild variant="outline">
+          <a href="/performance/feedback?compose=ask"><MessagesSquare data-icon="inline-start" aria-hidden />{t("ask")}</a>
         </Button>
       ) : employeeId ? (
         <Button asChild variant="outline">
@@ -106,7 +111,6 @@ export function FusionHomeContent() {
   const welcome = useMyWelcome(employee);
   const tenantName = useTenantSummary().data?.name;
   const layout = homeLayout(user);
-  const myTeam = useMyTeam(layout === "people");
   const lead = useLeadYear(performance && administrator);
   const { guidance, pending: guidancePending, update } = useGuidance({ enabled: employee });
   const welcomeMark = guidance.tours[WELCOME_TOUR];
@@ -172,14 +176,11 @@ export function FusionHomeContent() {
     );
 
   if (layout === "people") {
-    // The work about their people is on their faces; whatever else needs them stays in Needs you.
-    const reports = new Set((myTeam.data?.members ?? []).map((member) => member.employeeId));
-    const own = work.items.filter((item) => !item.subject?.employeeId || !reports.has(item.subject.employeeId));
     return (
       <PageContainer className="max-w-[1150px] space-y-[22px]">
         <HomePeople work={work.items} performance={performance} greeting={title} sub={tenantName ? `${today} · ${tenantName}` : today}
           actions={performance ? <QuickActions manager employeeId={user?.employeeId} /> : null} />
-        {own.length ? <HomeNeeds work={{ ...work, items: own }} upcoming={upcoming} /> : null}
+        <HomeNeeds work={work} upcoming={upcoming} manager />
         <HomeWeek upcoming={upcoming} canBook={performance} />
         {performance ? <YourYear employeeId={user?.employeeId} enabled /> : null}
         <HomeAround />
@@ -195,6 +196,8 @@ export function FusionHomeContent() {
   ) : (
     <PeersCorner welcome={welcome.data} joiner={joiner} upcoming={upcoming} day={weekday} />
   );
+  const selfReview = administrator && lead.year ? undefined : selfReviewItem(work.items);
+  const result = resultItem(work.items);
   let bandLead: ReactNode = null;
   if (joiner)
     bandLead = (
@@ -203,19 +206,25 @@ export function FusionHomeContent() {
     );
   else if (administrator && lead.year)
     bandLead = <HomeYearLead year={lead.year} nudge={(standings) => lead.api.nudge(lead.year!.cycleId, { standings })} />;
-  else if (performance && employee) bandLead = <YourYearLead employeeId={user?.employeeId} quiet={quiet} />;
-  // The administrator's year leads the band, so their own year waits below; the employee's year is the band's lead.
-  const yearBelow = performance && !joiner && (administrator ? Boolean(lead.year) : !employee);
+  else if (performance && employee && result)
+    bandLead = <ResultLead item={result} manager={welcome.data?.manager} />;
+  else if (performance && employee && selfReview)
+    bandLead = <SelfReviewLead item={selfReview} managerName={welcome.data?.manager?.displayName} />;
+  else if (performance && employee)
+    bandLead = <p className="font-editorial text-2xl text-foreground">{quiet ? t("quiet.title") : t("needsCount", { count: work.items.length })}</p>;
+  // The administrator's year leads the band, so their own year waits below; everyone else's sits under This week (D-180).
+  const yearBelow = performance && !joiner && (administrator ? Boolean(lead.year) : true);
 
   return (
     <PageContainer className="max-w-[1150px] space-y-[22px]">
       <HomeBand sub={sub} title={title} lead={bandLead} corner={corner}
-        actions={performance && !joiner ? <QuickActions manager={team} employeeId={user?.employeeId} /> : null} />
+        actions={performance && !joiner ? <QuickActions manager={team} employeeId={user?.employeeId} ask={Boolean(selfReview)} /> : null} />
       {joiner ? <JoiningTasks /> : null}
-      {administrator || !quiet ? <HomeNeeds work={work} upcoming={upcoming} /> : null}
-      <HomeWeek upcoming={upcoming} canBook={performance && employee} />
+      <HomeNeeds work={work} upcoming={upcoming} />
+      <HomeWeek upcoming={upcoming} canBook={performance && employee} todayLine />
+      {yearBelow && !administrator ? <YourYear employeeId={user?.employeeId} enabled /> : null}
       {employee ? <HomeAround /> : null}
-      {yearBelow ? <YourYear employeeId={user?.employeeId} enabled /> : null}
+      {yearBelow && administrator ? <YourYear employeeId={user?.employeeId} enabled /> : null}
     </PageContainer>
   );
 }

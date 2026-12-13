@@ -89,15 +89,17 @@
     },
     "nudges": {
       "theirPeople": "أشخاص {name} بلا تحديث",
-      "names": "{more, plural, =0 {{names}} other {{names} و# آخرون}}",
       "ofTheirs": "{count} من {total}",
       "nudge": "تذكير",
       "nudged": "تم التذكير",
-      "nudgeAll": "تذكير الـ {count}"
+      "nudgeAll": "تذكير الـ {count}",
+      "title": "موظفو كل مدير دون تحديث",
+      "everyoneUpdated": "قام الجميع بتحديث خلال آخر 30 يومًا.",
+      "nudgePeople": "تذكير {count, plural, one {# شخص} other {# أشخاص}}"
     },
     "nextStep": "خطوتك التالية",
     "setUp": "إعداد السنة التالية",
-    "launch": "إطلاق {year}",
+    "launch": "إعداد {year}",
     "endedOn": "انتهت {year} في {date}",
     "ratings": "نتائج التقييمات",
     "ratingTip": "{count} بتقييم {label}",
@@ -123,6 +125,38 @@
     "carriedMore": "و{count} أهداف أخرى",
     "units": "الوحدات",
     "managersPeople": "فريق مدير",
-    "peopleOf": "فريق {name} ({count})"
+    "peopleOf": "فريق {name} ({count})",
+    "noUpdate": "لا تحديث بعد",
+    "paceLabel": "أُنجز {progress}%، و{pace}% من السنة مضت",
+    "paceNow": "الوتيرة {pace}%",
+    "ahead": "متقدم على الوتيرة",
+    "behind": "متأخر عن الوتيرة",
+    "goalState": {
+      "OnTrack": "على المسار",
+      "AtRisk": "معرّض للخطر",
+      "OffTrack": "خارج المسار",
+      "none": "لا تحديث بعد"
+    },
+    "setUpYear": "إعداد <name>{year}</name>",
+    "unfinishedWait": "{count, plural, one {# هدف غير منجز ينتظر في مسودة صاحبه} other {# أهداف غير منجزة تنتظر في مسودات أصحابها}}",
+    "companyGoals": "أهداف الشركة",
+    "goalOfFrom": "من {target}، بدءًا من {start}",
+    "goalPartly": "محقق جزئيًا: {share}% من الطريق",
+    "ratedFirstYear": "{count, plural, one {# شخص} other {# أشخاص}}، السنة الأولى",
+    "calibrationChanged": "{count} تغيّرت في المعايرة: {down} للأسفل، {up} للأعلى",
+    "legend": {
+      "met": "{count} محققة",
+      "partly": "{count} جزئيًا",
+      "notMet": "{count} غير محققة"
+    },
+    "goalsCarried": "{count} مرحّلة إلى {year}",
+    "acknowledged": "تم الاطلاع",
+    "ofTotal": "من {total}",
+    "everyoneAcknowledged": "اطّلع الجميع",
+    "remindersGoOut": "تُرسل التذكيرات {date}",
+    "notYetNext": "{count} لم يطّلعوا بعد؛ التذكير التالي {date}",
+    "nudgeThem": "ذكّر الـ{count}",
+    "nudgeFailed": "تعذّر إرسال التذكيرات.",
+    "noTenure": "لا توجد تواريخ التحاق لحساب مدة العمل."
   }
 }

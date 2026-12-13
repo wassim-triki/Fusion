@@ -1,30 +1,6 @@
 {
-  "PerformanceError": {
-    "goToOverview": "Go to Overview"
-  },
-  "PagesLayout": {
-    "loadingPerformance": "Loading Performance"
-  },
   "PagesLoading": {
     "loading": "Loading"
-  },
-  "PerformanceNotFound": {
-    "goToOverview": "Go to Overview"
-  },
-  "CompetencyCatalog": {
-    "competencies": "Competencies",
-    "name": "Name",
-    "description": "Description",
-    "cancel": "Cancel",
-    "archived": "Archived",
-    "edit": "Edit",
-    "archive": "Archive",
-    "delete": "Delete",
-    "no": "No"
-  },
-  "ContentUnavailable": {
-    "unavailable": "{subject} unavailable",
-    "goToOverview": "Go to Overview"
   },
   "PerformanceWorkspaceAccessBoundary": {
     "checkingPerformanceAccess": "Checking Performance access",
@@ -73,7 +49,7 @@
     "reviews": "Reviews",
     "direction": "Organization direction",
     "administration": "Administration",
-    "cycle": "Cycle",
+    "cycle": "Year",
     "settings": "Settings"
   },
   "metadata": {
@@ -115,12 +91,8 @@
     "feedback": {
       "name": "Feedback",
       "finished": "Feedback tour finished",
-      "praiseTitle": "Praise",
-      "praiseBody": "Thanks the whole company can see. Give some to anyone.",
       "askedTitle": "Asked of you",
       "askedBody": "Requests for your feedback wait here until you answer.",
-      "yoursTitle": "Yours",
-      "yoursBody": "Feedback you received and gave, and the requests you sent.",
       "giveTitle": "Give feedback",
       "giveBody": "To anyone you work with, about anything."
     },
@@ -133,14 +105,6 @@
       "teamBody": "Each one and where it's at. Open one to write it.",
       "roundsTitle": "Rounds",
       "roundsBody": "Every review round of the year, and how far each one is."
-    },
-    "team": {
-      "name": "Your team's year",
-      "finished": "Team tour finished",
-      "treeTitle": "Goals, top to bottom",
-      "treeBody": "Your goals, with your team's under the ones they serve. Open any to see where it stands.",
-      "peopleTitle": "Each person's year",
-      "peopleBody": "Where everyone is, and the one thing due from you, answered in the row."
     },
     "year": {
       "finished": "Year tour finished",

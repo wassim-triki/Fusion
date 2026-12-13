@@ -22,7 +22,7 @@ import { PRESETS } from "./demo-presets/presets.mjs";
 import { joinerAndLeaver } from "./demo-presets/moves.mjs";
 import { planDates } from "./demo-presets/proposed-year.mjs";
 import { COMPANY, ROLE_ACCESS } from "./demo-presets/company-data.mjs";
-import { Timeline, storyContext, utcDay, ymd } from "./demo-presets/year.mjs";
+import { Timeline, storyContext, utcDay, welcomeDone, ymd } from "./demo-presets/year.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.join(here, "demo-presets.local.json");
@@ -128,6 +128,7 @@ async function build(key) {
     log(`${steps} dated steps written`);
     const moves = preset.midyearMoves ? await joinerAndLeaver(foundation.people, runDay) : null;
     if (moves) log(`${moves.joiner} joined 3 weeks ago; ${moves.leaver}'s last day is today (Performance's hourly scan follows)`);
+    log(`welcome finished on Home for ${await welcomeDone(foundation.people)} people`);
 
     const previous = (await readManifest()).presets[key];
     if (previous) {

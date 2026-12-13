@@ -1,5 +1,6 @@
 using EY.HRPlatform.Performance.Domain.Audit;
 using EY.HRPlatform.Performance.Domain.Common;
+using EY.HRPlatform.Performance.Domain.Conversations;
 using EY.HRPlatform.Performance.Domain.Cycles;
 using EY.HRPlatform.Performance.Domain.Objectives;
 using EY.HRPlatform.Performance.Domain.Plans;
@@ -7,6 +8,7 @@ using EY.HRPlatform.Performance.Domain.Progress;
 using EY.HRPlatform.Performance.Domain.Reviews;
 using EY.HRPlatform.Performance.Features.Calibration;
 using EY.HRPlatform.Performance.Features.Failures;
+using EY.HRPlatform.Performance.Features.Progress;
 using EY.HRPlatform.Performance.Features.Reviews;
 using EY.HRPlatform.Performance.Features.Security.Policies;
 using EY.HRPlatform.Performance.Infrastructure.Audit;
@@ -30,6 +32,9 @@ public sealed record GetYearPeopleQuery(Guid CycleId, IReadOnlyList<string> Stan
 
 /// <summary>Moves the year on to <see cref="To"/> as previewed. Administrators only.</summary>
 public sealed record MoveYearOnCommand(Guid CycleId, CyclePhase To, uint ExpectedVersion, CycleVisibilityActor Actor) : ICommand<Result<YearDto>>;
+
+/// <summary>Nudges the managers who haven't had a 1:1 with someone of theirs in six weeks (administrators only).</summary>
+public sealed record NudgeManagersCommand(Guid CycleId, CycleVisibilityActor Actor) : ICommand<Result<NudgeResultDto>>;
 
 /// <summary>Nudges people toward their next step in the year (D-49): administrators anyone, a manager their own people.</summary>
 public sealed record NudgeCommand(Guid CycleId, IReadOnlyList<Guid> EmployeeIds, IReadOnlyList<string> Standings, CycleVisibilityActor Actor)
@@ -210,8 +215,9 @@ public static class YearComposer
     }
 
     /// <summary>The company's goals while plans are written: what's published, and last year's drafts that came along.</summary>
-    private static async Task<YearCompanyGoalsDto> CompanyGoalsAsync(PerformanceDbContext db, Guid cycleId, CancellationToken token)
+    private static async Task<YearCompanyGoalsDto> CompanyGoalsAsync(PerformanceDbContext db, PerformanceCycle cycle, CancellationToken token)
     {
+        var cycleId = cycle.Id;
         var goals = await db.Objectives.AsNoTracking().Include(o => o.Measurement)
             .Where(o => o.CycleId == cycleId && o.OwnershipScope == ObjectiveOwnershipScope.Company && o.State != ObjectiveLifecycleState.Archived)
             .OrderBy(o => o.Title).ToListAsync(token);
@@ -221,8 +227,29 @@ public static class YearComposer
                                                         join year in db.Cycles.AsNoTracking() on objective.CycleId equals year.Id
                                                         where objective.Id == sourceId
                                                         select year.Name).FirstOrDefaultAsync(token);
-        return new YearCompanyGoalsDto(goals.Count(o => o.State == ObjectiveLifecycleState.Published), fromYear,
-            carried.Select(o => new YearCompanyGoalDto(o.Id, o.Title, PerformanceMappers.MeasurementSummary(o), o.Version)).ToList());
+        var published = goals.Where(o => o.State == ObjectiveLifecycleState.Published).ToList();
+        var ownerIds = published.Select(o => o.AccountablePersonId).ToList();
+        var owners = await db.Participants.AsNoTracking().Where(p => p.CycleId == cycleId && ownerIds.Contains(p.EmployeeId))
+            .ToDictionaryAsync(p => p.EmployeeId, p => p.DisplayName, token);
+        var publishedIds = published.Select(o => o.Id).ToList();
+        var teamsUnder = await db.Objectives.AsNoTracking()
+            .Where(o => o.CycleId == cycleId && o.OwnershipScope == ObjectiveOwnershipScope.OrgUnit && o.State == ObjectiveLifecycleState.Published
+                && o.OrgUnitId != null && o.ParentObjectiveId != null && publishedIds.Contains(o.ParentObjectiveId.Value))
+            .GroupBy(o => o.ParentObjectiveId!.Value).Select(g => new { g.Key, Teams = g.Select(o => o.OrgUnitId).Distinct().Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Teams, token);
+        return new YearCompanyGoalsDto(published.Count, fromYear,
+            carried.Select(o => new YearCompanyGoalDto(o.Id, o.Title, PerformanceMappers.MeasurementSummary(o), o.Version)).ToList())
+        {
+            Goals = published.Select(o => new YearCompanyGoalDto(o.Id, o.Title, PerformanceMappers.MeasurementSummary(o), o.Version,
+                owners.GetValueOrDefault(o.AccountablePersonId), o.AccountablePersonId)
+            {
+                Teams = teamsUnder.GetValueOrDefault(o.Id),
+                Progress = o.CurrentPercentage,
+                Pace = ObjectivePace.On(o.StartDate, o.EndDate, PerformanceClock.Today),
+            }).ToList(),
+            TeamsWithoutGoal = await EY.HRPlatform.Performance.Features.Goals.UnitsWithoutGoal.ListAsync(db, cycleId, token),
+            TeamGoalsDueOn = YearSetup.TeamGoalsDueOn(cycle),
+        };
     }
 
     public static async Task<YearDto> ComposeAsync(PerformanceDbContext db, PerformanceCycle cycle, CycleVisibilityActor actor,
@@ -273,8 +300,22 @@ public static class YearComposer
             scope, people.Count, steps, move, me, cycle.Version)
         {
             Review = review,
-            CompanyGoals = actor.IsAdministrator && phase == CyclePhase.Planning ? await CompanyGoalsAsync(db, cycle.Id, token) : null,
+            CompanyGoals = actor.IsAdministrator && phase is CyclePhase.Planning or CyclePhase.Execution ? await CompanyGoalsAsync(db, cycle, token) : null,
+            Execution = actor.IsAdministrator && phase == CyclePhase.Execution ? await ExecutionAsync(db, cycle.Id, today, token) : null,
         };
+    }
+
+    /// <summary>The approved goals of everyone in the year by state (no update yet when none was reported), and the lapsed 1:1s.</summary>
+    private static async Task<YearExecutionDto> ExecutionAsync(PerformanceDbContext db, Guid cycleId, DateOnly today, CancellationToken token)
+    {
+        var states = await (from objective in db.Objectives.AsNoTracking()
+                            join plan in db.EmployeePlans.AsNoTracking() on objective.EmployeePlanId equals plan.Id
+                            where plan.CycleId == cycleId && plan.State == PlanLifecycleState.Approved && objective.State != ObjectiveLifecycleState.Archived
+                            group objective by objective.CurrentStatus into g
+                            select new { g.Key, Count = g.Count() }).ToListAsync(token);
+        int Of(ObjectiveStatus? status) => states.Where(s => s.Key == status).Sum(s => s.Count);
+        return new YearExecutionDto(new YearGoalStatesDto(Of(ObjectiveStatus.OnTrack), Of(ObjectiveStatus.AtRisk), Of(ObjectiveStatus.OffTrack), Of(null)),
+            await ManagersWithoutOneOnOne.ListAsync(db, cycleId, today, token));
     }
 
     /// <summary>
@@ -291,7 +332,7 @@ public static class YearComposer
             .Select(r => new
             {
                 r.SubjectEmployeeId, r.SubjectDisplayName, r.SubjectOrgUnitName, r.ReviewerEmployeeId, r.ReviewerDisplayName, r.State,
-                Written = r.ManagerAssessment.SubmittedAt != null, r.UpdatedAt,
+                Written = r.ManagerAssessment.SubmittedAt != null, SelfIn = r.SelfAssessment.SubmittedAt != null, r.UpdatedAt,
             }).ToListAsync(token);
         var openedOn = DateOnly.FromDateTime(launched);
         var from = round.SelfAssessmentDueDate ?? openedOn;
@@ -310,15 +351,30 @@ public static class YearComposer
                 written.Count, toWrite.Count, waiting.Count, toWrite.Count == 0 || share + 1e-9 >= expected,
                 written.Select(r => Face(r.SubjectEmployeeId, r.SubjectDisplayName, r.SubjectOrgUnitName, YearStandings.Reviewed)).ToList(),
                 toWrite.Select(r => Face(r.SubjectEmployeeId, r.SubjectDisplayName, r.SubjectOrgUnitName, YearStandings.WithManager)).ToList(),
-                waiting.Select(r => Face(r.SubjectEmployeeId, r.SubjectDisplayName, r.SubjectOrgUnitName, YearStandings.SelfReview)).ToList()));
+                waiting.Select(r => Face(r.SubjectEmployeeId, r.SubjectDisplayName, r.SubjectOrgUnitName, YearStandings.SelfReview)).ToList())
+            {
+                Late = Math.Clamp((int)Math.Floor(expected * team.Count() + 1e-9) - written.Count, 0, toWrite.Count),
+            });
         })
         .OrderBy(r => r.Dto.OnPace).ThenByDescending(r => r.Deficit).ThenBy(r => r.Dto.Name, StringComparer.OrdinalIgnoreCase)
         .Select(r => r.Dto).ToList();
         var state = await CalibrationState.LoadAsync(db, round, null, token);
         var toLookAt = state.Reviews.Where(state.ToLookAt).OrderBy(r => r.SubjectDisplayName, StringComparer.OrdinalIgnoreCase).ToList();
+        var asked = await db.PeerRequests.AsNoTracking().Where(r => r.ReviewRoundId == round.Id)
+            .Select(r => new { r.PeerEmployeeId, r.PeerDisplayName, r.SubjectDisplayName, r.State }).ToListAsync(token);
+        var peer = asked.GroupBy(r => r.PeerEmployeeId).OrderByDescending(g => g.Count()).ThenBy(g => g.First().PeerDisplayName, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new YearPeerDto(g.Key, g.First().PeerDisplayName,
+                g.Select(r => r.SubjectDisplayName).Order(StringComparer.OrdinalIgnoreCase).ToList())).FirstOrDefault();
         return new YearReviewRoundDto(round.Id, openedOn, round.SelfAssessmentDueDate, managerDue,
             reviews.Count(r => r.Written), reviews.Count, reviewers)
         {
+            SelfIn = reviews.Count(r => r.SelfIn),
+            PeersAsked = asked.Count,
+            PeersAnswered = asked.Count(r => r.State == PeerRequestState.Answered),
+            PeersDeclined = asked.Count(r => r.State == PeerRequestState.Declined),
+            Flagged = state.Reviews.Count(state.Flagged),
+            CalibrationOn = cycle.CalibrationOn,
+            Peer = peer,
             ToLookAt = toLookAt.Count,
             ToLookAtFaces = toLookAt.Take(YearStandings.CompanyFaces)
                 .Select(r => Face(r.SubjectEmployeeId, r.SubjectDisplayName, r.SubjectOrgUnitName, YearStandings.Flagged)).ToList(),
@@ -370,14 +426,18 @@ public static class YearComposer
         var lookedAt = ready.Where(r => state.Flagged(r) && state.Decided(r)).ToList();
         var asRated = ready.Except(lookedAt).ToList();
         var writing = state.Reviews.Where(CalibrationState.Writing).OrderBy(r => r.SubjectDisplayName, StringComparer.OrdinalIgnoreCase).ToList();
+        // The examples the "who it reaches" cards are told through: the first person going out, and their manager.
+        var first = ready.FirstOrDefault();
         return new YearReleaseDto(asRated.Count, asRated.Take(YearStandings.CompanyFaces).Select(Face).ToList(),
             lookedAt.Select(r => new YearDecisionDto(r.SubjectEmployeeId, r.SubjectDisplayName, Level(state.Original(r)), Level(state.Rating(r)),
                 state.Original(r) == state.Rating(r))).ToList(),
             state.Reviews.Count(state.ToLookAt), writing.Count, writing.Take(YearStandings.CompanyFaces).Select(Face).ToList(),
             ready.Select(r => r.Id).ToList(), round.Version)
         {
-            Mix = ready.GroupBy(state.Rating).OrderByDescending(g => g.Key)
-                .Select(g => new YearLevelCountDto(g.Key, Level(g.Key), g.Count())).ToList(),
+            Spread = state.Levels.OrderBy(l => l.Value).Select(l => new YearLevelCountDto(l.Value, l.Label, ready.Count(r => state.Rating(r) == l.Value))).ToList(),
+            ExamplePerson = first is null ? null : Face(first),
+            ExampleManager = first is null ? null : new YearManagerExampleDto(first.ReviewerEmployeeId, first.ReviewerDisplayName,
+                ready.Count(r => r.ReviewerEmployeeId == first.ReviewerEmployeeId)),
         };
     }
 
@@ -399,7 +459,10 @@ public static class YearComposer
         var schedule = draft.ScheduleFor(draft.OpensOn is DateOnly on && on > today ? on : today);
         return new YearRoundOpensDto(subjects.Count, subjects.Take(3).Select(s => s.SubjectDisplayName).ToList(),
             draft.PeerInputEnabled ? subjects.Count * Reviews.PeerAffinity.Picks : 0, managers.Count, managers.Take(3).ToList(), goals,
-            draft.SelfAssessmentEnabled, draft.PeerInputEnabled, draft.SelfAssessmentEnabled ? schedule.SelfAssessment : null, schedule.ManagerAssessment);
+            draft.SelfAssessmentEnabled, draft.PeerInputEnabled, draft.SelfAssessmentEnabled ? schedule.SelfAssessment : null, schedule.ManagerAssessment)
+        {
+            CalibrationOn = cycle.CalibrationOn,
+        };
     }
 
     /// <summary>What HR's next move is from this phase, and who it changes for.</summary>
@@ -448,6 +511,57 @@ public static class YearComposer
             default:
                 return null;
         }
+    }
+}
+
+/// <summary>Managers with a person of theirs they haven't held a 1:1 with in the last six weeks, most people first.</summary>
+public static class ManagersWithoutOneOnOne
+{
+    public const int Weeks = 6;
+
+    public static async Task<IReadOnlyList<YearManagerDto>> ListAsync(PerformanceDbContext db, Guid cycleId, DateOnly today, CancellationToken token)
+    {
+        var since = today.AddDays(-Weeks * 7).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var pairs = await db.Participants.AsNoTracking()
+            .Where(p => p.CycleId == cycleId && p.ManagerEmployeeId != null && p.ManagerEmployeeId != p.EmployeeId)
+            .Select(p => new { Manager = p.ManagerEmployeeId!.Value, p.ManagerDisplayName, Report = p.EmployeeId }).ToListAsync(token);
+        var met = (await (from meeting in db.OneOnOneMeetings.AsNoTracking()
+                          join series in db.OneOnOneSeries.AsNoTracking() on meeting.SeriesId equals series.Id
+                          where meeting.State == OneOnOneMeetingState.Completed && meeting.CompletedAt >= since
+                          select new { series.ManagerEmployeeId, series.ReportEmployeeId }).Distinct().ToListAsync(token))
+            .Select(m => (m.ManagerEmployeeId, m.ReportEmployeeId)).ToHashSet();
+        return pairs.Where(p => !met.Contains((p.Manager, p.Report))).GroupBy(p => p.Manager)
+            .Select(g => new YearManagerDto(g.Key, g.First().ManagerDisplayName ?? string.Empty, g.Count()))
+            .OrderByDescending(m => m.People).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+}
+
+public sealed class NudgeManagersHandler(PerformanceDbContext db, IPerformanceAudit audit, IPerformanceNotifications notifications)
+    : ICommandHandler<NudgeManagersCommand, Result<NudgeResultDto>>
+{
+    public async Task<Result<NudgeResultDto>> Handle(NudgeManagersCommand command, CancellationToken token)
+    {
+        if (!command.Actor.IsAdministrator)
+            return Result.Failure<NudgeResultDto>(PerformanceErrors.Forbidden(PerformanceErrors.Codes.CycleInvalid, "Only an administrator nudges managers about their 1:1s."));
+        var cycle = await db.Cycles.AsNoTracking().FirstOrDefaultAsync(c => c.Id == command.CycleId, token);
+        if (cycle is null) return Result.Failure<NudgeResultDto>(PerformanceErrors.NotFound("Cycle", command.CycleId));
+        if (!cycle.IsActive)
+            return Result.Failure<NudgeResultDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.CycleNotActive, "Only a running year takes a nudge."));
+
+        var managers = await ManagersWithoutOneOnOne.ListAsync(db, cycle.Id, PerformanceClock.Today, token);
+        var me = command.Actor.EmployeeId;
+        var actorName = await db.Participants.AsNoTracking().Where(p => p.CycleId == cycle.Id && p.EmployeeId == me)
+            .Select(p => p.DisplayName).FirstOrDefaultAsync(token) ?? "HR";
+        var nudgeId = Guid.NewGuid();
+        foreach (var manager in managers)
+        {
+            notifications.EnqueueYearNudge(cycle.TenantId, cycle.Id, manager.EmployeeId, me, actorName, "oneOnOne",
+                PerformanceNotificationTemplates.OneOnOnesPath, nudgeId);
+            audit.Record(cycle.TenantId, "Cycle", cycle.Id, cycle.Id, PerformanceAuditActions.YearNudged,
+                new { to = manager.EmployeeId, step = "oneOnOne" });
+        }
+        await db.SaveChangesAsync(token);
+        return new NudgeResultDto(managers.Count(m => m.EmployeeId != me), []);
     }
 }
 

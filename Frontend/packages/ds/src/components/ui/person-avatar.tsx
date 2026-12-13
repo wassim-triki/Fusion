@@ -49,19 +49,22 @@ function PersonAvatar({
   photo,
   size = "md",
   label,
+  hue: tint,
   className,
 }: {
   name: string
   photo?: string | null
   size?: PersonAvatarSize
   label?: string
+  /** A colour for the initials in place of the name's own hue, such as the person's unit. */
+  hue?: string
   className?: string
 }) {
   const hue = photo ? null : personHueProps(name)
   return (
     <span
       data-slot="person-avatar"
-      style={hue?.style}
+      style={hue ? (tint ? ({ "--hue": tint } as CSSProperties) : hue.style) : undefined}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

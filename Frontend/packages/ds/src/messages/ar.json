@@ -314,6 +314,13 @@
       "fromLogoColor": "{color}، من الشعار",
       "fusionAmber": "كهرماني Fusion",
       "anyColor": "أي لون"
+    },
+    "chart": {
+      "zoom": {
+        "in": "تكبير",
+        "out": "تصغير",
+        "fit": "ملاءمة الشاشة"
+      }
     }
   }
 }

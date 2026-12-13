@@ -27,6 +27,7 @@ public sealed record PopulationCandidate(
     public bool OnLeaveOnDayOne { get; init; }
     public DateOnly? LeaveUntil { get; init; }
     public string? PhotoUrl { get; init; }
+    public string? EmployeeKey { get; init; }
 
     /// <summary>The first Leave out rule that catches them, written as stored; null when none does.</summary>
     public string? RuledOutBy { get; init; }

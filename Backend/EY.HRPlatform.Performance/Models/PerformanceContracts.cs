@@ -183,9 +183,12 @@ public sealed record YearPlanInput(
     DateOnly? CalibrationOn,
     bool JoinersJoin,
     IReadOnlyList<Guid>? DroppedCompanyGoalIds,
-    WhoIsInInput? WhoIsIn = null);
+    WhoIsInInput? WhoIsIn = null,
+    IReadOnlyList<SetupCompanyGoalInput>? NewCompanyGoals = null);
 
-/// <summary>Who's in (D-104): the Leave out rules as written ("employmentType:Contractor", "unit:{id}", "startedAfter:2028-03-01", "onLeave") and exceptions by name.</summary>
+public sealed record SetupCompanyGoalInput(string Title, Guid OwnerEmployeeId, Guid? Id = null);
+
+/// <summary>Who's in (D-104): the Leave out rules as written ("employmentType:Contractor", "unit:{id}", "team:{managerEmployeeId}", "startedAfter:2028-03-01", "onLeave") and exceptions by name.</summary>
 public sealed record WhoIsInInput(
     IReadOnlyList<string> LeaveOut,
     IReadOnlyList<WhoIsInExceptionDto> Exceptions);
@@ -211,20 +214,28 @@ public sealed record YearPlanDto(
 /// <summary>Someone on the setup page: who can't be in, or carrying goals over.</summary>
 public sealed record YearSetupPersonDto(Guid EmployeeId, string Name, string? UnitName);
 
-/// <summary>Someone who can be in the year, with the facts the Leave out rules read (D-104).</summary>
+/// <summary>
+/// Someone in Core HR on the year's first day (D-104, B-708): where they sit, who reviews them (their manager), and the
+/// facts the Leave out rules read. Problem names why they can't be in yet: "noPlace", "noManager" or "managerLeft".
+/// </summary>
 public sealed record YearSetupCandidateDto(
     Guid EmployeeId,
+    string? EmployeeKey,
     string Name,
     string? PhotoUrl,
-    Guid? DivisionId,
+    string? JobTitle,
+    Guid? ManagerId,
+    string? ManagerName,
+    Guid? UnitId,
     string? UnitName,
     string? EmploymentType,
     DateOnly? StartedOn,
     bool OnLeave,
-    DateOnly? LeaveUntil);
+    DateOnly? LeaveUntil,
+    string? Problem = null);
 
-/// <summary>A division of the company: the department level the faces are grouped by.</summary>
-public sealed record YearSetupDivisionDto(Guid Id, string Name);
+/// <summary>A unit people sit in, or one above them, with the unit right above it.</summary>
+public sealed record YearSetupUnitDto(Guid Id, string Name, Guid? ParentId);
 
 /// <summary>A goal coming along into the next year, with whose it is.</summary>
 public sealed record YearSetupGoalDto(Guid Id, string Title, Guid OwnerEmployeeId, string? OwnerName);
@@ -243,13 +254,14 @@ public sealed record YearSetupDto(
     string? LaunchBlocker,
     int PeopleCount,
     IReadOnlyList<YearSetupCandidateDto> Everyone,
-    IReadOnlyList<YearSetupDivisionDto> Divisions,
+    IReadOnlyList<YearSetupUnitDto> Units,
     IReadOnlyList<string> LeaveOut,
     IReadOnlyList<WhoIsInExceptionDto> Exceptions,
-    IReadOnlyList<YearSetupPersonDto> CannotBeIn,
+    IReadOnlyList<YearSetupCandidateDto> CannotBeIn,
     IReadOnlyList<YearSetupGoalDto> CompanyGoals,
     int UnfinishedGoals,
-    IReadOnlyList<YearSetupPersonDto> UnfinishedOwners);
+    IReadOnlyList<YearSetupPersonDto> UnfinishedOwners,
+    IReadOnlyList<SetupCompanyGoalInput> NewCompanyGoals);
 
 /// <summary>A year launched: who's in, what came along and the year before, ended.</summary>
 public sealed record YearLaunchDto(Guid CycleId, int People, int CompanyGoals, int CarriedGoals, Guid? EndedCycleId);

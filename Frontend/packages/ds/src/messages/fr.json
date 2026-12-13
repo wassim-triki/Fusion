@@ -314,6 +314,13 @@
       "fromLogoColor": "{color}, tirée du logo",
       "fusionAmber": "Ambre Fusion",
       "anyColor": "Autre couleur"
+    },
+    "chart": {
+      "zoom": {
+        "in": "Zoom avant",
+        "out": "Zoom arrière",
+        "fit": "Ajuster à l'écran"
+      }
     }
   }
 }

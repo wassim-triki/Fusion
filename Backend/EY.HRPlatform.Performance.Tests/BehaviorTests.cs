@@ -85,6 +85,63 @@ public sealed class BehaviorTests
     }
 
     [Fact]
+    public async Task First_year_company_goals_are_kept_in_the_draft_and_published_on_launch()
+    {
+        var store = TestStore.ForNewTenant();
+        var workforce = new FakeCoreWorkforceClient();
+        var resolver = new PopulationResolutionService(workforce);
+        var owner = workforce.Add("Nadia", orgUnitId: Guid.NewGuid(), managerId: Guid.NewGuid()).EmployeeId;
+        var goal = new SetupCompanyGoalInput("Win more repeat work", owner);
+        var plan = Plan(Start, End);
+        var deadline = Start.AddDays(30);
+        Guid cycleId;
+        await using (var db = store.NewContext())
+        {
+            var created = await new CreateCycleHandler(db, store.Tenant, resolver).Handle(new CreateCycleCommand(
+                new CreateCycleRequest("FY2026", Start, End, deadline) { Plan = plan }), default);
+            Assert.True(created.IsSuccess, created.IsFailure ? created.Error.Message : null);
+            cycleId = created.Value.Id;
+        }
+        await using (var db = store.NewContext())
+        {
+            var request = new UpdateCycleRequest("FY2026", Start, End, deadline)
+            {
+                ExpectedVersion = await VersionAsync(store, cycleId),
+                Plan = plan with { NewCompanyGoals = [goal] },
+            };
+            var updated = await new UpdateCycleHandler(db, store.Tenant, resolver).Handle(new UpdateCycleCommand(cycleId, request), default);
+            Assert.True(updated.IsSuccess, updated.IsFailure ? updated.Error.Message : null);
+        }
+        var otherTenant = TestTenantContext.WithTenant(Guid.NewGuid());
+        await using (var db = store.NewContext(otherTenant))
+        {
+            var request = new UpdateCycleRequest("FY2026", Start, End, deadline)
+            {
+                ExpectedVersion = await VersionAsync(store, cycleId),
+                Plan = plan with { NewCompanyGoals = [] },
+            };
+            var updated = await new UpdateCycleHandler(db, otherTenant, resolver).Handle(new UpdateCycleCommand(cycleId, request), default);
+            Assert.True(updated.IsFailure);
+            Assert.Empty(await db.Objectives.ToListAsync());
+        }
+        await using (var db = store.NewContext())
+        {
+            var setup = await new GetYearSetupHandler(db, store.Tenant, resolver, workforce).Handle(new GetYearSetupQuery(), default);
+            var draftGoal = await db.Objectives.SingleAsync();
+            Assert.Equal(goal with { Id = draftGoal.Id }, Assert.Single(setup.Value.NewCompanyGoals));
+            Assert.Equal(ObjectiveLifecycleState.Draft, draftGoal.State);
+        }
+
+        var launched = await LaunchAsync(store, workforce, cycleId, await VersionAsync(store, cycleId));
+
+        Assert.True(launched.IsSuccess, launched.IsFailure ? launched.Error.Message : null);
+        Assert.Equal(1, launched.Value.CompanyGoals);
+        await using var check = store.NewContext();
+        var published = Assert.Single(await YearSetup.CompanyGoalsAsync(check, cycleId, default));
+        Assert.Equal((goal.Title, owner), (published.Title, published.AccountablePersonId));
+    }
+
+    [Fact]
     public async Task Launch_ends_last_year_and_carries_its_unfinished_goals_and_kept_company_goals()
     {
         var store = TestStore.ForNewTenant();
@@ -201,6 +258,8 @@ public sealed class BehaviorTests
         var manager = Guid.NewGuid();
         WorkforceSnapshot In(string name, Guid unit, string unitName) => workforce.Add(name, orgUnitId: unit, orgUnitName: unitName, managerId: manager);
         In("Amina", sales, "Sales");
+        var nadia = In("Nadia", sales, "Sales");
+        workforce.Add("Nour", orgUnitId: sales, orgUnitName: "Sales", managerId: nadia.EmployeeId); // Nadia's team: her and Nour, left out together
         workforce.Replace(In("Lotfi", sales, "Sales") with { EmploymentType = "Contractor" });
         var hela = workforce.Replace(In("Hela", sales, "Sales") with { EmploymentType = "contractor" });
         var wafa = workforce.Replace(In("Wafa", sales, "Sales") with { Leave = new WorkforceLeaveSnapshot(Start.AddDays(-10), Start.AddMonths(4), null, false) });
@@ -210,7 +269,7 @@ public sealed class BehaviorTests
         var cycle = Draft(store.TenantId, "FY2026", Start);
         var definition = PopulationDefinition.Create(store.TenantId, cycle.Id, Start);
         definition.SetWhoIsIn(
-            new[] { "employmentType:Contractor", "onLeave", $"unit:{engineering}", $"startedAfter:{Start.AddDays(-7):yyyy-MM-dd}" }.Select(LeaveOutRule.Parse),
+            new[] { "employmentType:Contractor", "onLeave", $"unit:{engineering}", $"team:{nadia.EmployeeId}", $"startedAfter:{Start.AddDays(-7):yyyy-MM-dd}" }.Select(LeaveOutRule.Parse),
             [(hela.EmployeeId, true, "Runs the finance close"), (sana.EmployeeId, false, "On secondment until June")]);
         await using (var db = store.NewContext())
         {
@@ -226,11 +285,14 @@ public sealed class BehaviorTests
                 .Handle(new GetYearSetupQuery(), default);
             Assert.True(setup.IsSuccess, setup.IsFailure ? setup.Error.Message : null);
             Assert.Equal(2, setup.Value.PeopleCount);
-            Assert.Equal(7, setup.Value.Everyone.Count); // everyone who can be in, with their facts
+            Assert.Equal(9, setup.Value.Everyone.Count); // everyone who can be in, with their facts
             Assert.True(setup.Value.Everyone.Single(p => p.EmployeeId == wafa.EmployeeId).OnLeave);
-            Assert.Equal(engineering, setup.Value.Everyone.Single(p => p.EmployeeId == rim.EmployeeId).DivisionId);
-            Assert.Equal(["Sales", "Engineering"], setup.Value.Divisions.Select(d => d.Name));
-            Assert.Equal(4, setup.Value.LeaveOut.Count);
+            // Where each person sits and who reviews them, with the units above them for the page's tree (B-708).
+            var rimOnPage = setup.Value.Everyone.Single(p => p.EmployeeId == rim.EmployeeId);
+            Assert.Equal((platform, manager), (rimOnPage.UnitId!.Value, rimOnPage.ManagerId!.Value));
+            Assert.Contains(setup.Value.Units, u => u.Id == platform && u.ParentId == engineering);
+            Assert.Contains(setup.Value.Units, u => u.Id == company && u.ParentId == null);
+            Assert.Equal(5, setup.Value.LeaveOut.Count);
             Assert.Contains(setup.Value.Exceptions, e => e.EmployeeId == hela.EmployeeId && e.In && e.Reason == "Runs the finance close");
         }
 
@@ -240,7 +302,7 @@ public sealed class BehaviorTests
         await using var check = store.NewContext();
         var names = (await check.Participants.AsNoTracking().Select(p => p.DisplayName).ToListAsync()).Order().ToList();
         // Amina has no rule; Hela is a contractor brought in by name. Lotfi (contractor), Wafa (on leave on day one), Rim
-        // (a unit under Engineering), Omar (started after the date) and Sana (out by name) stay out.
+        // (a unit under Engineering), Nadia and Nour (Nadia's team), Omar (started after the date) and Sana (out by name) stay out.
         Assert.Equal(["Amina", "Hela"], names);
     }
 

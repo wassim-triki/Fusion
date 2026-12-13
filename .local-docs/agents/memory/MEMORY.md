@@ -24,7 +24,8 @@
 - [Layout from first principles](layout-from-first-principles.md) — pick the layout for the screen's job; a sidebar isn't mandatory.
 - [Data table kit](data-table-kit.md) — `@repo/ds/data-table` on TanStack v9.
 - [Icon set: Hugeicons](icon-set-hugeicons.md) — via `src/lib/icons.tsx` adapters (lint-guarded).
-- [No side-stripe accents](no-side-stripe-accents.md) — coloured left-border edges read vibecoded (B-083).
+- [No edge-stripe accents](no-side-stripe-accents.md) — never a coloured border/bar on any side of a card; user hates it (B-083, B-709).
+- [Self-critique before handover](self-critique-before-handover.md) — working ≠ done; polish pass on the screens before sending (B-709).
 - [Refine the liked version](vibecode-tells-tinted-hero-cards.md) — "could be nicer" = polish, not redraw; steppers and tinted hero cards read vibe-coded.
 - [Slop means research real UI](slop-means-research-real-ui.md) — after "AI slop", study shipped products for that moment, then one real idea.
 - [Beyond primitives](bespoke-ui-beyond-primitives.md) — crafted UI for specific moments; front pages: wow first, offer variants.
@@ -71,6 +72,7 @@
 - [Walkthrough: one step at a time](walkthrough-one-step-at-a-time.md) — one step per message, stable numbering.
 - [Board categories](board-essentials-definition.md) — Big features · Polish · Before hosting · Cleanup and tooling · Parked.
 - [Colleague modules must not break](colleague-modules-only-must-not-break.md) — don't wait on them; product plans may hide or replace them.
+- [Built is not trusted](built-is-not-trusted.md) — judge every built feature: needed, right shape, wired, displayed; walk it, don't assume.
 - [Rewrites acceptable](rewrites-acceptable.md) — no bias toward refactor-in-place; deviate from issue wording when the architecture fits better.
 - [Prefers minimal-overhead fix](prefers-minimal-overhead-fix.md) — smallest root-cause fix; hardening as a footnote.
 - [Polish includes UI/UX + refactor](polish-includes-uiux-and-refactor.md) — audit-then-fix, not wording.

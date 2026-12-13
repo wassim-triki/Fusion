@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartZoomControls, useChartCamera, fitTo, type Bounds, type Camera, type Viewport } from "@repo/ds/chart";
 import { useSay } from "@repo/ds/lib/say";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -8,8 +9,7 @@ import type { UnitStaffingDto } from "@repo/api";
 import { Button, cn } from "@repo/ds";
 import { layoutTree } from "@repo/ds/flow";
 import { Monogram } from "@/features/people/components/workforce-ui";
-import { ChartZoomControls, useChartCamera } from "@/features/org-chart/components/chart-stage";
-import { fitTo, type Bounds, type Camera, type Viewport } from "@/features/org-chart/model/org-chart-model";
+import {  } from "@/features/org-chart/model/org-chart-model";
 import type { OrganizationHierarchyModel } from "../model/hierarchy";
 import { isInvalidMoveTarget, organizationAccessibleName } from "../model/hierarchy";
 

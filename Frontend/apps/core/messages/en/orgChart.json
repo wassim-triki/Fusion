@@ -89,11 +89,6 @@
     "notInvited": "{name} wasn't invited. Try again from People.",
     "notInFusion": "Not invited yet"
   },
-  "zoom": {
-    "in": "Zoom in",
-    "out": "Zoom out",
-    "fit": "Fit to screen"
-  },
   "states": {
     "empty": "No one is on the chart yet.",
     "emptyAction": "Open People",

@@ -7,11 +7,12 @@ import { useSettingsConflictSaver, useSettingsSections } from "@repo/api/query";
 import { useStagedSettings } from "@repo/api/react";
 import type { FusionSettingsSection } from "@repo/api";
 import { cn, Switch } from "@repo/ds";
-import { Sparkles } from "@repo/ds/icons";
+import { AskFusionMark, Award, Lightbulb, PencilLine, Sparkles, Target, type IconComponent } from "@repo/ds/icons";
 import { SettingsPage, SettingsSaveStatus, SettingsValue, useSettingsSectionName } from "@repo/ds/shell";
 import { useOrganizationSettings, useUpdateOrganizationSettings } from "../api/use-tenant-settings";
 import { usePerformanceAiSettings, useSavePerformanceAi, type PerformanceAiSwitches } from "../api/use-performance-ai";
 import { useSaveFailure } from "../say";
+import { AiSkeleton } from "../section-skeletons";
 
 type AskDraft = { workingDays: number[]; country: string; assistantAnswers: boolean };
 
@@ -39,9 +40,10 @@ function Toggle({ id, label, checked, editable, onChange }: {
 }
 
 /** One AI feature in a tile: a small picture of it at work, its name and its switch; faded while off. */
-function Feature({ id, name, on, editable, onChange, children }: {
+function Feature({ id, name, icon: Icon, on, editable, onChange, children }: {
   id: string;
   name: string;
+  icon: IconComponent;
   on: boolean;
   editable: boolean;
   onChange: (value: boolean) => void;
@@ -52,7 +54,8 @@ function Feature({ id, name, on, editable, onChange, children }: {
       <div aria-hidden className={cn("flex min-h-24 flex-col justify-center gap-2 rounded-nested bg-card p-3 transition-opacity", !on && "opacity-40")}>
         {children}
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
+        <Icon aria-hidden className={cn("size-[1.125rem] shrink-0 transition-colors", on ? "text-primary" : "text-muted-foreground")} />
         <label htmlFor={editable ? id : undefined} className="min-w-0 flex-1 type-label text-foreground">{name}</label>
         <Toggle id={id} label={name} checked={on} editable={editable} onChange={onChange} />
       </div>
@@ -114,13 +117,16 @@ export function AiSettings({ section }: { section: FusionSettingsSection }) {
 
   return (
     <SettingsPage title={title} lastChange={section.lastChange} viewOnly={!editable && !perfEditable}
-      loading={answers === undefined || (showPerformance && !p)}>
+      loading={answers === undefined || performanceSections.isLoading || (showPerformance && !p)} skeleton={<AiSkeleton />}>
       <div className="flex flex-col gap-4">
         {answers !== undefined ? (
           <Card title={t("askFusion")}>
             <div className={cn("flex min-h-16 items-center gap-3 rounded-inset px-4 transition-colors", answers ? "bg-primary/10" : "bg-inlay")}
               {...ask.saveOn}>
-              <Sparkles aria-hidden className={cn("size-5 shrink-0", answers ? "text-primary" : "text-foreground/40")} />
+              <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-opacity",
+                !answers && "opacity-40")}>
+                <AskFusionMark className="size-5" />
+              </span>
               <label htmlFor={editable ? "ask-fusion" : undefined} className="min-w-0 flex-1 type-body text-foreground">
                 {t(answers ? "askOn" : "askOff")}
               </label>
@@ -133,7 +139,7 @@ export function AiSettings({ section }: { section: FusionSettingsSection }) {
         {showPerformance && p ? (
           <Card title={t("performance")}>
             <div className="grid grid-cols-2 gap-2.5" {...performance.saveOn}>
-              <Feature id="ai-goal-suggestions" name={t("starters")} on={p.aiGoalSuggestionsEnabled} editable={perfEditable}
+              <Feature id="ai-goal-suggestions" name={t("starters")} icon={Target} on={p.aiGoalSuggestionsEnabled} editable={perfEditable}
                 onChange={setPerf("aiGoalSuggestionsEnabled")}>
                 {[t("starterOne"), t("starterTwo")].map((goal) => (
                   <span key={goal} className="flex items-center gap-2 rounded-control bg-inlay px-2.5 py-1.5 type-label text-foreground">
@@ -142,7 +148,7 @@ export function AiSettings({ section }: { section: FusionSettingsSection }) {
                   </span>
                 ))}
               </Feature>
-              <Feature id="ai-goal-coach" name={t("coach")} on={p.aiGoalCoachEnabled} editable={perfEditable}
+              <Feature id="ai-goal-coach" name={t("coach")} icon={Lightbulb} on={p.aiGoalCoachEnabled} editable={perfEditable}
                 onChange={setPerf("aiGoalCoachEnabled")}>
                 <span className="type-label text-foreground line-through decoration-foreground/40">{t("coachBefore")}</span>
                 <span className="flex items-center gap-2 type-label text-foreground">
@@ -150,13 +156,13 @@ export function AiSettings({ section }: { section: FusionSettingsSection }) {
                   <span className="truncate">{t("coachAfter")}</span>
                 </span>
               </Feature>
-              <Feature id="ai-review-drafts" name={t("drafts")} on={p.aiReviewDraftsEnabled} editable={perfEditable}
+              <Feature id="ai-review-drafts" name={t("drafts")} icon={PencilLine} on={p.aiReviewDraftsEnabled} editable={perfEditable}
                 onChange={setPerf("aiReviewDraftsEnabled")}>
                 {["w-full", "w-11/12", "w-3/5"].map((width) => (
                   <span key={width} className={cn("h-2 rounded-full bg-primary/25", width)} />
                 ))}
               </Feature>
-              <Feature id="ai-competency-drafts" name={t("expectations")} on={p.aiCompetencyDraftsEnabled} editable={perfEditable}
+              <Feature id="ai-competency-drafts" name={t("expectations")} icon={Award} on={p.aiCompetencyDraftsEnabled} editable={perfEditable}
                 onChange={setPerf("aiCompetencyDraftsEnabled")}>
                 {[t("expectationOne"), t("expectationTwo")].map((line) => (
                   <span key={line} className="flex items-center gap-2 type-label text-foreground">

@@ -89,11 +89,6 @@
     "notInvited": "{name} n'a pas été invité(e). Réessayez depuis Personnes.",
     "notInFusion": "Pas encore invité(e)"
   },
-  "zoom": {
-    "in": "Zoom avant",
-    "out": "Zoom arrière",
-    "fit": "Ajuster à l'écran"
-  },
   "states": {
     "empty": "Personne n'est encore dans l'organigramme.",
     "emptyAction": "Ouvrir Collaborateurs",

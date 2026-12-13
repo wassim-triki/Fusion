@@ -146,8 +146,11 @@ internal static class InsightsData
     }
 
     /// <summary>The unit structure the filter and the departments read: names, depth, and the department each unit sits in.</summary>
-    public sealed class Units(Dictionary<Guid, string> names, Dictionary<Guid, IReadOnlyList<Guid>> ancestors)
+    public sealed class Units(Dictionary<Guid, string> names, Dictionary<Guid, IReadOnlyList<Guid>> ancestors, Dictionary<Guid, Guid?> parents)
     {
+        /// <summary>Every unit known, with the unit right above it (null at the top, or while Core HR is down).</summary>
+        public IEnumerable<(Guid Id, string Name, Guid? ParentId)> All => names.Select(n => (n.Key, n.Value, parents.GetValueOrDefault(n.Key)));
+
         public int Depth(Guid unit) => ancestors.GetValueOrDefault(unit)?.Count ?? 0;
         public string Name(Guid unit) => names.GetValueOrDefault(unit) ?? "Unit";
 
@@ -195,7 +198,8 @@ internal static class InsightsData
         var names = list.Where(p => p.UnitId is not null).GroupBy(p => p.UnitId!.Value).ToDictionary(g => g.Key, g => g.First().UnitName ?? "Unit");
         foreach (var context in contexts) names[context.OrgUnitId] = context.Name;
         var ancestors = contexts.GroupBy(c => c.OrgUnitId).ToDictionary(g => g.Key, g => g.First().AncestorOrgUnitIds);
-        return new Units(names, ancestors);
+        var parents = contexts.GroupBy(c => c.OrgUnitId).ToDictionary(g => g.Key, g => g.First().ParentOrgUnitId);
+        return new Units(names, ancestors, parents);
     }
 
     public static bool InScope(Person person, Units units, Guid? filter)

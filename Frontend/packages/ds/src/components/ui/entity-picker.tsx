@@ -69,6 +69,7 @@ export function EntityPicker({
   hint,
   triggerClassName,
   contentClassName,
+  label,
 }: {
   selection: EntitySelection | null
   selectedId: string | null
@@ -89,6 +90,8 @@ export function EntityPicker({
   hint?: string
   triggerClassName?: string
   contentClassName?: string
+  /** The trigger's accessible name where no visible label sits beside it. */
+  label?: string
 }) {
   const ids = React.useMemo(() => options.map((option) => option.id), [options])
 
@@ -119,6 +122,7 @@ export function EntityPicker({
     >
       <ComboboxTrigger
         disabled={disabled}
+        aria-label={label}
         render={
           <Button
             ref={triggerRef}

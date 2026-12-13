@@ -37,7 +37,7 @@ public sealed class GetCycleDetailHandler(PerformanceDbContext db)
     }
 }
 
-public sealed class CreateCycleHandler(PerformanceDbContext db, ITenantContext tenant)
+public sealed class CreateCycleHandler(PerformanceDbContext db, ITenantContext tenant, PopulationResolutionService resolver)
     : ICommandHandler<CreateCycleCommand, Result<CycleSummaryDto>>
 {
     public async Task<Result<CycleSummaryDto>> Handle(CreateCycleCommand command, CancellationToken cancellationToken)
@@ -55,9 +55,8 @@ public sealed class CreateCycleHandler(PerformanceDbContext db, ITenantContext t
         try
         {
             cycle = PerformanceCycle.CreateDraft(tenant.TenantId, request.Name, request.StartDate, request.EndDate, planningDeadline, request.Description);
-            if (request.Plan is { } plan) Apply(cycle, plan);
             db.Cycles.Add(cycle);
-            if (request.Plan?.WhoIsIn is { } who) await ApplyWhoIsInAsync(db, tenant, cycle, who, cancellationToken);
+            if (request.Plan is { } plan) await ApplyAsync(db, tenant, resolver, cycle, plan, cancellationToken);
         }
         catch (ArgumentException ex)
         {
@@ -74,25 +73,32 @@ public sealed class CreateCycleHandler(PerformanceDbContext db, ITenantContext t
         return candidate <= end ? candidate : start.AddDays(1) <= end ? start.AddDays(1) : end;
     }
 
-    internal static void Apply(PerformanceCycle cycle, YearPlanInput plan)
-        => cycle.PlanYear(plan.ReviewOpensOn, plan.ResultsOutOn, plan.MidYearCheckInOn, plan.SelfReviewsDueOn, plan.ManagerReviewsDueOn, plan.CalibrationOn,
+    internal static async Task ApplyAsync(PerformanceDbContext db, ITenantContext tenant, PopulationResolutionService resolver,
+        PerformanceCycle cycle, YearPlanInput plan, CancellationToken token)
+    {
+        cycle.PlanYear(plan.ReviewOpensOn, plan.ResultsOutOn, plan.MidYearCheckInOn, plan.SelfReviewsDueOn, plan.ManagerReviewsDueOn, plan.CalibrationOn,
             plan.JoinersJoin, plan.DroppedCompanyGoalIds ?? []);
+        if (plan.WhoIsIn is null && plan.NewCompanyGoals is null) return;
+
+        var definition = await YearPopulation.LoadOrCreateDefinitionAsync(db, tenant, cycle, token);
+        if (plan.WhoIsIn is { } who) ApplyWhoIsIn(definition, who);
+        if (plan.NewCompanyGoals is { } goals)
+            await YearSetup.SaveCompanyGoalsAsync(db, resolver, cycle, definition, goals, token);
+    }
 
     /// <summary>Who's in as set up (D-104): the Leave out rules and the exceptions by name, kept on the year's population.</summary>
-    internal static async Task ApplyWhoIsInAsync(PerformanceDbContext db, ITenantContext tenant, PerformanceCycle cycle, WhoIsInInput who,
-        CancellationToken cancellationToken)
+    private static void ApplyWhoIsIn(PopulationDefinition definition, WhoIsInInput who)
     {
         var leaveOut = who.LeaveOut ?? [];
         var exceptions = who.Exceptions ?? [];
         if (leaveOut.Count > 20) throw new ArgumentException("A year takes at most 20 rules for who's left out.", nameof(who));
         if (exceptions.Count > 5000) throw new ArgumentException("Too many exceptions by name.", nameof(who));
         var rules = leaveOut.Select(LeaveOutRule.Parse).ToList();
-        var definition = await YearPopulation.LoadOrCreateDefinitionAsync(db, tenant, cycle, cancellationToken);
         definition.SetWhoIsIn(rules, exceptions.Select(e => (e.EmployeeId, e.In, e.Reason)));
     }
 }
 
-public sealed class UpdateCycleHandler(PerformanceDbContext db, ITenantContext tenant)
+public sealed class UpdateCycleHandler(PerformanceDbContext db, ITenantContext tenant, PopulationResolutionService resolver)
     : ICommandHandler<UpdateCycleCommand, Result<CycleSummaryDto>>
 {
     public async Task<Result<CycleSummaryDto>> Handle(UpdateCycleCommand command, CancellationToken cancellationToken)
@@ -111,8 +117,7 @@ public sealed class UpdateCycleHandler(PerformanceDbContext db, ITenantContext t
         try
         {
             cycle.UpdateDraftDetails(request.Name, request.StartDate, request.EndDate, request.PlanningDeadline, request.Description);
-            if (request.Plan is { } plan) CreateCycleHandler.Apply(cycle, plan);
-            if (request.Plan?.WhoIsIn is { } who) await CreateCycleHandler.ApplyWhoIsInAsync(db, tenant, cycle, who, cancellationToken);
+            if (request.Plan is { } plan) await CreateCycleHandler.ApplyAsync(db, tenant, resolver, cycle, plan, cancellationToken);
         }
         catch (ArgumentException ex)
         {

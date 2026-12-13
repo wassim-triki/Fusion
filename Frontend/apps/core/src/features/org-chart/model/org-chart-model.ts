@@ -1,5 +1,6 @@
 import type { OrgChartChangeDto, OrgChartDto, OrgChartOpenRoleDto, OrgChartPersonDto, ReviewProgressPersonDto } from "@repo/api";
 import type { DatedChart } from "./org-chart-history";
+import { elbow, type Bounds } from "@repo/ds/chart";
 
 // The people org chart's model, ported from the accepted B-126 card canvas (direction C): one card per person;
 // leaders get a portrait card with their team's faces, individual contributors sit in two columns on a spine
@@ -382,14 +383,6 @@ export function layoutChart(tree: OrgTree, state: LayoutState): Layout {
 
 // ── Geometry ────────────────────────────────────────────────────────────
 
-/** Orthogonal line with soft corners (radius 12). */
-export function elbow(x1: number, y1: number, x2: number, y2: number, my: number): string {
-  if (Math.abs(x2 - x1) < 1) return `M${x1},${y1}V${y2}`;
-  const r = Math.min(12, Math.abs(x2 - x1) / 2, Math.abs(my - y1), Math.abs(y2 - my));
-  const dx = Math.sign(x2 - x1);
-  return `M${x1},${y1}V${my - r}Q${x1},${my} ${x1 + dx * r},${my}H${x2 - dx * r}Q${x2},${my} ${x2},${my + r}V${y2}`;
-}
-
 /** The avatar of a lead card breaks its top edge by 34px; lines end on it. */
 const AVATAR_RISE = 34;
 
@@ -417,7 +410,6 @@ export function dottedPath(from: LayoutNode, to: LayoutNode): string {
   return `M${ax},${ay} C${ax + (right ? k : -k)},${ay} ${bx - (right ? k : -k)},${by} ${bx},${by}`;
 }
 
-export interface Bounds { x0: number; y0: number; x1: number; y1: number }
 
 export function boundsOf(nodes: Map<string, LayoutNode>, ids?: string[]): Bounds {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -429,31 +421,6 @@ export function boundsOf(nodes: Map<string, LayoutNode>, ids?: string[]): Bounds
     y1 = Math.max(y1, n.y + n.h + 14);
   }
   return x0 === Infinity ? { x0: 0, y0: 0, x1: 1, y1: 1 } : { x0, y0, x1, y1 };
-}
-
-export interface Camera { x: number; y: number; s: number }
-export interface Viewport { width: number; height: number; panel: number }
-
-export const MIN_ZOOM = 0.12;
-export const MAX_ZOOM = 1.6;
-
-/** Fit everything, centred, never above `maxS`. */
-export function fitTo(b: Bounds, v: Viewport, maxS = 1, pad = 36): Camera {
-  const width = v.width - v.panel;
-  const s = Math.max(MIN_ZOOM, Math.min(maxS, (width - pad * 2) / (b.x1 - b.x0), (v.height - pad * 2) / (b.y1 - b.y0)));
-  return { s, x: (width - (b.x1 - b.x0) * s) / 2 - b.x0 * s, y: Math.max(pad, (v.height - (b.y1 - b.y0) * s) / 2) - b.y0 * s };
-}
-
-/** Around someone opens at full size, top-aligned: pan down for the rest. */
-export function fitTop(b: Bounds, v: Viewport, pad = 40): Camera {
-  const width = v.width - v.panel;
-  const s = Math.max(MIN_ZOOM, Math.min(1, (width - pad * 2) / (b.x1 - b.x0)));
-  const tall = (b.y1 - b.y0) * s > v.height - pad * 2;
-  return { s, x: (width - (b.x1 - b.x0) * s) / 2 - b.x0 * s, y: tall ? pad + 10 - b.y0 * s : (v.height - (b.y1 - b.y0) * s) / 2 - b.y0 * s };
-}
-
-export function centerOn(n: LayoutNode, v: Viewport, s: number): Camera {
-  return { s, x: (v.width - v.panel) / 2 - (n.x + n.w / 2) * s, y: v.height / 2 - (n.y + n.h / 2) * s };
 }
 
 // ── Search and keyboard ─────────────────────────────────────────────────

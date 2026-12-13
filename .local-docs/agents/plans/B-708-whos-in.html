@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who's in explorer</title>
+<meta name="claude:search" content="Working drawing of an HR app's year setup step that decides who takes part in the performance year. The company is shown as its reporting tree, as a map of teams sized by headcount, or as a searchable list, beside a rail with the count by unit, groups to leave out, problems to fix and a card for whoever is selected. States show a first year, some people left out and a problem.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap">
+<style>
+:root{color-scheme:dark;--canvas:#1B1B21;--card:#24242C;--inlay:#2C2C35;--raise:#34343F;--fg:#F2F2F6;--muted:#A6A6B5;--faint:#5A5A68;--line:rgba(255,255,255,.12);--primary:#3B6EF0;--amber:#F2B84B;--amber-tint:rgba(242,184,75,.13);--xbar:#111117;--sans:"Geist",system-ui,sans-serif;--voice:"Lora",Georgia,serif;
+--u0:oklch(.72 .14 262);--u1:oklch(.76 .12 165);--u2:oklch(.74 .13 305);--u3:oklch(.78 .12 75);--hatch:repeating-linear-gradient(135deg,#2a2a33 0 6px,#31313b 6px 12px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--canvas);color:var(--fg);font:14px/1.5 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.xbar{background:var(--xbar);padding:10px 20px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.xbar b{font-weight:600;margin-right:6px}
+.xbar button{padding:6px 12px;border-radius:12px;color:#8A8A98}
+.xbar button.on{background:#26262f;color:var(--fg)}
+.xbar span{color:#6A6A78;margin-left:auto}
+.page{max-width:1360px;margin:0 auto;padding:22px 36px 48px;display:grid;gap:18px}
+.bar{display:flex;align-items:center;gap:8px}
+.yname{font:500 18px var(--voice);margin-right:auto}
+.pill{height:34px;padding:0 14px;border-radius:14px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.pill.go{background:var(--primary);color:#fff}
+h1{font:500 44px/1.05 var(--voice);margin:0}
+.n{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+.av{display:block;border-radius:50%;flex:none;transition:filter .3s,opacity .3s,transform .15s}
+.is-out .av,.av.is-out{filter:grayscale(1);opacity:.3}
+
+/* the canvas */
+.cv{background:var(--card);border-radius:28px;display:grid;min-height:640px;grid-template-rows:auto 1fr}
+.cvh{display:flex;align-items:center;gap:10px;padding:14px 16px 6px;flex-wrap:wrap}
+.seg{display:flex;background:var(--inlay);border-radius:14px;padding:3px}
+.seg button{height:34px;padding:0 14px;border-radius:11px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--raise);color:var(--fg)}
+.find{flex:1;max-width:320px;margin-left:auto;position:relative}
+.find input{width:100%;height:40px;border-radius:13px;border:0;background:var(--inlay);color:var(--fg);font:16px var(--sans);padding:0 12px 0 36px}
+.find svg{position:absolute;left:12px;top:12px;opacity:.6}
+.legend{display:flex;gap:14px;color:var(--muted);font-size:12.5px;padding:0 4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.body{padding:10px 18px 20px;overflow:auto}
+.dim .m:not(.hit){opacity:.18}
+
+/* tree */
+.tree{display:grid;justify-items:center}
+.node{display:flex;align-items:center;gap:10px;background:var(--inlay);border-radius:18px;padding:6px 14px 6px 6px;transition:opacity .3s,box-shadow .15s,background .15s}
+.node .t{display:grid;line-height:1.25}.node .t b{font-weight:600}.node .t small{color:var(--muted);font-size:12.5px}
+.node:hover{background:var(--raise)}
+.node.is-out{background:var(--hatch)}.node.is-out .t{opacity:.55}
+.sel{box-shadow:0 0 0 2px var(--fg)!important}
+.chain{box-shadow:0 0 0 2px color-mix(in oklab,var(--fg) 45%,transparent)}
+.stem{width:2px;height:20px;background:var(--line)}
+.units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;width:100%;position:relative;padding-top:20px}
+.units::before{content:"";position:absolute;top:0;left:12.5%;right:12.5%;height:2px;background:var(--line)}
+.unit{display:grid;justify-items:center;align-content:start;position:relative}
+.unit::before{content:"";position:absolute;top:-20px;left:50%;width:2px;height:20px;background:var(--line)}
+.unit>.node{box-shadow:inset 0 -3px 0 var(--uc)}
+.unit>.node.sel{box-shadow:inset 0 -3px 0 var(--uc),0 0 0 2px var(--fg)!important}
+.teams{display:grid;gap:12px;width:calc(100% - 18px);margin:12px 0 0 18px;padding-left:14px;border-left:2px solid var(--line)}
+.team{display:grid;gap:7px;position:relative}
+.team::before{content:"";position:absolute;left:-14px;top:17px;width:12px;height:2px;background:var(--line)}
+.team>.node{justify-self:start;padding:4px 12px 4px 4px;font-size:13.5px}
+.mem{display:flex;flex-wrap:wrap;gap:4px;padding-left:4px}
+.m{border-radius:50%;transition:opacity .2s}
+.m:hover .av{transform:scale(1.2)}
+.m.sel{box-shadow:0 0 0 2px var(--fg)}
+.orphan{display:flex;align-items:center;gap:10px;justify-self:end;margin:-50px 0 14px}
+.orphan .dash{width:50px;border-top:2px dashed var(--amber);opacity:.7}
+.orphan .node{box-shadow:inset 0 0 0 1.5px var(--amber)}
+
+/* teams map */
+.map{display:flex;gap:6px;height:100%;min-height:560px;border-radius:20px;overflow:hidden}
+.mu{display:flex;flex-direction:column;gap:6px;min-width:190px}
+.mt{position:relative;display:flex;flex-direction:column;gap:8px;padding:12px;background:color-mix(in oklab,var(--uc) 28%,#1b1b21);transition:background .3s,box-shadow .15s;overflow:hidden;cursor:pointer}
+.mt:hover{background:color-mix(in oklab,var(--uc) 38%,#1b1b21)}
+.mt.is-out{background:var(--hatch)}
+.mt.sel{box-shadow:inset 0 0 0 2px var(--fg)}
+.mt h4{margin:0;font:500 18px/1.1 var(--voice);display:flex;align-items:baseline;gap:8px}
+.mt h4 small{font:600 13px var(--sans);opacity:.7;margin-left:auto}
+.mt .un{font-size:12.5px;font-weight:600;opacity:.75;min-height:18px}
+.mt .fs{display:flex;flex-wrap:wrap;gap:4px}
+.mt .tag{position:absolute;right:10px;bottom:10px}
+
+/* list */
+.grp{margin-bottom:8px}
+.gh{display:flex;align-items:center;gap:12px;padding:10px 6px;position:sticky;top:-10px;background:var(--card);z-index:1}
+.gh h3{margin:0;font:500 20px var(--voice)}
+.gh .c{color:var(--muted)}
+.gh .dot{width:10px;height:10px;border-radius:50%;background:var(--uc)}
+.ck{width:22px;height:22px;border-radius:7px;background:var(--inlay);box-shadow:inset 0 0 0 1.5px var(--faint);display:grid;place-items:center;flex:none;margin-left:auto}
+.ck.on,.ck.part{background:var(--primary);box-shadow:none}
+.ck.on::after{content:"";width:10px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.ck.part::after{content:"";width:10px;height:2px;background:#fff}
+.row{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 6px;border-radius:14px;width:100%}
+.row:hover{background:var(--inlay)}
+.row.sel{background:var(--raise)}
+.row .t{display:grid;line-height:1.3;flex:1}.row .t small{color:var(--muted);font-size:12.5px}
+.row.is-out .t{color:var(--faint)}.row.is-out .t small{color:var(--faint)}
+.row .why{font-size:12.5px;color:var(--muted);min-width:150px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:8px;background:var(--inlay);color:var(--muted);white-space:nowrap}
+.tag.warn{background:var(--amber-tint);color:var(--amber)}
+.tag.dark{background:#1b1b21}
+
+/* the rail */
+.rail{display:grid;gap:14px;position:sticky;top:14px}
+.box{background:var(--card);border-radius:24px;padding:16px;display:grid;gap:10px}
+.box h3{margin:0;font:500 18px var(--voice);display:flex;align-items:baseline}
+.box h3 small{margin-left:auto;font:600 13px var(--sans);color:var(--muted)}
+.total{display:flex;align-items:baseline;gap:10px}
+.total b{font:600 52px/1 var(--sans);font-variant-numeric:tabular-nums}
+.total span{font:500 17px var(--voice);color:var(--muted)}
+.ub{display:grid;grid-template-columns:96px minmax(0,1fr) 52px;align-items:center;gap:10px;font-size:13px}
+.ub .tr{height:10px;border-radius:5px;background:var(--hatch);overflow:hidden;display:flex}
+.ub .tr i{background:var(--uc);transition:width .4s}
+.ub .v{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.gr{display:flex;align-items:center;gap:10px;min-height:44px;border-radius:14px;padding:0 4px;width:100%}
+.gr:hover{background:var(--inlay)}
+.gr .t{flex:1;display:grid;line-height:1.3}.gr .t small{color:var(--muted);font-size:12.5px}
+.stk{display:flex}.stk .av{margin-left:-7px;box-shadow:0 0 0 2px var(--card)}.stk .av:first-child{margin-left:0}
+.sw{width:40px;height:22px;border-radius:11px;background:var(--faint);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.sw.on{background:var(--primary)}.sw.on::after{left:21px}
+.prob{display:flex;align-items:center;gap:10px;background:var(--amber-tint);color:var(--amber);border-radius:16px;padding:10px;font-weight:500;font-size:13.5px}
+.prob span{flex:1}.prob button{flex:none;margin-left:auto;height:32px;padding:0 12px;border-radius:11px;background:var(--amber);color:#1b1b21;font-weight:600;font-size:13px;white-space:nowrap}
+.insp{display:grid;gap:12px}
+.ih{display:flex;gap:12px;align-items:center}
+.ih .t{display:grid;line-height:1.3}.ih .t b{font:500 20px var(--voice)}.ih .t small{color:var(--muted)}
+.facts{display:grid;gap:6px;font-size:13.5px}
+.facts div{display:flex;gap:10px;align-items:center}
+.facts span:first-child{color:var(--muted);width:92px;flex:none}
+.act{height:40px;border-radius:13px;font-weight:600;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--inlay)}
+.act:hover{background:var(--raise)}
+.act.back{background:var(--primary);color:#fff}
+.status{display:flex;align-items:center;gap:8px;font-weight:600}
+.status i{width:9px;height:9px;border-radius:50%;background:oklch(.76 .12 165)}
+.status.out i{background:var(--faint)}
+.emptyi{display:flex;gap:12px;align-items:center;color:var(--muted)}
+.emptyi .ph{width:46px;height:46px;border-radius:50%;border:2px dashed var(--faint);flex:none}
+.tip{position:fixed;z-index:60;background:var(--raise);font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:10px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap}
+.tip i{font-style:normal;color:var(--muted);font-weight:500}
+.notes{display:flex;gap:26px;flex-wrap:wrap;color:#8A8A98;font-size:12.5px;padding:4px 2px}
+.notes b{color:#C2C2CE;font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:1000px){.page{padding:16px}.grid{grid-template-columns:1fr}.rail{position:static}.units{grid-template-columns:1fr 1fr}h1{font-size:32px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="xbar"><b>Who's in · one screen</b>
+  <button data-st="first" class="on">First year: everyone in</button>
+  <button data-st="some">Some left out</button>
+  <button data-st="prob">With a problem</button>
+  <span>Live: click anyone to see them; leave out from their card, a group, or a checkbox</span></div>
+<div class="page">
+  <div class="bar"><span class="yname">FY2027</span><span class="pill">← When</span><span class="pill">Keep as a draft</span><span class="pill go" id="go">Next: Launch for 101 →</span></div>
+  <h1>Who takes part in FY2027</h1>
+  <div class="grid">
+    <div class="cv">
+      <div class="cvh">
+        <div class="seg" role="tablist"><button data-l="tree" class="on">Tree</button><button data-l="teams">Teams</button><button data-l="list">List</button></div>
+        <div class="legend" id="legend"></div>
+        <label class="find"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg><input id="q" placeholder="Find someone" autocomplete="off"></label>
+      </div>
+      <div class="body" id="body"></div>
+    </div>
+    <aside class="rail">
+      <div class="box">
+        <div class="total"><b class="n" data-n>101</b><span>of <span id="tot">101</span> take part</span></div>
+        <div id="ubars" style="display:grid;gap:7px"></div>
+      </div>
+      <div id="probs" style="display:grid;gap:8px"></div>
+      <div class="box" id="insp"></div>
+      <div class="box"><h3>Leave out a group</h3><div id="groups" style="display:grid;gap:2px"></div></div>
+      <div class="box"><div class="gr" id="join"></div></div>
+    </aside>
+  </div>
+  <div class="notes"><span><b>Tree</b> who reviews whom · <b>Teams</b> the company's shape · <b>List</b> find and tick</span><span><b>Card</b> on the right: who someone is, who reviews them, in or out</span><span>Names and counts are sample data</span></div>
+</div>
+<div class="tip" id="tip" hidden></div>
+<script>
+{
+const FIRST=["Amine","Sana","Mehdi","Ines","Karim","Rania","Walid","Yasmine","Hatem","Nour","Sami","Asma","Bilel","Leila","Fares","Mariem","Anis","Salma","Omar","Hiba","Zied","Emna","Nizar","Olfa","Tarek","Dorra","Hamza","Rim","Skander","Wiem","Aymen","Imen","Khalil","Sarra","Yassine","Chaima","Ridha","Malek","Seif","Amel","Mourad","Ahlem"];
+const LAST=["Ben Ali","Trabelsi","Gharbi","Jaziri","Mansour","Haddad","Ayari","Bouazizi","Chaabane","Dridi","Ferchichi","Hamdi","Karoui","Mejri","Nasri","Saidi","Tlili","Zouari","Baccouche","Sfar","Kammoun","Belhadj"];
+const UNITS=[{n:"Engineering",teams:[["Structures",13],["MEP",12],["Digital",10]]},{n:"Projects",teams:[["Delivery",14],["Planning",10]]},{n:"Sites",teams:[["North",12],["South",10]]},{n:"Support",teams:[["People",5],["Finance",5]]}];
+const SKIN=["#f1c7a5","#d9a47f","#b97c55","#8d5a3b","#e8b894"],HAIR=["#2b1d16","#4a2f22","#151214","#6b4a32","#3a2a20"];
+let k=0;const nm=()=>{const s=k++;return FIRST[(s*5+1)%FIRST.length]+" "+LAST[(s*3+Math.floor(s/22)*7)%LAST.length]};
+const MD={id:"md",name:"Hela Mansour",role:"Managing director",ui:0,s:k++};
+const ALL=[MD];
+UNITS.forEach((u,ui)=>{u.ui=ui;u.head={id:"h"+ui,name:nm(),role:"Head of "+u.n,unit:u.n,ui,s:k,mgr:MD};ALL.push(u.head);
+  u.teams=u.teams.map(([t,c],ti)=>{const lead={id:"l"+ui+ti,name:nm(),role:t+" lead",unit:u.n,team:t,ui,s:k,mgr:u.head};ALL.push(lead);
+    const mem=[];for(let i=0;i<c-1;i++){const p={id:"p"+k,name:nm(),role:t,unit:u.n,team:t,ui,s:k,mgr:lead};mem.push(p);ALL.push(p)}return{t,ui,ti,lead,mem,all:[lead,...mem]}});
+  u.all=[u.head,...u.teams.flatMap(t=>t.all)]});
+const MEMS=ALL.filter(p=>p.id.startsWith("p"));
+[MEMS[7],MEMS[40],MEMS[66]].forEach(p=>p.type="Contractor");[MEMS[18],MEMS[55]].forEach(p=>p.type="Intern");[MEMS[30],MEMS[72]].forEach(p=>p.leave=true);
+const ORPH={id:"orph",name:"Dorra Chaabane",role:"Site engineer",unit:"Sites",team:"South",ui:2,s:91,mgr:null,joined:"2 Dec"};
+const GROUPS=[{id:"c",label:"Contractors",f:p=>p.type==="Contractor"},{id:"i",label:"Interns",f:p=>p.type==="Intern"},{id:"l",label:"On leave on 12 Dec",f:p=>p.leave}];
+let gout=new Set(),pout=new Map(),lens="tree",sel=null,q="",join=true,orph=false,shown=0;
+const people=()=>orph?[...ALL,ORPH]:ALL;
+const why=p=>{const g=GROUPS.find(g=>gout.has(g.id)&&g.f(p));return g?g.label:pout.get(p.id)||null};
+const isOut=p=>!!why(p);
+const inCount=()=>people().filter(p=>!isOut(p)).length;
+const reports=p=>people().filter(x=>x.mgr===p);
+const unitOf=p=>UNITS[p.ui];
+const sx=s=>document.querySelector(s);
+
+function av(p,s=30){const r=p.s??0,sk=SKIN[r%5],hr=HAIR[(r*3)%5],long=r%3===0;
+  return`<svg class="av ${isOut(p)?"is-out":""}" width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="color-mix(in oklab,var(--u${p.ui}) 35%,#2a2a33)"/>`+
+  (long?`<path d="M9 22c0-10 5-15 11-15s11 5 11 15v8H9z" fill="${hr}"/>`:"")+`<path d="M6 40c1-8 7-12 14-12s13 4 14 12z" fill="var(--u${p.ui})"/><circle cx="20" cy="18" r="8" fill="${sk}"/>`+
+  (long?`<path d="M12 17c1-6 4-8 8-8s7 2 8 8c-3-3-6-4-8-4s-5 1-8 4z" fill="${hr}"/>`:`<path d="M12 16c0-5 4-8 8-8s8 3 8 8c-2-2-5-3-8-3s-6 1-8 3z" fill="${hr}"/>`)+`</svg>`}
+const hit=p=>q&&p.name.toLowerCase().includes(q);
+const selIs=key=>sel===key;
+const chainOf=()=>{if(!sel||!sel.startsWith("p:"))return new Set();const s=new Set();let p=people().find(x=>x.id===sel.slice(2));while(p&&p.mgr){s.add(p.mgr.id);p=p.mgr}return s};
+const tipOf=p=>`${p.name}|${p.role}${p.type?" · "+p.type:""}${p.leave?" · on leave":""}${isOut(p)?" · left out":""}`;
+
+function setOut(list,reason){const all=list.every(isOut);list.forEach(p=>{if(all){pout.delete(p.id)}else if(!isOut(p))pout.set(p.id,reason)});render()}
+function tick(){const to=inCount(),from=shown;shown=to;const t0=performance.now();const els=document.querySelectorAll("[data-n]");
+  const f=t=>{const qq=Math.min(1,(t-t0)/600),v=Math.round(from+(to-from)*(1-(1-qq)**3));els.forEach(e=>e.textContent=v);if(qq<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+function drawTree(){const ch=chainOf();
+  const node=(p,key,sm)=>`<button class="node m ${isOut(p)?"is-out":""} ${selIs(key)?"sel":""} ${ch.has(p.id)?"chain":""} ${hit(p)?"hit":""}" data-k="${key}" data-tip="${tipOf(p)}">${av(p,sm?28:34)}<span class="t"><b>${p.name}</b><small>${p.role}</small></span></button>`;
+  return`<div class="tree">${node(MD,"p:md")}`+(orph?`<div class="orphan">${isOut(ORPH)?"":`<span class="dash"></span>`}${node(ORPH,"p:orph")}<span class="tag warn">No manager</span></div>`:"")+
+  `<div class="stem"></div><div class="units">`+UNITS.map(u=>`<div class="unit" style="--uc:var(--u${u.ui})">${node(u.head,"u:"+u.ui)}<div class="teams">`+
+  u.teams.map(t=>`<div class="team">${node(t.lead,"t:"+u.ui+":"+t.ti,1)}<div class="mem">${t.mem.map(p=>`<button class="m ${selIs("p:"+p.id)?"sel":""} ${hit(p)?"hit":""}" data-k="p:${p.id}" data-tip="${tipOf(p)}">${av(p,24)}</button>`).join("")}</div></div>`).join("")+`</div></div>`).join("")+`</div></div>`}
+
+function drawTeams(){return`<div class="map">`+UNITS.map(u=>`<div class="mu" style="flex:${u.all.length} 1 0;--uc:var(--u${u.ui})">`+u.teams.map(t=>{const o=t.all.filter(isOut).length;
+  return`<div class="mt ${o===t.all.length?"is-out":""} ${selIs("t:"+u.ui+":"+t.ti)?"sel":""}" style="flex:${t.all.length} 1 0" data-k="t:${u.ui}:${t.ti}"><span class="un">${t.ti===0?u.n:""}</span><h4>${t.t}<small>${t.all.length-o}/${t.all.length}</small></h4><span class="fs">${t.all.map(p=>`<button class="m ${selIs("p:"+p.id)?"sel":""} ${hit(p)?"hit":""}" data-k="p:${p.id}" data-tip="${tipOf(p)}">${av(p,26)}</button>`).join("")}</span>${o===t.all.length?`<span class="tag dark">Left out</span>`:o?`<span class="tag dark">${o} left out</span>`:""}</div>`}).join("")+`</div>`).join("")+`</div>`}
+
+function drawList(){const rows=[];
+  return(orph&&(!q||hit(ORPH))?`<div class="grp"><div class="gh"><span class="dot" style="background:var(--amber)"></span><h3>To sort out</h3></div>${row(ORPH)}</div>`:"")+
+  UNITS.map(u=>{const ps=u.all.filter(p=>!q||hit(p));if(!ps.length)return"";const o=ps.filter(isOut).length;
+  return`<div class="grp" style="--uc:var(--u${u.ui})"><div class="gh"><span class="dot"></span><h3>${u.n}</h3><span class="c">${ps.length-o} of ${ps.length}</span><button class="ck ${o===0?"on":o<ps.length?"part":""}" data-unit="${u.ui}" aria-label="${u.n} takes part"></button></div>${ps.map(row).join("")}</div>`}).join("")||`<p style="color:var(--muted);padding:20px 6px">No one by that name.</p>`}
+function row(p){return`<div class="row ${isOut(p)?"is-out":""} ${selIs("p:"+p.id)?"sel":""}" data-k="p:${p.id}" role="button" tabindex="0">${av(p,34)}<span class="t">${p.name}<small>${p.role}${p.mgr?" · reviewed by "+p.mgr.name:""}</small></span>${p.type?`<span class="tag">${p.type}</span>`:""}${p.leave?`<span class="tag">On leave</span>`:""}${p===ORPH?`<span class="tag warn">No manager</span>`:""}<span class="why">${isOut(p)?"Left out: "+why(p):""}</span><button class="ck ${isOut(p)?"":"on"}" data-tog="${p.id}" aria-label="${p.name} takes part"></button></div>`}
+
+function inspector(){const box=sx("#insp");
+  if(!sel){box.innerHTML=`<div class="emptyi"><span class="ph"></span><span>Pick anyone on the ${lens==="list"?"list":lens==="teams"?"map":"tree"} to see who reviews them and leave them out</span></div>`;return}
+  const[kind,a,b]=sel.split(":");
+  if(kind==="p"){const p=people().find(x=>x.id===a),r=reports(p),out=isOut(p);
+    box.innerHTML=`<div class="insp"><div class="ih">${av(p,52)}<span class="t"><b>${p.name}</b><small>${p.role}${p.unit?" · "+p.unit:""}</small></span></div>
+      <div class="status ${out?"out":""}"><i></i>${out?"Left out: "+why(p):"Takes part"}</div>
+      <div class="facts">${p.mgr?`<div><span>Reviewed by</span>${av(p.mgr,22)}${p.mgr.name}</div>`:p===MD?`<div><span>Reviewed by</span>the board</div>`:`<div><span>Reviewed by</span><span class="tag warn">No one: no manager</span></div>`}
+      ${r.length?`<div><span>Reviews</span><span class="stk">${r.slice(0,5).map(x=>av(x,22)).join("")}</span>${r.length} ${r.length===1?"person":"people"}</div>`:""}
+      ${p.type?`<div><span>Contract</span>${p.type}</div>`:""}${p.leave?`<div><span>On 12 Dec</span>On leave</div>`:""}${p.joined?`<div><span>Joined</span>${p.joined}</div>`:""}</div>
+      ${r.length&&!out?"":r.length?`<div style="color:var(--muted);font-size:13px">Still reviews their ${r.length} people</div>`:""}
+      ${p===ORPH&&!out?`<button class="act back">Pick a manager</button>`:""}
+      ${p===MD?"":`<button class="act ${out&&!GROUPS.some(g=>gout.has(g.id)&&g.f(p))?"back":""}" data-pa="${p.id}">${out?(GROUPS.some(g=>gout.has(g.id)&&g.f(p))?"Left out with "+why(p).toLowerCase():"Bring "+p.name.split(" ")[0]+" back"):"Leave "+p.name.split(" ")[0]+" out"}</button>`}</div>`}
+  else{const u=UNITS[+a],t=kind==="t"?u.teams[+b]:null,list=t?t.all:u.all,o=list.filter(isOut).length,lead=t?t.lead:u.head;
+    box.innerHTML=`<div class="insp"><div class="ih"><span style="width:52px;height:52px;border-radius:16px;background:color-mix(in oklab,var(--u${u.ui}) 35%,#2a2a33);display:grid;place-items:center;font:600 18px var(--sans);color:var(--u${u.ui})">${list.length}</span><span class="t"><b>${t?t.t+" team":u.n}</b><small>${t?u.n+" · ":""}led by ${lead.name}</small></span></div>
+      <span class="stk">${list.slice(0,12).map(x=>av(x,26)).join("")}</span>
+      <div class="status ${o===list.length?"out":""}"><i></i>${o===0?"Everyone takes part":o===list.length?"Left out":`${list.length-o} take part, ${o} left out`}</div>
+      <div class="facts"><div><span>Reviewed by</span>${av(lead,22)}${lead.name}${t?"":", then the heads"}</div></div>
+      <button class="act ${o===list.length?"back":""}" data-ga="${sel}">${o===list.length?"Bring "+(t?"the team":u.n)+" back":"Leave "+(t?"the "+t.t+" team":u.n)+" out"}</button></div>`}
+  const pa=box.querySelector("[data-pa]");if(pa)pa.onclick=()=>{const p=people().find(x=>x.id===pa.dataset.pa);if(GROUPS.some(g=>gout.has(g.id)&&g.f(p)))return;setOut([p],"By name")};
+  const ga=box.querySelector("[data-ga]");if(ga)ga.onclick=()=>{const[kind,a,b]=sel.split(":");const u=UNITS[+a];setOut(kind==="t"?u.teams[+b].all:u.all,kind==="t"?u.teams[+b].t+" team":u.n)}}
+
+function rail(){sx("#tot").textContent=people().length;
+  sx("#ubars").innerHTML=UNITS.map(u=>{const ps=u.all.concat(orph&&u.ui===2?[ORPH]:[]),i=ps.filter(p=>!isOut(p)).length;return`<div class="ub" style="--uc:var(--u${u.ui})"><span>${u.n}</span><span class="tr"><i style="width:${i/ps.length*100}%"></i></span><span class="v">${i}/${ps.length}</span></div>`}).join("");
+  sx("#probs").innerHTML=orph&&!isOut(ORPH)?`<div class="prob">${av(ORPH,30)}<span>Dorra Chaabane has no manager: no one can review her</span><button data-k="p:orph">Sort out</button></div>`:"";
+  sx("#groups").innerHTML=GROUPS.map(g=>{const ps=people().filter(g.f);return`<button class="gr" data-g="${g.id}"><span class="stk">${ps.map(p=>av(p,26)).join("")}</span><span class="t">${g.label}<small>${ps.length} ${gout.has(g.id)?"left out":"take part"}</small></span><span class="sw ${gout.has(g.id)?"on":""}"></span></button>`}).join("");
+  sx("#join").innerHTML=`<span class="t">People who join during the year<small>${join?"Take part from their first day":"Wait for next year"}</small></span><button class="sw ${join?"on":""}" aria-label="Joiners take part"></button>`;
+  sx("#go").textContent=`Next: Launch for ${inCount()} →`}
+
+function render(){document.querySelectorAll("[data-l]").forEach(b=>b.classList.toggle("on",b.dataset.l===lens));
+  sx("#legend").innerHTML=lens==="list"?"":UNITS.map(u=>`<span><i style="background:var(--u${u.ui})"></i>${u.n}</span>`).join("")+`<span><i style="background:var(--hatch)"></i>Left out</span>`;
+  const body=sx("#body");body.className="body"+(q&&lens!=="list"?" dim":"");body.innerHTML=({tree:drawTree,teams:drawTeams,list:drawList})[lens]();
+  inspector();rail();tick()}
+
+addEventListener("click",e=>{
+  const st=e.target.closest("[data-st]");if(st){document.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",b===st));gout=new Set();pout=new Map();orph=false;sel=null;
+    if(st.dataset.st==="some"){gout.add("c");UNITS[3].teams[0].all.forEach(p=>pout.set(p.id,"People team"));pout.set(MEMS[12].id,"By name");sel="t:3:0"}
+    if(st.dataset.st==="prob"){orph=true;sel="p:orph"}
+    shown=0;render();return}
+  const l=e.target.closest("[data-l]");if(l){lens=l.dataset.l;render();return}
+  const g=e.target.closest("[data-g]");if(g){gout.has(g.dataset.g)?gout.delete(g.dataset.g):gout.add(g.dataset.g);render();return}
+  if(e.target.closest("#join .sw")){join=!join;rail();return}
+  const tg=e.target.closest("[data-tog]");if(tg){const p=people().find(x=>x.id===tg.dataset.tog);if(!GROUPS.some(g=>gout.has(g.id)&&g.f(p)))setOut([p],"By name");return}
+  const un=e.target.closest("[data-unit]");if(un){const u=UNITS[+un.dataset.unit];setOut(u.all,u.n);return}
+  const kk=e.target.closest("[data-k]");if(kk&&!e.target.closest("#insp")){sel=sel===kk.dataset.k?null:kk.dataset.k;render();return}
+});
+sx("#q").oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
+const tip=sx("#tip");
+addEventListener("pointerover",e=>{const t=e.target.closest("[data-tip]");if(!t||t.classList.contains("node")){tip.hidden=true;return}const[a,b]=t.dataset.tip.split("|");tip.innerHTML=`${a} <i>${b}</i>`;tip.hidden=false;const r=t.getBoundingClientRect();tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,Math.max(8,r.left+r.width/2-tip.offsetWidth/2))+"px";tip.style.top=(r.top-34)+"px"});
+render();
+}
+</script>
+</body>
+</html>

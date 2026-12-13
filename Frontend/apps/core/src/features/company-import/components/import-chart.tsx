@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartZoomControls, useChartCamera, centerOn, fitTo } from "@repo/ds/chart";
 import "@/app/(pages)/organization/org-chart.css";
 import "./import-chart.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -7,10 +8,17 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { CheckDto, CompanyImportDto, ImportChangeDto, OrgChartDto } from "@repo/api";
 import { Button, PersonAvatar, Spinner, cn } from "@repo/ds";
 import { ArrowRight, Briefcase, Building2, Check, ChevronDown, ChevronUp, FileSpreadsheet, MapPin, Search, X } from "@repo/ds/icons";
-import { ChartZoomControls, useChartCamera } from "@/features/org-chart/components/chart-stage";
 import { LeadCard, OrgAvatar, PersonCard, type CardContext } from "@/features/org-chart/components/org-chart-cards";
 import {
-  boundsOf, buildTree, centerOn, chainOf, createLens, edgePath, fitTo, isLead, layoutChart, searchPeople, type LensWords,
+  boundsOf,
+  buildTree,
+  chainOf,
+  createLens,
+  edgePath,
+  isLead,
+  layoutChart,
+  searchPeople,
+  type LensWords,
 } from "@/features/org-chart/model/org-chart-model";
 import type { useImportChange } from "../api/use-company-import";
 import { useCheckWords } from "./check-words";

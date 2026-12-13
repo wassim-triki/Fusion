@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@repo/ds/components/ui/button";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,22 +9,24 @@ import type { YearPlanDto, YearSetupDto } from "@repo/api";
 import { useCompanyWorkWeek } from "@repo/api/query";
 import { PageRefusal, tourStepDone } from "@repo/auth";
 import { cn } from "@repo/ds";
-import { ArrowRight, Check, Rocket, Settings } from "@repo/ds/icons";
-import { AsyncButton, PageContainer, PageSkeleton, useBreadcrumbLabel } from "@repo/ds/shell";
-import { AvatarStack } from "@repo/performance-ui";
+import { ArrowRight } from "@repo/ds/icons";
+import { AsyncButton, PageContainer, useBreadcrumbLabel } from "@repo/ds/shell";
+import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { useLaunchYear, useSaveYear, useYearSetup } from "../../api/use-performance";
 import { useWorkspaceContext } from "../../api/use-workspace";
 import { ContentUnavailable } from "../content-unavailable";
 import { addDays, YearWhen, type DaysOff, type Holiday } from "./year-when";
-import { isIn, WhosIn, type WhoIsIn } from "./year-whos-in";
+import { YearLaunch, type GoalRow } from "./year-launch";
+import { divisionsOf, isIn, readUnits, WhosIn, type WhoIsIn } from "./year-whos-in";
+import { YearLaunched, type LaunchedFace } from "./year-launched";
 import { daysBetween } from "./year-words";
 import { YEAR_SETUP_SPOTS } from "./year-setup-tour";
 
 /**
  * Setting up a year (D-91; who's in in D-104; its dates redrawn as three chapters in B-676): three steps on the year.
  * When it runs, every date proposed; who's in, everyone in Core HR less the Leave out rules and the exceptions by name;
- * then what comes along and the launch. No stepper: each step's button names the next. Its name is edited at the top;
+ * then the launch (B-711), with the company's goals. No stepper: each step's button names the next. Its name is edited at the top;
  * kept as a draft (nobody is told) from any step, or launched for the people counted (D-84).
  */
 export function YearSetupPage() {
@@ -33,19 +34,65 @@ export function YearSetupPage() {
   const context = useWorkspaceContext();
   const administers = context.data?.capabilities.administers ?? false;
   const setup = useYearSetup();
+  // The step lives above the draft: keeping a first draft gives it an id, and the page stays where HR is.
+  const [step, setStep] = useState<Step>("when");
+  // From the hold on, the page stays on the year being launched: saving and launching refetch the setup, which would
+  // otherwise swap it for next year's (a new draft key) before the launch moment opens.
+  const [frozen, setFrozen] = useState<YearSetupDto | null>(null);
+  const data = frozen ?? setup.data;
   // The top bar reads Performance › Year › Set up FY2028 (D-119).
-  useBreadcrumbLabel("setup", setup.data ? t("title", { name: setup.data.year.name }) : undefined);
+  useBreadcrumbLabel("setup", data ? t("title", { name: data.year.name }) : undefined);
 
-  if (context.isLoading || (administers && setup.isLoading)) return <PageSkeleton rows={5} width="wide" label={t("loading")} />;
+  if (context.isLoading || (administers && setup.isLoading)) return <SetUpSkeleton label={t("loading")} />;
   if (!administers) return <PageContainer><PageRefusal /></PageContainer>;
   if (setup.error) return <ContentUnavailable error={setup.error} onRetry={setup.refetch} />;
-  if (!setup.data) return <PageSkeleton rows={5} width="wide" label={t("loading")} />;
-  return <SetUp key={setup.data.draftId ?? "new"} setup={setup.data} />;
+  if (!data) return <SetUpSkeleton label={t("loading")} />;
+  return <SetUp key={data.draftId ?? "new"} setup={data} step={step} setStep={setStep}
+    onLaunching={(on) => setFrozen(on ? data : null)} />;
+}
+
+/** The When step's shape while the year loads: name and actions, the title with its dates, the band, three chapter cards. */
+function SetUpSkeleton({ label }: { label: string }) {
+  return (
+    <PageContainer>
+      <div role="status" aria-label={label} className="mx-auto grid w-full max-w-[1200px] gap-[18px]">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-6 w-24" />
+          <Skeleton className="ms-auto h-8 w-28" />
+          <Skeleton className="h-10 w-36 rounded-control" />
+        </div>
+        <div className="flex items-end gap-3.5">
+          <Skeleton className="h-14 w-[30rem] max-w-full" />
+          <Skeleton className="mb-1.5 h-5 w-48" />
+        </div>
+        <div className="grid gap-3 rounded-surface bg-card p-5">
+          <Skeleton className="ms-40 h-4 w-[calc(100%-10rem)]" />
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex h-12 items-center gap-6">
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="h-8 w-20 rounded-control" style={{ marginInlineStart: `${[2, 40, 72][row]}%` }} />
+            </div>
+          ))}
+        </div>
+        <div className="grid items-start gap-[18px] md:grid-cols-3">
+          {[2, 1, 5].map((rows, card) => (
+            <div key={card} className="grid gap-3.5 rounded-surface bg-card p-5">
+              <Skeleton className="h-[116px] rounded-inset bg-inlay" />
+              <Skeleton className="h-8 w-32" />
+              {Array.from({ length: rows }, (_, row) => <Skeleton key={row} className="h-8" />)}
+            </div>
+          ))}
+        </div>
+      </div>
+    </PageContainer>
+  );
 }
 
 type Step = "when" | "who" | "launch";
 
-function SetUp({ setup }: { setup: YearSetupDto }) {
+function SetUp({ setup, step, setStep, onLaunching }: {
+  setup: YearSetupDto; step: Step; setStep: (step: Step) => void; onLaunching: (on: boolean) => void;
+}) {
   const t = useTranslations("year.YearSetup");
   const router = useRouter();
   const save = useSaveYear();
@@ -53,8 +100,11 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
   const fromServer = useMemo(() => withMoments(setup.year), [setup.year]);
   const [year, setYear] = useState<YearPlanDto>(fromServer);
   const [who, setWho] = useState<WhoIsIn>(() => ({ leaveOut: setup.leaveOut, exceptions: setup.exceptions }));
-  const [step, setStep] = useState<Step>("when");
   const [busy, setBusy] = useState<"draft" | "launch" | null>(null);
+  const [launched, setLaunched] = useState(false);
+  const [done, setDone] = useState(false);
+  const [told, setTold] = useState(0);
+  const [goals, setGoals] = useState<GoalRow[]>(() => setup.newCompanyGoals.map((goal, i) => ({ ...goal, key: i + 1 })));
   const days = useDaysOff(year.startDate, year.endDate);
   // Fusion's proposal lands on working days (B-687); public holidays are only known here, so a new year's dates step
   // off them once they load, while HR hasn't touched the year.
@@ -64,7 +114,12 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
     setProposed(fresh);
     if (year === proposed) setYear(fresh);
   }
-  const count = setup.everyone.filter((person) => isIn(who, person)).length;
+  const units = useMemo(() => readUnits(setup.units, [...setup.everyone, ...setup.cannotBeIn]), [setup]);
+  const people = useMemo(() => setup.everyone.filter((p) => isIn(who, p, units)), [setup.everyone, who, units]);
+  const count = people.length;
+  // A goal with a title needs an owner who takes part; an empty card is left out.
+  const written = goals.filter((g) => g.title.trim());
+  const ownerless = written.some((g) => !people.some((p) => p.employeeId === g.ownerEmployeeId));
   const pair = setup.everyone.length >= 2 ? ([setup.everyone[0]!.name, setup.everyone[1]!.name] as [string, string]) : null;
 
   const set = (patch: Partial<YearPlanDto>) => setYear((current) => ({ ...current, ...patch }));
@@ -88,6 +143,8 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
           joinersJoin: year.joinersJoin,
           droppedCompanyGoalIds: year.droppedCompanyGoalIds,
           whoIsIn: who,
+          newCompanyGoals: setup.lastYearName ? undefined
+            : written.map((g) => ({ id: g.id ?? null, title: g.title.trim(), ownerEmployeeId: g.ownerEmployeeId })),
         },
       },
     });
@@ -106,24 +163,28 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
 
   const launchYear = async () => {
     setBusy("launch");
+    onLaunching(true);
     try {
       const saved = await persist();
       const launched = await launch.mutateAsync({ cycleId: saved.id, version: saved.version });
-      toast.success(t("launchedToast", { name: year.name.trim(), count: launched.people }));
-      // The setup guide's last step is done (B-514); the tour ends as the page leaves.
+      setLaunched(true);
+      // The setup guide's last step is done (B-514); once the wave has run, the moment opens and HR leaves from it.
       tourStepDone(YEAR_SETUP_SPOTS.launch);
-      router.push("/");
+      setTold(launched.people);
+      window.setTimeout(() => setDone(true), 700);
     } catch (error) {
       reportPerformanceFailure(error, t("launchFailed"));
+      onLaunching(false);
       setBusy(null);
     }
   };
 
   const blocked = setup.launchBlocker === "lastYearRunning";
+  const canLaunch = busy === null && !launched && !blocked && count > 0 && !ownerless;
   const go = (to: Step) => { setStep(to); window.scrollTo?.({ top: 0 }); };
   const next = (to: Step) => (
     <Button size="lg" className="px-4" onClick={() => go(to)}>
-      {t("nextTo", { step: t(`step.${to}`) })}
+      {to === "launch" ? t("nextLaunch", { count }) : t("nextTo", { step: t(`step.${to}`) })}
       <ArrowRight aria-hidden className="size-4" />
     </Button>
   );
@@ -131,23 +192,28 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
 
   return (
     <PageContainer>
-      <div className="mx-auto grid w-full max-w-[1200px] gap-[18px]">
-        <div className="flex items-center gap-3">
-          <span className="type-section-title text-foreground">
-            <YearName name={year.name} fallback={setup.year.name} onName={(name) => set({ name })} />
-          </span>
-          {step === "launch" && blocked ? <span className="ms-auto type-control text-muted-foreground">{t("lastYearRunning", { name: setup.lastYearName ?? "" })}</span> : null}
-          <AsyncButton variant="ghost" size="lg" className={step === "launch" && blocked ? undefined : "ms-auto"} pending={busy === "draft"} disabled={busy !== null} onClick={() => void keepDraft()}>
+      <div className={cn("mx-auto grid w-full gap-[18px]", step === "who" ? "max-w-[1680px]" : "max-w-[1200px]")}>
+        <div className={cn("flex gap-3", step !== "when" ? "items-end" : "items-center")}>
+          {step !== "when" ? (
+            <div className="grid gap-0.5">
+              <span className="type-control-strong text-foreground/70">
+                <YearName name={year.name} fallback={setup.year.name} onName={(name) => set({ name })} />
+              </span>
+              <h1 className="type-moment text-foreground">
+                {step === "who" ? t("whoHeading") : t(launched ? "liveHeading" : "launchHeading", { name: year.name })}
+              </h1>
+            </div>
+          ) : (
+            <span className="type-section-title text-foreground">
+              <YearName name={year.name} fallback={setup.year.name} onName={(name) => set({ name })} />
+            </span>
+          )}
+          <AsyncButton variant="ghost" size="lg" className="ms-auto" pending={busy === "draft"} disabled={busy !== null || launched || ownerless} onClick={() => void keepDraft()}>
             {t("keepDraft")}
           </AsyncButton>
           {step === "when" ? next("who") : step === "who" ? <>{back("when")}{next("launch")}</> : (
             <>
               {back("who")}
-              <AsyncButton writes size="lg" className="px-4" data-tour={YEAR_SETUP_SPOTS.launch} pending={busy === "launch"} disabled={busy !== null || blocked || count === 0}
-                onClick={() => void launchYear()} title={t("launchTitle", { count, name: year.name })}>
-                <Rocket aria-hidden className="size-4" />
-                {t("launchFor", { count })}
-              </AsyncButton>
             </>
           )}
         </div>
@@ -157,30 +223,21 @@ function SetUp({ setup }: { setup: YearSetupDto }) {
             <YearWhen year={year} proposed={proposed} days={days} pair={pair} onYear={setYear} />
           </div>
         ) : step === "who" ? (
-          <Section title={t("whosIn")} tour={YEAR_SETUP_SPOTS.who}>
+          <div data-tour={YEAR_SETUP_SPOTS.who}>
             <WhosIn setup={setup} startDate={year.startDate} who={who} onWho={setWho}
               joinersJoin={year.joinersJoin} onJoiners={(joinersJoin) => set({ joinersJoin })} />
-          </Section>
+          </div>
         ) : (
-          <WhatComesAlong setup={setup} dropped={year.droppedCompanyGoalIds}
+          <YearLaunch setup={setup} year={year} people={people} units={units} who={who} goals={goals} onGoals={setGoals}
+            dropped={year.droppedCompanyGoalIds} launched={launched} pending={busy === "launch"} canLaunch={canLaunch} onLaunch={() => void launchYear()}
+            onChangeWho={() => go("who")} onChangeWhen={() => go("when")}
             onToggle={(id) => set({ droppedCompanyGoalIds: year.droppedCompanyGoalIds.includes(id)
               ? year.droppedCompanyGoalIds.filter((d) => d !== id) : [...year.droppedCompanyGoalIds, id] })} />
         )}
+        <YearLaunched open={done} name={year.name.trim()} people={told} planningEndsOn={year.planningEndsOn} reviewOpensOn={year.reviewOpensOn}
+          hues={divisionsOf(people, units).map((d) => d.hue)} faces={launchFaces(people, units)} onOpenYear={() => router.push("/")} onClose={() => setDone(false)} />
       </div>
     </PageContainer>
-  );
-}
-
-/** A section of the page: its serif heading large over what it holds (B-467). */
-function Section({ title, aside, tour, children }: { title: string; aside?: ReactNode; tour?: string; children: ReactNode }) {
-  return (
-    <section data-tour={tour} className="grid gap-5 rounded-surface bg-card px-7 pb-6 pt-[26px]">
-      <div className="flex items-baseline gap-3.5">
-        <h2 className="type-page-title text-foreground">{title}</h2>
-        {aside ? <span className="ms-auto type-meta text-muted-foreground">{aside}</span> : null}
-      </div>
-      {children}
-    </section>
   );
 }
 
@@ -231,65 +288,6 @@ function withMoments(year: YearPlanDto): YearPlanDto {
   };
 }
 
-function WhatComesAlong({ setup, dropped, onToggle }: { setup: YearSetupDto; dropped: string[]; onToggle: (id: string) => void }) {
-  const t = useTranslations("year.YearSetup");
-  if (!setup.lastYearName) {
-    return (
-      <Section title={t("whatComesAlong")}>
-        <span className="type-body text-muted-foreground">{t("firstYear")}</span>
-        <SettingsLine />
-      </Section>
-    );
-  }
-  return (
-    <Section title={t("whatComesAlong")} aside={t("fromYear", { name: setup.lastYearName })}>
-      <div className="grid items-start gap-8 md:grid-cols-2">
-        <div className="grid gap-0.5">
-          <span className="px-2.5 pb-1 type-meta text-muted-foreground">{t("companyGoals")}</span>
-          {setup.companyGoals.length > 0 ? setup.companyGoals.map((goal) => {
-            const kept = !dropped.includes(goal.id);
-            return (
-              <button key={goal.id} type="button" role="checkbox" aria-checked={kept} onClick={() => onToggle(goal.id)}
-                className="flex items-center gap-2.5 rounded-inset px-2.5 py-[9px] text-start transition-colors hover:bg-inlay">
-                <span className={cn("grid size-5 shrink-0 place-items-center rounded-detail", kept ? "bg-primary text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--muted-foreground)]")}>
-                  {kept ? <Check aria-hidden className="size-3.5" /> : null}
-                </span>
-                <span className={cn("flex-1 type-narrative", kept ? "text-foreground" : "text-muted-foreground line-through")}>{goal.title}</span>
-                {goal.ownerName ? <span className="type-meta text-muted-foreground">{goal.ownerName}</span> : null}
-              </button>
-            );
-          }) : <span className="px-2.5 type-body text-muted-foreground">{t("noCompanyGoals", { name: setup.lastYearName })}</span>}
-        </div>
-        <div className="grid content-start gap-3.5">
-          {setup.unfinishedGoals > 0 ? (
-            <div className="flex items-center gap-3 rounded-inset bg-inlay px-3.5 py-3">
-              <AvatarStack names={setup.unfinishedOwners.map((p) => p.name)} ids={setup.unfinishedOwners.map((p) => p.employeeId)} size="xs" max={4} />
-              <span className="type-body">
-                <b className="font-semibold">{t("unfinished", { count: setup.unfinishedGoals })}</b>
-                <span className="text-muted-foreground">{t("intoDrafts")}</span>
-              </span>
-            </div>
-          ) : null}
-          <SettingsLine />
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-function SettingsLine() {
-  const t = useTranslations("year.YearSetup");
-  return (
-    <span className="flex items-center gap-2 type-meta text-muted-foreground">
-      <Settings aria-hidden className="size-[15px] shrink-0" />
-      <span>
-        {t("settingsAsTheyAre")}{" "}
-        <Link href="/settings" className="font-semibold text-primary-ink underline-offset-4 hover:underline">{t("settings")}</Link>
-      </span>
-    </span>
-  );
-}
-
 // ── Days off: the company's work week (Core HR) and public holidays (D-92) ───────────────────────
 
 function useDaysOff(start: string, end: string): DaysOff {
@@ -327,4 +325,14 @@ function useDaysOff(start: string, end: string): DaysOff {
     };
     return { holidays, isRestDay, isOff, nextWorkingDay };
   }, [all, start, end, week.data]);
+}
+
+/** A face from each division in turn, so the launch moment shows the whole company, not its largest team. */
+function launchFaces(people: YearSetupDto["everyone"], units: ReturnType<typeof readUnits>): LaunchedFace[] {
+  const divisions = divisionsOf(people, units);
+  const queues = divisions.map((d) => people.filter((p) => units.division(p.unitId) === d.id));
+  const faces: LaunchedFace[] = [];
+  for (let i = 0; faces.length < 18 && queues.some((q) => q.length > i); i++)
+    queues.forEach((q, n) => { const p = q[i]; if (p && faces.length < 18) faces.push({ id: p.employeeId, name: p.name, photoUrl: p.photoUrl ?? null, hue: divisions[n]!.hue }); });
+  return faces;
 }

@@ -314,6 +314,13 @@
       "fromLogoColor": "{color}, from the logo",
       "fusionAmber": "Fusion amber",
       "anyColor": "Any color"
+    },
+    "chart": {
+      "zoom": {
+        "in": "Zoom in",
+        "out": "Zoom out",
+        "fit": "Fit to screen"
+      }
     }
   }
 }

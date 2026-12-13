@@ -136,6 +136,50 @@ export function ApprovalsSkeleton() {
   );
 }
 
+/** AI: Ask Fusion's row, then the Performance features as a 2×2 of preview tiles with their switches. */
+export function AiSkeleton() {
+  const card = (title: string, body: ReactNode) => (
+    <div key={title} className="flex flex-col gap-1 rounded-surface bg-card px-2 pb-2 pt-5">
+      <div className="px-3 pb-3"><Skeleton className="h-6 w-32" /></div>
+      <div className="px-3 pb-2">{body}</div>
+    </div>
+  );
+  return (
+    <div aria-hidden className="flex flex-col gap-4">
+      {card("ask", <Skeleton className="h-16 rounded-inset" />)}
+      {card("performance", (
+        <div className="grid grid-cols-2 gap-2.5">
+          {[0, 1, 2, 3].map((tile) => (
+            <div key={tile} className="flex flex-col gap-3 rounded-inset bg-inlay p-4">
+              <Skeleton className="h-24 rounded-nested" />
+              <div className="flex items-center gap-2.5"><Skeleton className="size-[1.125rem] rounded-detail" /><Skeleton className="h-4 w-28" /><Skeleton className="ms-auto h-5 w-9 rounded-full" /></div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Notifications: a module heading and its table of groups, for Core HR then Performance. */
+export function NotificationsSkeleton() {
+  const block = (rows: number) => (
+    <div className="grid gap-4">
+      <Skeleton className="mt-4 h-6 w-28" />
+      <div className="overflow-hidden rounded-surface bg-card">
+        <div className="flex h-[54px] items-center px-5"><Skeleton className="h-3.5 w-14" /></div>
+        {Array.from({ length: rows }, (_, row) => (
+          <div key={row} className="flex h-[58px] items-center gap-3 border-t border-border px-5">
+            <div className="grid flex-1 gap-1.5"><Skeleton className="h-4 w-40" /><Skeleton className="h-3 w-64" /></div>
+            {[0, 1, 2].map((dot) => <Skeleton key={dot} className="mx-9 size-4 rounded-full" />)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+  return <div aria-hidden className="grid gap-6">{block(1)}{block(5)}</div>;
+}
+
 /** The shape a section loads in; sections not listed are the plain settings column. */
 export function sectionShape(id: string): SectionShape {
   if (id === "roles") return { width: "studio", body: <RolesTableSkeleton /> };
@@ -143,6 +187,8 @@ export function sectionShape(id: string): SectionShape {
   if (id === "employee-fields") return { width: "studio" };
   if (id === "sign-in") return { body: <SignInSkeleton />, bare: true };
   if (id === "approvals") return { width: "studio", body: <ApprovalsSkeleton /> };
+  if (id === "ai") return { body: <AiSkeleton /> };
+  if (id === "notifications") return { body: <NotificationsSkeleton /> };
   if (id === "change-history" || id === "checklists") return { width: "wide" };
   return {};
 }

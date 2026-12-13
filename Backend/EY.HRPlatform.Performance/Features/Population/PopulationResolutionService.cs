@@ -59,8 +59,18 @@ public sealed class PopulationResolutionService(ICoreWorkforceClient workforceCl
         }
         bool Within(Guid? unit, Guid ruled) => unit is { } own && (own == ruled || (ancestors.GetValueOrDefault(own)?.Contains(ruled) ?? false));
 
+        // A team rule covers the manager and everyone who reports up to them, directly or through others.
+        bool ReportsUpTo(Guid employee, Guid manager)
+        {
+            var seen = new HashSet<Guid>();
+            for (var at = byEmployee.GetValueOrDefault(employee)?.Manager?.EmployeeId; at is { } id && seen.Add(id);
+                 at = byEmployee.GetValueOrDefault(id)?.Manager?.EmployeeId)
+                if (id == manager) return true;
+            return false;
+        }
+
         var candidates = byEmployee.Values
-            .Select(snapshot => ToCandidate(snapshot, definition, cycle.StartDate, rules, Within))
+            .Select(snapshot => ToCandidate(snapshot, definition, cycle.StartDate, rules, Within, ReportsUpTo))
             .OrderByDescending(candidate => candidate.CountsToRoster)
             .ThenBy(candidate => candidate.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -103,7 +113,7 @@ public sealed class PopulationResolutionService(ICoreWorkforceClient workforceCl
     }
 
     private static PopulationCandidate ToCandidate(WorkforceSnapshot snapshot, PopulationDefinition definition, DateOnly dayOne,
-        IReadOnlyList<LeaveOutRule> rules, Func<Guid?, Guid, bool> within)
+        IReadOnlyList<LeaveOutRule> rules, Func<Guid?, Guid, bool> within, Func<Guid, Guid, bool> reportsUpTo)
     {
         var issues = new List<ReadinessIssueCode>();
         if (!snapshot.IsActive) issues.Add(ReadinessIssueCode.InactiveEmployment);
@@ -138,6 +148,7 @@ public sealed class PopulationResolutionService(ICoreWorkforceClient workforceCl
         {
             LeaveOutRule.EmploymentType => string.Equals(rule.Value, snapshot.EmploymentType, StringComparison.OrdinalIgnoreCase),
             LeaveOutRule.Unit => within(snapshot.OrgUnit?.OrgUnitId, rule.UnitId!.Value),
+            LeaveOutRule.Team => snapshot.EmployeeId == rule.ManagerId || reportsUpTo(snapshot.EmployeeId, rule.ManagerId!.Value),
             LeaveOutRule.StartedAfter => snapshot.EmploymentStart > rule.Date,
             LeaveOutRule.OnLeave => onLeave,
             _ => false,
@@ -163,6 +174,7 @@ public sealed class PopulationResolutionService(ICoreWorkforceClient workforceCl
             OnLeaveOnDayOne = onLeave,
             LeaveUntil = onLeave ? leave!.Until : null,
             PhotoUrl = snapshot.PhotoUrl,
+            EmployeeKey = snapshot.StableEmployeeKey,
             RuledOutBy = ruledOut?.ToString(),
             InclusionReason = definition.InclusionReason(snapshot.EmployeeId),
         };

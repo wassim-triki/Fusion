@@ -180,14 +180,15 @@ public sealed class PopulationExclusion : PerformanceChildEntity
 }
 
 /// <summary>
-/// One Leave out rule (D-104): people of an employment type, in a unit (with the units under it), who started after a
-/// date, or on leave on the year's first day. Written "employmentType:Contractor", "unit:{id}", "startedAfter:2028-03-01"
-/// or "onLeave".
+/// One Leave out rule (D-104): people of an employment type, in a unit (with the units under it), in someone's team (them
+/// and all who report up to them), who started after a date, or on leave on the year's first day. Written
+/// "employmentType:Contractor", "unit:{id}", "team:{managerEmployeeId}", "startedAfter:2028-03-01" or "onLeave".
 /// </summary>
 public sealed record LeaveOutRule(string Kind, string? Value)
 {
     public const string EmploymentType = "employmentType";
     public const string Unit = "unit";
+    public const string Team = "team";
     public const string StartedAfter = "startedAfter";
     public const string OnLeave = "onLeave";
 
@@ -199,7 +200,7 @@ public sealed record LeaveOutRule(string Kind, string? Value)
         var valid = kind switch
         {
             EmploymentType => !string.IsNullOrWhiteSpace(value) && value.Length <= 100,
-            Unit => Guid.TryParse(value, out _),
+            Unit or Team => Guid.TryParse(value, out _),
             StartedAfter => DateOnly.TryParseExact(value, "yyyy-MM-dd", out _),
             OnLeave => value is null,
             _ => false,
@@ -209,6 +210,7 @@ public sealed record LeaveOutRule(string Kind, string? Value)
     }
 
     public Guid? UnitId => Kind == Unit ? Guid.Parse(Value!) : null;
+    public Guid? ManagerId => Kind == Team ? Guid.Parse(Value!) : null;
     public DateOnly? Date => Kind == StartedAfter ? DateOnly.ParseExact(Value!, "yyyy-MM-dd") : null;
 
     public override string ToString() => Value is null ? Kind : $"{Kind}:{Value}";

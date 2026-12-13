@@ -9,6 +9,7 @@
     "./brand": "./src/brand/index.ts",
     "./image": "./src/image/index.ts",
     "./choice": "./src/choice/index.ts",
+    "./chart": "./src/chart/index.tsx",
     "./data-table": "./src/data-table/index.ts",
     "./flow": "./src/flow/index.ts",
     "./tour": "./src/tour/index.ts",

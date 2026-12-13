@@ -1,9 +1,12 @@
 "use client";
 
 import {
+  Fragment,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -15,10 +18,7 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from "@repo/ds/components/ui/popover";
-import {
-  personHue,
-  personInitials,
-} from "@repo/ds/components/ui/person-avatar";
+import { personHue } from "@repo/ds/components/ui/person-avatar";
 import { dateFormatter, formatDate } from "@repo/ds/lib/dates";
 import { ChevronLeft, ChevronRight, RotateCcw, X } from "@repo/ds/icons";
 import { day, daysBetween } from "./year-words";
@@ -54,6 +54,9 @@ interface Phase {
   moments: MomentKey[];
   targets?: MomentKey[];
 }
+type Grip =
+  | { kind: "phase"; phase: Phase }
+  | { kind: "moment"; key: MomentKey };
 
 /** One hue per chapter (blue goals, green check-in, violet reviews); amber is kept for a day off. */
 const PHASES: Phase[] = [
@@ -78,6 +81,41 @@ const PHASES: Phase[] = [
 ];
 /** The check-in is drawn as the two weeks it reaches managers (B-680). */
 const CHECK_IN_DAYS = 14;
+/** How much wider a day inside a chapter is drawn than a quiet day between chapters. */
+const ZOOM = 2.6;
+
+/**
+ * The timeline's scale: the year end to end, the chapters drawn wider than the quiet weeks between them, so the
+ * three ranges read at a glance without changing the layout. `pct` places a date; `dayAt` reads one back from a place.
+ */
+function timeScale(year: YearPlanDto) {
+  const total = daysBetween(year.startDate, year.endDate) + 1;
+  const ranges: [number, number][] = [
+    [0, daysBetween(year.startDate, year.planningEndsOn)],
+    ...(year.midYearCheckInOn ? [[daysBetween(year.startDate, year.midYearCheckInOn), daysBetween(year.startDate, year.midYearCheckInOn) + CHECK_IN_DAYS] as [number, number]] : []),
+    [daysBetween(year.startDate, year.reviewOpensOn), daysBetween(year.startDate, year.resultsOutOn)],
+  ];
+  const weight = (d: number) => (ranges.some(([a, b]) => d >= a && d < b) ? ZOOM : 1);
+  const cumulative = [0];
+  for (let d = 0; d < total; d++) cumulative.push(cumulative[d]! + weight(d));
+  const sum = cumulative[total]!;
+  const at = (days: number) => {
+    const d = Math.max(0, Math.min(total, days));
+    const whole = Math.floor(d);
+    return cumulative[whole]! + (d - whole) * (whole < total ? weight(whole) : 0);
+  };
+  return {
+    total,
+    pct: (iso: string) => (at(daysBetween(year.startDate, iso)) / sum) * 100,
+    dayAt: (percent: number) => {
+      const target = (Math.max(0, Math.min(100, percent)) / 100) * sum;
+      let d = 0;
+      while (d < total && cumulative[d + 1]! <= target) d++;
+      return d + (d < total ? (target - cumulative[d]!) / weight(d) : 0);
+    },
+  };
+}
+
 const WORD = {
   startDate: "yearStarts",
   planningEndsOn: "goalsAgreed",
@@ -133,6 +171,24 @@ export function setMoment(
   return { ...year, [key]: lo && iso < lo ? lo : iso > hi ? hi : iso };
 }
 
+/** Why a day is off: its holiday's name, or the weekday the company rests on. */
+function offReason(
+  iso: string,
+  days: DaysOff,
+  locale: string,
+  aWeekday: (weekday: string) => string
+): string | null {
+  const holiday = days.holidays.find((h) => h.date === iso);
+  if (holiday) return holiday.name;
+  return days.isRestDay(iso)
+    ? aWeekday(
+        dateFormatter({ weekday: "long" }, locale).format(
+          new Date(`${iso}T12:00:00Z`)
+        )
+      )
+    : null;
+}
+
 const offMoments = (year: YearPlanDto, days: DaysOff) =>
   orderOf(year).filter(
     (k) => k !== "startDate" && k !== "endDate" && days.isOff(at(year, k))
@@ -140,8 +196,9 @@ const offMoments = (year: YearPlanDto, days: DaysOff) =>
 
 /**
  * When the year runs (B-676): the year as three chapters, every change made on the picture of time itself. The year's
- * start in the title moves everything; a phase drags along the year band; each date opens its month beside its
- * chapter, weekends dim, holidays dotted, the other dates ringed, days that would cross a neighbour refused. The
+ * start in the title moves everything; one lane per chapter over its card (B-706): Goals stretches at its end, the
+ * check-in slides whole, Reviews stretches at both ends and its steps move inside; card and lane light each other. Each
+ * date also opens its month beside its chapter: weekends dim, holidays dotted, the other dates ringed, days that would cross a neighbour refused. The
  * check-in can be dropped and brought back; one click moves every date off a day off; Fusion's dates come back.
  */
 export function YearWhen({
@@ -167,22 +224,28 @@ export function YearWhen({
     keys: [],
     n: 0,
   });
-  const band = useRef<HTMLDivElement>(null);
+  const [hotKey, setHotKey] = useState<MomentKey | null>(null);
   const drag = useRef<{
-    phase: Phase;
+    grip: Grip;
     x: number;
     base: YearPlanDto;
     days: number;
+    width: number;
+    left: number;
+    from: number;
   } | null>(null);
-  const [tip, setTip] = useState<{ text: string; at: number } | null>(null);
+  const [dragging, setDragging] = useState<Grip | null>(null);
 
-  const total = daysBetween(year.startDate, year.endDate) + 1;
-  const pct = (iso: string) =>
-    Math.max(
-      0,
-      Math.min(100, (daysBetween(year.startDate, iso) / total) * 100)
-    );
+  // While a grip is held the scale stays the one it was grabbed on, so the chapters don't stretch under the pointer.
+  const [frozen, setFrozen] = useState<YearPlanDto | null>(null);
+  const scale = useMemo(() => timeScale(frozen ?? year), [frozen, year]);
+  const total = scale.total;
+  const pct = scale.pct;
   const name = (key: MomentKey) => t(`moment.${WORD[key]}`);
+  const whyOff = (iso: string) =>
+    days.isOff(iso)
+      ? offReason(iso, days, locale, (weekday) => t("aWeekday", { weekday }))
+      : null;
   const lit = (keys: MomentKey[]) => setFlash((f) => ({ keys, n: f.n + 1 }));
   const offs = offMoments(year, days);
   const changed =
@@ -223,104 +286,243 @@ export function YearWhen({
     lit(["midYearCheckInOn"]);
   };
 
-  // A phase dragged along the band: all its dates move together, never past their neighbours. The year's start stays.
-  const grab = (phase: Phase) => ({
+  // A grip on the timeline: a whole chapter slides (its dates together, never past their neighbours, the year's start
+  // staying), or one date moves alone within setMoment's limits. Arrow keys move it a day, a week with Shift.
+  const reach = (phase: Phase): [string, string] => {
+    const from = at(year, phase.moments[0]!);
+    return [
+      from,
+      phase.key === "checkIn"
+        ? addDays(from, CHECK_IN_DAYS)
+        : at(year, phase.moments[phase.moments.length - 1]!),
+    ];
+  };
+  const moveBy = (base: YearPlanDto, grip: Grip, n: number) => {
+    if (grip.kind === "moment")
+      return setMoment(base, grip.key, addDays(at(base, grip.key), n));
+    const keys = grip.phase.moments.filter((k) => k !== "startDate");
+    const order = orderOf(base);
+    const first = keys[0]!,
+      last = keys[keys.length - 1]!;
+    const lo = order[order.indexOf(first) - 1]!,
+      hi = order[order.indexOf(last) + 1]!;
+    n = Math.max(n, daysBetween(at(base, first), at(base, lo)) + 1);
+    n = Math.min(n, daysBetween(at(base, last), at(base, hi)) - 1);
+    const next = { ...base };
+    for (const k of keys) next[k] = addDays(at(base, k), n);
+    return next;
+  };
+  const phaseOf = (grip: Grip) =>
+    grip.kind === "phase"
+      ? grip.phase.key
+      : PHASES.find((p) => p.moments.includes(grip.key))!.key;
+  const rtl = () => (document.dir === "rtl" ? -1 : 1);
+  const end = () => {
+    drag.current = null;
+    setDragging(null);
+    setFrozen(null);
+  };
+  const grab = (grip: Grip) => ({
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
       if (event.button !== 0) return;
       event.preventDefault();
+      event.stopPropagation();
       event.currentTarget.setPointerCapture?.(event.pointerId);
-      drag.current = { phase, x: event.clientX, base: year, days: 0 };
+      const box = event.currentTarget.closest("[data-track]")?.getBoundingClientRect();
+      const width = box?.width || 1;
+      const left = box?.left ?? 0;
+      const place = (x: number) => ((rtl() > 0 ? x - left : left + width - x) / width) * 100;
+      drag.current = {
+        grip,
+        x: event.clientX,
+        base: year,
+        days: 0,
+        width,
+        left,
+        from: scale.dayAt(place(event.clientX)),
+      };
+      setFrozen(year);
+      setDragging(grip);
       setOpen(null);
+      setHot(phaseOf(grip));
+      setHotKey(grip.kind === "moment" ? grip.key : null);
     },
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
       const d = drag.current;
-      if (!d || !band.current) return;
-      const dx = (event.clientX - d.x) * (document.dir === "rtl" ? -1 : 1);
-      let n = Math.round(
-        (dx / band.current.getBoundingClientRect().width) * total
-      );
-      const keys = d.phase.moments.filter((k) => k !== "startDate");
-      const order = orderOf(d.base);
-      const lo = order[order.indexOf(keys[0]!) - 1]!,
-        hi = order[order.indexOf(keys[keys.length - 1]!) + 1]!;
-      n = Math.max(n, daysBetween(at(d.base, keys[0]!), at(d.base, lo)) + 1);
-      n = Math.min(
-        n,
-        daysBetween(at(d.base, keys[keys.length - 1]!), at(d.base, hi)) - 1
-      );
+      if (!d) return;
+      event.stopPropagation();
+      const place = ((rtl() > 0 ? event.clientX - d.left : d.left + d.width - event.clientX) / d.width) * 100;
+      const n = Math.round(scale.dayAt(place) - d.from);
       if (n === d.days) return;
       d.days = n;
-      const next = { ...d.base };
-      for (const k of keys) next[k] = addDays(at(d.base, k), n);
-      onYear(next);
-      setTip({
-        text: t("dragTip", {
-          count: n,
-          sign: n > 0 ? "+" : "",
-          day: day(at(next, keys[0]!), locale),
-        }),
-        at: pct(at(next, keys[0]!)),
-      });
+      onYear(moveBy(d.base, d.grip, n));
     },
-    onPointerUp: () => {
-      drag.current = null;
-      setTip(null);
-    },
-    onPointerCancel: () => {
-      drag.current = null;
-      setTip(null);
+    onPointerUp: end,
+    onPointerCancel: end,
+    onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
+      const dir =
+        event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      if (!dir) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onYear(moveBy(year, grip, dir * rtl() * (event.shiftKey ? 7 : 1)));
     },
   });
+  const sliderOf = (label: string, iso: string) => ({
+    role: "slider" as const,
+    tabIndex: 0,
+    "aria-label": label,
+    "aria-valuetext": day(iso, locale),
+    "aria-valuemin": 0,
+    "aria-valuemax": total,
+    "aria-valuenow": daysBetween(year.startDate, iso),
+  });
 
-  const segment = (phase: Phase) => {
-    const from = at(year, phase.moments[0]!);
-    // Goals starts on the year's first day, pinned: it only stretches, so its grip sits on its moving end.
-    const stretches = phase.moments[0] === "startDate";
-    const moving = at(year, phase.moments.find((k) => k !== "startDate")!);
-    const to =
-      phase.key === "checkIn"
-        ? addDays(from, CHECK_IN_DAYS)
-        : at(year, phase.moments[phase.moments.length - 1]!);
-    return (
+  const tipFor = (phase: Phase) => {
+    if (dragging?.kind === "phase" && dragging.phase.key === phase.key) {
+      const [from, to] = reach(phase);
+      return {
+        text: `${day(from, locale)} – ${day(to, locale)} · ${spanWords(from, to)}`,
+        at: (pct(from) + pct(to)) / 2,
+        off: false,
+      };
+    }
+    if (!hotKey || !phase.moments.includes(hotKey)) return null;
+    const iso = at(year, hotKey);
+    const why = hotKey === "startDate" ? null : whyOff(iso);
+    return {
+      text: [name(hotKey), day(iso, locale), why].filter(Boolean).join(" · "),
+      at: pct(iso),
+      off: why !== null,
+    };
+  };
+
+  const lane = (phase: Phase) => {
+    const shown = phase.key !== "checkIn" || hasCheckIn(year);
+    const [from, to] = reach(phase);
+    const tip = shown ? tipFor(phase) : null;
+    const edge = (key: MomentKey, side: "start" | "end") => (
       <span
-        key={phase.key}
-        role="slider"
-        tabIndex={0}
-        aria-label={t("dragPhase", { phase: t(`chapter.${phase.key}`) })}
-        aria-valuetext={day(moving, locale)}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={daysBetween(year.startDate, moving)}
-        {...grab(phase)}
-        onPointerEnter={() => setHot(phase.key)}
-        onPointerLeave={() => setHot(null)}
+        {...sliderOf(name(key), at(year, key))}
+        {...grab({ kind: "moment", key })}
+        onPointerEnter={() => setHotKey(key)}
         className={cn(
-          "absolute -top-[5px] grid h-6 min-w-6 touch-none place-items-center rounded-full outline-none transition-[box-shadow,transform] focus-visible:ring-2 focus-visible:ring-primary",
-          stretches
-            ? "cursor-ew-resize justify-items-end pe-2"
-            : "cursor-grab active:cursor-grabbing",
-          "shadow-[0_1px_3px_rgb(0_0_0/0.25)] hover:scale-y-110",
-          hot === phase.key &&
-            "shadow-[0_0_0_4px_color-mix(in_oklab,var(--c)_30%,transparent),0_1px_3px_rgb(0_0_0/0.25)]"
+          "absolute inset-y-0 z-[2] grid w-4 cursor-ew-resize touch-none place-items-center rounded-control-sm outline-none focus-visible:ring-2 focus-visible:ring-primary",
+          side === "start" ? "start-0" : "end-0"
         )}
-        style={
-          {
-            "--c": phase.hue,
-            background: phase.hue,
-            insetInlineStart: `${pct(from)}%`,
-            width: `${pct(to) - pct(from)}%`,
-          } as CSSProperties
-        }
       >
-        <span aria-hidden className="pointer-events-none flex gap-[3px]">
-          {[0, 1, 2].map((i) => (
-            <i
-              key={i}
-              className="h-2.5 w-0.5 rounded-full bg-[color-mix(in_oklab,var(--c)_45%,black)]"
+        <i
+          aria-hidden
+          className="h-3.5 w-[3px] rounded-full bg-[color-mix(in_oklab,var(--c)_40%,var(--background))]"
+        />
+      </span>
+    );
+    return (
+      <div
+        key={phase.key}
+        onPointerEnter={() => setHot(phase.key)}
+        onPointerLeave={() => {
+          if (drag.current) return;
+          setHot(null);
+          setHotKey(null);
+        }}
+        style={{ "--c": phase.hue } as CSSProperties}
+        className={cn(
+          "grid h-[58px] grid-cols-[150px_minmax(0,1fr)] items-center rounded-inset transition-colors",
+          hot === phase.key &&
+            "bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)]"
+        )}
+      >
+        <span
+          className={cn(
+            "flex items-center gap-2.5 ps-1.5 type-section-title",
+            !shown && "text-muted-foreground"
+          )}
+        >
+          <i
+            aria-hidden
+            className={cn(
+              "size-[9px] rounded-full bg-(--c)",
+              !shown && "opacity-40"
+            )}
+          />
+          {t(`chapter.${phase.key}`)}
+        </span>
+        <div data-track className="relative h-full touch-none">
+          {months.slice(1).map((m) => (
+            <span
+              key={m.iso}
+              aria-hidden
+              className="absolute inset-y-0 w-px bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]"
+              style={{ insetInlineStart: `${m.left}%` }}
             />
           ))}
-        </span>
-      </span>
+          {shown ? (
+            <span
+              {...(phase.key === "goals"
+                ? {}
+                : {
+                    ...sliderOf(
+                      t("dragPhase", { phase: t(`chapter.${phase.key}`) }),
+                      from
+                    ),
+                    ...grab({ kind: "phase", phase }),
+                  })}
+              className={cn(
+                "absolute top-[13px] h-8 touch-none rounded-control-sm bg-(--c) outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-primary",
+                phase.key !== "goals" && "cursor-grab active:cursor-grabbing",
+                hot === phase.key &&
+                  "shadow-[0_0_0_3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]"
+              )}
+              style={{
+                insetInlineStart: `${pct(from)}%`,
+                width: `${pct(to) - pct(from)}%`,
+              }}
+            >
+              {phase.key === "goals" ? edge("planningEndsOn", "end") : null}
+              {phase.key === "reviews" ? (
+                <>
+                  {edge("reviewOpensOn", "start")}
+                  {edge("resultsOutOn", "end")}
+                </>
+              ) : null}
+            </span>
+          ) : null}
+          {phase.key === "reviews"
+            ? (
+                [
+                  "selfReviewsDueOn",
+                  "managerReviewsDueOn",
+                  "calibrationOn",
+                ] as const
+              ).map((key) => (
+                <span
+                  key={key}
+                  {...sliderOf(name(key), at(year, key))}
+                  {...grab({ kind: "moment", key })}
+                  onPointerEnter={() => setHotKey(key)}
+                  className={cn(
+                    "absolute top-1/2 z-[3] size-3.5 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none rounded-full border-[3px] border-(--c) bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)] outline-none transition-transform focus-visible:ring-2 focus-visible:ring-primary rtl:translate-x-1/2",
+                    hotKey === key && "scale-135"
+                  )}
+                  style={{ insetInlineStart: `${pct(at(year, key))}%` }}
+                />
+              ))
+            : null}
+          {tip ? (
+            <span
+              className={cn(
+                "pointer-events-none absolute bottom-[calc(100%-8px)] z-[9] -translate-x-1/2 whitespace-nowrap rounded-control-sm bg-popover px-2.5 py-1 type-meta-strong shadow-[0_6px_18px_rgb(0_0_0/0.35)] rtl:translate-x-1/2",
+                tip.off &&
+                  "bg-[color-mix(in_oklab,var(--warning)_14%,var(--popover))] text-warning"
+              )}
+              style={{ insetInlineStart: `${tip.at}%` }}
+            >
+              {tip.text}
+            </span>
+          ) : null}
+        </div>
+      </div>
     );
   };
 
@@ -329,15 +531,15 @@ export function YearWhen({
     first.setUTCDate(1);
     first.setUTCMonth(first.getUTCMonth() + i);
     const iso = first.toISOString().slice(0, 10);
-    return { iso, left: i === 0 ? 0 : pct(iso) };
-  }).filter((m) => m.left <= 97);
+    return { iso, left: i === 0 ? 0 : pct(iso), label: pct(addDays(iso, 15)) };
+  }).filter((m) => m.label <= 97);
   const monthName = dateFormatter({ month: "short" }, locale);
-  const today = new Date().toISOString().slice(0, 10);
 
   const dateChip = (key: MomentKey, phase: Phase) => {
     const iso = at(year, key);
     const off = key !== "startDate" && days.isOff(iso);
     const target = phase.targets?.includes(key);
+    const moved = year[key] !== proposed[key];
     return (
       <button
         type="button"
@@ -349,8 +551,11 @@ export function YearWhen({
           target
             ? "shadow-[inset_0_0_0_1.5px_var(--inlay)] hover:bg-inlay"
             : "bg-inlay hover:bg-[color-mix(in_oklab,var(--foreground)_8%,var(--inlay))]",
-          open === key &&
+          (open === key || hotKey === key) &&
             "bg-[color-mix(in_oklab,var(--foreground)_8%,var(--inlay))]",
+          moved &&
+            !off &&
+            "inline-flex items-center gap-1.5 before:size-1.5 before:rounded-full before:bg-primary",
           off &&
             "bg-warning-subtle text-warning hover:bg-[color-mix(in_oklab,var(--warning)_20%,transparent)]",
           flash.keys.includes(key) && "animate-in zoom-in-90 duration-500"
@@ -417,7 +622,10 @@ export function YearWhen({
         <PopoverAnchor asChild>
           <div
             onPointerEnter={() => setHot(phase.key)}
-            onPointerLeave={() => setHot(null)}
+            onPointerLeave={() => {
+              setHot(null);
+              setHotKey(null);
+            }}
             style={{ "--c": phase.hue } as CSSProperties}
             className={cn(
               "group relative grid gap-3.5 rounded-surface bg-card p-5 transition-shadow",
@@ -455,6 +663,7 @@ export function YearWhen({
                 return (
                   <div
                     key={key}
+                    onPointerEnter={() => setHotKey(key)}
                     className="flex items-center justify-between gap-2.5 py-[5px] type-control"
                   >
                     <span className="flex items-center gap-[9px]">
@@ -499,22 +708,6 @@ export function YearWhen({
     );
   };
 
-  const between = (from: string | null, to: string | null) => (
-    <div className="mt-[150px] grid place-items-center gap-1.5 text-center type-meta tabular-nums text-muted-foreground/70">
-      <span
-        aria-hidden
-        className="h-0.5 w-[60px] bg-[repeating-linear-gradient(90deg,currentColor_0_3px,transparent_3px_8px)]"
-      />
-      {from && to ? spanWords(from, to) : null}
-      {from && to ? (
-        <span
-          aria-hidden
-          className="h-0.5 w-[60px] bg-[repeating-linear-gradient(90deg,currentColor_0_3px,transparent_3px_8px)]"
-        />
-      ) : null}
-    </div>
-  );
-  const withCheckIn = hasCheckIn(year);
   const long = (iso: string) => formatDate(iso, { year: "always", locale });
 
   return (
@@ -582,49 +775,39 @@ export function YearWhen({
         </span>
       </div>
 
-      <div
-        ref={band}
-        className="relative mb-[22px] mt-2 h-3.5 select-none rounded-full bg-inlay"
-      >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -top-2 h-[30px] w-0.5 rounded-full bg-foreground"
-          style={{ insetInlineStart: `${pct(today)}%` }}
-        />
-        {phasesOf(year).map(segment)}
-        {months.map((m) => (
-          <span
-            key={m.iso}
-            aria-hidden
-            className="absolute top-[22px] type-meta text-muted-foreground/70"
-            style={{ insetInlineStart: `${m.left}%` }}
-          >
-            {monthName.format(new Date(`${m.iso}T12:00:00Z`))}
-          </span>
-        ))}
-        {tip ? (
-          <span
-            className="pointer-events-none absolute -top-[34px] -translate-x-1/2 whitespace-nowrap rounded-control-sm bg-foreground px-[9px] py-[3px] type-meta-strong text-background rtl:translate-x-1/2"
-            style={{ insetInlineStart: `${tip.at}%` }}
-          >
-            {tip.text}
-          </span>
-        ) : null}
+      <div className="select-none rounded-surface bg-card px-[22px] pb-2.5 pt-3.5">
+        <div className="grid grid-cols-[150px_minmax(0,1fr)]">
+          <span />
+          <div className="relative h-[22px] type-meta text-muted-foreground">
+            {months.map((m) => (
+              <span
+                key={m.iso}
+                aria-hidden
+                className="absolute -translate-x-1/2 rtl:translate-x-1/2"
+                style={{ insetInlineStart: `${m.label}%` }}
+              >
+                {monthName.format(new Date(`${m.iso}T12:00:00Z`))}
+              </span>
+            ))}
+            {days.holidays
+              .filter((h) => h.date >= year.startDate && h.date <= year.endDate)
+              .map((h) => (
+                <span
+                  key={h.date}
+                  title={h.name}
+                  className="absolute bottom-0.5 size-[5px] -translate-x-1/2 rounded-full bg-warning opacity-75 rtl:translate-x-1/2"
+                  style={{ insetInlineStart: `${pct(h.date)}%` }}
+                />
+              ))}
+          </div>
+        </div>
+        {PHASES.map(lane)}
       </div>
 
-      <div className="grid grid-cols-[1fr_92px_1fr_92px_1fr] items-start">
-        {chapter(PHASES[0]!)}
-        {withCheckIn
-          ? between(year.planningEndsOn, year.midYearCheckInOn)
-          : between(year.planningEndsOn, year.reviewOpensOn)}
-        {chapter(PHASES[1]!)}
-        {withCheckIn
-          ? between(
-              addDays(year.midYearCheckInOn!, CHECK_IN_DAYS),
-              year.reviewOpensOn
-            )
-          : between(null, null)}
-        {chapter(PHASES[2]!)}
+      <div className="grid grid-cols-3 items-start gap-[18px]">
+        {PHASES.map((phase) => (
+          <Fragment key={phase.key}>{chapter(phase)}</Fragment>
+        ))}
       </div>
     </div>
   );
@@ -677,19 +860,12 @@ function MonthPicker({
     );
     setMonth(d.toISOString().slice(0, 7));
   };
-  const offWhy = (iso: string) => {
-    const holiday = days.holidays.find((h) => h.date === iso);
-    if (holiday) return holiday.name;
-    return days.isRestDay(iso)
-      ? t("aWeekday", {
-          weekday: dateFormatter({ weekday: "long" }, locale).format(
-            new Date(`${iso}T12:00:00Z`)
-          ),
-        })
-      : null;
-  };
   const off =
-    moment !== "startDate" && days.isOff(current) ? offWhy(current) : null;
+    moment !== "startDate" && days.isOff(current)
+      ? offReason(current, days, locale, (weekday) =>
+          t("aWeekday", { weekday })
+        )
+      : null;
   const to = days.nextWorkingDay(current);
 
   return (
@@ -789,7 +965,7 @@ function MonthPicker({
   );
 }
 
-/** Each chapter's picture: goal bars, a check-in between two people, five stars. */
+/** Each chapter's picture: goal bars, two people talking, five stars. */
 function Picture({
   phase,
   pair,
@@ -844,49 +1020,49 @@ function Picture({
       </svg>
     );
   }
-  const face = (who: string | undefined, x: number) => {
-    const hue = who
-      ? `var(--identity-${personHue(who)})`
-      : "var(--muted-foreground)";
-    return (
-      <g>
-        <circle
-          cx={x}
-          cy={40}
-          r={22}
-          strokeWidth={2.5}
-          style={{
-            fill: `color-mix(in oklab, ${hue} 18%, var(--card))`,
-            stroke: hue,
-          }}
+  // Two people talking, each a head and shoulders in their own hue, one bubble each (B-707).
+  const hue = (who: string | undefined) =>
+    who ? `var(--identity-${personHue(who)})` : "var(--muted-foreground)";
+  const person = (who: string | undefined, x: number) => (
+    <g style={{ fill: hue(who) }}>
+      <circle cx={x} cy={44} r={12} />
+      <path d={`M${x - 22} 80a22 20 0 0 1 44 0z`} />
+    </g>
+  );
+  const bubble = (
+    who: string | undefined,
+    x: number,
+    y: number,
+    flip: boolean
+  ) => (
+    <g>
+      <g style={{ fill: `color-mix(in oklab, ${hue(who)} 32%, var(--card))` }}>
+        <rect x={x} y={y} width={34} height={20} rx={10} />
+        <path
+          d={
+            flip
+              ? `M${x + 25} ${y + 18}l5 8 -11-6z`
+              : `M${x + 9} ${y + 18}l-5 8 11-6z`
+          }
         />
-        {who ? (
-          <text
-            x={x}
-            y={45}
-            textAnchor="middle"
-            style={{ fill: hue, fontSize: 14, fontWeight: 600 }}
-          >
-            {personInitials(who)}
-          </text>
-        ) : null}
       </g>
-    );
-  };
+      {[0, 1, 2].map((i) => (
+        <circle
+          key={i}
+          cx={x + 11 + i * 6}
+          cy={y + 10}
+          r={2}
+          style={{ fill: hue(who) }}
+        />
+      ))}
+    </g>
+  );
   return (
     <svg width={150} height={80} viewBox="0 0 150 80" aria-hidden>
-      {face(pair?.[0], 38)}
-      <line
-        x1={64}
-        y1={40}
-        x2={86}
-        y2={40}
-        strokeDasharray="2 5"
-        strokeLinecap="round"
-        strokeWidth={3}
-        className="stroke-muted-foreground"
-      />
-      {face(pair?.[1], 112)}
+      {person(pair?.[0], 40)}
+      {person(pair?.[1], 110)}
+      {bubble(pair?.[0], 46, 2, false)}
+      {bubble(pair?.[1], 70, 24, true)}
     </svg>
   );
 }

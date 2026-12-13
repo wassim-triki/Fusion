@@ -1676,6 +1676,13 @@ export interface YearPlanInput {
   joinersJoin: boolean;
   droppedCompanyGoalIds: string[];
   whoIsIn?: WhoIsInInput | null;
+  newCompanyGoals?: SetupCompanyGoalInput[];
+}
+
+export interface SetupCompanyGoalInput {
+  id?: string | null;
+  title: string;
+  ownerEmployeeId: string;
 }
 
 /**
@@ -1716,22 +1723,32 @@ export interface YearSetupPersonDto {
   unitName: string | null;
 }
 
-/** Someone who can be in the year, with the facts the Leave out rules read. */
+/** Someone in Core HR on the year's first day: where they sit, who reviews them, and the facts the Leave out rules read. */
 export interface YearSetupCandidateDto {
   employeeId: string;
+  employeeKey: string | null;
   name: string;
   photoUrl: string | null;
-  divisionId: string | null;
+  jobTitle: string | null;
+  /** Their manager, who reviews them. */
+  managerId: string | null;
+  managerName: string | null;
+  unitId: string | null;
   unitName: string | null;
   employmentType: string | null;
   startedOn: string | null;
   onLeave: boolean;
   leaveUntil: string | null;
+  /** Why they can't be in yet; null for everyone who can. */
+  /** Why they cannot be in; `top` is the top of the company, whom nobody reviews (expected, not a gap). */
+  problem: "noPlace" | "noManager" | "managerLeft" | "top" | null;
 }
 
-export interface YearSetupDivisionDto {
+/** A unit people sit in, or one above them. */
+export interface YearSetupUnitDto {
   id: string;
   name: string;
+  parentId: string | null;
 }
 
 export interface YearSetupGoalDto {
@@ -1754,15 +1771,15 @@ export interface YearSetupDto {
   /** Who's in as saved; the page counts its own changes before they're kept. */
   peopleCount: number;
   everyone: YearSetupCandidateDto[];
-  /** Largest first. */
-  divisions: YearSetupDivisionDto[];
+  units: YearSetupUnitDto[];
   leaveOut: string[];
   exceptions: WhoIsInExceptionDto[];
   /** Active but not ready (no place or no manager): they can't be in until Core HR has it. */
-  cannotBeIn: YearSetupPersonDto[];
+  cannotBeIn: YearSetupCandidateDto[];
   companyGoals: YearSetupGoalDto[];
   unfinishedGoals: number;
   unfinishedOwners: YearSetupPersonDto[];
+  newCompanyGoals: SetupCompanyGoalInput[];
 }
 
 export interface YearLaunchDto {

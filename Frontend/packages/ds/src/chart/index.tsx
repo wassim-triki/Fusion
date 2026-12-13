@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslations } from "next-intl";
-import { cn } from "@repo/ds";
-import { Maximize, Minus, Plus } from "@repo/ds/icons";
-import { MAX_ZOOM, MIN_ZOOM, type Camera, type Viewport } from "../model/org-chart-model";
+import { cn } from "../lib/utils";
+import { Maximize, Minus, Plus } from "../icons";
 
 /**
- * The Organization's one chart canvas (B-183): a stage that pans on drag and zooms around the pointer, and a world
+ * A chart canvas (B-183, shared since B-709 by the org chart and Performance's Who's in): a stage that pans on drag and zooms around the pointer, and a world
  * moved by a camera straight on the element, not through React. The people chart and the structure both draw on it.
  * `panelWidth` is the room a side panel takes on the right, so fits centre in what stays visible.
  */
@@ -109,17 +108,18 @@ export function useChartCamera(panelWidth: number) {
 
 /** Zoom in, out and fit, with the zoom read beside them: the same corner on every chart. */
 export function ChartZoomControls({ label, onZoom, onFit, placement = "bottom" }: {
-  label: string;
+  /** The zoom read beside the controls; leave out to show the controls alone. */
+  label?: string;
   onZoom: (factor: number) => void;
   onFit: () => void;
   /** Organization keeps the bottom corner for its time, so its zoom sits at the top. */
   placement?: "bottom" | "top";
 }) {
-  const t = useTranslations("orgChart.zoom");
+  const t = useTranslations("ds.chart.zoom");
   const top = placement === "top";
   return (
     <>
-      <span className={cn("pointer-events-none absolute end-[58px] text-xs text-muted-foreground tabular-nums", top ? "top-[18px] in-data-[lens-bar]:top-[70px]" : "bottom-[18px]")}>{label}</span>
+      {label ? <span className={cn("pointer-events-none absolute end-[58px] text-xs text-muted-foreground tabular-nums", top ? "top-[18px] in-data-[lens-bar]:top-[70px]" : "bottom-[18px]")}>{label}</span> : null}
       <div data-oc-overlay className={cn("absolute end-3.5 grid overflow-hidden rounded-control border bg-popover shadow-overlay", top ? "top-3.5 in-data-[lens-bar]:top-[66px]" : "bottom-3.5")}>
         <button type="button" aria-label={t("in")} onClick={() => onZoom(1.25)} className="grid h-8 w-[34px] place-items-center text-muted-foreground hover:bg-inlay hover:text-foreground"><Plus className="size-4" /></button>
         <button type="button" aria-label={t("out")} onClick={() => onZoom(0.8)} className="grid h-8 w-[34px] place-items-center border-t text-muted-foreground hover:bg-inlay hover:text-foreground"><Minus className="size-4" /></button>
@@ -127,4 +127,41 @@ export function ChartZoomControls({ label, onZoom, onFit, placement = "bottom" }
       </div>
     </>
   );
+}
+
+// ── Geometry ──
+
+/** Orthogonal line with soft corners (radius 12). */
+export function elbow(x1: number, y1: number, x2: number, y2: number, my: number): string {
+  if (Math.abs(x2 - x1) < 1) return `M${x1},${y1}V${y2}`;
+  const r = Math.min(12, Math.abs(x2 - x1) / 2, Math.abs(my - y1), Math.abs(y2 - my));
+  const dx = Math.sign(x2 - x1);
+  return `M${x1},${y1}V${my - r}Q${x1},${my} ${x1 + dx * r},${my}H${x2 - dx * r}Q${x2},${my} ${x2},${my + r}V${y2}`;
+}
+
+export interface Bounds { x0: number; y0: number; x1: number; y1: number }
+
+export interface Camera { x: number; y: number; s: number }
+export interface Viewport { width: number; height: number; panel: number }
+
+export const MIN_ZOOM = 0.12;
+export const MAX_ZOOM = 1.6;
+
+/** Fit everything, centred, never above `maxS`. */
+export function fitTo(b: Bounds, v: Viewport, maxS = 1, pad = 36): Camera {
+  const width = v.width - v.panel;
+  const s = Math.max(MIN_ZOOM, Math.min(maxS, (width - pad * 2) / (b.x1 - b.x0), (v.height - pad * 2) / (b.y1 - b.y0)));
+  return { s, x: (width - (b.x1 - b.x0) * s) / 2 - b.x0 * s, y: Math.max(pad, (v.height - (b.y1 - b.y0) * s) / 2) - b.y0 * s };
+}
+
+/** Around someone opens at full size, top-aligned: pan down for the rest. */
+export function fitTop(b: Bounds, v: Viewport, pad = 40): Camera {
+  const width = v.width - v.panel;
+  const s = Math.max(MIN_ZOOM, Math.min(1, (width - pad * 2) / (b.x1 - b.x0)));
+  const tall = (b.y1 - b.y0) * s > v.height - pad * 2;
+  return { s, x: (width - (b.x1 - b.x0) * s) / 2 - b.x0 * s, y: tall ? pad + 10 - b.y0 * s : (v.height - (b.y1 - b.y0) * s) / 2 - b.y0 * s };
+}
+
+export function centerOn(n: { x: number; y: number; w: number; h: number }, v: Viewport, s: number): Camera {
+  return { s, x: (v.width - v.panel) / 2 - (n.x + n.w / 2) * s, y: v.height / 2 - (n.y + n.h / 2) * s };
 }

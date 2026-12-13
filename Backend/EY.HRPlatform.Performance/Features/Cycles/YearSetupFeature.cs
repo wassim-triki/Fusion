@@ -33,6 +33,52 @@ public sealed record DeleteDraftCycleCommand(Guid CycleId, uint ExpectedVersion)
 /// </summary>
 public static class YearSetup
 {
+    internal static IQueryable<Objective> DraftCompanyGoals(PerformanceDbContext db, Guid cycleId)
+        => db.Objectives.Where(o => o.CycleId == cycleId && o.OwnershipScope == ObjectiveOwnershipScope.Company
+            && o.State == ObjectiveLifecycleState.Draft);
+
+    internal static async Task SaveCompanyGoalsAsync(PerformanceDbContext db, PopulationResolutionService resolver, PerformanceCycle cycle,
+        PopulationDefinition definition, IReadOnlyList<SetupCompanyGoalInput> goals, CancellationToken token)
+    {
+        if (await db.Cycles.AnyAsync(c => c.State != CycleLifecycleState.Draft, token))
+            throw new ArgumentException("Only the first year can add company goals during setup.");
+        if (goals.Count > 5)
+            throw new ArgumentException("A year starts with at most five company goals.");
+        if (goals.Any(g => g is null || string.IsNullOrWhiteSpace(g.Title) || g.Title.Trim().Length > 300))
+            throw new ArgumentException("Give each company goal a title of up to 300 characters.");
+        if (goals.Count > 0)
+        {
+            var roster = (await resolver.ResolveAsync(cycle, definition, token)).Candidates
+                .Where(c => c.CountsToRoster).Select(c => c.EmployeeId).ToHashSet();
+            if (goals.Any(g => !roster.Contains(g.OwnerEmployeeId)))
+                throw new ArgumentException("Choose a company goal owner who takes part in the year.");
+        }
+
+        var remaining = await DraftCompanyGoals(db, cycle.Id).OrderBy(o => o.CreatedAt).ToListAsync(token);
+        foreach (var goal in goals.OrderByDescending(g => g.Id.HasValue))
+        {
+            var title = goal.Title.Trim();
+            var existing = goal.Id is { } id
+                ? remaining.Find(o => o.Id == id) ?? throw new ArgumentException("Choose a draft company goal from this year.")
+                : remaining.Find(o => o.Title == title && o.AccountablePersonId == goal.OwnerEmployeeId);
+            if (existing is null)
+            {
+                db.Objectives.Add(Objective.CreateStrategic(cycle.TenantId, cycle.Id, title, null, goal.OwnerEmployeeId,
+                    cycle.StartDate, cycle.EndDate, ObjectiveMeasurement.ManualPercentage(), cycle.StartDate, cycle.EndDate));
+                continue;
+            }
+
+            remaining.Remove(existing);
+            var start = existing.StartDate < cycle.StartDate ? cycle.StartDate : existing.StartDate;
+            var end = existing.EndDate > cycle.EndDate ? cycle.EndDate : existing.EndDate;
+            if (start >= end) (start, end) = (cycle.StartDate, cycle.EndDate);
+            if (existing.Title != title || existing.AccountablePersonId != goal.OwnerEmployeeId || existing.StartDate != start || existing.EndDate != end)
+                existing.UpdateStrategicDetails(title, existing.Description, goal.OwnerEmployeeId, start, end,
+                    existing.Measurement!, cycle.StartDate, cycle.EndDate);
+        }
+        db.Objectives.RemoveRange(remaining);
+    }
+
     public const string BlockerLastYearRunning = "lastYearRunning";
     public const string BlockerNotPlanned = "notPlanned";
 
@@ -164,20 +210,28 @@ public sealed class GetYearSetupHandler(PerformanceDbContext db, ITenantContext 
         var resolution = await resolver.ResolveAsync(probe, definition, token);
         var inYear = resolution.Candidates.Where(c => c.CountsToRoster).ToList();
         var canBeIn = resolution.Candidates.Where(c => c.IsEligible).ToList();
-        static YearSetupPersonDto Face(PopulationCandidate c) => new(c.EmployeeId, c.DisplayName, c.OrgUnitName);
+        var notYet = resolution.Candidates.Where(c => !c.IsEligible && c.IsActive).ToList();
+        // No manager above someone who manages others is the top of the company: nobody reviews them, and that's expected.
+        var managers = resolution.Candidates.Where(c => c.ManagerEmployeeId is not null).Select(c => c.ManagerEmployeeId!.Value).ToHashSet();
+        string? Problem(PopulationCandidate c)
+            => c.Issues.Contains(ReadinessIssueCode.NoPrimaryAssignment) ? "noPlace"
+                : c.Issues.Contains(ReadinessIssueCode.MissingManager) ? managers.Contains(c.EmployeeId) ? "top" : "noManager"
+                : c.Issues.Contains(ReadinessIssueCode.InactiveManager) ? "managerLeft" : null;
+        YearSetupCandidateDto Person(PopulationCandidate c) => new(c.EmployeeId, c.EmployeeKey, c.DisplayName, c.PhotoUrl, c.JobTitle,
+            c.ManagerEmployeeId, c.ManagerDisplayName, c.OrgUnitId, c.OrgUnitName, c.EmploymentType, c.StartedOn, c.OnLeaveOnDayOne, c.LeaveUntil,
+            c.IsEligible ? null : Problem(c));
 
-        // The faces are grouped by division, the department level Insights reads, largest first.
-        var units = await InsightsData.UnitsAsync(workforce, canBeIn.Select(c => (c.OrgUnitId, c.OrgUnitName)), token);
-        Guid? DivisionOf(PopulationCandidate c) => c.OrgUnitId is { } unit ? units.Department(unit) : null;
-        var everyone = canBeIn.Select(c => new YearSetupCandidateDto(c.EmployeeId, c.DisplayName, c.PhotoUrl, DivisionOf(c), c.OrgUnitName,
-            c.EmploymentType, c.StartedOn, c.OnLeaveOnDayOne, c.LeaveUntil)).ToList();
-        var divisions = everyone.Where(p => p.DivisionId is not null).GroupBy(p => p.DivisionId!.Value)
-            .OrderByDescending(g => g.Count()).ThenBy(g => units.Name(g.Key), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new YearSetupDivisionDto(g.Key, units.Name(g.Key))).ToList();
+        // The company as its units, with the ones above them: the page draws teams and divisions from it (B-708).
+        var units = await InsightsData.UnitsAsync(workforce, canBeIn.Concat(notYet).Select(c => (c.OrgUnitId, c.OrgUnitName)), token);
+        var everyone = canBeIn.Select(Person).ToList();
         var exceptions = definition.Exclusions.Select(e => new WhoIsInExceptionDto(e.EmployeeId, false, e.Reason))
             .Concat(definition.Inclusions.Select(i => new WhoIsInExceptionDto(i.EmployeeId, true, i.Reason ?? string.Empty))).ToList();
 
         var goals = last is null ? [] : await YearSetup.CompanyGoalsAsync(db, last.Id, token);
+        var newGoals = last is null && draft is not null
+            ? await YearSetup.DraftCompanyGoals(db, draft.Id).AsNoTracking().OrderBy(o => o.CreatedAt).ThenBy(o => o.Id)
+                .Select(o => new SetupCompanyGoalInput(o.Title, o.AccountablePersonId, o.Id)).ToListAsync(token)
+            : [];
         var unfinished = last is null ? [] : await YearSetup.UnfinishedAsync(db, last.Id, token);
         var lastId = last?.Id ?? Guid.Empty;
         var owners = await db.Participants.AsNoTracking().Where(p => p.CycleId == lastId)
@@ -189,10 +243,10 @@ public sealed class GetYearSetupHandler(PerformanceDbContext db, ITenantContext 
 
         var blocker = await YearSetup.BlockerAsync(db, last, token);
         return new YearSetupDto(draft?.Id, draft?.Version ?? 0, year, last?.Name, lastPlan, last is null ? null : await YearPhases.ComputeAsync(db, last, token),
-            blocker, inYear.Count, everyone, divisions, definition.LeaveOut, exceptions,
-            resolution.Candidates.Where(c => !c.IsEligible).Select(Face).ToList(),
+            blocker, inYear.Count, everyone, units.All.Select(u => new YearSetupUnitDto(u.Id, u.Name, u.ParentId)).OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase).ToList(),
+            definition.LeaveOut, exceptions, notYet.Select(Person).ToList(),
             goals.Select(g => new YearSetupGoalDto(g.Id, g.Title, g.AccountablePersonId, Name(g.AccountablePersonId))).ToList(),
-            unfinished.Count, ownerFaces);
+            unfinished.Count, ownerFaces, newGoals);
     }
 
     /// <summary>The company's work week from Core HR; Monday to Friday while Core HR can't answer.</summary>
@@ -247,7 +301,26 @@ public sealed class LaunchYearHandler(PerformanceDbContext db, ITenantContext te
         var companyGoals = new List<Objective>();
         var carried = new List<Objective>();
         var plans = new List<EmployeePlan>();
-        if (last is not null)
+        if (last is null)
+        {
+            var drafts = await YearSetup.DraftCompanyGoals(db, cycle.Id).ToListAsync(token);
+            var rosterIds = roster.Select(c => c.EmployeeId).ToHashSet();
+            if (drafts.Any(o => !rosterIds.Contains(o.AccountablePersonId)))
+                return Result.Failure<YearLaunchDto>(PerformanceErrors.Validation(PerformanceErrors.Codes.StrategicObjectiveInvalid,
+                    "Choose a company goal owner who takes part in the year."));
+            if (drafts.Any(o => o.Measurement is { } measurement && !measurement.WeightsAreCompleteForLock()))
+                return Result.Failure<YearLaunchDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.StrategicObjectiveNotPublishable,
+                    "Company goal milestone weights must total 100% before launch."));
+            companyGoals.AddRange(await YearSetup.CompanyGoalsAsync(db, cycle.Id, token));
+            foreach (var goal in drafts)
+            {
+                goal.Publish();
+                companyGoals.Add(goal);
+                audit.Record(goal.TenantId, "Objective", goal.Id, cycle.Id, PerformanceAuditActions.ObjectivePublished,
+                    new { before = "Draft", after = "Published" });
+            }
+        }
+        else
         {
             foreach (var goal in (await YearSetup.CompanyGoalsAsync(db, last.Id, token)).Where(g => !cycle.DroppedCompanyGoalIds.Contains(g.Id)))
                 companyGoals.Add(goal.CarryInto(cycle.Id, null, cycle.StartDate, cycle.EndDate));

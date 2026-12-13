@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartZoomControls, useChartCamera, centerOn, fitTo, fitTop } from "@repo/ds/chart";
 import { PeopleChartSkeleton } from "@/features/organization/components/organization-skeletons";
 import { SearchMark } from "@repo/ds";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
@@ -37,12 +38,9 @@ import {
   addDays,
   boundsOf,
   buildTree,
-  centerOn,
   createLens,
   dottedPath,
   edgePath,
-  fitTo,
-  fitTop,
   isInBranchOf,
   isMore,
   isOrderedLens,
@@ -64,7 +62,6 @@ import {
 } from "../model/org-chart-model";
 import { ChainPill, LeadCard, MoreCard, OrgAvatar, PersonCard, RoleCard, type CardContext } from "./org-chart-cards";
 import { OpenRolePanel, type OpenRoleDraft } from "./open-role-panel";
-import { ChartZoomControls, useChartCamera } from "./chart-stage";
 import { ChangePanel, type ChangeDraft, type ChangeKind } from "@/features/people/changes/change-panel";
 import { ComingUpCard } from "@/features/people/changes/coming-up";
 import { useChangeRights, useUpcomingChanges } from "@/features/people/changes/use-changes";

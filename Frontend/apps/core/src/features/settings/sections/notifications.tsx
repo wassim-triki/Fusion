@@ -12,6 +12,7 @@ import {
 import { useStagedSettings } from "@repo/api/react";
 import { NotificationModeList, SettingsPage, SettingsSaveStatus, useSettingsSectionName } from "@repo/ds/shell";
 import { useSaveFailure } from "../say";
+import { NotificationsSkeleton } from "../section-skeletons";
 import { PageFailure } from "@repo/auth";
 
 /** One module's email modes, saved through that module, which checks the write itself. */
@@ -88,7 +89,8 @@ export function NotificationsSettings({ section }: { section: FusionSettingsSect
       lastChange={section.lastChange}
       setUpAt={section.setUpAt}
       viewOnly={!editable && performance?.access !== "manage"}
-      loading={!core.data && !core.error}
+      loading={(!core.data && !core.error) || performanceSections.isLoading}
+      skeleton={<NotificationsSkeleton />}
     >
       <ModuleNotifications module="core" name={performance ? "Core HR" : null} sectionId={section.id} editable={editable} />
       {performance ? (

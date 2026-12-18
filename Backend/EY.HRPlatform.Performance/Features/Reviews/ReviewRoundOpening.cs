@@ -13,9 +13,9 @@ namespace EY.HRPlatform.Performance.Features.Reviews;
 /// <summary>
 /// The year's review runs from its plan (B-678): two weeks before the day the year planned for it, a year with no round
 /// gets its Draft, dated from the plan, so HR can look it over. A drafted round then opens by itself on its day (D-74):
-/// the same launch as "Open it today", run for every Draft whose <see cref="ReviewRound.OpensOn"/> has come. A round that
-/// can't launch yet (a reviewer missing) stays a Draft and is tried again on the next scan; the Year page keeps showing it
-/// as coming up. A planned day already past is never drafted after the fact.
+/// the same launch as "Open it today", run for every Draft whose <see cref="ReviewRound.OpensOn"/> has come. Whoever
+/// HR still has to settle a reviewer for waits without holding the round (B-760); one that can't launch at all stays a Draft
+/// and is tried again on the next scan. A planned day already past is never drafted after the fact.
 /// </summary>
 public sealed class ReviewRoundOpeningScanner(IServiceScopeFactory scopes, ILogger<ReviewRoundOpeningScanner> logger)
 {

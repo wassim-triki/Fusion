@@ -81,15 +81,15 @@
         "off": "Core HR est inclus avec chaque entreprise."
       },
       "Performance": {
-        "off": "Objectifs, 1:1, feedback et évaluations quittent {company} pour ses {people, plural, one {# personne} other {# personnes}}. Rien n’est supprimé ; le réactiver les ramène.",
-        "on": "Performance apparaît dans la barre latérale pour {people, plural, one {# personne} other {# personnes}}. L’administrateur de l’entreprise prépare l’année."
+        "off": "Les objectifs, les 1:1, les feedbacks et les évaluations quittent {company}. Rien n'est supprimé.",
+        "on": "Performance apparaît dans la barre latérale de {company}."
       },
       "Assistant": {
-        "off": "L’assistant quitte toutes les pages de {company}. Rien n’est supprimé.",
-        "on": "Chacun chez {company} peut interroger Fusion sur ce qu’il a le droit de voir."
+        "off": "Ask Fusion quitte {company}. Rien n'est supprimé.",
+        "on": "Ask Fusion apparaît sur chaque page de {company}."
       },
       "Learning": {
-        "on": "Learning apparaît dans la barre latérale pour {people, plural, one {# personne} other {# personnes}}.",
+        "on": "Learning apparaît dans la barre latérale de {company}.",
         "off": "Learning quitte {company}. Rien n’est supprimé."
       },
       "Recruitment": {

@@ -19,9 +19,22 @@ public sealed class ReportService(CoreHRDbContext db, ITenantContext tenant, Rep
         DemandSee(viewer);
         var roles = await identity.ReportRolesAsync(viewer.UserId, ct);
         var held = roles.Where(r => r.Held).Select(r => r.Id).ToList();
-        return (await db.SavedReports.AsNoTracking().Include(r => r.Shares)
-            .Where(r => r.OwnerId == viewer.UserId || r.Shares.Any(s => held.Contains(s.RoleId))).OrderBy(r => r.Name).ToListAsync(ct))
-            .Select(r => new ReportSummaryDto(r.Id, r.Name, r.OwnerId == viewer.UserId && viewer.Build)).ToList();
+        var names = roles.ToDictionary(r => r.Id, r => r.Name);
+        var saved = await db.SavedReports.AsNoTracking().Include(r => r.Shares)
+            .Where(r => r.OwnerId == viewer.UserId || r.Shares.Any(s => held.Contains(s.RoleId))).OrderBy(r => r.Name).ToListAsync(ct);
+        var list = new List<ReportSummaryDto>();
+        foreach (var r in saved)
+        {
+            var definition = JsonSerializer.Deserialize<ReportDefinition>(r.DefinitionJson)!;
+            decimal? total = null;
+            // Today's figure, as this viewer may see it; a report their fields no longer allow just shows no figure.
+            try { total = (await engine.RunAsync(definition, viewer, ct)).Totals.LastOrDefault(); }
+            catch (Exception e) when (e is UnauthorizedAccessException or ArgumentException) { }
+            var mine = r.OwnerId == viewer.UserId;
+            list.Add(new(r.Id, r.Name, mine && viewer.Build, definition.Measure, definition.GroupBy,
+                mine ? r.Shares.Select(s => names.GetValueOrDefault(s.RoleId)).OfType<string>().Order().ToList() : [], mine, total));
+        }
+        return list;
     }
 
     public async Task<SavedReportDto?> GetAsync(Guid id, ReportViewer viewer, CancellationToken ct)
@@ -113,11 +126,20 @@ public sealed class ReportService(CoreHRDbContext db, ITenantContext tenant, Rep
         {
             rows.Add([]);
             rows.Add(run.Fields.Select(f => f.Label).ToList());
-            rows.AddRange(run.People.Select(p => run.Fields.Select(f => p.Values.GetValueOrDefault(f.Key) ?? "").ToList()));
+            rows.AddRange(run.People.Select(p => run.Fields.Select(f => Cell(f.Key, p.Values.GetValueOrDefault(f.Key))).ToList()));
         }
         return excel ? new(PeopleExport.Xlsx(headers, rows), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Report.xlsx")
             : new(PeopleExport.Csv(headers, rows), "text/csv; charset=utf-8", "Report.csv");
     }
+
+    /// <summary>Stage and event keys in words, for the file.</summary>
+    private static string Cell(string field, string? value) => (field, value) switch
+    {
+        ("review", "self") => "Self-review", ("review", "manager") => "Manager's review", ("review", "calibration") => "Calibration",
+        ("review", "ready") => "Ready to release", ("review", "released") => "Released",
+        ("event", "joined") => "Joined", ("event", "left") => "Left",
+        _ => value ?? "",
+    };
 
     private static string Number(decimal? n) => n?.ToString(CultureInfo.InvariantCulture) ?? "";
     private static SavedReportDto Dto(SavedReport r, ReportViewer v) => new(r.Id, r.Name, JsonSerializer.Deserialize<ReportDefinition>(r.DefinitionJson)!,

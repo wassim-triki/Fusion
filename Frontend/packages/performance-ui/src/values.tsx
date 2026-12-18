@@ -1,6 +1,8 @@
 import { useCallback } from "react";
 import { useCompanyValues } from "@repo/api/query";
 import { cn } from "@repo/ds";
+import { Award, Star, Target } from "@repo/ds/icons";
+import { KIND_TEXT } from "@repo/ds/shell";
 
 /**
  * Company values (active competencies) keep one identity hue each, wherever they appear: the chip on praise and
@@ -36,22 +38,34 @@ export const VALUE_TONE: Record<ValueTone, { text: string; chip: string; fill: s
 };
 
 export function ValueChip({ value, className }: { value: { id: string; name: string }; className?: string }) {
-  const toneOf = useValueTones();
-  return (
-    <span
-      className={cn(
-        "inline-flex h-6 max-w-full items-center truncate rounded-control-sm border px-2 type-meta font-medium",
-        VALUE_TONE[toneOf(value.id)].chip,
-        className,
-      )}
-    >
-      {value.name}
-    </span>
-  );
+  return <AboutTag kind="value" label={value.name} className={className} />;
 }
 
 /** The value's dot, for legends and choices where the name sits beside it. */
 export function ValueDot({ id, className }: { id: string; className?: string }) {
   const toneOf = useValueTones();
   return <span aria-hidden className={cn("size-2 shrink-0 rounded-full", VALUE_TONE[toneOf(id)].fill, className)} />;
+}
+
+/**
+ * What something is about, without a box (B-548): its mark in the kind's hue, then the name. A goal is the blue
+ * target, a praise value the amber star, a competency a quiet award.
+ */
+export function AboutTag({
+  kind,
+  label,
+  className,
+}: {
+  kind: "goal" | "value" | "competency";
+  label: string;
+  className?: string;
+}) {
+  const Icon = kind === "goal" ? Target : kind === "value" ? Star : Award;
+  const tone = kind === "goal" ? KIND_TEXT.goal : kind === "value" ? KIND_TEXT.praise : "text-muted-foreground";
+  return (
+    <span className={cn("inline-flex min-w-0 max-w-full items-center gap-1.5 type-meta-strong text-foreground", className)}>
+      <Icon className={cn("size-3.5 shrink-0", tone)} aria-hidden />
+      <span className="truncate">{label}</span>
+    </span>
+  );
 }

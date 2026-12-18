@@ -38,7 +38,8 @@ public sealed class PlanStartersTests
         Assert.True(nour.IsSuccess);
         Assert.Equal(["Cut the regression run in half", "Mentor a junior tester"], nour.Value.Select(s => s.Title));
         Assert.All(nour.Value, starter => Assert.Null(starter.ParentObjectiveId));
-        Assert.Single(ai.Requests);
+        // Short of three ideas a kind, it asks twice more for what's missing and then settles for what it has (B-750).
+        Assert.Equal(3, ai.Requests.Count);
 
         // Sami's plan is with his manager, Lina isn't in the year, and nobody without an employee record has a plan:
         // none of them reaches the model.
@@ -50,6 +51,6 @@ public sealed class PlanStartersTests
         var elsewhere = Guid.NewGuid();
         await using var other = w.Store.NewContext(new TestTenantContext(elsewhere));
         Assert.True((await Handler(other, elsewhere).Handle(new(w.Cycle.Id, As(w.Nour)), default)).IsFailure);
-        Assert.Single(ai.Requests);
+        Assert.Equal(3, ai.Requests.Count);
     }
 }

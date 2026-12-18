@@ -81,7 +81,16 @@ internal static class ReviewReadinessResolver
 {
     public sealed record Resolution(
         Dictionary<Guid, IReadOnlyList<ReviewReadinessIssueDto>> Issues,
-        IReadOnlyDictionary<Guid, WorkforceSnapshot> People);
+        IReadOnlyDictionary<Guid, WorkforceSnapshot> People)
+    {
+        /// <summary>The included subjects whose review opens at launch: no readiness issue, and no reviewer for HR to settle.</summary>
+        public List<ReviewRoundSubject> CanOpen(IEnumerable<ReviewRoundSubject> subjects)
+        {
+            var included = subjects.Where(s => !s.IsExcluded).ToList();
+            var waiting = ReviewerCases.Of(included, People, false).SelectMany(c => c.People).Select(p => p.ParticipantId).ToHashSet();
+            return included.Where(s => !waiting.Contains(s.ParticipantId) && Issues.GetValueOrDefault(s.ParticipantId) is not { Count: > 0 }).ToList();
+        }
+    }
 
     public static async Task<Resolution> ResolveAsync(
         IReadOnlyList<ReviewRoundSubject> subjects, ICoreWorkforceClient workforce, DateTime asOf, CancellationToken cancellationToken)
@@ -421,13 +430,15 @@ public sealed class LaunchReviewRoundHandler(PerformanceDbContext db, ITenantCon
 
         var subjects = await db.ReviewRoundSubjects.Where(s => s.ReviewRoundId == round.Id).ToListAsync(cancellationToken);
         var included = subjects.Where(s => !s.IsExcluded).ToList();
-        if (included.Count == 0)
-            return Result.Failure<ReviewRoundLaunchDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.ReviewRoundPopulationEmpty, "A review round needs at least one included subject."));
         var now = PerformanceClock.UtcNow;
         var launchDay = DateOnly.FromDateTime(now);
         ReviewReadinessResolver.Resolution readiness;
         try { readiness = await ReviewReadinessResolver.ResolveAsync(included, workforce, now, cancellationToken); }
         catch (HttpRequestException) { return Result.Failure<ReviewRoundLaunchDto>(PerformanceErrors.CoreUnavailable()); }
+        // Whoever HR still has to settle a reviewer for waits, and whoever left stays out (B-760); everyone else's opens.
+        included = readiness.CanOpen(included);
+        if (included.Count == 0)
+            return Result.Failure<ReviewRoundLaunchDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.ReviewRoundPopulationEmpty, "A review round needs at least one person with a reviewer."));
 
         // Archived picks drop out: archiving removes a question from new rounds.
         var pickedIds = round.Questions.Select(q => q.QuestionId).ToArray();
@@ -440,14 +451,13 @@ public sealed class LaunchReviewRoundHandler(PerformanceDbContext db, ITenantCon
         var roundIssues = ReviewRoundComposer.RoundIssues(round, cycle, included.Count,
             picks.Select(p => new ReviewRoundQuestionDto(p.Id, p.QuestionId, p.Audience, p.SortOrder, library[p.QuestionId].Text)).ToArray(),
             running is not null, launchDay);
-        var blocking = readiness.Issues.Values.SelectMany(values => values).ToArray();
-        if (blocking.Length > 0 || roundIssues.Count > 0)
+        if (roundIssues.Count > 0)
         {
             var message = running is not null
                 ? $"{running.Name} is running. Launch this round once it is closed."
                 : "Resolve every review readiness issue before launch.";
             return Result.Failure<ReviewRoundLaunchDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.ReviewRoundNotReady,
-                message, new { issues = blocking, roundIssues, runningRound = running }));
+                message, new { roundIssues, runningRound = running }));
         }
 
         var scale = await db.RatingScales.SingleOrDefaultAsync(cancellationToken);
@@ -493,23 +503,11 @@ public sealed class LaunchReviewRoundHandler(PerformanceDbContext db, ITenantCon
             ratingScaleVersion = version.Number,
             ratingScale = version.Levels,
         });
-        var reviews = included.Select(subject =>
-        {
-            var subjectSnapshot = readiness.People[subject.SubjectEmployeeId];
-            var reviewerSnapshot = readiness.People[subject.ReviewerEmployeeId!.Value];
-            return PerformanceReview.Open(tenant.TenantId, round, subject, version.Id, version.LevelsJson,
-                subjectSnapshot.DisplayName, subjectSnapshot.JobTitle, subjectSnapshot.OrgUnit?.OrgUnitId,
-                subjectSnapshot.OrgUnit?.Name, reviewerSnapshot.DisplayName, subject.ReviewerBasis, now);
-        }).ToList();
         var beforeState = round.State;
+        // Opened while the round is still the Draft being launched: each review takes the dates launch is about to fix.
+        var reviews = await ReviewOpening.OpenAsync(db, notifications, round, included, readiness.People, version.Id, version.LevelsJson, now, cancellationToken);
         round.Launch(configSnapshot, version.Id, now);
         db.ReviewQuestionSnapshots.AddRange(snapshots);
-        db.PerformanceReviews.AddRange(reviews);
-        foreach (var review in reviews)
-            notifications.EnqueueReview(review,
-                round.SelfAssessmentEnabled ? PerformanceNotificationKind.SelfAssessmentOpened : PerformanceNotificationKind.ManagerAssessmentOpened,
-                round.Name);
-        if (round.PeerInputEnabled) await AskPeersAsync(round, reviews, now, cancellationToken);
         // Calibration opens with the round (D-35), so reviews arriving together never race to open it.
         if (round.CalibrationEnabled) await Calibration.CalibrationSessions.EnsureAsync(db, round, cancellationToken, version.Levels.Select(l => l.Value).ToArray());
         audit.Record(tenant.TenantId, "ReviewRound", round.Id, round.CycleId, PerformanceAuditActions.ReviewRoundLaunched,
@@ -519,29 +517,6 @@ public sealed class LaunchReviewRoundHandler(PerformanceDbContext db, ITenantCon
         return Result.Success(new ReviewRoundLaunchDto(round.Id, round.State, reviews.Count, reviews.Select(r => r.Id).ToArray()));
     }
 
-    /// <summary>
-    /// Fusion asks each person's three closest colleagues in the year at once (D-40), nobody's approval first; each is
-    /// told, opening on Home. Someone nobody worked with gets no peers; their manager may add some.
-    /// </summary>
-    private async Task AskPeersAsync(ReviewRound round, IReadOnlyList<PerformanceReview> reviews, DateTime now, CancellationToken token)
-    {
-        var affinity = await PeerAffinity.LoadAsync(db, round.CycleId, round.PeriodStart, round.PeriodEnd, null, token);
-        var names = await db.Participants.AsNoTracking().Where(p => p.CycleId == round.CycleId)
-            .ToDictionaryAsync(p => p.EmployeeId, p => p.DisplayName, token);
-        foreach (var review in reviews)
-        {
-            var picks = affinity.Pick(review.SubjectEmployeeId, review.ReviewerEmployeeId, names.Keys);
-            if (picks.Count == 0) continue;
-            review.PickPeers(picks.Select(id => (id, names[id])).ToArray(), now);
-            db.PeerNominations.AddRange(review.PeerNominations);
-            foreach (var peer in picks)
-            {
-                var request = PeerRequest.Create(review, peer, names[peer], round.PeerInputDueDate, now);
-                db.PeerRequests.Add(request);
-                PeerInput.Tell(notifications, review, round, request);
-            }
-        }
-    }
 }
 
 public sealed class GetReviewRoundStatusHandler(PerformanceDbContext db)

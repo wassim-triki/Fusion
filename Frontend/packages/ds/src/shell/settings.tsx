@@ -243,7 +243,7 @@ export function SettingsSkeleton({ rows = 4 }: { rows?: number }) {
       <Skeleton className="h-5 w-32" />
       <div className="overflow-hidden rounded-surface bg-card">
         {Array.from({ length: rows }).map((_, index) => (
-          <div key={index} className="flex items-center gap-4 border-b border-border px-5 py-4 last:border-b-0">
+          <div key={index} className="flex items-center gap-4 border-b border-border px-surface py-4 last:border-b-0">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="ms-auto h-4 w-24" />
           </div>
@@ -279,7 +279,7 @@ export function SettingsRows({ children, className }: { children: ReactNode; cla
     <div
       data-slot="settings-rows"
       className={cn(
-        "overflow-hidden rounded-surface bg-card in-data-padded:-mx-5 in-data-padded:-mb-5 in-data-padded:rounded-none in-data-padded:border-t in-data-padded:border-border in-data-padded:bg-transparent",
+        "overflow-hidden rounded-surface bg-card in-data-padded:-mx-surface in-data-padded:-mb-surface in-data-padded:rounded-none in-data-padded:border-t in-data-padded:border-border in-data-padded:bg-transparent",
         className
       )}
     >
@@ -303,7 +303,7 @@ export interface SettingsRowProps {
 export function SettingsRow({ label, description, children, htmlFor, className }: SettingsRowProps) {
   const Label = htmlFor ? "label" : "div";
   return (
-    <div className={cn("flex min-h-[62px] items-center gap-6 px-5 py-3", className)}>
+    <div className={cn("flex min-h-[62px] items-center gap-6 px-surface py-3", className)}>
       <Label htmlFor={htmlFor} className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="type-label font-semibold text-foreground">{label}</span>
         {description ? <span className="type-meta text-muted-foreground">{description}</span> : null}

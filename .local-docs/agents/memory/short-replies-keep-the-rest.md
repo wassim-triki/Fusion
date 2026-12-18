@@ -10,3 +10,7 @@ Don't hand the user everything in the conversation. Store what's worth keeping (
 **Why:** user, 2026-11-06: "You don't need to give me everything in this conversation. I won't remember it anyway... Just give me a concrete thing we can move on to." Also "good enough is good enough": no perfecting outside the main demo journey.
 
 **How to apply:** end with one recommended next step, not a menu. Keep only what they must decide or would be surprised by. Related: [[minimize-eta-no-fluff]], [[name-items-not-just-ids]].
+
+Repeat 2026-12-15 (rehearsal): "shorten your answer ... unless you really need me to know something, or there's ambiguity or guessing on your side. Then just simplify it." Default to a few lines: the decision or result, the one next thing. Detail only for real ambiguity or a guess the user must know about.
+
+Repeat 2026-12-17 (after long change reports on the company page): "always keep it brief when you talk to me, and return to me after change." After a change: a few lines on what changed and where to look, then back to them.

@@ -27,13 +27,6 @@ public sealed class CalibrationController(IMediator mediator, IPerformanceAccess
         return MapResult(await mediator.Send(new GetCalibrationQuery(roundId, Actor, true, policy.CanAdministerCycles(User)), cancellationToken));
     }
 
-    [HttpGet("everyone")]
-    public async Task<ActionResult<ApiResponse<CalibrationEveryoneDto>>> Everyone(Guid roundId, CancellationToken cancellationToken)
-    {
-        if (!policy.CanCalibrateReviews(User)) return CapabilityForbidden();
-        return MapResult(await mediator.Send(new GetCalibrationEveryoneQuery(roundId, Actor, true), cancellationToken));
-    }
-
     [HttpPut("subjects/{reviewId:guid}/decision")]
     public async Task<ActionResult<ApiResponse<CalibrationSubjectDto>>> Decide(Guid roundId, Guid reviewId,
         [FromBody] CalibrationDecisionRequest request, CancellationToken cancellationToken)

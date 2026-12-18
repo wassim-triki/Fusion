@@ -146,7 +146,7 @@ export function MilestoneEditor({
     onChange((rows) => (rows.length > 1 ? rows.filter((row) => row.id !== id) : rows));
 
   return (
-    <div className="space-y-3 rounded-surface border border-border/70 p-4">
+    <div className="space-y-3 rounded-inset bg-inlay p-3">
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext
           items={milestones.map((row) => row.id)}
@@ -177,7 +177,7 @@ export function MilestoneEditor({
           </div>
         </SortableContext>
       </DndContext>
-      <div className="flex items-center justify-between border-t border-border/60 pt-3">
+      <div className="flex items-center justify-between">
         <Button
           variant="ghost"
           size="sm"

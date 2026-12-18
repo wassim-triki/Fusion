@@ -19,7 +19,7 @@ import { buildFoundation, PLATFORM_ADMIN } from "./demo-presets/foundation.mjs";
 import { activateEveryone } from "./demo-presets/accounts.mjs";
 import { finishCompanySetup } from "./demo-presets/company.mjs";
 import { PRESETS } from "./demo-presets/presets.mjs";
-import { joinerAndLeaver } from "./demo-presets/moves.mjs";
+import { joinerAndLeaver, teamChange } from "./demo-presets/moves.mjs";
 import { planDates } from "./demo-presets/proposed-year.mjs";
 import { COMPANY, ROLE_ACCESS } from "./demo-presets/company-data.mjs";
 import { Timeline, storyContext, utcDay, welcomeDone, ymd } from "./demo-presets/year.mjs";
@@ -128,6 +128,8 @@ async function build(key) {
     log(`${steps} dated steps written`);
     const moves = preset.midyearMoves ? await joinerAndLeaver(foundation.people, runDay) : null;
     if (moves) log(`${moves.joiner} joined 3 weeks ago; ${moves.leaver}'s last day is today (Performance's hourly scan follows)`);
+    const change = preset.teamChange ? await teamChange(foundation.people) : null;
+    if (change) log(`${change.person} reports to ${change.manager} from today`);
     log(`welcome finished on Home for ${await welcomeDone(foundation.people)} people`);
 
     const previous = (await readManifest()).presets[key];

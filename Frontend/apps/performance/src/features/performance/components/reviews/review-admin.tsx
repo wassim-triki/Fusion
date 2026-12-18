@@ -71,7 +71,7 @@ export function AdministratorView({ record, written }: { record: PerformanceRevi
         </div>}
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <section className="rounded-surface bg-card p-5" aria-label={t("whereTheReviewStands")}>
+        <section className="rounded-surface bg-card p-surface" aria-label={t("whereTheReviewStands")}>
           {late > 0 && stage ? <StatusBadge tone="danger" dot>{stage} {late === 1 ? t("aDay") : t("days", { late })} {t("late")}</StatusBadge> : null}
           {record.state === "Closed" ? <StatusBadge tone="muted">{t("closedWithoutAResult")}{record.closeReason ? ` · ${record.closeReason}` : ""}</StatusBadge> : null}
           <StageTrack className="mt-4" label={t("reviewStages")} steps={reviewSteps(record, "hr", rs, format.locale)} />
@@ -94,7 +94,7 @@ export function AdministratorView({ record, written }: { record: PerformanceRevi
             </div>
           </div>
         </section>
-        <section aria-labelledby="hr-activity" className="rounded-surface bg-card p-5">
+        <section aria-labelledby="hr-activity" className="rounded-surface bg-card p-surface">
           <h2 id="hr-activity" className="mb-3 type-meta text-muted-foreground">{t("activity")}</h2>
           <ol className="divide-y divide-border">
             {record.activity.map((entry, index) => (

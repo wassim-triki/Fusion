@@ -29,6 +29,7 @@ function DatePicker({
   placeholder,
   disabled,
   className,
+  variant = "field",
   captionLayout,
   time,
   onTimeChange,
@@ -47,6 +48,8 @@ function DatePicker({
   placeholder?: string
   disabled?: boolean
   className?: string
+  /** `field` in a form (carved in); `control` in a toolbar, beside buttons (B-776). */
+  variant?: "field" | "control"
   /** "dropdown" for dates far away, such as a birthday: month and year as menus. */
   captionLayout?: "label" | "dropdown"
   /** Supplying time composes a single date-and-time field. */
@@ -75,13 +78,15 @@ function DatePicker({
         <Button
           id={id}
           type="button"
-          variant="outline"
+          variant={variant === "control" ? "secondary" : "outline"}
           disabled={disabled}
           data-empty={!selected}
           {...aria}
           className={cn(
-            // A field, carved in like the others (B-227).
-            "w-full justify-start border-input bg-field text-start font-normal hover:bg-field dark:bg-field dark:hover:bg-field aria-invalid:border-destructive data-[empty=true]:text-muted-foreground",
+            variant === "control"
+              ? "justify-start text-start data-[empty=true]:text-muted-foreground"
+              : // A field, carved in like the others (B-227).
+                "w-full justify-start border-input bg-field text-start type-body hover:bg-field dark:bg-field dark:hover:bg-field aria-invalid:border-destructive data-[empty=true]:text-muted-foreground",
             className
           )}
         >

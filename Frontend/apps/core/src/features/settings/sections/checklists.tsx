@@ -149,7 +149,7 @@ function OwnerPicker({ value, disabled, onChange }: { value: ChecklistOwner; dis
   const t = useTranslations("checklists");
   return (
     <Select value={value} disabled={disabled} onValueChange={(next) => onChange(next as ChecklistOwner)}>
-      <SelectTrigger aria-label={t("settings.who")} className="h-8 w-32 shrink-0"><SelectValue /></SelectTrigger>
+      <SelectTrigger size="sm" aria-label={t("settings.who")} className="w-32 shrink-0"><SelectValue /></SelectTrigger>
       <SelectContent>
         {OWNERS.map((owner) => <SelectItem key={owner} value={owner}>{t(`owner.${owner}`)}</SelectItem>)}
       </SelectContent>
@@ -173,7 +173,7 @@ function DuePicker({ kind, value, disabled, onChange }: { kind: ChecklistKind; v
       ) : <span className="w-16" aria-hidden />}
       <Select value={side} disabled={disabled}
         onValueChange={(next) => onChange(next === "on" ? 0 : (next === "before" ? -1 : 1) * Math.max(days, 1))}>
-        <SelectTrigger aria-label={t("when")} className="h-8 w-56"><SelectValue /></SelectTrigger>
+        <SelectTrigger size="sm" aria-label={t("when")} className="w-56"><SelectValue /></SelectTrigger>
         <SelectContent>
           {(["before", "on", "after"] as const).map((option) => (
             <SelectItem key={option} value={option}>{t(`due.${kind}.${option}`, { count: days || 1 })}</SelectItem>

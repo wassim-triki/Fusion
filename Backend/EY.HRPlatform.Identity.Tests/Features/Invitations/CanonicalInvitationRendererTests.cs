@@ -40,7 +40,7 @@ public sealed class CanonicalInvitationRendererTests
         Assert.Contains("This link works until 5 Dec", rendered.Text);
         Assert.Contains("This link works until 5 Dec", rendered.Html);
         Assert.Contains($"href=\"{Url}\"", rendered.Html);
-        Assert.Contains($">Copy this link <a", rendered.Html);
+        Assert.Contains(">Button not working? Use this link:<br /><a", rendered.Html);
         Assert.Contains($">{Url}</a>", rendered.Html);
         Assert.Contains(Url, rendered.Text);
     }

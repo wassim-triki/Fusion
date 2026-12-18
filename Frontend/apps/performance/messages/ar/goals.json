@@ -98,7 +98,8 @@
     "you": "أنت",
     "company": "الشركة",
     "addACompanyGoal": "إضافة هدف للشركة",
-    "addAUnitGoal": "إضافة هدف للوحدة"
+    "addAUnitGoal": "إضافة هدف للفريق",
+    "yourTeam": "فريقك"
   },
   "You": {
     "sentTo": "أُرسلت إلى {name}",
@@ -130,17 +131,18 @@
     "noUpdateYet": "لا تحديث بعد",
     "askedOn": "طُلب {day}",
     "under": "تحت",
-    "underIt": "{count} من {total, plural, one {هدفك} other {# أهدافك}} تحته",
+    "underIt": "{count} من {total, plural, one {هدف} other {# أهداف}} تساهم فيه",
     "teamGoalBy": "يكتب {name} هدف فريقك قبل {day}",
     "teamGoalSoon": "يكتب {name} هدف فريقك قريبًا",
-    "teamGoalLine": "هدف فريقك، {line}",
-    "startUnderIt": "ابدأ هدفًا تحته"
+    "startUnderIt": "أضف هدفًا تحته",
+    "teamGoalOf": "هدف {name} لفريقك",
+    "serves": "لهدف الشركة: {goal}"
   },
   "Company": {
     "you": "أنت",
     "noCompanyGoals": "لا أهداف للشركة بعد",
     "company": "الشركة",
-    "addAUnitGoal": "إضافة هدف للوحدة",
+    "addAUnitGoal": "إضافة هدف للفريق",
     "drafts": "لم تُنشر بعد",
     "notPublished": "مسودة",
     "goals": "{count, plural, one {هدف واحد} other {# أهداف}}",
@@ -215,6 +217,43 @@
     "nudgeTitle": "ذكّر {name} بكتابة خطته وإرسالها",
     "nudgeFailed": "تعذر إرسال التذكير",
     "legendTeam": "تحت هدف الفريق",
-    "legendOther": "تحت هدف آخر"
+    "legendOther": "تحت هدف آخر",
+    "noneStarted": "{count, plural, one {لم تبدأ بعد} other {لم تبدأ أي من الخطط الـ #}}"
+  },
+  "TeamWriter": {
+    "title": "هدف فريقك لـ {year}",
+    "under": "تحت أي هدف للشركة؟",
+    "theGoal": "الهدف",
+    "placeholder": "ما يفعله فريقك من أجله هذا العام",
+    "measuredBy": "يقاس بـ",
+    "howItShows": "كما يراه فريقك",
+    "underLine": "تحت {goal}",
+    "publish": "انشره لفريقك",
+    "draft": "احفظه كمسودة",
+    "published": "تم نشر هدف فريقك",
+    "kept": "حُفظ كمسودة",
+    "failed": "تعذر حفظ الهدف",
+    "cancel": "إلغاء"
+  },
+  "PlanWriter": {
+    "title": "هدف جديد",
+    "ideas": "أفكار لك",
+    "toward": "نحو {goal}",
+    "fromJob": "من وظيفتك",
+    "useIt": "استخدمها",
+    "inUse": "مستخدمة",
+    "theGoal": "الهدف",
+    "placeholder": "ماذا ستنجز هذا العام؟",
+    "countsToward": "يساهم في",
+    "onlyMine": "خاص بي فقط",
+    "share": "حصته من خطتك",
+    "even": "متساوية",
+    "measuredBy": "يقاس بـ",
+    "cancel": "إلغاء",
+    "add": "أضف إلى خطتك",
+    "failed": "تعذّر إضافة الهدف",
+    "another": "هدف آخر",
+    "steps": "{count} مراحل",
+    "byHand": "نسبة تحرّكها بنفسك"
   }
 }

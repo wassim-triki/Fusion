@@ -4,13 +4,13 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth, PageFailure } from "@repo/auth";
-import type { AddPlanObjectiveRequest, CycleSummaryDto, EmployeePlanDto, PlanObjectiveDto, PlanStarterDto, UpdateRequestDto } from "@repo/api";
+import type { CycleSummaryDto, EmployeePlanDto, PlanObjectiveDto, PlanStarterDto, UpdateRequestDto } from "@repo/api";
 import { cn } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { ArrowUp, Clock, Plus, Send, TrendingUp } from "@repo/ds/icons";
 import { AsyncButton, Said } from "@repo/ds/shell";
-import { PersonInitials } from "@repo/performance-ui";
+import { PersonInitials, PlanChain, planShares, type TeamGoal } from "@repo/performance-ui";
 import { useAlignmentTargets, useMyPlan, useObjectiveProgress, usePlanMutations } from "../../api/use-performance";
 import { useUpdateRequests } from "../../api/use-update-requests";
 import { reportPerformanceFailure } from "../../api/performance-failure";
@@ -20,14 +20,14 @@ import { GoalState } from "../objective-record/goal-state";
 import { useObjectiveRecord } from "../objective-record/use-objective-record";
 import { OwnerChangeRequest } from "../plan/change-requests";
 import { DevelopmentSection } from "../plan/development-section";
-import { PlanGoalComposer } from "../plan/goal-composer";
 import { activeReturn } from "../plan/plan-lib";
 import { openRequestsFor } from "../update-requests/update-requests";
 import { dayMonth, firstName, fullDay } from "../year/year-words";
 import { CarriedFrom } from "./carried-from";
+import { PlanGoalWriter } from "./plan-goal-writer";
 import { PlanStarters, usePlanStarters } from "./plan-starters";
 import { GOALS_SPOTS } from "./goals-tour";
-import { TeamGoalStrip, type TeamGoal } from "./team-goal-strip";
+import { TeamGoalStrip } from "./team-goal-strip";
 
 export const todayIso = () => {
   const now = new Date();
@@ -41,12 +41,6 @@ function teamGoalsDueOn(cycle: CycleSummaryDto): string {
   return `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}-${String(from.getDate()).padStart(2, "0")}`;
 }
 
-/** Each goal's share of the plan: its weight, or an even share before any weight exists. */
-
-export function planShares(goals: Pick<PlanObjectiveDto, "id" | "planWeight">[]): Map<string, number> {
-  const even = goals.length ? 100 / goals.length : 0;
-  return new Map(goals.map((goal) => [goal.id, goal.planWeight ?? even]));
-}
 
 /** The goal to update first from the page's one button: never updated, else updated longest ago. */
 export function nextToUpdate<T extends Pick<PlanObjectiveDto, "canUpdateProgress" | "lastProgressAt">>(goals: T[]): T | null {
@@ -79,7 +73,7 @@ export function GoalsYou({ cycle, header, team }: {
   // The composer, open on a blank goal or on a suggested starter (D-59).
   const [composing, setComposing] = useState<PlanStarterDto | boolean>(false);
   const drafting = Boolean(state.data) && !plan?.isLocked && plan?.state !== "Submitted" && (plan ? plan.canAuthor : state.data!.participatesInCycle);
-  const starters = usePlanStarters(cycle.id, drafting && (plan?.objectives.length ?? 0) === 0);
+  const starters = usePlanStarters(cycle.id, drafting);
 
   if (state.isLoading) return <>{header()}<YouGhost /></>;
   if (state.error || !state.data) return <>{header()}<PageFailure error={state.error} onRetry={state.refetch} /></>;
@@ -123,34 +117,120 @@ export function GoalsYou({ cycle, header, team }: {
     </AsyncButton>
   ) : undefined;
 
-  const composer = composing ? (
-    <PlanGoalComposer
-      open
-      onOpenChange={(open) => { if (!open) setComposing(false); }}
-      cycle={cycle}
-      targets={targets.data ?? []}
-      standaloneAllowed={plan?.readiness.standaloneAllowed ?? preview?.standaloneAllowed ?? false}
-      teamName={plan?.orgUnitName ?? preview?.orgUnitName}
-      starter={typeof composing === "object" ? composing : undefined}
-      defaultMethod={plan?.readiness.defaultMeasurementMethod ?? preview?.defaultMeasurementMethod}
-      otherWeightTotal={plan?.readiness.weightTotal ?? 0}
-      onCreate={async (request: Omit<AddPlanObjectiveRequest, "expectedVersion">) => {
-        // The first goal makes the plan; the two calls run in order so the plan exists before the goal is added.
-        const current = plan ?? await mutations.create.mutateAsync(cycle.version);
-        await mutations.addObjective.mutateAsync({ request, expectedVersion: current.version });
-        toast.success(t("goalAdded"));
-      }}
-      onUpdate={async () => undefined}
-    />
+  const taken = new Set(goals.map((goal) => goal.title.trim().toLowerCase()));
+  // An idea that only repeats a goal above isn't one.
+  const aboveTitles = new Set((targets.data ?? []).map((target) => target.title.trim().toLowerCase()));
+  const weighted = goals.some((goal) => goal.planWeightIsSet);
+  const canAdd = canAuthor && !running && plan?.state !== "Submitted";
+  const addingAt = !composing || typeof composing !== "object" ? (composing ? "own" : null)
+    : team && composing.parentObjectiveId === team.goal.id ? "team" : composing.parentObjectiveId ? "company" : "own";
+  const writer = composing ? (
+        <PlanGoalWriter
+          key="writer"
+          cycle={cycle}
+          targets={targets.data ?? []}
+          teamGoalId={team?.goal.id ?? null}
+          standaloneAllowed={plan?.readiness.standaloneAllowed ?? preview?.standaloneAllowed ?? false}
+          ideasLoading={starters.isLoading}
+          ideas={(starters.data ?? []).filter((idea) => !taken.has(idea.title.trim().toLowerCase()) && !aboveTitles.has(idea.title.trim().toLowerCase()))
+            // Only the ideas that fit the group it was opened in: toward Karim's, toward the company, or just hers.
+            .filter((idea) => addingAt === "team" ? idea.parentObjectiveId === team?.goal.id
+              : addingAt === "company" ? !!idea.parentObjectiveId && idea.parentObjectiveId !== team?.goal.id
+              : !idea.parentObjectiveId).slice(0, 3)}
+          start={typeof composing === "object" ? composing : null}
+          weightLeft={weighted ? Math.max(0, 100 - (plan?.readiness.weightTotal ?? 0)) : null}
+          onAdd={async (request) => {
+            // The first goal makes the plan; the two calls run in order so the plan exists before the goal is added.
+            const current = plan ?? await mutations.create.mutateAsync(cycle.version);
+            await mutations.addObjective.mutateAsync({ request, expectedVersion: current.version });
+            toast.success(t("goalAdded"));
+          }}
+          onTakeIdea={setComposing}
+          onCancel={() => setComposing(false)}
+        />
   ) : null;
+  
+  const addLane = canAdd ? (
+    composing ? (
+      <div className="pt-4">{writer}</div>
+    ) : (
+      <button type="button" onClick={() => setComposing(true)}
+        className="-mx-3.5 flex items-center gap-2.5 rounded-inset px-3.5 py-4 text-start text-muted-foreground hover:bg-foreground/[0.035] hover:text-foreground">
+        <Plus aria-hidden className="size-4" />
+        {t("addAGoal")}
+      </button>
+    )
+  ) : null;
+  const askFor = (goal: PlanObjectiveDto) => {
+    const asked = returned?.changeRequests.find((request) => request.objectiveId === goal.id);
+    return returned && asked && plan ? (
+      <div className="pb-3">
+        <OwnerChangeRequest
+          request={asked}
+          reviewerName={returned.actorName ?? t("yourReviewer")}
+          decidedAt={returned.decidedAt}
+          canAddress={plan.canAuthor}
+          onAddress={async (reply) => {
+            try {
+              await mutations.addressChangeRequest.mutateAsync({ requestId: asked.id, reply, expectedVersion: plan.version });
+              return true;
+            } catch (error) {
+              reportPerformanceFailure(error, t("couldNotSave"));
+              return false;
+            }
+          }}
+        />
+      </div>
+    ) : null;
+  };
 
-  const addLane = canAuthor && !running && plan?.state !== "Submitted" ? (
-    <button type="button" onClick={() => setComposing(true)}
-      className="-mx-3.5 flex items-center gap-2.5 rounded-inset px-3.5 py-4 text-start text-muted-foreground hover:bg-foreground/[0.035] hover:text-foreground">
-      <Plus aria-hidden className="size-4" />
-      {t("addAGoal")}
-    </button>
-  ) : null;
+  if (!running) {
+    // While it's written (B-753): one card, the team's goal at the head and the plan as a chain under it.
+    return (
+      <>
+        {header(actions)}
+        {team === null ? (
+          <TeamGoalStrip team={null} lead={reviewer ? { name: reviewer, id: reviewerId } : null} dueOn={teamGoalsDueOn(cycle)}
+            under={0} total={goals.length} onOpen={(objectiveId) => record.open(refFor(objectiveId))} />
+        ) : null}
+        <section data-tour={GOALS_SPOTS.plan} className="grid gap-5 rounded-surface bg-card px-6 py-[22px]">
+          <PlanTop plan={plan} cycle={cycle} even={even} reviewer={reviewer} reviewerId={reviewerId} today={today} />
+          {returned ? (
+            <div className="flex items-start gap-3 rounded-inset bg-inlay px-3.5 py-2.5">
+              <PersonInitials name={returned.actorName} id={returned.actorEmployeeId} size="xs" />
+              <div className="grid gap-0.5">
+                <span className="type-control text-muted-foreground">{t("asked", { name: firstName(returned.actorName) || t("yourReviewer"), day: dayMonth(returned.decidedAt, locale) })}</span>
+                {returned.feedback ? <Said>{returned.feedback}</Said> : null}
+              </div>
+            </div>
+          ) : null}
+          <div data-tour={GOALS_SPOTS.lanes}>
+            <PlanChain
+              team={team ?? null}
+              goals={goals}
+              shares={shares}
+              openId={goals.find((goal) => record.isOpen(refFor(goal.id)))?.id ?? null}
+              onOpen={(objectiveId) => record.open(refFor(objectiveId))}
+              below={askFor}
+              adding={addingAt}
+              writer={writer}
+              onAddUnder={canAdd && team ? () => setComposing({ title: "", parentObjectiveId: team.goal.id, parentTitle: team.goal.title, measure: null }) : undefined}
+              onAddCompany={canAdd ? () => setComposing({ title: "", parentObjectiveId: team?.parent?.id ?? (targets.data ?? []).find((x) => x.ownershipScope === "Company")?.id ?? null, parentTitle: null, measure: null }) : undefined}
+              onAdd={canAdd ? () => setComposing({ title: "", parentObjectiveId: null, parentTitle: null, measure: null }) : undefined}
+            />
+          </div>
+        </section>
+        {drafting && !composing && goals.length === 0 && starters.data?.length ? (
+          <PlanStarters starters={starters.data} taken={goals.map((goal) => goal.title)} onAdd={setComposing} />
+        ) : null}
+        {user?.employeeId ? (
+          <div id="development" className="scroll-mt-6">
+            <DevelopmentSection cycleId={cycle.id} employeeId={user.employeeId} />
+          </div>
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <>
@@ -163,7 +243,7 @@ export function GoalsYou({ cycle, header, team }: {
           under={team ? goals.filter((goal) => goal.parentObjectiveId === team.goal.id).length : 0}
           total={goals.length}
           onOpen={(objectiveId) => record.open(refFor(objectiveId))}
-          onStart={team && drafting && canAuthor ? () => setComposing({ title: "", parentObjectiveId: team.goal.id, parentTitle: team.goal.title }) : undefined}
+          onStart={team && drafting && canAuthor ? () => setComposing({ title: "", parentObjectiveId: team.goal.id, parentTitle: team.goal.title, measure: null }) : undefined}
         />
       ) : null}
       <section data-tour={GOALS_SPOTS.plan} className="grid gap-1.5 rounded-surface bg-card px-6 py-[22px]">
@@ -219,7 +299,6 @@ export function GoalsYou({ cycle, header, team }: {
         {goals.length ? (
           <div className="grid">
             {goals.map((goal, index) => {
-              const asked = returned?.changeRequests.find((request) => request.objectiveId === goal.id);
               return (
                 <div key={goal.id} data-tour={index === 0 ? GOALS_SPOTS.lanes : undefined} className={cn(index > 0 && "border-t border-border")}>
                   <Lane
@@ -233,25 +312,7 @@ export function GoalsYou({ cycle, header, team }: {
                     requests={requests.data}
                     onOpen={() => record.open(refFor(goal.id))}
                   />
-                  {returned && asked && plan ? (
-                    <div className="pb-3">
-                      <OwnerChangeRequest
-                        request={asked}
-                        reviewerName={returned.actorName ?? t("yourReviewer")}
-                        decidedAt={returned.decidedAt}
-                        canAddress={plan.canAuthor}
-                        onAddress={async (reply) => {
-                          try {
-                            await mutations.addressChangeRequest.mutateAsync({ requestId: asked.id, reply, expectedVersion: plan.version });
-                            return true;
-                          } catch (error) {
-                            reportPerformanceFailure(error, t("couldNotSave"));
-                            return false;
-                          }
-                        }}
-                      />
-                    </div>
-                  ) : null}
+                  {askFor(goal)}
                 </div>
               );
             })}
@@ -275,7 +336,7 @@ export function GoalsYou({ cycle, header, team }: {
         )}
       </section>
 
-      {drafting && starters.data?.length ? (
+      {drafting && !composing && goals.length === 0 && starters.data?.length ? (
         <PlanStarters starters={starters.data} taken={goals.map((goal) => goal.title)} onAdd={setComposing} />
       ) : null}
 
@@ -284,7 +345,6 @@ export function GoalsYou({ cycle, header, team }: {
           <DevelopmentSection cycleId={cycle.id} employeeId={user.employeeId} />
         </div>
       ) : null}
-      {composer}
     </>
   );
 }
@@ -331,8 +391,8 @@ function PlanTop({ plan, cycle, even, reviewer, reviewerId, today }: {
       </div>
       {waiting ? (
         // D-49: who it's with, and since when.
-        <span className="ms-auto flex items-center gap-2 type-control text-muted-foreground">
-          <PersonInitials name={reviewer} id={reviewerId} size="xs" />
+        <span className="ms-auto flex items-center gap-2.5 rounded-full bg-primary/10 py-1.5 ps-1.5 pe-4 type-control-strong text-primary-ink">
+          <PersonInitials name={reviewer} id={reviewerId} size="sm" />
           {plan.submittedAt
             ? t("withSince", { name: firstName(reviewer) || t("yourReviewer"), day: dayMonth(plan.submittedAt, locale) })
             : t("with", { name: firstName(reviewer) || t("yourReviewer") })}
@@ -463,11 +523,39 @@ function Lane({ goal, cycleId, share, even, running, today, open, requests, onOp
   );
 }
 
+/** The plan card's shape while it loads (B-753): title, bar, the team's goal with its slot, then the goals. */
 function YouGhost() {
+  const bone = "animate-pulse rounded-full bg-muted-foreground/15";
   return (
-    <div aria-hidden className="grid gap-[18px]">
-      <div className="h-[132px] animate-pulse rounded-surface bg-card" />
-      <div className="h-[280px] animate-pulse rounded-surface bg-card" />
+    <div aria-hidden className="grid gap-5 rounded-surface bg-card px-6 py-[22px]">
+      <div className="grid gap-2">
+        <span className={cn(bone, "h-5 w-44")} />
+        <span className={cn(bone, "h-3.5 w-36")} />
+      </div>
+      <div className="grid gap-2">
+        <span className={cn(bone, "h-3.5 w-full")} />
+        <div className="flex justify-between"><span className={cn(bone, "h-3 w-32")} /><span className={cn(bone, "h-3 w-24")} /></div>
+      </div>
+      <div className="grid gap-4 rounded-inset bg-inlay p-5">
+        <div className="flex items-center gap-5">
+          <span className={cn(bone, "h-10 w-16")} />
+          <div className="grid grow gap-2"><span className={cn(bone, "h-3 w-36")} /><span className={cn(bone, "h-5 w-2/3")} /><span className={cn(bone, "h-3 w-1/2")} /></div>
+        </div>
+        <span className="ms-[106px] h-12 animate-pulse rounded-inset bg-muted-foreground/10" />
+      </div>
+      {[58, 46].map((width) => (
+        // One per group under the team's goal: its label, a goal and its add row.
+        <div key={width} className="grid gap-3">
+          <span className={cn(bone, "h-3.5 w-40")} />
+          <div className="flex items-center gap-3.5 border-b border-border pb-4">
+            <span className={cn(bone, "size-2.5")} />
+            <div className="grid grow gap-2"><span className={cn(bone, "h-4")} style={{ width: `${width}%` }} /><span className={cn(bone, "h-3 w-32")} /></div>
+            <span className={cn(bone, "h-1.5 w-16")} />
+            <span className={cn(bone, "h-4 w-9")} />
+          </div>
+          <div className="flex items-center gap-3"><span className={cn(bone, "size-7")} /><span className={cn(bone, "h-3.5 w-48")} /></div>
+        </div>
+      ))}
     </div>
   );
 }

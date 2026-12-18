@@ -51,7 +51,7 @@ public sealed record ProposedPerson(
     string Key, string FirstName, string LastName, string? PreferredName, string? Number, string? Email,
     string JobKey, string UnitKey, string? PlaceKey, string? ManagerKey, Guid? ExistingManagerId,
     DateOnly StartDate, bool StartAssumed, CompanyImportOrigin Origin, IReadOnlyList<ProposedFix> Fixes,
-    Guid? ExistingId = null, IReadOnlyList<ProposedChange>? Changes = null)
+    Guid? ExistingId = null, IReadOnlyList<ProposedChange>? Changes = null, DateOnly? LastDay = null)
 {
     public bool IsNew => ExistingId is null;
     public bool IsChanged => Changes is { Count: > 0 };

@@ -115,6 +115,7 @@ export function directionScopeLabel(node: Pick<GoalNodeDto, "ownershipScope" | "
 export type RecordSectionId =
   | "hero"
   | "status"
+  | "details"
   | "story"
   | "units"
   | "description"
@@ -129,7 +130,8 @@ export type RecordSectionRow = RecordSectionId | readonly [RecordSectionId, Reco
  * about it. A section appears only when it has something true to say.
  */
 export function resolveSections(record: ObjectiveRecord): RecordSectionRow[] {
-  const rows: RecordSectionRow[] = ["hero"];
+  // What the goal is comes first, then its year against the pace (B-753).
+  const rows: RecordSectionRow[] = ["details", "hero"];
   // The owner's state already reads in the head and the story; the reviewer acknowledges a risky one here.
   if (record.source.status && record.source.canAcknowledgeStatus) rows.push("status");
   // A person's goal tells its story of updates; direction shows the units carrying it, and its updates too where

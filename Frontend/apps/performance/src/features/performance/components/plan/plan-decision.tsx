@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, ShieldCheck } from "@repo/ds/icons";
+import { ShieldCheck } from "@repo/ds/icons";
 import type { EmployeePlanDto } from "@repo/api";
 import { Button } from "@repo/ds/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@repo/ds/components/ui/dialog";
@@ -11,89 +11,6 @@ import { AsyncButton } from "@repo/ds/shell";
 import { useTranslations } from "next-intl";
 import { performanceFailure, reportPerformanceFailure } from "../../api/performance-failure";
 import { usePlanReviewMutations } from "../../api/use-performance";
-
-/**
- * The reviewer's decision on a plan put forward (D-109): send it back with a note, or approve it. Approving says what
- * follows on the button and confirms where the buttons were; sending back asks for the note first. Only the assigned
- * reviewer gets it (the server's `canDecide`).
- */
-export function PlanDecision({ plan, firstName, onApproved }: { plan: EmployeePlanDto; firstName: string; onApproved: () => void }) {
-  const t = useTranslations("plan.PlanDecision");
-  const mutations = usePlanReviewMutations(plan.cycleId, plan.id);
-  const [open, setOpen] = useState(false);
-  const [note, setNote] = useState("");
-  const returning = mutations.returnForRevision.isLoading;
-
-  return (
-    <>
-      <Button writes variant="outline" onClick={() => setOpen(true)}>
-        {t("sendBack")}
-      </Button>
-      <AsyncButton
-        pending={mutations.approve.isLoading}
-        title={t("approveSays", { firstName })}
-        onClick={async () => {
-          try {
-            await mutations.approve.mutateAsync(plan.version);
-            onApproved();
-            toast.success(t("approved", { firstName }));
-          } catch (error) {
-            reportPerformanceFailure(error, t("couldNotApprove"));
-          }
-        }}
-      >
-        <Check className="size-4" data-icon="inline-start" /> {t("approve")}
-      </AsyncButton>
-
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          if (returning) return;
-          setOpen(next);
-          if (!next) setNote("");
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("sendBackTitle", { firstName })}</DialogTitle>
-            <DialogDescription>{t("sendBackSays", { firstName })}</DialogDescription>
-          </DialogHeader>
-          <Textarea
-            aria-label={t("whatShouldChange", { firstName })}
-            placeholder={t("whatShouldChange", { firstName })}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            rows={4}
-            className="min-h-24"
-            autoFocus
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={returning}>
-              {t("cancel")}
-            </Button>
-            <AsyncButton
-              pending={returning}
-              disabled={note.trim().length === 0}
-              onClick={async () => {
-                try {
-                  await mutations.returnForRevision.mutateAsync({ feedback: note.trim(), changeRequests: [], expectedVersion: plan.version });
-                  toast.success(t("sentBack", { firstName }));
-                  setOpen(false);
-                  setNote("");
-                } catch (error) {
-                  if (performanceFailure(error).refresh) setOpen(false);
-                  reportPerformanceFailure(error, t("couldNotSendBack"));
-                }
-              }}
-            >
-              {t("sendBackConfirm", { firstName })}
-            </AsyncButton>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
 
 /**
  * The administrator's escape hatch for a submitted plan whose reviewer cannot decide. Quiet by design:

@@ -10,7 +10,7 @@ metadata:
 
 **Sign-in (2026-11-13):** two steps: `input[type=email]`, button Continue, then `input[type=password]` and Sign in. Wait for networkidle plus ~3 s before filling (hydration clears the email), re-check the value. Home never goes network-idle (the notification stream): wait for its "Needs you" / "Nothing needs you today" heading instead. The shell scrolls an inner container, so `fullPage` shots stop at 900px: scroll with `mouse.wheel`.
 
-**On request only (2026-10-06):** rendered QA runs only when the user asks; the old `.local-docs/qa` harness was deleted. Use the playwright-cli skill or this recipe.
+**Superseded 2026-12-14:** UI changes are rendered and checked briefly before handover ([[check-ui-rendered-before-handover]]). Was (2026-10-06): rendered QA only on request; the old `.local-docs/qa` harness was deleted. Use the playwright-cli skill or this recipe.
 
 **Update 2026-10-02:** `apps/shell` no longer has `playwright.config.ts`/e2e specs; drive `require("C:/Code/EY/Fusion/Frontend/node_modules/playwright")` chromium from a scratchpad Node script (sign-in button: `getByRole("button",{name:"Sign in",exact:true})` — "Sign in with SSO" also matches). Older notes below.
 

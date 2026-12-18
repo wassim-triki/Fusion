@@ -38,9 +38,9 @@
   },
   "RequestComposer": {
     "askForFeedback": "طلب ملاحظات",
-    "howIsLanding": "كيف يُستقبل «{title}»؟",
     "yourQuestion": "سؤالك",
-    "ask": "اسأل",
+    "questionPlaceholder": "ما الذي تود أن يلقوا نظرة عليه؟",
+    "ask": "من تسأل",
     "about": "بخصوص",
     "answerBy": "الرد قبل",
     "cancel": "إلغاء",
@@ -48,12 +48,6 @@
     "sendRequest": "إرسال الطلب",
     "askedColleague": "سُئل {length} زميل.",
     "askedColleagues": "سُئل {length} زملاء."
-  },
-  "DueBlock": {
-    "overdue": "متأخر",
-    "due": "الاستحقاق",
-    "today": "اليوم",
-    "tomorrow": "غدًا"
   },
   "FeedbackDrawer": {
     "aColleague": "زميل",
@@ -93,17 +87,27 @@
     "feedback": "الملاحظات",
     "askForFeedback": "طلب ملاحظات",
     "giveFeedback": "تقديم ملاحظات",
-    "noFeedbackAboutYourTeam": "لا ملاحظات عن فريقك بعد",
-    "toAnswer": "للرد عليها",
-    "whatYouGot": "ما وصلك",
-    "aboutYourTeam": "عن فريقك",
     "nothingYet": "لا شيء مطلوب منك ولا شيء وصلك بعد",
     "askAboutOneOfYourGoals": "اطلب رأيًا في أحد أهدافك",
-    "askAboutIt": "اطلب"
-  },
-  "FeedbackPage": {
-    "feedback": "الملاحظات",
-    "showOlder": "عرض الأقدم"
+    "askAboutIt": "اطلب",
+    "givePraise": "قدّم إشادة",
+    "waitingOnYou": "بانتظارك",
+    "yourTeam": "فريقك",
+    "people": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
+    "forYou": "لك",
+    "sayThanks": "قل شكرًا",
+    "answeredName": "أجاب {name}، {day}",
+    "answeredYou": "أجابك، {day}",
+    "helpedName": "ساعد {name}، {day}",
+    "praise": "إشادة",
+    "praiseName": "أشِد بـ{name}",
+    "showMore": "عرض {count} أخرى",
+    "praiseKind": "إشادة",
+    "feedbackKind": "ملاحظات",
+    "managerOnly": "للمدير فقط",
+    "nothingYetAbout": "لا شيء بعد",
+    "feedbackCount": "{count} ملاحظات",
+    "praiseCount": "{count} إشادات"
   },
   "FeedbackCard": {
     "to": "إلى",
@@ -116,57 +120,15 @@
     "whatYouAsked": "ما طلبته"
   },
   "AskedOfYou": {
-    "askedYou": "سألك · {requestedAt}",
     "overdue": "متأخر منذ {dueDate}",
-    "by": "قبل {dueDate}"
+    "by": "قبل {dueDate}",
+    "answer": "أجب",
+    "asksYou": "يسألك",
+    "question": "سؤال"
   },
   "YourRequest": {
-    "overdue": "متأخر",
-    "due": "الاستحقاق",
     "closed": "مغلق",
     "ofAnswered": "{answered} من {invited} أجابوا"
-  },
-  "RequestView": {
-    "askedYou": "سألك {name}",
-    "open": "مفتوح",
-    "closed": "مغلق",
-    "asked": "طُلب {requestedAt}",
-    "due": "· مستحق في {dueDate}",
-    "closed2": "· أُغلق {closedAt}",
-    "closeRequest": "إغلاق الطلب",
-    "askedOfYou": "مطلوب منك",
-    "yourRequests": "طلباتك"
-  },
-  "FullView": {
-    "asked": "طُلب",
-    "answered": "ردّ {answered}",
-    "declined": "· اعتذر {declined}",
-    "waiting": "· {length} بانتظار الرد",
-    "answers": "الردود",
-    "hasntAnsweredYet": "لم يرد {name} بعد",
-    "noAnswers": "لا ردود",
-    "declined2": "اعتذر {name}: {declineReason}",
-    "statusAnswered": "تم الرد",
-    "answeredOn": "ردّ في {day}",
-    "statusDeclined": "اعتذر",
-    "statusWaiting": "بانتظار الرد"
-  },
-  "InviteeView": {
-    "answered": "تم الرد {sentAt}",
-    "yourAnswer": "ردك",
-    "youDeclinedThisRequest": "اعتذرت عن هذا الطلب.",
-    "closedThisRequest": "أغلق {name} هذا الطلب.",
-    "yourFeedbackFor": "ملاحظاتك لـ{name}",
-    "yourAnswerFor": "ردك لـ{name}",
-    "andTheirManagerReadIt": "يقرؤه {name} ومديره، مع اسمك",
-    "decline": "اعتذار",
-    "sendAnswer": "إرسال الرد",
-    "reason": "السبب",
-    "optional": "(اختياري)",
-    "declineRequest": "الاعتذار عن الطلب"
-  },
-  "RequestSkeleton": {
-    "loadingThisRequest": "جارٍ تحميل هذا الطلب"
   },
   "RequestUpdateDialog": {
     "askForAnUpdate": "طلب تحديث من {personName}",
@@ -191,21 +153,6 @@
   "ObjectiveRequestMarker": {
     "asked": "طلب {value} · {formatDate}"
   },
-  "RequestDrawer": {
-    "yourRequest": "طلبك",
-    "yourRequestDue": "طلبك · الاستحقاق {dueDate}",
-    "yourRequestClosed": "طلبك · مغلق",
-    "asked": "المطلوب منهم",
-    "answered": "تم الرد",
-    "declined": "اعتذر",
-    "waiting": "ليس بعد",
-    "answers": "{count, plural, =0 {الردود} other {الردود · #}}",
-    "noAnswersYet": "لا ردود بعد",
-    "aColleague": "زميل",
-    "openTheRequest": "فتح الطلب",
-    "unavailable": "هذا الطلب غير متاح لك.",
-    "loading": "جارٍ تحميل الطلب"
-  },
   "PraiseWall": {
     "praiseSomeone": "أشِد بأحدهم",
     "who": "من",
@@ -215,16 +162,14 @@
     "whatTheyDid": "ما الذي فعلوه",
     "whatDidNameDo": "ماذا فعل {name}؟",
     "whatDidTheyDo": "ماذا فعلوا؟",
-    "managerHears": "سيعلم مدير {name} بذلك أيضًا",
-    "managersHear": "سيعلم مديروهم بذلك أيضًا",
     "everyoneSees": "يراها الجميع في الشركة",
     "sendPraise": "أرسل الإشادة",
     "sentTo": "أُرسلت الإشادة إلى {names}",
     "undo": "تراجع",
-    "couldNotUndo": "تعذّر التراجع"
-  },
-  "GotGroup": {
-    "ofAnswered": "{answered} من {invited} أجابوا",
-    "hasntAnsweredYet": "{name} لم يجب بعد"
+    "couldNotUndo": "تعذّر التراجع",
+    "praiseName": "أشِد بـ{name}",
+    "remove": "إزالة {name}",
+    "addSomeone": "أضف شخصًا",
+    "whichValue": "أي قيمة يجسّدها ذلك؟"
   }
 }

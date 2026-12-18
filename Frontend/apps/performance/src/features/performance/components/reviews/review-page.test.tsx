@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PerformanceReviewDto, ReviewYearItemDto } from "@repo/api";
@@ -7,6 +7,7 @@ import { ReviewPage } from "./review-page";
 const m = vi.hoisted(() => ({
   record: null as PerformanceReviewDto | null,
   year: [] as ReviewYearItemDto[],
+  picks: [] as { kind: "Goal" | "Question"; id: string; keys: string[] }[],
   look: null as { flag: { kind: string; managerAverage: number; everyoneAverage: number } } | null,
   saveSelf: vi.fn(), submitSelf: vi.fn(), saveManager: vi.fn(), submitManager: vi.fn(), close: vi.fn(),
   acknowledge: vi.fn(), draft: vi.fn(), takeBack: vi.fn(), nudge: vi.fn(), talk: vi.fn(), comment: vi.fn(), change: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock("../../api/use-review-work", () => ({
   useScheduleCommands: () => ({ moveReview: { mutateAsync: vi.fn(), isLoading: false } }),
   useReviewsApi: () => ({ draft: m.draft }),
   useReviewYear: () => ({ data: m.year, isLoading: false }),
+  useReviewYearPicks: () => ({ data: m.picks, isLoading: false }),
   useCalibrationLook: () => ({ data: m.look }),
   useReviewActions: () => ({
     takeBack: { mutateAsync: m.takeBack, isLoading: false }, nudge: { mutateAsync: m.nudge, isLoading: false },
@@ -82,77 +84,85 @@ function review(overrides: Partial<PerformanceReviewDto>): PerformanceReviewDto 
 beforeEach(() => {
   vi.clearAllMocks();
   m.look = null;
+  m.picks = [];
   m.year = [{ number: 1, key: praiseKey, kind: "praise", at: "2026-10-05T10:00:00Z", who: "Salah Ben Hassine", title: null, body: "The incident drill was the best we have run.", path: null, private: false }];
   for (const fn of [m.saveSelf, m.submitSelf, m.saveManager, m.submitManager]) fn.mockResolvedValue({ id: "review-1", state: "ManagerAssessment", dueDate: null, version: 3 });
 });
 
 describe("Writing a review beside the year (H3)", () => {
-  it("a self-review opens on empty answers with a draft a click away, each sentence citing its source (D-68)", async () => {
+  it("a self-review opens on the first goal with what the year says beside it, drafts from what she ticks and sends when done (B-764)", async () => {
     m.record = review({});
-    m.draft.mockResolvedValue({ outcome: "Drafted", sentences: [{ text: "I ran the incident drill.", sources: [{ kind: "praise", key: praiseKey, label: "", path: null, subjectVisible: true, excerpt: "" }] }, { text: "Salah called it the best.", sources: [{ kind: "praise", key: praiseKey, label: "", path: null, subjectVisible: true, excerpt: "" }] }], sourceCount: 4, privateSentenceCount: 0, sourceKinds: [] });
+    m.picks = [{ kind: "Goal", id: goal.itemId, keys: [praiseKey] }, { kind: "Question", id: "q-keep", keys: [] }];
+    m.draft.mockResolvedValue({ outcome: "Drafted", sentences: [{ text: "I ran the incident drill.", sources: [{ kind: "praise", key: praiseKey, label: "", path: null, subjectVisible: true, excerpt: "" }] }], sourceCount: 1, privateSentenceCount: 0, sourceKinds: [] });
     render(<ReviewPage />);
     expect(screen.getByRole("heading", { name: "Your self-review" })).toBeTruthy();
     expect(m.draft).not.toHaveBeenCalled();
-    expect(screen.getAllByText("71%")).toHaveLength(2);
-    expect(screen.getByRole("img", { name: "66 % of 85 %" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Draft from my year/ }));
-    await waitFor(() => expect(m.draft).toHaveBeenCalledWith("review-1", "Question", "q-keep"));
-    expect(await screen.findByText("AI draft from your year")).toBeTruthy();
-    fireEvent.click(screen.getByText(/I ran the incident/));
+    fireEvent.click(screen.getByRole("button", { name: /The incident drill/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft from this" }));
+    await waitFor(() => expect(m.draft).toHaveBeenCalledWith("review-1", "Goal", goal.itemId, [praiseKey]));
     await waitFor(() => expect(m.saveSelf).toHaveBeenCalledWith(expect.objectContaining({
-      answers: [{ questionId: "q-keep", text: "I ran the incident drill. Salah called it the best.", citations: [
-        { text: "I ran the incident drill.", key: praiseKey }, { text: "Salah called it the best.", key: praiseKey }] }],
+      items: expect.arrayContaining([expect.objectContaining({ itemId: goal.itemId, reflection: "I ran the incident drill." })]),
     })));
-    fireEvent.click(within(screen.getByRole("group", { name: "Your year overall" })).getByRole("button", { name: "Strong" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change grade" }));
+    expect((screen.getByRole("spinbutton", { name: "Grade" }) as HTMLInputElement).value).toBe("71");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "What went well this year?" }), { target: { value: "The release train." } });
+    fireEvent.click(screen.getByRole("radio", { name: "Strong" }));
     fireEvent.click(screen.getByRole("button", { name: /Send to Mariam/ }));
     await waitFor(() => expect(m.submitSelf).toHaveBeenCalledWith(expect.objectContaining({ overallRating: 4 })));
   });
 
-  it("every goal says where it got and its state, graded as a share of its target (B-458, B-459)", () => {
-    m.record = review({ items: [{ ...goal, status: "AtRisk" }, competency] });
-    render(<ReviewPage />);
-    expect(screen.getByText("66 % of 85 %")).toBeTruthy();
-    expect(screen.getByText("At risk")).toBeTruthy();
-    expect(screen.getAllByText("71%").length).toBe(2); // the goal's grade and the plan's
-    expect(screen.queryByText("0.71")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Change grade" }));
-    expect((screen.getByRole("spinbutton", { name: "Grade" }) as HTMLInputElement).value).toBe("71");
-  });
-
-  it("a sent self-review can be taken back until the manager sends theirs", async () => {
+  it("a sent self-review reads back and can be taken back until the manager sends theirs", async () => {
     m.record = review({ state: "ManagerAssessment", canEditSelfAssessment: false, canTakeBack: true,
       selfAssessment: { summary: "", overallRating: 4, savedAt: null, submittedAt: "2099-03-10T10:00:00Z" } });
     m.takeBack.mockResolvedValue({ id: "review-1", state: "SelfAssessment", dueDate: null, version: 4 });
     render(<ReviewPage />);
-    expect(screen.queryByRole("button", { name: /Draft from my year/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Mariam has your self-review" })).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Take it back" }));
     await waitFor(() => expect(m.takeBack).toHaveBeenCalled());
   });
 
-  it("the manager's review opens drafted from the year and says what it still waits on, a nudge each (D-60)", async () => {
-    m.record = review({ lens: "Reviewer", canEditSelfAssessment: false, canEditManagerAssessment: true, selfAssessment: null,
+  it("the manager's review waits on the self-review with a reminder, and his colleagues' faces carry their own (D-60)", async () => {
+    m.record = review({ lens: "Reviewer", canEditSelfAssessment: false, canEditManagerAssessment: true,
       peers: { nominatedAt: null, questions: [], people: [
         { employeeId: "leila", displayName: "Leila Ben Salah", source: "Fusion", requestId: "p1", state: "Open", declineNote: null, respondedAt: null, answers: [] },
         { employeeId: "rim", displayName: "Rim Mahjoub", source: "Fusion", requestId: "p2", state: "Answered", declineNote: null, respondedAt: null, answers: [] },
       ] } });
-    m.draft.mockResolvedValue({ outcome: "Abstained", sentences: [], sourceCount: 1, privateSentenceCount: 0, sourceKinds: [] });
     m.nudge.mockResolvedValue({ nudged: 1 });
-    // Before sending, he learns calibration will look at this one and why (D-185).
-    m.look = { flag: { kind: "ratesHigh", managerAverage: 4.4, everyoneAverage: 3.6 } };
     render(<ReviewPage />);
-    expect(screen.getByText("you rate higher than most managers, 4.4 against 3.6")).toBeTruthy();
-    await waitFor(() => expect(m.draft).toHaveBeenCalledWith("review-1", "Question", "q-m"));
-    expect(await screen.findByText("AI drafts this when Aicha's self-review is in")).toBeTruthy();
-    // Where each part comes from, and what the review waits on in plain words (B-454, B-464).
-    expect(screen.getByText("Asked by HR in FY2027 year-end")).toBeTruthy();
-    expect(screen.getByText("Set by HR for QA Automation Engineer")).toBeTruthy();
-    expect(screen.getByText("1 of 2 colleagues answered about Aicha")).toBeTruthy();
-    expect(screen.getByText("Still to answer: Leila")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Submit review" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Waiting on Aicha's self-review")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Submit review" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Remind Aicha" }));
     await waitFor(() => expect(m.nudge).toHaveBeenCalledWith("self"));
     fireEvent.click(screen.getByRole("button", { name: "Remind Leila" }));
     await waitFor(() => expect(m.nudge).toHaveBeenCalledWith("peers"));
+  });
+
+  it("the manager's review reads her words, drafts his answer from what he ticks of her year and submits (B-764)", async () => {
+    m.record = review({ lens: "Reviewer", state: "ManagerAssessment", canEditSelfAssessment: false, canEditManagerAssessment: true,
+      selfAssessment: { summary: "", overallRating: 4, savedAt: null, submittedAt: "2099-03-10T10:00:00Z" },
+      items: [{ ...goal, selfReflection: "I automated most of the suite." }, competency],
+      questions: [
+        { questionId: "q-keep", audience: "Person", sortOrder: 0, text: "What went well this year?", selfAnswer: "The release train.", managerAnswer: null, selfCitations: [], managerCitations: [] },
+        { questionId: "q-m", audience: "Manager", sortOrder: 0, text: "What should Aicha keep doing?", selfAnswer: null, managerAnswer: null, selfCitations: [], managerCitations: [] },
+      ] });
+    m.picks = [{ kind: "Question", id: "q-m", keys: [praiseKey] }];
+    m.draft.mockResolvedValue({ outcome: "Drafted", sentences: [{ text: "Keep running the drills.", sources: [{ kind: "praise", key: praiseKey, label: "", path: null, subjectVisible: true, excerpt: "" }] }], sourceCount: 1, privateSentenceCount: 0, sourceKinds: [] });
+    // Before sending, he learns calibration will look at this one and why (D-185).
+    m.look = { flag: { kind: "ratesHigh", managerAverage: 4.4, everyoneAverage: 3.6 } };
+    render(<ReviewPage />);
+    expect(screen.getByText("I automated most of the suite.")).toBeTruthy();
+    expect(screen.getByText("The release train.")).toBeTruthy();
+    expect(m.draft).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /The incident drill/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft from this" }));
+    await waitFor(() => expect(m.draft).toHaveBeenCalledWith("review-1", "Question", "q-m", [praiseKey]));
+    await waitFor(() => expect(m.saveManager).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("radio", { name: "Strong" }));
+    expect(screen.getByText("you rate higher than most managers, 4.4 against 3.6")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+    await waitFor(() => expect(m.submitManager).toHaveBeenCalledWith(expect.objectContaining({ overallRating: 4 })));
   });
 });
 

@@ -16,9 +16,9 @@ public sealed record FusionWorkLineDto(string Text, string? Meta = null, string?
 
 /// <summary>
 /// What an answer given in place did, said in the row once it's given (D-111): "Tarek's plan is approved", then what follows
-/// ("Tarek is told; the 3 goals are now live on Goals").
+/// ("Tarek is told; the 3 goals are now live on Goals"). <paramref name="Href"/>, when set, is where the result can be seen.
 /// </summary>
-public sealed record FusionWorkDoneDto(string Title, string? Detail = null);
+public sealed record FusionWorkDoneDto(string Title, string? Detail = null, string? Href = null);
 
 /// <summary>
 /// Something the home does in place with one click (B-434): posts <c>{}</c> to <paramref name="Path"/> below the module's

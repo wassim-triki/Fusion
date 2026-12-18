@@ -112,7 +112,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         ["peer-input"] = "Give input",
         ["acknowledge-result"] = "Read it",
         ["carried-goal"] = "Look",
-        ["calibration"] = "Look at it",
+        ["calibration"] = "Look at them",
         ["round-release"] = "Release results",
     };
 
@@ -142,7 +142,7 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         var due = YearSetup.TeamGoalsDueOn(cycle);
         foreach (var unit in units)
             items.Add(new FusionWorkItemDto(Id("team-goal", unit.OrgUnitId), Module, "team-goal",
-                $"Write {Possessive(unit.Name)} goal", null, due,
+                $"Write the team goal for {unit.Name}", null, due,
                 $"/performance/goals?tab=unit&cycle={cycle.Id}&write=1", Section: Sections.Plan)
             {
                 People = people.Where(p => p.OrgUnitId == unit.OrgUnitId).Select(p => new FusionWorkSubjectDto(p.DisplayName, p.EmployeeId)).ToList(),
@@ -225,7 +225,6 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
     }
 
     /// <summary>The first word of a display name, as rows say people ("Tarek's plan is approved").</summary>
-    private static string Possessive(string name) => name.EndsWith('s') ? $"{name}'" : $"{name}'s";
 
     private static string FirstName(string displayName) => displayName.Trim().Split(' ', 2)[0];
 
@@ -268,7 +267,8 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
         var people = flagged.Select(o => o.EmployeeId).Distinct().ToList();
         var talking = (await db.OneOnOneSeries.AsNoTracking()
             .Where(s => s.ManagerEmployeeId == employeeId && s.EndedAt == null && people.Contains(s.ReportEmployeeId))
-            .Select(s => s.ReportEmployeeId).ToListAsync(token)).ToHashSet();
+            .Select(s => new { s.ReportEmployeeId, s.Id }).ToListAsync(token))
+            .GroupBy(s => s.ReportEmployeeId).ToDictionary(g => g.Key, g => g.First().Id);
 
         foreach (var person in flagged.GroupBy(o => o.PlanId).OrderByDescending(g => g.Max(o => o.StatusSince)))
         {
@@ -282,9 +282,9 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
             var updated = person.Max(o => o.LastProgressAt);
             var quote = person.SelectMany(o => notes[o.Id]).OrderByDescending(n => n.RecordedAt).FirstOrDefault()?.ContextNote;
             var actions = new List<FusionWorkActionDto>();
-            if (talking.Contains(first.EmployeeId))
+            if (talking.TryGetValue(first.EmployeeId, out var seriesId))
                 actions.Add(new("Talk it over", $"/cycles/{cycle.Id}/plans/{first.PlanId}/attention/talk-it-over",
-                    Done: new($"On the agenda for your next 1:1 with {name}")));
+                    Done: new($"On the agenda for your next 1:1 with {name}", "Open the 1:1", $"{Sections.OneOnOnes}/{seriesId}")));
             actions.Add(new("Ask for an update", $"/cycles/{cycle.Id}/plans/{first.PlanId}/attention/ask-for-update", Primary: true,
                 Done: new($"{name} is asked for an update", $"{name} is told; the update shows on Goals")));
             items.Add(new FusionWorkItemDto(Id("goals-off-track", first.PlanId), Module, "goals-off-track", title,
@@ -539,9 +539,6 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
                              Mine = review.SubjectEmployeeId == me,
                          })
             .ToListAsync(token);
-        var reviewerIds = due.Where(r => !r.Mine).Select(r => r.Id).ToArray();
-        var requests = reviewerIds.Length == 0 ? [] : await db.PeerRequests.AsNoTracking().Where(r => reviewerIds.Contains(r.ReviewId))
-            .Select(r => new { r.ReviewId, r.State }).ToListAsync(token);
         var written = new List<(int Rank, FusionWorkItemDto Item)>();
         foreach (var review in due)
         {
@@ -555,31 +552,24 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
                 continue;
             }
             var path = PerformanceNotificationTemplates.ReviewPath(review.Id);
-            var mine = requests.Where(r => r.ReviewId == review.Id).ToList();
-            var peers = mine.Count == 0 ? null : new FusionWorkLineDto($"{mine.Count(r => r.State == PeerRequestState.Answered)} of {mine.Count} peers answered");
             if (review.State == PerformanceReviewState.SelfAssessment)
             {
                 // The self-review is only a line once it is late: before that it is the person's to write.
                 if (ReviewReminderSchedule.DaysLate(review.CurrentStageDueDate, today) == 0) continue;
-                List<FusionWorkLineDto> lines = [new($"Self-review not in, due {Day(review.CurrentStageDueDate)}", null, "warn")];
-                if (peers is not null) lines.Add(peers);
                 written.Add((2, new FusionWorkItemDto(Id("review-self-late", review.Id), Module, "review-self-late", review.SubjectDisplayName, null,
                     review.CurrentStageDueDate, path, new(review.SubjectDisplayName, review.SubjectEmployeeId), Sections.Reviews, ActionLabel: "Nudge")
                 {
-                    Lines = lines,
+                    Lines = [new($"Self-review not in, due {Day(review.CurrentStageDueDate)}", null, "warn")],
                     Actions = [new FusionWorkActionDto("Nudge", $"/reviews/{review.Id}/nudge-self", true, new($"{WorkSteps.FirstName(review.SubjectDisplayName)} is reminded"))],
                 }));
                 continue;
             }
             var drafted = review.DraftSavedAt is not null;
-            var first = drafted ? $"Your draft, saved {Day(review.DraftSavedAt)}"
-                : review.SelfSubmittedAt is not null ? $"Self-review in {Day(review.SelfSubmittedAt)}" : "Ready to write";
-            List<FusionWorkLineDto> toWrite = [new(first)];
-            if (peers is not null) toWrite.Add(peers);
+            // The row is the person and the one button (Write, or Continue on a draft); nothing to read in between.
             written.Add((drafted ? 1 : 0, new FusionWorkItemDto(Id("manager-assessment", review.Id), Module, "manager-assessment", review.SubjectDisplayName,
                 null, review.CurrentStageDueDate, path, new(review.SubjectDisplayName, review.SubjectEmployeeId), Sections.Reviews,
                 WorkSteps.ManagerAssessment(review.SubjectDisplayName, review.SelfAssessmentEnabled, review.ManagerDue, review.CalibrationEnabled),
-                drafted ? "Continue" : "Write review") { Lines = toWrite }));
+                drafted ? "Continue" : "Write review")));
         }
         items.AddRange(written.OrderBy(w => w.Rank).Select(w => w.Item));
     }
@@ -609,43 +599,17 @@ public sealed class GetWorkItemsHandler(PerformanceDbContext db, ICoreWorkforceC
     }
 
     /// <summary>
-    /// Each flagged review the calibrator hasn't looked at (never their own), answered in place like a plan (B-497): who,
-    /// the manager's level and why it's flagged, the manager's words, and Keep in one click. Changing the level needs a
-    /// reason, so it stays on the calibration page ("Look at it").
+    /// One row for the round's flagged reviews the calibrator hasn't looked at (never their own), the same words as the
+    /// Year page's next step: judging a rating needs the spread beside it, so the looking happens on the calibration page.
     /// </summary>
-    private async Task FlaggedAsync(ReviewRound round, CalibrationState state, WorkActor actor, List<FusionWorkItemDto> items, CancellationToken token)
+    private static Task FlaggedAsync(ReviewRound round, CalibrationState state, WorkActor actor, List<FusionWorkItemDto> items, CancellationToken token)
     {
-        var flagged = state.Reviews.Where(r => state.ToLookAt(r) && r.SubjectEmployeeId != actor.EmployeeId)
-            .OrderBy(r => r.SubjectDisplayName, StringComparer.OrdinalIgnoreCase).ToList();
-        if (flagged.Count == 0) return;
-        var words = await GetCalibrationHandler.ManagerWordsAsync(db, flagged.Select(r => r.Id).ToArray(), round.Id, token);
-        string Level(int value) => state.Levels.FirstOrDefault(l => l.Value == value)?.Label ?? value.ToString();
-        foreach (var review in flagged)
-        {
-            var first = FirstName(review.SubjectDisplayName);
-            var manager = FirstName(review.ReviewerDisplayName);
-            var rating = state.Original(review);
-            var level = Level(rating);
-            var flag = state.Flags[review.Id];
-            var why = flag.Kind switch
-            {
-                CalibrationFlagKind.Goals => $"their goals came out at {Math.Round((flag.Grade ?? 0) * 100)}%",
-                CalibrationFlagKind.Moved when flag.LastRating is int last => last > rating
-                    ? $"down from {Level(last)} last year" : $"up from {Level(last)} last year",
-                CalibrationFlagKind.RatesHigh => $"{manager} rates higher than most managers",
-                CalibrationFlagKind.RatesLow => $"{manager} rates lower than most managers",
-                _ => "flagged for a look",
-            };
-            var version = state.Subject(review)?.Version ?? 0;
-            items.Add(new FusionWorkItemDto(Id("calibration", review.Id), Module, "calibration",
-                $"{manager} rated {first} {level}", $"{char.ToUpperInvariant(why[0])}{why[1..]} · {round.Name}", null,
-                PerformanceNotificationTemplates.CalibrationPath(round.Id), new FusionWorkSubjectDto(review.SubjectDisplayName, review.SubjectEmployeeId),
-                Sections.Reviews,
-                Decision: new FusionWorkDecisionDto($"/review-rounds/{round.Id}/calibration/subjects/{review.Id}/keep?version={version}", null,
-                    ApproveLabel: $"Keep {level}", Approved: new FusionWorkDoneDto($"{first} stays at {level}", $"{manager} is told")))
-            {
-                Quote = words.GetValueOrDefault(review.Id),
-            });
-        }
+        var count = state.Reviews.Count(r => state.ToLookAt(r) && r.SubjectEmployeeId != actor.EmployeeId);
+        if (count > 0)
+            items.Add(new FusionWorkItemDto(Id("calibration", round.Id), Module, "calibration",
+                count == 1 ? "1 review waits on a look" : $"{count} reviews wait on a look", round.Name, null,
+                PerformanceNotificationTemplates.CalibrationPath(round.Id), Section: Sections.Reviews));
+        return Task.CompletedTask;
     }
+
 }

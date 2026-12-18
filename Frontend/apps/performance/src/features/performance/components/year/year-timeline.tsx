@@ -68,7 +68,7 @@ export function YearTimeline({
             : Math.max(0, Math.min(100, (daysBetween(step.start, today) / Math.max(1, daysBetween(step.start, step.end))) * 100));
           const on = step.phase === current;
           return (
-            <div key={step.phase} className="relative h-full overflow-hidden rounded-full bg-inlay" style={{ width: `calc(${width}% - 2px)` }}>
+            <div key={step.phase} className="relative h-full overflow-hidden rounded-full bg-foreground/10" style={{ width: `calc(${width}% - 2px)` }}>
               <i
                 className={cn("absolute inset-y-0 start-0 block transition-[width] duration-700", on ? "bg-primary" : "bg-primary/45")}
                 style={{ width: `${fill}%` }}

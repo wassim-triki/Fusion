@@ -10,6 +10,7 @@ using EY.HRPlatform.Performance.Domain.Plans;
 using EY.HRPlatform.Performance.Domain.Reviews;
 using EY.HRPlatform.Performance.Domain.Settings;
 using EY.HRPlatform.Performance.Features.Failures;
+using EY.HRPlatform.Performance.Features.Reviews;
 using EY.HRPlatform.Performance.Features.Security.Policies;
 using EY.HRPlatform.Performance.Infrastructure.Ai;
 using EY.HRPlatform.Performance.Infrastructure.Audit;
@@ -22,9 +23,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EY.HRPlatform.Performance.Features.Ai;
 
-public enum ReviewDraftKind { Summary, Question }
+/// <summary>What is drafted: the summary, one of the round's questions, or the side's words on one of the review's goals (D-184).</summary>
+public enum ReviewDraftKind { Summary, Question, Goal }
 
-public sealed record ReviewDraftRequest(ReviewDraftKind Kind, Guid? QuestionId = null);
+/// <summary><c>From</c>: the year's items (their keys) the person ticked to draft from; none drafts from the whole year.</summary>
+public sealed record ReviewDraftRequest(ReviewDraftKind Kind, Guid? QuestionId = null, Guid? ObjectiveId = null, IReadOnlyList<string>? From = null);
 public sealed record ReviewDraftSourceDto(string Kind, string Label, string? Path, bool SubjectVisible, string Excerpt)
 {
     /// <summary>The source's key in the review's year (<c>kind:id</c>), what a saved answer cites.</summary>
@@ -60,6 +63,8 @@ public static class ReviewDraftVersions
     public const int MaxSentences = 6;
     public const int MaxSources = 40;
     public const int MaxSourceText = 600;
+    /// <summary>The most items a person may tick to draft one answer from.</summary>
+    public const int MaxChosen = 6;
     public const int CallsPerMinute = 10;
     public const string RateLimitPolicy = "review-draft";
 }
@@ -107,7 +112,7 @@ internal static class ReviewDraftSources
             sources.Add(new("objective", $"objective:{objective.Id:N}", $"{objective.Title} · {progress}",
                 PerformanceNotificationTemplates.ObjectivePath(objective.CycleId, objective.Id),
                 true, $"Objective: {objective.Title}. Weight {objective.PlanWeight ?? 0:0}%. Progress {progress}. Status {status}."
-                    + (reason is null ? "" : $" Note: {reason}"), objective.LastProgressAt ?? periodStart, null, objective.Title, reason ?? progress));
+                    + (reason is null ? "" : $" Note: {reason}"), objective.LastProgressAt ?? periodStart, null, objective.Title, reason));
             foreach (var file in updates.Where(item => item.ObjectiveId == objective.Id).SelectMany(item => item.Evidence)
                          .Where(item => !item.IsRemovedUnderRetention && !string.IsNullOrWhiteSpace(item.FileName)).Take(3))
                 sources.Add(new("evidence", $"evidence:{file.Id:N}", file.FileName!,
@@ -276,12 +281,37 @@ public sealed class RunReviewDraftHandler(
             if (snapshot is null) return Result.Failure<ReviewDraftDto>(PerformanceErrors.NotFound("ReviewQuestion", command.Request.QuestionId ?? Guid.Empty));
             question = snapshot.Text;
         }
+        else if (command.Request.Kind == ReviewDraftKind.Goal)
+        {
+            // Only a goal of this review: its title becomes the question the draft answers.
+            var expected = command.Request.ObjectiveId is Guid objectiveId
+                && (await ReviewAssessmentCommands.ExpectedItemsAsync(db, review, token)).Contains((ReviewItemKind.Objective, objectiveId));
+            var title = expected
+                ? await db.Objectives.AsNoTracking().Where(item => item.Id == command.Request.ObjectiveId).Select(item => item.Title).SingleAsync(token)
+                : null;
+            if (title is null) return Result.Failure<ReviewDraftDto>(PerformanceErrors.NotFound("Objective", command.Request.ObjectiveId ?? Guid.Empty));
+            question = lens == DraftLens.Self
+                ? $"What happened with your goal \"{title}\" this year?"
+                : $"What happened with {FirstName(review.SubjectDisplayName)}'s goal \"{title}\" this year?";
+        }
 
         if (!await PerformanceAiAccess.IsAvailableAsync(db, ai, PerformanceAiFeature.ReviewDrafts, token)) return Result.Failure<ReviewDraftDto>(PerformanceErrors.AiUnavailable());
         var feature = lens == DraftLens.Manager ? ReviewDraftVersions.ManagerFeature : ReviewDraftVersions.SelfFeature;
         var sources = await ReviewDraftSources.CompileAsync(db, review, round, lens, PerformanceClock.UtcNow, token);
+        // Ticked items must be in this review's year as this writer sees it: nobody drafts from another person's year.
+        var chosen = (command.Request.From ?? []).Where(key => !string.IsNullOrWhiteSpace(key)).Distinct(StringComparer.Ordinal).ToArray();
+        if (chosen.Length > ReviewDraftVersions.MaxChosen)
+            return Result.Failure<ReviewDraftDto>(PerformanceErrors.Validation(PerformanceErrors.Codes.ReviewDraftInvalid,
+                $"Pick at most {ReviewDraftVersions.MaxChosen} things to draft from."));
+        if (chosen.Length > 0)
+        {
+            var byKey = sources.ToDictionary(source => source.Key, StringComparer.Ordinal);
+            if (chosen.Any(key => !byKey.ContainsKey(key)))
+                return Result.Failure<ReviewDraftDto>(PerformanceErrors.NotFound("ReviewYearItem", Guid.Empty));
+            sources = chosen.Select(key => byKey[key]).ToArray();
+        }
         var started = Stopwatch.GetTimestamp();
-        if (sources.Count < ReviewDraftVersions.MinimumSources)
+        if (sources.Count < (chosen.Length > 0 ? 1 : ReviewDraftVersions.MinimumSources))
         {
             await RecordAsync(review, feature, sources.Count, 0, "Abstained", null, started, token);
             return Result.Success(Abstained(sources));

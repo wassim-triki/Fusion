@@ -18,6 +18,11 @@ export function planHref(ref: PlanRef) {
   return `/cycles/${segment(ref.cycleId)}/plans/${segment(ref.planId)}`;
 }
 
+/** A feedback request opens in its panel over the Feedback page. */
+export function feedbackRequestHref(requestId: string) {
+  return `/feedback?request=${segment(requestId)}`;
+}
+
 export function reviewHref(reviewId: string) {
   return `/reviews/${segment(reviewId)}`;
 }

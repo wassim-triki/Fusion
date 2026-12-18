@@ -108,6 +108,15 @@ public sealed class PerformanceReviewsController(IMediator mediator, IPerformanc
         return MapResult(await mediator.Send(new GetReviewYearQuery(reviewId, AssessmentActor()), token));
     }
 
+    /// <summary>Which of the year's items sit beside each goal and question of the writer's side (B-764), two at most.</summary>
+    [HttpGet("{reviewId:guid}/year/picks")]
+    [EnableRateLimiting(ReviewDraftVersions.RateLimitPolicy)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<ReviewYearPickDto>>>> YearPicks(Guid reviewId, CancellationToken token)
+    {
+        if (!policy.CanEnterPerformance(User)) return CapabilityForbidden();
+        return MapResult(await mediator.Send(new GetReviewYearPicksQuery(reviewId, AssessmentActor()), token));
+    }
+
     /// <summary>Whether calibration would look at the review at this rating, and why (D-185): the reviewer of record only.</summary>
     [HttpGet("{reviewId:guid}/calibration-look")]
     public async Task<ActionResult<ApiResponse<ReviewCalibrationLookDto>>> CalibrationLook(Guid reviewId, [FromQuery] int rating, CancellationToken token)

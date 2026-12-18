@@ -45,6 +45,8 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
   const hers = record.questions.filter((q) => q.audience === "Person" && q.selfAnswer?.trim());
   const his = record.questions.filter((q) => q.audience === "Manager" && q.managerAnswer?.trim());
   const rows = hers.map((q) => ({ id: q.questionId, text: q.text, mine: q.selfAnswer!.trim(), his: his.find((m) => sameQuestion(m.text, q.text))?.managerAnswer?.trim() ?? null }));
+  // Side by side only when at least one question was asked of both; otherwise her answers alone, full width.
+  const paired = rows.some((row) => row.his);
   const summary = his.filter((m) => !hers.some((q) => sameQuestion(m.text, q.text)));
 
   return (
@@ -65,13 +67,12 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 gap-6">
-          <section className="grid gap-5 rounded-surface bg-card px-7 py-6">
+          <section className="grid gap-5 rounded-surface bg-card p-surface">
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
               <span className="text-[13px] font-semibold text-muted-foreground">{t("overallFrom", { name: reviewer })}</span>
-              <span className="text-[13px] text-muted-foreground">{lastYear ? t("lastYear", { label: lastYear }) : t("firstReview")}</span>
+              {lastYear ? <span className="text-[13px] text-muted-foreground">{t("lastYear", { label: lastYear })}</span> : null}
             </div>
             <div className="flex items-center gap-3">
-              {at >= 0 ? <i aria-hidden className={cn("size-3 shrink-0 rounded-full", levelTone(at, scale.length).dot)} /> : null}
               <span className="type-narrative text-[44px] font-medium leading-none tracking-[-0.01em] text-foreground">{at >= 0 ? scale[at]!.label : "–"}</span>
             </div>
             <ol className="grid gap-x-1.5 gap-y-2" style={{ gridTemplateColumns: `repeat(${scale.length}, minmax(0, 1fr))` }}>
@@ -79,12 +80,13 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
                 <li key={l.value} aria-current={i === at ? "true" : undefined} className="grid content-start gap-2">
                   <span className="relative h-5">
                     {i === mine && mine !== at ? (
-                      <span className="absolute bottom-1.5 start-0 inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-muted-foreground">
+                      <span className="absolute bottom-1.5 start-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap text-xs font-semibold text-muted-foreground rtl:translate-x-1/2">
                         <PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="xs" className="size-4 text-[8px]" />{t("youSaidLevel", { level: l.label })}
                       </span>
                     ) : null}
                   </span>
-                  <i aria-hidden className={cn("h-2 rounded-full", i === at ? levelTone(i, scale.length).dot : "bg-inlay")} />
+                  <i aria-hidden className={cn("h-2.5 rounded-full", i <= at ? levelTone(i, scale.length).dot : "bg-inlay",
+                    i === mine && "ring-2 ring-foreground/60 ring-offset-2 ring-offset-card")} />
                   <span className={cn("text-center text-xs leading-tight", i === at ? "font-semibold text-foreground" : "text-muted-foreground")}>{l.label}</span>
                 </li>
               ))}
@@ -97,25 +99,44 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
           </section>
 
           {summary.length ? (
-            <section className="grid gap-5 rounded-surface bg-card px-7 py-6">
-              <h2 className="type-section-title text-foreground">{t("words", { name: reviewer })}</h2>
-              {summary.map((q) => (
-                <div key={q.questionId} className="grid gap-2">
-                  {summary.length > 1 ? <span className="text-sm font-semibold text-foreground">{q.text}</span> : null}
-                  <p className="type-narrative whitespace-pre-line text-[19px] leading-[1.6] text-foreground">{q.managerAnswer}</p>
-                </div>
-              ))}
+            <section className="grid gap-5 rounded-surface bg-card p-surface">
+              <h2 className="flex items-center gap-2.5 type-section-title text-foreground">
+                <PersonInitials name={record.reviewerDisplayName} id={record.reviewerEmployeeId} size="sm" />{t("words", { name: reviewer })}
+              </h2>
+              {/* Read as a letter: the questions were written for the manager ("What should they keep doing?"), so only the answers. */}
+              {/* One open quote mark hangs in the margin: what follows is his voice, said to her. */}
+              <div className="relative grid gap-5 ps-9">
+                <span aria-hidden className="absolute -top-2 start-0 font-editorial text-[56px] leading-none text-primary/50">“</span>
+                {summary.map((q) => (
+                  <p key={q.questionId} className="type-narrative whitespace-pre-line text-[19px] leading-[1.6] text-foreground">{q.managerAnswer}</p>
+                ))}
+              </div>
             </section>
           ) : null}
 
           {rows.length ? (
-            <section className="grid gap-1 rounded-surface bg-card px-7 py-6">
-              <h2 className="type-section-title mb-3 text-foreground">{t("questionByQuestion")}</h2>
-              <div className="grid grid-cols-2 gap-x-8 border-b border-border pb-2 text-[13px] font-semibold text-muted-foreground">
-                <span>{t("youSaid")}</span>
-                <span>{reviewer}</span>
-              </div>
-              {rows.map((row) => (
+            <section className="grid gap-1 rounded-surface bg-card p-surface">
+              <h2 className="mb-3 flex items-center gap-2.5 type-section-title text-foreground">
+                {paired ? null : <PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="sm" />}
+                {paired ? t("questionByQuestion") : t("yourWords")}
+              </h2>
+              {paired ? (
+                <div className="grid grid-cols-2 gap-x-8 border-b border-border pb-2 text-[13px] font-semibold text-muted-foreground">
+                  <span>{t("youSaid")}</span>
+                  <span>{reviewer}</span>
+                </div>
+              ) : null}
+              {!paired ? (
+                // Her own notes, quieter than his letter: one small card per question, two abreast, read at a glance.
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {rows.map((row) => (
+                    <div key={row.id} className="grid content-start gap-2 rounded-inset bg-inlay px-5 py-4">
+                      <span className="text-[13px] font-semibold text-foreground">{row.text}</span>
+                      <p className="type-narrative whitespace-pre-line break-words text-[15.5px] leading-[1.55] text-foreground">{row.mine}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : rows.map((row) => (
                 <div key={row.id} className="grid gap-x-8 gap-y-2 border-t border-border py-4 first:border-t-0 sm:grid-cols-2">
                   <span className="text-sm font-semibold text-foreground sm:col-span-2">{row.text}</span>
                   <p className="type-narrative whitespace-pre-line break-words text-base leading-[1.6] text-foreground">{row.mine}</p>
@@ -126,28 +147,26 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
           ) : null}
 
           {competencies.length ? (
-            <section className="grid gap-1 rounded-surface bg-card px-7 py-6">
+            <section className="grid gap-1 rounded-surface bg-card p-surface">
               <div className="mb-1.5 flex items-center gap-3">
                 <h2 className="type-section-title text-foreground">{t("howYouWorked")}</h2>
                 <span className="ms-auto flex items-center gap-[18px] text-[12.5px] text-muted-foreground">
-                  <span className="inline-flex items-center gap-[7px]"><i aria-hidden className="inline-block h-1.5 w-3.5 rounded-full bg-primary" />{reviewer}</span>
-                  <span className="inline-flex items-center gap-[7px]"><PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="xs" className="size-4 text-[8px]" />{t("you")}</span>
+                  <span className="inline-flex items-center gap-[7px]"><i aria-hidden className="inline-block h-1.5 w-4 rounded-full bg-primary/70" />{reviewer}</span>
+                  <span className="inline-flex items-center gap-[7px]"><i aria-hidden className="inline-block h-1.5 w-4 rounded-full ring-[1.5px] ring-foreground/60 ring-offset-[1.5px] ring-offset-card" />{t("you")}</span>
                 </span>
               </div>
               {competencies.map((item, index) => {
                 const own = level(item.managerRating);
                 const self = level(item.selfRating);
                 return (
-                  <div key={item.itemId} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 pb-1.5 pt-3", index > 0 && "border-t border-border")}>
+                  <div key={item.itemId} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 py-3", index > 0 && "border-t border-border")}>
                     <b className="min-w-[160px] flex-1 text-sm font-semibold text-foreground">{item.title}</b>
                     <span className="w-[110px] text-end text-[13px] text-foreground">{own >= 0 ? scale[own]!.label : "–"}</span>
-                    <div className="relative ms-[18px] grid w-[240px] grid-cols-5 gap-[3px]" aria-hidden>
-                      {scale.map((l, i) => <i key={l.value} className={cn("h-1.5 rounded-full", i === own ? "bg-primary" : "bg-inlay")} />)}
-                      {self >= 0 ? (
-                        <span className="absolute -top-[18px] -translate-x-1/2" style={{ insetInlineStart: `${((self + 0.5) / scale.length) * 100}%` }}>
-                          <PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="xs" className="size-4 text-[8px]" />
-                        </span>
-                      ) : null}
+                    <div className="ms-[18px] grid w-[264px] gap-[5px]" style={{ gridTemplateColumns: `repeat(${scale.length}, minmax(0, 1fr))` }} aria-hidden>
+                      {scale.map((l, i) => (
+                        <i key={l.value} className={cn("h-1.5 rounded-full", i <= own ? levelTone(i, scale.length).dot : "bg-inlay",
+                          i === self && "ring-[1.5px] ring-foreground/60 ring-offset-[1.5px] ring-offset-card")} />
+                      ))}
                     </div>
                   </div>
                 );
@@ -160,7 +179,7 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
 
         <aside className="grid min-w-0 gap-6 lg:sticky lg:top-bar-0">
           {goals.length ? (
-            <section className="grid gap-4 rounded-surface bg-card px-6 py-5">
+            <section className="grid gap-4 rounded-surface bg-card p-surface">
               <div className="flex items-baseline gap-3">
                 <h2 className="type-section-title text-foreground">{t("yourGoals")}</h2>
                 {graded ? <span className="ms-auto text-[17px] font-semibold tabular-nums text-foreground">{gradeShare(planGrade(goals, finalGrade))}</span> : null}
@@ -174,7 +193,7 @@ export function ReviewLetter({ record }: { record: PerformanceReviewDto }) {
                       {graded ? (
                         <span className="flex items-center gap-3">
                           <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-inlay">
-                            <i className={cn("block h-full rounded-full", grade >= 1 ? "bg-success" : "bg-warning")} style={{ width: `${Math.min(100, Math.round(grade * 100))}%` }} />
+                            <i className={cn("block h-full rounded-full", grade >= 1 ? "bg-success" : grade < 0.5 ? "bg-warning" : "bg-[color-mix(in_oklab,var(--foreground)_55%,var(--muted))]")} style={{ width: `${Math.min(100, Math.round(grade * 100))}%` }} />
                           </span>
                           <span className="w-10 text-end text-sm font-semibold tabular-nums text-foreground" title={words(item)}>{gradeShare(grade)}</span>
                         </span>
@@ -201,16 +220,19 @@ function PeerWords({ peers }: { peers: NonNullable<NonNullable<PerformanceReview
   const first = peers[0]!;
   const shown = all ? peers : [first];
   return (
-    <section className="grid gap-3 rounded-surface bg-card px-6 py-5">
+    <section className="grid gap-3 rounded-surface bg-card p-surface">
       <h2 className="type-section-title text-foreground">{t("fromYourPeers")}</h2>
       <span className="flex items-center -space-x-1.5 rtl:space-x-reverse">
         {peers.map((p) => <PersonInitials key={p.employeeId} name={p.displayName} id={p.employeeId} size="xs" />)}
       </span>
+      {/* Each quote carries the face and name of who said it, as Karim's words carry his. */}
       {shown.map((peer) => (
-        <div key={peer.employeeId} className="grid gap-1">
-          {all ? <span className="text-[13px] text-muted-foreground">{peer.displayName}</span> : null}
+        <div key={peer.employeeId} className="grid gap-2 rounded-inset bg-inlay px-4 py-3.5">
+          <span className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+            <PersonInitials name={peer.displayName} id={peer.employeeId} size="xs" />{peer.displayName}
+          </span>
           {(all ? peer.answers! : peer.answers!.slice(0, 1)).map((answer) => (
-            <span key={answer.questionId} className="type-narrative text-[15.5px] italic leading-normal text-foreground">“{answer.text}”</span>
+            <span key={answer.questionId} className="type-narrative text-[15.5px] leading-normal text-foreground">“{answer.text}”</span>
           ))}
         </div>
       ))}
@@ -274,7 +296,6 @@ function AcknowledgeBar({ record }: { record: PerformanceReviewDto }) {
     <div className="grid gap-3 rounded-surface bg-card py-4 pe-5 ps-6 animate-in fade-in-0 slide-in-from-bottom-1">
       <div className="flex flex-wrap items-center gap-3">
         <StateWord tone="ok">{t("acknowledgedOn", { day: dayMonth(record.acknowledgement.at, locale) })}</StateWord>
-        <span className="text-[13px] text-muted-foreground">{t("told", { name: reviewer })}</span>
         {talk}
         <div className="ms-auto flex items-center gap-2">
           {talkButton}
@@ -298,7 +319,11 @@ function AcknowledgeBar({ record }: { record: PerformanceReviewDto }) {
           </div>
         </div>
       ) : record.acknowledgement.comment ? (
-        <p className="type-narrative text-[15px] text-muted-foreground">“{record.acknowledgement.comment}”</p>
+        // Her answer, in her voice: her face beside it, as on her own words above.
+        <div className="flex items-start gap-2.5">
+          <PersonInitials name={record.subjectDisplayName} id={record.subjectEmployeeId} size="sm" />
+          <p className="type-narrative pt-0.5 text-[16px] leading-[1.5] text-foreground">“{record.acknowledgement.comment}”</p>
+        </div>
       ) : null}
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
+import { cn } from "@repo/ds";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -58,18 +59,21 @@ export function useCompanyYear(enabled: boolean) {
   const year = useQuery({
     queryKey: performanceQueryKeys.year(cycleId ?? ""),
     queryFn: ({ signal }) => api.year(cycleId!, signal),
-    enabled: enabled && administers && Boolean(cycleId),
+    enabled: enabled && Boolean(cycleId),
     staleTime: 60_000,
     retry: false,
   });
-  return { api, year: administers ? year.data : undefined };
+  return { api, year: year.data, administers };
 }
 
-/** The running company year an administrator leads with, or null when there's none to lead with. */
+/**
+ * The running year everyone's Home leads with, or null when there's none; `runs` when it is the administrator's
+ * company-wide read, with its one number to act on.
+ */
 export function useLeadYear(enabled: boolean) {
-  const { api, year } = useCompanyYear(enabled);
-  const running = year && year.state === "Active" && year.phase && year.scope === "Company" ? year : null;
-  return { api, year: running };
+  const { api, year, administers } = useCompanyYear(enabled);
+  const running = year && year.state === "Active" && year.phase ? year : null;
+  return { api, year: running, runs: administers && running?.scope === "Company" };
 }
 
 const pct = (value: number) => `${Math.min(100, Math.max(0, value * 100))}%`;
@@ -82,9 +86,12 @@ const pct = (value: number) => `${Math.min(100, Math.max(0, value * 100))}%`;
 export function HomeYearLead({
   year,
   nudge,
+  children,
 }: {
   year: YearDto;
-  nudge: (standings: YearStanding[]) => Promise<{ nudged: number }>;
+  /** The administrator's: the one number to act on and Nudge them. Without it, `children` sits under the line. */
+  nudge?: (standings: YearStanding[]) => Promise<{ nudged: number }>;
+  children?: ReactNode;
 }) {
   const t = useTranslations("home.company");
   const locale = useLocale();
@@ -96,10 +103,15 @@ export function HomeYearLead({
   const total = dayOf(year.endDate) - first + 1;
   const day = dayOf(year.today) - first + 1;
   const at = (iso: string) => (dayOf(iso) - first) / total;
+  // Near either end, today takes that end's place instead of writing over its date.
+  const nearStart = day / total < 0.08;
+  const nearEnd = day / total > 0.92;
   const groups = (year.steps.find((s) => s.phase === phase)?.groups ?? []).filter((group) => ACT[phase].includes(group.standing));
   const count = groups.reduce((sum, group) => sum + group.count, 0);
   const people: YearPersonDto[] = groups.flatMap((group) => group.people);
-  const behind = year.steps.filter((s) => s.state === "Done").at(-1);
+  // What's behind is named where it began, unless that's under today's marker, where the heading already says it.
+  const last = year.steps.filter((s) => s.state === "Done").at(-1);
+  const behind = last && day / total - at(last.start) > 0.15 ? last : undefined;
   const ahead = year.steps.find((s) => s.state === "Ahead");
   const short = (iso: string) => dateFormatter({ day: "numeric", month: "short" }, locale).format(new Date(`${iso}T12:00:00`));
 
@@ -107,7 +119,7 @@ export function HomeYearLead({
     setBusy(true);
     setFailed(false);
     try {
-      setNudged((await nudge(ACT[phase])).nudged);
+      setNudged((await nudge!(ACT[phase])).nudged);
     } catch {
       setFailed(true);
     } finally {
@@ -118,19 +130,22 @@ export function HomeYearLead({
   return (
     <div className="grid gap-[18px]">
       <div className="flex items-center gap-2.5">
-        <span className="text-[15px] font-medium text-foreground">{`${year.name} · ${t(`phase.${phase}`)}`}</span>
-        <span className="ms-auto"><HomeLink href="/performance">{t("year")}</HomeLink></span>
+        <span className="text-[15px] font-medium text-foreground">{t(`heading.${phase}`, { year: year.name })}</span>
+        {nudge ? <span className="ms-auto"><HomeLink href="/performance">{t("year")}</HomeLink></span> : null}
       </div>
       <div className="relative h-[54px]" role="img" aria-label={t("day", { phase: t(`phase.${phase}`), day, total })}>
         <span className="absolute inset-x-0 top-[22px] h-2 overflow-hidden rounded-full bg-muted">
           <span className="absolute inset-y-0 start-0 bg-[color-mix(in_oklab,var(--foreground)_55%,var(--muted))]" style={{ width: pct(day / total) }} />
         </span>
         <span className="absolute top-3 h-7 w-0.5 -translate-x-1/2 rounded-full bg-primary rtl:translate-x-1/2" style={{ insetInlineStart: pct(day / total) }} />
-        <span className="absolute -top-1 start-0 text-[11.5px] text-muted-foreground">{short(year.startDate)}</span>
-        <span className="absolute -top-1 -translate-x-1/2 text-[11.5px] font-semibold whitespace-nowrap text-primary-ink rtl:translate-x-1/2" style={{ insetInlineStart: pct(day / total) }}>
+        {nearStart ? null : <span className="absolute -top-1 start-0 text-[11.5px] text-muted-foreground">{short(year.startDate)}</span>}
+        <span
+          className={cn("absolute -top-1 text-[11.5px] font-semibold whitespace-nowrap text-primary-ink", nearStart ? "start-0" : nearEnd ? "end-0" : "-translate-x-1/2 rtl:translate-x-1/2")}
+          style={nearStart || nearEnd ? undefined : { insetInlineStart: pct(day / total) }}
+        >
           {t("today", { day })}
         </span>
-        <span className="absolute -top-1 end-0 text-[11.5px] text-muted-foreground">{short(year.endDate)}</span>
+        {nearEnd ? null : <span className="absolute -top-1 end-0 text-[11.5px] text-muted-foreground">{short(year.endDate)}</span>}
         {behind ? (
           <span className="absolute top-9 max-w-[45%] truncate text-[11.5px] text-muted-foreground" style={{ insetInlineStart: pct(Math.max(0.04, at(behind.start))) }}>
             {t(`done.${behind.phase}`)}
@@ -142,7 +157,7 @@ export function HomeYearLead({
           </span>
         ) : null}
       </div>
-      {count > 0 ? (
+      {!nudge ? children : count > 0 ? (
         <div className="flex flex-wrap items-center gap-4 rounded-inset bg-inlay px-[18px] py-4">
           <Popover>
             <PopoverTrigger asChild>
@@ -161,7 +176,7 @@ export function HomeYearLead({
             <span className="flex -space-x-1.5 rtl:space-x-reverse">
               {people.slice(0, 6).map((person) => (
                 <span key={person.employeeId} className="rounded-full ring-2 ring-inlay">
-                  <CompanyFace name={person.name} employeeId={person.employeeId} size="sm" />
+                  <CompanyFace name={person.name} employeeId={person.employeeId} size="sm" className="border-foreground/20 bg-muted" />
                 </span>
               ))}
             </span>
@@ -208,7 +223,7 @@ function PeopleList({ people, count, label, more }: { people: YearPersonDto[]; c
 }
 
 /** A face in the lead, with their photo when they have one (B-483). */
-function CompanyFace({ name, employeeId, size = "xs" }: { name: string; employeeId: string; size?: "xs" | "sm" }) {
+function CompanyFace({ name, employeeId, size = "xs", className }: { name: string; employeeId: string; size?: "xs" | "sm"; className?: string }) {
   const photo = usePersonPhoto(employeeId);
-  return <PersonAvatar name={name} photo={photo} size={size} />;
+  return <PersonAvatar name={name} photo={photo} size={size} className={className} />;
 }

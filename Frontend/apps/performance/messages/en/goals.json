@@ -98,7 +98,8 @@
     "you": "You",
     "company": "Company",
     "addACompanyGoal": "Add a company goal",
-    "addAUnitGoal": "Add a unit goal"
+    "addAUnitGoal": "Add a team goal",
+    "yourTeam": "Your team"
   },
   "You": {
     "sentTo": "Sent to {name}",
@@ -130,17 +131,18 @@
     "noUpdateYet": "No update yet",
     "askedOn": "Asked {day}",
     "under": "under",
-    "underIt": "{count} of your {total, plural, one {# goal} other {# goals}} under it",
+    "underIt": "{count} of your {total, plural, one {# goal} other {# goals}} count toward it",
     "teamGoalBy": "{name} writes your team's goal by {day}",
     "teamGoalSoon": "{name} writes your team's goal soon",
-    "teamGoalLine": "Your team's goal, {line}",
-    "startUnderIt": "Start a goal under it"
+    "startUnderIt": "Add a goal under it",
+    "teamGoalOf": "{name}'s goal for your team",
+    "serves": "For the company goal: {goal}"
   },
   "Company": {
     "you": "You",
     "noCompanyGoals": "No company goals yet",
     "company": "Company",
-    "addAUnitGoal": "Add a unit goal",
+    "addAUnitGoal": "Add a team goal",
     "drafts": "Not published yet",
     "notPublished": "Draft",
     "goals": "{count, plural, one {# goal} other {# goals}}",
@@ -215,6 +217,43 @@
     "nudgeTitle": "Remind {name} to write and send their plan",
     "nudgeFailed": "Couldn't send the reminder",
     "legendTeam": "Under the team's goal",
-    "legendOther": "Under another goal"
+    "legendOther": "Under another goal",
+    "noneStarted": "{count, plural, one {Not started yet} other {None of the # started yet}}"
+  },
+  "TeamWriter": {
+    "title": "Your team's goal for {year}",
+    "under": "Under which company goal?",
+    "theGoal": "The goal",
+    "placeholder": "What your team does for it this year",
+    "measuredBy": "Measured by",
+    "howItShows": "How your team sees it",
+    "underLine": "Under {goal}",
+    "publish": "Publish to your team",
+    "draft": "Keep as a draft",
+    "published": "Your team's goal is published",
+    "kept": "Kept as a draft",
+    "failed": "The goal couldn't be saved",
+    "cancel": "Cancel"
+  },
+  "PlanWriter": {
+    "title": "A new goal",
+    "ideas": "Ideas for you",
+    "toward": "Toward {goal}",
+    "fromJob": "From your job",
+    "useIt": "Use it",
+    "inUse": "In use",
+    "theGoal": "The goal",
+    "placeholder": "What will you get done this year?",
+    "countsToward": "Counts toward",
+    "onlyMine": "Only mine",
+    "share": "Share of your plan",
+    "even": "Even",
+    "measuredBy": "Measured by",
+    "cancel": "Cancel",
+    "add": "Add to your plan",
+    "failed": "Couldn't add the goal",
+    "another": "Another goal",
+    "steps": "{count} steps",
+    "byHand": "A percentage you move"
   }
 }

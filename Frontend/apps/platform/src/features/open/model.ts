@@ -7,7 +7,7 @@ import type { TenantModule } from "@/features/tenants/api";
 export const NO_COLOUR = FUSION_AMBER;
 
 /** On at opening unless turned off; Core HR is always on. */
-export const DEFAULT_ON: TenantModule[] = ["CoreHR", "Performance", "Assistant"];
+export const DEFAULT_ON: TenantModule[] = ["CoreHR", "Performance"];
 
 export interface OpenDraft {
   name: string;
@@ -71,6 +71,17 @@ export function splitName(full: string): { first: string; last: string } {
   return { first: words[0] ?? "", last: words.slice(1).join(" ") };
 }
 
+/** A name read from a work email's local part ("nadia.ferjani@…" → "Nadia Ferjani"), offered until one is typed. */
+export function nameFromEmail(email: string): string {
+  const local = email.split("@")[0] ?? "";
+  return local
+    .split(/[._\-+]+/)
+    .map((word) => word.replace(/\d+/g, ""))
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 export function validate(
   draft: OpenDraft,
   companies: CompanySummary[]
@@ -91,40 +102,3 @@ export function validate(
   return errors;
 }
 
-export type StepState = "done" | "now" | "bad" | "later";
-
-export interface HandoverStep {
-  key: "opened" | "delivered" | "activated" | "people";
-  state: StepState;
-  at: string | null;
-}
-
-/**
- * The live handover after Open, from the company's summary: opened, invitation delivered, password set and
- * activated, people brought in. Identity doesn't record the email being opened, so that step isn't drawn.
- */
-export function handoverOf(company: CompanySummary): HandoverStep[] {
-  const activated = company.activatedAt !== null;
-  const delivery = company.invitation?.lastDeliveryOutcome ?? null;
-  const delivered: StepState = activated
-    ? "done"
-    : delivery === "Failed" || company.invitation?.state === "Expired"
-      ? "bad"
-      : delivery === "Sent"
-        ? "done"
-        : "now";
-  return [
-    { key: "opened", state: "done", at: company.openedAt },
-    { key: "delivered", state: delivered, at: null },
-    {
-      key: "activated",
-      state: activated ? "done" : delivered === "done" ? "now" : "later",
-      at: company.activatedAt,
-    },
-    {
-      key: "people",
-      state: company.firstImportAt ? "done" : activated ? "now" : "later",
-      at: company.firstImportAt,
-    },
-  ];
-}

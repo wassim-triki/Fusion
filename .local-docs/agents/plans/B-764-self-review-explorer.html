@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Self-review options</title>
+<meta name="claude:search" content="A design explorer for an employee self-review in an HR product. Five moments (writing, help from the year, rating yourself, sending, the Reviews page), each with working options to try, choose and comment on. Plain page content on a light or dark ground, with no app frame around it.">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ededf2,#1a1a21);--card:light-dark(#fff,#23232c);--inlay:light-dark(#f3f3f7,#2b2b35);--field:light-dark(#ececf1,#1c1c24);--ink:light-dark(#2e2e38,#f2f2f6);--dim:light-dark(#5f5f6e,#aaaab9);--line:light-dark(#e2e2ea,#33333f);--go:light-dark(#1d4ed8,#2f6bff);--goink:light-dark(#1d4ed8,#86a9ff);--ok:light-dark(#0b7a53,#4fd3a0);--praise:light-dark(#a8620c,#e8b45a);--feedback:light-dark(#7446c4,#b79af5);--goal:light-dark(#2c63c9,#86aef7);--meet:light-dark(#b23c86,#ee92c9);--ai:light-dark(#7446c4,#b79af5);--serif:"Lora",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Geist",system-ui,sans-serif;overflow-x:clip}
+button,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+h1,h2,h3,p{margin:0}svg{flex:none}
+/* explorer */
+.bar{position:sticky;top:0;z-index:9;background:light-dark(#2e2e38,#101015);color:#fff;padding:8px max(16px,calc(50vw - 590px));display:flex;gap:4px;overflow-x:auto}
+.bar button{flex:none;padding:10px 14px;border-radius:12px;color:#c6c6d2;font-size:14px}.bar button[aria-current=true]{background:#484856;color:#fff;font-weight:500}
+.wrap{max-width:1212px;margin:auto;padding:22px 16px 70px}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:26px}
+.seg{display:flex;flex-wrap:wrap;gap:3px;background:light-dark(#dfdfe7,#25252f);padding:4px;border-radius:16px}
+.seg button{padding:9px 15px;border-radius:12px;font-weight:500;font-size:14px}.seg button[aria-pressed=true]{background:light-dark(#fff,#42424f)}
+.seg.s button{font-size:13px;padding:9px 12px;font-weight:400}
+.pick .choose{margin-inline-start:auto}
+.foot{margin-top:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;border-top:1px solid light-dark(#d3d3dd,#33333f);padding-top:20px;font-size:14px}
+.foot h3{font-size:14px;font-weight:600;margin-bottom:4px}.foot ul{margin:0;padding-inline-start:18px}
+#saved{font-size:13px;color:var(--dim)}
+/* product */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border-radius:13px;font-weight:600;font-size:14px;white-space:nowrap}
+.go{background:var(--go);color:#fff}.out{box-shadow:inset 0 0 0 1px light-dark(#cfcfda,#4a4a58);background:var(--card)}.ghost{color:var(--goink);padding-inline:8px}.btn:disabled{opacity:.45;cursor:default}
+.ai svg{color:var(--ai)}
+.head{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:end;margin-bottom:22px}.head h1{font:500 36px/1.1 var(--serif);letter-spacing:-.4px}.head p{margin-top:7px}.head .r{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:var(--card);border-radius:28px;padding:26px 30px;margin-bottom:18px}
+.card>h2,.h2{font:500 22px/1.2 var(--serif)}
+.item{border-top:1px solid var(--line);padding:18px 0}.card>h2+.item{border:0}.item:last-child{padding-bottom:0}
+.item>button{display:block;width:100%;border-radius:8px}
+.t{display:flex;gap:20px;align-items:baseline}.t b{font:500 18px/1.35 var(--serif);flex:1}.num{font-weight:600;font-size:20px;font-variant-numeric:tabular-nums}
+.said{font:400 16.5px/1.6 var(--serif);max-width:68ch;margin-top:6px;white-space:pre-line}.none{color:var(--goink);font-weight:500;font-size:14px;margin-top:4px;display:block}
+.two{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:30px;margin-top:14px}
+textarea{display:block;width:100%;background:var(--field);border:0;border-radius:18px;padding:16px 18px;font:400 17px/1.6 var(--serif);resize:vertical;min-height:170px;field-sizing:content}
+textarea::placeholder{color:var(--dim)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.acts .end{margin-inline-start:auto}
+.ev h3{font-size:14px;font-weight:600;margin-bottom:4px}
+.e{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;padding:10px 0;width:100%;border-radius:8px}
+button.e{grid-template-columns:22px minmax(0,1fr) 22px}
+.e .k{margin-top:1px}.e strong{font-weight:600;font-size:14px;display:block}.e q,.e i{font:400 15px/1.5 var(--serif);display:block}.e i{font-family:inherit}
+.box{width:20px;height:20px;border-radius:7px;box-shadow:inset 0 0 0 1.5px light-dark(#a3a3b2,#77778a);display:grid;place-items:center;margin-top:1px;color:transparent}
+[aria-pressed=true] .box{background:var(--go);box-shadow:none;color:#fff}
+.mark{display:inline-flex;gap:6px;align-items:center;color:var(--ai);font-weight:500;font-size:14px;margin-top:6px}.acts .mark{margin:0}
+.writing{min-height:56px}
+/* table of levels */
+.lv{display:grid;grid-template-columns:minmax(0,2.1fr) repeat(6,minmax(0,1fr));align-items:stretch}
+.lv>*{border-top:1px solid var(--line);padding:14px 4px}.lv .h{border:0;font-size:13px;text-align:center;padding:8px 2px;align-self:end;line-height:1.25;overflow-wrap:anywhere}
+.lv .n b,.ask b{font:500 17px/1.3 var(--serif);display:block}.lv .n{padding-inline-start:0;padding-inline-end:20px}
+.cell{display:grid;place-items:center}.cell i{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1.5px light-dark(#b7b7c4,#5d5d6e);display:grid;place-items:center;color:transparent}.cell:hover i{background:var(--inlay)}.cell[aria-pressed=true] i{background:var(--go);box-shadow:none;color:#fff}
+.cell em{display:none}
+.mean{padding-top:14px;border-top:1px solid var(--line)}
+.ask{padding:20px 0;border-top:1px solid var(--line)}.card>h2+.ask{border:0}.ask:last-child{padding-bottom:0}.ask .hd{display:flex;gap:20px;align-items:baseline}.ask .v{margin-inline-start:auto;font:500 20px/1.2 var(--serif);color:var(--goink);white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0 4px}.steps button{height:40px;position:relative}.steps button::before{content:"";position:absolute;inset:13px 0;background:light-dark(#dcdce5,#41414e);border-radius:4px}.steps button:first-child::before{border-radius:99px 4px 4px 99px}.steps button:last-child::before{border-radius:4px 99px 99px 4px}.steps button.f::before{background:var(--go)}.steps button:hover::before{inset:10px 0}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
+/* one at a time */
+.focus{display:grid;grid-template-columns:230px minmax(0,1fr);gap:34px}
+.toc h3{font-size:14px;font-weight:600;margin:18px 0 4px 10px}.toc h3:first-child{margin-top:0}
+.toc button{display:flex;gap:8px;width:100%;padding:8px 10px;border-radius:12px;font-size:14px;line-height:1.35}.toc button[aria-current=true]{background:var(--card);font-weight:600}.toc svg{margin-inline-start:auto;color:var(--ok);margin-top:2px}
+.focus .card{padding:34px 38px}.big{font:500 32px/1.2 var(--serif)!important;letter-spacing:-.3px;text-wrap:balance}.fact{margin-top:8px}
+.nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:26px}
+/* letter */
+.letter{max-width:760px;margin:auto}.letter section+section{margin-top:30px}.letter h3{font:500 18px/1.35 var(--serif)}.letter .h2{margin-bottom:14px}.letter .p{margin-bottom:20px}
+.rates{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px}.rates b{font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}.row:last-child{padding-bottom:0}h2+.row{border:0}.row .g{flex:1 1 220px}.row b{font-weight:600}
+.av{width:40px;height:40px;border-radius:50%;background:var(--inlay);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+dialog{border:0;border-radius:28px;background:light-dark(#fff,#30303b);color:var(--ink);padding:28px;width:min(460px,calc(100vw - 32px))}dialog::backdrop{background:#0a0a0e99}dialog h2{font:500 24px/1.2 var(--serif)}dialog ul{padding-inline-start:20px}
+@media(max-width:820px){.two,.focus,.foot{grid-template-columns:minmax(0,1fr)}.toc{display:none}.card,.focus .card{padding:22px 18px;border-radius:22px}.head .r,.pick .choose{margin-inline-start:0}.lv{grid-template-columns:repeat(6,minmax(0,1fr))}.lv .n{grid-column:1/-1;padding-bottom:0}.lv .cell{border:0;align-content:start}.lv .h{display:none}.cell em{display:block;font:400 13px/1.2 "Geist",sans-serif;text-align:center;margin-top:4px}.cell:not([aria-pressed=true]) em{display:none}.big{font-size:26px!important}.head h1{font-size:30px}}
+@media(prefers-reduced-motion:no-preference){.writing svg{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(1turn)}}}
+</style>
+</head>
+<body>
+<nav class="bar" id="bar" aria-label="Moments"></nav>
+<main class="wrap" id="app"></main>
+<dialog id="dlg"></dialog>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const I=(d,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const tick=s=>I("M5 12.5l4.5 4.5L19 7.5",s),spark=I("M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z",17);
+const K={goal:["var(--goal)","M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"],praise:["var(--praise)","M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.500-7 10-7 10z"],feedback:["var(--feedback)","M4 5h16v11H9l-5 4zM8 9h8M8 12.500h5"],meet:["var(--meet)","M3 5h12v8H8l-5 4zM18 9h3v11l-4-3h-6"],job:["var(--dim)","M4 8h16v11H4zM9 8V5h6v3M4 13h16"]};
+const ines={k:"feedback",w:"Ines Mejri, 4 August",q:"The structural sheets come too late in the package. Send them to me before the client draft and we catch the clashes in one round, not two."};
+const nadia={k:"praise",w:"Nadia Ferjani, 27 November",q:"Thank you for running the BIM sessions. New joiners modelled their first floor in a week.",s:"I ran BIM sessions for new joiners, and they modelled their first floor within a week."};
+const anouar={k:"feedback",w:"Anouar Daoud, 20 March",q:"Your site report was clear and fair. The supervision team now uses it as the template.",s:"The supervision team now uses my site report as its template."};
+const late={k:"goal",w:"Your update, 18 September",q:"Two rounds of client comments came back late; recovering next month."};
+const Q=[
+{id:"g1",g:1,t:"Reduce my design iteration cycles to two per project",n:"60%",f:"2 of 3 steps done",ev:[{...ines,s:"Ines told me my structural sheets came too late in the package. Sending them to her first catches the clashes in one round."},{...late,s:"Two rounds of client comments came back late, and that set the goal back."},{k:"goal",w:"Steps",p:"Two done. The final design is due on 19 December.",s:"Two of the three steps are done and the final design is due on 19 December."}]},
+{id:"g2",g:1,t:"Give clients estimates they can rely on",n:"84%",f:"84% done",ev:[{k:"goal",w:"Your update, 17 November",q:"Templates done; the team is using them.",s:"The estimate templates are finished and the team is using them."},{k:"meet",w:"1:1 with Karim, 4 November",q:"Talked through the estimate; the numbers come next time.",s:"Karim and I went through the estimate together in November."}]},
+{id:"g3",g:1,t:"Model every new project in BIM",n:"74%",f:"74.4% of projects, aiming for 90%",ev:[nadia,{k:"goal",w:"Your update, 17 November",q:"Second submission went in on time.",s:"The second submission went in on time."},{k:"goal",w:"Where it started",p:"30% of projects in February, 74.4% now.",s:"We went from 30% of projects in BIM to 74.4%."}]},
+{id:"q1",t:"What are you most proud of this year?",ev:[{k:"praise",w:"Ahmed Ben Slimane, 25 April",q:"Your load check caught the error before the client did. Quick, quiet and thorough.",s:"My load check caught an error before the client did."},nadia,anouar]},
+{id:"q2",t:"What got in your way?",ev:[{...late,s:"Client comments came back late twice, and the plan had no room for it."},{...ines,s:"My structural sheets reached the rest of the package too late, and that cost us a second round."}]},
+{id:"q3",t:"What do you want to learn next?",ev:[{k:"job",w:"What a Senior does in Client Partnership",p:"Leads client workshops to define project requirements",s:"I want to lead client workshops, which is what a senior engineer does here."},{k:"job",w:"What a Senior does in Technical Rigour",p:"Mentors team on advanced analysis methods",s:"I'd like to know the advanced analysis methods well enough to teach them."}]},
+{id:"q4",t:"How did you keep your sites safe?",ev:[anouar]}];
+const ALL=[["s1","Client Partnership","Prepares and presents project updates to client stakeholders"],["s2","Technical Rigour","Reviews design calculations for accuracy and code compliance"],["s3","Safety First","Conducts safety briefings before field inspections"],["all","Your year overall",""]];
+const L=[["Needs improvement","Missed most of what was agreed and will need a plan to get back on track."],["Developing","Delivered part of what was agreed and grew into the role."],["Effective","Delivered what was agreed, reliably."],["Strong","Often went past what was agreed."],["Exceptional","Went far beyond the role and set an example for others."],["Outstanding","Set the standard the whole company works to."]];
+const full=q=>q.ev.map(e=>e.s).join(" ");
+const M={
+write:{n:"Writing",o:{a:"One page, one answer open",b:"One question at a time"},rec:"a",st:["Empty","Half written","Finished"],d:1,
+ ch:["The seven boxes and seven AI buttons go: only the answer you're on is open","The column with all 16 events goes: each question shows only what matters to it","The line of five steps leaves the top while you write","Not drawn: changing a goal's grade yourself. It stays, inside the open goal"],ne:["Matching the year to each question. Goal updates already carry their goal; the four questions need a match built"]},
+help:{n:"Help from your year",o:{a:"Pick what to build on",b:"Draft the whole review",c:"Both"},rec:"a",st:["Empty","Half written"],d:0,
+ ch:["One draft button where you're writing, or one for the whole review","Your own words are never overwritten"],ne:["Pick what to build on: the draft has to accept the events you ticked","Draft the whole review reverses your earlier call that answers start empty and are drafted one by one (D-68)"]},
+rate:{n:"Rating yourself",o:{a:"One table",b:"One bar each"},rec:"a",st:["Empty","Half written","Finished"],d:1,
+ ch:["24 pills become one control","What your level asks sits under each skill; what the next level asks moves to the question about learning"],ne:["Nothing on the server"]},
+send:{n:"Sending",o:{a:"Read it first",b:"Send from the page"},rec:"b",st:["Finished","Two missing","Sent"],d:0,
+ ch:["Anything missing is named. The four questions and the ratings are needed to send; words on a goal are optional, as today","After sending, the page becomes your review to read, with who has it and when you hear back"],ne:["Nothing on the server"]},
+list:{n:"Reviews page",o:{a:"A short page",b:"Straight into your review"},rec:"a",st:["Before starting","Sent"],d:0,
+ ch:["The stepper, the four counters and the row of year figures go","Colleagues waiting on you keep their place"],ne:["Straight into your review: a way to reach past reviews, once there are some"]}};
+let at="write",view={},stt={},picks={},notes={},db=null,A,R,D,E,open,step,busy=false,run=0,phase="";
+const cur=k=>view[k]||picks[k]||M[k].rec,state=()=>M[at].st[stt[at]??M[at].d];
+function seed(){run++;busy=false;A={};R={};D={};E={};step=0;const s=state();
+ if(s==="Half written"){A.g1=full(Q[0]);A.g2=full(Q[1]);R.s1=4;step=2}
+ if(["Finished","Two missing","Sent"].includes(s)){Q.forEach(q=>A[q.id]=full(q));R={s1:4,s2:5,s3:3,all:4}}
+ if(s==="Two missing"){delete A.q3;delete R.all}
+ open=at==="send"?null:Q.find(q=>!A[q.id])?.id}
+const mode=()=>cur("help"),layout=()=>cur("write"),has=q=>!!A[q.id]?.trim();
+const left=()=>[...Q.filter(q=>!q.g&&!has(q)).map(q=>q.t),...ALL.filter(r=>!R[r[0]]).map(r=>r[1])];
+const num=["none","one","two","three","four","five","six","seven","eight","nine","ten","eleven"];
+const due=()=>{const n=left().length;return n?`Due Monday 4 January, ${num[n]} ${n===1?"answer":"answers"} to go`:"Due Monday 4 January, ready to send"};
+const evid=q=>{const p=mode()!=="b";return `<div class="ev"><h3>From your year</h3>${q.ev.map((e,i)=>{const b=`<span class="k" style="color:${K[e.k][0]}">${I(K[e.k][1],20)}</span><span><strong>${e.w}</strong>${e.q?`<q>${e.q}</q>`:`<i style="font-style:normal">${e.p}</i>`}</span>`;return p?`<button class="e" data-e="${q.id}:${i}" aria-pressed="${!!E[q.id]?.[i]}">${b}<span class="box">${tick(14)}</span></button>`:`<div class="e">${b}</div>`}).join("")}</div>`};
+const dlabel=q=>{const n=q.ev.filter((_,i)=>E[q.id]?.[i]).length;return n?`Draft from the ${n===1?"one":n} you picked`:q.ev.length>1?"Draft from all of these":"Draft from this"};
+const editor=q=>`<div class="two"><div>${D[q.id]==="w"?`<div class="writing"><span class="mark">${spark}Drafting</span></div>`:`<textarea id="f-${q.id}" data-a="${q.id}" aria-label="${esc(q.t)}" placeholder="In your own words">${esc(A[q.id])}</textarea>`}
+<div class="acts">${mode()!=="b"&&(!has(q)||D[q.id]==="y")?`<button class="btn out ai" data-d="${q.id}">${spark}<span>${dlabel(q)}</span></button>`:""}${D[q.id]==="y"?`<span class="mark">Drafted, change anything</span>`:""}${layout()==="a"?`<button class="btn ghost end" data-done="${q.id}">Done</button>`:""}</div></div>${evid(q)}</div>`;
+const item=q=>{const o=open===q.id;return `<div class="item" id="i-${q.id}"><button data-o="${q.id}" aria-expanded="${o}"><span class="t"><b>${q.t}</b>${q.g?`<span class="num">${q.n}</span>`:""}</span>${o?(q.f?`<span>${q.f}</span>`:""):D[q.id]==="w"?`<span class="mark">${spark}Drafting</span>`:has(q)?`<span class="said" style="display:block">${esc(A[q.id])}</span>${D[q.id]==="y"?`<span class="mark">${spark}Drafted, read it over</span>`:""}`:`<span class="none">Write about this</span>`}</button>${o?editor(q):""}</div>`};
+const table=()=>`<div class="lv" role="group" aria-label="Your ratings"><span class="h"></span>${L.map(l=>`<span class="h">${l[0]}</span>`).join("")}${ALL.map(([id,n,x])=>`<div class="n"><b>${n}</b>${x}</div>${L.map((l,i)=>`<button class="cell" data-r="${id}:${i+1}" aria-pressed="${R[id]===i+1}" aria-label="${n}: ${l[0]}" title="${esc(l[1])}"><i>${tick(16)}</i><em>${l[0]}</em></button>`).join("")}`).join("")}</div>${R.all?`<p class="mean"><b>${L[R.all-1][0]}</b> overall: ${L[R.all-1][1].toLowerCase()}</p>`:""}`;
+const bars=()=>ALL.map(([id,n,x])=>`<div class="ask"><div class="hd"><b>${n}</b>${R[id]?`<span class="v">${L[R[id]-1][0]}</span>`:""}</div>${x?`<p>${x}</p>`:""}<div class="steps" role="group" aria-label="${n}">${L.map((l,i)=>`<button data-r="${id}:${i+1}" class="${i<(R[id]||0)?"f":""}" aria-pressed="${R[id]===i+1}" aria-label="${l[0]}" title="${l[0]}"></button>`).join("")}</div>${R[id]?`<p>${L[R[id]-1][1]}</p>`:`<div class="ends"><span>${L[0][0]}</span><span>${L[5][0]}</span></div>`}</div>`).join("");
+const rates=()=>`<section class="card" id="i-rate"><h2>How you worked</h2>${cur("rate")==="a"?table():bars()}</section>`;
+const head=()=>`<header class="head"><div><h1>Your self-review</h1><p id="due">${due()}</p></div><div class="r">${mode()!=="a"&&Q.some(q=>!has(q))?`<button class="btn out ai" data-act="whole" ${busy?"disabled":""}>${spark}${busy?"Drafting your review":Q.some(has)?"Draft the rest":"Draft the whole review"}</button>`:""}<button class="btn ${layout()==="b"&&left().length?"out":"go"}" data-act="send">${cur("send")==="a"?"Read and send":"Send to Karim"}</button></div></header>`;
+const page=()=>`${head()}<section class="card"><h2>Your goals</h2>${Q.filter(q=>q.g).map(item).join("")}</section><section class="card"><h2>In your words</h2>${Q.filter(q=>!q.g).map(item).join("")}</section>${rates()}`;
+function focus(){const q=Q[step],nx=step<6?Q[step+1].t:step===6?"How you worked":"";const tb=(i,n,ok)=>`<button data-step="${i}" aria-current="${step===i}">${n}${ok?tick(16):""}</button>`;
+ return `${head()}<div class="focus"><nav class="toc" aria-label="Your answers"><h3>Your goals</h3>${Q.map((q,i)=>(i===3?"<h3>In your words</h3>":"")+tb(i,q.t,has(q))).join("")}<h3>Ratings</h3>${tb(7,"How you worked",ALL.every(r=>R[r[0]]))}</nav><div>${q?`<section class="card"><h2 class="big">${q.t}</h2>${q.g?`<p class="fact"><span class="num">${q.n}</span> &nbsp;${q.f}</p>`:""}${editor(q)}</section>`:rates()}<div class="nav">${step?`<button class="btn out" data-step="${step-1}">Back</button>`:"<span></span>"}${nx?`<button class="btn go" data-step="${step+1}" style="white-space:normal">Next: ${nx}</button>`:`<button class="btn go" data-act="read">Read it over</button>`}</div></div></div>`}
+const body=()=>`<section><h2 class="h2">Goals</h2>${Q.filter(q=>q.g).map(q=>`<div class="p"><div class="t"><h3 style="flex:1">${q.t}</h3><span class="num">${q.n}</span></div><p class="said">${esc(A[q.id]||"No answer")}</p></div>`).join("")}</section><section><h2 class="h2">In your words</h2>${Q.filter(q=>!q.g).map(q=>`<div class="p"><h3>${q.t}</h3><p class="said">${esc(A[q.id]||"No answer")}</p></div>`).join("")}</section><section><h2 class="h2">How you worked</h2><div class="rates">${ALL.map(([id,n])=>`<span>${n}</span><b>${R[id]?L[R[id]-1][0]:"Not rated"}</b>`).join("")}</div></section>`;
+const read=()=>`<div class="letter"><header class="head"><div><h1>What Karim will read</h1><p>${left().length?`Still missing: ${left().join(", ")}`:"Ready to send"}</p></div><div class="r"><button class="btn out" data-act="edit">Keep writing</button><button class="btn go" data-act="final">Send to Karim</button></div></header><article class="card">${body()}</article></div>`;
+const sent=()=>`<div class="letter"><header class="head"><div><h1>Karim has your self-review</h1><p>He writes his side by Friday 8 January. You read it on Monday 18 January.</p></div><div class="r"><button class="btn out" data-act="edit">Take it back</button></div></header><article class="card">${body()}</article></div>`;
+const asks=`<section class="card"><h2>Colleagues Karim asks you about</h2>${[["AD","Anouar Daoud"],["IM","Ines Mejri"]].map(([i,n])=>`<div class="row"><span class="av">${i}</span><div class="g"><b>${n}</b><br>Two questions, by 30 December</div><button class="btn out" data-toast>Answer about ${n.split(" ")[0]}</button></div>`).join("")}</section>`;
+const listA=s=>`<header class="head"><h1>Reviews</h1></header><section class="card" style="padding-block:34px"><div class="row" style="border:0;padding:0"><div class="g"><h2 class="big">${s?"Karim has your self-review":"Look back on your year"}</h2><p style="margin-top:8px">${s?"He writes his side by Friday 8 January. You read it on Monday 18 January.":"Three goals, four questions and how you worked, by Monday 4 January."}</p></div><button class="btn ${s?"out":"go"}" data-go="${s?"send":"write"}">${s?"Read what you sent":"Start your self-review"}</button></div></section>${asks}`;
+function proto(){const s=state();
+ if(at==="list"&&!phase)return cur("list")==="a"?listA(s==="Sent"):(s==="Sent"?sent():layout()==="a"?page():focus())+`<div style="margin-top:18px">${asks}</div>`;
+ if(phase==="sent"||(at==="send"&&s==="Sent"&&!phase))return sent();
+ if(phase==="read"||(at==="send"&&cur("send")==="a"&&!phase))return read();
+ if(at==="rate")return `<div style="max-width:980px;margin:auto">${rates()}</div>`;
+ return layout()==="a"?page():focus()}
+function draw(keep){const y=scrollY,m=M[at],c=cur(at),si=stt[at]??m.d;
+ $("bar").innerHTML=Object.entries(M).map(([k,x])=>`<button data-go="${k}" aria-current="${k===at}">${x.n}</button>`).join("");
+ $("app").innerHTML=`<div class="pick"><div class="seg" role="group" aria-label="Options">${Object.entries(m.o).map(([k,n])=>`<button data-v="${k}" aria-pressed="${k===c}">${n}</button>`).join("")}</div><div class="seg s" role="group" aria-label="State">${m.st.map((n,i)=>`<button data-st="${i}" aria-pressed="${i===si}">${n}</button>`).join("")}</div><button class="btn choose ${picks[at]===c?"go":"out"}" data-pick="${c}">${picks[at]===c?tick(16)+"Your choice":"Choose this one"}</button></div><div id="p">${proto()}</div><div class="foot"><div><h3>What changes</h3><ul>${m.ch.map(x=>`<li>${x}</li>`).join("")}</ul><h3 style="margin-top:14px">What it needs</h3><ul>${m.ne.map(x=>`<li>${x}</li>`).join("")}</ul><p style="margin-top:14px">My pick: ${m.o[m.rec].toLowerCase()}. The goals, praise and feedback come from the demo company; Yasmine's answers are samples.</p></div><div><label for="note"><h3>Your note on this</h3></label><textarea id="note" style="min-height:120px;background:var(--card);font:400 16px/1.5 Geist,sans-serif">${esc(notes[at])}</textarea><span id="saved" role="status"></span></div></div>`;
+ scrollTo(0,keep?y:0)}
+const go=k=>{at=k;phase="";seed();draw()};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function draft(q,picked){const me=run;D[q.id]="w";draw(1);await wait(650);if(me!==run)return;const ev=picked?q.ev.filter((_,i)=>E[q.id]?.[i]):[];A[q.id]=(ev.length?ev:q.ev).map(e=>e.s).join(" ");D[q.id]="y";draw(1)}
+const dlg=h=>{$("dlg").innerHTML=h;$("dlg").showModal()};
+addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.go){history.replaceState(null,"","#"+d.go);go(d.go)}
+ else if(d.v){view[at]=d.v;phase="";if(at!=="write"&&at!=="rate")seed();draw(1)}
+ else if(d.st){stt[at]=+d.st;phase="";seed();draw(1)}
+ else if(d.pick){if(picks[at]===d.pick)delete picks[at];else picks[at]=d.pick;draw(1);save()}
+ else if(d.o){open=open===d.o?null:d.o;draw(1);if(open)$("f-"+open)?.focus({preventScroll:true})}
+ else if(d.done){const i=Q.findIndex(q=>q.id===d.done);open=[...Q.slice(i+1),...Q.slice(0,i)].find(q=>!has(q))?.id||null;draw(1);if(open){$("i-"+open).scrollIntoView({block:"center"});$("f-"+open)?.focus({preventScroll:true})}}
+ else if(d.e){const[q,i]=d.e.split(":");(E[q]??={})[i]=!E[q][i];b.setAttribute("aria-pressed",E[q][i]);const l=document.querySelector(`[data-d="${q}"] span`);if(l)l.textContent=dlabel(Q.find(x=>x.id===q))}
+ else if(d.d)draft(Q.find(q=>q.id===d.d),true);
+ else if(d.r){const[k,v]=d.r.split(":");R[k]=+v;draw(1);document.querySelector(`[data-r="${d.r}"]`)?.focus({preventScroll:true})}
+ else if(d.step){step=+d.step;draw()}
+ else if(d.close!==undefined)$("dlg").close();
+ else if(d.toast!==undefined)dlg(`<h2>Not part of this one</h2><p style="margin:10px 0 20px">Answering about a colleague keeps its own page for now.</p><button class="btn go" data-close>Close</button>`);
+ else if(d.act==="whole"){busy=true;open=null;const me=run;for(const q of Q)if(!has(q)){await draft(q);if(me!==run)return}busy=false;draw(1)}
+ else if(d.act==="read"||(d.act==="send"&&cur("send")==="a")){phase="read";draw()}
+ else if(d.act==="edit"){phase="write";draw()}
+ else if(d.act==="send"||d.act==="final"){const l=left();if(l.length)dlg(`<h2>${l.length===1?"One answer is":num[l.length][0].toUpperCase()+num[l.length].slice(1)+" answers are"} missing</h2><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul><button class="btn go" data-close>Keep writing</button>`);else{phase="sent";draw()}}
+});
+addEventListener("input",e=>{const a=e.target.dataset.a;
+ if(a){const q=Q.find(x=>x.id===a);A[a]=e.target.value;delete D[a];const ac=e.target.parentNode.querySelector(".acts");ac.querySelector(".mark")?.remove();let b=ac.querySelector("[data-d]");if(b)b.hidden=has(q),b.style.display=has(q)?"none":"";$("due").textContent=due()}
+ if(e.target.id==="note"){notes[at]=e.target.value;save()}});
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(M[h]&&h!==at)go(h)});
+let tm,chain=Promise.resolve(),touched=false;const say=t=>{const s=$("saved");if(s)s.textContent=t};
+function save(){touched=true;if(!db)return say("Not saved yet: open it signed in");say("Saving");clearTimeout(tm);tm=setTimeout(()=>{const v=JSON.parse(JSON.stringify({picks,notes}));chain=chain.then(()=>db.doc("round1/main").set(v)).then(()=>say("Saved"),()=>say("Couldn't save, try again"))},500)}
+if(M[location.hash.slice(1)])at=location.hash.slice(1);
+seed();draw();
+(async()=>{try{db=window.claude?.use?await window.claude.use("db"):null;if(!db)return;const s=await db.doc("round1/main").get();if(touched)save();else if(s.exists){const v=JSON.parse(JSON.stringify(s.data()));picks=v.picks||{};notes=v.notes||{};draw(1)}}catch{db=null}})();
+}
+</script>
+</body>
+</html>

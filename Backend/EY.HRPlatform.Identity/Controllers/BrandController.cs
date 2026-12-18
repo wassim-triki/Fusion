@@ -202,7 +202,7 @@ public class BrandController(AppIdentityDbContext dbContext, IConfiguration conf
             Brand: new InvitationBrand(color, request.HasLogo ? [0] : null, look)));
 
         return Ok(ApiResponse<BrandEmailPreviewDto>.Success(
-            new BrandEmailPreviewDto(rendered.Subject, rendered.Html, FusionEmailLayout.LogoContentId, rendered.SenderName)));
+            new BrandEmailPreviewDto(rendered.Subject, FusionEmailLayout.InlineFusionMark(rendered.Html), FusionEmailLayout.LogoContentId, rendered.SenderName)));
     }
 
     /// <summary>A company's brand by its workspace address, for its sign-in page. Unknown, suspended or archived: 404.</summary>

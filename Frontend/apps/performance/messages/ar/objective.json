@@ -69,9 +69,12 @@
   "FeedbackSection": {
     "askForFeedbackOnThis": "طلب ملاحظات على هذا",
     "giveFeedback": "تقديم ملاحظات",
-    "noFeedbackAboutThisObjective": "لا ملاحظات على هذا الهدف بعد",
     "feedback": "الملاحظات · {length}",
-    "feedback2": "الملاحظات"
+    "feedback2": "الملاحظات",
+    "waitingOn": "بانتظار {names}",
+    "dueOn": "قبل {date}",
+    "overdueSince": "متأخر منذ {date}",
+    "aColleague": "زميل"
   },
   "StatusSection": {
     "theReviewer": "المراجع",
@@ -108,18 +111,11 @@
     },
     "planWaiting": "خطة بانتظار الاعتماد"
   },
-  "back": {
-    "myPlan": "خطتي",
-    "theirPlan": "خطة {name}",
-    "their": "خطتهم",
-    "direction": "توجه المؤسسة"
-  },
   "GoalPanel": {
     "thisGoal": "هذا الهدف",
     "supportsNothingAbove": "لا يدعم أي هدف أعلى",
     "companyGoal": "هدف الشركة",
     "unitGoal": "هدف الوحدة",
-    "ofThePlan": "{weight}% من الخطة",
     "status": {
       "OnTrack": "على المسار",
       "AtRisk": "في خطر",
@@ -178,5 +174,21 @@
     "AtRisk": "في خطر",
     "OffTrack": "خارج المسار",
     "since": "منذ {day}"
+  },
+  "DetailsSection": {
+    "measurement": "القياس",
+    "stepCount": "{count} مراحل",
+    "target": "الهدف",
+    "number": "رقم",
+    "stepsMethod": "مراحل",
+    "byHand": "نسبة تحرّكها بنفسك",
+    "timeline": "المدة",
+    "starts": "البداية",
+    "ends": "النهاية",
+    "days": "{count} يومًا",
+    "months": "{count} أشهر",
+    "planWeight": "وزن الخطة",
+    "shareOfPlan": "حصتك من الخطة",
+    "from": "من"
   }
 }

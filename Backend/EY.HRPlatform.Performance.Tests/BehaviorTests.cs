@@ -162,7 +162,7 @@ public sealed class BehaviorTests
         var work = await new GetWorkItemsHandler(check).Handle(
             new GetWorkItemsQuery(new WorkActor(karim, Guid.NewGuid(), true, true, false, false)), default);
         var ask = Assert.Single(work.Value, item => item.Kind == "team-goal");
-        Assert.Equal("Write Structures' goal", ask.Title);
+        Assert.Equal("Write the team goal for Structures", ask.Title);
         Assert.Equal(2, ask.People!.Count);
     }
 

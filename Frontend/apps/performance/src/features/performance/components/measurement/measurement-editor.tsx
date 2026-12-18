@@ -180,7 +180,7 @@ function NumericTargetEditor({
           invalid={numericInvalid || sameValue}
           onChange={onTarget}
         />
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="me-unit">
             {t("unit")} <span className="text-destructive">*</span>
           </Label>

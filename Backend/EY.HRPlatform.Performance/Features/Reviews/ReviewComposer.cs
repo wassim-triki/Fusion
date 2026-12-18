@@ -321,7 +321,7 @@ public sealed class GetPerformanceReviewHandler(PerformanceDbContext db, ICoreWo
             .Where(item => objectiveIds.Contains(item.ObjectiveId)).OrderByDescending(item => item.RecordedAt).ToListAsync(token);
         var responses = await db.ReviewItemResponses.AsNoTracking().Where(item => item.ReviewId == review.Id).ToListAsync(token);
         var responseMap = responses.ToDictionary(item => (item.Kind, item.ItemId));
-        var competencySnapshot = ReadCompetencies(round.ConfigSnapshotJson);
+        var competencySnapshot = ReviewRoundCompetencies.Read(round.ConfigSnapshotJson);
         var expectations = competencySnapshot.Count == 0 || workforce is null ? new Dictionary<Guid, (ReviewLevelExpectationDto? Here, ReviewLevelExpectationDto? Next)>()
             : await ExpectationsAsync(review.SubjectEmployeeId, competencySnapshot.Select(item => item.Id).ToArray(), token);
         var viewer = actor.IsAdministrator && !visibility.IsReviewer ? Guid.Empty : actor.EmployeeId;
@@ -542,8 +542,12 @@ public sealed class GetPerformanceReviewHandler(PerformanceDbContext db, ICoreWo
         EvidenceKind.Link => item.ReferenceText ?? item.Url ?? "Linked evidence",
         _ => item.ReferenceText ?? "Evidence",
     };
+}
 
-    private static IReadOnlyList<CompetencySnapshot> ReadCompetencies(string? snapshot)
+/// <summary>The competencies a round asked about, in its order, as frozen in its config snapshot at launch.</summary>
+internal static class ReviewRoundCompetencies
+{
+    public static IReadOnlyList<CompetencySnapshot> Read(string? snapshot)
     {
         if (string.IsNullOrWhiteSpace(snapshot)) return [];
         try { return System.Text.Json.JsonSerializer.Deserialize<ReviewConfigSnapshot>(snapshot,
@@ -552,5 +556,5 @@ public sealed class GetPerformanceReviewHandler(PerformanceDbContext db, ICoreWo
     }
 
     private sealed record ReviewConfigSnapshot(IReadOnlyList<CompetencySnapshot>? Competencies);
-    private sealed record CompetencySnapshot(Guid Id, string Name);
+    internal sealed record CompetencySnapshot(Guid Id, string Name);
 }

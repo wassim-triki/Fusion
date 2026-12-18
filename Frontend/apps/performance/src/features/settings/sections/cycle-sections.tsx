@@ -22,6 +22,7 @@ import { sectionShape } from "../section-skeletons";
 import { useSaveFailure, useSettingsSay } from "../say";
 import { PageFailure } from "@repo/auth";
 import { ReviewQuestions, ReviewsCard } from "./review-questions";
+import { MeasureMark } from "@/features/performance/components/measurement/measure-mark";
 
 type Draft = CycleSettingsDto;
 type Update = StagedSettings<Draft>["update"];
@@ -311,17 +312,6 @@ export function ReviewsSettings({ section }: { section: FusionSettingsSection })
 }
 
 /** A small mark of how a goal measured each way reads: a number it climbs, a percentage, milestones done. */
-function MeasureMark({ method }: { method: MeasurementMethod }) {
-  if (method === "NumericTarget") return <span aria-hidden className="type-label tabular-nums text-foreground">12<span className="text-primary"> → </span>40</span>;
-  if (method === "ManualPercentage")
-    return <span aria-hidden className="flex h-1.5 w-12 overflow-hidden rounded-full bg-foreground/10"><span className="w-3/5 rounded-full bg-primary" /></span>;
-  return (
-    <span aria-hidden className="flex w-12 gap-1">
-      {[true, true, false].map((done, index) => <span key={index} className={cn("h-1.5 flex-1 rounded-full", done ? "bg-primary" : "bg-foreground/10")} />)}
-    </span>
-  );
-}
-
 /** How many of three goals must link to a company goal: all, one, or none. */
 function AlignmentMark({ policy }: { policy: PlanAlignmentPolicy }) {
   const linked = policy === "EveryObjectiveConnected" ? 3 : policy === "AtLeastOneConnected" ? 1 : 0;

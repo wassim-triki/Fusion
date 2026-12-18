@@ -32,7 +32,7 @@ export function SignInSkeleton() {
     <div aria-hidden className="grid gap-10">
       {card("sso", 3, false)}
       {card("invitations", 5, true)}
-      <div className="grid gap-3 rounded-surface bg-card p-5">
+      <div className="grid gap-3 rounded-surface bg-card p-surface">
         <Skeleton className="h-4 w-72" />
         <div className="grid grid-cols-2 gap-3"><Skeleton className="h-16 rounded-inset" /><Skeleton className="h-16 rounded-inset" /></div>
       </div>

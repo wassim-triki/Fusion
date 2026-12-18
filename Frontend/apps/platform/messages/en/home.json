@@ -81,15 +81,15 @@
         "off": "Core HR comes with every company."
       },
       "Performance": {
-        "off": "Goals, 1:1s, feedback and reviews leave {company} for its {people, plural, one {# person} other {# people}}. Nothing is deleted; turning it back on brings them back.",
-        "on": "Performance appears in the sidebar for {people, plural, one {# person} other {# people}}. The company's administrator sets up the year."
+        "off": "Goals, 1:1s, feedback and reviews leave {company}. Nothing is deleted.",
+        "on": "Performance appears in {company}'s sidebar."
       },
       "Assistant": {
-        "off": "The assistant leaves every page at {company}. Nothing is deleted.",
-        "on": "Everyone at {company} can ask Fusion about what they're allowed to see."
+        "off": "Ask Fusion leaves {company}. Nothing is deleted.",
+        "on": "Ask Fusion appears on every page at {company}."
       },
       "Learning": {
-        "on": "Learning appears in the sidebar for {people, plural, one {# person} other {# people}}.",
+        "on": "Learning appears in {company}'s sidebar.",
         "off": "Learning leaves {company}. Nothing is deleted."
       },
       "Recruitment": {

@@ -7,7 +7,9 @@
 // presets' company (demo-company.json), so act 1 brings in the company the other acts run on. Emails use the given
 // domain, so the HR administrator's row is the account they activated. Also writes the company's logo (the PNG Open a
 // company takes). Writes no application data.
-// Run: node .local-docs/agents/data/make-walkthrough-import-files.mjs <company email domain>
+// Run: node .local-docs/agents/data/make-walkthrough-import-files.mjs <company email domain> [rehearsal label]
+//      A label (e.g. R1) names the files "TMS Consult R1 …", writes them to walkthrough/<label>/ and gives the logo its own
+//      colour, so a rehearsal company stands apart from the copies on Platform.
 //      e.g. act1-202611271530.tms-consult.test   → data/demo-presets/.work/walkthrough/
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -20,7 +22,10 @@ import { companyMark } from "./demo-presets/company.mjs";
 const domain = process.argv[2];
 if (!domain) throw new Error(`Give the company's email domain, e.g. act1-202611261530.${COMPANY.domain}`);
 const here = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(here, "demo-presets", ".work", "walkthrough");
+const label = process.argv[3];
+const name = label ? `${COMPANY.name} ${label}` : COMPANY.name;
+const REHEARSAL_COLOR = "#0F766E";
+const OUT = path.join(here, "demo-presets", ".work", "walkthrough", ...(label ? [label] : []));
 await fs.mkdir(OUT, { recursive: true });
 
 const today = new Date().toISOString().slice(0, 10);
@@ -49,11 +54,11 @@ const left = [
   [`${code}-303`, "LAHIANI", "Sami", `sami.lahiani@${domain}`, "Accountant", "Finance and Accounting", byIndex.get(17).name, "Tunis", "21/06/2017", "2100", "Left"],
 ];
 
-const file = path.join(OUT, `${COMPANY.name} - Headcount ${today.slice(0, 4)}.xlsx`);
+const file = path.join(OUT, `${name} - Headcount ${today.slice(0, 4)}.xlsx`);
 await fs.writeFile(file, workbook([
   ["Headcount", [["Emp ID", "Surname", "First name", "Work email", "Job title", "Dept", "Reports to", "Office", "Joined", "Gross salary (TND)", "Status"], ...headcount, ...left]],
   ["Org structure", [["Code", "Unit", "Parent", "Level"], ...units.map(([, unit, name, type, parent]) => [unit, name, parent, level[type]])]],
 ]));
-await fs.writeFile(path.join(OUT, `${COMPANY.name} logo.png`), companyMark());
+await fs.writeFile(path.join(OUT, `${name} logo.png`), companyMark(label ? REHEARSAL_COLOR : undefined));
 console.log(`${headcount.length + left.length} rows (${left.length} left), ${units.length} units → ${file}`);
 for (const p of people.filter((x) => x.role)) console.log(`  ${p.role.padEnd(9)} ${p.name} · ${p.title} · ${p.email}`);

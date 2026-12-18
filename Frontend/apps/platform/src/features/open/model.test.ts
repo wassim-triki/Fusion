@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { CompanyInvitation, CompanySummary } from "@/features/companies/api";
+import type { CompanySummary } from "@/features/companies/api";
 import {
-  handoverOf,
   isTaken,
+  nameFromEmail,
   slugOf,
   validate,
   type OpenDraft,
@@ -36,17 +36,6 @@ function company(changes: Partial<CompanySummary>): CompanySummary {
     ...changes,
   };
 }
-
-const invitation = (changes: Partial<CompanyInvitation>): CompanyInvitation => ({
-  invitationId: "i1",
-  name: "Yasmine Trabelsi",
-  email: "yasmine@sfax.example",
-  state: "Pending",
-  expiresAt: "2026-12-02T09:42:00Z",
-  lastDeliveryOutcome: "Sent",
-  allowedActions: ["resend", "replace"],
-  ...changes,
-});
 
 const draft = (changes: Partial<OpenDraft>): OpenDraft => ({
   name: "Sfax Ceramics",
@@ -88,27 +77,9 @@ describe("checking the form", () => {
   });
 });
 
-describe("the live handover", () => {
-  const states = (summary: CompanySummary) => handoverOf(summary).map((step) => step.state);
-
-  it("waits on the password once the invitation is delivered", () => {
-    expect(states(company({ invitation: invitation({}) }))).toEqual(["done", "done", "now", "later"]);
-  });
-
-  it("says when the invitation didn't arrive", () => {
-    expect(
-      states(company({ invitation: invitation({ lastDeliveryOutcome: "Failed" }) }))
-    ).toEqual(["done", "bad", "later", "later"]);
-  });
-
-  it("moves on to the people after activation, and ends when they're in", () => {
-    const activated = company({ activatedAt: "2026-11-25T09:51:00Z" });
-    expect(states(activated)).toEqual(["done", "done", "done", "now"]);
-    expect(states({ ...activated, firstImportAt: "2026-11-26T08:00:00Z" })).toEqual([
-      "done",
-      "done",
-      "done",
-      "done",
-    ]);
+describe("nameFromEmail", () => {
+  it("reads the administrator's name from a work email", () => {
+    expect(nameFromEmail("nadia.ferjani@r1.tms-consult.test")).toBe("Nadia Ferjani");
+    expect(nameFromEmail("ahmed.ben_slimane2@x.test")).toBe("Ahmed Ben Slimane");
   });
 });

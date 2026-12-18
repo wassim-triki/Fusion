@@ -320,6 +320,8 @@ public sealed record YearCompanyGoalDto(Guid Id, string Title, string Measure, u
 {
     /// <summary>How many teams have published a goal under it (D-176).</summary>
     public int Teams { get; init; }
+    /// <summary>Those teams by name, for the Year page's goal rows.</summary>
+    public IReadOnlyList<string> TeamNames { get; init; } = [];
     /// <summary>How far it is, as a percentage, and where a straight line from its start to its end puts it today.</summary>
     public decimal? Progress { get; init; }
     public decimal Pace { get; init; }
@@ -455,7 +457,24 @@ public sealed record YearDto(Guid CycleId, string Name, DateOnly StartDate, Date
     public YearCompanyGoalsDto? CompanyGoals { get; init; }
     /// <summary>The goals bar and lapsed 1:1s, for administrators while the year is in Execution.</summary>
     public YearExecutionDto? Execution { get; init; }
+    /// <summary>The people HR settles a reviewer for, for administrators while a round is drafted or running (B-760).</summary>
+    public YearReviewersToSettleDto? ReviewersToSettle { get; init; }
 }
+
+/// <summary>Who has no settled reviewer in the year's round, grouped by the same question.</summary>
+public sealed record YearReviewersToSettleDto(Guid RoundId, int People, IReadOnlyList<ReviewerCaseDto> Cases);
+/// <summary>
+/// One question for HR: <c>changedManager</c> (they report to <c>Suggested</c> today, <c>Recorded</c> had them at the start of
+/// the year) or <c>noReviewer</c> (<c>Recorded</c> left, or nobody was recorded). <c>RecordedAddsView</c>: the recorded manager
+/// is asked for their view when someone else reviews.
+/// </summary>
+public sealed record ReviewerCaseDto(string Kind, IReadOnlyList<ReviewerCasePersonDto> People, ReviewerDto? Recorded, ReviewerDto? Suggested,
+    bool RecordedAddsView);
+public sealed record ReviewerCasePersonDto(Guid ParticipantId, Guid EmployeeId, string Name);
+public sealed record ReviewerDto(Guid EmployeeId, string Name);
+public sealed record SettleReviewerRequest(IReadOnlyList<Guid> ParticipantIds, Guid ReviewerEmployeeId);
+/// <summary>How many people were settled, and how many of their reviews opened at once (a running round).</summary>
+public sealed record ReviewersSettledDto(int Settled, int Opened);
 
 public sealed record MoveYearOnRequest([property: System.Text.Json.Serialization.JsonRequired] uint ExpectedVersion, CyclePhase To);
 
@@ -538,7 +557,8 @@ public sealed record StrategicObjectiveDto(
 }
 
 /// <summary>A goal to start an empty plan from (D-59): its title, and the goal it would support.</summary>
-public sealed record PlanStarterDto(string Title, Guid? ParentObjectiveId, string? ParentTitle);
+/// <summary>A suggested goal: its title, the goal above it supports, and how it could be measured (B-750).</summary>
+public sealed record PlanStarterDto(string Title, Guid? ParentObjectiveId, string? ParentTitle, CoachMeasureDto? Measure);
 
 public sealed record CreateStrategicObjectiveRequest(
     string Title,

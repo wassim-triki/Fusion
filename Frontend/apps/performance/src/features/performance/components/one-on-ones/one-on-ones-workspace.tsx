@@ -18,7 +18,7 @@ import { useOneOnOne, useOneOnOnes, useSetOwedActionDone } from "../../api/use-c
 import { ContentUnavailable } from "../content-unavailable";
 import { CalendarLink } from "./calendar-link";
 import { formatDay, shortDay, useAgendaText, useOneOnOneWords } from "./one-on-one-lib";
-import { RhythmScale, RhythmStrip, SourceWell, TimeBlock } from "./one-on-one-parts";
+import { RhythmScale, RhythmStrip, SourceWell, TimeBlock, TopicLine } from "./one-on-one-parts";
 import { StartOneOnOnesDialog, StartWithManager } from "./start-one-on-ones";
 import { em, NextCard, type NextColumn } from "../year/year-next";
 import { useTranslations } from "next-intl";
@@ -170,7 +170,8 @@ function NextUp({ row, isManager }: { row: OneOnOneRowDto; isManager: boolean })
   const t = useTranslations("oneOnOnes.NextUp");
   const series = useOneOnOne(row.seriesId);
   const meeting = series.data?.upcoming ?? null;
-  const agenda = meeting?.agenda ?? [];
+  // Real subjects before the starters, so the preview says what this 1:1 is about.
+  const agenda = [...(meeting?.agenda ?? [])].sort((a, b) => Number(a.sourceKind === "Starter") - Number(b.sourceKind === "Starter"));
   const suggestions = meeting?.suggestions ?? [];
   const counts = new Map<AgendaSourceKind, number>();
   for (const s of suggestions) counts.set(s.kind, (counts.get(s.kind) ?? 0) + 1);
@@ -182,11 +183,11 @@ function NextUp({ row, isManager }: { row: OneOnOneRowDto; isManager: boolean })
   const since = [...counts.entries()].map(([kind, count]) => t(`since.${kind}`, { count })).join(", ");
 
   const columns: NextColumn[] = [
-    { key: "agenda", number: row.agendaCount, label: t("onTheAgenda"), tone: "pr", here: row.agendaCount > 0,
+    { key: "agenda", number: row.agendaCount, label: t("onTheAgenda"), here: row.agendaCount > 0,
       when: row.agendaCount > 0 ? undefined : t("nothingYet") },
     { key: "since", number: suggestions.length, label: row.lastMetAt ? t("sinceYouMet", { lastMetAt: shortDay(row.lastMetAt, format.locale) }) : t("readyToDiscuss"),
-      tone: "mu", when: series.isLoading ? undefined : since || t("nothingNew") },
-    { key: "actions", number: row.openActions, label: t("openActions"), tone: row.overdueActions > 0 ? "no" : "ok",
+      when: series.isLoading ? undefined : since || t("nothingNew") },
+    { key: "actions", number: row.openActions, label: t("openActions"),
       when: row.overdueActions > 0 ? t("overdueCount", { count: row.overdueActions }) : undefined },
   ];
 
@@ -223,7 +224,7 @@ function NextUp({ row, isManager }: { row: OneOnOneRowDto; isManager: boolean })
 
 // ── Rhythm table ───────────────────────────────────────────────────────────────
 
-const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-4 md:grid-cols-[15rem_minmax(0,1fr)_7.5rem_1rem] md:gap-6";
+const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-4 md:grid-cols-[22rem_minmax(0,1fr)_7.5rem_1rem] md:gap-6";
 
 function RhythmTable({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
   const t = useTranslations("oneOnOnes.RhythmTable");
@@ -256,14 +257,14 @@ function RhythmRow({ row }: { row: OneOnOneRowDto }) {
           <PersonInitials name={row.with.displayName} id={row.with.employeeId} />
           <span className="min-w-0">
             <span className="block truncate type-label text-foreground">{row.with.displayName}</span>
-            <span className="block truncate type-meta text-muted-foreground">
+            {row.topics.length > 0 ? <TopicLine topics={row.topics} /> : <span className="block truncate type-meta text-muted-foreground">
               {w.cadence[row.cadence]}
               {row.overdueActions > 0 ? (
                 <span className="text-destructive"> {t("overdue", { overdueActions: row.overdueActions })}</span>
               ) : row.openActions > 0 ? (
                 " " + t("open", { openActions: row.openActions })
               ) : null}
-            </span>
+            </span>}
           </span>
         </span>
         <span className="hidden md:block">
@@ -334,7 +335,9 @@ function ManagerCard({ row }: { row: OneOnOneRowDto }) {
         </span>
         <ChevronRight className="size-4 text-muted-foreground group-hover:text-foreground" aria-hidden />
       </Link>
-      {row.agendaCount > 0 ? (
+      {row.topics.length > 0 ? (
+        <TopicLine topics={row.topics} className="mt-2.5" />
+      ) : row.agendaCount > 0 ? (
         <p className="mt-2.5 type-meta text-muted-foreground">{t("onTheAgenda", { agendaCount: row.agendaCount })}</p>
       ) : null}
     </>
@@ -399,9 +402,11 @@ function ComingUp({ rows, managerSeriesId }: { rows: OneOnOneRowDto[]; managerSe
             <PersonInitials name={row.with.displayName} id={row.with.employeeId} size="lg" />
             <span className="min-w-0 flex-1">
               <span className="block truncate type-label text-foreground">{row.with.displayName}</span>
-              <span className="block type-meta text-muted-foreground">
-                {row.seriesId === managerSeriesId ? t("yourManager") : row.agendaCount > 0 ? t("onTheAgenda", { agendaCount: row.agendaCount }) : t("nothingOnTheAgendaYet")}
-              </span>
+              {row.seriesId !== managerSeriesId && row.topics.length > 0 ? <TopicLine topics={row.topics} /> : (
+                <span className="block type-meta text-muted-foreground">
+                  {row.seriesId === managerSeriesId ? t("yourManager") : row.agendaCount > 0 ? t("onTheAgenda", { agendaCount: row.agendaCount }) : t("nothingOnTheAgendaYet")}
+                </span>
+              )}
             </span>
             <TimeBlock iso={row.nextMeetingAt!} size="sm" />
           </Link>

@@ -138,6 +138,8 @@ export function usePerformancePages(cycleId: string | null = null): ModulePages 
     ];
     const items = all
       .filter(([, href]) => {
+        // The Year page is HR's (D-159); everyone else's Performance starts on Goals.
+        if (href === "/") return context.data?.capabilities.administers ?? false;
         const key = DESTINATION_OF[href];
         return key ? (destinations?.[key] ?? false) : true;
       })
@@ -154,5 +156,5 @@ export function usePerformancePages(cycleId: string | null = null): ModulePages 
       pending: viewerLoading || (enterable && context.isLoading),
       settings: destinations?.settings ?? false,
     };
-  }, [t, destinations, viewerLoading, enterable, context.isLoading, cycleId]);
+  }, [t, destinations, viewerLoading, enterable, context.isLoading, context.data, cycleId]);
 }

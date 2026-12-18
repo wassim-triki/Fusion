@@ -39,7 +39,6 @@ public sealed class CalibrationHttpTests
         foreach (var client in new[] { admin, employee })
         {
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(calibration)).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"{calibration}/everyone")).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync(decision, new { rating = 4, expectedVersion = 0 })).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync($"{calibration}/subjects/{world.ReviewId}/keep?version=0", new { })).StatusCode);
         }
@@ -156,15 +155,14 @@ public sealed class CalibrationHttpTests
         var ownId = world.Own.ToString();
         var self = factory.CreateAuthenticatedClient(employeeId: world.SelfEmployeeId, permissions: Calibrator, userId: Guid.NewGuid());
 
-        foreach (var path in new[] { calibration, $"{calibration}/everyone" })
-        {
-            var raw = await (await self.GetAsync(path)).Content.ReadAsStringAsync();
-            Assert.DoesNotContain(ownId, raw, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("Hana", raw);
-        }
-        var everyone = await Data(await self.GetAsync($"{calibration}/everyone"));
-        Assert.Equal(world.Other.ToString(), Assert.Single(everyone.GetProperty("people").EnumerateArray()).GetProperty("reviewId").GetString());
-        Assert.Equal(1, everyone.GetProperty("spread").EnumerateArray().Sum(level => level.GetProperty("count").GetInt32()));
+        var raw = await (await self.GetAsync(calibration)).Content.ReadAsStringAsync();
+        Assert.DoesNotContain(ownId, raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Hana", raw);
+        // The spread, each manager's levels and the goals' rows count only the other review.
+        var read = await Data(await self.GetAsync(calibration));
+        Assert.Equal(1, read.GetProperty("spread").EnumerateArray().Sum(level => level.GetProperty("count").GetInt32()));
+        Assert.Equal(1, read.GetProperty("managers").EnumerateArray().Sum(m => m.GetProperty("levels").EnumerateArray().Sum(n => n.GetInt32())));
+        Assert.Equal(1, read.GetProperty("goals").EnumerateArray().Sum(g => g.GetProperty("levels").EnumerateArray().Sum(n => n.GetInt32())));
 
         // Their own review stays a subject's view, and deciding on it is refused; others' still decide.
         var ownRaw = await (await self.GetAsync($"/api/performance/reviews/{world.Own}")).Content.ReadAsStringAsync();
@@ -185,7 +183,6 @@ public sealed class CalibrationHttpTests
         var path = $"/api/performance/review-rounds/{world.RoundId}/calibration";
         var outsider = factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), permissions: Calibrator, userId: Guid.NewGuid());
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(path)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"{path}/everyone")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.PutAsJsonAsync($"{path}/subjects/{world.ReviewId}/decision",
             new { rating = 3, reason = "Elsewhere", expectedVersion = 0 })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.DeleteAsync($"{path}/subjects/{world.ReviewId}/decision?expectedVersion=0")).StatusCode);

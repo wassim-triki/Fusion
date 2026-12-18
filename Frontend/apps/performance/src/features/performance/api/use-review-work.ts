@@ -131,6 +131,14 @@ export function useReviewYear(reviewId: string | null, enabled = true) {
   });
 }
 
+/** What from the year sits beside each goal and question (B-764). Asked once a visit: it costs an AI call. */
+export function useReviewYearPicks(reviewId: string, enabled = true) {
+  const api = useReviewsApi();
+  return useApiQuery(reviewQueryKeys.yearPicks(reviewId), (signal) => api.getYearPicks(reviewId, signal), {
+    enabled, staleTime: Infinity, retry: false,
+  });
+}
+
 /** Whether calibration would look at the review at the rating being written, and why (D-185): the reviewer's, before sending. */
 export function useCalibrationLook(reviewId: string, rating: number | null, enabled: boolean) {
   const api = useReviewsApi();

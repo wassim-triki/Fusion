@@ -140,7 +140,7 @@
       "passwordsDoNotMatch": "Passwords do not match yet",
       "submit": "Create my account",
       "haveAccount": "Already have a Fusion account? <signIn>Sign in</signIn> to continue",
-      "worksHere": "Do you work at {tenant}?",
+      "worksHere": "I work at {tenant}",
       "worksHereYes": "Yes",
       "worksHereNo": "No",
       "jobTitle": "Your job title",
@@ -421,13 +421,14 @@
       "approved": "Approved",
       "done": "{action}: done",
       "undo": "Undo",
+      "seeIt": "Open it",
       "open": "Open",
       "booked": "Booked",
       "bookHint": "Book one, it lands in both calendars",
       "failed": "That didn't go through. Try again.",
       "close": "Close",
-      "sendBack": "Send back with a note",
-      "toldCanStart": "{name} is told and can start updating the goals",
+      "seePlan": "See {name}'s plan",
+      "sendBack": "Send back",
       "more": "{count, plural, one {# more} other {# more}}",
       "putOnNext": "Put it on the next 1:1",
       "openGoal": "Open the goal",
@@ -497,12 +498,18 @@
         "Review": "Review",
         "ResultsOut": "Results out"
       },
-      "today": "Today · day {day}",
+      "today": "Day {day}",
       "done": {
         "Planning": "Plans approved",
         "Execution": "Goals run",
         "Review": "Reviews written",
         "ResultsOut": "Results out"
+      },
+      "heading": {
+        "Planning": "{year} is in planning",
+        "Execution": "{year}'s goals are running",
+        "Review": "{year}'s reviews are open",
+        "ResultsOut": "{year}'s results are out"
       }
     },
     "around": {
@@ -579,7 +586,8 @@
       "yourManager": "Your manager",
       "new": "New",
       "sayHi": "Say hi",
-      "anniversary": "{context} {day}"
+      "anniversary": "{context} {day}",
+      "more": "+{count} more"
     },
     "line": {
       "title": "The next 30 days",
@@ -615,7 +623,14 @@
       "from": "From {manager}",
       "read": "Read it"
     },
-    "reviewsDue": "Reviews due {day}, {count} to write"
+    "reviewsDue": "Reviews due {day}, {count} to write",
+    "midYearCheckIns": {
+      "title": "{count, plural, other {Mid-year check-ins with # of your team}}",
+      "names": "{names}{count, plural, =0 {} other { and # more}}",
+      "put": "Put them on the agendas",
+      "done": "{count, plural, other {On # agendas}}",
+      "retry": "Try again"
+    }
   },
   "app": {
     "error": {

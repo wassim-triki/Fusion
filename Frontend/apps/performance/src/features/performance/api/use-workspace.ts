@@ -86,7 +86,12 @@ export function useYearCommands(cycleId: string | null) {
     },
     { invalidateQueries: [{ queryKey: fusionAttentionQueryKeys.all() }] }
   );
-  return { move, nudge, nudgeManagers, useCarriedGoals, nudgeTeams };
+  // Who reviews someone whose manager changed or left (B-760); in a running round their review opens at once.
+  const settleReviewer = useApiMutation(
+    ({ roundId, ...request }: { roundId: string; participantIds: string[]; reviewerEmployeeId: string }) => performance.settleReviewer(roundId, request),
+    { invalidateQueries }
+  );
+  return { move, nudge, nudgeManagers, useCarriedGoals, nudgeTeams, settleReviewer };
 }
 
 /** Everyone in these standings at the viewer's reach (B-465): what a step's count opens. Null while nothing is open. */

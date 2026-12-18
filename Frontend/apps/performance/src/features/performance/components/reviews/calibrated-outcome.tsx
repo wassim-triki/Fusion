@@ -24,7 +24,7 @@ export function CalibratedOutcome({ record }: { record: PerformanceReviewDto }) 
   const changed = calibration.calibratedRating !== null && calibration.calibratedRating !== calibration.originalRating;
   const label = (value: number) => record.ratingScale.find((level) => level.value === value)?.label ?? String(value);
   return (
-    <section aria-labelledby="calibration-outcome" className="mt-6 rounded-surface bg-card p-6">
+    <section aria-labelledby="calibration-outcome" className="mt-6 rounded-surface bg-card p-surface">
       <p id="calibration-outcome" className="type-meta text-muted-foreground">{t("afterCalibration")}</p>
       <div className="mt-3 flex items-center gap-3">
         <span className={cn("flex size-12 items-center justify-center rounded-control type-metric tabular-nums",

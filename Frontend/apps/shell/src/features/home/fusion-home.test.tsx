@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   around: [] as unknown[],
 }));
 
+vi.mock("@repo/performance-ui", async (original) => ({ ...(await original<object>()), RequestPanel: () => null }));
 vi.mock("@repo/api", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   createPerformanceApi: () => ({

@@ -234,7 +234,8 @@
         "as": "تصدير بصيغة {format}",
         "failed": "لم يتم تنزيل الملف. أعد المحاولة."
       },
-      "addFilterFor": "التصفية حسب {field}"
+      "addFilterFor": "التصفية حسب {field}",
+      "empty": "لا شيء هنا بعد"
     },
     "topBar": {
       "language": "اللغة",

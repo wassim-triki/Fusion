@@ -98,7 +98,8 @@
     "you": "Vous",
     "company": "Entreprise",
     "addACompanyGoal": "Ajouter un objectif d'entreprise",
-    "addAUnitGoal": "Ajouter un objectif d'unité"
+    "addAUnitGoal": "Ajouter un objectif d'équipe",
+    "yourTeam": "Votre équipe"
   },
   "You": {
     "sentTo": "Envoyé à {name}",
@@ -130,17 +131,18 @@
     "noUpdateYet": "Pas encore de mise à jour",
     "askedOn": "Demandé le {day}",
     "under": "sous",
-    "underIt": "{count} de vos {total, plural, one {# objectif} other {# objectifs}} en dessous",
+    "underIt": "{count} de vos {total, plural, one {# objectif} other {# objectifs}} y contribuent",
     "teamGoalBy": "{name} écrit l'objectif de votre équipe d'ici le {day}",
     "teamGoalSoon": "{name} écrit bientôt l'objectif de votre équipe",
-    "teamGoalLine": "L'objectif de votre équipe, {line}",
-    "startUnderIt": "Commencer un objectif en dessous"
+    "startUnderIt": "Ajouter un objectif en dessous",
+    "teamGoalOf": "L'objectif de {name} pour votre équipe",
+    "serves": "Pour l'objectif de l'entreprise : {goal}"
   },
   "Company": {
     "you": "Vous",
     "noCompanyGoals": "Pas encore d'objectifs d'entreprise",
     "company": "Entreprise",
-    "addAUnitGoal": "Ajouter un objectif d'unité",
+    "addAUnitGoal": "Ajouter un objectif d'équipe",
     "drafts": "Pas encore publiés",
     "notPublished": "Brouillon",
     "goals": "{count, plural, one {# objectif} other {# objectifs}}",
@@ -215,6 +217,43 @@
     "nudgeTitle": "Rappeler à {name} d'écrire et d'envoyer son plan",
     "nudgeFailed": "Impossible d'envoyer le rappel",
     "legendTeam": "Sous l'objectif de l'équipe",
-    "legendOther": "Sous un autre objectif"
+    "legendOther": "Sous un autre objectif",
+    "noneStarted": "{count, plural, one {Pas encore commencé} other {Aucun des # n’a commencé}}"
+  },
+  "TeamWriter": {
+    "title": "L'objectif de votre équipe pour {year}",
+    "under": "Sous quel objectif de l'entreprise ?",
+    "theGoal": "L'objectif",
+    "placeholder": "Ce que votre équipe fait pour lui cette année",
+    "measuredBy": "Mesuré par",
+    "howItShows": "Ce que voit votre équipe",
+    "underLine": "Sous {goal}",
+    "publish": "Publier pour votre équipe",
+    "draft": "Garder en brouillon",
+    "published": "L'objectif de votre équipe est publié",
+    "kept": "Gardé en brouillon",
+    "failed": "L'objectif n'a pas pu être enregistré",
+    "cancel": "Annuler"
+  },
+  "PlanWriter": {
+    "title": "Un nouvel objectif",
+    "ideas": "Des idées pour vous",
+    "toward": "Pour {goal}",
+    "fromJob": "Selon votre poste",
+    "useIt": "Utiliser",
+    "inUse": "Utilisée",
+    "theGoal": "L'objectif",
+    "placeholder": "Qu'allez-vous accomplir cette année ?",
+    "countsToward": "Contribue à",
+    "onlyMine": "Le mien seulement",
+    "share": "Part de votre plan",
+    "even": "Égale",
+    "measuredBy": "Mesuré par",
+    "cancel": "Annuler",
+    "add": "Ajouter à votre plan",
+    "failed": "Impossible d'ajouter l'objectif",
+    "another": "Un autre objectif",
+    "steps": "{count} étapes",
+    "byHand": "Un pourcentage que vous avancez"
   }
 }

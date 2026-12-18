@@ -124,6 +124,7 @@ public static class PerformanceErrors
         public const string ReviewRoundPopulationEmpty = "ReviewRound.PopulationEmpty";
         public const string ReviewAssessmentForbidden = "Review.AssessmentForbidden";
         public const string ReviewAssessmentInvalid = "Review.AssessmentInvalid";
+        public const string ReviewDraftInvalid = "Review.DraftInvalid";
         public const string ReviewFinalizationInvalid = "Review.FinalizationInvalid";
         public const string ReviewFinalizationNotReady = "Review.FinalizationNotReady";
         public const string ReviewRoundUnresolved = "ReviewRound.Unresolved";

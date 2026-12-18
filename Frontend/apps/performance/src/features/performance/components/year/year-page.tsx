@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@repo/ds/components/ui/alert-dialog";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { YEAR_NOT_UPDATED, type CyclePhase, type FusionWorkItem, type ObjectiveStatus, type YearCompanyGoalDto, type YearDto, type YearGoalStatesDto, type YearPersonDto, type YearReleaseDto, type YearReviewerDto, type YearStanding, type YearStepDto } from "@repo/api";
@@ -22,9 +23,10 @@ import { YearYou } from "./year-you";
 import { NoYear } from "./no-year";
 import { YearPicker } from "./year-picker";
 import { FlowSection, StepFlow, type FlowColumn, type FlowTone } from "./step-flow";
-import { em, NextCard, NextColumns, type NextColumn } from "./year-next";
+import { em, NextCard, type NextColumn } from "./year-next";
 import { YearPeoplePanel, type PeopleOpen } from "./year-people";
 import { ReleaseMoment, useReleaseRun } from "./year-release";
+import { ReviewersToSettle } from "./year-reviewers";
 import { ManagersBehind, RoundSeen } from "./year-round";
 import { calibrationHref, roundHref } from "@/lib/performance-routes";
 import { buildShellUrl } from "@/lib/shell-url";
@@ -47,8 +49,17 @@ export function YearPage() {
   const cycleId = selected && selected.state !== "Draft" ? selected.id : null;
   const year = useYear(cycleId);
   const chosen = useInsightsLanding(year.data, administers);
+  // The Year page is HR's (D-159): a manager's or an employee's Performance opens on Goals, their year on Home.
+  const router = useRouter();
+  const params = useSearchParams();
+  const elsewhere = !!context.data && !administers;
+  useEffect(() => {
+    if (!elsewhere) return;
+    const cycle = params.get("cycle");
+    router.replace(cycle ? `/goals?cycle=${encodeURIComponent(cycle)}` : "/goals");
+  }, [elsewhere, params, router]);
 
-  if (context.isLoading || (cycleId && year.isLoading)) return <PageSkeleton rows={4} label={t("loading")} />;
+  if (context.isLoading || elsewhere || (cycleId && year.isLoading)) return <PageSkeleton rows={4} label={t("loading")} />;
   if (context.error) return <ContentUnavailable error={context.error} onRetry={context.refetch} />;
   if (!selected || selected.state === "Draft") return <NoYear draftName={selected?.name ?? null} administers={administers} />;
   if (year.error) return <ContentUnavailable error={year.error} onRetry={year.refetch} />;
@@ -95,6 +106,8 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
   const long = dateFormatter({ day: "numeric", month: "long", year: "numeric" }, locale);
   const longDay = (iso: string) => long.format(new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))));
   const caretAt = yearPosition(year.startDate, year.endDate, year.today);
+  // Closing planning the week the year starts would end it before anyone could plan: the move waits.
+  const settling = current === "Planning" && daysBetween(year.startDate, year.today) < SETTLING_DAYS;
   // Once released, the moment stays on screen as the year moves on, until it's closed (B-433).
   const [released, setReleased] = useState<{ count: number; release: YearReleaseDto; roundId: string | null; when: string } | null>(null);
   // A step's count opens its people (B-465).
@@ -119,7 +132,7 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
           {/* A round coming up opens from its own card ("Open it today"), not from the header. */}
           <div className="ms-auto flex items-center gap-2.5">
             {year.review && year.phase === "Review" ? <RoundActions roundId={year.review.roundId} /> : null}
-            {move && !moving && !(move.kind === "launchRound" && move.canMove && move.opensOn) ? (
+            {move && !moving && !settling && !(move.kind === "launchRound" && move.canMove && move.opensOn) ? (
               <Button variant="outline" onClick={() => void openPreview()}>
                 <FastForward aria-hidden className="size-4" />
                 {t(`move.${move.kind}`)}
@@ -132,7 +145,7 @@ function TheYear({ year, refetch }: { year: YearDto; refetch: () => Promise<unkn
         </div>
         {released ? (
           <ReleaseMoment release={released.release} yearName={year.name} affected={released.count} roundId={released.roundId} insteadOf={null} run={null}
-            released={{ count: released.count, when: released.when }} today={dayMonth(year.today, locale)}
+            released={{ count: released.count, when: released.when }} justOut today={dayMonth(year.today, locale)}
             acknowledged={acknowledgedIn(year)} pending={false} caret={<Caret at={caretAt} />} onRelease={() => undefined} />
         ) : moving && move ? (
           <MovePreview year={year} caretAt={caretAt} cancellable={!resultsDay} onDone={() => setPreviewing(false)}
@@ -193,45 +206,60 @@ function NextStep({ year, caretAt, onPreview, onPeople }: { year: YearDto; caret
   return (
     <>
       <NextCard caret={<Caret at={caretAt} />} {...next}>{body}</NextCard>
+      {year.phase === "Review" && year.reviewersToSettle ? <ReviewersToSettle cycleId={year.cycleId} settle={year.reviewersToSettle} opened /> : null}
       {below}
     </>
   );
 }
 
 const BIG = "h-12 px-[22px] type-label";
+/** The year's first days: people were just told, so neither closing planning nor nudging plans makes sense yet. */
+const SETTLING_DAYS = 7;
+/** An empty part of a bar or track: visible on a card in both themes. */
+const TRACK = "bg-foreground/10";
 
 /** What the viewer does next: HR's move through the year, else their own work, else who it waits on (D-49), else nothing. */
 /** The year's plans as one bar (D-176): approved of everyone, then where the rest stand; each part opens its people. */
-function PlansBar({ total, parts, onPeople }: {
+function PlansBar({ total, parts, onPeople, action }: {
   total: number;
-  parts: { key: string; count: number; label: string; className: string; standings: YearStanding[] }[];
+  action?: ReactNode;
+  parts: { key: string; count: number; label: string; standings: YearStanding[] }[];
   onPeople: (open: PeopleOpen) => void;
 }) {
   const t = useTranslations("year.NextStep");
-  const shown = parts.filter((part) => part.count > 0);
+  const [approved, ...rest] = parts;
   return (
-    <div className="grid gap-3">
-      <div className="flex items-baseline gap-3">
-        <span className="type-control-strong grow text-foreground">{t("plansBar.title")}</span>
-        <span className="type-control-strong tabular-nums text-foreground">{t("plansBar.approvedOf", { count: parts[0]!.count, total })}</span>
-      </div>
-      <div className="flex h-2.5 gap-1">
-        {shown.map((part) => <i key={part.key} className={cn("block rounded-full", part.className)} style={{ flex: part.count }} />)}
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1.5">
-        {shown.map((part) => (
-          <button key={part.key} type="button" onClick={() => onPeople({ label: part.label, standings: part.standings })}
-            className="flex items-center gap-2 rounded-detail type-control-strong text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            <i aria-hidden className={cn("size-2.5 rounded-full", part.className)} />
-            <span className="tabular-nums">{part.count}</span>{part.label}
-          </button>
-        ))}
-      </div>
+    <StateLine headline={t("plansBar.approvedOf", { count: approved!.count, total })} action={action}
+      onHeadline={approved!.count > 0 ? () => onPeople({ label: approved!.label, standings: approved!.standings }) : undefined}
+      rest={rest.map((part) => ({ ...part, onOpen: () => onPeople({ label: part.label, standings: part.standings }) }))} />
+  );
+}
+
+/** Where things stand, said in one line: what's good as the sentence, the rest as counts beside it, each opening its people. */
+function StateLine({ headline, onHeadline, rest, action }: {
+  headline: string;
+  onHeadline?: () => void;
+  rest: { key: string; count: number; label: string; className?: string; onOpen?: () => void }[];
+  action?: ReactNode;
+}) {
+  const open = "rounded-detail text-start outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+      {onHeadline
+        ? <button type="button" onClick={onHeadline} className={cn("grow type-page-title text-foreground", open)}>{headline}</button>
+        : <span className="grow type-page-title text-foreground">{headline}</span>}
+      {rest.filter((part) => part.count > 0).map((part) => {
+        const words = <><b className={cn("type-label tabular-nums", part.className)}>{part.count}</b> {part.label}</>;
+        return part.onOpen
+          ? <button key={part.key} type="button" onClick={part.onOpen} className={cn("type-body text-foreground", open)}>{words}</button>
+          : <span key={part.key} className="type-body text-foreground">{words}</span>;
+      })}
+      {action}
     </div>
   );
 }
 
-/** The company's goals with their owners and how many teams sit under each, under the card (D-168, D-176), opening Goals. */
+/** The company's goals with their measure, owner and the teams under each (D-168, D-176), opening Goals; while goals run, against the pace. */
 function CompanyGoalsList({ goals, pace = false }: { goals: YearCompanyGoalDto[]; pace?: boolean }) {
   const t = useTranslations("year.NextStep");
   if (goals.length === 0) return null;
@@ -241,15 +269,44 @@ function CompanyGoalsList({ goals, pace = false }: { goals: YearCompanyGoalDto[]
         <span className="type-control-strong grow text-foreground">{t("companyGoals.title")}</span>
         <Link href="/goals?tab=company" className="type-control-strong text-primary-ink hover:underline">{t("companyGoals.open")}</Link>
       </div>
-      {goals.map((goal) => (
+      {goals.map((goal) => pace ? (
         <div key={goal.id} className="flex items-center gap-3 border-t border-border py-2.5">
           {goal.ownerName ? <PersonInitials name={goal.ownerName} id={goal.ownerEmployeeId} size="sm" /> : <Target aria-hidden className="size-[17px] shrink-0 text-muted-foreground" />}
           <span className="type-narrative min-w-0 grow truncate text-foreground">{goal.title}</span>
-          {pace ? <AgainstPace progress={goal.progress ?? null} pace={goal.pace ?? 0} /> : null}
-          <span className="shrink-0 type-control-strong text-foreground">{t("companyGoals.teams", { count: goal.teams })}</span>
+          <AgainstPace progress={goal.progress ?? null} pace={goal.pace ?? 0} />
+          <span className="w-[120px] shrink-0 text-end type-control-strong text-foreground">{t("companyGoals.teams", { count: goal.teams })}</span>
+        </div>
+      ) : (
+        <div key={goal.id} className="grid grid-cols-[minmax(0,1fr)_200px_minmax(0,280px)] items-center gap-5 border-t border-border py-3">
+          <div className="grid min-w-0 gap-0.5">
+            <span className="type-narrative truncate text-foreground">{goal.title}</span>
+            <span className="type-control-strong truncate text-foreground/75">{goal.measure}</span>
+          </div>
+          <span className="flex min-w-0 items-center gap-2">
+            {goal.ownerName ? <PersonInitials name={goal.ownerName} id={goal.ownerEmployeeId} size="sm" /> : null}
+            <span className="truncate type-control text-foreground">{goal.ownerName}</span>
+          </span>
+          <TeamsUnder names={goal.teamNames ?? []} count={goal.teams} />
         </div>
       ))}
     </div>
+  );
+}
+
+/** The teams that wrote their goal under a company goal; an empty dashed slot until the first one does. */
+function TeamsUnder({ names, count }: { names: string[]; count: number }) {
+  const t = useTranslations("year.NextStep");
+  const shown = names.slice(0, 2);
+  const more = Math.max(count, names.length) - shown.length;
+  if (count === 0)
+    return <span className="justify-self-start rounded-full border border-dashed border-foreground/25 px-3 py-1 type-control text-foreground/70">{t("companyGoals.noTeam")}</span>;
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+      {shown.map((name) => (
+        <span key={name} className="max-w-[160px] truncate rounded-full bg-primary/10 px-3 py-1 type-control-strong text-primary-ink">{name}</span>
+      ))}
+      {more > 0 ? <span className="type-control-strong text-foreground">{t("companyGoals.moreTeams", { count: more })}</span> : null}
+    </span>
   );
 }
 
@@ -258,7 +315,7 @@ function AgainstPace({ progress, pace }: { progress: number | null; pace: number
   const t = useTranslations("year.NextStep");
   return (
     <div className="grid w-[300px] shrink-0 gap-1.5">
-      <div className="relative h-2 rounded-full bg-inlay">
+      <div className={cn("relative h-2 rounded-full", TRACK)}>
         <i className="absolute inset-y-0 start-0 block rounded-full bg-primary" style={{ width: `${Math.min(100, progress ?? 0)}%` }} />
         <b className="absolute -inset-y-1 w-0.5 rounded-full bg-foreground/55" style={{ insetInlineStart: `${pace}%` }} />
       </div>
@@ -269,35 +326,47 @@ function AgainstPace({ progress, pace }: { progress: number | null; pace: number
   );
 }
 
+/** "11 Jan", for a step that's a date where the others are counts. */
+const shortDay = (iso: string, locale: string) => dateFormatter({ day: "numeric", month: "short" }, locale).format(new Date(`${iso.slice(0, 10)}T00:00:00`));
+
+/** What's left of the running year once reviews are about to open: a line per ask with its nudge, then the goals by state. */
+function StillRunning({ asks, goals }: { asks: NextColumn[]; goals: YearGoalStatesDto | null }) {
+  return (
+    <section className="grid gap-6 rounded-surface bg-card px-[34px] py-[26px] empty:hidden">
+      {goals ? <GoalsState states={goals} /> : null}
+      {asks.length ? (
+        <ul className="-mb-3 grid divide-y divide-border border-t border-border">
+          {asks.map((ask) => (
+            <li key={ask.key} className="flex items-center gap-4 py-3">
+              {ask.onOpen ? (
+                <button type="button" onClick={ask.onOpen} className="grow rounded-detail text-start type-body text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                  <b className="type-label tabular-nums">{ask.number}</b> {ask.label}
+                </button>
+              ) : (
+                <span className="grow type-body text-foreground"><b className="type-label tabular-nums">{ask.number}</b> {ask.label}</span>
+              )}
+              {ask.action}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
 /** The company's approved goals by state while goals run (D-181), with the numbers' detail in Insights (D-88). */
-function GoalsBar({ states }: { states: YearGoalStatesDto }) {
+function GoalsState({ states }: { states: YearGoalStatesDto }) {
   const t = useTranslations("year.NextStep");
-  const parts = [
-    { key: "onTrack", count: states.onTrack, label: t("goalsBar.onTrack"), className: "bg-success" },
-    { key: "atRisk", count: states.atRisk, label: t("goalsBar.atRisk"), className: "bg-warning" },
-    { key: "offTrack", count: states.offTrack, label: t("goalsBar.offTrack"), className: "bg-destructive" },
-    { key: "noUpdate", count: states.noUpdate, label: t("goalsBar.noUpdate"), className: "bg-inlay" },
-  ].filter((part) => part.count > 0);
-  const total = parts.reduce((n, part) => n + part.count, 0);
+  const total = states.onTrack + states.atRisk + states.offTrack + states.noUpdate;
   if (total === 0) return null;
   return (
-    <div className="grid gap-3">
-      <div className="flex items-baseline gap-3">
-        <span className="type-control-strong grow text-foreground">{t("goalsBar.title", { count: total })}</span>
-        <a href={buildShellUrl("/core/insights/performance").toString()} className="type-control-strong text-primary-ink hover:underline">{t("goalsBar.insights")}</a>
-      </div>
-      <div className="flex h-2.5 gap-1">
-        {parts.map((part) => <i key={part.key} className={cn("block rounded-full", part.className)} style={{ flex: part.count }} />)}
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1.5">
-        {parts.map((part) => (
-          <span key={part.key} className="flex items-center gap-2 type-control-strong text-foreground">
-            <i aria-hidden className={cn("size-2.5 rounded-full", part.className)} />
-            <span className="tabular-nums">{part.count}</span>{part.label}
-          </span>
-        ))}
-      </div>
-    </div>
+    <StateLine headline={t("goalsBar.onTrackOf", { count: states.onTrack, total })}
+      rest={[
+        { key: "atRisk", count: states.atRisk, label: t("goalsBar.atRisk"), className: "text-warning" },
+        { key: "offTrack", count: states.offTrack, label: t("goalsBar.offTrack"), className: "text-destructive" },
+        { key: "noUpdate", count: states.noUpdate, label: t("goalsBar.noUpdate") },
+      ]}
+      action={<a href={buildShellUrl("/core/insights/performance").toString()} className="type-control-strong text-primary-ink hover:underline">{t("goalsBar.insights")}</a>} />
   );
 }
 
@@ -308,6 +377,7 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
   const work = useFusionWork(PERFORMANCE);
   const tenant = useTenantSummary();
   const [nudged, setNudged] = useState<ReadonlySet<string>>(new Set());
+  const [opening, setOpening] = useState(false);
   const [nudgedManagers, setNudgedManagers] = useState<ReadonlySet<string>>(new Set());
   const phase = year.phase;
   const flow = useColumns(year, phase ?? "Planning");
@@ -328,14 +398,14 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
   const col = (key: string, over: Partial<NextColumn> = {}): NextColumn | null => {
     const c = flow.find((f) => f.key === key);
     return c ? {
-      key: c.key, number: c.count, label: c.label, tone: c.tone, faces: c.people, count: c.count,
+      key: c.key, number: c.count, label: c.label, faces: c.people, count: c.count,
       onOpen: () => onPeople({ label: c.label, standings: c.standings }), ...over,
     } : null;
   };
   const cols = (...list: (NextColumn | null)[]) => list.filter((c): c is NextColumn => c !== null);
   const byKey = (...keys: string[]) => cols(...keys.map((key) => col(key)));
   const lit = (...keys: string[]) => phaseColumns.map((c) => (keys.includes(c.key) ? { ...c, here: true } : c));
-  const phaseColumns = phase === "Planning" ? cols(col("notStarted"), col("writing", { tone: "wa" }), col("withManager"), col("approved"))
+  const phaseColumns = phase === "Planning" ? cols(col("notStarted"), col("writing"), col("withManager"), col("approved"))
     : phase === "Execution" ? byKey("stillPlanning", "updated", "lastMonth", "earlier", "never")
       : phase === "Review" ? byKey("notInRound", "selfReview", "withManager", "reviewed", "flagged")
         : cols(...flow.map((c) => col(c.key)));
@@ -381,53 +451,70 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
   const nudgeOneOnOnes = (size?: "sm") => nudgeButton("Execution:oneOnOnes", t("nudgeTheManagers"), t("reminder.oneOnOne"),
     () => commands.nudgeManagers.mutateAsync(undefined).then((result) => { toast.success(t("nudgedManagers", { count: result.nudged })); }), size);
   const asks = [
-    { column: { key: "quiet", number: quietPeople, label: t("quietAsk", { count: quietPeople }), tone: "wa", count: quietFaces.length, faces: quietFaces,
+    { column: { key: "quiet", number: quietPeople, label: t("quietAsk", { count: quietPeople }), count: quietFaces.length, faces: quietFaces,
         onOpen: () => onPeople({ label: t("quietAsk", { count: quietPeople }), standings: YEAR_NOT_UPDATED }),
         action: nudge("Execution:quiet", YEAR_NOT_UPDATED, t("nudgeTheCount", { count: quietPeople }), t("reminder.goal"), "sm") } satisfies NextColumn,
       headline: t.rich("notUpdated", { count: quietPeople, em }),
       action: nudge("Execution:quiet", YEAR_NOT_UPDATED, t("nudgeTheCount", { count: quietPeople }), t("reminder.goal")) },
-    { column: { key: "oneOnOnes", number: lapsed.length, label: t("oneOnOneAsk", { count: lapsed.length }), tone: "pr", count: lapsed.length,
+    { column: { key: "oneOnOnes", number: lapsed.length, label: t("oneOnOneAsk", { count: lapsed.length }), count: lapsed.length,
         faces: lapsed.map((m) => ({ name: m.name, employeeId: m.employeeId })), action: nudgeOneOnOnes("sm") } satisfies NextColumn,
       headline: t.rich("noOneOnOne", { count: lapsed.length, em }), action: nudgeOneOnOnes() },
-    { column: { key: "latePlans", number: latePlans, label: t("latePlansAsk", { count: latePlans }), tone: "mu", count: lateFaces.length, faces: lateFaces,
+    { column: { key: "latePlans", number: latePlans, label: t("latePlansAsk", { count: latePlans }), count: lateFaces.length, faces: lateFaces,
         when: lateSince ? t("oldestSince", { day: day(lateSince, locale) }) : undefined,
         onOpen: () => onPeople({ label: t("latePlansAsk", { count: latePlans }), standings: lateStandings }),
         action: nudge("Execution:late", lateStandings, t("nudgeTheCount", { count: latePlans }), t("reminder.plan"), "sm") } satisfies NextColumn,
       headline: t.rich("plansNotApproved", { count: latePlans, em }),
       action: nudge("Execution:late", lateStandings, t("nudgeTheCount", { count: latePlans }), t("reminder.plan")) },
   ];
-  const executionBody = (withAsks = true) => (
+  const openAsks = asks.filter((ask) => ask.column.number !== 0).map((ask) => ask.column);
+  const executionBody = () => (
     <div className="grid gap-6">
-      {withAsks ? <NextColumns columns={asks.filter((ask) => ask.column.number !== 0).map((ask) => ask.column)} /> : null}
-      {year.execution ? <GoalsBar states={year.execution.goals} /> : null}
+      {year.execution ? <GoalsState states={year.execution.goals} /> : null}
       {year.companyGoals ? <CompanyGoalsList goals={year.companyGoals.goals} pace /> : null}
     </div>
   );
 
   if (year.scope === "Company") {
     const move = year.nextMove;
-    // The drafted round opens by itself on its day (D-74); "Open it today" launches it now.
+    // The drafted round opens by itself on its day (D-74); HR may open it today, confirmed in a dialog. Whoever still needs a
+    // reviewer is settled here and doesn't hold the others back (B-760).
     if (phase === "Execution" && move?.kind === "launchRound" && move.canMove && move.opensOn && move.opens) {
       const opens = move.opens;
       return quiet({
         when: t("inDays", { count: inDays(move.opensOn) }),
         headline: t("milestone.reviewsOpen", { day: day(move.opensOn, locale) }),
-        sub: t("toldThatMorning"),
+        sub: year.reviewersToSettle ? undefined : t("toldThatMorning"),
         action: (
-          <Button variant="outline" className={BIG} disabled={commands.move.isLoading}
-            onClick={() => void commands.move.mutateAsync({ expectedVersion: year.version, to: "Review" })
-              .then(() => toast.success(t("roundOpened")))
-              .catch((error) => reportPerformanceFailure(error, t("couldntOpen")))}>
-            {t("openItToday")}
-          </Button>
+          <AlertDialog open={opening} onOpenChange={(open) => { if (!commands.move.isLoading) setOpening(open); }}>
+            <AlertDialogTrigger asChild>
+              <Button className={BIG} disabled={opens.people === 0}>{t("openToday")}</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="type-page-title">{t("openTitle")}</AlertDialogTitle>
+                <AlertDialogDescription className="text-foreground">{t("openBody", { count: opens.people, day: day(move.opensOn, locale) })}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={commands.move.isLoading}>{t("keepDay", { day: day(move.opensOn, locale) })}</AlertDialogCancel>
+                <AsyncButton pending={commands.move.isLoading}
+                  onClick={() => void commands.move.mutateAsync({ expectedVersion: year.version, to: "Review" })
+                    .then(() => { setOpening(false); toast.success(t("roundOpened")); })
+                    .catch((error) => reportPerformanceFailure(error, t("couldntOpen")))}>
+                  {t("openReviews")}
+                </AsyncButton>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         ),
-        body: executionBody(),
+        body: year.reviewersToSettle ? <ReviewersToSettle cycleId={year.cycleId} settle={year.reviewersToSettle} opened={false} /> : null,
+        // The card is about the opening alone; what's left of the year waits under it, a line each.
+        below: <StillRunning asks={openAsks} goals={year.execution?.goals ?? null} />,
         columns: cols(
-          opens.selfReview ? { key: "self", number: opens.people, label: t("round.selfReviews"), tone: "pr", when: t("round.everyone"), faces: opens.peopleFaces.map((name) => ({ name })), count: opens.people } : null,
-          opens.peerInput ? { key: "peers", number: opens.peers, label: t("round.peers"), tone: "mu", when: t("round.peersEach", { count: Math.round(opens.peers / Math.max(1, opens.people)) }) } : null,
-          { key: "managers", number: opens.managers, label: t("round.managers"), tone: "mu", faces: opens.managerFaces.map((name) => ({ name })), count: opens.managers,
+          opens.selfReview ? { key: "self", number: opens.people, label: t("round.selfReviews"), when: opens.selfDue ? t("round.due", { day: day(opens.selfDue, locale) }) : t("round.everyone") } : null,
+          opens.peerInput ? { key: "peers", number: opens.peers, label: t("round.peers"), when: t("round.peersEach", { count: Math.round(opens.peers / Math.max(1, opens.people)) }) } : null,
+          { key: "managers", number: opens.managers, label: t("round.managers"),
             when: opens.selfReview ? t("round.onceSelf") : t("round.reviewsDue", { day: day(opens.managerDue, locale) }) },
-          { key: "calibration", number: "—", label: t("round.calibration"), tone: "mu", when: t("round.youAndManagers", { day: day(opens.calibrationOn ?? opens.managerDue, locale) }) },
+          { key: "calibration", number: shortDay(opens.calibrationOn ?? opens.managerDue, locale), label: t("round.calibration"), when: t("round.youAndManagers") },
         ),
       });
     }
@@ -442,14 +529,14 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
           headline: t.rich("roundOpenFor", { count: review.total, em }),
           action: <span className="flex items-center gap-2 type-control-strong text-foreground"><Check aria-hidden className="size-4" />{t("toldThisMorning")}</span>,
           columns: cols(
-            review.selfDue ? { key: "self", number: review.total - review.selfIn, label: t("round.selfReviews"), tone: "pr", progress: { done: review.selfIn, total: review.total },
+            review.selfDue ? { key: "self", number: review.total - review.selfIn, label: t("round.selfReviews"), progress: { done: review.selfIn, total: review.total },
               when: t("round.due", { day: day(review.selfDue, locale) }), faces: faces(review.reviewers.flatMap((r) => r.waitingPeople)), count: review.total } : null,
-            review.peersAsked > 0 ? { key: "peers", number: review.peersAsked, label: t("round.peers"), tone: "mu", progress: { done: review.peersAnswered, total: review.peersAsked },
+            review.peersAsked > 0 ? { key: "peers", number: review.peersAsked, label: t("round.peers"), progress: { done: review.peersAnswered, total: review.peersAsked },
               when: t("round.peersEach", { count: Math.round(review.peersAsked / Math.max(1, review.total)) }) } : null,
-            { key: "managers", number: review.reviewers.length, label: t("round.managers"), tone: "mu", count: review.reviewers.length,
+            { key: "managers", number: review.reviewers.length, label: t("round.managers"), count: review.reviewers.length,
               faces: review.reviewers.slice(0, 9).map((r) => ({ name: r.name, employeeId: r.employeeId })),
               when: review.selfDue ? t("round.onceSelf") : t("round.reviewsDue", { day: day(review.managerDue, locale) }) },
-            { key: "calibration", number: "—", label: t("round.calibration"), tone: "mu", when: t("round.youAndManagers", { day: calibrationDay }) },
+            { key: "calibration", number: shortDay(review.calibrationOn ?? review.managerDue, locale), label: t("round.calibration"), when: t("round.youAndManagers") },
           ),
           below: <RoundSeen review={review} />,
         };
@@ -476,13 +563,13 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
             </AsyncButton>
           ) : withManagers.some((r) => r.toWritePeople.length > 0) ? nudgedButton() : undefined,
           columns: cols(
-            review.selfDue ? { key: "self", number: review.selfIn, label: t("underWay.selfIn"), tone: "ok", progress: { done: review.selfIn, total: review.total },
+            review.selfDue ? { key: "self", number: review.selfIn, label: t("underWay.selfIn"), progress: { done: review.selfIn, total: review.total },
               when: selfOut === 0 ? t("underWay.everyone") : selfLate > 0 ? t("underWay.notInLate", { count: selfOut, days: selfLate }) : t("underWay.notIn", { count: selfOut }), late: selfLate > 0,
               action: selfOut > 0 ? nudge("Review:self", ["selfReview"], t("nudgeTheCount", { count: selfOut }), t("reminder.selfReview"), "sm") : undefined } : null,
-            review.peersAsked > 0 ? { key: "peers", number: review.peersAnswered, label: t("underWay.peersIn"), tone: "ok", progress: { done: review.peersAnswered, total: review.peersAsked },
+            review.peersAsked > 0 ? { key: "peers", number: review.peersAnswered, label: t("underWay.peersIn"), progress: { done: review.peersAnswered, total: review.peersAsked },
               when: review.peersDeclined > 0 ? t("underWay.peersOfDeclined", { total: review.peersAsked, declined: review.peersDeclined }) : t("underWay.peersOf", { total: review.peersAsked }) } : null,
-            { key: "written", number: review.reviewed, label: t("underWay.written"), tone: "ok", progress: { done: review.reviewed, total: review.total }, when: t("underWay.toGo", { count: unwritten }) },
-            { key: "flagged", number: review.flagged, label: t("underWay.flagged"), tone: "wa",
+            { key: "written", number: review.reviewed, label: t("underWay.written"), progress: { done: review.reviewed, total: review.total }, when: t("underWay.toGo", { count: unwritten }) },
+            { key: "flagged", number: review.flagged, label: t("underWay.flagged"),
               when: review.calibrationOn ? t("underWay.calibrationOn", { day: calibrationDay }) : t("underWay.checkedAsCame"),
               action: review.flagged > 0 ? <Link href={calibrationHref(review.roundId)} className="type-control-strong text-primary-ink hover:underline">{t("underWay.lookAt")}</Link> : undefined },
           ),
@@ -508,11 +595,11 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
           headline: t.rich("canGetTheirYear", { count: move.affected, em }),
           action: <Button className={BIG} onClick={onPreview}>{t("releaseCount", { count: move.affected })}</Button>,
           columns: cols(
-            { key: "ready", number: move.affected, label: t("release.ready"), tone: "ok", here: true, when: t("release.eachTold"),
+            { key: "ready", number: move.affected, label: t("release.ready"), here: true, when: t("release.eachTold"),
               faces: release.asRatedFaces, count: move.affected },
-            release.toLookAt ? { key: "look", number: release.toLookAt, label: t("release.afterALook"), tone: "pr", when: t("release.flagged"),
+            release.toLookAt ? { key: "look", number: release.toLookAt, label: t("release.afterALook"), when: t("release.flagged"),
               action: <Button asChild size="sm" variant="outline"><Link href={calibrationHref(review.roundId)}>{t("lookAtThem")}</Link></Button> } : null,
-            release.stillWriting ? { key: "writing", number: release.stillWriting, label: t("release.stillWriting"), tone: "mu", when: t("release.follow"),
+            release.stillWriting ? { key: "writing", number: release.stillWriting, label: t("release.stillWriting"), when: t("release.follow"),
               faces: release.stillWritingFaces, count: release.stillWriting } : null,
           ),
         };
@@ -578,28 +665,33 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
       const nudgeManagers = (size?: "sm") => nudge("Planning:managers", ["submitted"], t("nudgeTheManagers"), t("reminder.managers"), size);
       const writing = col("writing");
       const asks = cols(
-        teams.length ? { key: "teams", number: teams.length, label: t("teamsNoGoal", { count: teams.length }), tone: "pr", here: lead === "teams",
+        teams.length ? { key: "teams", number: teams.length, label: t("teamsNoGoal", { count: teams.length }), here: lead === "teams",
           when: due ? (year.today > due ? t("dueLate", { day: day(due, locale), count: daysBetween(due, year.today) }) : t("dueOn", { day: day(due, locale) })) : undefined,
           faces: heads, count: heads.length, action: lead === "teams" ? undefined : nudgeTeams("sm") } : null,
-        notForward ? { key: "writing", number: notForward, label: t("stillWriting", { count: notForward }), tone: "wa", here: lead === "writing",
+        notForward ? { key: "writing", number: notForward, label: t("stillWriting", { count: notForward }), here: lead === "writing",
           when: notStarted ? t("notStartedYet", { count: notStarted }) : undefined,
           faces: [...(col("notStarted")?.faces ?? []), ...(writing?.faces ?? [])], count: notForward,
           onOpen: () => onPeople({ label: t("stillWriting", { count: notForward }), standings: ["notStarted", "drafting", "returned"] }),
           action: lead === "writing" ? undefined : nudgeWriting("sm") } : null,
-        waiting ? { key: "withManager", number: waiting, label: t("withManagers", { count: waiting }), tone: "pr", here: lead === "withManager",
+        waiting ? { key: "withManager", number: waiting, label: t("withManagers", { count: waiting }), here: lead === "withManager",
           when: oldest ? t("oldestSince", { day: day(oldest, locale) }) : undefined, faces: managers, count: managers.length,
           onOpen: () => onPeople({ label: t("withManagers", { count: waiting }), standings: ["submitted"] }),
           action: lead === "withManager" ? undefined : nudgeManagers("sm") } : null,
       );
       const approved = ["Execution", "Review", "ResultsOut"].reduce((n, p) => n + step(p as CyclePhase).count, 0);
+      // The plans bar already shows the plans being written and with managers; their nudges sit on it, not in columns.
+      const settling = daysBetween(year.startDate, year.today) < SETTLING_DAYS;
+      const plansAction = lead !== "writing" && notForward > 0 && !settling ? nudgeWriting("sm")
+        : lead !== "withManager" && waiting > 0 ? nudgeManagers("sm") : undefined;
+      const columns = asks.filter((c) => c.key === "teams" && lead !== "teams");
       const list = (
         <div className="grid gap-6">
           {year.total > 0 ? (
-            <PlansBar total={year.total} onPeople={onPeople} parts={[
-              { key: "approved", count: approved, label: t("plansBar.approved"), className: "bg-success", standings: ["updated", "lastMonth", "earlier", "never", "selfReview", "withManager", "reviewed", "flagged", "released", "acknowledged", "closed"] },
-              { key: "withManager", count: waiting, label: t("plansBar.withManagers"), className: "bg-primary", standings: ["submitted"] },
-              { key: "writing", count: notForward - notStarted, label: t("plansBar.writing"), className: "bg-warning", standings: ["drafting", "returned"] },
-              { key: "notStarted", count: notStarted, label: t("plansBar.notStarted"), className: "bg-inlay", standings: ["notStarted"] },
+            <PlansBar total={year.total} onPeople={onPeople} action={plansAction} parts={[
+              { key: "approved", count: approved, label: t("plansBar.approved"), standings: ["updated", "lastMonth", "earlier", "never", "selfReview", "withManager", "reviewed", "flagged", "released", "acknowledged", "closed"] },
+              { key: "withManager", count: waiting, label: t("plansBar.withManagers"), standings: ["submitted"] },
+              { key: "writing", count: notForward - notStarted, label: t("plansBar.writing"), standings: ["drafting", "returned"] },
+              { key: "notStarted", count: notStarted, label: t("plansBar.notStarted"), standings: ["notStarted"] },
             ]} />
           ) : null}
           {goals ? <CompanyGoalsList goals={goals.goals} /> : null}
@@ -607,20 +699,22 @@ function useNext(year: YearDto, onPreview: () => void, onPeople: (open: PeopleOp
       );
       if (lead === "teams")
         return { eyebrow: t("yourNextStep"), when: due ? t("teamGoalsDue", { day: day(due, locale), days: inDays(due) }) : upcoming,
-          headline: t.rich("teamsWithoutGoal", { count: teams.length, em }), action: nudgeTeams(), columns: asks, body: list };
+          headline: t.rich("teamsWithoutGoal", { count: teams.length, em }), action: nudgeTeams(),
+          sub: heads.length ? <AvatarStack names={heads.map((h) => h.name)} ids={heads.map((h) => h.employeeId)} size="md" max={14} /> : undefined,
+          body: list };
       if (lead === "writing")
-        return { eyebrow: t("yourNextStep"), when: upcoming, headline: t.rich("plansNotForward", { count: notForward, em }), action: nudgeWriting(), columns: asks, body: list };
+        return { eyebrow: t("yourNextStep"), when: upcoming, headline: t.rich("plansNotForward", { count: notForward, em }), action: settling ? undefined : nudgeWriting(), columns, body: list };
       if (lead === "withManager")
-        return { eyebrow: t("yourNextStep"), when: upcoming, headline: t.rich("plansWithManagers", { count: waiting, em }), action: nudgeManagers(), columns: asks, body: list };
+        return { eyebrow: t("yourNextStep"), when: upcoming, headline: t.rich("plansWithManagers", { count: waiting, em }), action: nudgeManagers(), columns, body: list };
       return quiet({ body: list });
     }
     if (phase === "Execution") {
       const lead = asks.find((ask) => ask.column.number !== 0);
       const columns = asks.filter((ask) => ask.column.number !== 0).map((ask) => ({ ...ask.column, here: ask === lead, action: ask === lead ? undefined : ask.column.action }));
       if (lead)
-        return { eyebrow: t("yourNextStep"), when: upcoming, headline: lead.headline, action: lead.action, columns, body: executionBody(false) };
+        return { eyebrow: t("yourNextStep"), when: upcoming, headline: lead.headline, action: lead.action, columns, body: executionBody() };
       return quiet({
-        body: executionBody(false),
+        body: executionBody(),
         ...(move?.blocker === "noDraftRound" ? { action: <DraftRoundButton cycleId={year.cycleId} variant="outline" className={BIG} /> } : {}),
       });
     }

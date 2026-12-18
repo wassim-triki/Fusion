@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 617b2ccd-aff8-45b5-a92f-62c805241427
-  modified: 2026-11-21T15:33:25.754Z
+  modified: 2026-12-16T15:54:12.144Z
 ---
 
 The user's PFE report is written in LaTeX → PDF, in `refrences and academic stuff/rapport/` (folder gitignored). Samples and the school guide (`rapport_stage_note_pedagogique.md`) sit beside it.
@@ -22,5 +22,7 @@ Decided 2026-11-21:
 
 **Why:** the user wants a near-complete one-shot first draft, so the outline is agreed before writing.
 **How to apply:** research samples + repo → outline with page budget + figure list → approval → full draft. Related: [[graduation-demo-and-report]].
+
+Status 2026-12-16: last full build 2026-11-23 (after the humanize and TOC passes). The code has moved since (Performance year setup/launch/results, settings by topic), so the next report session starts by bringing chapter 5 and the screenshots in line with the current code. The user deferred it ("today or tomorrow or whatever") behind the rehearsal, demo and hosting. Writing rules now also include `style.md` § Original writing ([[academic-writing-originality]]).
 
 Backups: before each full rewrite, copy the sources and PDF to `refrences and academic stuff/report-backups/<date>-<reason>/` (gitignored, beside `rapport/`). First one: `2026-11-23-before-humanize` (before the humanized prose pass).

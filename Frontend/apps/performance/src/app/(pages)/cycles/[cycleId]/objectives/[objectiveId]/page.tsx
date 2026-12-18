@@ -1,5 +1,5 @@
-import { ObjectiveRecordHost } from "@/features/performance/components/objective-record/objective-record-host";
+import { RecordLanding } from "@/features/performance/components/objective-record/record-landing";
 
-export default async function ObjectivePage({ params }: { params: Promise<{ cycleId: string; objectiveId: string }> }) {
-  return <ObjectiveRecordHost reference={await params} presentation="page" />;
+export default async function ObjectiveLanding({ params }: { params: Promise<{ cycleId: string; objectiveId: string }> }) {
+  return <RecordLanding reference={await params} />;
 }

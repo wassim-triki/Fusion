@@ -1,5 +1,10 @@
-import { redirect } from "next/navigation";
+import { InsightsFrame } from "@/features/insights/insights-frame";
+import { NewReport, ReportsHome } from "@/features/reports/reports-home";
 
 export default function InsightsReportsPage() {
-  redirect("/insights/reports/headcount");
+  return (
+    <InsightsFrame tab="reports" controls={<NewReport />}>
+      <ReportsHome />
+    </InsightsFrame>
+  );
 }

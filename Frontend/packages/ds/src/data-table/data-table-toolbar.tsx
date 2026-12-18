@@ -57,9 +57,9 @@ export function DataTableSearch<TData extends RowData>({
   // Spins from the key until the results show (B-631): the pause before applying, then the host's own fetch.
   const searching = Boolean(value.trim()) && (value.trim() !== query.trim() || busy);
   const hint = placeholder ?? t("search");
-  // The toolbar's controls share one surface: white with a line, like its filters and view switch.
+  // The toolbar's controls share one surface and one height: white with a line, like its filters and view switch.
   return (
-    <InputGroup className={cn("w-full bg-card dark:bg-card", className)}>
+    <InputGroup className={cn("h-control-sm w-full bg-card dark:bg-card", className)}>
       <InputGroupAddon>
         <SearchMark busy={searching} />
       </InputGroupAddon>

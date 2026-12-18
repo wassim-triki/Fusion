@@ -19,12 +19,14 @@ import type { DataTableColumnMeta, DataTableFeatures } from "./features";
 import type { DataTableModel } from "./use-data-table";
 
 /*
- * One grid for every Fusion table. Toolbar, header, rows and footer share the same horizontal inset
- * (px-4), so the first column's text, the search field and the range line all start on one edge.
+ * One grid for every Fusion table. Toolbar, header, rows and footer share the card's inset (`px-surface`, B-776), so
+ * the first column's text, the search field, the range line and a section title above all start on one edge;
+ * columns keep a tighter gap between them.
  * Heights are fixed per band — toolbar 56, header 40, rows 56, footer 48 — so tables line up with each
  * other no matter how much a cell holds.
  */
-const INSET = "px-4";
+const INSET = "px-surface";
+const CELL = "px-4 first:ps-surface last:pe-surface";
 const ALIGN_TEXT = {
   start: "text-start",
   center: "text-center",
@@ -166,8 +168,8 @@ export function DataTable<TData extends RowData>({
         >
           {isLoading ? (
             <>
-              <Skeleton className="h-8 w-full sm:w-64" />
-              <Skeleton className="h-8 w-80 max-w-full" />
+              <Skeleton className="h-control w-full sm:w-64" />
+              <Skeleton className="h-control w-80 max-w-full" />
             </>
           ) : (
             <>
@@ -200,10 +202,8 @@ export function DataTable<TData extends RowData>({
       ) : null}
 
       {isEmpty ? (
-        <div className="px-6 py-16 text-center">
-          {emptyState ?? (
-            <p className="text-sm text-muted-foreground">Nothing here yet</p>
-          )}
+        <div className="px-surface py-16 text-center">
+          {emptyState ?? <p className="type-body">{t("empty")}</p>}
         </div>
       ) : (
         <div className="relative w-full overflow-x-auto">
@@ -249,7 +249,7 @@ export function DataTable<TData extends RowData>({
                         }
                         className={cn(
                           "h-10 whitespace-nowrap text-xs font-medium text-muted-foreground",
-                          INSET,
+                          CELL,
                           ALIGN_TEXT[align],
                           hideClass(meta),
                           meta.headerClassName
@@ -284,7 +284,7 @@ export function DataTable<TData extends RowData>({
                       return (
                         <td
                           key={column.id}
-                          className={cn("h-14", INSET, hideClass(meta))}
+                          className={cn("h-14", CELL, hideClass(meta))}
                         >
                           <div
                             className={cn(
@@ -311,9 +311,9 @@ export function DataTable<TData extends RowData>({
                 <tr>
                   <td
                     colSpan={columns.length}
-                    className="px-6 py-14 text-center"
+                    className="px-surface py-14 text-center"
                   >
-                    <p className="text-sm text-muted-foreground">
+                    <p className="type-body">
                       {noResults ?? t("noResults")}
                     </p>
                     {model.isFiltered ? (
@@ -387,7 +387,7 @@ export function DataTable<TData extends RowData>({
                               key={cell.id}
                               className={cn(
                                 "h-14 align-middle",
-                                INSET,
+                                CELL,
                                 ALIGN_TEXT[meta.align ?? "start"],
                                 hideClass(meta),
                                 meta.cellClassName
@@ -422,8 +422,8 @@ export function DataTable<TData extends RowData>({
             >
               <Skeleton className="h-4 w-32" />
               <div className="flex items-center gap-6">
-                <Skeleton className="h-7 w-32" />
-                <Skeleton className="h-7 w-28" />
+                <Skeleton className="h-control-sm w-32" />
+                <Skeleton className="h-control-sm w-28" />
               </div>
             </div>
           ) : (

@@ -43,7 +43,7 @@ public static class ProgressComposer
             measurement?.Target,
             measurement?.Unit,
             measurement?.Direction,
-            milestones.Select(m => new ProgressMilestoneDto(m.Id, m.Title, m.Weight, m.DueDate, m.IsCompleted)).ToList(),
+            milestones.OrderBy(m => m.DueDate ?? DateOnly.MaxValue).Select(m => new ProgressMilestoneDto(m.Id, m.Title, m.Weight, m.DueDate, m.IsCompleted)).ToList(),
             CanUpdate(objective, plan, actor),
             items,
             nextCursor) { Version = objective.Version, CurrentStatus = objective.CurrentStatus };

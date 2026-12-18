@@ -56,6 +56,22 @@ public static class FusionEmailLayout
 {
     public const string FusionAccent = "#ffe600";
     public const string LogoContentId = "company-logo";
+    /// <summary>Fusion's logo (symbol and wordmark), in ink for light mail and white for dark, in every header.</summary>
+    public static readonly FusionEmailImage FusionLogo = new("fusion-lockup", Load("fusion-lockup.png"));
+    public static readonly FusionEmailImage FusionLogoDark = new("fusion-lockup-dark", Load("fusion-lockup-dark.png"));
+
+    private static byte[] Load(string file)
+    {
+        using var stream = typeof(FusionEmailLayout).Assembly.GetManifestResourceStream($"EY.HRPlatform.SharedKernel.Notifications.{file}")!;
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
+    /// <summary>For an in-app preview, where <c>cid:</c> doesn't resolve: Fusion's logo as data URIs.</summary>
+    public static string InlineFusionMark(string html)
+        => new[] { FusionLogo, FusionLogoDark }.Aggregate(html, (text, image) =>
+            text.Replace($"cid:{image.ContentId}\"", $"data:image/png;base64,{Convert.ToBase64String(image.Content)}\"", StringComparison.Ordinal));
     private const string ButtonInk = "#22242b";
     internal static readonly NotificationCatalog Copy =
         NotificationCatalog.FromAssembly(typeof(FusionEmailLayout).Assembly, "EY.HRPlatform.SharedKernel.Notifications.Text.email");
@@ -66,7 +82,7 @@ public static class FusionEmailLayout
         var language = FusionLanguages.IsSupported(content.Language) ? content.Language : FusionLanguages.Default;
         var company = content.Brand?.CompanyName.Trim();
         var sentWith = Copy.Text(language, "footer.sentWith")!;
-        var signature = string.IsNullOrEmpty(company) ? sentWith : $"{company} · {sentWith}";
+        var signature = sentWith;
         var fallback = Copy.Text(language, "footer.fallback")!;
         var logo = content.Brand?.Logo is { Content.Length: > 0 } image ? image : null;
         var look = content.Brand?.Look ?? new FusionEmailLook();
@@ -78,7 +94,7 @@ public static class FusionEmailLayout
             BuildHtml(content, language, signature, fallback, logo, look.Header, footer),
             BuildText(content, signature, footer))
         {
-            Images = logo is null ? [] : [logo],
+            Images = logo is null ? [FusionLogo, FusionLogoDark] : [logo, FusionLogo, FusionLogoDark],
             SenderName = sender,
         };
     }
@@ -145,13 +161,13 @@ public static class FusionEmailLayout
         var headAlign = header == FusionEmailLook.Headers.Center ? "center" : align;
         // The company's row above the heading, as Open a company previews it: logo, name, "via Fusion" (B-597).
         var headLogo = logo is null ? string.Empty
-            : $"""<td style="padding:0 0 14px; padding-{(rtl ? "left" : "right")}:10px; width:36px;"><img src="cid:{E(logo.ContentId)}" width="36" height="36" alt="" style="display:block; width:36px; height:36px; border:0; border-radius:8px;" /></td>""";
+            : $"""<td style="padding:0 0 18px; padding-{(rtl ? "left" : "right")}:12px; width:40px;"><img src="cid:{E(logo.ContentId)}" width="40" height="40" alt="" style="display:block; width:40px; height:40px; border:0; border-radius:10px;" /></td>""";
         var centred = header == FusionEmailLook.Headers.Center;
         var via = centred ? string.Empty
-            : $"""<td class="email-muted" align="{(rtl ? "left" : "right")}" style="padding:0 0 14px; color:#545e70; font-size:12px; line-height:36px; white-space:nowrap;">{E(Copy.Text(language, "header.via")!)}</td>""";
+            : $"""<td align="{(rtl ? "left" : "right")}" style="padding:0 0 18px; line-height:40px; white-space:nowrap;"><img class="email-light" src="cid:{FusionLogo.ContentId}" width="96" height="24" alt="Fusion" style="display:inline-block; width:96px; height:24px; border:0; vertical-align:middle;" /><img class="email-dark" src="cid:{FusionLogoDark.ContentId}" width="96" height="24" alt="Fusion" style="display:none; width:96px; height:24px; border:0; vertical-align:middle; mso-hide:all;" /></td>""";
         var logoMarkup = band || companyName.Length == 0 ? string.Empty : $"""
-            <table role="presentation" {(centred ? "align=\"center\"" : "width=\"100%\"")} cellpadding="0" cellspacing="0" border="0" dir="{direction}" style="margin:0 0 20px;{(centred ? "" : " border-bottom:1px solid #e5e7eb;")}"><tr>
-            {headLogo}<td class="email-heading" style="padding:0 0 14px; color:#1b2230; font-size:15px; line-height:36px; font-weight:700;">{E(companyName)}</td>{via}
+            <table role="presentation" class="email-rule" {(centred ? "align=\"center\"" : "width=\"100%\"")} cellpadding="0" cellspacing="0" border="0" dir="{direction}" style="margin:0 0 26px;{(centred ? "" : " border-bottom:1px solid #eceef2;")}"><tr>
+            {headLogo}<td class="email-heading" style="padding:0 0 18px; color:#1b2230; font-size:16px; line-height:40px; font-weight:700;">{E(companyName)}</td>{via}
             </tr></table>
             """;
         var bandLogo = logo is null ? string.Empty
@@ -164,14 +180,14 @@ public static class FusionEmailLayout
             </td></tr>
             """;
         var lead = string.IsNullOrWhiteSpace(content.Lead) ? string.Empty
-            : $"""<p class="email-copy" style="margin:10px 0 0; color:#374151; font-size:15px; line-height:1.55; text-align:{headAlign};">{Lines(content.Lead)}</p>""";
+            : $"""<p class="email-copy" style="margin:12px 0 0; color:#4b5563; font-size:15px; line-height:1.6; text-align:{headAlign};">{Lines(content.Lead)}</p>""";
         var listMarkup = content.List is not { Rows.Count: > 0 } items ? string.Empty
             : $"""<p class="email-heading" style="margin:20px 0 6px; color:#1b2230; font-size:14px; font-weight:700; text-align:{headAlign};">{E(items.Heading)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="{direction}">"""
                 + string.Concat(items.Rows.Select(row => $"""<tr><td class="email-copy" style="padding:9px 0; border-top:1px solid #eef0f3; color:#1b2230; font-size:15px; line-height:1.4; font-weight:600;">{E(row.Label)}</td><td class="email-copy" align="{(rtl ? "left" : "right")}" style="padding:9px 0 9px 12px; border-top:1px solid #eef0f3; color:#374151; font-size:14px; white-space:nowrap;">{E(row.Value ?? string.Empty)}</td></tr>"""))
                 + "</table>";
         var footerMarkup = footer is null ? string.Empty : $"""<p style="margin:6px 0 0;">{Lines(footer)}</p>""";
         var detail = string.IsNullOrWhiteSpace(content.Detail) ? string.Empty
-            : $"""<p style="margin:12px 0 0; font-size:13px; line-height:1.5;">{E(content.Detail)}</p>""";
+            : $"""<p style="margin:12px 0 0; font-size:13px; line-height:1.5; text-align:center;">{E(content.Detail)}</p>""";
         var footerLink = content.FooterLink is { } link
             ? $""" <a class="email-muted" href="{E(link.Url)}" style="color:#545e70; text-decoration:underline; text-underline-offset:2px;">{E(link.Label)}</a>"""
             : string.Empty;
@@ -193,42 +209,49 @@ public static class FusionEmailLayout
             }
             @media (prefers-color-scheme:dark) {
                 .email-page, .email-stage { background-color:#1e2026 !important; }
-                .email-card { background-color:#2e3038 !important; }
+                .email-card { background-color:#2a2c34 !important; }
                 .email-heading { color:#f6f7fa !important; }
                 .email-copy { color:#dcdee6 !important; }
                 .email-muted { color:#b5b9c6 !important; }
+                .email-rule { border-color:#3b3e48 !important; }
+                .email-light { display:none !important; }
+                .email-dark { display:inline-block !important; }
             }
             [data-ogsb] .email-page, [data-ogsb] .email-stage { background-color:#1e2026 !important; }
-            [data-ogsb] .email-card { background-color:#2e3038 !important; }
+            [data-ogsb] .email-card { background-color:#2a2c34 !important; }
             [data-ogsc] .email-heading { color:#f6f7fa !important; }
             [data-ogsc] .email-copy { color:#dcdee6 !important; }
             [data-ogsc] .email-muted { color:#b5b9c6 !important; }
+            [data-ogsc] .email-light { display:none !important; }
+            [data-ogsc] .email-dark { display:inline-block !important; }
             </style>
             </head>
             <body class="email-page" style="margin:0; padding:0; background:#eef1f6;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="{{direction}}" class="email-page" style="background:#eef1f6;">
-            <tr><td align="center" class="email-stage" style="padding:18px;">
+            <tr><td align="center" class="email-stage" style="padding:32px 18px;">
             <!--[if mso]><table role="presentation" width="540" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-card" style="width:100%; max-width:540px; table-layout:fixed; background:#ffffff; border-radius:14px; font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-card" style="width:100%; max-width:540px; table-layout:fixed; background:#ffffff; border-radius:18px; font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
             {{bandMarkup}}
-            <tr><td align="{{headAlign}}" class="email-inset" style="padding:28px 36px 0;">
+            <tr><td align="{{headAlign}}" class="email-inset" style="padding:32px 40px 0;">
             {{logoMarkup}}
-            <h1 class="email-heading" style="margin:0; color:#1b2230; font-size:22px; line-height:1.23; font-weight:700; text-align:{{headAlign}};">{{E(content.Heading)}}</h1>
+            <h1 class="email-heading" style="margin:0; color:#1b2230; font-size:24px; line-height:1.25; font-weight:700; letter-spacing:-0.01em; text-align:{{headAlign}};">{{E(content.Heading)}}</h1>
             {{lead}}
             {{listMarkup}}
             </td></tr>
-            <tr><td align="{{align}}" class="email-inset email-muted" style="padding:22px 36px 0; color:#545e70;">
+            <tr><td align="{{align}}" class="email-inset email-muted" style="padding:28px 40px 0; color:#6b7280;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-            <tr><td align="center" bgcolor="{{accent}}" style="background:{{accent}}; border-radius:8px; mso-padding-alt:12px 18px;">
-            <a href="{{url}}" style="display:block; background:{{accent}}; color:{{accentText}}; padding:12px 18px; border-radius:8px; font-size:15px; font-weight:700; line-height:20px; text-align:center; text-decoration:none; mso-padding-alt:0;">{{E(content.ActionLabel)}}</a>
+            <tr><td align="center" bgcolor="{{accent}}" style="background:{{accent}}; border-radius:12px; mso-padding-alt:15px 20px;">
+            <a href="{{url}}" style="display:block; background:{{accent}}; color:{{accentText}}; padding:15px 20px; border-radius:12px; font-size:15px; font-weight:700; line-height:20px; text-align:center; text-decoration:none; mso-padding-alt:0;">{{E(content.ActionLabel)}}</a>
             </td></tr></table>
             {{detail}}
             </td></tr>
-            <tr><td align="{{align}}" class="email-inset email-muted" style="padding:24px 36px 28px; color:#545e70; font-size:12px; line-height:1.5;">
-            <p style="margin:0;">{{E(fallback)}} <a class="email-muted" href="{{url}}" dir="ltr" style="color:#545e70; overflow-wrap:anywhere; word-break:break-all; text-decoration:underline; text-underline-offset:2px;">{{url}}</a></p>
-            <p style="margin:6px 0 0;">{{E(content.Reason)}}{{footerLink}}</p>
+            <tr><td align="{{align}}" class="email-inset email-muted" style="padding:28px 40px 0; color:#6b7280; font-size:12px; line-height:1.55;">
+            <p class="email-rule" style="margin:0; padding-top:20px; border-top:1px solid #eceef2;">{{E(fallback)}}<br /><a class="email-muted" href="{{url}}" dir="ltr" style="color:#6b7280; overflow-wrap:anywhere; word-break:break-all; text-decoration:underline; text-underline-offset:2px;">{{url}}</a></p>
+            <p style="margin:10px 0 0;">{{E(content.Reason)}}{{footerLink}}</p>
             {{footerMarkup}}
-            <p style="margin:6px 0 0;">{{E(signature)}}</p>
+            </td></tr>
+            <tr><td align="{{align}}" class="email-inset email-muted" style="padding:18px 40px 30px; color:#6b7280; font-size:12px; line-height:18px;">
+            {{E(signature)}}
             </td></tr>
             </table>
             <!--[if mso]></td></tr></table><![endif]-->

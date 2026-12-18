@@ -74,6 +74,14 @@
     --identity-4: oklch(0.52 0.17 295);
     --identity-5: oklch(0.55 0.18 340);
     --identity-6: oklch(0.58 0.15 50);
+    /* Kinds (B-548): what a thing is (praise, feedback, a question, a task, a goal, a 1:1), told apart at a glance by
+       its mark's hue. People stay neutral; colour is for the kind of information. */
+    --kind-praise: oklch(0.62 0.15 65);
+    --kind-feedback: oklch(0.52 0.17 295);
+    --kind-ask: oklch(0.52 0.1 190);
+    --kind-task: oklch(0.53 0.14 150);
+    --kind-goal: oklch(0.52 0.15 255);
+    --kind-meeting: oklch(0.55 0.17 345);
     --radius: 0.75rem;
     --sidebar: oklch(0.965 0.002 286.375);
     --sidebar-foreground: oklch(0.141 0.005 285.823);
@@ -144,6 +152,12 @@
     --identity-4: oklch(0.75 0.14 295);
     --identity-5: oklch(0.76 0.15 340);
     --identity-6: oklch(0.78 0.13 60);
+    --kind-praise: oklch(0.8 0.14 75);
+    --kind-feedback: oklch(0.76 0.14 295);
+    --kind-ask: oklch(0.78 0.1 190);
+    --kind-task: oklch(0.8 0.15 150);
+    --kind-goal: oklch(0.76 0.12 255);
+    --kind-meeting: oklch(0.77 0.14 345);
     --sidebar: oklch(0.2 0.006 285.885);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: var(--primary);
@@ -174,6 +188,12 @@
     --color-chart-3: var(--chart-3);
     --color-chart-2: var(--chart-2);
     --color-chart-1: var(--chart-1);
+    --color-kind-praise: var(--kind-praise);
+    --color-kind-feedback: var(--kind-feedback);
+    --color-kind-ask: var(--kind-ask);
+    --color-kind-task: var(--kind-task);
+    --color-kind-goal: var(--kind-goal);
+    --color-kind-meeting: var(--kind-meeting);
     --color-identity-1: var(--identity-1);
     --color-identity-2: var(--identity-2);
     --color-identity-3: var(--identity-3);
@@ -252,6 +272,11 @@
     --radius-3xl: 8rem;
     --radius-4xl: 16rem;
     --radius-detail: 0.375rem;
+    /* Sizes are roles too (B-776): every control in a page or toolbar is `h-control`, dense ones (filter chips,
+       row actions, pagination) `h-control-sm`; a card's inner edge is `p-surface`, which tables and sections share. */
+    --spacing-control: 2.25rem;
+    --spacing-control-sm: 1.875rem;
+    --spacing-surface: 1.5rem;
     --radius-control: var(--corner-control);
     --radius-surface: var(--corner-surface);
     --radius-inset: var(--corner-inset);

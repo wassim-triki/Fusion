@@ -74,6 +74,14 @@ public sealed class ReviewRoundsController(IMediator mediator, IPerformanceAcces
         return MapResult(await mediator.Send(new UpdateReviewRoundPopulationCommand(roundId, request), cancellationToken));
     }
 
+    /// <summary>Who reviews these people, for those whose manager changed or left (B-760).</summary>
+    [HttpPost("review-rounds/{roundId:guid}/reviewers")]
+    public async Task<ActionResult<ApiResponse<ReviewersSettledDto>>> SettleReviewer(Guid roundId, [FromBody] SettleReviewerRequest request, CancellationToken cancellationToken)
+    {
+        if (!policy.CanAdministerCycles(User)) return CapabilityForbidden();
+        return MapResult(await mediator.Send(new SettleReviewerCommand(roundId, request.ParticipantIds, request.ReviewerEmployeeId), cancellationToken));
+    }
+
     [HttpPost("review-rounds/{roundId:guid}/launch")]
     public async Task<ActionResult<ApiResponse<ReviewRoundLaunchDto>>> Launch(Guid roundId, [FromBody] ExpectedVersionRequest request, CancellationToken cancellationToken)
     {

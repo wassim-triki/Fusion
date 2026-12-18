@@ -465,7 +465,13 @@ export interface ReviewsWorkspaceDto {
   canAdminister: boolean;
   own: ReviewsWorkspaceOwnDto | null;
   notIncluded: { roundId: string; roundName: string; reason: string | null } | null;
-  year: { planProgress: number | null; objectives: number; feedback: number; praise: number; oneOnOnes: number } | null;
+  year: {
+    planProgress: number | null; objectives: number; feedback: number; praise: number; oneOnOnes: number;
+    /** The approved plan's goals, for the self-review's start (B-764). */
+    goals: { objectiveId: string; title: string; progress: number | null; status: "OnTrack" | "AtRisk" | "OffTrack" | null }[];
+    /** Who sent praise or shared feedback in the period, most recent first. */
+    writers: { employeeId: string; displayName: string }[];
+  } | null;
   toWrite: ReviewsWorkspaceTeamRowDto[];
   askedOfYou: {
     requestId: string;
@@ -494,9 +500,11 @@ export interface ReviewsWorkspaceDto {
 }
 export interface ReviewsWorkspaceSessionDto { roundId: string; roundName: string; toLookAt: number }
 
-export type ReviewDraftKind = "Summary" | "Question";
+export type ReviewDraftKind = "Summary" | "Question" | "Goal";
 export interface ReviewDraftSourceDto { kind: string; key: string; label: string; path: string | null; subjectVisible: boolean; excerpt: string }
 export interface ReviewDraftSentenceDto { text: string; sources: ReviewDraftSourceDto[] }
+/** What from the year sits beside one goal or question (B-764): the year items' keys, best first, two at most. */
+export interface ReviewYearPickDto { kind: "Goal" | "Question"; id: string; keys: string[] }
 /** An AI draft (W4, W5). Abstained means too little to draft from. Nothing is stored. */
 export interface ReviewDraftDto {
   outcome: "Drafted" | "Abstained";
@@ -530,6 +538,7 @@ export const reviewPaths = {
   pdf: (reviewId: string) => `/performance/reviews/${reviewId}/pdf`,
   peers: (reviewId: string) => `/performance/reviews/${reviewId}/peers`,
   year: (reviewId: string) => `/performance/reviews/${reviewId}/year`,
+  yearPicks: (reviewId: string) => `/performance/reviews/${reviewId}/year/picks`,
   calibrationLook: (reviewId: string) => `/performance/reviews/${reviewId}/calibration-look`,
   takeBack: (reviewId: string) => `/performance/reviews/${reviewId}/self-assessment/take-back`,
   nudge: (reviewId: string) => `/performance/reviews/${reviewId}/nudge`,
@@ -548,6 +557,8 @@ export const reviewQueryKeys = {
   peerSuggestions: (reviewId: string) => [...reviewQueryKeys.all(), "peer-suggestions", reviewId] as const,
   peerRequest: (requestId: string) => [...reviewQueryKeys.all(), "peer-request", requestId] as const,
   year: (reviewId: string) => [...reviewQueryKeys.all(), "year", reviewId] as const,
+  /** Outside the reviews tree on purpose: every autosave invalidates that tree, and the picks cost an AI call. */
+  yearPicks: (reviewId: string) => ["review-year-picks", reviewId] as const,
   calibrationLook: (reviewId: string, rating: number) => [...reviewQueryKeys.all(), "calibration-look", reviewId, rating] as const,
 } as const;
 
@@ -583,6 +594,7 @@ export function createReviewsApi(client: ApiClient) {
 
     // The review beside the year
     getYear: (reviewId: string, signal?: AbortSignal) => client.get<ReviewYearItemDto[]>(reviewPaths.year(reviewId), { signal }),
+    getYearPicks: (reviewId: string, signal?: AbortSignal) => client.get<ReviewYearPickDto[]>(reviewPaths.yearPicks(reviewId), { signal }),
     getCalibrationLook: (reviewId: string, rating: number, signal?: AbortSignal) =>
       client.get<ReviewCalibrationLookDto>(reviewPaths.calibrationLook(reviewId), { params: { rating }, signal }),
     takeBack: (reviewId: string) => client.post<{ id: string; state: PerformanceReviewState; dueDate: string | null; version: number }>(reviewPaths.takeBack(reviewId), {}),
@@ -606,9 +618,13 @@ export function createReviewsApi(client: ApiClient) {
       client.post<PeerRequestDto>(`${reviewPaths.peerRequest(requestId)}/decline`, { note }),
 
 
-    // AI draft: the summary, or one of the writer's questions
-    draft: (reviewId: string, kind: ReviewDraftKind, questionId?: string | null) =>
-      client.post<ReviewDraftDto>(reviewPaths.draft(reviewId), { kind, questionId: questionId ?? null }),
+    // AI draft: the summary, one of the writer's questions, or their words on one of the review's goals (`id` is the question's or the goal's)
+    // `from`: the year items' keys the writer ticked; none drafts from the whole year
+    draft: (reviewId: string, kind: ReviewDraftKind, id?: string | null, from?: string[]) =>
+      client.post<ReviewDraftDto>(reviewPaths.draft(reviewId), {
+        ...(kind === "Goal" ? { kind, objectiveId: id ?? null } : { kind, questionId: id ?? null }),
+        ...(from?.length ? { from } : {}),
+      }),
   };
 }
 

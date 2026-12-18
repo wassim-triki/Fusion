@@ -296,7 +296,7 @@ public sealed class PlatformCompaniesReader(AppIdentityDbContext dbContext, ICor
                 TenantBootstrapAuditEventType.TenantProvisioned => (CompanyActivityKind.Handover,
                     invitee is null ? $"{who} opened {opened}"
                     : $"{who} opened {opened}{(opened == company ? "" : ",")} and invited {invitee}", false),
-                TenantBootstrapAuditEventType.InvitationDeliveryAttempted when item.Outcome != "Succeeded" => (CompanyActivityKind.Handover,
+                TenantBootstrapAuditEventType.InvitationDeliveryAttempted when item.Outcome == nameof(InvitationDeliveryOutcome.Failed) => (CompanyActivityKind.Handover,
                     $"The invitation to {invitee ?? "the first administrator"} couldn't be delivered",
                     // A failure a later invitation got past is history, not an alarm.
                     !activatedTenants.Contains(item.TenantId)),

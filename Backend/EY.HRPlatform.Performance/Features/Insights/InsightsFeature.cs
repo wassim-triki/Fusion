@@ -66,7 +66,14 @@ internal static class InsightsData
         IReadOnlyList<RatingScaleLevel> Scale, bool Ended)
     {
         public IEnumerable<Goal> Goals => People.SelectMany(p => p.Goals);
+
+        /// <summary>Each goal's progress replayed from its updates; set by <see cref="LoadAsync"/>.</summary>
+        public IReadOnlyDictionary<Guid, Func<DateTime, decimal>> Replays { get; init; } = new Dictionary<Guid, Func<DateTime, decimal>>();
     }
+
+    /// <summary>A goal's progress on a day, capped at 100: its updates replayed up to then; today and after, its progress now.</summary>
+    public static decimal ProgressOn(Year year, Goal goal, DateTime at, DateTime now)
+        => Math.Min(100m, at >= now || !year.Replays.TryGetValue(goal.Id, out var replay) ? goal.Progress : replay(at));
 
     /// <summary>The year named, else the latest that has started; never a draft.</summary>
     public static async Task<PerformanceCycle?> PickAsync(PerformanceDbContext db, Guid? cycleId, CancellationToken token)
@@ -118,6 +125,32 @@ internal static class InsightsData
                 .Select(u => new CheckIn(u.ObjectiveId, u.Status, u.RecordedAt)).ToListAsync(token))
             .ToLookup(c => c.ObjectiveId);
 
+        // Progress events, to replay each goal's progress on any past day: the latest percentage or actual, or the
+        // milestones ticked so far (the change rows sit under updates of this year, inside the tenant filter).
+        var events = (await db.ProgressUpdates.AsNoTracking().Where(u => u.CycleId == cycleId && u.Kind != ProgressEventKind.StatusOnly)
+                .Select(u => new { u.Id, u.ObjectiveId, u.Kind, u.Value, u.RecordedAt }).ToListAsync(token))
+            .ToLookup(u => u.ObjectiveId);
+        var ticks = (await db.ProgressMilestoneChanges.AsNoTracking()
+                .Where(c => db.ProgressUpdates.Any(u => u.Id == c.ProgressUpdateId && u.CycleId == cycleId))
+                .Select(c => new { c.ProgressUpdateId, c.MilestoneId, c.Completed }).ToListAsync(token))
+            .ToLookup(c => c.ProgressUpdateId);
+        Func<DateTime, decimal> Replay(Objective objective) => at =>
+        {
+            var measurement = objective.Measurement;
+            if (measurement is null) return 0m;
+            var until = events[objective.Id].Where(e => e.RecordedAt <= at).OrderBy(e => e.RecordedAt).ToList();
+            if (measurement.Method == MeasurementMethod.WeightedMilestones)
+            {
+                var done = new Dictionary<Guid, bool>();
+                foreach (var change in until.SelectMany(e => ticks[e.Id])) done[change.MilestoneId] = change.Completed;
+                return measurement.Milestones.Where(m => done.GetValueOrDefault(m.Id)).Sum(m => m.Weight);
+            }
+            var latest = until.LastOrDefault(e => e.Value is not null && e.Kind is ProgressEventKind.PercentageSet or ProgressEventKind.NumericActual);
+            return latest is null ? 0m : measurement.DerivedProgress(
+                latest.Kind == ProgressEventKind.PercentageSet ? latest.Value : null, latest.Kind == ProgressEventKind.NumericActual ? latest.Value : null);
+        };
+        var replays = objectives.Where(o => o.EmployeePlanId is Guid plan && approvedPlans.Contains(plan)).ToDictionary(o => o.Id, Replay);
+
         var round = await db.ReviewRounds.AsNoTracking().Where(r => r.CycleId == cycleId && r.LaunchedAt != null)
             .OrderByDescending(r => r.LaunchedAt).FirstOrDefaultAsync(token);
         var reviews = new Dictionary<Guid, Review>();
@@ -154,7 +187,7 @@ internal static class InsightsData
         }).ToList();
 
         var ended = cycle.State == CycleLifecycleState.Closed || reviews.Values.Any(r => r.Released);
-        return new Year(cycle, people, checkIns, round, scale, ended);
+        return new Year(cycle, people, checkIns, round, scale, ended) { Replays = replays };
     }
 
     /// <summary>The unit structure the filter and the departments read: names, depth, and the department each unit sits in.</summary>
@@ -289,8 +322,8 @@ internal static class InsightsData
 
 /// <summary>
 /// Insights › Performance (D-88–D-90): during the year, four figures against last year on the same days, on track by
-/// department and the people to nudge by manager; once results are out, how the year ended (D-89). Counts and shares
-/// only, never averages.
+/// department and the people to nudge by manager; once results are out, how the year ended (D-89). Counts, shares and
+/// goals' average progress (B-773).
 /// </summary>
 public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceClient workforceClient)
     : IQueryHandler<GetInsightsQuery, Result<InsightsDto>>
@@ -355,6 +388,11 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
                 offTrack: currentGoals.Count(x => x.Goal.Status == ObjectiveStatus.OffTrack)));
             trends.Add(Trend("not-updated", (y, g, at) => g.Count(p => InsightsData.NotUpdated(y, p, at, now)),
                 () => people.Count(p => p.Approved)));
+            trends.Add(Trend("progress", (y, g, at) =>
+            {
+                var goals = GoalsBy(g, at).ToList();
+                return goals.Count == 0 ? 0m : decimal.Round(goals.Average(x => InsightsData.ProgressOn(y, x.Goal, at, now)), 0);
+            }, () => currentGoals.Count));
             trends.Add(Trend("supporting", (y, g, at) =>
             {
                 var goals = GoalsBy(g, at).ToList();
@@ -384,6 +422,26 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
             ? ByDepartment((y, g, at) => InsightsData.StatusOn(y, g, at, now) == ObjectiveStatus.OnTrack, now, lastSameDay)
             : [];
 
+        // How far the goals have got: goals by progress in tens (the last bin is 100%), and each department's average
+        // against last year's on the same day.
+        Guid? DeptOf(InsightsData.Person p) => p.UnitId is Guid unit ? units.Department(unit) : null;
+        var bins = new int[11];
+        foreach (var goal in people.Where(p => p.Approved).SelectMany(p => p.Goals))
+            bins[(int)Math.Floor(Math.Min(100m, goal.Progress) / 10m)]++;
+        var lastAverages = last is null ? new Dictionary<Guid, decimal>() : lastPeople.Where(p => p.Approved).GroupBy(DeptOf)
+            .Select(g => (Key: g.Key ?? Guid.Empty, Goals: g.SelectMany(p => p.Goals).ToList())).Where(g => g.Goals.Count > 0)
+            .ToDictionary(g => g.Key, g => decimal.Round(g.Goals.Average(x => InsightsData.ProgressOn(last!, x, lastSameDay, now)), 0));
+        var progressByDepartment = cycle.StartDate <= today
+            ? people.GroupBy(DeptOf).Select(g =>
+            {
+                var goals = g.Where(p => p.Approved).SelectMany(p => p.Goals).ToList();
+                return new InsightsUnitFigureDto(g.Key, g.Key is Guid id ? units.Name(id) : "No unit", g.Count(), goals.Count,
+                    goals.Count == 0 ? 0m : decimal.Round(goals.Average(x => Math.Min(100m, x.Progress)), 0),
+                    lastAverages.TryGetValue(g.Key ?? Guid.Empty, out var before) ? before : null)
+                { Reported = goals.Count(x => x.LastCheckInAt is not null) };
+            }).Where(d => d.Goals > 0).OrderByDescending(d => d.Share).ThenBy(d => d.Name).ToList()
+            : [];
+
         var byManager = people.Where(p => InsightsData.NotUpdated(year, p, now, now))
             .GroupBy(p => (p.ManagerId ?? Guid.Empty, p.ManagerName ?? "No manager"))
             .Select(g => new InsightsManagerNudgeDto(g.Key.Item1, g.Key.Item2, people.Count(p => (p.ManagerId ?? Guid.Empty) == g.Key.Item1),
@@ -391,7 +449,9 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
             .OrderByDescending(m => m.NotUpdated.Count).ThenBy(m => m.Name).ToList();
 
         var companyGoals = cycle.StartDate <= today ? await CompanyGoalsAsync(cycle, days, asOf, cancellationToken) : [];
-        var end = year.Ended ? await EndAsync(year, last, people, lastPeople, ByDepartment, cancellationToken) : null;
+        var end = year.Ended
+            ? await EndAsync(year, last, people, lastPeople, ByDepartment, p => DeptOf(p) is Guid dept ? units.Name(dept) : "No unit", cancellationToken)
+            : null;
 
         var years = await db.Cycles.AsNoTracking().Where(c => c.State != CycleLifecycleState.Draft).OrderByDescending(c => c.StartDate)
             .Select(c => new InsightsYearDto(c.Id, c.Name, c.StartDate, c.EndDate)).ToListAsync(cancellationToken);
@@ -403,7 +463,11 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
             next is null ? null : new InsightsYearDto(next.Id, next.Name, next.StartDate, next.EndDate), next is { State: not CycleLifecycleState.Draft },
             years, request.UnitId is Guid unitId ? unitId : null,
             request.LineOf is Guid line && InsightsData.Managers(year.People).FirstOrDefault(m => m.EmployeeId == line) is { } lead ? $"{lead.Name}'s people" : request.UnitId is Guid scoped ? units.Name(scoped) : "Everyone",
-            units.Options, trends, onTrack, byManager, end) { LineOf = request.LineOf, Managers = InsightsData.Managers(year.People), CompanyGoals = companyGoals });
+            units.Options, trends, onTrack, byManager, end)
+        {
+            LineOf = request.LineOf, Managers = InsightsData.Managers(year.People), CompanyGoals = companyGoals,
+            ProgressBins = cycle.StartDate <= today ? bins : [], ProgressByDepartment = progressByDepartment,
+        });
     }
 
     /// <summary>
@@ -456,7 +520,7 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
     private async Task<InsightsEndDto> EndAsync(InsightsData.Year year, InsightsData.Year? last,
         IReadOnlyList<InsightsData.Person> people, IReadOnlyList<InsightsData.Person> lastPeople,
         Func<Func<InsightsData.Year, InsightsData.Goal, DateTime, bool>, DateTime, DateTime, IReadOnlyList<InsightsUnitFigureDto>> byDepartment,
-        CancellationToken token)
+        Func<InsightsData.Person, string> departmentName, CancellationToken token)
     {
         var scale = year.Scale.Count > 0 ? year.Scale : last?.Scale ?? [];
         int Rated(IReadOnlyList<InsightsData.Person> group, int value) => group.Count(p => p.Review is { Released: true } r && r.FinalRating == value);
@@ -543,7 +607,13 @@ public sealed class GetInsightsHandler(PerformanceDbContext db, ICoreWorkforceCl
         return new InsightsEndDto(scale.Count >= 2 ? scale.OrderByDescending(l => l.Value).ElementAt(1).Label : null,
             ratings, Ends(goals), last is null ? null : Ends(lastPeople.SelectMany(p => p.Goals)), met, tenure, reviews, updates,
             carried.Take(8).Select(x => new InsightsCarriedGoalDto(x.g.Id, year.Cycle.Id, x.g.Title, x.p.EmployeeId, x.p.Name, x.g.Progress)).ToList(),
-            carried.Count) { Calibration = calibration, Acknowledgements = acknowledgements };
+            carried.Count)
+        {
+            Calibration = calibration, Acknowledgements = acknowledgements,
+            Rated = people.Where(p => p.Review is { Released: true, FinalRating: not null }).OrderBy(p => p.Name, StringComparer.Ordinal)
+                .Select(p => new InsightsRatedDto(p.EmployeeId, p.Name, p.Review!.FinalRating!.Value, p.ManagerId, p.ManagerName, departmentName(p),
+                    BucketOf(year, p), p.Review.CalibrationChanged ? p.Review.ManagerRating : null)).ToList(),
+        };
     }
 }
 

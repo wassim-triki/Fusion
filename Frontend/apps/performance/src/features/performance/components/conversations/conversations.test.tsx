@@ -4,7 +4,6 @@ import type { FeedbackDto, FeedbackRequestDto, PraiseDto } from "@repo/api";
 import { FeedbackComposer } from "./composers";
 import { PraiseDrawer } from "./drawers";
 import { FeedbackWorkspace } from "./feedback-workspace";
-import { RequestRecord } from "./request-record";
 
 const state = vi.hoisted(() => ({
   params: new URLSearchParams(),
@@ -34,6 +33,7 @@ vi.mock("@repo/api/query", () => ({
   useCompanyValues: () => ({ data: [{ id: "v1", name: "One team" }] }),
   useTenantSummary: () => ({ data: { name: "Carthage" } }),
 }));
+vi.mock("@repo/performance-ui", async (original) => ({ ...(await original<object>()), RequestPanel: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../../api/use-conversations", () => ({
   useOneOnOnes: () => ({ data: { reports: [{ with: { employeeId: "x" } }], startWithReports: [], withManager: null } }),
@@ -43,8 +43,6 @@ vi.mock("../../api/use-conversations", () => ({
   useFeedbackList: () => ({ data: { items: state.feedback, next: null }, isLoading: false, error: null, refetch: vi.fn() }),
   useFeedbackItem: () => ({ data: state.feedback[0], error: null }),
   useFeedbackRequests: () => ({ data: state.requests, error: null, refetch: vi.fn() }),
-  useFeedbackRequest: () => ({ data: state.request, error: null, refetch: vi.fn() }),
-  useFeedbackRequestCommands: () => ({ answer: state.answer, decline: state.decline, close: state.close }),
   usePraisePage: () => ({ data: { items: state.praiseItems, next: null }, error: null, refetch: vi.fn() }),
   usePraiseItem: () => ({ data: state.praiseDetail, error: null }),
   useDeletePraise: () => ({ mutateAsync: vi.fn(), isLoading: false }),
@@ -69,7 +67,7 @@ function request(overrides: Partial<FeedbackRequestDto> = {}): FeedbackRequestDt
     id: "r1", version: 1, requester: { id: "leila", name: "Leila Baccouche" }, question: "How did the launch go?", subject: null,
     dueDate: "2026-10-01", state: "Open", requestedAt: "2026-09-20T08:00:00Z", closedAt: null, closeReason: null, overdue: true,
     viewerRole: "Invitee", invitees: null, answers: null, mine: { person: { id: "me", name: "Rim" }, status: "Waiting", respondedAt: null, declineReason: null },
-    myAnswer: null, can: { answer: true, decline: true, close: false }, ...overrides,
+    myAnswer: null, can: { answer: true, decline: true, close: false }, goal: null, ...overrides,
   };
 }
 
@@ -91,7 +89,7 @@ beforeEach(() => {
 });
 
 describe("Feedback workspace", () => {
-  it("answers a question asked of you in place, with what you got grouped under your own question", () => {
+  it("opens a question asked of you in its panel, and thanks the colleague who answered you with praise", () => {
     state.requests = {
       toAnswer: [{ ...request(), myStatus: "Waiting", subject: null, invitees: null, latestAnswer: null, answered: 0, declined: 0, invited: 0 }],
       mine: [{ ...request({ id: "r2", question: "How are the reviews working?", viewerRole: "Requester" }), requester: { id: "me", name: "Rim Mahjoub" }, myStatus: null, answered: 1, declined: 0, invited: 2, invitees: [
@@ -101,14 +99,13 @@ describe("Feedback workspace", () => {
     };
     state.feedback = [feedback({ requestId: "r2", requestQuestion: "How are the reviews working?" })];
     render(<FeedbackWorkspace />);
-    expect(screen.getByRole("heading", { name: "To answer" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "What you got" })).toBeTruthy();
-    expect(screen.getByText("Nour hasn't answered yet")).toBeTruthy();
-    const send = screen.getByRole("button", { name: "Send answer" });
-    expect((send as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Your feedback for Leila Baccouche"), { target: { value: "It landed well." } });
-    fireEvent.click(send);
-    expect(state.answer.mutate).toHaveBeenCalledWith({ feedbackId: expect.any(String), message: "It landed well." });
+    expect(screen.getByRole("heading", { name: "Waiting on you" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What you asked" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    expect(state.replace).toHaveBeenCalledWith("/feedback?request=r1", { scroll: false });
+    expect(screen.getByText(/answered you/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Praise" }));
+    expect(screen.getByRole("heading", { name: "Praise someone" })).toBeTruthy();
   });
 });
 
@@ -140,33 +137,5 @@ describe("praise drawer", () => {
     state.praiseDetail = { removed: true, praise: null };
     rerender(<PraiseDrawer praiseId="p1" onClose={vi.fn()} />);
     expect(screen.getByText("This praise was removed.")).toBeTruthy();
-  });
-});
-
-describe("request record", () => {
-  it("lets an invitee answer an overdue request without seeing anyone else", () => {
-    state.request = request();
-    render(<RequestRecord requestId="r1" />);
-    expect(screen.getByText("Overdue")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: /Answers/ })).toBeNull();
-    fireEvent.change(screen.getByLabelText(/Your feedback for/), { target: { value: "It landed well." } });
-    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
-    expect(state.answer.mutate).toHaveBeenCalledWith(expect.objectContaining({ message: "It landed well." }));
-  });
-
-  it("shows the requester every invitee and answer, and hides the composer once closed", () => {
-    state.request = request({
-      viewerRole: "Requester", mine: null, can: { answer: false, decline: false, close: true },
-      invitees: [
-        { person: { id: "rim", name: "Rim" }, status: "Answered", respondedAt: null, declineReason: null },
-        { person: { id: "khaled", name: "Khaled" }, status: "Declined", respondedAt: null, declineReason: "Not close enough" },
-      ],
-      answers: [feedback({ id: "a1", message: "It landed well." })],
-    });
-    render(<RequestRecord requestId="r1" />);
-    expect(screen.getByText("It landed well.")).toBeTruthy();
-    expect(screen.getByText(/Khaled declined/)).toBeTruthy();
-    expect(screen.queryByLabelText(/Your feedback for/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Close request" })).toBeTruthy();
   });
 });

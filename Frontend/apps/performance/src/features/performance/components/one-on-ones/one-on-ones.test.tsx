@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OneOnOneMeetingDto, OneOnOneRowDto, OneOnOneSeriesDto, OneOnOnesDto } from "@repo/api";
 import { OneOnOnesWorkspace } from "./one-on-ones-workspace";
 import { SeriesRecord } from "./series-record";
-import { formatDate } from "@repo/ds/lib/dates";
 
 const command = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(async () => ({})), isLoading: false, error: null });
 const state = vi.hoisted(() => ({
@@ -25,7 +24,7 @@ vi.mock("../../api/use-conversations", () => ({
   useCalendarFeedCommands: () => ({ create: command(), revoke: command() }),
 }));
 vi.mock("../objective-record/use-objective-record", () => ({ useObjectiveRecord: () => ({ open: vi.fn() }) }));
-vi.mock("../../api/use-performance", () => ({ usePersonSummary: () => ({ data: undefined, isLoading: false, error: null }) }));
+vi.mock("../../api/use-performance", () => ({ useObjectiveProgress: () => ({ data: undefined, isLoading: false, error: null }) }));
 vi.mock("@repo/auth", () => ({ useAuth: () => ({ user: { employeeId: "nour", fullName: "Nour Trabelsi" } }) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -40,7 +39,7 @@ const later = new Date(Date.now() + 9 * 86_400_000).toISOString();
 
 function row(overrides: Partial<OneOnOneRowDto> = {}): OneOnOneRowDto {
   return { seriesId: "s1", with: nour, cadence: "Weekly", nextMeetingAt: later, openActions: 0, overdueActions: 0,
-    ended: false, endedAt: null, nextMeetingId: "m1", agendaCount: 0, lastMetAt: null, recent: [], ...overrides };
+    ended: false, endedAt: null, nextMeetingId: "m1", agendaCount: 0, topics: [], lastMetAt: null, recent: [], ...overrides };
 }
 
 function list(overrides: Partial<OneOnOnesDto> = {}): OneOnOnesDto {
@@ -115,27 +114,29 @@ const item = (overrides: Partial<OneOnOneMeetingDto["agenda"][number]> = {}): On
 });
 
 describe("the meeting page", () => {
-  it("puts the year's suggestions on the agenda with where they came from, and a note adds one", async () => {
+  it("opens on the goal in trouble with what was said about it, and a note puts it on the agenda", async () => {
     state.series = series({
-      context: { goals: [{ id: "o1", cycleId: "c1", title: "Vendor API rollout", status: "AtRisk", percent: 42, pace: 52, lastNote: "Blocked on the vendor sandbox." }],
+      context: { goals: [{ id: "o1", cycleId: "c1", title: "Vendor API rollout", status: "AtRisk", percent: 42, pace: 52, lastNote: "Blocked on the vendor sandbox.",
+        lastNoteAt: "2030-01-02T10:00:00Z", startDate: "2030-01-01", endDate: "2030-12-31" }],
         planApproved: true, planDue: null, latestPraise: null, joinedOn: null, unit: null },
       upcoming: meeting({
         agenda: [item()],
         suggestions: [{ kind: "Objective", sourceId: "o1", cycleId: "c1", label: "Integrate the vendor API", status: "AtRisk", href: "/x",
-          at: "2030-01-02T10:00:00Z", percent: 42, by: null, dueDate: null, goalTitle: null, note: null }],
+          at: "2030-01-02T10:00:00Z", percent: 42, by: null, dueDate: null, goalTitle: null, note: null },
+          { kind: "Feedback", sourceId: "f1", cycleId: null, label: "Feedback from Omar Ali about Vendor API rollout", status: null, href: "/f",
+            at: "2030-01-03T10:00:00Z", percent: null, by: "omar", dueDate: null, goalTitle: null, note: "Ask the vendor for a second sandbox.", goalId: "o1" }],
       }),
     });
     state.commands.addAgendaItem!.mutateAsync = vi.fn(async () => series());
     render(<SeriesRecord seriesId="s1" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("1:1 with Nour");
-    expect(screen.getByText("From goals, actions and requests")).toBeTruthy();
-    expect(screen.getByText(/Goal, 42% done/)).toBeTruthy();
-    expect(screen.getByText("Nour added it")).toBeTruthy();
-    expect(screen.getAllByText("Pace today 52%").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Blocked on the vendor sandbox/).length).toBeGreaterThan(0);
-    expect(screen.getByText(`What isn't noted carries to ${formatDate("2030-01-15")}`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Integrate the vendor API/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("should be 52%")).toBeTruthy();
+    expect(screen.getByText("Blocked on the vendor sandbox.")).toBeTruthy();
+    expect(screen.getByText("Ask the vendor for a second sandbox.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Feedback from Omar/ })).toBeNull();
 
-    fireEvent.click(screen.getByText("Integrate the vendor API"));
+    fireEvent.click(screen.getByRole("button", { name: "Add a note" }));
     const note = screen.getByPlaceholderText("Notes, both of you see these");
     fireEvent.change(note, { target: { value: "Pairing with Omar this week." } });
     fireEvent.blur(note);
@@ -143,14 +144,14 @@ describe("the meeting page", () => {
       meetingId: "m1",
       request: expect.objectContaining({ sourceKind: "Objective", sourceId: "o1", note: "Pairing with Omar this week." }),
     }));
-    expect(screen.getByRole("button", { name: "Action for Nour" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Add a task" }).length).toBeGreaterThan(0);
   });
 
   it("saves a note on an item against its revision and shows it noted", async () => {
     state.series = series({ upcoming: meeting({ agenda: [item({ discussed: true, note: "Approved", noteRevision: 3 })] }) });
     state.commands.setAgendaNote!.mutateAsync = vi.fn(async () => series());
     render(<SeriesRecord seriesId="s1" />);
-    expect(screen.getByText("Noted")).toBeTruthy();
+    expect(screen.getByText("Discussed")).toBeTruthy();
     fireEvent.click(screen.getByText("Training budget"));
     const note = screen.getByPlaceholderText("Notes, both of you see these");
     fireEvent.change(note, { target: { value: "Approved, 2 courses" } });

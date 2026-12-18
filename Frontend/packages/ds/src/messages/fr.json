@@ -234,7 +234,8 @@
         "as": "Exporter en {format}",
         "failed": "Le fichier n'a pas été téléchargé. Réessayez."
       },
-      "addFilterFor": "Filtrer par {field}"
+      "addFilterFor": "Filtrer par {field}",
+      "empty": "Rien pour l’instant"
     },
     "topBar": {
       "language": "Langue",

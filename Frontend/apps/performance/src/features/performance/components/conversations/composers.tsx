@@ -192,7 +192,7 @@ export function FeedbackComposer({
     <Dialog open onOpenChange={(open) => { if (!open && !give.isLoading) onClose(); }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100vw-2rem))] max-w-none sm:max-w-none gap-0 overflow-y-auto p-0">
         <DialogHeader className="px-6 pt-6">
-          <DialogTitle className="type-meta text-muted-foreground">{t("giveFeedback")}</DialogTitle>
+          <DialogTitle>{t("giveFeedback")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-6 px-6 pt-4 pb-6">
           {receiver && !changing ? (
@@ -288,33 +288,39 @@ export function RequestComposer({ objective, people: initialPeople, onClose, onS
     <Dialog open onOpenChange={(open) => { if (!open && !ask.isLoading) onClose(); }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100vw-2rem))] max-w-none sm:max-w-none gap-0 overflow-y-auto p-0">
         <DialogHeader className="px-6 pt-6">
-          <DialogTitle className="type-meta text-muted-foreground">{t("askForFeedback")}</DialogTitle>
+          <DialogTitle>{t("askForFeedback")}</DialogTitle>
+          {objective ? (
+            <p className="flex min-w-0 items-center gap-1.5 type-label text-foreground">
+              <Target className="size-4 shrink-0 text-primary" aria-hidden />
+              <span className="truncate">{objective.title}</span>
+            </p>
+          ) : null}
         </DialogHeader>
         <div className="space-y-6 px-6 pt-4 pb-6">
-          <Field label={t("yourQuestion")} htmlFor="request-question" meta={<Count value={question} max={QUESTION_MAX} />}>
+          <Field label={t("ask")} htmlFor="request-people">
+            <ColleaguesPicker id="request-people" value={people} onChange={setPeople} max={MAX_INVITEES} exclude={user?.employeeId ? [user.employeeId] : []} />
+          </Field>
+          <Field label={t("yourQuestion")} htmlFor="request-question" meta={question.length > QUESTION_MAX * 0.8 ? <Count value={question} max={QUESTION_MAX} /> : undefined}>
             <Textarea
               id="request-question"
-              voice="narrative"
-              className="min-h-20 resize-none"
+              className="min-h-24 resize-none"
               maxLength={QUESTION_MAX}
               value={question}
-              placeholder={objective ? t("howIsLanding", { title: objective.title }) : undefined}
+              placeholder={t("questionPlaceholder")}
               onChange={(event) => setQuestion(event.target.value)}
             />
           </Field>
-          <Field label={t("ask")} htmlFor="request-people" meta={<span className="type-meta tabular-nums text-muted-foreground">{people.length} / {MAX_INVITEES}</span>}>
-            <ColleaguesPicker id="request-people" value={people} onChange={setPeople} max={MAX_INVITEES} exclude={user?.employeeId ? [user.employeeId] : []} />
-          </Field>
-          <Field label={t("about")}>
-            {objective ? <FixedSubject objective={objective} /> : <SubjectPicker ownerId={user?.employeeId ?? null} value={subject} onChange={setSubject} />}
-          </Field>
-          <Field label={t("answerBy")} htmlFor="request-due">
-            <DatePicker id="request-due" value={dueDate} min={localDate(new Date())} onChange={setDueDate} className="w-48" />
-          </Field>
+          {objective ? null : (
+            <Field label={t("about")}>
+              <SubjectPicker ownerId={user?.employeeId ?? null} value={subject} onChange={setSubject} />
+            </Field>
+          )}
           {ask.error ? <p className="type-body text-destructive" role="alert">{ask.error.message}</p> : null}
         </div>
-        <div className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-popover px-6 py-4">
-          <Button variant="ghost" onClick={onClose} disabled={ask.isLoading}>{t("cancel")}</Button>
+        <div className="sticky bottom-0 flex items-center gap-2 border-t border-border bg-popover px-6 py-4">
+          <label htmlFor="request-due" className="type-label text-foreground">{t("answerBy")}</label>
+          <DatePicker id="request-due" value={dueDate} min={localDate(new Date())} onChange={setDueDate} className="w-44" />
+          <Button variant="ghost" className="ms-auto" onClick={onClose} disabled={ask.isLoading}>{t("cancel")}</Button>
           <AsyncButton
             pending={ask.isLoading}
             disabled={!ready}

@@ -23,6 +23,12 @@ export interface OneOnOneBeatDto {
   state: OneOnOneMeetingState;
 }
 
+export interface OneOnOneTopicDto {
+  /** Null for a point someone typed. */
+  kind: AgendaSourceKind | "Review" | null;
+  text: string;
+}
+
 export interface OneOnOneRowDto {
   seriesId: string;
   with: OneOnOnePersonDto;
@@ -35,6 +41,8 @@ export interface OneOnOneRowDto {
   nextMeetingId: string | null;
   /** Talking points already on the next meeting. */
   agendaCount: number;
+  /** The next meeting's real subjects (goals, feedback, praise, requests, added points) in agenda order. */
+  topics: OneOnOneTopicDto[];
   /** When the last held meeting was completed. */
   lastMetAt: string | null;
   /** Meetings in the last six weeks and the next one, oldest first. */
@@ -118,8 +126,10 @@ export interface OneOnOneSuggestionDto {
   dueDate: string | null;
   /** For an update request: the goal it asks about. */
   goalTitle: string | null;
-  /** For praise: its words. */
+  /** For praise and feedback: its words. */
   note: string | null;
+  /** For feedback about a goal: that goal. */
+  goalId?: string | null;
 }
 
 export interface OneOnOneMeetingDto {
@@ -171,6 +181,9 @@ export interface OneOnOneGoalDto {
   pace: number;
   /** The note on its latest update. */
   lastNote: string | null;
+  lastNoteAt: string | null;
+  startDate: string;
+  endDate: string;
 }
 
 /** What sits beside the meeting about the report. */
@@ -309,6 +322,21 @@ export interface FeedbackRequestDto {
   mine: FeedbackInviteeDto | null;
   myAnswer: FeedbackDto | null;
   can: { answer: boolean; decline: boolean; close: boolean };
+  /** The goal it's about, as the people asked need it to answer; the owner's check-in notes stay private. */
+  goal: FeedbackGoalDto | null;
+}
+
+export interface FeedbackGoalDto {
+  title: string;
+  description: string | null;
+  measure: string;
+  percent: number | null;
+  status: ObjectiveStatus | null;
+  startDate: string;
+  endDate: string;
+  steps: { title: string; dueDate: string | null; done: boolean }[];
+  /** Progress over time, oldest first; empty before the first update. */
+  line: { at: string; progress: number }[];
 }
 
 export interface FeedbackRequestRowDto {
@@ -387,7 +415,7 @@ export const PRAISE_REACTION_LABEL: Record<PraiseReactionKind, string> = {
   ThankYou: "Thank you",
 };
 
-export type PraiseScope = "all" | "forMe" | "byMe";
+export type PraiseScope = "all" | "forMe" | "byMe" | "team";
 
 export interface PraiseReactionDto {
   kind: PraiseReactionKind;

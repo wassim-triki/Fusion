@@ -173,7 +173,7 @@ function RoundClosed({ round }: { round: ReviewRoundDto }) {
         <CountTile label={t("closedWithoutAResult")} value={outcome.closedWithoutResult.length} foot={outcome.closedWithoutResult.length ? t("eachWithReason") : t("noneFoot")} />
       </div>
 
-      <section aria-labelledby="ratings-heading" className="rounded-surface bg-card p-6">
+      <section aria-labelledby="ratings-heading" className="rounded-surface bg-card p-surface">
         <div className="mb-6 flex items-baseline justify-between">
           <h2 id="ratings-heading" className="type-section-title text-foreground">{t("finalRatings")}</h2>
           <span className="type-meta text-muted-foreground">{t("released2", { released: outcome.released })}</span>

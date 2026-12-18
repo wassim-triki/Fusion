@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Notifications/Text/*.json" LogicalName="EY.HRPlatform.SharedKernel.Notifications.Text.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Notifications/fusion-lockup*.png" LogicalName="EY.HRPlatform.SharedKernel.Notifications.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

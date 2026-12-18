@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -21,16 +22,17 @@ import { BrandColorPicker } from "@repo/ds/brand";
 import { LOGO_TYPES, LogoDialog, type LogoSource } from "@repo/ds/image";
 import { MODULES } from "@/features/companies/model";
 import { useCompanies } from "@/features/companies/queries";
+import { companyHref } from "@/features/companies/routes";
 import { failureCode, type TenantModule } from "@/features/tenants/api";
 import {
   useProvisionableModules,
   useProvisionTenant,
 } from "@/features/tenants/queries";
-import { Handover } from "./handover";
 import {
   DEFAULT_ON,
   freeVariant,
   isTaken,
+  nameFromEmail,
   NO_COLOUR,
   slugOf,
   splitName,
@@ -63,24 +65,13 @@ const FIELD_OF: Record<string, keyof OpenErrors> = {
 
 /**
  * Opening a company (B-562, explorer `B-556-platform-explorer.html`, "open"): decide on the left, see their first
- * day, sign-in and invitation on the right; after Open the same page becomes the live handover.
+ * day, sign-in and invitation on the right; after Open, the company's page.
  */
 export function OpenPage() {
   const [draft, setDraft] = useState<OpenDraft>(EMPTY);
-  const [opened, setOpened] = useState<string | null>(null);
-
-  if (opened)
-    return (
-      <Handover
-        tenantId={opened}
-        draft={draft}
-        onAnother={() => {
-          setDraft(EMPTY);
-          setOpened(null);
-        }}
-      />
-    );
-  return <OpenForm draft={draft} setDraft={setDraft} onOpened={setOpened} />;
+  const router = useRouter();
+  // After Open, the company's own page carries the handover (B-766).
+  return <OpenForm draft={draft} setDraft={setDraft} onOpened={(tenantId) => router.push(companyHref(tenantId))} />;
 }
 
 function OpenForm({
@@ -99,6 +90,7 @@ function OpenForm({
   const [placing, setPlacing] = useState<LogoSource | null>(null);
   const [logoColors, setLogoColors] = useState<string[]>([]);
   const [colourPicked, setColourPicked] = useState(false);
+  const [adminTyped, setAdminTyped] = useState(false);
   const tLogo = useTranslations("ds.logo");
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
   const companies = useCompanies();
@@ -374,7 +366,10 @@ function OpenForm({
                 autoComplete="off"
                 value={draft.admin}
                 aria-invalid={Boolean(errors.admin)}
-                onChange={(event) => set("admin", event.target.value)}
+                onChange={(event) => {
+                  setAdminTyped(event.target.value.trim() !== "");
+                  set("admin", event.target.value);
+                }}
               />
               <Input
                 type="email"
@@ -383,7 +378,10 @@ function OpenForm({
                 autoComplete="off"
                 value={draft.email}
                 aria-invalid={Boolean(errors.email)}
-                onChange={(event) => set("email", event.target.value)}
+                onChange={(event) => {
+                  set("email", event.target.value);
+                  if (!adminTyped) set("admin", nameFromEmail(event.target.value));
+                }}
                 onBlur={() =>
                   draft.email.trim() && setTouched((current) => ({ ...current, email: true }))
                 }

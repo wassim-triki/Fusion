@@ -14,6 +14,7 @@ import { ObjectiveRecordSheet, type RecordSheetState } from "./objective-record-
 import { RecordActions } from "./record-actions";
 import { GoalHead, GoalHero, GoalUnits } from "./goal-panel";
 import { GoalUpdates } from "./goal-updates";
+import { DetailsSection } from "./sections/details-section";
 import { DescriptionSection } from "./sections/description-section";
 import { FeedbackSection } from "./sections/feedback-section";
 import { StatusSection } from "./sections/status-section";
@@ -22,12 +23,11 @@ import { RecordRequestBand, RequestUpdateAction } from "../update-requests/updat
 import { useSay } from "@repo/ds/lib/say";
 
 /**
- * The one objective record. Its canonical cycle-and-objective address renders
- * it as a page; opening it from a workspace intercepts the same address and renders it as a sheet over
- * that workspace. Either way the host fetches the detail for exactly the addressed Cycle, never "the
+ * The one objective record, always a sheet over a workspace: opening it intercepts its canonical
+ * cycle-and-objective address; landing on that address directly goes to the record's home first (RecordLanding). Either way the host fetches the detail for exactly the addressed Cycle, never "the
  * current" one, and owns the record's task mode and the composers its Edit action opens.
  */
-export function ObjectiveRecordHost({ reference, presentation = "sheet" }: { reference: ObjectiveRef; presentation?: "sheet" | "page" }) {
+export function ObjectiveRecordHost({ reference }: { reference: ObjectiveRef }) {
   const { mode, open, close } = useObjectiveRecord();
   const openRef: ObjectiveRef | null = reference;
 
@@ -76,7 +76,6 @@ export function ObjectiveRecordHost({ reference, presentation = "sheet" }: { ref
   return (
     <>
       <ObjectiveRecordSheet
-        presentation={presentation}
         open={openRef !== null}
         onOpenChange={(next) => {
           if (!next) close();
@@ -84,7 +83,7 @@ export function ObjectiveRecordHost({ reference, presentation = "sheet" }: { ref
         state={state}
         header={(r) => (
           <>
-            <GoalHead record={r} titleAs={presentation === "sheet" ? SheetTitle : "h1"} onOpen={(ref) => open(ref, { replace: presentation === "sheet" })} />
+            <GoalHead record={r} titleAs={SheetTitle} onOpen={(ref) => open(ref, { replace: true })} />
             {r.kind === "plan" && r.source.plan && r.isExecuting ? (
               r.can.updateProgress ? (
                 <div className="mt-4">
@@ -99,14 +98,13 @@ export function ObjectiveRecordHost({ reference, presentation = "sheet" }: { ref
             ) : null}
           </>
         )}
-        renderSection={(id, r) => renderSection(id, r, (ref) => open(ref, { replace: presentation === "sheet" }), { update, composing, setComposing })}
+        renderSection={(id, r) => renderSection(id, r, (ref) => open(ref, { replace: true }), { update, composing, setComposing })}
         actions={(r) => (
           <RecordActions
             record={r}
             canOpenDirection={canOpenDirection}
             onEdit={() => setEditing({ kind: r.kind, objectiveId: r.ref.objectiveId })}
             onRemoved={close}
-            presentation={presentation}
           />
         )}
       />
@@ -142,6 +140,8 @@ function renderSection(
       return <GoalHero record={record} onUpdate={composing ? undefined : update} />;
     case "status":
       return <StatusSection record={record} />;
+    case "details":
+      return <DetailsSection record={record} />;
     case "story":
       return <GoalUpdates record={record} updating={composing} onUpdatingChange={setComposing} />;
     case "units":

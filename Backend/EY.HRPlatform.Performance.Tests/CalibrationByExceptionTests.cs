@@ -56,6 +56,12 @@ public sealed class CalibrationByExceptionTests
         Assert.Equal((1, 1, 1), (read.ToLookAt.Count, read.Ready.Count, read.Writing.Count));
         var card = Assert.Single(read.Flagged);
         Assert.Equal(("Rim", "goals", 0.46m, 5), (card.Name, card.Flag.Kind, card.Flag.Grade!.Value, card.Rating));
+        // The case carries its evidence: the goals with their grades, and each manager's ratings per level for the round's table.
+        var goal = Assert.Single(card.Goals);
+        Assert.Equal(("Data platform move", 0.46m), (goal.Title, goal.Grade));
+        var omar = read.Managers.Single(m => m.Name == "Omar");
+        Assert.Equal((1, 1), (omar.Levels[2], omar.Levels[4]));
+        Assert.Equal(1, read.Goals.Single(g => g.Band == "low").Levels[4]);
 
         // The year's Release shows what goes out by level: only Khaled, at 3.
         var cycle = await db.Cycles.AsNoTracking().SingleAsync(c => c.Id == world.Cycle.Id);
@@ -87,7 +93,7 @@ public sealed class CalibrationByExceptionTests
     }
 
     [Fact]
-    public async Task A_calibrator_keeps_a_flagged_rating_from_Home_and_never_sees_their_own()
+    public async Task A_calibrator_hears_of_flagged_reviews_in_one_row_on_Home_and_never_of_their_own()
     {
         var store = TestStore.ForNewTenant();
         await using var db = store.NewContext();
@@ -103,16 +109,14 @@ public sealed class CalibrationByExceptionTests
         async Task<List<FusionWorkItemDto>> Rows() => (await new GetWorkItemsHandler(db).Handle(new(actor), default)).Value
             .Where(item => item.Kind == "calibration").ToList();
 
-        // One row per flagged review, Sara's own never among them; Keep says the level, and a change opens calibration.
+        // One row for the round, Sara's own never counted; it opens calibration, where the looking happens.
         var row = Assert.Single(await Rows());
-        Assert.Equal(("Rim", rim.SubjectEmployeeId), (row.Subject!.DisplayName, row.Subject.EmployeeId));
-        Assert.Contains("goals came out at 30%", row.Context, StringComparison.OrdinalIgnoreCase);
-        Assert.StartsWith("Keep ", row.Decision!.ApproveLabel);
-        Assert.Null(row.Decision.DeclinePath);
+        Assert.Equal("1 review waits on a look", row.Title);
+        Assert.Null(row.Decision);
         Assert.Equal(PerformanceNotificationTemplates.CalibrationPath(world.Round.Id), row.Href);
+        var version = await db.CalibrationSubjects.AsNoTracking().Where(s => s.ReviewId == rim.Id).Select(s => s.Version).SingleOrDefaultAsync();
 
-        // Keep posts the version Home read: the manager's level is kept and the row goes.
-        var version = uint.Parse(row.Decision.ApprovePath.Split("version=")[1]);
+        // Once it's kept on the calibration page, the row goes.
         DecideCalibrationCommand Keep() => new(world.Round.Id, rim.Id, Hr, null, null, version, true);
         var kept = await new DecideCalibrationHandler(db, new TestPerformanceAudit(db), new PerformanceNotifications(db)).Handle(Keep(), default);
         Assert.True(kept.IsSuccess, kept.IsSuccess ? null : kept.Error.Message);

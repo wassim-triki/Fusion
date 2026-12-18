@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@repo/ds";
 import { PersonInitials } from "@repo/performance-ui";
-import type { FlowTone } from "./step-flow";
 
 /** A face in a column: the name, and Core HR's key when the face opens the person. */
 export interface NextFace {
@@ -20,7 +19,6 @@ export interface NextColumn {
   /** A count, or a day for a step that's a date ("Mon 29 Mar"). */
   number: ReactNode;
   label: string;
-  tone: FlowTone;
   /** The column the headline is about. */
   here?: boolean;
   when?: string;
@@ -36,13 +34,6 @@ export interface NextColumn {
   onOpen?: () => void;
 }
 
-const DOT: Record<FlowTone, string> = {
-  ok: "bg-success",
-  pr: "bg-primary",
-  wa: "bg-warning",
-  no: "bg-destructive",
-  mu: "bg-muted-foreground/60",
-};
 const FACES = 9;
 const FACES_HERE = 14;
 
@@ -130,12 +121,9 @@ function Column({ column, first }: { column: NextColumn; first: boolean }) {
       ) : (
         <span className={figure}>{column.number}</span>
       )}
-      <span className="flex items-center gap-2 type-control-strong text-foreground">
-        <i aria-hidden className={cn("size-2 shrink-0 rounded-full", DOT[column.tone])} />
-        {column.label}
-      </span>
+      <span className="type-control-strong text-foreground">{column.label}</span>
       {column.progress ? (
-        <div className="h-1.5 overflow-hidden rounded-full bg-inlay">
+        <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
           <i className="block h-full rounded-full bg-primary" style={{ width: `${column.progress.total ? Math.min(100, (column.progress.done / column.progress.total) * 100) : 0}%` }} />
         </div>
       ) : null}

@@ -48,10 +48,13 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
             Assert.Equal($"Your manager will be Youssef Ben Ali from {date.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture)}", item.Title);
             Assert.Equal("Recorded by Workforce Administrator", item.Context);
             Assert.StartsWith("Youssef Ben Ali sera votre responsable", (await feed.PageAsync(ctx.KarimId, null, null, "fr", default)).Items[0].Title);
-            Assert.Equal("Karim Zayed joins your team", (await feed.UpcomingAsync(ctx.YoussefId, 14, "en", default)).Single().Title);
-            var upcoming = Assert.Single(await feed.UpcomingAsync(ctx.KarimId, 14, "en", default));
+            // Upcoming also carries birthdays and anniversaries, which depend on today's date: only the change's count here.
+            async Task<List<EY.HRPlatform.SharedKernel.Api.FusionUpcomingDto>> ChangesAhead(Guid employeeId, int days)
+                => (await feed.UpcomingAsync(employeeId, days, "en", default)).Where(entry => entry.Id.EndsWith(change.Id.ToString("N"))).ToList();
+            Assert.Equal("Karim Zayed joins your team", Assert.Single(await ChangesAhead(ctx.YoussefId, 14)).Title);
+            var upcoming = Assert.Single(await ChangesAhead(ctx.KarimId, 14));
             Assert.Equal((date, "Youssef Ben Ali becomes your manager"), (upcoming.Date, upcoming.Title));
-            Assert.Empty(await feed.UpcomingAsync(ctx.KarimId, 5, "en", default));
+            Assert.Empty(await ChangesAhead(ctx.KarimId, 5));
 
             // Another person can't read or clear Karim's; another tenant sees nothing.
             Assert.Equal(1, (await feed.MarkReadAsync(ctx.AminaId, [Guid.Parse(item.Id)], false, default)).UnreadCount);
@@ -63,7 +66,7 @@ public sealed partial class TemporalWorkforceMaintenanceRelationalTests
 
             // A cancelled change drops out of Upcoming.
             Assert.True((await CancelAsync(db, ctx, change.Id)).IsSuccess);
-            Assert.Empty(await feed.UpcomingAsync(ctx.KarimId, 14, "en", default));
+            Assert.Empty(await ChangesAhead(ctx.KarimId, 14));
         });
 
     [RelationalDatabaseFact]

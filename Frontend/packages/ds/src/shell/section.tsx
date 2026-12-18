@@ -39,7 +39,7 @@ export function Section({ title, meta, action, flush, as: Heading = "h2", size =
       className={cn("overflow-hidden rounded-surface bg-card", className)}
     >
       {title || action ? (
-        <div className={cn("flex min-h-14 items-center justify-between gap-3 px-5 pt-3", flush ? "border-b border-border pb-3" : "pb-2")}>
+        <div className={cn("flex min-h-7 items-center justify-between gap-3 px-surface pt-surface", flush ? "border-b border-border pb-4" : "pb-4")}>
           {title ? (
             <Heading id={headingId} className={cn("min-w-0 text-foreground", size === "card" ? "type-subsection-title" : "type-section-title")}>
               {title}
@@ -49,13 +49,13 @@ export function Section({ title, meta, action, flush, as: Heading = "h2", size =
           )}
           {action || (meta !== undefined && meta !== null) ? (
             <div className="flex shrink-0 items-center gap-3">
-              {meta !== undefined && meta !== null ? <span className="type-meta text-muted-foreground">{meta}</span> : null}
+              {meta !== undefined && meta !== null ? <span className="type-label font-semibold">{meta}</span> : null}
               {action}
             </div>
           ) : null}
         </div>
       ) : null}
-      <div data-slot="section-body" data-padded={flush ? undefined : true} className={cn(!flush && "px-5 pb-5", !flush && !(title || action) && "pt-5")}>
+      <div data-slot="section-body" data-padded={flush ? undefined : true} className={cn(!flush && "px-surface pb-surface", !flush && !(title || action) && "pt-surface")}>
         {children}
       </div>
     </section>

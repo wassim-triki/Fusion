@@ -1,7 +1,8 @@
-import { RequestRecord } from "@/features/performance/components/conversations/request-record";
+import { redirect } from "next/navigation";
+import { feedbackRequestHref } from "@/lib/performance-routes";
 
-/** R8, one feedback request: the requester reads answers, an invitee answers or declines. */
+/** A request is never a page of its own: older links open it in its panel over Feedback. */
 export default async function FeedbackRequestRoute({ params }: { params: Promise<{ requestId: string }> }) {
   const { requestId } = await params;
-  return <RequestRecord requestId={requestId} />;
+  redirect(feedbackRequestHref(requestId));
 }

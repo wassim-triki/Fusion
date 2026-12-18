@@ -101,7 +101,7 @@ export function CountTile({
 }) {
   const share = typeof value === "number" && total ? Math.min(100, Math.round((value / total) * 100)) : null;
   return (
-    <div className={cn("rounded-surface bg-card p-5", className)}>
+    <div className={cn("rounded-surface bg-card p-surface", className)}>
       <p className="type-meta text-muted-foreground">{label}</p>
       <p className="mt-2 flex items-baseline gap-1.5">
         <span className="type-metric text-foreground">{value}</span>

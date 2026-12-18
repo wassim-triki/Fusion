@@ -218,7 +218,7 @@ export interface YearPersonDto {
 }
 
 /** A company goal that came along from last year as a draft. */
-export interface YearCompanyGoalDto { id: string; title: string; measure: string; version: number; ownerName?: string | null; ownerEmployeeId?: string | null; /** Teams with a published goal under it. */ teams: number; /** How far it is, in percent, once someone reported. */ progress?: number | null; /** Where a straight line from its start to its end puts it today, in percent. */ pace?: number }
+export interface YearCompanyGoalDto { id: string; title: string; measure: string; version: number; ownerName?: string | null; ownerEmployeeId?: string | null; /** Teams with a published goal under it. */ teams: number; /** Those teams by name. */ teamNames?: string[]; /** How far it is, in percent, once someone reported. */ progress?: number | null; /** Where a straight line from its start to its end puts it today, in percent. */ pace?: number }
 
 /** The approved goals of the company's people by state, while goals run. */
 export interface YearGoalStatesDto { onTrack: number; atRisk: number; offTrack: number; noUpdate: number }
@@ -404,7 +404,27 @@ export interface YearDto {
   companyGoals: YearCompanyGoalsDto | null;
   /** The goals bar and lapsed 1:1s, for administrators while the year is in Execution. */
   execution?: YearExecutionDto | null;
+  /** The people HR settles a reviewer for, for administrators while a round is drafted or running (B-760). */
+  reviewersToSettle?: YearReviewersToSettleDto | null;
 }
+
+/** Who has no settled reviewer in the year's round, grouped by the same question. */
+export interface YearReviewersToSettleDto { roundId: string; people: number; cases: ReviewerCaseDto[] }
+
+/**
+ * One question for HR: they changed manager (`recorded` had them at the start of the year, `suggested` does today), or
+ * their reviewer left or was never recorded. `recordedAddsView`: the recorded manager is asked for a view when someone else reviews.
+ */
+export interface ReviewerCaseDto {
+  kind: "changedManager" | "noReviewer";
+  people: { participantId: string; employeeId: string; name: string }[];
+  recorded: { employeeId: string; name: string } | null;
+  suggested: { employeeId: string; name: string } | null;
+  recordedAddsView: boolean;
+}
+
+/** How many people were settled, and how many of their reviews opened at once. */
+export interface ReviewersSettledDto { settled: number; opened: number }
 
 export interface NudgeResultDto {
   nudged: number;
@@ -724,16 +744,23 @@ export interface CalibrationWhereDto {
   everyoneReviews: number;
 }
 export interface CalibrationLevelCountDto { value: number; count: number }
-/** A manager whose reviews are in: their team, how many people, their average rating, how many are still to look at. */
+/** A manager whose reviews are in: their team, how many people, their average rating, their ratings per level (scale order), how many are still to look at. */
 export interface CalibrationManagerDto {
   employeeId: string;
   name: string;
   team: string | null;
   people: number;
   average: number;
+  levels: number[];
   toLookAt: number;
 }
-/** A flagged review: who, who reviewed them, the manager's rating and words, why it's flagged, the decision if any. */
+export type CalibrationGoalsBand = "high" | "mid" | "low" | "none";
+/** The round's ratings for one band of goals' grades, per level in scale order; bands with nobody in them are left out. */
+export interface CalibrationGoalsRowDto { band: CalibrationGoalsBand; levels: number[] }
+export interface CalibrationGoalDto { title: string; grade: number; weight: number | null }
+/** A competency the round asked about, rated by the manager and by the person. */
+export interface CalibrationCompetencyDto { name: string; rating: number | null; selfRating: number | null }
+/** A flagged review: who, who reviewed them, the manager's rating, why it's flagged, the evidence (goals, competencies, both summaries), the decision if any. */
 export interface CalibrationCardDto {
   reviewId: string;
   employeeId: string;
@@ -742,9 +769,14 @@ export interface CalibrationCardDto {
   reviewerEmployeeId: string;
   reviewerName: string;
   rating: number;
+  /** The person's own overall level, when the round asked for a self-review. */
+  selfRating: number | null;
   flag: CalibrationFlagDto;
   where: CalibrationWhereDto;
-  words: string | null;
+  goals: CalibrationGoalDto[];
+  competencies: CalibrationCompetencyDto[];
+  summary: string | null;
+  selfSummary: string | null;
   decision: CalibrationDecisionDto | null;
   version: number;
 }
@@ -766,25 +798,10 @@ export interface CalibrationDto {
   spread: CalibrationLevelCountDto[];
   everyoneAverage: number | null;
   managers: CalibrationManagerDto[];
+  goals: CalibrationGoalsRowDto[];
   /** The viewer may release results (the year's move). */
   canRelease: boolean;
 }
-/** One person in the full view (D-71): their rating now, the manager's, and their goals' grade (null without an approved plan). */
-export interface CalibrationPersonDto {
-  reviewId: string;
-  employeeId: string;
-  name: string;
-  reviewerName: string;
-  rating: number;
-  originalRating: number;
-  grade: number | null;
-  flagged: boolean;
-  decided: boolean;
-  released: boolean;
-  version: number;
-}
-export interface CalibrationSpreadDto { value: number; count: number; lastYear: number }
-export interface CalibrationEveryoneDto { people: CalibrationPersonDto[]; spread: CalibrationSpreadDto[]; lastCycleName: string | null }
 export interface CalibrationSubjectDto { reviewId: string; rating: number; decision: CalibrationDecisionDto | null; released: boolean; version: number }
 /** Keep: the manager's rating, no reason. Change: another level with a reason the manager reads. */
 export interface CalibrationDecisionRequest { rating: number; reason: string | null; expectedVersion: number }
@@ -1179,7 +1196,7 @@ export interface CoachMeasureDto {
 
 /** At most one suggestion of each kind; a missing one means AI abstained. */
 /** A goal to start an empty plan from (D-59): its title, and the goal it would support. */
-export interface PlanStarterDto { title: string; parentObjectiveId: string | null; parentTitle: string | null }
+export interface PlanStarterDto { title: string; parentObjectiveId: string | null; parentTitle: string | null; measure: CoachMeasureDto | null }
 
 export interface ObjectiveCoachResultDto {
   outcome: "Suggested" | "NothingToSuggest";
@@ -1351,7 +1368,7 @@ export interface InsightsPointDto {
   value: number;
 }
 
-export type InsightsTrendKey = "on-track" | "at-risk" | "not-updated" | "supporting";
+export type InsightsTrendKey = "on-track" | "at-risk" | "not-updated" | "supporting" | "progress";
 
 /** One figure this year against last on the same days; last year's points carry this year's dates. */
 export interface InsightsTrendDto {
@@ -1485,6 +1502,20 @@ export interface InsightsEndDto {
   carriedCount: number;
   calibration: InsightsCalibrationDto;
   acknowledgements: InsightsAcknowledgementsDto;
+  /** Everyone with a released result: the page draws one dot each and reads its findings off them (B-773). */
+  rated: InsightsRatedDto[];
+}
+
+/** A released result: the level, the manager in the year, the department, time at the company, and the manager's own rating when calibration changed it. */
+export interface InsightsRatedDto {
+  employeeId: string;
+  name: string;
+  level: number;
+  managerId: string | null;
+  managerName: string | null;
+  department: string;
+  bucket: InsightsTenureKey | null;
+  calibratedFrom: number | null;
 }
 
 export interface InsightsDto {
@@ -1511,6 +1542,10 @@ export interface InsightsDto {
   notUpdatedByManager: InsightsManagerNudgeDto[];
   /** The year's published company goals, which lead the page in a first year. */
   companyGoals: InsightsCompanyGoalDto[];
+  /** Goals in approved plans by progress in tens: [0] is 0–9%, [9] 90–99%, [10] 100%. Empty before the year starts. */
+  progressBins: number[];
+  /** Each department's goals' average progress (share) against last year's on the same day, highest first. */
+  progressByDepartment: InsightsUnitFigureDto[];
   end: InsightsEndDto | null;
 }
 
@@ -2204,6 +2239,7 @@ export const performancePaths = {
   reviewRound: (roundId: string) => `/performance/review-rounds/${roundId}`,
   reviewRoundPopulation: (roundId: string) => `/performance/review-rounds/${roundId}/population`,
   reviewRoundEligibleReviewers: (roundId: string) => `/performance/review-rounds/${roundId}/eligible-reviewers`,
+  reviewRoundReviewers: (roundId: string) => `/performance/review-rounds/${roundId}/reviewers`,
   reviewRoundLaunch: (roundId: string) => `/performance/review-rounds/${roundId}/launch`,
   reviewRoundStatus: (roundId: string) => `/performance/review-rounds/${roundId}/status`,
   reviewRoundFinalize: (roundId: string) => `/performance/review-rounds/${roundId}/finalize`,
@@ -2215,7 +2251,6 @@ export const performancePaths = {
   reviewFinalize: (reviewId: string) => `/performance/reviews/${reviewId}/finalize`,
   reviewClose: (reviewId: string) => `/performance/reviews/${reviewId}/close`,
   calibration: (roundId: string) => `/performance/review-rounds/${roundId}/calibration`,
-  calibrationEveryone: (roundId: string) => `/performance/review-rounds/${roundId}/calibration/everyone`,
   calibrationDecision: (roundId: string, reviewId: string) =>
     `/performance/review-rounds/${roundId}/calibration/subjects/${reviewId}/decision`,
   personSummary: (employeeId: string) => `/performance/people/${employeeId}/summary`,
@@ -2280,7 +2315,6 @@ export const performanceQueryKeys = {
   reviewRoundEligibleReviewers: (roundId: string) => [...performanceQueryKeys.all(), "review-round-reviewers", roundId] as const,
   review: (reviewId: string) => [...performanceQueryKeys.all(), "review", reviewId] as const,
   calibration: (roundId: string) => [...performanceQueryKeys.all(), "calibration", roundId] as const,
-  calibrationEveryone: (roundId: string) => [...performanceQueryKeys.all(), "calibration", roundId, "everyone"] as const,
   personSummary: (employeeId: string, cycleId?: string | null) =>
     [...performanceQueryKeys.all(), "person-summary", employeeId, cycleId ?? "default"] as const,
   development: (cycleId: string, employeeId: string) =>
@@ -2334,6 +2368,8 @@ export function createPerformanceApi(client: ApiClient) {
       client.get<ReviewRoundSubjectDto[]>(performancePaths.reviewRoundPopulation(roundId), { signal }),
     updateReviewRoundPopulation: (roundId: string, request: UpdateReviewRoundPopulationRequest) =>
       client.put<ReviewRoundSubjectDto[]>(performancePaths.reviewRoundPopulation(roundId), request),
+    settleReviewer: (roundId: string, request: { participantIds: string[]; reviewerEmployeeId: string }) =>
+      client.post<ReviewersSettledDto>(performancePaths.reviewRoundReviewers(roundId), request),
     launchReviewRound: (roundId: string, expectedVersion: number) =>
       client.post<ReviewRoundLaunchDto>(performancePaths.reviewRoundLaunch(roundId), { expectedVersion }),
     getReviewRoundStatus: (roundId: string, signal?: AbortSignal) =>
@@ -2360,8 +2396,6 @@ export function createPerformanceApi(client: ApiClient) {
       client.post<PerformanceReviewMutationDto>(performancePaths.reviewClose(reviewId), { expectedVersion, reason }),
     getCalibration: (roundId: string, signal?: AbortSignal) =>
       client.get<CalibrationDto>(performancePaths.calibration(roundId), { signal }),
-    getCalibrationEveryone: (roundId: string, signal?: AbortSignal) =>
-      client.get<CalibrationEveryoneDto>(performancePaths.calibrationEveryone(roundId), { signal }),
     decideCalibration: (roundId: string, reviewId: string, request: CalibrationDecisionRequest) =>
       client.put<CalibrationSubjectDto>(performancePaths.calibrationDecision(roundId, reviewId), request),
     undoCalibrationDecision: (roundId: string, reviewId: string, expectedVersion: number) =>

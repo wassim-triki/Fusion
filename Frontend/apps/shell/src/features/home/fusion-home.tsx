@@ -7,7 +7,7 @@ import { useFusionUpcoming, useFusionWork, useGuidance, useMyWelcome, useTenantS
 import { canAccessCoreTeam, canManageCoreEmployees, canViewTenantAdministration, resolveFusionAttentionModules, useAuth, useCompanySetup } from "@repo/auth";
 import { Button } from "@repo/ds";
 import { Clapping, MessagesSquare, OneOnOnes, Target, UserPlus } from "@repo/ds/icons";
-import { PageContainer } from "@repo/ds/shell";
+import { KIND_TEXT, PageContainer } from "@repo/ds/shell";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { HomeSkeleton } from "./home-skeleton";
 import { FirstWeekLead, JoiningTasks } from "./home-cards";
@@ -20,7 +20,6 @@ import { HomeOpen } from "./home-open";
 import { HomeAround } from "./home-around";
 import { HomeBand, PeersCorner, ReportsCorner } from "./home-band";
 import { HomeLine } from "./home-line";
-import { HomePeople } from "./home-people";
 import { HomeWeek } from "./home-week";
 import { HomeWelcome, WelcomeTeam } from "./home-welcome";
 import { PLAN_READ, WELCOME_TOUR, inFirstWeek } from "./welcome-model";
@@ -43,26 +42,25 @@ const DAY_MS = 86_400_000;
 /** French writes weekdays in lower case; the day line starts the line, so it starts with a capital. */
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Which Home a person lands on (D-147): an administrator's day, HR's line, a manager's people, everyone else's day. */
-export type HomeLayout = "today" | "line" | "people";
+/** Which Home a person lands on (D-147): an administrator's day, HR's line, everyone else's day (a manager's with their people in the corner). */
+export type HomeLayout = "today" | "line";
 
 export function homeLayout(user: AuthUser | null): HomeLayout {
   // An administrator who also leads people stays on Today (D-147).
   if (canViewTenantAdministration(user)) return "today";
   if (canManageCoreEmployees(user)) return "line";
-  if (canAccessCoreTeam(user) && user?.employeeId) return "people";
   return "today";
 }
 
 /** The greeting's actions (D-110, D-148, D-149): Give praise, and one action for the person. */
-function QuickActions({ manager, hr = false, employeeId, praise = true, ask = false }: { manager: boolean; hr?: boolean; employeeId: string | null | undefined; praise?: boolean; ask?: boolean }) {
+function QuickActions({ manager, hr = false, employeeId, praise = true, ask = false, goals = true }: { manager: boolean; hr?: boolean; employeeId: string | null | undefined; praise?: boolean; ask?: boolean; goals?: boolean }) {
   const t = useTranslations("home.quick");
   const goal = useUpdateGoalHref(employeeId, !manager && !hr && praise);
   return (
     <>
       {praise ? (
         <Button asChild variant="outline">
-          <a href="/performance/feedback?tab=praise&compose=praise"><Clapping data-icon="inline-start" aria-hidden />{t("praise")}</a>
+          <a href="/performance/feedback?tab=praise&compose=praise"><Clapping data-icon="inline-start" className={KIND_TEXT.praise} aria-hidden />{t("praise")}</a>
         </Button>
       ) : null}
       {hr ? (
@@ -71,15 +69,15 @@ function QuickActions({ manager, hr = false, employeeId, praise = true, ask = fa
         </Button>
       ) : !praise ? null : manager ? (
         <Button asChild variant="outline">
-          <a href="/performance/one-on-ones"><OneOnOnes data-icon="inline-start" aria-hidden />{t("book")}</a>
+          <a href="/performance/one-on-ones"><OneOnOnes data-icon="inline-start" className={KIND_TEXT.meeting} aria-hidden />{t("book")}</a>
         </Button>
       ) : ask ? (
         <Button asChild variant="outline">
-          <a href="/performance/feedback?compose=ask"><MessagesSquare data-icon="inline-start" aria-hidden />{t("ask")}</a>
+          <a href="/performance/feedback?compose=ask"><MessagesSquare data-icon="inline-start" className={KIND_TEXT.feedback} aria-hidden />{t("ask")}</a>
         </Button>
-      ) : employeeId ? (
+      ) : employeeId && goals ? (
         <Button asChild variant="outline">
-          <a href={goal}><Target data-icon="inline-start" aria-hidden />{t("goal")}</a>
+          <a href={goal}><Target data-icon="inline-start" className={KIND_TEXT.goal} aria-hidden />{t("goal")}</a>
         </Button>
       ) : null}
     </>
@@ -111,7 +109,7 @@ export function FusionHomeContent() {
   const welcome = useMyWelcome(employee);
   const tenantName = useTenantSummary().data?.name;
   const layout = homeLayout(user);
-  const lead = useLeadYear(performance && administrator);
+  const lead = useLeadYear(performance && employee);
   const { guidance, pending: guidancePending, update } = useGuidance({ enabled: employee });
   const welcomeMark = guidance.tours[WELCOME_TOUR];
   const welcomeDone = welcomeMark?.state === "finished" || welcomeMark?.state === "closed" || guidance.toursOff;
@@ -175,54 +173,49 @@ export function FusionHomeContent() {
       </PageContainer>
     );
 
-  if (layout === "people") {
-    return (
-      <PageContainer className="max-w-[1150px] space-y-[22px]">
-        <HomePeople work={work.items} performance={performance} greeting={title} sub={tenantName ? `${today} · ${tenantName}` : today}
-          actions={performance ? <QuickActions manager employeeId={user?.employeeId} /> : null} />
-        <HomeNeeds work={work} upcoming={upcoming} manager />
-        <HomeWeek upcoming={upcoming} canBook={performance} />
-        {performance ? <YourYear employeeId={user?.employeeId} enabled /> : null}
-        <HomeAround />
-      </PageContainer>
-    );
-  }
-
   const quiet = !work.modules.some((module) => module.status !== "ready") && work.items.length === 0;
   const dayN = startedOn ? Math.floor((now.getTime() - new Date(`${startedOn}T00:00:00`).getTime()) / DAY_MS) + 1 : null;
   const sub = joiner && dayN && dayN > 0 ? t("dayOfJoiner", { day: today, n: dayN }) : today;
-  const corner = !employee ? null : administrator && team ? (
+  const corner = !employee ? null : team ? (
     <ReportsCorner work={work.items} performance={performance} day={weekday} />
   ) : (
     <PeersCorner welcome={welcome.data} joiner={joiner} upcoming={upcoming} day={weekday} />
   );
-  const selfReview = administrator && lead.year ? undefined : selfReviewItem(work.items);
+  const selfReview = lead.runs ? undefined : selfReviewItem(work.items);
   const result = resultItem(work.items);
+  // Counted as Needs you shows them: a team's first 1:1s are one line (B-637).
+  const toBook = work.items.filter((item) => item.booking && item.subject).length;
+  const needs = toBook >= 3 ? work.items.length - toBook + 1 : work.items.length;
+  let personal: ReactNode = null;
+  if (performance && employee && result)
+    personal = <ResultLead item={result} manager={welcome.data?.manager} />;
+  else if (performance && employee && selfReview)
+    personal = <SelfReviewLead item={selfReview} managerName={welcome.data?.manager?.displayName} />;
+  else if (performance && employee)
+    personal = <p className="font-editorial text-2xl text-foreground">{quiet ? t("quiet.title") : t("needsCount", { count: needs })}</p>;
   let bandLead: ReactNode = null;
   if (joiner)
     bandLead = (
       <FirstWeekLead welcome={welcome} upcoming={upcoming} welcomedAt={welcomeMark?.at ?? null}
         planRead={guidance.tours[PLAN_READ]?.state === "finished"} onPlanRead={() => mark(PLAN_READ, "finished")} />
     );
-  else if (administrator && lead.year)
+  // Everyone's band leads with the year as one line (D-148): the administrator's with its one number to act on, everyone
+  // else's with their own lead under it.
+  else if (lead.year && lead.runs)
     bandLead = <HomeYearLead year={lead.year} nudge={(standings) => lead.api.nudge(lead.year!.cycleId, { standings })} />;
-  else if (performance && employee && result)
-    bandLead = <ResultLead item={result} manager={welcome.data?.manager} />;
-  else if (performance && employee && selfReview)
-    bandLead = <SelfReviewLead item={selfReview} managerName={welcome.data?.manager?.displayName} />;
-  else if (performance && employee)
-    bandLead = <p className="font-editorial text-2xl text-foreground">{quiet ? t("quiet.title") : t("needsCount", { count: work.items.length })}</p>;
-  // The administrator's year leads the band, so their own year waits below; everyone else's sits under This week (D-180).
+  else if (lead.year) bandLead = <HomeYearLead year={lead.year}>{personal}</HomeYearLead>;
+  else bandLead = personal;
+  // The administrator's year leads the band, so their own year waits below; everyone else's sits right under the band (rehearsal 3.3).
   const yearBelow = performance && !joiner && (administrator ? Boolean(lead.year) : true);
 
   return (
     <PageContainer className="max-w-[1150px] space-y-[22px]">
       <HomeBand sub={sub} title={title} lead={bandLead} corner={corner}
-        actions={performance && !joiner ? <QuickActions manager={team} employeeId={user?.employeeId} ask={Boolean(selfReview)} /> : null} />
+        actions={performance && !joiner ? <QuickActions manager={team} employeeId={user?.employeeId} ask={Boolean(selfReview)} goals={lead.year?.phase !== "ResultsOut"} /> : null} />
       {joiner ? <JoiningTasks /> : null}
-      <HomeNeeds work={work} upcoming={upcoming} />
-      <HomeWeek upcoming={upcoming} canBook={performance && employee} todayLine />
       {yearBelow && !administrator ? <YourYear employeeId={user?.employeeId} enabled /> : null}
+      <HomeNeeds work={work} upcoming={upcoming} manager={team && !administrator} />
+      <HomeWeek upcoming={upcoming} canBook={performance && employee} todayLine />
       {employee ? <HomeAround /> : null}
       {yearBelow && administrator ? <YourYear employeeId={user?.employeeId} enabled /> : null}
     </PageContainer>

@@ -16,7 +16,7 @@ import { reportPerformanceFailure } from "../../api/performance-failure";
 import { ContentUnavailable } from "../content-unavailable";
 import { formatDate } from "../../lib";
 import { calibrationHref, peerRequestHref, reviewHref, roundHref, withCycle } from "@/lib/performance-routes";
-import { CountTile, DueChip, ReviewSection, StageTrack, dayLabel, dueIn, type Step } from "./review-parts";
+import { CountTile, DueChip, ProgressRing, ReviewSection, StageTrack, dayLabel, dueIn, type Step } from "./review-parts";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@repo/ds/lib/use-format";
 import { useSay } from "@repo/ds/lib/say";
@@ -64,13 +64,16 @@ function Workspace({ data }: { data: ReviewsWorkspaceDto }) {
         <div data-tour={PERFORMANCE_SPOTS.reviewsLead} className="empty:hidden">
           {lead === "round" && running ? <RunningRoundCard round={running} cycleId={data.cycleId} cycleEnd={data.cycleEnd} /> : null}
           {lead === "firstRound" ? <FirstRoundCard data={data} /> : null}
-          {ownIsLead && data.own ? <OwnReviewCard own={data.own} cycleName={data.cycleName} cycleId={data.cycleId} /> : null}
+          {ownIsLead && data.own ? (writingOwn(data.own) && data.year
+            ? <SelfReviewStart own={data.own} year={data.year} cycleId={data.cycleId} />
+            : <OwnReviewCard own={data.own} cycleName={data.cycleName} cycleId={data.cycleId} />) : null}
         </div>
         {!data.own && data.notIncluded ? <NotIncluded data={data} /> : null}
         {!data.own && !data.notIncluded && !writes && !data.canAdminister && data.askedOfYou.length === 0 ? (
           <p className="type-body-secondary text-muted-foreground">{t("noReviewYetIn")} {data.cycleName ?? t("thisCycle")}.</p>
         ) : null}
-        {ownIsLead && data.own && data.own.state !== "Finalized" && data.year ? <YearFacts data={data} /> : null}
+        {ownIsLead && data.own && writingOwn(data.own) && data.year?.writers.length ? <WroteToYou writers={data.year.writers} /> : null}
+        {ownIsLead && data.own && !writingOwn(data.own) && data.own.state !== "Finalized" && data.year ? <YearFacts data={data} /> : null}
 
         {writes ? (
           <div data-tour={PERFORMANCE_SPOTS.reviewsTeam} className="grid gap-6">
@@ -123,6 +126,54 @@ function ownSteps(own: ReviewsWorkspaceOwnDto, reviewer: string): Step[] {
   return steps;
 }
 
+const writingOwn = (own: ReviewsWorkspaceOwnDto) => own.state === "SelfAssessment" && own.selfAssessmentEnabled;
+
+/** The self-review to write (B-764): when it's due and the one button, beside her goals as they stand. */
+function SelfReviewStart({ own, year, cycleId }: { own: ReviewsWorkspaceOwnDto; year: NonNullable<ReviewsWorkspaceDto["year"]>; cycleId: string | null }) {
+  const t = useTranslations("reviews.SelfStart");
+  const format = useFormat();
+  const due = own.selfAssessmentDue ?? own.dueDate;
+  const started = own.sections.objectivesDone + own.sections.competenciesDone + own.sections.questionsDone > 0;
+  return (
+    <section aria-label={t("title")} className={cn("grid gap-x-10 gap-y-6 rounded-surface bg-card p-surface", year.goals.length && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]")}>
+      <div className="grid content-center justify-items-start gap-1.5">
+        <h2 className="type-page-title text-foreground">{t("title")}</h2>
+        <p className="type-body text-foreground">
+          {due ? (own.daysLate > 0 ? t("wasDue", { day: format.date(due.slice(0, 10)) }) : t("due", { day: format.date(due.slice(0, 10)) })) : own.roundName}
+        </p>
+        <Button asChild className="mt-4">
+          <Link href={withCycle(reviewHref(own.reviewId), cycleId)}><Pencil className="size-4" aria-hidden />{started ? t("continue") : t("start")}</Link>
+        </Button>
+      </div>
+      {year.goals.length ? (
+        <ul aria-label={t("yourGoals")} className="grid content-center gap-3">
+          {year.goals.map((goal) => (
+            <li key={goal.objectiveId} className="flex items-center gap-4">
+              <ProgressRing value={goal.progress} size={44} tone={goal.status === "AtRisk" || goal.status === "OffTrack" ? "warning" : "success"} />
+              <span className="type-narrative text-foreground">{goal.title}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+/** Who wrote to her this year, as faces and one line: what her self-review can draw on. */
+function WroteToYou({ writers }: { writers: { employeeId: string; displayName: string }[] }) {
+  const t = useTranslations("reviews.SelfStart");
+  const format = useFormat();
+  const first = writers.map((writer) => firstName(writer.displayName));
+  const shown = first.length > 4 ? [...first.slice(0, 3), t("others", { count: first.length - 3 })] : first;
+  const list = new Intl.ListFormat(format.locale, { type: "conjunction" }).format(shown);
+  return (
+    <section className="flex flex-wrap items-center gap-4 rounded-surface bg-card px-7 py-5">
+      <AvatarStack names={writers.map((w) => w.displayName)} ids={writers.map((w) => w.employeeId)} size="sm" />
+      <p className="type-body text-foreground">{t("wroteToYou", { names: list })}</p>
+    </section>
+  );
+}
+
 function OwnReviewCard({ own, cycleName, cycleId }: { own: ReviewsWorkspaceOwnDto; cycleName: string | null; cycleId: string | null }) {
   const format = useFormat();
   const t = useTranslations("reviews.OwnReviewCard");
@@ -138,7 +189,7 @@ function OwnReviewCard({ own, cycleName, cycleId }: { own: ReviewsWorkspaceOwnDt
   // Amber is the one decision (start, continue, acknowledge); a read-only review keeps a quiet button.
   const decision = writing || (released && !own.acknowledgedAt);
   return (
-    <section aria-label={t("yourReview")} className="rounded-surface bg-card p-6">
+    <section aria-label={t("yourReview")} className="rounded-surface bg-card p-surface">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="type-meta text-muted-foreground">{t("your", { toLowerCase: own.roundName.toLowerCase() })}{cycleName ? ` · ${cycleName}` : ""}</p>
@@ -223,7 +274,7 @@ function NotIncluded({ data }: { data: ReviewsWorkspaceDto }) {
   const t = useTranslations("reviews.NotIncluded");
   const excluded = data.notIncluded!;
   return (
-    <section className="rounded-surface bg-card p-6">
+    <section className="rounded-surface bg-card p-surface">
       <h2 className="type-panel-title text-foreground">{t("youreNotInThe", { roundName: excluded.roundName })}</h2>
       {excluded.reason ? <p className="mt-1 type-body-secondary text-muted-foreground">{excluded.reason}</p> : null}
     </section>
@@ -346,7 +397,7 @@ function TeamRow({ row, cycleId, primary }: { row: ReviewsWorkspaceTeamRowDto; c
 function SessionLead({ session, cycleId }: { session: ReviewsWorkspaceSessionDto; cycleId: string | null }) {
   const t = useTranslations("reviews.SessionLead");
   return (
-    <section aria-labelledby={`session-${session.roundId}`} className="flex flex-wrap items-center justify-between gap-4 rounded-surface bg-card p-6">
+    <section aria-labelledby={`session-${session.roundId}`} className="flex flex-wrap items-center justify-between gap-4 rounded-surface bg-card p-surface">
       <div>
         <p className="type-meta text-muted-foreground">{session.roundName}</p>
         <h2 id={`session-${session.roundId}`} className="mt-1 type-section-title text-foreground">{t("toLookAt", { count: session.toLookAt })}</h2>
@@ -377,7 +428,7 @@ function RunningRoundCard({ round, cycleId, cycleEnd }: { round: ReviewsWorkspac
     ...(cycleEnd ? [{ label: t("cycleEnds"), detail: dayLabel(cycleEnd, format.locale), state: "todo" } as Step] : []),
   ];
   return (
-    <section aria-label={t("runningRound")} className="rounded-surface bg-card p-6">
+    <section aria-label={t("runningRound")} className="rounded-surface bg-card p-surface">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-4">
           <span className="flex size-11 items-center justify-center rounded-control bg-primary-tint text-primary-ink"><Layers className="size-5" aria-hidden /></span>
@@ -417,11 +468,11 @@ function FirstRoundCard({ data }: { data: ReviewsWorkspaceDto }) {
   const columns: NextColumn[] = [
     ...(data.cycleFacts
       ? [
-          { key: "in", number: data.cycleFacts.participants, label: t("inYear"), tone: "ok" as const },
-          { key: "approved", number: data.cycleFacts.approvedPlans, label: t("approved"), tone: "pr" as const },
+          { key: "in", number: data.cycleFacts.participants, label: t("inYear") },
+          { key: "approved", number: data.cycleFacts.approvedPlans, label: t("approved") },
         ]
       : []),
-    ...(ends ? [{ key: "ends", number: ends, label: t("yearEnds"), tone: "mu" as const }] : []),
+    ...(ends ? [{ key: "ends", number: ends, label: t("yearEnds") }] : []),
   ];
   return (
     <NextCard

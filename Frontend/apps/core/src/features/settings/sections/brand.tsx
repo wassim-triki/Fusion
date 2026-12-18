@@ -481,7 +481,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
             <p role="alert" className="-mt-4 type-body text-destructive">{failure(staged.error, t("notSaved"))}</p>
           ) : null}
           <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-            <aside aria-label={t("customize")} className="grid gap-5 rounded-surface bg-card p-5 lg:sticky lg:top-bar-6">
+            <aside aria-label={t("customize")} className="grid gap-5 rounded-surface bg-card p-surface lg:sticky lg:top-bar-6">
               <div data-tour={SETUP_SPOTS.brandLogo} className="flex items-center gap-3">
                 <button
                   type="button"
@@ -531,6 +531,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
               <div className="grid gap-2">
                 <p className={eyebrow}>{t("language")}</p>
                 <Segmented
+                  variant="field"
                   label={t("language")}
                   value={draft.language}
                   disabled={!editable}
@@ -566,6 +567,7 @@ export function BrandSettings({ section }: { section: FusionSettingsSection }) {
             <section className="grid gap-3 rounded-surface bg-card p-3.5">
               {screen === "signin" ? (
                 <Segmented
+                  variant="field"
                   label={screenName.signin}
                   value={joining ? "join" : "signin"}
                   onChange={(next) => {

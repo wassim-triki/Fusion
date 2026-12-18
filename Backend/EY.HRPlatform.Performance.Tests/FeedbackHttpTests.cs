@@ -257,6 +257,44 @@ public sealed class FeedbackHttpTests
     }
 
     [Fact]
+    public async Task Asking_about_a_goal_shows_the_people_asked_its_measure_and_steps_but_not_its_check_in_notes()
+    {
+        var w = await ArrangeAsync();
+        await using var _ = w.Factory;
+        var tenant = w.Factory.Store.TenantId;
+        var start = Today.AddMonths(-1);
+        var cycle = PerformanceCycle.CreateDraft(tenant, "FY2027", start, Today.AddMonths(11), start.AddDays(14)).Activated();
+        var participant = Participant.Create(tenant, cycle.Id, w.Khaled, "Khaled Sassi", null, null, "Platform", w.Karim, "Karim Haddad", false, start);
+        var plan = EmployeePlan.Create(tenant, cycle.Id, participant.Id, w.Khaled, "Khaled Sassi", "Platform", w.Karim, "Karim Haddad");
+        var steps = ObjectiveMeasurement.WeightedMilestones([
+            ObjectiveMilestone.Create(tenant, "Ship the cache", 50m, Today.AddMonths(6)),
+            ObjectiveMilestone.Create(tenant, "Profile the slow tests", 50m, Today.AddMonths(1)),
+        ]);
+        var khaleds = Objective.CreateEmployee(tenant, cycle.Id, plan.Id, w.Khaled, "Cut build time", "Builds under ten minutes", null,
+            start, Today.AddMonths(11), steps, 100m, null, null, start, Today.AddMonths(11));
+        plan.Submit(w.Khaled, new PlanSubmissionFacts(1, true, 100m, true, false, PlanAlignmentPolicy.Optional));
+        plan.Approve(w.Karim);
+        await using (var db = w.Factory.Store.NewContext())
+        {
+            db.AddRange(cycle, participant, plan, khaleds);
+            await db.SaveChangesAsync();
+        }
+
+        var asked = await SendAsync(w.As(w.Khaled), HttpMethod.Post, "/api/performance/feedback/requests",
+            new { id = Guid.NewGuid(), question = "Where would you cut first?", inviteeEmployeeIds = new[] { w.Leila }, dueDate = Today.AddDays(10),
+                cycleId = cycle.Id, objectiveId = khaleds.Id });
+        var path = $"/api/performance/feedback/requests/{asked.GetProperty("id").GetGuid()}";
+
+        var goal = (await SendAsync(w.As(w.Leila), HttpMethod.Get, path)).GetProperty("goal");
+        Assert.Equal("Cut build time", goal.GetProperty("title").GetString());
+        Assert.Equal("Builds under ten minutes", goal.GetProperty("description").GetString());
+        Assert.Equal(["Profile the slow tests", "Ship the cache"], goal.GetProperty("steps").EnumerateArray().Select(x => x.GetProperty("title").GetString()));
+        Assert.False(goal.TryGetProperty("reason", out var reason), $"unexpected reason {reason}");
+        // The request shares the goal, not the goal itself.
+        Assert.Equal(HttpStatusCode.Forbidden, (await w.As(w.Leila).GetAsync($"/api/performance/cycles/{cycle.Id}/goals/{khaleds.Id}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Answers_become_shared_feedback_once_and_the_last_response_closes_the_request()
     {
         var w = await ArrangeAsync();

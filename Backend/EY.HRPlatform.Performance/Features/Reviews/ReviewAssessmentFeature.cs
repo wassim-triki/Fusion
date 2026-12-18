@@ -158,7 +158,7 @@ internal static class ReviewAssessmentCommands
         => Result.Failure<PerformanceReviewMutationDto>(PerformanceErrors.InvalidState(PerformanceErrors.Codes.ReviewAssessmentInvalid, message));
 
     /// <summary>The review's items: approved-plan objectives and the round's snapshotted competencies.</summary>
-    private static async Task<HashSet<(ReviewItemKind Kind, Guid Id)>> ExpectedItemsAsync(PerformanceDbContext db, PerformanceReview review, CancellationToken token)
+    internal static async Task<HashSet<(ReviewItemKind Kind, Guid Id)>> ExpectedItemsAsync(PerformanceDbContext db, PerformanceReview review, CancellationToken token)
     {
         var competencyIds = new HashSet<Guid>();
         var round = await db.ReviewRounds.AsNoTracking().SingleAsync(item => item.Id == review.ReviewRoundId, token);
@@ -205,10 +205,12 @@ internal static class ReviewAssessmentCommands
         foreach (var input in inputs)
         {
             var response = review.ItemResponses.Single(item => item.Kind == input.Kind && item.ItemId == input.ItemId);
-            // A goal is graded from its measure, never rated by hand (D-38); only a changed grade and its reason are kept.
+            // A goal is graded from its measure, never rated by hand (D-38): a changed grade with its reason, and the side's words on it (D-184).
             if (input.Kind == ReviewItemKind.Objective)
             {
                 response.SetGrade(self, input.Grade, input.GradeReason);
+                if (self) response.SaveSelf(input.Reflection, null, null);
+                else response.SaveManager(input.Assessment, null);
                 continue;
             }
             if (self) response.SaveSelf(input.Reflection, input.Rating, input.Comment);

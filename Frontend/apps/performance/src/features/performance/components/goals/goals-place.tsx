@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageFailure } from "@repo/auth";
+import { teamGoalOf } from "@repo/performance-ui";
 import { Button } from "@repo/ds/components/ui/button";
 import { Landmark, Plus, User, Users } from "@repo/ds/icons";
 import { LinkTabs, PageContainer, EmptyPage, PageSkeleton, type LinkTab } from "@repo/ds/shell";
@@ -16,10 +17,8 @@ import { CompanyComposerHost, type CompanyComposerState } from "./company-compos
 import { CompanyGoals, goalTree } from "./goals-company";
 import { TeamGoals } from "./goals-team";
 import { GoalsYou } from "./goals-you";
-import { OrgComposerHost, type ComposerState } from "./org-composer-host";
-import type { UnitContext } from "./working-context-lib";
 import { GOALS_SPOTS } from "./goals-tour";
-import { teamGoalOf } from "./team-goal-strip";
+import { TeamGoalWriter } from "./team-goal-writer";
 
 export type GoalsTab = "you" | "unit" | "company";
 
@@ -56,25 +55,12 @@ export function GoalsPlace({ tab: asked }: { tab?: GoalsTab } = {}) {
   const teamYear = useTeamYear(running?.id ?? null, tab === "unit" && leads);
   const overview = useGoals(running?.id ?? null, tab === "company" && setsDirection);
   const record = useObjectiveRecord();
-  const [unitComposer, setUnitComposer] = useState<ComposerState | null>(null);
+  // The team goal writer, opened for another goal (the first is written in place): under the company goal picked, if any.
+  const [teamWriter, setTeamWriter] = useState<{ parentId: string | null } | null>(null);
   const [companyComposer, setCompanyComposer] = useState<CompanyComposerState | null>(null);
 
   const tree = useMemo(() => goalTree(map.data?.nodes ?? [], unit?.orgUnitId ?? null), [map.data, unit?.orgUnitId]);
-  const ownUnit: UnitContext | null = useMemo(
-    () => (unit ? { orgUnitId: unit.orgUnitId, name: unit.name, type: unit.type, path: unit.path, memberCount: me.data?.orgUnitMemberCount ?? null, isOwnUnit: true } : null),
-    [unit, me.data?.orgUnitMemberCount],
-  );
 
-  // Opened from the launch's ask on Home or its email (D-169): the team's goal composer opens on arrival, once.
-  const writeAsked = params.get("write") === "1" && tab === "unit";
-  const mayWrite = (capabilities?.administers ?? false) || (capabilities?.managesOrgObjectives ?? false);
-  useEffect(() => {
-    if (!writeAsked || !unit || !running || running.state === "Closed" || !mayWrite) return;
-    setUnitComposer({ mode: "create", alignment: null, orgUnitId: unit.orgUnitId });
-    const query = new URLSearchParams(params.toString());
-    query.delete("write");
-    router.replace(`/goals?${query.toString()}`, { scroll: false });
-  }, [writeAsked, unit, running, mayWrite, params, router]);
 
   if (context.isLoading || detail.isLoading) return <PageSkeleton rows={4} label={t("loading")} />;
   if (context.error) return <ContentUnavailable error={context.error} onRetry={context.refetch} />;
@@ -94,7 +80,7 @@ export function GoalsPlace({ tab: asked }: { tab?: GoalsTab } = {}) {
   };
   const tabs: LinkTab[] = [
     ...(participates ? [{ key: "you", label: t("you"), href: address({ tab: "you" }), icon: User }] : []),
-    ...(unit ? [{ key: "unit", label: unit.name, href: address({ tab: "unit" }), icon: Users, tour: context.data?.destinations.team ? GOALS_SPOTS.team : undefined }] : []),
+    ...(unit ? [{ key: "unit", label: t("yourTeam"), href: address({ tab: "unit" }), icon: Users, tour: context.data?.destinations.team ? GOALS_SPOTS.team : undefined }] : []),
     { key: "company", label: t("company"), href: address({ tab: "company" }), icon: Landmark },
   ];
   const header = (actions?: ReactNode) => (
@@ -111,19 +97,23 @@ export function GoalsPlace({ tab: asked }: { tab?: GoalsTab } = {}) {
   const ended = running.state === "Closed";
   const canAddUnitGoal = !ended && ((capabilities?.administers ?? false) || (capabilities?.managesOrgObjectives ?? false));
   const canAddCompanyGoal = !ended && ((capabilities?.administers ?? false) || (capabilities?.publishesStrategy ?? false));
-  const addUnitGoal = (parentId: string | null) =>
-    setUnitComposer({ mode: "create", alignment: parentId ? { mode: "aligned", parentId } : null, orgUnitId: unit?.orgUnitId ?? null });
+  const addUnitGoal = (parentId: string | null) => {
+    setTeamWriter({ parentId });
+    if (tab !== "unit") router.push(address({ tab: "unit" }), { scroll: false });
+  };
 
+  // Until the team has its goal, the tab writes it in place; the header's Add is for a second one.
+  const hasTeamGoal = [...tree.byId.values()].some((node) => node.kind === "OrgUnit" && node.orgUnitId === unit?.orgUnitId);
   let body: ReactNode;
   if (tab === "you") {
-    body = <GoalsYou cycle={running} header={header} team={map.data ? teamGoalOf(map.data.nodes, unit?.orgUnitId ?? null) : map.error ? null : undefined} />;
+    body = <GoalsYou cycle={running} header={header} team={map.data ? teamGoalOf(map.data.nodes, { unitId: unit?.orgUnitId ?? null }) : map.error ? null : undefined} />;
   } else {
     const add = tab === "company" && canAddCompanyGoal ? (
       <Button writes onClick={() => setCompanyComposer({ mode: "create" })}>
         <Plus aria-hidden className="size-4" />
         {t("addACompanyGoal")}
       </Button>
-    ) : tab === "unit" && canAddUnitGoal ? (
+    ) : tab === "unit" && canAddUnitGoal && hasTeamGoal ? (
       <Button writes onClick={() => addUnitGoal(null)}>
         <Plus aria-hidden className="size-4" />
         {t("addAUnitGoal")}
@@ -138,7 +128,13 @@ export function GoalsPlace({ tab: asked }: { tab?: GoalsTab } = {}) {
           <PageFailure error={map.error} onRetry={map.refetch} />
         ) : tab === "unit" && unit ? (
           <TeamGoals tree={tree} unitId={unit.orgUnitId} cycleId={running.id} team={teamYear.data ?? undefined} onOpen={open}
-            onOpenCompany={() => router.push(address({ tab: "company" }), { scroll: false })} add={add ?? undefined} />
+            onOpenCompany={() => router.push(address({ tab: "company" }), { scroll: false })}
+            writing={Boolean(teamWriter)}
+            writer={canAddUnitGoal ? (
+              <TeamGoalWriter key={teamWriter?.parentId ?? "first"} cycle={running} unit={{ orgUnitId: unit.orgUnitId, name: unit.name }} companies={tree.companies}
+                initialParentId={teamWriter?.parentId ?? null} onDone={() => setTeamWriter(null)}
+                onCancel={hasTeamGoal ? () => setTeamWriter(null) : undefined} />
+            ) : undefined} />
         ) : (
           <CompanyGoals
             tree={tree}
@@ -158,7 +154,6 @@ export function GoalsPlace({ tab: asked }: { tab?: GoalsTab } = {}) {
   return (
     <PageContainer>
       <div className="grid max-w-[1120px] gap-[18px]">{body}</div>
-      {unitComposer ? <OrgComposerHost cycle={running} state={unitComposer} ownUnit={ownUnit} onClose={() => setUnitComposer(null)} /> : null}
       {companyComposer ? <CompanyComposerHost cycle={running} state={companyComposer} onClose={() => setCompanyComposer(null)} /> : null}
     </PageContainer>
   );

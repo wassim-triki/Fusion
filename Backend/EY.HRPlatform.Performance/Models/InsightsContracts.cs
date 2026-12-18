@@ -14,7 +14,7 @@ public sealed record InsightsPointDto(DateOnly Date, decimal Value);
 /// <summary>
 /// One figure this year against last on the same days (D-80, D-90). Key: <c>on-track</c> (share of goals, %),
 /// <c>at-risk</c> (goals at risk or off track; AtRisk and OffTrack split it), <c>not-updated</c> (people with an approved
-/// plan and no update in 30 days), <c>supporting</c> (share of goals under a company goal, %). Of: what a share is out of.
+/// plan and no update in 30 days), <c>supporting</c> (share of goals under a company goal, %), <c>progress</c> (goals' average progress, %, each capped at 100). Of: what a share is out of.
 /// Last-year points carry this year's dates (last year's day plus the gap between the two starts).
 /// </summary>
 public sealed record InsightsTrendDto(string Key, decimal Now, int? Of, int? AtRisk, int? OffTrack, decimal? LastNow,
@@ -63,7 +63,13 @@ public sealed record InsightsEndDto(string? StrongLabel, IReadOnlyList<InsightsR
 {
     public InsightsCalibrationDto Calibration { get; init; } = new(0, 0, 0);
     public InsightsAcknowledgementsDto Acknowledgements { get; init; } = new(0, 0, null, false);
+    /// <summary>Everyone with a released result, one row each: the page draws them as dots and reads its findings off them.</summary>
+    public IReadOnlyList<InsightsRatedDto> Rated { get; init; } = [];
 }
+
+/// <summary>A released result: the level, who reviewed (the manager in the year), the department, time at the company, and the manager's own rating when calibration changed it.</summary>
+public sealed record InsightsRatedDto(Guid EmployeeId, string Name, int Level, Guid? ManagerId, string? ManagerName, string Department, string? Bucket,
+    int? CalibratedFrom);
 
 /// <summary>A team's goal under a company goal: who owns it, which team, and how its owner says it is going (null: no update yet).</summary>
 public sealed record InsightsTeamDto(Guid OwnerId, string? OwnerName, string Name, ObjectiveStatus? Status);
@@ -86,7 +92,7 @@ public sealed record InsightsCompanyGoalDto(Guid Id, string Title, Guid OwnerId,
 
 /// <summary>
 /// Insights › Performance for year administrators (D-88–D-90): a year against the one before, during the year and at its
-/// end, scoped to a unit and everything below it. Counts and shares only, no averages. NextYear: the year after, when one
+/// end, scoped to a unit and everything below it. Counts and shares, and goals' average progress (B-773). NextYear: the year after, when one
 /// exists (Launched once it is live), so an ended year offers setting it up.
 /// </summary>
 public sealed record InsightsDto(
@@ -102,6 +108,10 @@ public sealed record InsightsDto(
     public IReadOnlyList<InsightsManagerOptionDto> Managers { get; init; } = [];
     /// <summary>The year's published company goals, which lead the page in a first year.</summary>
     public IReadOnlyList<InsightsCompanyGoalDto> CompanyGoals { get; init; } = [];
+    /// <summary>Goals in approved plans by progress in tens: [0] is 0–9%, [9] 90–99%, [10] 100% and over. Empty before the year starts.</summary>
+    public IReadOnlyList<int> ProgressBins { get; init; } = [];
+    /// <summary>Each department's goals' average progress (Share, capped at 100 per goal) against last year's on the same day, highest first.</summary>
+    public IReadOnlyList<InsightsUnitFigureDto> ProgressByDepartment { get; init; } = [];
 }
 
 /// <summary>A manager the figures can be scoped to, with how many people are under them.</summary>

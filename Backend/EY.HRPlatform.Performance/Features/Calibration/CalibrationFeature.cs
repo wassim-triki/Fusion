@@ -29,12 +29,26 @@ public sealed record CalibrationFlagDto(string Kind, decimal? Grade, decimal? Ma
 public sealed record CalibrationDecisionDto(int Rating, bool Kept, string? Reason, DateTime At);
 /// <summary>Where a flagged person sits: their goals' grade (null without an approved plan), their manager's average over the reviews in and everyone's.</summary>
 public sealed record CalibrationWhereDto(decimal? Grade, decimal ManagerAverage, int ManagerPeople, decimal EveryoneAverage, int EveryoneReviews);
-/// <summary>A flagged review (D-70): who, who reviewed them, the manager's rating and words, why it's flagged, the decision if any.</summary>
+/// <summary>One of the person's goals: its grade from the measure and its weight in the plan.</summary>
+public sealed record CalibrationGoalDto(string Title, decimal Grade, decimal? Weight);
+/// <summary>A competency the round asked about, rated by the manager and by the person (null when not rated).</summary>
+public sealed record CalibrationCompetencyDto(string Name, int? Rating, int? SelfRating);
+/// <summary>
+/// A flagged review (D-70): who, who reviewed them, the manager's rating, the person's own (null when not asked), why it's
+/// flagged; the evidence to judge it on the page: the goals, both sides' competency ratings and both overall summaries;
+/// the decision if any.
+/// </summary>
 public sealed record CalibrationCardDto(Guid ReviewId, Guid EmployeeId, string Name, string? JobTitle, Guid ReviewerEmployeeId, string ReviewerName,
-    int Rating, CalibrationFlagDto Flag, CalibrationWhereDto Where, string? Words, CalibrationDecisionDto? Decision, uint Version);
+    int Rating, int? SelfRating, CalibrationFlagDto Flag, CalibrationWhereDto Where, IReadOnlyList<CalibrationGoalDto> Goals,
+    IReadOnlyList<CalibrationCompetencyDto> Competencies, string? Summary, string? SelfSummary, CalibrationDecisionDto? Decision, uint Version);
 public sealed record CalibrationLevelCountDto(int Value, int Count);
-/// <summary>A manager whose reviews are in: their team (the unit most of their people sit in), how many people, their average rating and how many are still to look at.</summary>
-public sealed record CalibrationManagerDto(Guid EmployeeId, string Name, string? Team, int People, decimal Average, int ToLookAt);
+/// <summary>
+/// A manager whose reviews are in: their team (the unit most of their people sit in), how many people, their average
+/// rating, how many of their ratings sit on each level of the scale (in scale order) and how many are still to look at.
+/// </summary>
+public sealed record CalibrationManagerDto(Guid EmployeeId, string Name, string? Team, int People, decimal Average, IReadOnlyList<int> Levels, int ToLookAt);
+/// <summary>The round's ratings for one band of goals' grades (high: 0.8 and up, mid, low: under 0.5, none: no graded plan), per level in scale order.</summary>
+public sealed record CalibrationGoalsRowDto(string Band, IReadOnlyList<int> Levels);
 /// <summary>
 /// The round's calibration as a calibrator sees it: reviews still being written, ready (as rated or looked at), to look
 /// at, released; and the flagged ones not yet released. A calibrator's own review is never in it. The spread counts each
@@ -43,18 +57,11 @@ public sealed record CalibrationManagerDto(Guid EmployeeId, string Name, string?
 public sealed record CalibrationDto(Guid RoundId, Guid CycleId, string RoundName, string CycleName, IReadOnlyList<CalibrationLevelDto> Scale,
     int BandLowTop, int BandMidTop, CalibrationGroupDto Writing, CalibrationGroupDto Ready, CalibrationGroupDto ToLookAt, int Released,
     IReadOnlyList<CalibrationCardDto> Flagged, IReadOnlyList<CalibrationLevelCountDto> Spread, decimal? EveryoneAverage,
-    IReadOnlyList<CalibrationManagerDto> Managers, bool CanRelease);
-
-/// <summary>One person in the full view (D-71): their rating now, the manager's, their goals' grade (null without an approved plan).</summary>
-public sealed record CalibrationPersonDto(Guid ReviewId, Guid EmployeeId, string Name, string ReviewerName, int Rating, int OriginalRating,
-    decimal? Grade, bool Flagged, bool Decided, bool Released, uint Version);
-public sealed record CalibrationSpreadDto(int Value, int Count, int LastYear);
-public sealed record CalibrationEveryoneDto(IReadOnlyList<CalibrationPersonDto> People, IReadOnlyList<CalibrationSpreadDto> Spread, string? LastCycleName);
+    IReadOnlyList<CalibrationManagerDto> Managers, IReadOnlyList<CalibrationGoalsRowDto> Goals, bool CanRelease);
 
 public sealed record CalibrationSubjectDto(Guid ReviewId, int Rating, CalibrationDecisionDto? Decision, bool Released, uint Version);
 
 public sealed record GetCalibrationQuery(Guid RoundId, CalibratorIdentity Actor, bool HasGrant, bool CanRelease) : IQuery<Result<CalibrationDto>>;
-public sealed record GetCalibrationEveryoneQuery(Guid RoundId, CalibratorIdentity Actor, bool HasGrant) : IQuery<Result<CalibrationEveryoneDto>>;
 /// <summary>A null <paramref name="Rating"/> keeps the manager's level (Home's one-click Keep, B-497).</summary>
 public sealed record DecideCalibrationCommand(Guid RoundId, Guid ReviewId, CalibratorIdentity Actor, int? Rating, string? Reason, uint ExpectedVersion,
     bool HasGrant) : ICommand<Result<CalibrationSubjectDto>>;
@@ -256,7 +263,7 @@ public sealed class GetCalibrationHandler(PerformanceDbContext db) : IQueryHandl
             return new(list.Count, list.Take(Faces).Select(r => new CalibrationFaceDto(r.SubjectEmployeeId, r.SubjectDisplayName)).ToList());
         }
         var flagged = mine.Where(r => r.State == PerformanceReviewState.Calibration && state.Flagged(r)).ToList();
-        var words = await WordsAsync(flagged.Select(r => r.Id).ToArray(), round.Id, token);
+        var evidence = await EvidenceAsync(db, round, flagged, token);
         // Averages and the spread run over the reviews this calibrator may see, so their own rating can't be worked back from them.
         var arrived = mine.Where(r => r.ManagerAssessment.OverallRating is not null && !CalibrationState.Writing(r)).ToList();
         decimal? everyoneAverage = arrived.Count == 0 ? null : decimal.Round(arrived.Average(r => (decimal)state.Original(r)), 2);
@@ -269,19 +276,26 @@ public sealed class GetCalibrationHandler(PerformanceDbContext db) : IQueryHandl
         }
         var cards = flagged.OrderBy(r => state.Decided(r)).ThenBy(r => r.SubjectDisplayName, StringComparer.OrdinalIgnoreCase)
             .Select(r => new CalibrationCardDto(r.Id, r.SubjectEmployeeId, r.SubjectDisplayName, r.SubjectJobTitle, r.ReviewerEmployeeId,
-                r.ReviewerDisplayName, state.Original(r), Shown(state.Flags[r.Id], r, state, mine), Where(r), words.GetValueOrDefault(r.Id),
-                CalibrationSessions.Decision(state.Subject(r)), state.Subject(r)?.Version ?? 0))
+                r.ReviewerDisplayName, state.Original(r), r.SelfAssessment.OverallRating, Shown(state.Flags[r.Id], r, state, mine), Where(r),
+                evidence.Goals.GetValueOrDefault(r.SubjectEmployeeId) ?? [], evidence.Competencies(r.Id), Text(r.ManagerAssessment.Summary),
+                Text(r.SelfAssessment.Summary), CalibrationSessions.Decision(state.Subject(r)), state.Subject(r)?.Version ?? 0))
             .ToList();
         var spread = state.Levels.Select(l => new CalibrationLevelCountDto(l.Value, arrived.Count(r => state.Rating(r) == l.Value))).ToList();
         var managers = teams.Values.Select(team => new CalibrationManagerDto(team[0].ReviewerEmployeeId, team[0].ReviewerDisplayName,
                 team.Where(r => !string.IsNullOrWhiteSpace(r.SubjectOrgUnitName)).GroupBy(r => r.SubjectOrgUnitName).OrderByDescending(g => g.Count())
                     .Select(g => g.Key).FirstOrDefault(),
-                team.Count, decimal.Round(team.Average(r => (decimal)state.Original(r)), 2), team.Count(state.ToLookAt)))
-            .OrderByDescending(m => m.ToLookAt).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+                team.Count, decimal.Round(team.Average(r => (decimal)state.Original(r)), 2),
+                state.Levels.Select(l => team.Count(r => state.Original(r) == l.Value)).ToList(), team.Count(state.ToLookAt)))
+            .OrderByDescending(m => m.Average).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        static string Band(decimal? grade) => grade switch { null => "none", >= 0.8m => "high", < 0.5m => "low", _ => "mid" };
+        var goals = new[] { "high", "mid", "low", "none" }
+            .Select(band => new CalibrationGoalsRowDto(band, state.Levels
+                .Select(l => arrived.Count(r => state.Rating(r) == l.Value && Band(state.Grades.GetValueOrDefault(r.SubjectEmployeeId)) == band)).ToList()))
+            .Where(row => row.Levels.Any(n => n > 0)).ToList();
         return Result.Success(new CalibrationDto(round.Id, round.CycleId, round.Name, cycleName,
             state.Levels.Select(l => new CalibrationLevelDto(l.Value, l.Label)).ToList(), state.Bands.LowTop, state.Bands.MidTop,
             Group(mine.Where(CalibrationState.Writing)), Group(mine.Where(state.Ready)), Group(mine.Where(state.ToLookAt)),
-            mine.Count(r => r.State == PerformanceReviewState.Finalized), cards, spread, everyoneAverage, managers, query.CanRelease));
+            mine.Count(r => r.State == PerformanceReviewState.Finalized), cards, spread, everyoneAverage, managers, goals, query.CanRelease));
     }
 
     /// <summary>
@@ -300,52 +314,45 @@ public sealed class GetCalibrationHandler(PerformanceDbContext db) : IQueryHandl
         });
     }
 
-    private Task<Dictionary<Guid, string>> WordsAsync(Guid[] reviewIds, Guid roundId, CancellationToken token)
-        => ManagerWordsAsync(db, reviewIds, roundId, token);
+    private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    /// <summary>The manager's first answer in the round's question order: their words beside the flag.</summary>
-    internal static async Task<Dictionary<Guid, string>> ManagerWordsAsync(PerformanceDbContext db, Guid[] reviewIds, Guid roundId, CancellationToken token)
+    private sealed record Evidence(IReadOnlyDictionary<Guid, IReadOnlyList<CalibrationGoalDto>> Goals,
+        Func<Guid, IReadOnlyList<CalibrationCompetencyDto>> Competencies);
+
+    /// <summary>
+    /// What a flagged review is judged on: each person's goals in their approved plan (heaviest first) and, per review,
+    /// both sides' ratings of the competencies the round asked about, in the round's order.
+    /// </summary>
+    private static async Task<Evidence> EvidenceAsync(PerformanceDbContext db, ReviewRound round, IReadOnlyList<PerformanceReview> flagged,
+        CancellationToken token)
     {
-        var answers = await (from answer in db.ReviewQuestionAnswers.AsNoTracking()
-                             join question in db.ReviewQuestionSnapshots.AsNoTracking() on answer.QuestionSnapshotId equals question.Id
-                             where reviewIds.Contains(answer.ReviewId) && answer.Author == ReviewQuestionAuthor.Manager && question.ReviewRoundId == roundId
-                             select new { answer.ReviewId, answer.Text, question.SortOrder }).ToListAsync(token);
-        return answers.Where(a => !string.IsNullOrWhiteSpace(a.Text)).GroupBy(a => a.ReviewId)
-            .ToDictionary(g => g.Key, g => g.OrderBy(a => a.SortOrder).First().Text.Trim());
+        var employees = flagged.Select(r => r.SubjectEmployeeId).Distinct().ToArray();
+        var plans = await db.EmployeePlans.AsNoTracking()
+            .Where(p => p.CycleId == round.CycleId && employees.Contains(p.EmployeeId) && p.State == PlanLifecycleState.Approved)
+            .Select(p => new { p.Id, p.EmployeeId }).ToListAsync(token);
+        var planIds = plans.Select(p => p.Id).ToArray();
+        var objectives = await db.Objectives.AsNoTracking()
+            .Where(o => o.EmployeePlanId != null && planIds.Contains(o.EmployeePlanId.Value) && o.State != ObjectiveLifecycleState.Archived)
+            .ToListAsync(token);
+        var goals = plans.ToDictionary(p => p.EmployeeId, p => (IReadOnlyList<CalibrationGoalDto>)objectives.Where(o => o.EmployeePlanId == p.Id)
+            .OrderByDescending(o => o.PlanWeight ?? 0m).ThenBy(o => o.Title, StringComparer.OrdinalIgnoreCase)
+            .Select(o => new CalibrationGoalDto(o.Title, GoalGrades.Of(o), o.PlanWeight)).ToList());
+
+        var asked = ReviewRoundCompetencies.Read(round.ConfigSnapshotJson);
+        var reviewIds = flagged.Select(r => r.Id).ToArray();
+        var ratings = asked.Count == 0 ? [] : await db.ReviewItemResponses.AsNoTracking()
+            .Where(i => reviewIds.Contains(i.ReviewId) && i.Kind == ReviewItemKind.Competency)
+            .Select(i => new { i.ReviewId, i.ItemId, i.ManagerRating, i.SelfRating }).ToListAsync(token);
+        var byReview = ratings.ToLookup(i => i.ReviewId);
+        return new Evidence(goals, reviewId =>
+        {
+            var mine = byReview[reviewId].ToDictionary(i => i.ItemId);
+            return asked.Select(c => new CalibrationCompetencyDto(c.Name, mine.GetValueOrDefault(c.Id)?.ManagerRating, mine.GetValueOrDefault(c.Id)?.SelfRating))
+                .Where(c => c.Rating is not null || c.SelfRating is not null).ToList();
+        });
     }
 }
 
-public sealed class GetCalibrationEveryoneHandler(PerformanceDbContext db) : IQueryHandler<GetCalibrationEveryoneQuery, Result<CalibrationEveryoneDto>>
-{
-    public async Task<Result<CalibrationEveryoneDto>> Handle(GetCalibrationEveryoneQuery query, CancellationToken token)
-    {
-        var found = await CalibrationSessions.RoundAsync(db, query.RoundId, query.HasGrant, token);
-        if (found.IsFailure) return Result.Failure<CalibrationEveryoneDto>(found.Error);
-        var round = found.Value;
-        var state = await CalibrationState.LoadAsync(db, round, null, token);
-        var people = state.Reviews
-            .Where(r => r.ManagerAssessment.OverallRating is not null && !CalibrationState.Writing(r) && r.State != PerformanceReviewState.Closed
-                && !CalibrationSessions.IsOwn(r, query.Actor))
-            .OrderBy(r => r.SubjectDisplayName, StringComparer.OrdinalIgnoreCase)
-            .Select(r => new CalibrationPersonDto(r.Id, r.SubjectEmployeeId, r.SubjectDisplayName, r.ReviewerDisplayName, state.Rating(r), state.Original(r),
-                state.Grades.GetValueOrDefault(r.SubjectEmployeeId), state.Flagged(r), state.Decided(r), r.State == PerformanceReviewState.Finalized,
-                state.Subject(r)?.Version ?? 0))
-            .ToList();
-
-        // Last year: the previous cycle's released results on a scale of the same size.
-        var start = await db.Cycles.AsNoTracking().Where(c => c.Id == round.CycleId).Select(c => c.StartDate).SingleAsync(token);
-        var previous = await db.Cycles.AsNoTracking().Where(c => c.StartDate < start).OrderByDescending(c => c.StartDate)
-            .Select(c => new { c.Id, c.Name }).FirstOrDefaultAsync(token);
-        var lastYear = previous is null ? [] : await db.PerformanceReviews.AsNoTracking()
-            .Where(r => r.CycleId == previous.Id && r.State == PerformanceReviewState.Finalized && r.FinalRating != null)
-            .Select(r => new { r.FinalRating, r.RatingScaleSnapshotJson }).ToListAsync(token);
-        var comparable = lastYear.Where(r => (JsonSerializer.Deserialize<RatingScaleLevel[]>(r.RatingScaleSnapshotJson)?.Length ?? 0) == state.Levels.Count)
-            .Select(r => r.FinalRating!.Value).ToList();
-        var spread = state.Levels.Select(l => new CalibrationSpreadDto(l.Value, people.Count(p => p.Rating == l.Value), comparable.Count(v => v == l.Value)))
-            .ToList();
-        return Result.Success(new CalibrationEveryoneDto(people, spread, comparable.Count > 0 ? previous!.Name : null));
-    }
-}
 
 // ----- Decisions -----
 

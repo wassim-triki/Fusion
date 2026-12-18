@@ -109,6 +109,94 @@ public sealed class ReviewDraftHttpTests
         Assert.Equal(HttpStatusCode.NotFound, question.StatusCode);
     }
 
+    [Fact]
+    public async Task The_person_keeps_words_on_each_goal_and_drafts_them_for_that_goal_only()
+    {
+        await using var factory = new PerformanceApiFactory();
+        var (_, aicha) = await ArrangeAsync(factory, selfAssessment: true);
+        Guid goal;
+        await using (var db = factory.Store.NewContext())
+            goal = await db.Objectives.Where(item => item.Title == "Automate the regression suite").Select(item => item.Id).SingleAsync();
+        using var self = factory.CreateAuthenticatedClient(employeeId: aicha.SubjectEmployeeId, permissions: Employee);
+
+        var review = await Data(await self.GetAsync($"/api/performance/reviews/{aicha.Id}"));
+        using (var saved = await self.PutAsJsonAsync($"/api/performance/reviews/{aicha.Id}/self-assessment", new
+        {
+            expectedVersion = review.GetProperty("version").GetUInt32(),
+            summary = "",
+            items = new[] { new { kind = "Objective", itemId = goal, reflection = "The nightly suite runs on every branch now." } },
+        }))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        review = await Data(await self.GetAsync($"/api/performance/reviews/{aicha.Id}"));
+        Assert.Contains(review.GetProperty("items").EnumerateArray(), item => item.GetProperty("itemId").GetGuid() == goal
+            && item.GetProperty("selfReflection").GetString() == "The nightly suite runs on every branch now.");
+
+        factory.Ai.Answer = Answer(("I moved regression testing to a nightly suite.", [1]), ("It runs on every branch.", [1]));
+        var draft = await Data(await self.PostAsJsonAsync($"/api/performance/reviews/{aicha.Id}/draft", new { kind = "goal", objectiveId = goal }));
+        Assert.Equal("Drafted", draft.GetProperty("outcome").GetString());
+        Assert.Contains("your goal \\u0022Automate the regression suite\\u0022", JsonSerializer.Serialize(factory.Ai.Requests.Single().Input));
+        // A goal that isn't in this review isn't there for them.
+        using var other = await self.PostAsJsonAsync($"/api/performance/reviews/{aicha.Id}/draft", new { kind = "goal", objectiveId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_writer_drafts_from_what_they_tick_and_only_from_this_review_year()
+    {
+        await using var factory = new PerformanceApiFactory();
+        var (_, aicha) = await ArrangeAsync(factory);
+        var path = $"/api/performance/reviews/{aicha.Id}/draft";
+        using var mariam = factory.CreateAuthenticatedClient(employeeId: aicha.ReviewerEmployeeId, permissions: Reviewer);
+        var year = (await Data(await mariam.GetAsync($"/api/performance/reviews/{aicha.Id}/year"))).EnumerateArray().ToArray();
+        var praise = year.Single(item => item.GetProperty("kind").GetString() == "praise").GetProperty("key").GetString();
+
+        factory.Ai.Answer = Answer(("Aicha owned the release end to end.", [3]));
+        var draft = await Data(await mariam.PostAsJsonAsync(path, new { kind = "summary", from = new[] { praise } }));
+        Assert.Equal(("Drafted", 1), (draft.GetProperty("outcome").GetString(), draft.GetProperty("sourceCount").GetInt32()));
+        var input = JsonSerializer.Serialize(factory.Ai.Requests.Single().Input);
+        Assert.Contains("Owned the release", input);
+        Assert.DoesNotContain("nightly", input);
+
+        // Something from another person's year isn't there for them.
+        using var other = await mariam.PostAsJsonAsync(path, new { kind = "summary", from = new[] { $"praise:{Guid.NewGuid():N}" } });
+        Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
+    }
+
+    [Fact]
+    public async Task Each_goal_and_question_gets_at_most_two_things_from_the_year_and_strangers_get_nothing()
+    {
+        await using var factory = new PerformanceApiFactory();
+        var (_, aicha) = await ArrangeAsync(factory);
+        var path = $"/api/performance/reviews/{aicha.Id}/year/picks";
+        Guid goal, about;
+        await using (var db = factory.Store.NewContext())
+        {
+            var objective = await db.Objectives.SingleAsync(item => item.Title == "Automate the regression suite");
+            goal = objective.Id;
+            var said = Feedback.Give(Guid.NewGuid(), factory.Store.TenantId, Guid.NewGuid(), "Sonia Trabelsi", aicha.SubjectEmployeeId, "Aicha Bouazizi",
+                FeedbackVisibility.Shared, aicha.ReviewerEmployeeId, "Mariam Gharbi",
+                new FeedbackSubject(FeedbackSubjectKind.Objective, objective.CycleId, objective.Id, objective.Title), "The suite saved my release.", DateTime.UtcNow.AddDays(-30));
+            about = said.Id;
+            db.Add(said);
+            await db.SaveChangesAsync();
+        }
+        // Mariam's year: two goals, then praise (3), the manager-only note (4), the shared feedback (5) and Sonia's (6).
+        factory.Ai.Answer = new { contractVersion = "review-picks/1", picks = new[] { new { question = 1, sources = new[] { 4, 99, 5 } } } };
+        using var mariam = factory.CreateAuthenticatedClient(employeeId: aicha.ReviewerEmployeeId, permissions: Reviewer);
+        var picks = (await Data(await mariam.GetAsync(path))).EnumerateArray().ToArray();
+
+        var question = picks.Single(pick => pick.GetProperty("kind").GetString() == "Question");
+        var keys = question.GetProperty("keys").EnumerateArray().Select(key => key.GetString()!).ToArray();
+        Assert.Equal(2, keys.Length);
+        Assert.All(keys, key => Assert.StartsWith("feedback:", key));
+        // A goal gets what was said about it; a goal without a written update brings nothing of its own.
+        Assert.Equal([$"feedback:{about:N}"], picks.Single(pick => pick.GetProperty("id").GetGuid() == goal)
+            .GetProperty("keys").EnumerateArray().Select(key => key.GetString()!));
+
+        using var stranger = factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: Reviewer);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(path)).StatusCode);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

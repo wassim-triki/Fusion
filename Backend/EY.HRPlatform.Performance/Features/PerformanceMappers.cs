@@ -46,7 +46,9 @@ public static class PerformanceMappers
             measurement.Target,
             measurement.Unit,
             measurement.Direction,
+            // Steps read in the order they fall due (none stored); undated ones last.
             measurement.Milestones
+                .OrderBy(milestone => milestone.DueDate ?? DateOnly.MaxValue)
                 .Select(milestone => new MilestoneDto(milestone.Id, milestone.Title, milestone.Weight, milestone.DueDate, milestone.IsCompleted))
                 .ToList());
 

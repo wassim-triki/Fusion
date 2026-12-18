@@ -234,7 +234,9 @@ export function useGoalMutations(cycleId: string) {
     { queryKey: [...performanceQueryKeys.all(), "goal", cycleId] },
     { queryKey: [...performanceQueryKeys.all(), "progress", cycleId] },
     { queryKey: performanceQueryKeys.cycle(cycleId) },
-    { queryKey: performanceQueryKeys.cycle(cycleId) },
+    // The Goals tabs and the Year page draw from these: a published team goal shows there at once.
+    { queryKey: performanceQueryKeys.alignmentMap(cycleId) },
+    { queryKey: performanceQueryKeys.year(cycleId) },
   ];
   const create = usePerformanceMutation(
     (args: { request: RequestDraft<CreateOrganizationalObjectiveRequest>; expectedVersion: number }) => performance.createTeamObjective(cycleId, withVersion(args.request, args.expectedVersion)),

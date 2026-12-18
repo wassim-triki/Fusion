@@ -125,7 +125,7 @@ Rule: **sans for the system, serif for the human,** visible but scarce. If unsur
 - **An entity's panel** (D-122): `RecordPanel` from `@repo/ds/shell`, the Make a change panel's frame: 480 px, a header row (mark, eyebrow, name, one line, close), titled groups under a hairline, actions in a footer. People, open roles and units open in it; on the org chart it floats over the stage in the same frame.
 - **A short task** (D-63): a small dialog over the page (a progress update), saved with a toast and undo.
 - **Steps of a flow** (D-67): where a person stands in a flow they go through (a review round) is a line of its steps, the current one lit with who holds it.
-- **Can't be taken back** (D-72): previewed in place on the page it changes (who it reaches, with faces and counts, and that it's final), then confirmed there; no dialog. **Long work:** a live count as it happens, faces landing as each one is done.
+- **Can't be taken back** (D-72): previewed in place on the page it changes (who it reaches, with faces and counts, and that it's final), then confirmed there. When the press needs a yes first, ask in a dialog (what happens, who is told, the way to keep things as they are); never swap a second button in under the first, where a double click confirms it. **Long work:** a live count as it happens, faces landing as each one is done.
 
 **Responsive:** preserve the primary task and critical actions; reflow before shrinking text; collapse secondary controls; tables scroll inside their frame, never the page; no essential info behind unexplained icons.
 
@@ -179,6 +179,16 @@ Rule: **sans for the system, serif for the human,** visible but scarce. If unsur
 - Third-party chrome (chart tooltips, React Flow controls) uses `var(--radius-<role>)` too.
 - Raw Tailwind radius steps and arbitrary values are banned in owned apps (lint-enforced).
 
+**Sizes are roles too** (B-776, `--spacing-*` in `tokens.css`):
+
+| Role | Use |
+|---|---|
+| `h-control` (36) | every control in a page, a header or a toolbar: buttons, fields, selects, pickers, segmented choices, tabs |
+| `h-control-sm` (30) | dense spots: filter chips, a table's toolbar, row actions, pagination, small segmented choices |
+| `p-surface` (24) | a card's inner edge; `Section`, `DataTable` and rows set into a card share it, so their edges line up |
+
+Controls in one row share a height. A screen doesn't set a control's height or a card's padding with numbers; a missing size is a DS change.
+
 ---
 
 ## 7. Components
@@ -188,13 +198,13 @@ Rule: **sans for the system, serif for the human,** visible but scarce. If unsur
 **Actions.** One primary per decision area, visually dominant. Secondary is visibly secondary; quiet actions don't compete; destructive is reserved for real risk and separated from safe actions. Never a row of equal buttons where wording alone sets priority. Icon-only only for conventional actions, always with an accessible name.
 
 **Forms.** Guided, not bureaucratic: meaningful groups, visible labels (placeholders aren't labels), consistent required/optional, validation next to the field. Helper text only for a real constraint, consequence or ambiguity, never to restate the label; a field that keeps needing help needs a better label or control. Long forms use sections, disclosure and steps only for genuine sequential commitment; don't wizard a short form. Make clear whether a change is saved immediately, staged, submitted for approval, destructive or reversible. Reach for conditional fields, inline options, summaries and live previews before stacked `label | input` rows.
-- **Fields are carved in:** an input, textarea or select sits darker than the surface it's on (`Input`, `Textarea` and the DS pickers carry it; never repaint them lighter). (B-227)
+- **Fields are carved in:** an input, textarea or select sits darker than the surface it's on (`Input`, `Textarea` and the DS pickers carry it; never repaint them lighter). (B-227) A picker in a toolbar or a page's header is a control, not a field: `variant="control"` on `SelectTrigger`, `DatePicker` and `DateRangePicker` draws it like a secondary button (B-776).
 - **DS controls only:** dates through `DatePicker` and `Calendar` from `@repo/ds`, never a native `type="date"` input or the browser's calendar (lint-guarded); the same for any primitive the DS has (select, combobox, switch, checkbox).
 
 **Tables.** First-class, built on `<DataTable>` from `@repo/ds/data-table` (TanStack Table v9), never hand-rolled. Use a table when comparison matters; not when hierarchy, sequence or direct manipulation is the point.
 - **One frame:** toolbar, `bg-inlay` header, rows and footer in one `bg-card` object; loading, empty and no-match states render inside it, so the table never changes shape.
-- **One grid:** every band shares the horizontal inset. Fixed heights: toolbar 56, header 40, rows 56, footer 48.
-- **One control shape:** search leads, then filter chips, actions pinned to the end; 32px controls with the control radius; no pills, no sort select, no separate views control.
+- **One grid:** every band starts on the card's inset (`p-surface`), columns a tighter gap apart. Fixed heights: toolbar 56, header 40, rows 56, footer 48.
+- **One control shape:** search leads, then filter chips, actions pinned to the end; `h-control-sm` controls with the control radius; no pills, no sort select, no separate views control.
 - **Filters are chips** from one model (`useDataTable({ filters })`). A `pinned` field is the table's primary question (always shown, resets to "All"). "Filter" adds one via the DS dropdown (options submenu or date popover). Active filters read as sentences, edit in place, apply at once. Only options and date-range kinds. A filter that mirrors another control drives that control's state.
 - **Headers:** sentence case, muted, click to sort; the default sort puts what needs action first.
 - **Cells:** `DataTableCellStack` (entity + detail line), `StatusBadge`, `DataTableCellNumber` (tabular figures), `DataTableCellProgress` (bar + figure), `DataTableCellEmpty` (faint dash or a short note). A cell never restates another column.
@@ -210,7 +220,7 @@ Rule: **sans for the system, serif for the human,** visible but scarce. If unsur
 - **QuickPicks:** shortcuts beside a field that fill it; the field holds the answer.
 - **OptionCards:** one choice whose options each need a line (or a picture) to explain.
 
-Selection is an amber tint everywhere. A real one-off toggle (a chart node, a single on/off filter) or a picker whose options carry their own meaning in colour (progress status, competency values, the rating scale) stays bespoke, with a lint-disable line saying why.
+Selection is an amber tint everywhere: the primary tint, with no ring on borderless choices (Segmented, tabs); bordered ones (chips, option cards) colour their border too. Segmented is the one exception (B-777, user picked "brand"): its chosen option is a brand-filled segment that slides between options, on the control fill among a toolbar's controls or carved in (`variant="field"`) as an answer in a form or settings. Its `views` tone (a page's own views, no track) stays drawn like the page's tabs. A real one-off toggle (a chart node, a single on/off filter) or a picker whose options carry their own meaning in colour (progress status, competency values, the rating scale) stays bespoke, with a lint-disable line saying why.
 
 **Search and filters.** Searches with different scopes must look different. Active filters are visible and clearable; advanced ones use disclosure; filtered-empty differs from truly empty.
 
@@ -317,6 +327,7 @@ Product language, not assistant language: concise, specific, factual, calm, huma
 - **Gray soup:** canvas and surfaces flattened to one value; timid contrast; tiny text everywhere; borders around every group.
 - **One-accent syndrome:** black, white and gray plus amber doing all the work.
 - **Pastel-pill syndrome:** every state a tinted pill sprinkled for color.
+- **Dot legends:** a coloured dot before every status or count, and the segmented status strip with its dot key. Say it in words ("664 of 744 goals are on track", "54 at risk"); colour the number when it needs attention.
 - **Stock typography:** hierarchy reduced to `text-sm font-medium text-muted-foreground`; one accented word in a headline; ALL-CAPS eyebrows above every heading.
 - **Side-stripe accents:** a thick coloured left or right border on a card, row or callout to carry status, AI or emphasis. Use the status badge, a mark or structure instead.
 - **Decorative chrome:** gradients (purple-blue or otherwise), glows, orbs, glass without purpose, neon, dot grids, fake terminals, decorative shadows on static content.

@@ -82,7 +82,6 @@ export function OpenPreview({
   return (
     <div className={fill ? "flex h-full flex-col gap-3 rounded-surface bg-card p-4" : "sticky top-bar-0 grid gap-3"}>
       <Segmented<PreviewView>
-        tone="quiet"
         size="sm"
         label={t("label")}
         value={view}

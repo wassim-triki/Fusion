@@ -92,6 +92,8 @@ export function FusionSeam({
     <svg
       viewBox="40 -10 400 420"
       preserveAspectRatio="xMidYMid meet"
+      // The left half reaches past the frame (x 30 < 40): let it show instead of cutting it flat.
+      overflow="visible"
       aria-hidden="true"
       className={className}
     >

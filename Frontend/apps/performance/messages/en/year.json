@@ -36,8 +36,7 @@
     "noOneOnOne": "{count, plural, one {<em># manager</em> hasn't} other {<em># managers</em> haven't}} held a 1:1 with someone in six weeks",
     "plansNotApproved": "{count, plural, one {<em># plan</em> is} other {<em># plans</em> are}} still not approved",
     "goalsBar": {
-      "title": "{count, plural, one {# approved goal} other {# approved goals}}",
-      "onTrack": "on track",
+      "onTrackOf": "{count} of {total, plural, one {# goal is} other {# goals are}} on track",
       "atRisk": "at risk",
       "offTrack": "off track",
       "noUpdate": "no update yet",
@@ -69,7 +68,7 @@
     "planWith": "Your plan is with {name}",
     "reviewWith": "{name} is writing your review",
     "inDays": "{count, plural, =0 {Today} one {In # day} other {In # days}}",
-    "roundOpened": "The review round is open; everyone's been told",
+    "roundOpened": "The review round is open and people have been told",
     "couldntOpen": "The round couldn't open.",
     "reviewsDue": "Reviews due {day}, {count, plural, =0 {today} one {in # day} other {in # days}}",
     "nudgeTheCount": "{count, plural, one {Nudge them} other {Nudge the #}}",
@@ -100,7 +99,11 @@
       "manager": "One reminder to {name}",
       "teamGoal": "One reminder each, opening their team's goal"
     },
-    "openItToday": "Open it today",
+    "openToday": "Open reviews today",
+    "openTitle": "Open reviews today?",
+    "openBody": "{count, plural, one {# person is} other {# people are}} told now instead of on {day}. Once open, reviews can’t be closed again.",
+    "keepDay": "Keep {day}",
+    "openReviews": "Open reviews",
     "resultsOutToday": "{count, plural, one {# result} other {# results}} out today, each person and their manager told",
     "round": {
       "selfReviews": "Self-reviews open",
@@ -110,9 +113,9 @@
       "onceSelf": "Once a self-review is in",
       "reviewsDue": "Reviews due {day}",
       "calibration": "Calibration",
-      "youAndManagers": "You and the managers, {day}",
-      "due": "due {day}",
-      "peersEach": "{count, plural, =1 {One} =2 {Two} =3 {Three} =4 {Four} =5 {Five} other {#}} for each person, picked by their managers"
+      "youAndManagers": "You and the managers",
+      "due": "Due {day}",
+      "peersEach": "{count, plural, =1 {One} =2 {Two} =3 {Three} =4 {Four} =5 {Five} other {#}} for each person"
     },
     "release": {
       "ready": "Ready",
@@ -135,7 +138,9 @@
       "from": "From {name}",
       "teams": "{count, plural, =0 {No team under it yet} one {# team under it} other {# teams under it}}",
       "title": "Company goals",
-      "open": "Goals ›"
+      "open": "Goals ›",
+      "noTeam": "Waiting for its teams",
+      "moreTeams": "+{count}"
     },
     "teamGoalsDue": "Team goals due {day}, {days, plural, =0 {today} one {in # day} other {in # days}}",
     "teamsWithoutGoal": "{count, plural, one {<em># team</em> has} other {<em># teams</em> have}} no goal yet",
@@ -148,8 +153,7 @@
     "withManagers": "{count, plural, one {plan with its manager} other {plans with their managers}}",
     "oldestSince": "The oldest since {day}",
     "plansBar": {
-      "title": "Plans",
-      "approvedOf": "{count} of {total} approved",
+      "approvedOf": "{count} of {total, plural, one {# plan is} other {# plans are}} approved",
       "approved": "approved",
       "withManagers": "with managers",
       "writing": "being written",
@@ -267,8 +271,6 @@
     "ofOut": "of {total} out",
     "keepOpen": "Keep this page open until the count ends",
     "toGo": "{count} to go",
-    "hold": "{count, plural, one {Hold to release # result} other {Hold to release # results}}",
-    "keepHolding": "Keep holding",
     "areOut": "{count, plural, one {<em># result</em> is out; the year is closed} other {<em># results</em> are out; the year is closed}}",
     "ready": "Ready as rated",
     "eachTold": "Each person and their manager told",
@@ -286,7 +288,7 @@
     "reaches": "Who it reaches",
     "calibration": "Calibration: {looked} looked at, {changed} changed",
     "calibrationLink": "Calibration",
-    "seeHowItEnded": "See how it ended",
+    "seeHowItEnded": "See the results",
     "released": "Released",
     "toldByEmail": "Each told by email and on Home",
     "acknowledgedSoFar": "Acknowledged so far",
@@ -301,6 +303,15 @@
       "managerBody": "{count, plural, one {Sees the result of their report and can talk it over in a 1:1} other {Sees the result of each of their {count} reports and can talk it over in a 1:1}}",
       "you": "You",
       "youBody": "Insights shows how the year ended"
+    },
+    "hold": "{count, plural, one {Hold to release # result} other {Hold to release # results}}",
+    "out": {
+      "title": "{count, plural, one {# result is out} other {# results are out}}",
+      "told": "Each person and their manager has been told by email and on Home.",
+      "lookedAtLabel": "Looked at in calibration",
+      "lookedAt": "{count}, {changed} changed",
+      "writingLabel": "Still being written",
+      "seeHow": "See the results"
     }
   },
   "YearSetup": {
@@ -475,21 +486,64 @@
     "goalsFrom": "From {name}",
     "kept": "Kept",
     "keepIt": "Keep it",
-    "addCompanyGoal": "Add a company goal",
-    "goalsLeft": "{count, plural, one {# more} other {# more}}",
     "teamsCount": "{count, plural, one {# team} other {# teams}}",
-    "teamsUnder": "set their goal under these",
-    "figureFrom": "{what}, from {from}",
-    "figureFromOnly": "from {from}",
-    "figureMilestones": "{count, plural, one {milestone} other {milestones}}",
-    "figureManual": "done, counted by hand",
     "noOwnerYet": "No owner yet",
-    "goalFor": "A company goal for {name}",
     "theGoal": "The goal",
     "owner": "Owner",
     "cancel": "Cancel",
     "addTo": "Add to {name}",
-    "saveGoal": "Save the goal"
+    "saveGoal": "Save the goal",
+    "ideasTitle": "Ideas to start from",
+    "writeYourOwn": "Write your own",
+    "useIdea": "Use it",
+    "howItShows": "How it shows",
+    "teamsWrite": "Each team lead writes their team's goal under these",
+    "ideas": {
+      "1": {
+        "title": "Certify every site to ISO 45001",
+        "unit": "4 milestones to certification",
+        "milestones": {
+          "1": "Audit every site against the standard",
+          "2": "Train every site team",
+          "3": "Run the internal audit",
+          "4": "Pass the certification audit"
+        }
+      },
+      "2": {
+        "title": "Go paperless on every project",
+        "unit": "% of the way there, set by its owner"
+      },
+      "3": {
+        "title": "Keep our clients coming back",
+        "unit": "% of revenue from returning clients"
+      },
+      "4": {
+        "title": "Get it right the first time",
+        "unit": "% of deliverables accepted first time"
+      },
+      "5": {
+        "title": "Grow the business",
+        "unit": "% revenue growth"
+      }
+    },
+    "proposedOwner": "{name}?",
+    "ownerToChoose": "Owner to choose",
+    "measuredBy": "Measured by",
+    "kindNumber": "A number",
+    "kindPercent": "A percentage",
+    "kindMilestones": "Milestones",
+    "today": "Today",
+    "target": "Target",
+    "of": "What's counted",
+    "numbersOnly": "Numbers only, like 72 or 3.5",
+    "sameNumbers": "Today and the target can't be the same",
+    "numberFrom": "From",
+    "numberTo": "to",
+    "newGoal": "New company goal",
+    "changeGoal": "Change this goal",
+    "figureMilestonesBy": "{count, plural, one {milestone} other {milestones}}, the last by {date}",
+    "figurePercentStart": "done, from 0%",
+    "inPercent": "In percent"
   },
   "People": {
     "loading": "Loading the people",
@@ -552,6 +606,22 @@
     "managerNow": "{count, plural, one {The review of one person opens now, drafted from their year} other {The reviews of {count} people open now, drafted from their year}}",
     "peer": "{name}, asked as a peer",
     "peerBody": "{count, plural, one {Asked for a few lines on {names}} other {Asked for a few lines on {count} people: {names}}}"
+  },
+  "ReviewersToSettle": {
+    "whoReviews": "Who reviews {names}?",
+    "stillWaiting": "{count, plural, one {# person's review hasn't} other {# people's reviews haven't}} opened: choose who reviews",
+    "changedManager": "Moved from {recorded} to {suggested}",
+    "reviewerLeft": "{recorded} no longer works here",
+    "nobody": "Nobody is set to review them",
+    "addsView": "{recorded} is asked for a view too",
+    "reviews": "{name} reviews",
+    "someoneElse": "Someone else",
+    "search": "Search by name",
+    "noMatch": "Nobody by that name",
+    "others": "{count, plural, one {# other} other {# others}}",
+    "settled": "{reviewer} reviews {names}",
+    "opened": "{reviewer} reviews {names}, and the {count, plural, one {review is} other {reviews are}} open",
+    "failed": "The reviewer couldn't be set."
   },
   "ManagersBehind": {
     "title": "Managers, furthest behind first",

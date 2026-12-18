@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Check } from "../icons";
 import {
   RadioGroup as RadioGroupPrimitive,
@@ -44,14 +44,19 @@ export interface SegmentedProps<T extends string> {
   size?: "sm" | "md";
   /** Stretch across the container, options sharing the width. */
   fill?: boolean;
-  /** `quiet` sits back in a card where the choice is a setting, not the page's action. */
-  /** `views`: a page's own views beside its title, no track; the one shown lifts as a card, its icon in the brand. */
-  tone?: "primary" | "quiet" | "views";
+  /** `views`: a page's own views beside its title, no track, drawn like the page's tabs. */
+  tone?: "primary" | "views";
+  /** `control` (default) sits among a toolbar's controls, on their fill; `field` is an answer in a form, carved in like the fields around it. */
+  variant?: "control" | "field";
   disabled?: boolean;
   className?: string;
 }
 
-/** One of 2–4 short options, always visible. Arrow keys move between them. */
+/**
+ * One of 2–4 short options, always visible. Arrow keys move between them. The chosen option is the brand colour, on
+ * a segment that slides to it (B-777). Until the segment is measured, the chosen item paints its own fill, so the
+ * first render and a render without script show the same thing.
+ */
 export function Segmented<T extends string>({
   value,
   onChange,
@@ -60,11 +65,46 @@ export function Segmented<T extends string>({
   size = "md",
   fill = false,
   tone = "primary",
+  variant = "control",
   disabled,
   className,
 }: SegmentedProps<T>) {
+  const root = useRef<HTMLDivElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+  const views = tone === "views";
+
+  useLayoutEffect(() => {
+    const box = root.current;
+    const segment = thumb.current;
+    if (views || !box || !segment) return;
+    const place = () => {
+      const on = box.querySelector<HTMLElement>('[role="radio"][data-state="checked"]');
+      if (!on) {
+        segment.style.opacity = "0";
+        return;
+      }
+      if (!placed.current) segment.style.transition = "none";
+      segment.style.opacity = "1";
+      segment.style.width = `${on.offsetWidth}px`;
+      segment.style.height = `${on.offsetHeight}px`;
+      segment.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+      box.dataset.placed = "true";
+      if (!placed.current) {
+        void segment.offsetWidth;
+        segment.style.transition = "";
+        placed.current = true;
+      }
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [value, views, options.length, size, fill]);
+
   return (
     <RadioGroupPrimitive.Root
+      ref={root}
       value={value ?? ""}
       onValueChange={(next) => {
         const match = options.find((option) => option.value === next);
@@ -75,13 +115,31 @@ export function Segmented<T extends string>({
       aria-label={label}
       disabled={disabled}
       className={cn(
-        "max-w-full items-center gap-0.5 rounded-control",
-        tone === "views" ? "gap-1" : "bg-inlay p-[3px]",
-        tone === "primary" && "border border-border",
+        "group/segmented relative isolate max-w-full items-center gap-0.5",
+        views
+          ? "gap-1"
+          : cn(
+              size === "sm" ? "rounded-control-sm" : "rounded-control",
+              // Heights add up to the control roles: 30 + 3 + 3 = `h-control`, 24 + 3 + 3 = `h-control-sm`; the field's
+              // border takes one of the three.
+              variant === "field" ? "border border-input bg-field p-[2px]" : "bg-secondary p-[3px]"
+            ),
         fill ? "flex w-full" : "inline-flex",
         className
       )}
     >
+      {views ? null : (
+        <span
+          ref={thumb}
+          aria-hidden
+          className={cn(
+            // eslint-disable-next-line no-restricted-syntax -- physical: the thumb moves by the option's offsetLeft, which is physical in both directions
+            "pointer-events-none absolute left-0 top-0 -z-10 bg-primary opacity-0 shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-[transform,width,height] duration-200 ease-out",
+            // eslint-disable-next-line no-restricted-syntax -- same nested corner as the small option below
+            size === "sm" ? "rounded-[calc(var(--radius-control-sm)-3px)]" : "rounded-nested"
+          )}
+        />
+      )}
       {options.map((option) => (
         <RadioGroupPrimitive.Item
           key={option.value}
@@ -89,17 +147,17 @@ export function Segmented<T extends string>({
           disabled={option.disabled}
           title={option.hint}
           className={cn(
-            "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-nested border border-transparent text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-            tone === "views" ? "h-9 rounded-control px-3 type-label [&_svg]:size-4"
-              : size === "sm"
-              ? "h-6 px-2.5 type-meta [&_svg]:size-3.5"
-              : "h-7 px-3 type-label [&_svg]:size-4",
-            fill && "flex-1",
-            tone === "primary"
-              ? "data-[state=checked]:border-primary/45 data-[state=checked]:bg-primary-tint data-[state=checked]:text-primary-ink"
-              : tone === "views"
-              ? "hover:bg-card/60 data-[state=checked]:border-border data-[state=checked]:bg-card data-[state=checked]:text-foreground data-[state=checked]:shadow-xs data-[state=checked]:[&_svg]:text-primary"
-              : "data-[state=checked]:border-border data-[state=checked]:bg-card data-[state=checked]:text-foreground"
+            "inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+            views
+              ? "h-control rounded-full px-3.5 type-label hover:bg-foreground/5 data-[state=checked]:bg-primary-tint data-[state=checked]:text-primary-ink data-[state=checked]:[&_svg]:text-primary-ink [&_svg]:size-4"
+              : cn(
+                  "data-[state=checked]:bg-primary data-[state=checked]:font-semibold data-[state=checked]:text-primary-foreground data-[state=checked]:[&_svg]:text-primary-foreground group-data-[placed=true]/segmented:data-[state=checked]:bg-transparent",
+                  size === "sm"
+                    // eslint-disable-next-line no-restricted-syntax -- a small control has no nested radius role: its own corner less the track inset
+                    ? "h-6 rounded-[calc(var(--radius-control-sm)-3px)] px-2.5 type-control-label [&_svg]:size-3.5"
+                    : "h-7.5 rounded-nested px-3 type-label [&_svg]:size-4"
+                ),
+            fill && "flex-1"
           )}
         >
           {option.icon}
@@ -314,7 +372,7 @@ export function FilterChips<T extends string>(
         size === "lg"
           ? // Large choices (the work week) read as filled when on, as drawn in B-278; compact filters keep the light tint.
             "h-12 min-w-0 justify-center rounded-control px-2 data-[state=on]:border-primary/70 data-[state=on]:bg-primary/35 data-[state=on]:text-foreground"
-          : "h-7 rounded-full px-3",
+          : "h-control-sm rounded-full px-3",
         overlay && "bg-popover"
       )}
     >

@@ -1,12 +1,12 @@
 "use client";
 
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@repo/ds";
+import { PersonAvatar, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@repo/ds";
 import { ChartNoAxesColumn, ChevronRight, FileText, Users } from "@repo/ds/icons";
 import { LinkTabs, PageContainer, Section } from "@repo/ds/shell";
 import { canAdministerPerformanceYears, canViewCoreReports, useAuth } from "@repo/auth";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 export type InsightsTab = "people" | "performance" | "reports";
 
@@ -54,16 +54,59 @@ export function InsightsFrame({ tab, controls, children }: { tab: InsightsTab; c
   );
 }
 
-/** A chart's card: its title, what's on the right of it (keys or a note), the chart. */
-export function ChartCard({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+/** One floating label for a chart's marks: a mark sets it on hover and focus. */
+export function useTip() {
+  const box = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<{ x: number; y: number; title: string; sub?: string } | null>(null);
+  const bind = (title: string, sub?: string) => ({
+    onPointerMove: (e: PointerEvent) => {
+      const r = box.current?.getBoundingClientRect();
+      if (r) setTip({ x: e.clientX - r.left, y: e.clientY - r.top, title, sub });
+    },
+    onPointerLeave: () => setTip(null),
+  });
+  const layer = tip ? (
+    <div
+      className="pointer-events-none absolute z-20 max-w-64 -translate-x-1/2 rounded-inset bg-popover px-3 py-2 text-popover-foreground shadow-lg ring-1 ring-border"
+      style={{ left: tip.x, top: tip.y - 14, transform: "translate(-50%, -100%)" }}
+    >
+      <p className="type-label font-semibold">{tip.title}</p>
+      {tip.sub ? <p className="type-meta">{tip.sub}</p> : null}
+    </div>
+  ) : null;
+  return { box, bind, layer };
+}
+
+export function InsightCard({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`flex flex-col gap-4 rounded-surface bg-card p-5 ${className ?? ""}`}>
+    <section className={`relative flex min-w-0 flex-col gap-5 rounded-surface bg-card p-surface ${className ?? ""}`}>
       <div className="flex min-h-7 flex-wrap items-center gap-3">
         <h2 className="type-section-title">{title}</h2>
-        {aside}
+        {aside ? <div className="ms-auto type-label font-semibold">{aside}</div> : null}
       </div>
       {children}
     </section>
+  );
+}
+
+export function Figure({ value, what, people, onOpen }: { value: number; what: string; people?: { key: string; name: string }[]; onOpen?: () => void }) {
+  const body = (
+    <>
+      <span className="block type-moment-figure">{value}</span>
+      <span className="mt-1.5 block type-label font-medium">{what}</span>
+      {people?.length ? (
+        <span className="mt-2.5 flex -space-x-1.5">
+          {people.slice(-5).map((p) => <PersonAvatar key={p.key} name={p.name} size="xs" className="ring-2 ring-background" />)}
+        </span>
+      ) : null}
+    </>
+  );
+  return (
+    <div className="min-w-0 border-border pe-4 lg:border-e lg:last:border-e-0 lg:[&:not(:first-child)]:ps-6">
+      {onOpen && value ? (
+        <button type="button" onClick={onOpen} className="w-full rounded-inset text-start outline-none focus-visible:ring-2 focus-visible:ring-ring">{body}</button>
+      ) : body}
+    </div>
   );
 }
 
@@ -116,7 +159,7 @@ export function PeopleSheet({
                   <>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate type-label font-semibold">{person.name}</span>
-                      {person.sub ? <span className="truncate type-caption text-muted-foreground">{person.sub}</span> : null}
+                      {person.sub ? <span className="truncate type-meta text-muted-foreground">{person.sub}</span> : null}
                     </span>
                     {person.href ? <ChevronRight aria-hidden className="size-4 text-muted-foreground rtl:rotate-180" /> : null}
                   </>

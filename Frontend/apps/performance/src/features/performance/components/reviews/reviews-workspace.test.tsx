@@ -47,14 +47,14 @@ describe("Reviews workspace", () => {
 
   it("leads an employee's page with their own review, their year, input asked of them and past results", () => {
     state.data = workspace({
-      own, year: { planProgress: 74, objectives: 2, feedback: 7, praise: 3, oneOnOnes: 19 },
+      own, year: { planProgress: 74, objectives: 2, feedback: 7, praise: 3, oneOnOnes: 19, goals: [{ objectiveId: "g1", title: "Automate the regression suite", progress: 71, status: "OnTrack" }], writers: [{ employeeId: "e-salah", displayName: "Salah Ben Hassine" }] },
       askedOfYou: [{ requestId: "p1", subjectDisplayName: "Meriem Hamrouni", subjectEmployeeId: "e-meriem", roundName: "Year-end review", questions: 3, dueDate: "2099-09-15", daysLate: 0, state: "Open", respondedAt: null }],
       pastResults: [{ reviewId: "old", cycleName: "FY2026", roundName: "Year-end", finalRating: 4, label: "Exceeds expectations", finalizedAt: "2098-09-28T10:00:00Z", acknowledgedAt: "2098-09-29T10:00:00Z" }],
     });
     render(<ReviewsWorkspace />);
-    expect(screen.getByRole("link", { name: /Continue self-review/ }).getAttribute("href")).toContain("/reviews/r-aicha");
-    expect(screen.getByText("Your year, already in the review")).toBeTruthy();
-    expect(screen.getByText("74%")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^(Start|Continue)$/ }).getAttribute("href")).toContain("/reviews/r-aicha");
+    expect(screen.getByText("Automate the regression suite")).toBeTruthy();
+    expect(screen.getByText("Salah wrote to you this year")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Give input" }).getAttribute("href")).toBe("/reviews/peer-requests/p1");
     expect(screen.getByText("Exceeds expectations")).toBeTruthy();
   });

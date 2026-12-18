@@ -411,10 +411,10 @@ export function PeopleTable({ header }: { header: (count: number | null) => Reac
           if (person.employmentState === "Scheduled") return <span className="type-meta text-muted-foreground">{t("startsOn", { date: day(person.employmentStart) })}</span>;
           if (person.employmentState === "Former") return <span className="type-meta text-muted-foreground">{t("leftOn", { date: day(person.employmentEnd) })}</span>;
           return person.employmentStart
-            ? <span className="type-body tabular-nums text-muted-foreground">{day(person.employmentStart)}</span>
+            ? <span className="type-body whitespace-nowrap tabular-nums text-muted-foreground">{day(person.employmentStart)}</span>
             : <DataTableCellEmpty />;
         },
-        meta: { hideBelow: "lg", width: "8.5rem", skeleton: <Skeleton className="h-4 w-20" /> },
+        meta: { hideBelow: "lg", width: "9.5rem", skeleton: <Skeleton className="h-4 w-20" /> },
       }),
       ...(showSignIn
         ? [

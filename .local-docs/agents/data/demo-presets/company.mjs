@@ -7,7 +7,7 @@ import { COMPANY } from "./company-data.mjs";
 const hex = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 
 /** A 128×128 PNG: the company's colour as a rounded tile with the white letters "TMS". */
-export function companyMark() {
+export function companyMark(color = COMPANY.color) {
   const size = 128, c = size / 2;
   const rows = [];
   for (let y = 0; y < size; y++) {
@@ -29,7 +29,7 @@ export function companyMark() {
       const M = box(52, top, 52 + s, bot) || box(69, top, 76, bot) || near(55.5, top + 3, 64, mid + 4, 3.6) || near(72.5, top + 3, 64, mid + 4, 3.6);
       const S = box(82, top, 106, top + s) || box(82, top, 82 + s, mid) || box(82, mid - s / 2, 106, mid + s / 2) || box(99, mid, 106, bot) || box(82, bot - s, 106, bot);
       const inK = T || M || S;
-      const [red, green, blue, alpha] = !inTile ? [0, 0, 0, 0] : inK ? [255, 255, 255, 255] : [...hex(COMPANY.color), 255];
+      const [red, green, blue, alpha] = !inTile ? [0, 0, 0, 0] : inK ? [255, 255, 255, 255] : [...hex(color), 255];
       row.push(red, green, blue, alpha);
     }
     rows.push(Buffer.from(row));

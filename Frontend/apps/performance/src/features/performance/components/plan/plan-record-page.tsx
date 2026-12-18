@@ -7,7 +7,9 @@ import { useRecentRecord } from "@repo/api/react";
 import { PageSkeleton } from "@repo/ds/shell";
 import { GoalsPlace } from "../goals/goals-place";
 import { usePlanDetail } from "../../api/use-performance";
-import { PlanPanel } from "./plan-panel";
+import { PlanPanel } from "@repo/performance-ui";
+import { RequestUpdateAction } from "../update-requests/update-requests";
+import { ExceptionalApproval } from "./plan-decision";
 
 /**
  * One plan, addressed by its own Cycle, opened as a wide panel (D-109). Opened from a page in Performance, the
@@ -46,5 +48,18 @@ export function PlanPanelHost({ cycleId, planId, direct = false }: { cycleId: st
     if (own) router.replace(`/goals?tab=you&cycle=${encodeURIComponent(cycleId)}`);
   }, [own, router, cycleId]);
   if (own) return null;
-  return <PlanPanel key={planId} cycleId={cycleId} planId={planId} onClose={() => (direct ? router.replace("/goals?tab=unit") : router.back())} />;
+  return (
+    <PlanPanel
+      key={planId}
+      cycleId={cycleId}
+      planId={planId}
+      onClose={() => (direct ? router.replace("/goals?tab=unit") : router.back())}
+      actions={(shown) => {
+        const first = shown.employee.name?.split(" ")[0] ?? "";
+        if (shown.canApproveExceptionally) return <ExceptionalApproval plan={shown} firstName={first} />;
+        if (shown.canRequestUpdate) return <RequestUpdateAction cycleId={cycleId} planId={planId} personName={first} size="default" />;
+        return null;
+      }}
+    />
+  );
 }

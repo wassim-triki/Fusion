@@ -3,6 +3,7 @@ using EY.HRPlatform.Performance.Features.Security;
 using EY.HRPlatform.Performance.Features.Security.Policies;
 using EY.HRPlatform.Performance.Models;
 using EY.HRPlatform.SharedKernel.Api;
+using EY.HRPlatform.SharedKernel.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,6 +28,17 @@ public sealed class InsightsController(IMediator mediator, IPerformanceAccessPol
         return MapResult(await mediator.Send(new GetInsightsQuery(cycleId, unitId) { LineOf = lineOf }, cancellationToken));
     }
 
+    /// <summary>
+    /// Performance's columns for Core HR's Reports: rating and review stage of the people asked about, only those the caller
+    /// may see (everyone for whoever administers years, else the people they manage directly or review).
+    /// </summary>
+    [HttpPost("report-fields")]
+    public async Task<ActionResult<ApiResponse<ReportFieldsDto>>> ReportFields([FromBody] ReportFieldsRequest request, CancellationToken cancellationToken)
+    {
+        if (!policy.CanEnterPerformance(User)) return CapabilityForbidden();
+        return MapResult(await mediator.Send(new GetReportFieldsQuery(request.EmployeeIds ?? [], policy.CanAdministerCycles(User), User.GetEmployeeId(), policy.CanReviewDirectReports(User)), cancellationToken));
+    }
+
     /// <summary>The people behind one figure, paged.</summary>
     [HttpGet("people")]
     public async Task<ActionResult<ApiResponse<InsightsPeoplePageDto>>> People(
@@ -39,3 +51,5 @@ public sealed class InsightsController(IMediator mediator, IPerformanceAccessPol
             new GetInsightsPeopleQuery(cycleId, metric, unitId, departmentId, managerId, level, bucket, page, pageSize) { LineOf = lineOf }, cancellationToken));
     }
 }
+
+public sealed record ReportFieldsRequest(IReadOnlyList<Guid>? EmployeeIds);

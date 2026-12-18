@@ -224,7 +224,7 @@ export function ComingUpCard({
       d.locationTo ? { key: "place", icon: <MapPin aria-hidden />, text: d.locationTo } : null,
     ].filter((fact) => fact !== null);
     return (
-      <section className="grid gap-4 rounded-surface bg-card p-5">
+      <section className="grid gap-4 rounded-surface bg-card p-surface">
         <div className="flex items-center gap-2">
           <StatusBadge tone="success">{t("inEffect")}</StatusBadge>
           <span className="type-meta text-muted-foreground">{format.date(day, { weekday: true })}</span>
@@ -258,7 +258,7 @@ export function ComingUpCard({
   }
 
   return (
-    <section className={cn("grid gap-3 rounded-surface bg-card p-5", !settled && "shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_45%,transparent)]")}>
+    <section className={cn("grid gap-3 rounded-surface bg-card p-surface", !settled && "shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_45%,transparent)]")}>
       <div className="flex items-center gap-3">
         {settled ? <StatusBadge tone="success">{t("inEffect")}</StatusBadge> : <span className="type-eyebrow text-primary-ink">{t("title")}</span>}
         <span className="min-w-0 truncate font-editorial text-lg text-foreground">{format.date(day, { weekday: true })}</span>

@@ -71,7 +71,7 @@ export function HomePage() {
 export function HomeSkeleton() {
   return (
     <div aria-busy className="grid gap-7 px-11 pt-9 pb-16">
-      <section className="grid gap-6 rounded-surface bg-card p-6">
+      <section className="grid gap-6 rounded-surface bg-card p-surface">
         <div className="flex items-center gap-6 ps-2">
           <Skeleton className="size-[88px] shrink-0 rounded-full" />
           <div className="grid gap-2">
@@ -146,7 +146,7 @@ function Home({ companies }: { companies: CompanySummary[] }) {
 
   return (
     <div className="grid content-start gap-7 px-11 pt-9 pb-16">
-      <section className="grid gap-6 rounded-surface bg-card p-6">
+      <section className="grid gap-6 rounded-surface bg-card p-surface">
       <header className="flex items-center gap-8">
         <div className="flex min-w-0 items-center gap-6 ps-2">
           <WeekRing share={people > 0 ? thisWeek / people : 0} />
@@ -489,7 +489,7 @@ function AcrossFusion({
     .slice(0, 2);
 
   return (
-    <div className="flex min-w-0 flex-[999_1_560px] flex-wrap gap-x-10 gap-y-6 rounded-surface bg-card p-7">
+    <div className="flex min-w-0 flex-[999_1_560px] flex-wrap gap-x-10 gap-y-6 rounded-surface bg-card p-surface">
       <div className="flex flex-[1_1_220px] flex-col gap-5">
         <h2 className="type-section-title">{t("title")}</h2>
         <div className="grid gap-1">
@@ -630,7 +630,7 @@ function FusionItself({ companies }: { companies: CompanySummary[] }) {
   ];
   const troubled = lines.filter((line) => !line.ok).length;
   return (
-    <div className="flex flex-[1_1_300px] flex-col gap-6 rounded-surface bg-card p-7">
+    <div className="flex flex-[1_1_300px] flex-col gap-6 rounded-surface bg-card p-surface">
       <h2 className="type-section-title">{t("title")}</h2>
       <div className="flex items-center gap-4">
         <span
@@ -732,7 +732,6 @@ function CompaniesTable({
       <div className="flex min-h-16 flex-wrap items-center gap-3 border-b border-border px-6 py-3">
         <h2 className="type-section-title me-2">{t("title")}</h2>
         <Segmented<Tab>
-          tone="quiet"
           size="md"
           label={t("show")}
           value={tab}
@@ -1223,7 +1222,7 @@ function ModulesPanel({ companies }: { companies: CompanySummary[] }) {
   const off = rows.filter((row) => row.on === 0);
 
   return (
-    <div className="flex flex-[2_1_380px] flex-col gap-5 rounded-surface bg-card p-7">
+    <div className="flex flex-[2_1_380px] flex-col gap-5 rounded-surface bg-card p-surface">
       <h2 className="type-section-title">{t("title")}</h2>
       <ul className="grid gap-5">
         {live.map((row) => {

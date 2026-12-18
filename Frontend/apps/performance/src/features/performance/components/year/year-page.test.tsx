@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, within, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FusionWorkItem, YearDto, YearReviewerDto, YearGroupDto, YearPersonDto, YearStepDto } from "@repo/api";
 import { YearPage } from "./year-page";
@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   nudge: vi.fn(),
   nudgeManagers: vi.fn(),
   move: vi.fn(),
+  settle: vi.fn(),
   refetch: vi.fn(),
   plan: null as unknown,
   praise: [] as unknown[],
@@ -20,16 +21,17 @@ const m = vi.hoisted(() => ({
   asked: null as string[] | null,
   cycles: [] as { id: string; name: string; state: string; startDate: string; endDate: string }[],
   push: vi.fn(),
+  replace: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(m.search), useRouter: () => ({ push: m.push }), usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(m.search), useRouter: () => ({ push: m.push, replace: m.replace }), usePathname: () => "/" }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../content-unavailable", () => ({ ContentUnavailable: () => <div>Unavailable</div> }));
-vi.mock("@repo/api/query", () => ({ useFusionWork: () => ({ items: m.work }), useTenantSummary: () => ({ data: { name: "Carthage" } }), useCompanyValues: () => ({ data: [] }), useApiQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
+vi.mock("@repo/api/query", () => ({ useFusionWork: () => ({ items: m.work }), useTenantSummary: () => ({ data: { name: "Carthage" } }), useCompanyValues: () => ({ data: [] }), useApiQueryClient: () => ({ invalidateQueries: vi.fn() }), usePhotos: () => new Map() }));
 vi.mock("../../api/use-performance", () => ({
   useMyPlan: () => ({ isLoading: false, data: { participatesInCycle: true, hasPlan: true, preview: null, plan: m.plan } }),
   useApis: () => ({ performance: { finalizeReviewRound: m.release } }),
 }));
-vi.mock("../../api/use-reviews", () => ({ useReviewRound: () => ({ data: null }) }));
+vi.mock("../../api/use-reviews", () => ({ useReviewRound: () => ({ data: null }), useEligibleReviewers: () => ({ data: [], isLoading: false }) }));
 vi.mock("../../api/use-conversations", () => ({ usePraisePage: () => ({ data: { items: m.praise, next: null } }) }));
 vi.mock("../../api/use-workspace", () => ({
   useWorkspaceContext: () => ({
@@ -39,7 +41,7 @@ vi.mock("../../api/use-workspace", () => ({
   useYear: () => ({ data: m.year, isLoading: false, error: null, refetch: m.refetch }),
   useYearCommands: () => ({
     move: { mutateAsync: m.move, isLoading: false }, nudge: { mutateAsync: m.nudge, isLoading: false }, nudgeManagers: { mutateAsync: m.nudgeManagers, isLoading: false },
-    useCarriedGoals: { mutateAsync: m.useCarried, isLoading: false },
+    useCarriedGoals: { mutateAsync: m.useCarried, isLoading: false }, settleReviewer: { mutateAsync: m.settle, isLoading: false },
   }),
   useYearPeople: (_cycle: string, standings: string[] | null) => {
     m.asked = standings;
@@ -93,20 +95,18 @@ beforeEach(() => {
   m.asked = null;
   m.cycles = [];
   m.push.mockReset();
+  m.replace.mockReset();
 });
 
 describe("The Year page", () => {
-  it("the next step is a headline with the count and the phase's people in columns under it (D-105)", () => {
+  it("the next step is a headline with the count, the plans as one line under it, not repeated as columns", () => {
     m.year = year({ planning: [group("notStarted", ["Amira Khelifi", "Mariam Gharbi"], 99)] });
     render(<YearPage />);
     expect(screen.getByRole("heading", { name: "FY2027" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "99 people haven't put a plan forward" })).toBeTruthy();
     expect(screen.getByText("Plans due Mon 25 May, in 18 days")).toBeTruthy();
-    expect(screen.getByText("plans not sent yet")).toBeTruthy();
-    expect(screen.getByText("99 haven't started")).toBeTruthy();
-    expect(screen.getByText("and 97 more")).toBeTruthy();
-    // The columns replace the separate steps section.
-    expect(screen.queryByText("0 of 99 put forward")).toBeNull();
+    expect(screen.getByText("0 of 99 plans are approved")).toBeTruthy();
+    expect(screen.queryByText("plans not sent yet")).toBeNull();
   });
 
   it("before plans, the administrator sets the company's goals: last year's as they are, or new ones (B-405)", async () => {
@@ -145,30 +145,12 @@ describe("The Year page", () => {
     await waitFor(() => expect(m.move).toHaveBeenCalledWith({ expectedVersion: 4, to: "Execution" }));
   });
 
-  it("someone whose step waits on their manager sees who, since when, and may nudge them (D-49)", async () => {
+  it("someone who doesn't run the year is sent to Goals: the Year page is HR's (D-159)", async () => {
     m.administers = false;
-    m.year = year({
-      scope: "You", total: 1, nextMove: null, planning: [group("submitted", ["Aicha Bouazizi"])],
-      me: { employeeId: "aicha", step: "Planning", standing: "submitted", since: "2026-05-05", managerEmployeeId: "mariam", managerName: "Mariam Gharbi" },
-    });
-    m.plan = { state: "Submitted", planProgress: 0, objectives: [
-      { id: "g1", title: "Automate the regression suite", measurementSummary: "From 20% to 85% of the suite automated", directionPath: ["Build a resilient cloud platform", "Cut production incidents by 40%"],
-        planWeight: 34, derivedProgress: 0, status: null, lastProgressAt: null },
-    ] };
-    m.praise = [{ id: "p1", author: { id: "salah", name: "Salah Ben Hassine" }, recipients: [{ id: "aicha", name: "Aicha Bouazizi" }],
-      value: { id: "v1", name: "Ownership" }, message: "The incident drill was the best we have run.", givenAt: "2026-10-05T10:00:00Z", reactions: [], canDelete: false }];
+    m.year = year({ scope: "You", total: 1, nextMove: null, planning: [group("submitted", ["Aicha Bouazizi"])] });
     render(<YearPage />);
-    expect(screen.getByText("Waiting on Mariam")).toBeTruthy();
-    // Her half under the next step: her goals, weighted while planning, with their line up; then the latest praise.
-    expect(screen.getByText("Your goals")).toBeTruthy();
-    expect(screen.getByText("Automate the regression suite")).toBeTruthy();
-    expect(screen.getByText("34%")).toBeTruthy();
-    expect(screen.getByText("Cut production incidents by 40%")).toBeTruthy();
-    expect(screen.getByText("Lately")).toBeTruthy();
-    expect(screen.getByText(/The incident drill was the best we have run/)).toBeTruthy();
-    expect(screen.getByText("Your plan is with Mariam")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Nudge Mariam" }));
-    await waitFor(() => expect(m.nudge).toHaveBeenCalledWith({ employeeIds: ["aicha"] }));
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith("/goals"));
+    expect(screen.queryByText("Waiting on Mariam")).toBeNull();
   });
 
   it("while goals run, the asks each have their nudge, with the goals by state and the company's goals against the pace (D-181)", async () => {
@@ -181,7 +163,7 @@ describe("The Year page", () => {
         goals: [{ id: "c1", title: "Cut production incidents by 40%", measure: "", version: 1, ownerName: "Karim Zouari", ownerEmployeeId: "k", teams: 5, progress: 61, pace: 52 }] },
     });
     render(<YearPage />);
-    expect(screen.getByText("612 approved goals")).toBeTruthy();
+    expect(screen.getByText("392 of 612 goals are on track")).toBeTruthy();
     expect(screen.getByText("61% now, 52% on pace")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Nudge the managers" }));
     await waitFor(() => expect(m.nudgeManagers).toHaveBeenCalled());
@@ -189,10 +171,14 @@ describe("The Year page", () => {
     await waitFor(() => expect(m.nudge).toHaveBeenCalledWith({ standings: ["lastMonth", "earlier", "never"] }));
   });
 
-  it("a round coming up opens by itself on its day, with what opens; Open it today launches it (D-74)", async () => {
+  it("a round coming up opens by itself on its day, with what opens; opening it today is confirmed in place, and someone who changed manager is settled first (D-74, B-760)", async () => {
     m.move.mockResolvedValue(undefined);
+    m.settle.mockResolvedValue({ settled: 1, opened: 0 });
     m.year = year({
       phase: "Execution", today: "2027-02-22",
+      reviewersToSettle: { roundId: "round-1", people: 1, cases: [{ kind: "changedManager", recordedAddsView: true,
+        people: [{ participantId: "p1", employeeId: "e1", name: "Oussama Gharbi" }],
+        recorded: { employeeId: "karim", name: "Karim Belhadj" }, suggested: { employeeId: "thomas", name: "Thomas Lefevre" } }] },
       nextMove: {
         from: "Execution", to: "Review", kind: "launchRound", canMove: true, blocker: null, roundId: "round-1", planningDeadline: null,
         affected: 99, people: [], opensOn: "2027-03-01",
@@ -209,7 +195,12 @@ describe("The Year page", () => {
     expect(screen.getByText("Managers write")).toBeTruthy();
     // The header's own move button gives way to the card.
     expect(screen.queryByRole("button", { name: /Open the review round|Launch/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open it today" }));
+    expect(screen.getByText("Who reviews Oussama Gharbi?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Thomas reviews" }));
+    await waitFor(() => expect(m.settle).toHaveBeenCalledWith({ roundId: "round-1", participantIds: ["p1"], reviewerEmployeeId: "thomas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open reviews today" }));
+    expect(m.move).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Open reviews" }));
     await waitFor(() => expect(m.move).toHaveBeenCalledWith({ expectedVersion: 4, to: "Review" }));
   });
 
@@ -281,6 +272,8 @@ describe("The Year page", () => {
     expect(m.release).toHaveBeenNthCalledWith(1, "round-1", 7, ids.slice(0, 8));
     expect(m.release).toHaveBeenNthCalledWith(2, "round-1", 8, ids.slice(8));
     expect(await screen.findByRole("heading", { name: "10 results are out; the year is closed" })).toBeTruthy();
+    // The moment after, as after the launch: a pop-up with where to see how it ended.
+    expect(within(await screen.findByRole("dialog")).getByRole("link", { name: /See the results/ })).toBeTruthy();
     expect(m.move).not.toHaveBeenCalled();
   }, 10_000);
 });

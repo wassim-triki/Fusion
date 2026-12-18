@@ -53,9 +53,11 @@ public sealed class ReviewRoundSubject : PerformanceChildEntity
         MarkUpdated();
     }
 
+    /// <summary>Who reviews them, until their review opens: in the Draft, or after launch for someone who waited (B-760).</summary>
     public void AssignReviewer(ReviewRound round, Guid reviewerId, string reviewerName)
     {
-        RequireDraft(round);
+        if (round.Id != ReviewRoundId) throw new InvalidOperationException("The subject belongs to another review round.");
+        if (round.State == ReviewRoundState.Closed) throw new InvalidOperationException("The round is closed.");
         if (reviewerId == Guid.Empty) throw new ArgumentException("A reviewer is required.", nameof(reviewerId));
         if (reviewerId == SubjectEmployeeId) throw new ArgumentException("A subject cannot review themself.", nameof(reviewerId));
         if (string.IsNullOrWhiteSpace(reviewerName)) throw new ArgumentException("A reviewer name is required.", nameof(reviewerName));

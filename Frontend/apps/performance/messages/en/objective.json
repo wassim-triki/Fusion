@@ -69,9 +69,12 @@
   "FeedbackSection": {
     "askForFeedbackOnThis": "Ask for feedback on this",
     "giveFeedback": "Give feedback",
-    "noFeedbackAboutThisObjective": "No feedback about this goal yet",
     "feedback": "Feedback · {length}",
-    "feedback2": "Feedback"
+    "feedback2": "Feedback",
+    "waitingOn": "Waiting on {names}",
+    "dueOn": "Due {date}",
+    "overdueSince": "Overdue since {date}",
+    "aColleague": "A colleague"
   },
   "StatusSection": {
     "theReviewer": "the reviewer",
@@ -108,18 +111,11 @@
     },
     "planWaiting": "plan waiting for approval"
   },
-  "back": {
-    "myPlan": "My Plan",
-    "theirPlan": "{name}’s plan",
-    "their": "Their",
-    "direction": "Organization direction"
-  },
   "GoalPanel": {
     "thisGoal": "This goal",
     "supportsNothingAbove": "Supports nothing above it",
     "companyGoal": "Company goal",
     "unitGoal": "Unit goal",
-    "ofThePlan": "{weight}% of the plan",
     "status": {
       "OnTrack": "On track",
       "AtRisk": "At risk",
@@ -178,5 +174,21 @@
     "AtRisk": "At risk",
     "OffTrack": "Off track",
     "since": "since {day}"
+  },
+  "DetailsSection": {
+    "measurement": "Measurement",
+    "stepCount": "{count, plural, one {# step} other {# steps}}",
+    "target": "Target",
+    "number": "A number",
+    "stepsMethod": "Steps",
+    "byHand": "A percentage you move",
+    "timeline": "Timeline",
+    "starts": "Starts",
+    "ends": "Ends",
+    "days": "{count} days",
+    "months": "{count} months",
+    "planWeight": "Plan weight",
+    "shareOfPlan": "Share of your plan",
+    "from": "From"
   }
 }

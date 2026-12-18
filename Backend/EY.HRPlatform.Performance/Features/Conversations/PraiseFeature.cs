@@ -4,6 +4,7 @@ using EY.HRPlatform.Performance.Domain.Conversations;
 using EY.HRPlatform.Performance.Domain.Notifications;
 using EY.HRPlatform.Performance.Domain.Settings;
 using EY.HRPlatform.Performance.Features.Failures;
+using EY.HRPlatform.Performance.Features.Security;
 using EY.HRPlatform.Performance.Features.Security.Policies;
 using EY.HRPlatform.Performance.Infrastructure.Audit;
 using EY.HRPlatform.Performance.Infrastructure.Core;
@@ -36,7 +37,8 @@ public sealed record PraiseDetailDto(bool Removed, PraiseDto? Praise);
 
 public sealed record PraisePageDto(IReadOnlyList<PraiseDto> Items, string? Next);
 
-public enum PraiseScope { All = 0, ForMe = 1, ByMe = 2 }
+/// <summary>Team: praise to the caller's current direct reports (praise is company-wide; this only narrows it).</summary>
+public enum PraiseScope { All = 0, ForMe = 1, ByMe = 2, Team = 3 }
 
 public sealed record GivePraiseRequest(Guid Id, IReadOnlyList<Guid> RecipientEmployeeIds, Guid ValueId, string Message);
 
@@ -91,7 +93,7 @@ public sealed class PraiseReader(PerformanceDbContext db)
 
 // ── Handlers ─────────────────────────────────────────────────────────────────
 
-public sealed class ListPraiseHandler(PerformanceDbContext db) : IQueryHandler<ListPraiseQuery, Result<PraisePageDto>>
+public sealed class ListPraiseHandler(PerformanceDbContext db, PerformanceViewer viewer) : IQueryHandler<ListPraiseQuery, Result<PraisePageDto>>
 {
     public const int MaxLimit = 20;
 
@@ -100,6 +102,11 @@ public sealed class ListPraiseHandler(PerformanceDbContext db) : IQueryHandler<L
         var me = query.Actor.EmployeeId;
         var items = PraisePolicy.Readable(db.Praise.AsNoTracking());
         if (query.EmployeeId is Guid person) items = items.Where(p => p.Recipients.Any(r => r.EmployeeId == person));
+        else if (query.Scope == PraiseScope.Team)
+        {
+            var reports = me == Guid.Empty ? [] : (await viewer.CurrentLineAsync(token)).DirectReportIds.ToList();
+            items = items.Where(p => p.Recipients.Any(r => reports.Contains(r.EmployeeId)));
+        }
         else
             items = query.Scope switch
             {

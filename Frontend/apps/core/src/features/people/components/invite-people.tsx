@@ -39,7 +39,7 @@ function nextMonday() {
 }
 
 function Card({ className, tour, children }: { className?: string; tour?: string; children: ReactNode }) {
-  return <section data-tour={tour} className={cn("grid content-start gap-4 rounded-surface bg-card p-6", className)}>{children}</section>;
+  return <section data-tour={tour} className={cn("grid content-start gap-4 rounded-surface bg-card p-surface", className)}>{children}</section>;
 }
 
 /** A few faces, overlapping: who an option reaches. */
@@ -130,7 +130,7 @@ export function InviteSkeleton() {
 function InviteBody() {
   return (
     <div aria-busy className="mx-auto grid w-full max-w-[52rem] gap-5">
-      <div className="grid gap-4 rounded-surface bg-card p-6">
+      <div className="grid gap-4 rounded-surface bg-card p-surface">
         <Skeleton className="h-6 w-20" />
         <div className="grid gap-2.5 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[9.5rem] rounded-inset" />)}</div>
         <div className="grid gap-2.5">{[100, 92, 80, 48, 40].map((width) => (
@@ -140,7 +140,7 @@ function InviteBody() {
         ))}</div>
         <Skeleton className="h-4 w-56" />
       </div>
-      <div className="grid gap-4 rounded-surface bg-card p-6">
+      <div className="grid gap-4 rounded-surface bg-card p-surface">
         <Skeleton className="h-6 w-36" />
         <div className="grid gap-6 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => (
           <div key={i} className="grid justify-items-center gap-2"><Skeleton className="size-8 rounded-full" /><Skeleton className="h-4 w-28" /><Skeleton className="h-3 w-32" /></div>

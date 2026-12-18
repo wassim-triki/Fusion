@@ -18,10 +18,10 @@ public sealed record CompanyImportResult(
     int Decided, IReadOnlyList<string> DecidedNames, int MissingEmail, int MissingPlace, string BroughtInBy,
     IReadOnlyList<WallGroupDto> Wall, IReadOnlyList<LeftOutDto> LeftOut, int Changed = 0, int Ended = 0);
 
-/// <summary>A person the bring-in creates (no ExistingId) or moves to a new job, unit or place on On.</summary>
+/// <summary>A person the bring-in creates (no ExistingId) or moves to a new job, unit or place on On; a former employee leaves after LastDay.</summary>
 public sealed record PlanPerson(
     string Key, string FirstName, string LastName, string? PreferredName, string Number, string? Email, Guid? ExistingId,
-    string JobKey, string UnitKey, string? PlaceKey, DateOnly Start, DateOnly On, string FileName, int Row);
+    string JobKey, string UnitKey, string? PlaceKey, DateOnly Start, DateOnly On, string FileName, int Row, DateOnly? LastDay = null);
 
 /// <summary>A reporting line to write on On; no manager means the person's line ends.</summary>
 public sealed record PlanLine(string PersonKey, string? ManagerKey, Guid? ManagerId, DateOnly On);
@@ -194,7 +194,8 @@ public sealed class CompanyImportBringIn(
             }
             assignedOn[person.Key] = on;
             people.Add(new PlanPerson(person.Key, person.FirstName, person.LastName, person.PreferredName, person.Number ?? generated.Dequeue(),
-                person.Email, person.ExistingId, person.JobKey, person.UnitKey, person.PlaceKey, person.StartDate, on, person.Origin.FileName, person.Origin.Row));
+                person.Email, person.ExistingId, person.JobKey, person.UnitKey, person.PlaceKey, person.StartDate, on, person.Origin.FileName, person.Origin.Row,
+                person.LastDay));
         }
 
         var byKey = proposal.People.ToDictionary(person => person.Key, StringComparer.Ordinal);
@@ -219,6 +220,8 @@ public sealed class CompanyImportBringIn(
             // Never before the manager holds a job here.
             if (managerKey is not null && assignedOn.TryGetValue(managerKey, out var managerOn)) on = Later(on, managerOn);
             else if (managerId is { } existingManager && held.GetValueOrDefault(existingManager)?.AssignedFrom is { } managerFrom) on = Later(on, managerFrom);
+            // A former employee whose manager came after they left had no line here.
+            if (person.LastDay is { } lastDay && on > lastDay) continue;
             lines.Add(new PlanLine(person.Key, managerKey, managerId, on));
         }
 
@@ -340,6 +343,14 @@ public sealed class CompanyImportBringIn(
             Ok(await mutation.EndEmploymentReleasingReportsAsync(end.EmployeeId,
                 new EndEmploymentInput(Utc(end.LastDay), "Not in the import's files", WorkforceSourceType.Import, $"CompanyImport:{session.Id}", session.Id),
                 actor, cancellationToken));
+        // Former employees in the files leave on their own last day, after their job and line are in.
+        foreach (var person in plan.People.Where(person => person.LastDay is not null && person.ExistingId is null))
+        {
+            Ok(await mutation.EndEmploymentReleasingReportsAsync(run.Employees[person.Key],
+                new EndEmploymentInput(Utc(person.LastDay!.Value), "Left before the import", WorkforceSourceType.Import, $"CompanyImport:{session.Id}", session.Id),
+                actor, cancellationToken));
+            await db.SaveChangesAsync(cancellationToken);
+        }
         run.EndsDone = true;
         session.RecordBatch(CompanyImportJson.Write(run));
         await db.SaveChangesAsync(cancellationToken);

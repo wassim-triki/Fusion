@@ -6,6 +6,7 @@ import { FeedbackSection } from "./feedback-section";
 const state = vi.hoisted(() => ({ items: [] as unknown[] }));
 vi.mock("../../../api/use-conversations", () => ({
   useFeedbackList: () => ({ data: { items: state.items, next: null }, isLoading: false }),
+  useFeedbackRequests: () => ({ data: { toAnswer: [], mine: [] } }),
   useFeedbackItem: () => ({ data: undefined, error: null }),
   useGiveFeedback: () => ({ mutateAsync: vi.fn(), isLoading: false, error: null }),
   useAskForFeedback: () => ({ mutateAsync: vi.fn(), isLoading: false, error: null }),
@@ -21,6 +22,7 @@ vi.mock("@repo/auth", () => ({ useAuth: () => ({ user: { employeeId: "me" } }) }
 vi.mock("../../../api/use-performance", () => ({ usePersonSummary: () => ({ data: undefined, isLoading: false, error: null }) }));
 vi.mock("@repo/api/query", () => ({ useReactToPraise: () => ({ mutate: vi.fn(), isLoading: false }), useCompanyValues: () => ({ data: [{ id: "v1", name: "Collaboration" }] }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@repo/performance-ui", async (original) => ({ ...(await original<object>()), RequestPanel: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => "/" }));
 
 function record(can: { give: boolean; ask: boolean }): ObjectiveRecord {

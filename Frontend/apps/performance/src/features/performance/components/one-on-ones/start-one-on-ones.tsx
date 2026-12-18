@@ -103,6 +103,7 @@ function StartForm({
       <div className="space-y-2">
         <p className="type-label text-foreground">{t("howOften")}</p>
         <Segmented
+          variant="field"
           label={t("howOften")}
           value={cadence}
           onChange={setCadence}

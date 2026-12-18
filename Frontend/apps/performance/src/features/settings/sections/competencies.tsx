@@ -704,7 +704,7 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
   if (!data) body = null;
   else if (families.length === 0)
     body = (
-      <section className="flex flex-col gap-3 rounded-surface bg-card p-6">
+      <section className="flex flex-col gap-3 rounded-surface bg-card p-surface">
         <h2 className="type-section-title text-foreground">{t("byJob")}</h2>
         <p className="type-body-secondary text-muted-foreground">{t("noFamilies")}</p>
         <a href={buildShellUrl("/core/organization/jobs").toString()} className="w-fit type-meta-strong text-primary-ink hover:underline">
@@ -714,7 +714,7 @@ export function CompetenciesSettings({ section }: { section: FusionSettingsSecti
     );
   else if (intro)
     body = (
-      <section className="flex flex-col gap-5 rounded-surface bg-card p-6">
+      <section className="flex flex-col gap-5 rounded-surface bg-card p-surface">
         <div className="flex flex-wrap items-baseline gap-3">
           <h2 className="type-section-title text-foreground">{t("byJob")}</h2>
           <span className="ms-auto type-meta text-muted-foreground">{t("fromCore", { families: families.length, levels: levelCount })}</span>

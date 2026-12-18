@@ -132,7 +132,7 @@ export function WorkList({
   return (
     <div lang={locale} className={className}>
       {items.length === 0 && loading.length === 0 && failed.length === 0 ? (
-        <p className="px-5 py-4 type-body-secondary text-muted-foreground in-data-padded:p-0">{emptyLabel ?? t("empty")}</p>
+        <p className="px-surface py-4 type-body-secondary text-muted-foreground in-data-padded:p-0">{emptyLabel ?? t("empty")}</p>
       ) : null}
       {items.length > 0 || loading.length > 0 ? (
         // Its own card on the canvas; inside a section the rows run edge to edge.
@@ -149,7 +149,7 @@ export function WorkList({
                 {renderLink({
                   href: item.href,
                   className: cn(
-                    "group flex min-h-[68px] items-center gap-3.5 px-5 py-3 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
+                    "group flex min-h-[68px] items-center gap-3.5 px-surface py-3 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
                     decides && "min-w-0 flex-1 pe-3"
                   ),
                   children: (
@@ -188,7 +188,7 @@ export function WorkList({
             );
           })}
           {loading.map((module) => (
-            <li key={`loading-${module.key}`} aria-busy aria-label={t("loadingModule", { module: module.label })} className="flex min-h-[68px] items-center gap-3.5 px-5 py-3">
+            <li key={`loading-${module.key}`} aria-busy aria-label={t("loadingModule", { module: module.label })} className="flex min-h-[68px] items-center gap-3.5 px-surface py-3">
               <Skeleton className="size-10 rounded-full" />
               <div className="flex-1 space-y-1.5">
                 <Skeleton className="h-3.5 w-1/2" />
@@ -199,7 +199,7 @@ export function WorkList({
         </ul>
       ) : null}
       {failed.map((module) => (
-        <p key={module.key} role="status" className="px-5 py-3 type-meta text-muted-foreground">
+        <p key={module.key} role="status" className="px-surface py-3 type-meta text-muted-foreground">
           {t("moduleFailed", { module: module.label })}
         </p>
       ))}

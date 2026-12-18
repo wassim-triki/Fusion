@@ -10,7 +10,6 @@ import {
 } from "@/features/performance/components/one-on-ones/one-on-one-skeletons";
 import {
   FeedbackPageSkeleton,
-  RequestSkeleton,
   WorkspaceSkeleton,
 } from "./workspace-skeletons";
 
@@ -27,8 +26,6 @@ export function PerformanceRouteSkeleton({ label }: { label?: string }) {
   else if (path === "/feedback") skeleton = <FeedbackPageSkeleton />;
   else if (path === "/year/setup") skeleton = <PageSkeleton rows={5} width="wide" />;
   else if (path === "/reviews") skeleton = <WorkspaceSkeleton />;
-  else if (path.startsWith("/feedback/requests/"))
-    skeleton = <RequestSkeleton />;
   else if (path.startsWith("/reviews/peer-requests/"))
     skeleton = <PageSkeleton rows={5} />;
   else if (path.startsWith("/reviews/"))

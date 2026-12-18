@@ -108,7 +108,19 @@
     "withdrawConfirm": "Retirer l'invitation",
     "keepInvitation": "La garder",
     "withdrawn": "Invitation de {name} retirée",
-    "withdrawFailed": "L'invitation n'a pas été retirée. Réessayez."
+    "withdrawFailed": "L'invitation n'a pas été retirée. Réessayez.",
+    "waitingOn": "En attente du mot de passe de {first}",
+    "linkUntil": "Le lien est valable jusqu’au {date}",
+    "someoneElse": "Inviter quelqu’un d’autre",
+    "replaceLabel": "Son e-mail",
+    "replace": "L’inviter à la place",
+    "replaced": "{email} est invité à la place",
+    "replaceFailed": "L’invitation n’a pas été remplacée. Réessayez.",
+    "cancel": "Annuler",
+    "resendTo": "Renvoyer le lien à {first}",
+    "reissueTo": "Envoyer un nouveau lien à {first}",
+    "someoneElseInstead": "Inviter quelqu'un d'autre à la place",
+    "withdrawInvitation": "Retirer l'invitation"
   },
   "activity": {
     "title": "Activité",
@@ -131,7 +143,16 @@
     "notGiven": "Non renseigné",
     "unavailable": "Illisible pour l'instant",
     "opened": "Ouverte",
-    "openedOn": "Ouverte le {date}"
+    "openedOn": "Ouverte le {date}",
+    "theirTime": "Leur heure",
+    "same": "À {city}, même heure que vous",
+    "ahead": "À {city}, {count, plural, one {# heure} other {# heures}} d'avance sur vous",
+    "behind": "À {city}, {count, plural, one {# heure} other {# heures}} de retard sur vous",
+    "neverTitle": "Ne quitte jamais l'entreprise",
+    "neverNames": "Les noms",
+    "neverRecords": "Les dossiers des employés",
+    "neverReviews": "Les évaluations et objectifs",
+    "counts": "{people, plural, one {<b>#</b> personne} other {<b>#</b> personnes}}, <b>{signed}</b> connectées cette semaine"
   },
   "passport": {
     "kind": "Entreprise · Fusion",
@@ -145,5 +166,12 @@
     "units": "{count, plural, one {# unité} other {# unités}}",
     "signingIn": "Connexions",
     "thisWeek": "cette semaine"
+  },
+  "hero": {
+    "isOpen": "{name} est ouverte",
+    "inHands": "{name} est entre les mains de {first}",
+    "openedOn": "Ouverte le {date}",
+    "activatedOn": "Activée le {date}",
+    "modules": "{count, plural, one {# module} other {# modules}}"
   }
 }

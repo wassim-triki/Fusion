@@ -135,7 +135,7 @@ function GoalCard({ goal, plan, cycleId, employeeId, onEdit }: {
   };
 
   return (
-    <div className={cn("rounded-surface bg-card p-5", goal.carriedToCycleName && "opacity-75")}>
+    <div className={cn("rounded-surface bg-card p-surface", goal.carriedToCycleName && "opacity-75")}>
       <div className="flex items-start gap-4">
         <StatusMark status={goal.status} />
         <div className="min-w-0 flex-1">
@@ -402,6 +402,7 @@ function GoalComposer({ plan, cycleId, employeeId, goal, onClose }: {
           <fieldset className="space-y-1.5">
             <legend className="type-label text-foreground">{t("status")}</legend>
             <Segmented
+              variant="field"
               fill
               label={t("status")}
               value={status}

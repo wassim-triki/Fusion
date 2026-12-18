@@ -13,7 +13,7 @@ import { planHref } from "@/lib/performance-routes";
 import { reportPerformanceFailure } from "../../api/performance-failure";
 import { useYearCommands } from "../../api/use-workspace";
 import { GoalState } from "../objective-record/goal-state";
-import { GOAL_HUES, useGoalFigure } from "../year/year-goals";
+import { GOAL_HUES, useGoalFigure } from "@repo/performance-ui";
 import { dayMonth, firstName } from "../year/year-words";
 import { byState, type GoalTree } from "./goals-company";
 
@@ -35,7 +35,7 @@ const GOALS_SHOWN = 6;
  * coloured by what they sit under. A plan opens in the wide panel (D-109). People in the team see the goal and the
  * goals under it; the plan rows are their manager's.
  */
-export function TeamGoals({ tree, unitId, cycleId, team, onOpen, onOpenCompany, add }: {
+export function TeamGoals({ tree, unitId, cycleId, team, onOpen, onOpenCompany, writer, writing = false }: {
   tree: GoalTree;
   unitId: string;
   cycleId: string;
@@ -43,8 +43,10 @@ export function TeamGoals({ tree, unitId, cycleId, team, onOpen, onOpenCompany, 
   team: TeamYearDto | undefined;
   onOpen: (id: string) => void;
   onOpenCompany: () => void;
-  /** The way to add a unit goal, for people who may. */
-  add?: ReactNode;
+  /** The team goal writer, for people who may write it: in place of the goal until there is one (B-747). */
+  writer?: ReactNode;
+  /** Another team goal is being written: the writer shows above the goals there are. */
+  writing?: boolean;
 }) {
   const t = useTranslations("goals.Team");
   const goals = useMemo(() => [...tree.byId.values()].filter((node) => node.kind === "OrgUnit" && node.orgUnitId === unitId), [tree, unitId]);
@@ -59,11 +61,13 @@ export function TeamGoals({ tree, unitId, cycleId, team, onOpen, onOpenCompany, 
   return (
     <>
       {people.length ? <Waiting people={people} cycleId={cycleId} /> : null}
+      {writing && goals.length > 0 ? writer : null}
       {goals.length === 0 ? (
-        <section className="flex flex-wrap items-center gap-4 rounded-surface px-6 py-[22px] ring-[1.5px] ring-inset ring-border">
-          <span className="type-narrative grow text-muted-foreground">{t("noTeamGoal")}</span>
-          {add}
-        </section>
+        writer ?? (
+          <section className="rounded-surface px-6 py-[22px] ring-[1.5px] ring-inset ring-border">
+            <span className="type-narrative text-muted-foreground">{t("noTeamGoal")}</span>
+          </section>
+        )
       ) : (
         goals.map((goal) => (
           <TeamGoalHero key={goal.id} goal={goal} parent={goal.parentId ? tree.byId.get(goal.parentId) ?? null : null} hue={hueOf(goal)}
@@ -199,6 +203,15 @@ function PlanRows({ people, cycleId, teamIds, hue }: { people: TeamYearPersonDto
       .then(() => { setNudged((before) => new Set([...before, person.employeeId])); toast.success(t("nudged", { name: firstName(person.name) })); })
       .catch((error) => reportPerformanceFailure(error, t("nudgeFailed")));
   const others = people.some((person) => person.goals.some((goal) => !goal.parentObjectiveId || !teamIds.has(goal.parentObjectiveId)));
+  // Nobody has started yet (the year's first days): one line with their faces, not a row of Nudges each (B-746).
+  if (people.every((person) => person.planStatus === "NotStarted"))
+    return (
+      <section className="flex flex-wrap items-center gap-4 rounded-surface bg-card px-[26px] py-5">
+        <h2 className="type-section-title text-foreground">{t("plans")}</h2>
+        <AvatarStack names={people.map((person) => person.name)} ids={people.map((person) => person.employeeId)} size="sm" max={8} />
+        <span className="type-label text-foreground">{t("noneStarted", { count: people.length })}</span>
+      </section>
+    );
   return (
     <section className="grid rounded-surface bg-card pt-5 pb-1.5">
       <div className="flex items-baseline gap-3 px-[26px] pb-3">

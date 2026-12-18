@@ -58,6 +58,8 @@ export interface FusionWorkLine {
 export interface FusionWorkDone {
   title: string;
   detail?: string | null;
+  /** Where the result can be seen, e.g. the 1:1 the goal went on. */
+  href?: string | null;
 }
 
 export interface FusionWorkAction {

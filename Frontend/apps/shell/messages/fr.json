@@ -140,7 +140,7 @@
       "passwordsDoNotMatch": "Les mots de passe ne correspondent pas encore",
       "submit": "Créer mon compte",
       "haveAccount": "Vous avez déjà un compte Fusion ? <signIn>Connectez-vous</signIn> pour continuer",
-      "worksHere": "Travaillez-vous chez {tenant} ?",
+      "worksHere": "Je travaille chez {tenant}",
       "worksHereYes": "Oui",
       "worksHereNo": "Non",
       "jobTitle": "Votre poste",
@@ -421,13 +421,14 @@
       "approved": "Approuvé",
       "done": "{action} : fait",
       "undo": "Annuler",
+      "seeIt": "L'ouvrir",
       "open": "Ouvrir",
       "booked": "Planifié",
       "bookHint": "Choisissez-en un, il arrive dans les deux agendas",
       "failed": "Ça n'a pas abouti. Réessayez.",
       "close": "Fermer",
-      "sendBack": "Renvoyer avec une note",
-      "toldCanStart": "{name} est prévenu(e) et peut commencer à mettre à jour ses objectifs",
+      "seePlan": "Voir le plan de {name}",
+      "sendBack": "Renvoyer",
       "more": "{count, plural, one {# autre} other {# autres}}",
       "putOnNext": "Le mettre au prochain 1:1",
       "openGoal": "Ouvrir l'objectif",
@@ -497,12 +498,18 @@
         "Review": "Évaluation",
         "ResultsOut": "Résultats"
       },
-      "today": "Aujourd'hui · jour {day}",
+      "today": "Jour {day}",
       "done": {
         "Planning": "Plans approuvés",
         "Execution": "Objectifs en cours",
         "Review": "Évaluations écrites",
         "ResultsOut": "Résultats publiés"
+      },
+      "heading": {
+        "Planning": "{year} est en préparation",
+        "Execution": "Les objectifs de {year} sont en cours",
+        "Review": "Les évaluations de {year} sont ouvertes",
+        "ResultsOut": "Les résultats de {year} sont publiés"
       }
     },
     "around": {
@@ -579,7 +586,8 @@
       "yourManager": "Votre manager",
       "new": "Nouveau",
       "sayHi": "Dire bonjour",
-      "anniversary": "{context} {day}"
+      "anniversary": "{context} {day}",
+      "more": "+{count} autres"
     },
     "line": {
       "title": "Les 30 prochains jours",
@@ -615,7 +623,14 @@
       "from": "De la part de {manager}",
       "read": "La lire"
     },
-    "reviewsDue": "Revues pour le {day}, {count} à écrire"
+    "reviewsDue": "Revues pour le {day}, {count} à écrire",
+    "midYearCheckIns": {
+      "title": "{count, plural, other {Points de mi-année avec # membres de votre équipe}}",
+      "names": "{names}{count, plural, =0 {} other { et # autres}}",
+      "put": "Les mettre aux ordres du jour",
+      "done": "{count, plural, other {Sur # ordres du jour}}",
+      "retry": "Réessayer"
+    }
   },
   "app": {
     "error": {

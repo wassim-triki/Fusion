@@ -38,9 +38,9 @@
   },
   "RequestComposer": {
     "askForFeedback": "Ask for feedback",
-    "howIsLanding": "How is \"{title}\" landing?",
     "yourQuestion": "Your question",
-    "ask": "Ask",
+    "questionPlaceholder": "What would you like them to look at?",
+    "ask": "Who to ask",
     "about": "About",
     "answerBy": "Answer by",
     "cancel": "Cancel",
@@ -48,12 +48,6 @@
     "sendRequest": "Send request",
     "askedColleague": "Asked {length} colleague.",
     "askedColleagues": "Asked {length} colleagues."
-  },
-  "DueBlock": {
-    "overdue": "Overdue",
-    "due": "Due",
-    "today": "Today",
-    "tomorrow": "Tomorrow"
   },
   "FeedbackDrawer": {
     "aColleague": "A colleague",
@@ -93,17 +87,27 @@
     "feedback": "Feedback",
     "askForFeedback": "Ask for feedback",
     "giveFeedback": "Give feedback",
-    "noFeedbackAboutYourTeam": "No feedback about your team yet",
-    "toAnswer": "To answer",
-    "whatYouGot": "What you got",
-    "aboutYourTeam": "About your team",
     "nothingYet": "Nothing asked of you, nothing in yet",
     "askAboutOneOfYourGoals": "Ask about one of your goals",
-    "askAboutIt": "Ask about it"
-  },
-  "FeedbackPage": {
-    "feedback": "Feedback",
-    "showOlder": "Show older"
+    "askAboutIt": "Ask about it",
+    "givePraise": "Give praise",
+    "waitingOnYou": "Waiting on you",
+    "yourTeam": "Your team",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "forYou": "For you",
+    "sayThanks": "Say thanks",
+    "answeredName": "answered {name}, {day}",
+    "answeredYou": "answered you, {day}",
+    "helpedName": "helped {name}, {day}",
+    "praise": "Praise",
+    "praiseName": "Praise {name}",
+    "showMore": "Show {count} more",
+    "praiseKind": "Praise",
+    "feedbackKind": "Feedback",
+    "managerOnly": "Manager only",
+    "nothingYetAbout": "Nothing yet",
+    "feedbackCount": "{count} feedback",
+    "praiseCount": "{count} praise"
   },
   "FeedbackCard": {
     "to": "to",
@@ -116,57 +120,15 @@
     "whatYouAsked": "What you asked"
   },
   "AskedOfYou": {
-    "askedYou": "asked you · {requestedAt}",
     "overdue": "Overdue since {dueDate}",
-    "by": "By {dueDate}"
+    "by": "By {dueDate}",
+    "answer": "Answer",
+    "asksYou": "asks you",
+    "question": "Question"
   },
   "YourRequest": {
-    "overdue": "Overdue",
-    "due": "Due",
     "closed": "Closed",
     "ofAnswered": "{answered} of {invited} answered"
-  },
-  "RequestView": {
-    "askedYou": "{name} asked you",
-    "open": "Open",
-    "closed": "Closed",
-    "asked": "Asked {requestedAt}",
-    "due": "· due {dueDate}",
-    "closed2": "· closed {closedAt}",
-    "closeRequest": "Close request",
-    "askedOfYou": "Asked of you",
-    "yourRequests": "Your requests"
-  },
-  "FullView": {
-    "asked": "Asked",
-    "answered": "{answered} answered",
-    "declined": "· {declined} declined",
-    "waiting": "· {length} waiting",
-    "answers": "Answers",
-    "hasntAnsweredYet": "{name} hasn't answered yet",
-    "noAnswers": "No answers",
-    "declined2": "{name} declined: {declineReason}",
-    "statusAnswered": "Answered",
-    "answeredOn": "Answered {day}",
-    "statusDeclined": "Declined",
-    "statusWaiting": "Waiting"
-  },
-  "InviteeView": {
-    "answered": "Answered {sentAt}",
-    "yourAnswer": "Your answer",
-    "youDeclinedThisRequest": "You declined this request.",
-    "closedThisRequest": "{name} closed this request.",
-    "yourFeedbackFor": "Your feedback for {name}",
-    "yourAnswerFor": "Your answer for {name}",
-    "andTheirManagerReadIt": "{name} and their manager read it, with your name",
-    "decline": "Decline",
-    "sendAnswer": "Send answer",
-    "reason": "Reason",
-    "optional": "(optional)",
-    "declineRequest": "Decline request"
-  },
-  "RequestSkeleton": {
-    "loadingThisRequest": "Loading this request"
   },
   "RequestUpdateDialog": {
     "askForAnUpdate": "Ask {personName} for an update",
@@ -191,21 +153,6 @@
   "ObjectiveRequestMarker": {
     "asked": "{value} asked · {formatDate}"
   },
-  "RequestDrawer": {
-    "yourRequest": "Your request",
-    "yourRequestDue": "Your request · due {dueDate}",
-    "yourRequestClosed": "Your request · closed",
-    "asked": "Asked",
-    "answered": "Answered",
-    "declined": "Declined",
-    "waiting": "Not yet",
-    "answers": "{count, plural, =0 {Answers} other {Answers · #}}",
-    "noAnswersYet": "No answers yet",
-    "aColleague": "A colleague",
-    "openTheRequest": "Open the request",
-    "unavailable": "This request isn't available to you.",
-    "loading": "Loading the request"
-  },
   "PraiseWall": {
     "praiseSomeone": "Praise someone",
     "who": "Who",
@@ -215,16 +162,14 @@
     "whatTheyDid": "What they did",
     "whatDidNameDo": "What did {name} do?",
     "whatDidTheyDo": "What did they do?",
-    "managerHears": "{name}'s manager hears about it too",
-    "managersHear": "Their managers hear about it too",
     "everyoneSees": "Everyone in the company sees it",
     "sendPraise": "Send praise",
     "sentTo": "Praise sent to {names}",
     "undo": "Undo",
-    "couldNotUndo": "Couldn't take it back"
-  },
-  "GotGroup": {
-    "ofAnswered": "{answered} of {invited} answered",
-    "hasntAnsweredYet": "{name} hasn't answered yet"
+    "couldNotUndo": "Couldn't take it back",
+    "praiseName": "Praise {name}",
+    "remove": "Remove {name}",
+    "addSomeone": "Add someone",
+    "whichValue": "Which value did it show?"
   }
 }

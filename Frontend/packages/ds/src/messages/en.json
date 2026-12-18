@@ -234,7 +234,8 @@
         "as": "Export as {format}",
         "failed": "The file didn't download. Try again."
       },
-      "addFilterFor": "Filter by {field}"
+      "addFilterFor": "Filter by {field}",
+      "empty": "Nothing here yet"
     },
     "topBar": {
       "language": "Language",

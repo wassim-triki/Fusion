@@ -226,4 +226,47 @@ public sealed class InsightsHttpTests
         using var manager = factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: Manager);
         Assert.Equal(HttpStatusCode.Forbidden, (await manager.GetAsync($"/api/performance/insights?cycleId={world.Cycle.Id}")).StatusCode);
     }
+    [Fact]
+    public async Task Report_fields_answer_admins_for_everyone_managers_for_their_people_and_nobody_across_tenants()
+    {
+        await using var factory = new PerformanceApiFactory();
+        CalibrationWorld.World world;
+        await using (var db = factory.Store.NewContext())
+        {
+            world = await CalibrationWorld.SeedAsync(db, factory.Store, [new("Aya", "Lina"), new("Bilel", "Lina"), new("Cyrine", "Omar")],
+                potential: false, start: Today.AddMonths(-10), cycleName: "FY2027");
+            foreach (var review in await db.PerformanceReviews.ToListAsync())
+            {
+                review.SubmitManagerAssessment(review.ReviewerEmployeeId, "A year.", 3, DateTime.UtcNow.AddDays(-2));
+                review.CompleteCalibration(3, false);
+                review.Finalize("{}", 3, FinalRatingSources.Calibration, DateTime.UtcNow.AddDays(-1));
+            }
+            await db.SaveChangesAsync();
+        }
+        var ids = world.Reviews.Select(r => r.SubjectEmployeeId).Append(Guid.NewGuid()).ToArray();
+        async Task<JsonElement> AskAsync(HttpClient client)
+        {
+            using var response = await client.PostAsJsonAsync("/api/performance/insights/report-fields", new { employeeIds = ids });
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data");
+        }
+        static string[] Names(JsonElement data, CalibrationWorld.World world) => data.GetProperty("people").EnumerateArray()
+            .Select(p => world.Reviews.Single(r => r.SubjectEmployeeId == p.GetProperty("employeeId").GetGuid()).SubjectDisplayName).Order().ToArray();
+
+        using var admin = factory.CreateAuthenticatedClient(employeeId: Guid.NewGuid(), permissions: Admin);
+        var all = await AskAsync(admin);
+        Assert.Equal("FY2027", all.GetProperty("ratingYear").GetString());
+        Assert.Equal(["Aya", "Bilel", "Cyrine"], Names(all, world));
+        Assert.All(all.GetProperty("people").EnumerateArray(), p => Assert.Equal("released", p.GetProperty("review").GetString()));
+        Assert.All(all.GetProperty("people").EnumerateArray(), p => Assert.False(string.IsNullOrEmpty(p.GetProperty("rating").GetString())));
+
+        var lina = world.Reviews.First(r => r.ReviewerDisplayName == "Lina").ReviewerEmployeeId;
+        using var manager = factory.CreateAuthenticatedClient(employeeId: lina, permissions: Manager);
+        Assert.Equal(["Aya", "Bilel"], Names(await AskAsync(manager), world));
+
+        using var other = factory.CreateAuthenticatedClient(tenantId: Guid.NewGuid(), employeeId: Guid.NewGuid(), permissions: Admin);
+        var none = await AskAsync(other);
+        Assert.Empty(none.GetProperty("people").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, none.GetProperty("ratingYear").ValueKind);
+    }
 }

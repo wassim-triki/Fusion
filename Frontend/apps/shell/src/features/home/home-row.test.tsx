@@ -12,6 +12,7 @@ import { shellMessages } from "@/test/intl";
 import { HomeRow, UNDO_MS } from "./home-row";
 
 const m = vi.hoisted(() => ({ post: vi.fn(), invalidate: vi.fn(), toast: vi.fn() }));
+vi.mock("./home-feedback", () => ({ feedbackRequestId: () => null, AnswerFeedbackButton: () => null }));
 vi.mock("sonner", () => ({ toast: { success: m.toast } }));
 /** The Undo the answer's toast offers. */
 const undo = () => (m.toast.mock.calls.at(-1)?.[1] as { action: { label: string; onClick: () => void } }).action;

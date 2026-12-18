@@ -36,8 +36,7 @@
     "noOneOnOne": "{count, plural, one {<em># مدير</em> لم يعقد} other {<em># مديرين</em> لم يعقدوا}} اجتماعًا فرديًا مع أحد منذ ستة أسابيع",
     "plansNotApproved": "{count, plural, one {<em># خطة</em> لم تُعتمد} other {<em># خطط</em> لم تُعتمد}} بعد",
     "goalsBar": {
-      "title": "{count, plural, one {# هدف معتمد} other {# أهداف معتمدة}}",
-      "onTrack": "على المسار",
+      "onTrackOf": "{count} من {total} أهداف على المسار",
       "atRisk": "في خطر",
       "offTrack": "خارج المسار",
       "noUpdate": "بلا تحديث",
@@ -69,7 +68,7 @@
     "planWith": "خطتك لدى {name}",
     "reviewWith": "{name} يكتب تقييمك",
     "inDays": "{count, plural, =0 {اليوم} one {بعد يوم} two {بعد يومين} few {بعد # أيام} other {بعد # يومًا}}",
-    "roundOpened": "الجولة مفتوحة؛ أُبلغ الجميع",
+    "roundOpened": "الجولة مفتوحة وقد أُبلغ الجميع",
     "couldntOpen": "تعذّر فتح الجولة.",
     "reviewsDue": "المراجعات مستحقة في {day}، {count, plural, =0 {اليوم} one {بعد يوم} two {بعد يومين} few {بعد # أيام} other {بعد # يومًا}}",
     "nudgeTheCount": "{count, plural, one {تذكيره} other {تذكير الـ #}}",
@@ -100,7 +99,11 @@
       "manager": "تذكير واحد إلى {name}",
       "teamGoal": "تذكير واحد لكل منهم يفتح هدف فريقه"
     },
-    "openItToday": "افتحها اليوم",
+    "openToday": "فتح التقييمات اليوم",
+    "openTitle": "فتح التقييمات اليوم؟",
+    "openBody": "سيتم إبلاغ {count, plural, one {شخص واحد} other {# أشخاص}} الآن بدلاً من {day}. بعد فتح التقييمات لا يمكن إغلاقها من جديد.",
+    "keepDay": "الإبقاء على {day}",
+    "openReviews": "فتح التقييمات",
     "resultsOutToday": "{count, plural, one {نتيجة واحدة} other {# نتائج}} اليوم، وأُبلغ كل شخص ومديره",
     "round": {
       "selfReviews": "التقييمات الذاتية المفتوحة",
@@ -110,9 +113,9 @@
       "onceSelf": "بعد تسليم التقييم الذاتي",
       "reviewsDue": "التقييمات مستحقة {day}",
       "calibration": "المعايرة",
-      "youAndManagers": "أنت والمديرون، {day}",
+      "youAndManagers": "أنت والمديرون",
       "due": "الموعد {day}",
-      "peersEach": "{count} لكل شخص، يختارهم مديروهم"
+      "peersEach": "{count} لكل شخص"
     },
     "release": {
       "ready": "جاهزة",
@@ -135,7 +138,9 @@
       "from": "من {name}",
       "teams": "{count, plural, =0 {لا فريق تحته بعد} one {فريق واحد تحته} other {# فرق تحته}}",
       "title": "أهداف الشركة",
-      "open": "الأهداف ›"
+      "open": "الأهداف ›",
+      "noTeam": "في انتظار فرقه",
+      "moreTeams": "+{count}"
     },
     "teamGoalsDue": "أهداف الفرق مستحقة في {day}، {days, plural, =0 {اليوم} one {خلال يوم} other {خلال # أيام}}",
     "teamsWithoutGoal": "{count, plural, one {<em>فريق واحد</em> ليس له} other {<em># فرق</em> ليس لها}} هدف بعد",
@@ -148,8 +153,7 @@
     "withManagers": "{count, plural, one {خطة لدى مديرها} other {خطط لدى مديريها}}",
     "oldestSince": "أقدمها منذ {day}",
     "plansBar": {
-      "title": "الخطط",
-      "approvedOf": "{count} من {total} معتمدة",
+      "approvedOf": "{count} من {total} خطط معتمدة",
       "approved": "معتمدة",
       "withManagers": "لدى المديرين",
       "writing": "قيد الكتابة",
@@ -267,8 +271,6 @@
     "ofOut": "من {total} نُشرت",
     "keepOpen": "أبقِ هذه الصفحة مفتوحة حتى ينتهي العدّ",
     "toGo": "بقي {count}",
-    "hold": "{count, plural, one {اضغط مطوّلًا لنشر نتيجة واحدة} other {اضغط مطوّلًا لنشر # نتائج}}",
-    "keepHolding": "واصل الضغط",
     "areOut": "{count, plural, one {<em># نتيجة</em> صدرت؛ والسنة أُغلقت} other {<em># نتائج</em> صدرت؛ والسنة أُغلقت}}",
     "ready": "جاهزة كما هي",
     "eachTold": "أُبلغ كل شخص ومديره",
@@ -286,7 +288,7 @@
     "reaches": "من تصله",
     "calibration": "المعايرة: {looked} روجعت، {changed} عُدّلت",
     "calibrationLink": "المعايرة",
-    "seeHowItEnded": "شاهد كيف انتهت",
+    "seeHowItEnded": "عرض النتائج",
     "released": "صدرت",
     "toldByEmail": "أُبلغ كل واحد بالبريد وفي الرئيسية",
     "acknowledgedSoFar": "أقرّوا حتى الآن",
@@ -301,6 +303,15 @@
       "managerBody": "{count, plural, one {يرى نتيجة موظفه ويمكنه مناقشتها في لقاء فردي} other {يرى نتيجة كل واحد من {count} موظفيه ويمكنه مناقشتها في لقاء فردي}}",
       "you": "أنت",
       "youBody": "تعرض التحليلات كيف انتهت السنة"
+    },
+    "hold": "{count, plural, one {اضغط مطوّلًا لنشر نتيجة واحدة} other {اضغط مطوّلًا لنشر # نتائج}}",
+    "out": {
+      "title": "صدرت {count} نتيجة",
+      "told": "تم إبلاغ كل شخص ومديره بالبريد وعلى الصفحة الرئيسية.",
+      "lookedAtLabel": "روجعت في المعايرة",
+      "lookedAt": "{count}، غُيّر {changed}",
+      "writingLabel": "ما زالت قيد الكتابة",
+      "seeHow": "عرض النتائج"
     }
   },
   "YearSetup": {
@@ -475,21 +486,64 @@
     "goalsFrom": "من {name}",
     "kept": "محفوظ",
     "keepIt": "احتفظ به",
-    "addCompanyGoal": "أضف هدفًا للشركة",
-    "goalsLeft": "{count, plural, one {# إضافي} other {# إضافية}}",
     "teamsCount": "{count, plural, one {فريق واحد} other {# فرق}}",
-    "teamsUnder": "تضع أهدافها تحت هذه",
-    "figureFrom": "{what}، من {from}",
-    "figureFromOnly": "من {from}",
-    "figureMilestones": "{count, plural, one {مرحلة} other {مراحل}}",
-    "figureManual": "منجز، يُحسب يدويًا",
     "noOwnerYet": "لا مسؤول بعد",
-    "goalFor": "هدف للشركة لـ {name}",
     "theGoal": "الهدف",
     "owner": "المسؤول",
     "cancel": "إلغاء",
     "addTo": "أضف إلى {name}",
-    "saveGoal": "احفظ الهدف"
+    "saveGoal": "احفظ الهدف",
+    "ideasTitle": "أفكار للبدء",
+    "writeYourOwn": "اكتب هدفك",
+    "useIdea": "استخدمه",
+    "howItShows": "كيف يظهر",
+    "teamsWrite": "يكتب كل قائد فريق هدف فريقه تحت هذه",
+    "ideas": {
+      "1": {
+        "title": "اعتماد كل موقع وفق ISO 45001",
+        "unit": "4 مراحل حتى الاعتماد",
+        "milestones": {
+          "1": "تدقيق كل موقع وفق المعيار",
+          "2": "تدريب فريق كل موقع",
+          "3": "إجراء التدقيق الداخلي",
+          "4": "اجتياز تدقيق الاعتماد"
+        }
+      },
+      "2": {
+        "title": "مشاريع بلا ورق",
+        "unit": "% من الطريق، يحدّثه المسؤول"
+      },
+      "3": {
+        "title": "الحفاظ على عملائنا",
+        "unit": "% من الإيرادات من عملاء عائدين"
+      },
+      "4": {
+        "title": "الإتقان من المرة الأولى",
+        "unit": "% من المخرجات المقبولة من أول مرة"
+      },
+      "5": {
+        "title": "تنمية الأعمال",
+        "unit": "% نمو الإيرادات"
+      }
+    },
+    "proposedOwner": "{name}؟",
+    "ownerToChoose": "المسؤول لم يُختر بعد",
+    "measuredBy": "يُقاس بـ",
+    "kindNumber": "رقم",
+    "kindPercent": "نسبة مئوية",
+    "kindMilestones": "مراحل",
+    "today": "اليوم",
+    "target": "الهدف",
+    "of": "ما يُحسب",
+    "numbersOnly": "أرقام فقط، مثل 72 أو 3.5",
+    "sameNumbers": "لا يمكن أن يتساوى اليوم والهدف",
+    "numberFrom": "من",
+    "numberTo": "إلى",
+    "newGoal": "هدف جديد للشركة",
+    "changeGoal": "تعديل هذا الهدف",
+    "figureMilestonesBy": "{count, plural, one {مرحلة} other {مراحل}}، آخرها بحلول {date}",
+    "figurePercentStart": "منجز، من 0%",
+    "inPercent": "بالنسبة المئوية"
   },
   "People": {
     "loading": "جارٍ تحميل الأشخاص",
@@ -552,6 +606,22 @@
     "managerNow": "{count, plural, one {يُفتح الآن تقييم شخص واحد، معدًّا من سنته} other {تُفتح الآن تقييمات {count} أشخاص، معدّة من سنتهم}}",
     "peer": "{name}، مطلوب رأيه كزميل",
     "peerBody": "{count, plural, one {مطلوب منه بضعة أسطر عن {names}} other {مطلوب منه بضعة أسطر عن {count} أشخاص: {names}}}"
+  },
+  "ReviewersToSettle": {
+    "whoReviews": "من يقيّم {names}؟",
+    "stillWaiting": "{count, plural, one {تقييم شخص واحد لم يُفتح} other {تقييمات # أشخاص لم تُفتح}}: اختر من يقيّم",
+    "changedManager": "انتقال من فريق {recorded} إلى فريق {suggested}",
+    "reviewerLeft": "لم يعد {recorded} يعمل هنا",
+    "nobody": "لم يُحدَّد أي مقيِّم",
+    "addsView": "يُطلب رأي {recorded} أيضًا",
+    "reviews": "{name} يقيّم",
+    "someoneElse": "شخص آخر",
+    "search": "ابحث بالاسم",
+    "noMatch": "لا أحد بهذا الاسم",
+    "others": "{count, plural, one {شخص آخر} other {# آخرون}}",
+    "settled": "{reviewer} يقيّم {names}",
+    "opened": "{reviewer} يقيّم {names}، والتقييم مفتوح الآن",
+    "failed": "تعذّر اختيار المقيِّم."
   },
   "ManagersBehind": {
     "title": "المديرون الأكثر تأخرًا أولًا",

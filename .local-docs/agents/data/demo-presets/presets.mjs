@@ -51,12 +51,19 @@ export const PRESETS = {
   // `meanwhile-lateyear.mjs` then has most of the company write theirs (run sheet in data/README.md).
   lateyear: {
     label: "Late year",
-    summary: "Reviews open the next working day (HR opens them live), the year's history behind it; the Year-end round drafted with the year's dates.",
+    summary: "Reviews open the next working day (HR opens them live), the year's history behind it; the Year-end round drafted with the year's dates; one person who just changed manager.",
+    teamChange: true,
     plan: (D) => {
       // The round opens by itself the next working day: build it the day before 3.4, so Nadia opens it on stage (D-163).
-      const opens = nextWorkingDay(D);
-      const { current, asOf } = firstYear(startFor("reviewOpensOn", opens, 319));
-      if (ymd(current.plan.reviewOpensOn) !== ymd(opens)) throw new Error(`No first year opens its reviews on ${ymd(opens)}.`);
+      // When no working-day start lands it there (it would need a weekend launch), the next working day that one does.
+      let opens = nextWorkingDay(D), built = null;
+      for (let tries = 0; tries < 5 && !built; tries++, opens = nextWorkingDay(opens)) {
+        const year = firstYear(startFor("reviewOpensOn", opens, 319));
+        if (ymd(year.current.plan.reviewOpensOn) === ymd(opens)) built = year;
+      }
+      if (!built) throw new Error(`No first year opens its reviews in the working week after ${ymd(D)}.`);
+      const { current, asOf } = built;
+      current.midyearStory = current.plan.midYearCheckInOn; // 3.3 as rehearsed, so 3.4 cites it
       return {
         asOf,
         schedule: (t, ctx) => {

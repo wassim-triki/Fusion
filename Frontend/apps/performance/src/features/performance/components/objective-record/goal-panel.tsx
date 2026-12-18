@@ -65,7 +65,7 @@ export function GoalHead({ record, onOpen, titleAs: Title = "h2" }: { record: Ob
         </span>
       ) : null}
       {/* The sheet's own title styles would shrink it; the goal's title reads in the editorial face, as drawn (D-83). */}
-      <Title className="type-page-title text-foreground" style={{ fontFamily: "var(--font-editorial)", fontSize: "1.625rem", lineHeight: 1.2, fontWeight: 500 }}>
+      <Title className="type-page-title text-foreground" style={{ fontFamily: "var(--font-editorial)", fontSize: "1.625rem", lineHeight: 1.2, fontWeight: 500, textWrap: "pretty" }}>
         {record.title}
       </Title>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 type-meta text-muted-foreground">
@@ -80,11 +80,7 @@ export function GoalHead({ record, onOpen, titleAs: Title = "h2" }: { record: Ob
           )}
         </span>
         {status ? <GoalState status={status} since={record.source.status?.since} /> : null}
-        {record.kind === "plan" && record.planWeight !== null ? (
-          <span>{t("ofThePlan", { weight: Math.round(record.planWeight) })}</span>
-        ) : null}
       </div>
-      <p className="type-body text-muted-foreground">{record.source.node.measurementSummary}</p>
     </div>
   );
 }
@@ -122,7 +118,7 @@ export function GoalHero({ record, onUpdate }: { record: ObjectiveRecord; onUpda
     : today < record.endDate ? t("shouldBe", { value: progressIn(m, paceOn(record.startDate, record.endDate, today)) }) : null;
 
   return (
-    <section className="grid gap-3 rounded-surface bg-card p-5" aria-label={t("theGoalsYear")}>
+    <section className="grid gap-3 rounded-surface bg-card p-surface" aria-label={t("theGoalsYear")}>
       <div className="flex items-end gap-3">
         <span className="type-metric-lg tabular-nums text-foreground">{figure}</span>
         {unitWord ? <span className="pb-1 type-meta text-muted-foreground">{unitWord}</span> : null}

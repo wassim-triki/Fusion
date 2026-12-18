@@ -202,7 +202,7 @@ function EarlierImports({ items, className }: { items: NonNullable<ReturnType<ty
     <Section title={t("title")} flush className={className}>
       <ul>
         {items.map((item) => (
-          <li key={item.id} className="flex min-h-14 items-center gap-4 border-b border-border px-5 py-3 last:border-b-0">
+          <li key={item.id} className="flex min-h-14 items-center gap-4 border-b border-border px-surface py-3 last:border-b-0">
             <PersonAvatar name={item.by} size="md" />
             <div className="min-w-0 flex-1">
               <p className="type-label text-foreground">{t("by", { date: format.dateTime(new Date(item.broughtInAt), { day: "numeric", month: "short" }), name: item.by })}</p>

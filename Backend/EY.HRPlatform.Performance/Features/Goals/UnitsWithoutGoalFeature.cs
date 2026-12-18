@@ -66,7 +66,7 @@ public sealed class NudgeUnitGoalHandler(PerformanceDbContext db, IPerformanceAu
         var actorName = await db.Participants.AsNoTracking().Where(p => p.CycleId == cycle.Id && p.EmployeeId == command.Actor.CallerEmployeeId)
             .Select(p => p.DisplayName).FirstOrDefaultAsync(token) ?? "HR";
         notifications.EnqueueYearNudge(cycle.TenantId, cycle.Id, head, command.Actor.CallerEmployeeId, actorName, "unitGoal",
-            $"/performance/goals?tab=unit&cycle={cycle.Id}", Guid.NewGuid());
+            $"/performance/goals?tab=unit&cycle={cycle.Id}&write=1", Guid.NewGuid());
         audit.Record(cycle.TenantId, "Cycle", cycle.Id, cycle.Id, PerformanceAuditActions.YearNudged,
             new { unit = unit.OrgUnitId, to = head, step = "unitGoal" });
         await db.SaveChangesAsync(token);

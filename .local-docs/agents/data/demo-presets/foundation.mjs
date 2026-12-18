@@ -122,7 +122,7 @@ export async function buildFoundation({ name, domain, asOf, work, log, people = 
 
   const platform = as(PLATFORM_ADMIN);
   const provisioned = await platform.post("/api/identity/platform-admin/tenants", {
-    name, locale: "en-US", timeZone: "Africa/Tunis", industry: COMPANY.industry, modules: ["Performance"],
+    name, locale: "en-US", timeZone: "Africa/Tunis", industry: COMPANY.industry, modules: ["Performance", "Assistant"],
     administratorEmail: adminEmail, administratorFirstName: admin.firstName, administratorLastName: admin.lastName,
     idempotencyKey: `demo-preset-${slug(name)}-${crypto.randomUUID()}`,
   });

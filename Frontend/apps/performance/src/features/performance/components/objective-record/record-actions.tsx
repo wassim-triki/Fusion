@@ -22,14 +22,12 @@ export function RecordActions({
   canOpenDirection,
   onEdit,
   onRemoved,
-  presentation = "sheet",
 }: {
   record: ObjectiveRecord;
   /** The viewer can enter the organization-direction workspace (navigation, not readability). */
   canOpenDirection: boolean;
   onEdit: () => void;
   onRemoved: () => void;
-  presentation?: "sheet" | "page";
 }) {
   const t = useTranslations("objective.RecordActions");
   const goals = useGoalMutations(record.ref.cycleId);
@@ -43,7 +41,7 @@ export function RecordActions({
   if (!record.can.edit && !record.can.remove && !record.can.publish && !record.can.archive && !showDirectionLink) return null;
 
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-2", presentation === "sheet" ? "border-t border-border bg-inlay px-5 py-3.5 dark:bg-popover" : "py-2")}>
+    <div className={"flex flex-wrap items-center justify-between gap-2 border-t border-border bg-inlay px-5 py-3.5 dark:bg-popover"}>
       <div className="flex items-center gap-1.5">
         {record.can.edit ? (
           <Button writes variant="outline" size="sm" onClick={onEdit}>

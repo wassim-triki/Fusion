@@ -108,7 +108,19 @@
     "withdrawConfirm": "Withdraw the invitation",
     "keepInvitation": "Keep it",
     "withdrawn": "{name}'s invitation withdrawn",
-    "withdrawFailed": "The invitation wasn't withdrawn. Try again."
+    "withdrawFailed": "The invitation wasn't withdrawn. Try again.",
+    "waitingOn": "Waiting on {first} to set a password",
+    "linkUntil": "The link works until {date}",
+    "someoneElse": "Invite someone else",
+    "replaceLabel": "Their email",
+    "replace": "Invite them instead",
+    "replaced": "{email} is invited instead",
+    "replaceFailed": "The invitation wasn't replaced. Try again.",
+    "cancel": "Cancel",
+    "resendTo": "Send {first} the link again",
+    "reissueTo": "Send {first} a new link",
+    "someoneElseInstead": "Invite someone else instead",
+    "withdrawInvitation": "Withdraw the invitation"
   },
   "activity": {
     "title": "Activity",
@@ -131,7 +143,16 @@
     "notGiven": "Not given",
     "unavailable": "Couldn't be read just now",
     "opened": "Opened",
-    "openedOn": "Opened {date}"
+    "openedOn": "Opened {date}",
+    "theirTime": "Their time",
+    "same": "In {city}, same time as you",
+    "ahead": "In {city}, {count, plural, one {# hour} other {# hours}} ahead of you",
+    "behind": "In {city}, {count, plural, one {# hour} other {# hours}} behind you",
+    "neverTitle": "Never leaves the company",
+    "neverNames": "Names",
+    "neverRecords": "Employee records",
+    "neverReviews": "Reviews and goals",
+    "counts": "{people, plural, one {<b>#</b> person} other {<b>#</b> people}}, <b>{signed}</b> signed in this week"
   },
   "passport": {
     "kind": "Company · Fusion",
@@ -145,5 +166,12 @@
     "units": "{count, plural, one {# unit} other {# units}}",
     "signingIn": "Signing in",
     "thisWeek": "this week"
+  },
+  "hero": {
+    "isOpen": "{name} is open",
+    "inHands": "{name} is in {first}'s hands",
+    "openedOn": "Opened {date}",
+    "activatedOn": "Activated {date}",
+    "modules": "{count, plural, one {# module} other {# modules}}"
   }
 }

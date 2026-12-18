@@ -204,7 +204,7 @@ export function RoundSetup({ round }: { round: ReviewRoundDto }) {
       </div>
 
       <aside className="lg:sticky lg:top-bar-6 lg:self-start">
-        <div className="rounded-surface bg-card p-5">
+        <div className="rounded-surface bg-card p-surface">
           <p className="type-meta text-muted-foreground">{readiness?.ready ? t("readyToLaunch") : t("launch")}</p>
           <ul className="mt-3 space-y-2.5">
             <ReadyLine ok>{t("periodInsideTheCycle")}</ReadyLine>
@@ -280,7 +280,7 @@ function months(start: string, end: string) {
 
 function SetupSection({ number, title, aside, children }: { number: string; title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={`setup-${number}`} className="rounded-surface bg-card p-5">
+    <section aria-labelledby={`setup-${number}`} className="rounded-surface bg-card p-surface">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <span className="flex size-8 items-center justify-center rounded-control bg-primary-tint type-label tabular-nums text-primary">{number}</span>
         <h2 id={`setup-${number}`} className="type-panel-title text-foreground">{title}</h2>

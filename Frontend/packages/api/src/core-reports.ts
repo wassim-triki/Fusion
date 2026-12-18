@@ -5,8 +5,6 @@ export type ReportMeasure =
   | "joiners-leavers"
   | "turnover"
   | "tenure"
-  | "places"
-  | "jobs"
   | "open-roles";
 export interface ReportDefinition {
   measure: ReportMeasure;
@@ -38,6 +36,32 @@ export interface ReportRunDto {
   unit: "people" | "years" | "percent";
   /** The people a name filter already picked, so their chips read as names. */
   chosenPeople: ReportOptionDto[];
+  /** The period `people`, `bands` and `roles` describe; the last one unless asked. */
+  focus: number;
+  /** Time here: people under 1, 1-2, 2-5, 5-8 and 8 or more years, in the focus period. */
+  bands: number[] | null;
+  /** Open roles in the focus period. */
+  roles: ReportOpenRoleDto[] | null;
+  /** Groups under 3 people, left out of averages (their value is null) but counted in Everyone. */
+  small: string[] | null;
+}
+export interface ReportOpenRoleDto {
+  id: string;
+  job: string | null;
+  department: string | null;
+  place: string | null;
+  managerKey: string | null;
+  managerName: string | null;
+  from: string | null;
+}
+/** The front page's five questions, each run from seven years back to today by division. */
+export interface ReportAnswersDto {
+  headcount: ReportRunDto;
+  flows: ReportRunDto;
+  turnover: ReportRunDto;
+  /** Null when the viewer may not see time here. */
+  tenure: ReportRunDto | null;
+  openRoles: ReportRunDto;
 }
 /** A filter choice; for people, `value` is the employee key and `detail` the job when visible. */
 export interface ReportOptionDto {
@@ -61,6 +85,13 @@ export interface ReportSummaryDto {
   id: string;
   name: string;
   canEdit: boolean;
+  measure: ReportMeasure;
+  groupBy: string;
+  /** Roles it is shared with, for its owner only. */
+  shared: string[] | null;
+  mine: boolean;
+  /** Its figure today, as this viewer; null when it cannot run for them. */
+  total: number | null;
 }
 export interface ReportRoleDto {
   id: string;
@@ -130,8 +161,9 @@ export function createCoreReportsApi(client: ApiClient) {
       client.get<ReportFieldDto[]>(`${path}/fields`, { signal }),
     roles: (signal?: AbortSignal) =>
       client.get<ReportRoleDto[]>(`${path}/roles`, { signal }),
-    run: (definition: ReportDefinition, signal?: AbortSignal) =>
-      client.post<ReportRunDto>(`${path}/run`, definition, { signal }),
+    answers: (signal?: AbortSignal) => client.get<ReportAnswersDto>(`${path}/answers`, { signal }),
+    run: (definition: ReportDefinition, signal?: AbortSignal, focus?: number) =>
+      client.post<ReportRunDto>(`${path}/run`, definition, { signal, ...(focus == null ? {} : { params: { focus } }) }),
     options: (definition: ReportDefinition, field: string, search: string, signal?: AbortSignal) =>
       client.post<ReportOptionsDto>(`${path}/options`, { definition, field, search }, { signal }),
     save: (name: string, definition: ReportDefinition, id?: string) =>
@@ -144,9 +176,9 @@ export function createCoreReportsApi(client: ApiClient) {
     share: (id: string, roleIds: string[]) =>
       client.put(`${path}/${encodeURIComponent(id)}/share`, { roleIds }),
     remove: (id: string) => client.delete(`${path}/${encodeURIComponent(id)}`),
-    export: (definition: ReportDefinition, format: "csv" | "xlsx") =>
+    export: (definition: ReportDefinition, format: "csv" | "xlsx", focus?: number) =>
       client.post<Blob>(`${path}/export`, definition, {
-        params: { format },
+        params: focus == null ? { format } : { format, focus },
         responseType: "blob",
       }),
   };

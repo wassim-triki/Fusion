@@ -4,39 +4,38 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { CalibrationDto } from "@repo/api";
 import { cn } from "@repo/ds";
-import { FlowSection } from "../year/step-flow";
 import { levelTone } from "./level-tone";
 
 /**
- * The spread (D-186): one bar of the round's reviews in, a segment per level sized by its count, then the level names
- * and the three bands from Settings under it. Names sit in a row of equal columns, so a narrow segment never crowds them.
+ * The round's spread, small, for the band at the top of the page (D-186): a column per level, its count under it.
+ * A level being previewed shows what the change would do (one off the level it leaves, one on the level it reaches)
+ * before it's confirmed; a gap sits between the three bands from Settings.
  */
-export function CalibrationSpread({ calibration }: { calibration: CalibrationDto }) {
+export function MiniSpread({ calibration, move }: { calibration: CalibrationDto; move?: { from: number; to: number } | null }) {
   const t = useTranslations("calibration.Spread");
   const scale = [...calibration.scale].sort((a, b) => a.value - b.value);
   const counts = new Map(calibration.spread.map((s) => [s.value, s.count]));
-  const levels = scale.map((l) => ({ value: l.value, label: l.label, count: counts.get(l.value) ?? 0 }));
-  const total = levels.reduce((sum, l) => sum + l.count, 0);
-  const low = scale.filter((l) => l.value <= calibration.bandLowTop).length;
-  const high = scale.filter((l) => l.value > calibration.bandMidTop).length;
-  const bands = [
-    { key: "low", span: low },
-    { key: "middle", span: scale.length - low - high },
-    { key: "high", span: high },
-  ] as const;
-
+  const levels = scale.map((l) => {
+    const delta = move ? (l.value === move.to ? 1 : l.value === move.from ? -1 : 0) : 0;
+    return { value: l.value, label: l.label, count: (counts.get(l.value) ?? 0) + delta, delta };
+  });
+  const most = Math.max(1, ...levels.map((l) => l.count));
+  const bandOf = (value: number) => (value <= calibration.bandLowTop ? 0 : value <= calibration.bandMidTop ? 1 : 2);
   return (
-    <FlowSection title={t("title")} right={t("reviewsIn", { count: total })}>
-      <SpreadBar levels={levels}>
-        <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${scale.length}, minmax(0, 1fr))` }}>
-          {bands.filter((band) => band.span > 0).map((band) => (
-            <span key={band.key} className="rounded-nested bg-inlay py-1 text-center type-control-strong text-foreground" style={{ gridColumn: `span ${band.span}` }}>
-              {t(`bands.${band.key}`)}
-            </span>
-          ))}
+    <div role="list" aria-label={t("title")} className="flex items-end gap-1.5">
+      {levels.map((l, i) => (
+        <div key={l.value} role="listitem" aria-label={`${l.label}: ${l.count}`} title={l.label}
+          className={cn("grid w-[68px] justify-items-center gap-1.5", i > 0 && bandOf(l.value) !== bandOf(levels[i - 1]!.value) && "ms-2.5")}>
+          <span aria-hidden className={cn("h-4 type-meta-strong tabular-nums text-primary-ink", !l.delta && "invisible")}>{l.delta > 0 ? "+1" : "−1"}</span>
+          <div className="flex h-12 w-10 items-end">
+            <i aria-hidden className={cn("block w-full rounded-nested transition-[height,background-color] duration-500", l.delta ? "bg-primary" : levelTone(i, levels.length).fill)}
+              style={{ height: `${Math.max(6, (l.count / most) * 100)}%` }} />
+          </div>
+          <span className="type-label tabular-nums text-foreground">{l.count}</span>
+          <span className="h-8 text-center type-meta leading-tight text-foreground">{l.label}</span>
         </div>
-      </SpreadBar>
-    </FlowSection>
+      ))}
+    </div>
   );
 }
 

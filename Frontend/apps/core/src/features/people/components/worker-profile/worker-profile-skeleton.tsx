@@ -33,19 +33,19 @@ export function WorkerProfileSkeleton({ showBackLink = false }: { showBackLink?:
       {/* The Overview (B-627): one main column of cards, an unframed rail of people and dates beside it. */}
       <div className="mt-4.5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="grid gap-5">
-          <div className="grid gap-4 rounded-surface bg-card p-5">
+          <div className="grid gap-4 rounded-surface bg-card p-surface">
             <Skeleton className="h-5 w-20" />
             <Skeleton className="h-16 rounded-inset" />
           </div>
           {/* Where they sit (B-632): the chart's stage, a lead card over a row of two. */}
-          <div className="grid gap-4 rounded-surface bg-card p-5">
+          <div className="grid gap-4 rounded-surface bg-card p-surface">
             <Skeleton className="h-5 w-36" />
             <div className="grid justify-items-center gap-4 rounded-inset bg-section p-5">
               <Skeleton className="h-20 w-48 rounded-surface" />
               <div className="grid w-full max-w-md grid-cols-2 gap-3"><Skeleton className="h-12 rounded-surface" /><Skeleton className="h-12 rounded-surface" /></div>
             </div>
           </div>
-          <div className="grid gap-4 rounded-surface bg-card p-5">
+          <div className="grid gap-4 rounded-surface bg-card p-surface">
             <Skeleton className="h-5 w-36" />
             {[0, 1].map((row) => (
               <div key={row} className="flex items-center gap-3.5">
@@ -55,7 +55,7 @@ export function WorkerProfileSkeleton({ showBackLink = false }: { showBackLink?:
               </div>
             ))}
           </div>
-          <div className="grid gap-4 rounded-surface bg-card p-5">
+          <div className="grid gap-4 rounded-surface bg-card p-surface">
             <Skeleton className="h-5 w-28" />
             <Skeleton className="h-10 w-full" />
           </div>

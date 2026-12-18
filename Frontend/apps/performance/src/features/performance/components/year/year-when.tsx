@@ -628,7 +628,7 @@ export function YearWhen({
             }}
             style={{ "--c": phase.hue } as CSSProperties}
             className={cn(
-              "group relative grid gap-3.5 rounded-surface bg-card p-5 transition-shadow",
+              "group relative grid gap-3.5 rounded-surface bg-card p-surface transition-shadow",
               hot === phase.key &&
                 "shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--c)_55%,transparent)]"
             )}

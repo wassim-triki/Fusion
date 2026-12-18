@@ -13,7 +13,7 @@ import { Bell, Check, Plus } from "@repo/ds/icons";
 import { AvatarStack, PersonInitials } from "@repo/performance-ui";
 import { GoalState } from "../objective-record/goal-state";
 import { firstName } from "../year/year-words";
-import { GOAL_HUES, useGoalFigure } from "../year/year-goals";
+import { GOAL_HUES, useGoalFigure } from "@repo/performance-ui";
 
 /** The map's nodes as the list reads them: company goals, the unit goals under each, people's goals under either. */
 export interface GoalTree {

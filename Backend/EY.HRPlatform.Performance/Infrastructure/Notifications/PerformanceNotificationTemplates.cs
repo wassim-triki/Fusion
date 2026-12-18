@@ -151,7 +151,7 @@ public static class PerformanceNotificationTemplates
     public static PerformanceNotificationMessage ForGoalUpdateReminder(string path)
         => Message("GoalUpdateReminder", null, null, path);
     public static string FeedbackPath(Guid feedbackId) => $"/performance/feedback?feedback={feedbackId}";
-    public static string FeedbackRequestPath(Guid requestId) => $"/performance/feedback/requests/{requestId}";
+    public static string FeedbackRequestPath(Guid requestId) => $"/performance/feedback?request={requestId}";
     public static string PraisePath(Guid praiseId) => $"/performance/feedback?tab=praise&praise={praiseId}";
 
     // Notifications land on the item in its list (B-154): the hash names the card or action to scroll to and outline.

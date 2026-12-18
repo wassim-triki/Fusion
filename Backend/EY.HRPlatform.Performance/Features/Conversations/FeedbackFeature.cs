@@ -8,6 +8,7 @@ using EY.HRPlatform.Performance.Domain.Progress;
 using EY.HRPlatform.Performance.Domain.Settings;
 using EY.HRPlatform.Performance.Features.Failures;
 using EY.HRPlatform.Performance.Features.Goals;
+using EY.HRPlatform.Performance.Features.Progress;
 using EY.HRPlatform.Performance.Features.Security;
 using EY.HRPlatform.Performance.Features.Security.Policies;
 using EY.HRPlatform.Performance.Infrastructure.Audit;
@@ -53,6 +54,15 @@ public sealed record FeedbackInviteeDto(PersonRefDto Person, FeedbackInviteeStat
 public sealed record FeedbackRequestCapabilitiesDto(bool Answer, bool Decline, bool Close);
 
 /// <summary>
+/// The goal a request is about, as the people asked need it to answer: what it is, how it's measured, how far along and
+/// its steps. Asking about a goal shares this much of it; the owner's check-in notes stay private.
+/// </summary>
+public sealed record FeedbackGoalDto(string Title, string? Description, string Measure, decimal? Percent, ObjectiveStatus? Status,
+    DateOnly StartDate, DateOnly EndDate, IReadOnlyList<FeedbackGoalStepDto> Steps, IReadOnlyList<ProgressPointDto> Line);
+
+public sealed record FeedbackGoalStepDto(string Title, DateOnly? DueDate, bool Done);
+
+/// <summary>
 /// A feedback request as the caller may see it. The requester, their manager and administrators get every invitee and
 /// answer. An invitee gets the question and their own part only: <see cref="Invitees"/> and <see cref="Answers"/> are null.
 /// </summary>
@@ -74,7 +84,8 @@ public sealed record FeedbackRequestDto(
     IReadOnlyList<FeedbackDto>? Answers,
     FeedbackInviteeDto? Mine,
     FeedbackDto? MyAnswer,
-    FeedbackRequestCapabilitiesDto Can);
+    FeedbackRequestCapabilitiesDto Can,
+    FeedbackGoalDto? Goal);
 
 /// <summary>A request in the Requests tab: those to answer show the requester, the caller's own show the progress.</summary>
 public sealed record FeedbackRequestRowDto(Guid Id, string Question, PersonRefDto Requester, DateOnly DueDate, FeedbackRequestState State,
@@ -339,6 +350,14 @@ public abstract class FeedbackRequestHandlerBase(PerformanceDbContext db, Perfor
 
     protected static Result<FeedbackRequestDto> NotFound(Guid id) => Result.Failure<FeedbackRequestDto>(PerformanceErrors.NotFound("FeedbackRequest", id));
 
+    /// <summary>A goal measured by its steps reads as the share of their weight done.</summary>
+    private static decimal? StepsDone(Objective goal)
+    {
+        var steps = goal.Measurement?.Milestones ?? [];
+        var total = steps.Sum(m => m.Weight);
+        return total > 0 ? Math.Round(steps.Where(m => m.IsCompleted).Sum(m => m.Weight) * 100m / total, 0) : null;
+    }
+
     /// <summary>The full view for the requester, their manager and administrators; the invitee's own part; or not found.</summary>
     protected async Task<Result<FeedbackRequestDto>> ProjectAsync(Guid requestId, FeedbackActor actor, CancellationToken token)
     {
@@ -362,6 +381,11 @@ public abstract class FeedbackRequestHandlerBase(PerformanceDbContext db, Perfor
         FeedbackInviteeDto Invitee(FeedbackRequestInvitee i)
             => new(new PersonRefDto(i.EmployeeId, i.Name), i.Status, i.RespondedAt, i.DeclineReason);
 
+        var goal = request.Subject.Kind == FeedbackSubjectKind.Objective && request.Subject.ObjectiveId is Guid objectiveId
+            ? await db.Objectives.AsNoTracking().FirstOrDefaultAsync(o => o.Id == objectiveId && o.ArchivedAt == null, token)
+            : null;
+
+        var line = goal is null ? [] : (await ProgressComposer.LinesAsync(db, [goal], token))[goal.Id];
         var role = request.RequesterEmployeeId == me ? "Requester" : full ? "Viewer" : "Invitee";
         var waiting = invitee?.Status == FeedbackInviteeStatus.Waiting;
         return Result.Success(new FeedbackRequestDto(request.Id, request.Version, new PersonRefDto(request.RequesterEmployeeId, request.RequesterName),
@@ -371,7 +395,11 @@ public abstract class FeedbackRequestHandlerBase(PerformanceDbContext db, Perfor
             full ? projected : null,
             invitee is null ? null : Invitee(invitee),
             invitee?.FeedbackId is Guid mine ? projected.FirstOrDefault(p => p.Id == mine) : null,
-            new FeedbackRequestCapabilitiesDto(open && waiting, open && waiting, open && request.RequesterEmployeeId == me)));
+            new FeedbackRequestCapabilitiesDto(open && waiting, open && waiting, open && request.RequesterEmployeeId == me),
+            goal is null ? null : new FeedbackGoalDto(goal.Title, goal.Description, PerformanceMappers.MeasurementSummary(goal),
+                goal.CurrentPercentage ?? StepsDone(goal), goal.CurrentStatus, goal.StartDate, goal.EndDate,
+                (goal.Measurement?.Milestones ?? []).OrderBy(m => m.DueDate ?? DateOnly.MaxValue)
+                    .Select(m => new FeedbackGoalStepDto(m.Title, m.DueDate, m.IsCompleted)).ToList(), line)));
     }
 }
 

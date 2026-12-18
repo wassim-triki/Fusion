@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Self-review design</title>
+<meta name="claude:search" content="A working drawing of an employee self-review in an HR product, in two versions, A and B, each at five points: the Reviews page, starting, half written, ready and sent. A folds every answer to one line; B keeps the written words in view. A note field is at the foot. Light and dark.">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ededf2,#1a1a21);--card:light-dark(#fff,#23232c);--inlay:light-dark(#f3f3f7,#2b2b35);--field:light-dark(#ececf1,#1a1a21);--ink:light-dark(#2e2e38,#f2f2f6);--dim:light-dark(#5f5f6e,#aaaab9);--line:light-dark(#e6e6ed,#33333f);--ring:light-dark(#b4b4c2,#5d5d6e);--go:light-dark(#1d4ed8,#2f6bff);--ok:light-dark(#0b7a53,#4fd3a0);--ai:light-dark(#7446c4,#b79af5);--serif:"Lora",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Geist",system-ui,sans-serif;overflow-x:clip}
+button,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+h1,h2,h3,p{margin:0}svg{flex:none;display:block}
+.bar{position:sticky;top:0;z-index:9;background:light-dark(#2e2e38,#101015);padding:8px 16px;display:flex;gap:4px;overflow-x:auto;justify-content:safe center}
+.bar button{flex:none;padding:10px 15px;border-radius:12px;color:#c6c6d2;font-size:14px}.bar button[aria-current=true]{background:#484856;color:#fff;font-weight:500}
+main{max-width:892px;margin:auto;padding:48px 16px 40px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 18px;border-radius:14px;font-weight:600;font-size:14.5px;white-space:nowrap}
+.go{background:var(--go);color:#fff}.out{box-shadow:inset 0 0 0 1px light-dark(#cfcfda,#4a4a58)}
+.ai svg{color:var(--ai)}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin:0 4px 28px}
+h1{font:500 38px/1.1 var(--serif);letter-spacing:-.5px}header p{margin-top:8px;font-size:16px}
+.card{background:var(--card);border-radius:28px;padding:28px 32px;margin-bottom:20px}
+h2{font:500 22px/1.2 var(--serif)}.card>h2{margin-bottom:10px}
+/* one line per answer */
+.item+.item{border-top:1px solid var(--line)}.item:last-child>.line{margin-bottom:-10px}
+.line{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;min-height:60px;padding:12px 0;border-radius:10px}
+.line b{font:400 17.500px/1.35 var(--serif)}.line:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.dot{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ring);display:grid;place-items:center;color:transparent}
+.dot.y{background:var(--ok);box-shadow:none;color:var(--card)}
+.num{font-weight:600;font-size:18px;font-variant-numeric:tabular-nums}
+.open>.line{padding-top:20px}.open>.line b{font-size:23px;font-weight:500;line-height:1.25;text-decoration:none}.open>.line .num{font-size:24px}
+.in{padding:8px 0 26px 40px;animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+.ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px}
+.e{background:var(--inlay);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:30px minmax(0,1fr) 22px;gap:4px 12px;align-items:center;align-content:start}
+.e .av{width:30px;height:30px;font-size:11px}.e strong{font-weight:600;font-size:14.500px}
+.e q,.e span.p{grid-column:1/-1;font:400 15.500px/1.5 var(--serif);margin-top:4px}
+.av{width:42px;height:42px;border-radius:50%;background:light-dark(#dedee7,#42424f);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.box{width:22px;height:22px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--ring);display:grid;place-items:center;color:transparent}
+.e[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--go)}.e[aria-pressed=true] .box{background:var(--go);box-shadow:none;color:#fff}
+textarea{display:block;width:100%;background:var(--field);border:0;border-radius:18px;padding:16px 18px;font:400 17px/1.6 var(--serif);resize:none;min-height:124px;field-sizing:content}
+textarea::placeholder{color:var(--dim)}
+.wr{min-height:124px;background:var(--field);border-radius:18px;padding:18px;display:grid;gap:12px;align-content:start}.wr i{height:13px;border-radius:9px;background:light-dark(#d6d0e6,#443d58);animation:pu 1s ease-in-out infinite alternate}@keyframes pu{to{opacity:.45}}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:12px}
+.said{font:400 17px/1.6 var(--serif);white-space:pre-line;max-width:66ch}
+/* ratings */
+.lv{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(6,minmax(0,1fr));align-items:center}
+.lv .h{font-size:13px;text-align:center;line-height:1.25;padding:0 2px 10px;align-self:end}
+.lv .n{display:flex;align-items:center;gap:8px;min-height:58px;border-radius:10px}.lv .n b{font:400 17.500px/1.3 var(--serif)}.lv .n svg{color:var(--dim)}
+.lv hr{grid-column:1/-1;width:100%;border:0;border-top:1px solid var(--line);margin:0}
+.lv .x{grid-column:1/-1;padding:0 0 16px;animation:in .22s ease-out}
+.cell{display:grid;place-items:center;min-height:58px;border-radius:10px}.cell i{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ring);display:grid;place-items:center;color:transparent}button.cell:hover i{background:var(--inlay)}.cell[aria-pressed=true] i{background:var(--go);box-shadow:none;color:#fff}
+.cell em,.lv .m{display:none}.cell:disabled{cursor:default}.lv .all b{font-weight:500;font-size:19px}
+/* reviews page */
+.lead{padding:40px 36px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}.lead h2{font-size:32px;margin:0}.lead p{margin-top:8px;font-size:16px}
+.who{display:flex;gap:16px;align-items:center;padding:12px 0}.who+.who{border-top:1px solid var(--line)}.who:last-child{padding-bottom:0}.who b{flex:1;font-weight:500;font-size:16px}
+footer{max-width:892px;margin:auto;padding:0 16px 60px}footer label{display:block;font-weight:600;font-size:14px;margin:0 4px 8px}footer textarea{background:none;box-shadow:inset 0 0 0 1px light-dark(#cdcdd8,#3d3d4a);font:400 16px/1.5 "Geist",sans-serif;min-height:90px}#saved{font-size:13px;margin:6px 4px;display:block;min-height:20px}
+dialog{border:0;border-radius:28px;background:light-dark(#fff,#30303b);color:var(--ink);padding:30px;width:min(420px,calc(100vw - 32px))}dialog::backdrop{background:#0a0a0e99}dialog h2{font-size:25px}dialog p{margin:10px 0 22px;font-size:16px}
+@media(max-width:700px){main{padding-top:28px}h1{font-size:31px}.card{padding:22px 18px;border-radius:22px}.in{padding-inline-start:0}.open>.line b{font-size:20px}.lead h2{font-size:27px}.lv{grid-template-columns:repeat(6,minmax(0,1fr))}.lv .h{display:none}.lv .n{grid-column:1/5;min-height:46px}.lv .m{display:block;grid-column:5/-1;text-align:end;font-weight:600;font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* version B */
+.ver{display:flex;gap:2px;background:#ffffff14;border-radius:14px;padding:2px;margin-inline-end:14px;flex:none}.ver button{padding:8px 14px}.bar .ver button[aria-pressed=true]{background:#fff;color:#1d1d26;font-weight:600}
+main.b{max-width:1072px}main.b .card{padding:32px 36px}
+.b header{margin-bottom:32px}.b h1{font-size:44px}.b .card>h2{font-size:25px;margin-bottom:14px}
+.to{display:flex;align-items:center;gap:12px;font-size:16px}
+.ent+.ent{border-top:1px solid var(--line)}.ent:last-child{margin-bottom:-18px}
+.eh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:center;width:100%;padding:20px 0;border-radius:12px}
+.goal .eh{grid-template-columns:60px minmax(0,1fr) auto}
+.ent h3{font:500 19px/1.35 var(--serif)}.ent.open h3{font-size:24px;line-height:1.25}
+.ent .mine{font:400 16.5px/1.55 var(--serif);margin-top:6px;max-width:68ch;color:light-dark(#4a4a58,#cfcfda)}
+.ring{width:60px;height:60px;position:relative;display:grid;place-items:center;font:600 14.5px "Geist",sans-serif;font-variant-numeric:tabular-nums}.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:5}.ring .t{stroke:light-dark(#e3e3ec,#3a3a47)}.ring .v{stroke:var(--go);stroke-linecap:round}
+.pill{min-height:38px;padding:6px 16px;border-radius:13px;font-weight:600;font-size:14px;display:inline-flex;align-items:center}.eh .pill{box-shadow:inset 0 0 0 1px light-dark(#cfcfda,#4a4a58)}.eh:hover .pill{background:var(--inlay)}
+.desk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;padding:4px 0 32px;animation:in .22s ease-out}
+.desk textarea,.desk .wr{min-height:236px;border-radius:22px;padding:20px 22px;font-size:18px}
+.from h4{margin:0 14px 6px;font:600 15px/1.3 "Geist",sans-serif}
+.q{display:grid;grid-template-columns:34px minmax(0,1fr) 22px;gap:2px 12px;width:100%;padding:14px;border-radius:18px;align-items:start}.q+.q{margin-top:6px}.q:hover{background:var(--inlay)}.q[aria-pressed=true]{background:light-dark(#eaf0ff,#26304d)}
+.q .k{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:color-mix(in oklab,var(--k) 16%,transparent);color:var(--k)}
+.praise{--k:light-dark(#b4481f,#ff9d73)}.feedback{--k:light-dark(#0f7470,#57cfc8)}.goalk{--k:light-dark(#1d4ed8,#86a8ff)}.job{--k:light-dark(#7446c4,#b79af5)}
+.q strong{font-weight:600;font-size:14.5px;line-height:34px}.q .box{margin-top:6px}.q[aria-pressed=true] .box{background:var(--go);box-shadow:none;color:#fff}
+.q q,.q .p{grid-column:2/-1;font:400 15.5px/1.5 var(--serif)}
+.six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:6px}.six button{min-height:64px;border-radius:18px;background:var(--inlay);text-align:center;font-weight:500;font-size:14.5px;line-height:1.25;padding:8px 6px}.six button:hover{box-shadow:inset 0 0 0 1.5px var(--ring)}.six button[aria-pressed=true]{background:var(--go);color:#fff;font-weight:600}.six button:disabled{cursor:default;box-shadow:none}
+.end{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:20px 36px 0}.end p{font:500 22px/1.3 var(--serif)}
+.start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}main.b .start{padding:44px 40px}.start h2{font-size:34px;margin:0}.start p{font-size:16px;margin:10px 0 26px}
+.gl{display:grid;gap:18px}.gl div{display:grid;grid-template-columns:60px minmax(0,1fr);gap:16px;align-items:center;font:400 17px/1.35 var(--serif)}
+.faces{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;font-size:16px}.faces>span:first-child{display:flex}.faces .av{box-shadow:0 0 0 3px var(--card)}.faces .av+.av{margin-inline-start:-9px}
+@media(max-width:760px){main.b .card,main.b .start{padding:24px 18px}.b h1{font-size:33px}.desk,.start{grid-template-columns:minmax(0,1fr)}.start{gap:28px}.desk textarea,.desk .wr{min-height:170px}.six{grid-template-columns:repeat(3,minmax(0,1fr))}.goal .eh{grid-template-columns:60px minmax(0,1fr)}.goal .eh .pill{display:none}.end{padding:16px 18px 0}}
+</style>
+</head>
+<body>
+<nav class="bar" id="bar" aria-label="Points in the self-review"></nav>
+<main id="app"></main>
+<footer><label for="note">Your note</label><textarea id="note"></textarea><span id="saved" role="status"></span></footer>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const I=(d,s,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const tick=s=>I("M5 12.5l4.5 4.5L19 7.5",s,2.6),spark=I("M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z",18,1.8),info=I("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",17,1.8);
+const ines={a:"IM",w:"Ines Mejri",q:"Send the structural sheets to me before the client draft and we catch the clashes in one round, not two."};
+const nadia={a:"NF",w:"Nadia Ferjani",q:"Thank you for running the BIM sessions. New joiners modelled their first floor in a week.",s:"I ran BIM sessions for new joiners, and they modelled their first floor within a week."};
+const anouar={a:"AD",w:"Anouar Daoud",q:"Your site report was clear and fair. The supervision team now uses it as the template.",s:"The supervision team now uses my site report as its template."};
+const Q=[
+{id:"g1",g:1,t:"Reduce my design iteration cycles to two per project",n:"60%",ev:[{...ines,s:"Sending Ines my structural sheets before the client draft catches the clashes in one round."},{a:"YH",w:"You, in September",q:"Two rounds of client comments came back late; recovering next month.",s:"Two rounds of client comments came back late, and that set the goal back."}]},
+{id:"g2",g:1,t:"Give clients estimates they can rely on",n:"84%",ev:[{a:"YH",w:"You, in November",q:"Templates done; the team is using them.",s:"The estimate templates are finished and the team is using them."}]},
+{id:"g3",g:1,t:"Model every new project in BIM",n:"74%",ev:[nadia,{a:"YH",w:"You, in November",q:"Second submission went in on time.",s:"The second submission went in on time."}]},
+{id:"q1",t:"What are you most proud of this year?",ev:[{a:"AB",w:"Ahmed Ben Slimane",q:"Your load check caught the error before the client did. Quick, quiet and thorough.",s:"My load check caught an error before the client did."},nadia]},
+{id:"q2",t:"What got in your way?",ev:[{...ines,s:"My structural sheets reached the rest of the package too late, and that cost us a second round."},{a:"YH",w:"You, in September",q:"Two rounds of client comments came back late; recovering next month.",s:"Client comments came back late twice, and the plan had no room for it."}]},
+{id:"q3",t:"What do you want to learn next?",ev:[{a:"SR",w:"What a Senior does",p:"Leads client workshops to define project requirements",s:"I want to lead client workshops, which is what a senior engineer does here."}]},
+{id:"q4",t:"How did you keep your sites safe?",ev:[anouar]}];
+const S=[["s1","Client Partnership","Prepares and presents project updates to client stakeholders"],["s2","Technical Rigour","Reviews design calculations for accuracy and code compliance"],["s3","Safety First","Conducts safety briefings before field inspections"],["all","Your year overall"]];
+const L=["Needs improvement","Developing","Effective","Strong","Exceptional","Outstanding"];
+const V={reviews:"Reviews page",start:"Starting",half:"Half written",ready:"Ready to send",sent:"Sent"};
+/* version B: kinds and dates of the same events, and what only B shows */
+const KI={praise:"M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z",feedback:"M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.500 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",goalk:"M6 21V4M6 5h11l-2.500 4L17 13H6",job:"M5 19L19 5M10 5h9v9"};
+const KB={"Ines Mejri":["feedback","Ines Mejri, 4 August"],"Nadia Ferjani":["praise","Nadia Ferjani, 27 November"],"Anouar Daoud":["feedback","Anouar Daoud, 20 March"],"Ahmed Ben Slimane":["praise","Ahmed Ben Slimane, 25 April"],"What a Senior does":["job","What a Senior does"]};
+let ver="b",at="reviews",A,R,E,drafted,open,why,work,run=0,db=null,touched=false;
+const full=q=>q.ev.map(e=>e.s).join(" "),has=q=>!!A[q.id]?.trim();
+function seed(){run++;A={};R={};E={};drafted={};work=null;why=null;
+ if(at==="half"){Q.slice(0,3).forEach(q=>A[q.id]=full(q));R={s1:4}}
+ if(at==="ready"||at==="sent"){Q.forEach(q=>A[q.id]=full(q));R={s1:4,s2:5,s3:3,all:4}}
+ open=at==="start"||at==="half"?Q.find(q=>!has(q)).id:null}
+const miss=()=>({q:Q.filter(q=>!q.g&&!has(q)),r:S.filter(s=>!R[s[0]])}),ready=()=>{const m=miss();return !m.q.length&&!m.r.length};
+const dl=q=>{const n=q.ev.filter((_,i)=>E[q.id]?.[i]).length;return drafted[q.id]?"Draft again":n?(n===1&&q.ev.length>1?"Draft from this one":"Draft from "+(n===1?"this":"both")):"Draft it for me"};
+const nextEmpty=id=>{const i=Q.findIndex(q=>q.id===id);return [...Q.slice(i+1),...Q.slice(0,i)].find(q=>!has(q))};
+const editor=q=>`<div class="in"><div class="ev">${q.ev.map((e,i)=>`<button class="e" data-e="${q.id}:${i}" aria-pressed="${!!E[q.id]?.[i]}"><span class="av">${e.a}</span><strong>${e.w}</strong><span class="box">${tick(15)}</span>${e.q?`<q>${e.q}</q>`:`<span class="p">${e.p}</span>`}</button>`).join("")}</div>${work===q.id?`<div class="wr" role="status" aria-label="Drafting"><i style="width:92%"></i><i style="width:84%"></i><i style="width:46%"></i></div>`:`<textarea id="f" data-a="${q.id}" aria-label="${esc(q.t)}" placeholder="In your own words">${esc(A[q.id])}</textarea>`}<div class="acts"><button class="btn out ai" data-d="${q.id}" ${has(q)&&!drafted[q.id]?'style="visibility:hidden"':""}>${spark}<span>${dl(q)}</span></button><button class="btn ${ready()?"out":"go"}" data-n="${q.id}">${nextEmpty(q.id)?"Next":"Done"}</button></div></div>`;
+const item=q=>{const o=open===q.id,s=at==="sent";return `<div class="item ${o?"open":""}" id="i-${q.id}"><button class="line" data-o="${q.id}" aria-expanded="${o}"><span class="dot ${has(q)?"y":""}">${tick(15)}</span><b>${q.t}</b>${q.g?`<span class="num">${q.n}</span>`:"<span></span>"}</button>${o?(s?`<div class="in"><p class="said">${esc(A[q.id]||"You left this one empty.")}</p></div>`:editor(q)):""}</div>`};
+const table=()=>`<section class="card" id="rate"><h2>How you worked</h2><div class="lv" role="group" aria-label="Your ratings"><span class="h"></span>${L.map(l=>`<span class="h">${l}</span>`).join("")}${S.map(([id,n,x])=>`<hr>${x?`<button class="n" data-w="${id}" aria-expanded="${why===id}" title="What your level asks"><b>${n}</b>${info}</button>`:`<span class="n all"><b>${n}</b></span>`}<span class="m">${R[id]?L[R[id]-1]:""}</span>${L.map((l,i)=>`<button class="cell" data-r="${id}:${i+1}" aria-pressed="${R[id]===i+1}" aria-label="${n}: ${l}" ${at==="sent"?"disabled":""}><i>${tick(16)}</i></button>`).join("")}${why===id?`<p class="x">${x}</p>`:""}`).join("")}</div></section>`;
+const reviews=()=>`<header><h1>Reviews</h1></header><section class="card lead"><div><h2>Your self-review</h2><p>Due 4 January</p></div><button class="btn go" data-go="start">Start</button></section><section class="card"><h2>Karim asks for your view</h2>${[["AD","Anouar Daoud"],["IM","Ines Mejri"]].map(([a,n])=>`<div class="who"><span class="av">${a}</span><b>${n}</b><button class="btn out" data-off aria-label="Answer about ${n}">Answer</button></div>`).join("")}</section>`;
+const page=()=>`<header>${at==="sent"?`<div><h1>Karim has your self-review</h1><p>You read his on 18 January</p></div><button class="btn out" data-back>Take it back</button>`:`<div><h1>Your self-review</h1><p>Due 4 January</p></div><button class="btn ${ready()?"go":"out"}" id="send" data-send>Send to Karim</button>`}</header><section class="card"><h2>Your goals</h2>${Q.filter(q=>q.g).map(item).join("")}</section><section class="card"><h2>In your words</h2>${Q.filter(q=>!q.g).map(item).join("")}</section>${table()}`;
+const ring=n=>{const v=parseInt(n),c=2*Math.PI*27;return `<span class="ring"><svg viewBox="0 0 60 60" aria-hidden="true"><circle class="t" cx="30" cy="30" r="27"/><circle class="v" cx="30" cy="30" r="27" stroke-dasharray="${c*v/100} ${c}"/></svg>${n}</span>`};
+const desk=q=>`<div class="desk"><div>${work===q.id?`<div class="wr" role="status" aria-label="Drafting"><i style="width:92%"></i><i style="width:84%"></i><i style="width:46%"></i></div>`:`<textarea id="f" data-a="${q.id}" aria-label="${esc(q.t)}" placeholder="In your own words">${esc(A[q.id])}</textarea>`}<div class="acts"><button class="btn out ai" data-d="${q.id}" ${has(q)&&!drafted[q.id]?'style="visibility:hidden"':""}>${spark}<span>${dl(q)}</span></button><button class="btn ${ready()?"out":"go"}" data-n="${q.id}">${nextEmpty(q.id)?"Next":"Done"}</button></div></div><div class="from"><h4>From your year</h4>${q.ev.map((e,i)=>{const[k,w]=KB[e.w]||["goalk",e.w];return `<button class="q ${k}" data-e="${q.id}:${i}" aria-pressed="${!!E[q.id]?.[i]}"><span class="k">${I(KI[k],18,1.9)}</span><strong>${w}</strong><span class="box">${tick(15)}</span>${e.q?`<q>${e.q}</q>`:`<span class="p">${e.p}</span>`}</button>`}).join("")}</div></div>`;
+const ent=q=>{const s=at==="sent",o=!s&&open===q.id,t=s?"div":"button";return `<article class="ent ${q.g?"goal":""} ${o?"open":""}" id="i-${q.id}"><${t} class="eh" ${s?"":`data-o="${q.id}" aria-expanded="${o}"`}>${q.g?ring(q.n):""}<span><h3>${q.t}</h3>${!o&&has(q)?`<p class="mine">${esc(A[q.id])}</p>`:""}</span>${s||o?"":`<span class="pill">${has(q)?"Edit":"Write"}</span>`}</${t}>${o?desk(q):""}</article>`};
+const left=()=>{const m=miss(),w=[m.q.length&&`${N[m.q.length]} question${m.q.length>1?"s":""}`,m.r.length&&`${N[m.r.length]} rating${m.r.length>1?"s":""}`].filter(Boolean).join(" and ");return w[0].toUpperCase()+w.slice(1)+" left"};
+const end=()=>ready()?`<p>Ready for Karim</p><button class="btn go" data-send>Send to Karim</button>`:`<p>${left()}</p><button class="btn out" data-take>Take me there</button>`;
+const tableB=()=>{const d=document.createElement("div");d.innerHTML=table();const g=d.querySelector(".lv"),hr=[...g.querySelectorAll("hr")].pop();while(hr.nextSibling)hr.nextSibling.remove();hr.remove();return d.innerHTML};
+const overall=()=>`<section class="card"><h2>Your year overall</h2><div class="six" role="group" aria-label="Your year overall">${L.map((l,i)=>`<button data-r="all:${i+1}" aria-pressed="${R.all===i+1}" ${at==="sent"?"disabled":""}>${l}</button>`).join("")}</div></section>`;
+const reviewsB=()=>`<header><h1>Reviews</h1></header><section class="card start"><div><h2>Your self-review</h2><p>Due 4 January</p><button class="btn go" data-go="start">Start</button></div><div class="gl">${Q.filter(q=>q.g).map(q=>`<div>${ring(q.n)}<span>${q.t}</span></div>`).join("")}</div></section><section class="card"><div class="faces"><span><span class="av">AB</span><span class="av">IM</span><span class="av">AD</span><span class="av">NF</span></span><span>Ahmed, Ines, Anouar and Nadia wrote to you this year</span></div></section>${reviews().split("</header>")[1].split("</section>")[1]}</section>`;
+const pageB=()=>`<header>${at==="sent"?`<div><h1>Karim has your self-review</h1><p>You read his on 18 January</p></div><button class="btn out" data-back>Take it back</button>`:`<div><h1>Your self-review</h1><p>Due 4 January</p></div>`}</header><section class="card"><h2>Your goals</h2>${Q.filter(q=>q.g).map(ent).join("")}</section><section class="card"><h2>In your words</h2>${Q.filter(q=>!q.g).map(ent).join("")}</section>${tableB()}${overall()}${at==="sent"?"":`<div class="end" id="end" role="status">${end()}</div>`}`;
+const setH=()=>history.replaceState(null,"","#"+ver+"-"+at);
+const N=["no","one","two","three","four"];
+function draw(top){const y=scrollY;$("bar").innerHTML=`<div class="ver" role="group" aria-label="Version">${["a","b"].map(v=>`<button data-ver="${v}" aria-pressed="${v===ver}">Version ${v.toUpperCase()}</button>`).join("")}</div>`+Object.entries(V).map(([k,n])=>`<button data-go="${k}" aria-current="${k===at}">${n}</button>`).join("");$("app").className=ver;$("app").innerHTML=ver==="b"?(at==="reviews"?reviewsB():pageB()):at==="reviews"?reviews():page();scrollTo(0,top?0:y)}
+const go=k=>{at=k;seed();draw(1)};
+const bring=id=>{open=id;draw();const el=$("i-"+id),r=el.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight)scrollTo({top:scrollY+r.top-90});$("f")?.focus({preventScroll:true})};
+const dlg=h=>{$("dlg").innerHTML=h;$("dlg").showModal()};
+addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.ver){if(d.ver===ver)return;ver=d.ver;setH();draw(1);document.querySelector(`[data-ver="${ver}"]`).focus()}
+ else if(d.go){go(d.go);setH()}
+ else if(d.o){if(open===d.o){open=null;draw()}else bring(d.o)}
+ else if(d.e){const[q,i]=d.e.split(":");(E[q]??={})[i]=!E[q][i];b.setAttribute("aria-pressed",E[q][i]);document.querySelector(`[data-d="${q}"] span`).textContent=dl(Q.find(x=>x.id===q))}
+ else if(d.d){const q=Q.find(x=>x.id===d.d),me=run;if(work)return;work=q.id;draw();await new Promise(r=>setTimeout(r,900));if(me!==run)return;work=null;const p=q.ev.filter((_,i)=>E[q.id]?.[i]);A[q.id]=(p.length?p:q.ev).map(e=>e.s).join(" ");drafted[q.id]=1;draw()}
+ else if(d.n){const n=nextEmpty(d.n);if(n)bring(n.id);else{open=null;draw();if(miss().r.length)$("rate").scrollIntoView({block:"center"})}}
+ else if(d.w){why=why===d.w?null:d.w;draw();document.querySelector(`[data-w="${d.w}"]`).focus({preventScroll:true})}
+ else if(d.r){const[k,v]=d.r.split(":");R[k]=+v;draw();document.querySelector(`[data-r="${d.r}"]`).focus({preventScroll:true})}
+ else if(d.send!==undefined){const m=miss();if(ready()){at="sent";open=null;setH();draw(1)}else{const w=[m.q.length&&`${N[m.q.length]} question${m.q.length>1?"s":""}`,m.r.length&&`${N[m.r.length]} rating${m.r.length>1?"s":""}`].filter(Boolean).join(" and ");dlg(`<h2 id="dt">Almost there</h2><p>${w[0].toUpperCase()+w.slice(1)} left.</p><button class="btn go" data-take>Take me there</button>`)}}
+ else if(d.take!==undefined){$("dlg").close();const m=miss();if(m.q.length)bring(m.q[0].id);else $("rate").scrollIntoView({block:"center"})}
+ else if(d.back!==undefined){at="ready";open=null;setH();draw(1)}
+ else if(d.off!==undefined)dlg(`<h2 id="dt">Not in this drawing</h2><p>Answering about a colleague keeps its own page.</p><button class="btn go" data-close>Close</button>`);
+ else if(d.close!==undefined)$("dlg").close()});
+addEventListener("input",e=>{const a=e.target.dataset.a;
+ if(a){const q=Q.find(x=>x.id===a);A[a]=e.target.value;delete drafted[a];const b=document.querySelector(`[data-d="${a}"]`);b.style.visibility=has(q)?"hidden":"";b.lastElementChild.textContent=dl(q);document.querySelector(`#i-${a} .dot`)?.classList.toggle("y",has(q));const r=ready();if($("send"))$("send").className="btn "+(r?"go":"out");if($("end"))$("end").innerHTML=end();document.querySelector("[data-n]").className="btn "+(r?"out":"go")}
+ if(e.target.id==="note")save()});
+addEventListener("hashchange",()=>{if(fromHash())go(at)});
+let tm,chain=Promise.resolve();const say=t=>$("saved").textContent=t;
+function save(){touched=true;if(!db)return say("Not saved yet: open it signed in");say("Saving");clearTimeout(tm);tm=setTimeout(()=>{const note=$("note").value;chain=chain.then(()=>db.doc("round3/main").set({note})).then(()=>say("Saved"),()=>say("Couldn't save, try again"))},500)}
+const fromHash=()=>{const[v,k]=location.hash.slice(1).split("-");if(!/^[ab]$/.test(v)||!V[k]||(v===ver&&k===at))return false;ver=v;at=k;return true};fromHash();
+seed();draw(1);
+(async()=>{try{db=window.claude?.use?await window.claude.use("db"):null;if(!db)return;const s=await db.doc("round3/main").get();if(touched)save();else if(s.exists)$("note").value=s.data().note||""}catch{db=null}})();
+}
+</script>
+</body>
+</html>

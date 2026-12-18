@@ -171,14 +171,28 @@ export function ReportsCorner({ work, performance, day }: { work: FusionWorkItem
     <Corner
       top={team.reportsTo ? <Node name={team.reportsTo.displayName} photoUrl={team.reportsTo.photoUrl} job={team.reportsTo.jobTitle} size="sm" /> : null}
       middle={<Node name={team.manager.displayName} photo={band.managerPhoto} job={team.manager.jobTitle} size="sm" you />}
-      row={band.members.map((person) => {
-        const theirs = work.filter((item) => item.subject?.employeeId === person.employeeId);
-        const one = oneThing(goals.get(person.employeeId) ?? [], theirs, person.joinsOn, person.review);
-        return (
-          <Node key={person.employeeKey} name={person.name} photo={person.photo} href={`/core/people/${person.employeeKey}`}
-            line={one ? <OneWords one={one} day={day} className="text-[11.5px]" /> : t("sayHi")} />
-        );
-      })}
+      // A big team keeps the corner short: five of them, then the rest as one tile that opens My team.
+      row={[
+        ...band.members.slice(0, band.members.length > 6 ? 5 : 6).map((person) => {
+          const theirs = work.filter((item) => item.subject?.employeeId === person.employeeId);
+          const one = oneThing(goals.get(person.employeeId) ?? [], theirs, person.joinsOn, person.review);
+          return (
+            <Node key={person.employeeKey} name={person.name} photo={person.photo} href={`/core/people/${person.employeeKey}`}
+              line={one ? <OneWords one={one} day={day} className="text-[11.5px]" /> : t("sayHi")} />
+          );
+        }),
+        band.members.length > 6 ? (
+          <a key="more" href="/core/team"
+            className="flex min-w-0 items-center gap-[9px] rounded-inset bg-card py-1.5 ps-1.5 pe-[11px] outline-none hover:shadow-[inset_0_0_0_1px_var(--input)] focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="flex -space-x-2 rtl:space-x-reverse">
+              {band.members.slice(5, 8).map((person) => (
+                <span key={person.employeeKey} className="rounded-full ring-2 ring-card"><PhotoFace name={person.name} photo={person.photo} size="xs" /></span>
+              ))}
+            </span>
+            <span className="truncate text-[13px] font-medium text-foreground">{t("more", { count: band.members.length - 5 })}</span>
+          </a>
+        ) : null,
+      ]}
     />
   );
 }

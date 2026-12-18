@@ -202,6 +202,7 @@ export function CoverMenu({
       <div className="flex items-center justify-between gap-3">
         <span className="type-meta text-muted-foreground">{labels.form}</span>
         <Segmented
+          variant="field"
           label={labels.form}
           size="sm"
           value={layout}

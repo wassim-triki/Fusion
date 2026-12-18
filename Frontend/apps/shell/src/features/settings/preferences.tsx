@@ -180,6 +180,7 @@ export function Preferences() {
               }
             >
               <Segmented
+                variant="field"
                 label={t("language")}
                 value={language}
                 disabled={!mounted || savingLanguage}

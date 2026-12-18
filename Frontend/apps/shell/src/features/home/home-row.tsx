@@ -17,6 +17,7 @@ import { Button, cn } from "@repo/ds";
 import { usePhoto } from "@repo/api/query";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
 import { Check, MessagesSquare } from "@repo/ds/icons";
+import { AnswerFeedbackButton, feedbackRequestId } from "./home-feedback";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import {
   FUSION_MODULE_ICONS,
@@ -104,7 +105,9 @@ export function useAnswer(item: FusionWorkItem) {
       };
       // The row goes at once; the toast says what happened and holds Undo while the answer waits to be sent.
       toast.success(answer.done.title, {
-        description: answer.done.detail ?? undefined,
+        description: answer.done.href ? (
+          <a href={answer.done.href} className="type-control-strong text-primary-ink hover:underline">{answer.done.detail ?? t("seeIt")}</a>
+        ) : answer.done.detail ?? undefined,
         duration: UNDO_MS,
         action: {
           label: t("undo"),
@@ -332,7 +335,9 @@ export function HomeRow({ item, stacked = false }: { item: WorkListItem; stacked
             {action.label}
           </Button>
         ))}
-        {inPlace ? null : (
+        {inPlace ? null : feedbackRequestId(work.href) ? (
+          <AnswerFeedbackButton requestId={feedbackRequestId(work.href)!} />
+        ) : (
           <Button asChild size="sm">
             <a href={work.href}>{work.actionLabel ?? t("open")}</a>
           </Button>

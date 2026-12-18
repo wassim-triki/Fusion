@@ -1,11 +1,6 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import Link from "next/link";
-import { useAuth } from "@repo/auth";
-import { ArrowLeft } from "@repo/ds/icons";
-import { planHref, withCycle } from "@/lib/performance-routes";
-import { PageContainer } from "@repo/ds/shell";
 import { Button } from "@repo/ds/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@repo/ds/components/ui/sheet";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
@@ -13,8 +8,6 @@ import { cn } from "@repo/ds/lib/utils";
 import type { ObjectiveRecord, RecordSectionId } from "./objective-record-model";
 import { resolveSections } from "./objective-record-model";
 import { useTranslations } from "next-intl";
-import { english, type Say } from "@/i18n/say";
-import { useSay } from "@repo/ds/lib/say";
 
 // The objective's accent, inherited by every accent inside: amber for direction and aligned objectives,
 // blue for a standalone plan objective — the colour its card carries everywhere else.
@@ -49,7 +42,6 @@ export function ObjectiveRecordSheet({
   header,
   renderSection,
   actions,
-  presentation = "sheet",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -57,60 +49,9 @@ export function ObjectiveRecordSheet({
   header: (record: ObjectiveRecord) => ReactNode;
   renderSection: (id: RecordSectionId, record: ObjectiveRecord) => ReactNode;
   actions: (record: ObjectiveRecord) => ReactNode;
-  presentation?: "sheet" | "page";
 }) {
   const t = useTranslations("objective.ObjectiveRecordSheet");
-  const backWords = useSay("objective.back");
   const accent = ACCENT[state.status === "ready" ? state.record.accent : "primary"];
-  const { user } = useAuth();
-
-  if (presentation === "page") {
-    const record = state.status === "ready" ? state.record : null;
-    const back = record ? recordBack(record, user?.employeeId ?? null, backWords) : null;
-    // Document + sidebar: what happens to the objective reads down the main column; what defines it (measure,
-    // window, weight) and what you can do sit beside it.
-    const main = record ? resolveSections(record).flatMap((row) => (typeof row === "string" ? [row] : [...row])) : [];
-    return (
-      <PageContainer width="wide">
-        <article className={cn("space-y-6", accent.className)} style={accent.style}>
-          {back ? (
-            <Link href={back.href} className="inline-flex items-center gap-1.5 type-meta text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="size-4" aria-hidden />
-              {back.label}
-            </Link>
-          ) : null}
-          {record ? (
-            <>
-              <header className="border-b border-border pb-6">{header(record)}</header>
-              {(
-                <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                  <div className="min-w-0 space-y-8">
-                    {main.map((id) => (
-                      <div key={id}>{renderSection(id, record)}</div>
-                    ))}
-                  </div>
-                  <aside className="min-w-0 space-y-6 lg:sticky lg:top-6">
-                    {actions(record)}
-                  </aside>
-                </div>
-              )}
-            </>
-          ) : state.status === "loading" ? (
-            <div className="max-w-3xl space-y-5" aria-label={t("loadingObjective")}>
-              <Skeleton className="h-12 w-3/4" />
-              <Skeleton className="h-32 w-full rounded-surface" />
-              <Skeleton className="h-48 w-full rounded-surface" />
-            </div>
-          ) : (
-            <div className="space-y-4 py-12">
-              <h1 className="type-page-title">{state.status === "denied" ? t("thisObjectiveIsntAvailableTo") : t("thisObjectiveCouldNotBe")}</h1>
-              {state.status === "error" ? <Button variant="outline" onClick={state.onRetry}>{t("tryAgain")}</Button> : null}
-            </div>
-          )}
-        </article>
-      </PageContainer>
-    );
-  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -159,19 +100,6 @@ export function ObjectiveRecordSheet({
   );
 }
 
-/** Where a directly opened record leads back to: the plan it belongs to, else the direction it's part of. */
-function recordBack(record: ObjectiveRecord, viewerEmployeeId: string | null, say: Say = english("objective.back")): { href: string; label: string } {
-  const plan = record.source.plan;
-  if (record.kind === "plan" && plan) {
-    const own = viewerEmployeeId !== null && plan.owner.id === viewerEmployeeId;
-    return {
-      href: own ? withCycle("/goals?tab=you", record.ref.cycleId) : planHref({ cycleId: record.ref.cycleId, planId: plan.planId }),
-      label: own ? say("myPlan") : say("theirPlan", { name: plan.owner.name ?? say("their") }),
-    };
-  }
-  return { href: withCycle("/goals?tab=company", record.ref.cycleId), label: say("direction") };
-}
-
 function RecordLoading() {
   const t = useTranslations("objective.RecordLoading");
   return (
@@ -179,18 +107,26 @@ function RecordLoading() {
       <div className="border-b border-border p-5 pe-12">
         <SheetTitle className="sr-only">{t("objective")}</SheetTitle>
         <SheetDescription className="sr-only">{t("loadingTheObjective")}</SheetDescription>
-        <div className="flex items-start gap-3.5">
-          <Skeleton className="size-10 shrink-0 rounded-control" />
-          <div className="w-full space-y-2">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-3 w-40" />
-          </div>
+        {/* The drawer's shape while it loads: path chip, title, owner; then Measurement, Timeline beside the weight ring, the year. */}
+        <div className="grid gap-3">
+          <Skeleton className="h-7 w-64 rounded-control" />
+          <Skeleton className="h-7 w-4/5" />
+          <div className="flex items-center gap-2"><Skeleton className="size-6 rounded-full" /><Skeleton className="h-3.5 w-28" /></div>
         </div>
       </div>
-      <div className="space-y-4 p-5">
-        <Skeleton className="h-16 w-full rounded-surface" />
-        <Skeleton className="h-32 w-full rounded-surface" />
-        <Skeleton className="h-28 w-full rounded-surface" />
+      <div className="grid gap-3 p-5">
+        <div className="grid gap-4 rounded-surface bg-popover p-4 dark:bg-card">
+          <div className="flex items-center gap-3"><Skeleton className="size-11 rounded-control" /><div className="grid gap-1.5"><Skeleton className="h-4 w-28" /><Skeleton className="h-3 w-20" /></div></div>
+          <div className="grid grid-cols-2 gap-3"><Skeleton className="h-16 rounded-surface" /><Skeleton className="h-16 rounded-surface" /></div>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_11rem] gap-3">
+          <div className="grid gap-4 rounded-surface bg-popover p-4 dark:bg-card">
+            <div className="flex items-center gap-3"><Skeleton className="size-11 rounded-control" /><div className="grid gap-1.5"><Skeleton className="h-4 w-24" /><Skeleton className="h-3 w-16" /></div></div>
+            <Skeleton className="h-2 w-full rounded-full" />
+          </div>
+          <div className="grid place-items-center rounded-surface bg-popover p-4 dark:bg-card"><Skeleton className="size-24 rounded-full" /></div>
+        </div>
+        <Skeleton className="h-56 w-full rounded-surface" />
       </div>
     </>
   );

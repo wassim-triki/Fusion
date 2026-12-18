@@ -208,13 +208,13 @@ function FieldGroup({ area, fields, editable, onAudience, onEdit }: {
   if (area === "Job") return <JobGroup />;
   return (
     <Section title={t(`areas.${area}`)} flush>
-      <div className="grid min-h-9 grid-cols-[minmax(0,1fr)_150px_128px_36px] items-center gap-3 border-b px-5 type-meta text-muted-foreground">
+      <div className="grid min-h-9 grid-cols-[minmax(0,1fr)_150px_128px_36px] items-center gap-3 border-b px-surface type-meta text-muted-foreground">
         <span /><span>{t("seenBy")}</span><span>{t("changedBy")}</span><span />
       </div>
       <div className="divide-y divide-border">
         {fields.map((field) => {
           return (
-            <div key={field.key} className="grid min-h-[52px] grid-cols-[minmax(0,1fr)_150px_128px_36px] items-center gap-3 px-5">
+            <div key={field.key} className="grid min-h-[52px] grid-cols-[minmax(0,1fr)_150px_128px_36px] items-center gap-3 px-surface">
               <div className="min-w-0">
                 <p className="truncate type-label text-foreground">{field.label}{field.required ? <span className="ms-1 text-primary-ink">*</span> : null}</p>
                 <p className="type-meta text-muted-foreground">{t(`types.${field.type}`)}</p>
@@ -243,7 +243,7 @@ function JobGroup() {
   const t = useTranslations("settings.employeeFields");
   return (
     <Section title={t("areas.Job")} flush>
-      <div className="grid min-h-[52px] grid-cols-[minmax(0,1fr)_150px_128px_36px] items-center gap-3 px-5">
+      <div className="grid min-h-[52px] grid-cols-[minmax(0,1fr)_150px_128px_36px] items-center gap-3 px-surface">
         <div className="min-w-0">
           <p className="flex items-center gap-2 type-label text-foreground">{t("jobRow")}<LockKeyhole className="size-3.5 text-muted-foreground" aria-hidden /></p>
           <p className="type-meta text-muted-foreground">{t("jobRowMeta")}</p>
@@ -260,7 +260,7 @@ function AudienceSelect({ value, onChange, label }: { value: Audience; onChange:
   const t = useTranslations("settings.employeeFields");
   return (
     <Select value={value} onValueChange={(next) => onChange(next as Audience)}>
-      <SelectTrigger className="h-8 w-[146px]" aria-label={t("seenByField", { field: label })}><Eye className="size-3.5" aria-hidden /><SelectValue /></SelectTrigger>
+      <SelectTrigger size="sm" className="w-[146px]" aria-label={t("seenByField", { field: label })}><Eye className="size-3.5" aria-hidden /><SelectValue /></SelectTrigger>
       <SelectContent>
         {(["Everyone", "ManagersAndHr", "YouAndHr", "Hr", "Hidden"] as Audience[]).map((audience) => <SelectItem key={audience} value={audience}>{t(`audience.${audience}`)}</SelectItem>)}
       </SelectContent>
@@ -272,7 +272,7 @@ function Gallery({ items, added, editable, onAdd }: { items: EmployeeFieldGaller
   const t = useTranslations("settings.employeeFields");
   return (
     <Section title={t("readyMade")} meta={t("readyMadeMeta")} flush>
-      <div className="grid px-5 sm:grid-cols-2 sm:gap-x-6">
+      <div className="grid px-surface sm:grid-cols-2 sm:gap-x-6">
         {items.map((item, index) => {
           const isAdded = added.has(item.key);
           return (
@@ -294,13 +294,13 @@ function RecordsToComplete({ records }: { records: { employeeKey: string; displa
     <Section title={t("recordsToComplete")} meta={t("peopleCount", { count: records.length })} flush>
       {records.length ? <div className="divide-y divide-border">
         {records.slice(0, 8).map((person) => (
-          <Link key={person.employeeKey} href={`/people/${person.employeeKey}`} className="flex min-h-14 items-center gap-3 px-5 hover:bg-inlay">
+          <Link key={person.employeeKey} href={`/people/${person.employeeKey}`} className="flex min-h-14 items-center gap-3 px-surface hover:bg-inlay">
             <Monogram name={person.displayName} size="sm" />
             <div className="min-w-0 flex-1"><p className="truncate type-label">{person.displayName}</p><p className="truncate type-meta text-muted-foreground">{person.jobTitle}</p></div>
             <span className="max-w-[45%] truncate type-meta text-muted-foreground">{person.missing.join(", ")}</span>
           </Link>
         ))}
-      </div> : <p className="px-5 py-4 type-body text-muted-foreground">{t("recordsComplete")}</p>}
+      </div> : <p className="px-surface py-4 type-body text-muted-foreground">{t("recordsComplete")}</p>}
     </Section>
   );
 }
@@ -327,7 +327,7 @@ function Preview({ people, employeeKey, onEmployee, name, photoUrl, about, field
       <div className="flex items-center justify-between gap-3">
         <p className="type-meta text-muted-foreground">{t("onPersonPage")}</p>
         <Select value={employeeKey} onValueChange={onEmployee}>
-          <SelectTrigger className="h-8 max-w-56"><SelectValue placeholder={t("choosePerson")} /></SelectTrigger>
+          <SelectTrigger size="sm" className="max-w-56"><SelectValue placeholder={t("choosePerson")} /></SelectTrigger>
           <SelectContent>{people.map((person) => <SelectItem key={person.employeeKey} value={person.employeeKey}>{person.displayName}</SelectItem>)}</SelectContent>
         </Select>
       </div>

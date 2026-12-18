@@ -123,6 +123,7 @@ const CHECKS = {
       `${round.state}, opens ${round.opensOn}`);
     check("The round opens after today, so HR opens it live", String(round.opensOn).slice(0, 10) > runDay.toISOString().slice(0, 10), String(round.opensOn).slice(0, 10));
     check("The round asks the manager about site safety", (round.questions ?? []).some((q) => q.text === "How did they keep their sites safe?"), `${round.questions?.length} questions`);
+    check("The round asks the person about site safety", (round.questions ?? []).some((q) => q.text === "How did you keep your sites safe?"), `${round.questions?.length} questions`);
     await sixLevels();
     await bell();
   },

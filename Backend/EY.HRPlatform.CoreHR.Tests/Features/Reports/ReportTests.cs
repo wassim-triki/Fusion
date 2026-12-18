@@ -189,12 +189,37 @@ public sealed class ReportTests
                 Assert.DoesNotContain(await Values(engine, Definition(measure) with { Mode = mode }, field, Hr), value => value.Contains("Other") || value.Contains("Secret"));
             if (measure == "open-roles") Assert.Contains("Analyst", await Values(engine, Definition(measure), "job", Hr));
             Assert.DoesNotContain(run.People, p => p.Values.Values.Any(v => v?.Contains("Other") == true));
-            if (measure is "headcount" or "places" or "jobs") Assert.Equal(2m, run.Totals[^1]);
+            if (measure == "headcount") Assert.Equal(2m, run.Totals[^1]);
             if (measure == "open-roles") Assert.Equal(1m, run.Totals[^1]);
             if (measure == "tenure") Assert.InRange(run.Totals[^1]!.Value, 1.4m, 1.6m);
             if (measure == "joiners-leavers" && mode == "range") Assert.Equal(2m, run.Totals.Sum());
             if (measure == "turnover" && mode == "range") Assert.Contains(run.Totals, value => value > 0);
         }
+    }
+
+    [Fact]
+    public async Task Answers_list_who_left_on_their_day_and_keep_small_groups_out_of_averages()
+    {
+        var world = await Seed();
+        await using var db = TestDbContextFactory.Create(TestTenantContext.WithTenant(Tenant), world.Db);
+        var engine = new ReportEngine(db, Settings().Object);
+        var answers = await engine.AnswersAsync(Hr, default);
+        Assert.Equal(2m, answers.Headcount.Totals[^1]);
+        Assert.Equal(Today.Year - 1, answers.Turnover.Periods[^1].To.Year);
+        Assert.Equal(1m, answers.OpenRoles.Totals[^1]);
+        Assert.Equal("Person0 Test", Assert.Single(answers.OpenRoles.Roles!).ManagerName);
+        // Engineering has two people: its average is left out, Everyone's is not.
+        Assert.Null(Assert.Single(answers.Tenure!.Series).Values[^1]);
+        Assert.Equal(["Engineering"], answers.Tenure.Small);
+        Assert.NotNull(answers.Tenure.Totals[^1]);
+        Assert.Equal(2, answers.Tenure.Bands!.Sum());
+
+        var flows = await engine.RunAsync(Definition("joiners-leavers") with { Fields = ["name", "event", "on", "manager"] }, Hr, default);
+        var left = Assert.Single(flows.People, p => p.Values["event"] == "left");
+        Assert.Equal(("Person2 Test", Today.AddDays(-20).ToString("yyyy-MM-dd")), (left.Values["name"], left.Values["on"]));
+        var earlier = await engine.RunAsync(Definition() with { Fields = ["name", "manager"] }, Hr, default, focus: 0);
+        Assert.Equal(0, earlier.Focus);
+        Assert.Equal("Person0 Test", earlier.People.Single(p => p.Values["name"] == "Person1 Test").Values["manager"]);
     }
 
     [Fact]

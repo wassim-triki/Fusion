@@ -140,7 +140,7 @@
       "passwordsDoNotMatch": "كلمتا المرور غير متطابقتين بعد",
       "submit": "إنشاء حسابي",
       "haveAccount": "لديك حساب في Fusion؟ <signIn>سجّل الدخول</signIn> للمتابعة",
-      "worksHere": "هل تعمل في {tenant}؟",
+      "worksHere": "أعمل في {tenant}",
       "worksHereYes": "نعم",
       "worksHereNo": "لا",
       "jobTitle": "مسمّاك الوظيفي",
@@ -421,13 +421,14 @@
       "approved": "تمت الموافقة",
       "done": "{action}: تم",
       "undo": "تراجع",
+      "seeIt": "افتحه",
       "open": "افتح",
       "booked": "تم الحجز",
       "bookHint": "اختر موعدًا، يُضاف إلى التقويمين",
       "failed": "لم يتم ذلك. حاول مرة أخرى.",
       "close": "إغلاق",
-      "sendBack": "إعادة مع ملاحظة",
-      "toldCanStart": "يتم إعلام {name} ويمكنه البدء في تحديث الأهداف",
+      "seePlan": "عرض خطة {name}",
+      "sendBack": "إعادة",
       "more": "{count, plural, one {واحد آخر} other {# آخرين}}",
       "putOnNext": "ضعه في الاجتماع الفردي القادم",
       "openGoal": "افتح الهدف",
@@ -497,12 +498,18 @@
         "Review": "التقييم",
         "ResultsOut": "النتائج"
       },
-      "today": "اليوم · اليوم {day}",
+      "today": "اليوم {day}",
       "done": {
         "Planning": "الخطط معتمدة",
         "Execution": "الأهداف جارية",
         "Review": "التقييمات مكتوبة",
         "ResultsOut": "النتائج منشورة"
+      },
+      "heading": {
+        "Planning": "{year} في مرحلة التخطيط",
+        "Execution": "أهداف {year} قيد التنفيذ",
+        "Review": "تقييمات {year} مفتوحة",
+        "ResultsOut": "صدرت نتائج {year}"
       }
     },
     "around": {
@@ -579,7 +586,8 @@
       "yourManager": "مديرك",
       "new": "جديد",
       "sayHi": "قل مرحبا",
-      "anniversary": "{context} {day}"
+      "anniversary": "{context} {day}",
+      "more": "+{count} آخرون"
     },
     "line": {
       "title": "الأيام الثلاثون القادمة",
@@ -615,7 +623,14 @@
       "from": "من {manager}",
       "read": "اقرأه"
     },
-    "reviewsDue": "تقييمات مستحقة {day}، {count} للكتابة"
+    "reviewsDue": "تقييمات مستحقة {day}، {count} للكتابة",
+    "midYearCheckIns": {
+      "title": "{count, plural, other {مراجعات منتصف السنة مع # من فريقك}}",
+      "names": "{names}{count, plural, =0 {} other { و# آخرين}}",
+      "put": "أضفها إلى جداول الأعمال",
+      "done": "{count, plural, other {على # جداول أعمال}}",
+      "retry": "أعد المحاولة"
+    }
   },
   "app": {
     "error": {

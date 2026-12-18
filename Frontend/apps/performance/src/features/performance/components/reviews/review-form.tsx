@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type {
   PerformanceReviewDto,
-  ReviewYearItemDto,
   RatingScaleLevelDto,
   ReviewAnswerInput,
   ReviewCitation,
@@ -16,16 +15,12 @@ import { REVIEW_POTENTIALS } from "@repo/api";
 import { cn, showStatus } from "@repo/ds";
 import { Button } from "@repo/ds/components/ui/button";
 import { Input } from "@repo/ds/components/ui/input";
-import { Skeleton } from "@repo/ds/components/ui/skeleton";
-import { Textarea } from "@repo/ds/components/ui/textarea";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ds/components/ui/tooltip";
-import { Measurement, Pencil, Sparkles } from "@repo/ds/icons";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ds/components/ui/popover";
+import { Pencil } from "@repo/ds/icons";
 import { PersonInitials } from "@repo/performance-ui";
-import { useReviewsApi } from "../../api/use-review-work";
 import { useReviewAssessmentMutations } from "../../api/use-reviews";
-import { useWorkspaceContext } from "../../api/use-workspace";
 import { reportPerformanceFailure } from "../../api/performance-failure";
-import { dayMonth, firstName } from "../year/year-words";
+import { firstName } from "../year/year-words";
 
 export type Side = "self" | "manager";
 
@@ -62,26 +57,6 @@ export function useMeasureWords() {
   };
 }
 
-/** A goal's grade as the number alone, with a small measure icon whose tooltip carries the measure's words (D-51). */
-export function Grade({ value, words, size = "md" }: { value: number; words: string; size?: "md" | "lg" }) {
-  return (
-    <span className="inline-flex items-center gap-1">
-      <span className={cn("font-semibold tabular-nums tracking-[-0.01em] text-foreground", size === "lg" ? "text-[30px]" : "text-[22px]")}>{gradeShare(value)}</span>
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span tabIndex={0} role="img" aria-label={words}
-              className="inline-grid size-6 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-inlay hover:text-foreground focus-visible:bg-inlay">
-              <Measurement aria-hidden className="size-4" />
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="top" sideOffset={4}>{words}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    </span>
-  );
-}
-
 /** The scale as pills, the picked level's meaning under them; the person's own pick marked with their face (the manager's form). */
 export function Scale({ levels, value, onPick, label, readOnly, mine }: {
   levels: RatingScaleLevelDto[];
@@ -116,6 +91,8 @@ export function Scale({ levels, value, onPick, label, readOnly, mine }: {
 interface Draft {
   answers: Record<string, AnswerState>;
   grades: Record<string, GradeState | null>;
+  /** The person's words on each goal (D-184). */
+  words: Record<string, AnswerState>;
   ratings: Record<string, number | null>;
   overall: number | null;
   potential: ReviewPotential | null;
@@ -130,15 +107,17 @@ function initial(record: PerformanceReviewDto, side: Side): Draft {
   }
   const grades: Record<string, GradeState | null> = {};
   const ratings: Record<string, number | null> = {};
+  const words: Record<string, AnswerState> = {};
   for (const item of record.items) {
     if (item.kind === "Objective") {
+      if (side === "self") words[item.itemId] = { text: item.selfReflection ?? "", citations: [] };
       const grade = side === "self" ? item.selfGrade : item.managerGrade;
       const reason = side === "self" ? item.selfGradeReason : item.managerGradeReason;
       grades[item.itemId] = grade != null ? { grade, reason: reason ?? "" } : null;
     } else ratings[item.itemId] = (side === "self" ? item.selfRating : item.managerRating) ?? null;
   }
   const assessment = side === "self" ? record.selfAssessment : record.managerAssessment;
-  return { answers, grades, ratings, overall: assessment?.overallRating ?? null, potential: side === "manager" ? record.potential : null };
+  return { answers, words, grades, ratings, overall: assessment?.overallRating ?? null, potential: side === "manager" ? record.potential : null };
 }
 
 /**
@@ -160,13 +139,16 @@ export function useReviewDraftForm(record: PerformanceReviewDto, side: Side) {
   const request = useCallback(() => {
     const d = latest.current;
     const items: ReviewItemResponseInput[] = record.items.map((item) => item.kind === "Objective"
-      ? { kind: item.kind, itemId: item.itemId, grade: d.grades[item.itemId]?.grade ?? null, gradeReason: d.grades[item.itemId]?.reason ?? null }
+      ? {
+        kind: item.kind, itemId: item.itemId, grade: d.grades[item.itemId]?.grade ?? null, gradeReason: d.grades[item.itemId]?.reason ?? null,
+        ...(side === "self" ? { reflection: d.words[item.itemId]?.text.trim() || null } : {}),
+      }
       : { kind: item.kind, itemId: item.itemId, rating: d.ratings[item.itemId] ?? null });
     const answers: ReviewAnswerInput[] = Object.entries(d.answers).map(([questionId, a]) => ({
       questionId, text: a.text.trim() ? a.text.trim() : null, citations: a.citations.length ? a.citations : null,
     }));
     return { expectedVersion: version.current, summary: "", overallRating: d.overall, items, answers, potential: d.potential };
-  }, [record.items]);
+  }, [record.items, side]);
 
   const save = useCallback(async () => {
     if (saving.current) await saving.current.catch(() => undefined);
@@ -199,260 +181,50 @@ export function useReviewDraftForm(record: PerformanceReviewDto, side: Side) {
   return { draft, change, send, sending, state };
 }
 
-/** One of the round's questions: the person's or manager's words, drafted from the year with each sentence's source. */
-export function Answer({ question, value, onChange, readOnly, numbers, cite, onCite, draftLabel, waitingLabel, autoDraft, reviewId, said, sources }: {
-  question: { questionId: string; text: string };
-  value: AnswerState;
-  onChange: (next: AnswerState) => void;
-  readOnly: boolean;
-  numbers: Map<string, number>;
-  cite: string | null;
-  onCite: (key: string) => void;
-  /** "Drafted from your year" / "Drafted from Aicha's year". */
-  draftLabel: string;
-  /** Said where a draft has nothing to draw from yet (D-60). */
-  waitingLabel?: string;
-  /** The manager's review opens drafted (H3); the person's on empty answers with a draft a click away (D-68). */
-  autoDraft: boolean;
-  reviewId: string;
-  /** The person's own words on this question, quoted above the manager's answer (D-185). */
-  said?: { name: string; question?: string; text: string }[];
-  /** The year's items by key: the draft names where it came from in chips under it (the manager's review, D-185). */
-  sources?: Map<string, ReviewYearItemDto>;
-}) {
-  const t = useTranslations("reviews.Form");
-  const reviews = useReviewsApi();
-  const context = useWorkspaceContext();
-  const ai = context.data?.capabilities.aiReviewDrafts === true;
-  const [editing, setEditing] = useState(false);
-  const [drafting, setDrafting] = useState(false);
-  // Why a draft didn't come: the year holds too little for this question, or the call itself failed.
-  const [missed, setMissed] = useState<"abstained" | "failed" | null>(null);
-  const abstained = missed !== null;
-  const tried = useRef(false);
-  const cited = value.citations.length > 0;
-  const empty = !value.text.trim();
-
-  const draft = useCallback(async () => {
-    setDrafting(true);
-    setMissed(null);
-    try {
-      const result = await reviews.draft(reviewId, "Question", question.questionId);
-      if (result.outcome === "Abstained" || result.sentences.length === 0) { setMissed("abstained"); return; }
-      const citations = result.sentences.map((s) => ({ text: s.text.trim(), key: s.sources[0]?.key ?? "" })).filter((c) => c.key);
-      onChange({ text: citations.map((c) => c.text).join(" "), citations });
-    } catch {
-      setMissed("failed");
-    } finally {
-      setDrafting(false);
-    }
-  }, [onChange, question.questionId, reviewId, reviews]);
-
-  useEffect(() => {
-    if (autoDraft && ai && empty && !readOnly && !tried.current) {
-      tried.current = true;
-      void draft();
-    }
-  }, [ai, autoDraft, draft, empty, readOnly]);
-
-  let right: ReactNode = null;
-  if (editing) right = <Button size="sm" variant="outline" onClick={() => setEditing(false)}>{t("done")}</Button>;
-  else if (!empty) {
-    // With sources, the drafted answer carries its own label and Edit inside its box.
-    right = sources && cited ? null : (
-      <>
-        {cited ? <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--identity-4)_14%,var(--card))] px-2 py-0.5 text-xs font-medium text-[var(--identity-4)]"><Sparkles aria-hidden className="size-3.5" />{draftLabel}</span>
-          : <span className="text-xs text-muted-foreground">{t("yourWords")}</span>}
-        {readOnly ? null : (
-          <button type="button" className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary-ink hover:underline" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden className="size-3.5" />{t("edit")}
-          </button>
-        )}
-      </>
-    );
-  } else if (!readOnly && ai && !drafting && !(autoDraft && abstained && waitingLabel)) {
-    right = (
-      <>
-        {missed ? <span role="status" className="text-xs text-muted-foreground">{missed === "failed" ? t("couldntDraft") : t("tooLittleToDraft")}</span> : null}
-        <Button size="sm" variant="outline" onClick={() => void draft()}>
-          <Sparkles aria-hidden className="size-[15px] text-[var(--identity-4)]" />{missed ? t("tryAgain") : t("draftFromYear")}
-        </Button>
-      </>
-    );
-  } else if (empty && waitingLabel && abstained) {
-    right = <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--identity-4)_14%,var(--card))] px-2 py-0.5 text-xs font-medium text-[var(--identity-4)]"><Sparkles aria-hidden className="size-3.5" />{waitingLabel}</span>;
-  }
-
-  let body: ReactNode;
-  if (drafting) {
-    body = (
-      <div className="grid gap-2 rounded-inset bg-[color-mix(in_oklab,var(--identity-4)_9%,var(--card))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--identity-4)_28%,transparent)] px-4 py-3.5" aria-label={t("drafting")}>
-        <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--identity-4)]"><Sparkles aria-hidden className="size-3.5" />{t("drafting")}</span>
-        <Skeleton className="h-4 w-11/12" /><Skeleton className="h-4 w-10/12" /><Skeleton className="h-4 w-7/12" />
-      </div>
-    );
-  } else if (editing || (empty && !readOnly)) {
-    body = (
-      <Textarea aria-label={question.text} placeholder={t("yourWordsPlaceholder")} rows={editing ? 5 : 4} autoFocus={editing}
-        className="type-narrative min-h-24 resize-y text-[15.5px] leading-normal"
-        value={value.text}
-        onChange={(event) => {
-          // Typing into an empty answer keeps the field open: without this the first character swaps it for the read view.
-          setEditing(true);
-          onChange({ text: event.target.value, citations: [] });
-        }} />
-    );
-  } else if (cited) {
-    const chips = sources ? [...new Set(value.citations.map((c) => c.key))].map((key) => sources.get(key)).filter((item): item is ReviewYearItemDto => Boolean(item)) : [];
-    body = (
-      <div data-drafted className="grid gap-2.5 rounded-inset bg-[color-mix(in_oklab,var(--identity-4)_9%,var(--card))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--identity-4)_28%,transparent)] px-4 py-3.5">
-        {sources ? (
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--identity-4)]"><Sparkles aria-hidden className="size-3.5" />{draftLabel}</span>
-            {readOnly ? null : (
-              <button type="button" className="ms-auto inline-flex items-center gap-1 text-[13px] font-semibold text-primary-ink hover:underline" onClick={() => setEditing(true)}>
-                <Pencil aria-hidden className="size-3.5" />{t("edit")}
-              </button>
-            )}
-          </div>
-        ) : null}
-        <div className="type-narrative text-[15.5px] leading-normal text-foreground">
-          {value.citations.map((c, i) => {
-            const n = numbers.get(c.key);
-            return (
-              <span key={i}>
-                <span role="button" tabIndex={0} onClick={() => onCite(c.key)} onKeyDown={(e) => { if (e.key === "Enter") onCite(c.key); }}
-                  className={cn("cursor-pointer rounded-md transition-colors hover:bg-[color-mix(in_oklab,var(--identity-4)_22%,transparent)]", cite === c.key && "bg-[color-mix(in_oklab,var(--identity-4)_22%,transparent)]")}>
-                  {/* The number stays with the sentence's last word, never wrapping onto the next line. */}
-                  {c.text.slice(0, c.text.lastIndexOf(" ") + 1)}
-                  <span className="whitespace-nowrap">
-                    {c.text.slice(c.text.lastIndexOf(" ") + 1)}
-                    {n ? <span className="ms-[3px] inline-flex h-[18px] min-w-[18px] -translate-y-0.5 items-center justify-center rounded-md bg-card px-[5px] font-sans text-[11px] font-semibold text-muted-foreground">{n}</span> : null}
-                  </span>
-                </span>{" "}
-              </span>
-            );
-          })}
-        </div>
-        {chips.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {chips.map((item) => (
-              <button key={item.key} type="button" onClick={() => onCite(item.key)}
-                className={cn("rounded-full bg-card px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/[0.08]", cite === item.key && "ring-2 ring-primary")}>
-                <SourceWords item={item} />
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-    );
-  } else if (!empty) {
-    body = <div className="type-narrative whitespace-pre-line rounded-inset bg-inlay px-4 py-3.5 text-[15.5px] leading-normal text-foreground">{value.text}</div>;
-  } else {
-    body = <div className="rounded-inset bg-inlay px-4 py-3.5 text-sm text-muted-foreground">{t("noAnswer")}</div>;
-  }
-
-  return (
-    <div className="grid gap-2">
-      <div className="flex items-center gap-3">
-        <span className="type-narrative text-base font-medium text-foreground">{question.text}</span>
-        <span className="ms-auto flex shrink-0 items-center gap-3">{right}</span>
-      </div>
-      {said?.map((words, index) => (
-        <div key={index} className="grid gap-1 ps-3.5">
-          <span className="text-[12.5px] font-semibold text-muted-foreground">{words.question ? t("saidTo", { name: words.name, question: words.question }) : t("said", { name: words.name })}</span>
-          <q dir="auto" className="type-narrative text-[15px] italic leading-normal text-muted-foreground">{words.text}</q>
-        </div>
-      ))}
-      {body}
-    </div>
-  );
-}
-
-/** Where a drafted sentence came from, as a chip's words: "Goal update, 19 Oct", "Praise, Sonia, 3 Sept", "Peer, Mariem". */
-function SourceWords({ item }: { item: ReviewYearItemDto }) {
-  const t = useTranslations("reviews.Form.source");
-  const locale = useLocale();
-  const day = dayMonth(item.at, locale);
-  const who = firstName(item.who ?? "");
-  switch (item.kind) {
-    case "objective": return t("objective", { day });
-    case "evidence": return t("evidence", { day });
-    case "praise": return t("praise", { who, day });
-    case "feedback": return t("feedback", { who, day });
-    case "one-on-one": return t("oneOnOne", { day });
-    case "private-note": return t("note", { day });
-    default: return t("peer", { who });
-  }
-}
-
-const STATUS_DOT: Record<string, string> = { OnTrack: "bg-success", AtRisk: "bg-warning", OffTrack: "bg-destructive" };
-
-/** A goal in the review: its measure's grade, changed only with a short reason (D-38). */
-export function GoalGradeRow({ item, side, value, onChange, readOnly, who }: {
+export function GradeChange({ item, value, onChange, readOnly, className }: {
   item: ReviewItemAssessmentDto;
-  side: Side;
   value: GradeState | null;
   onChange: (next: GradeState | null) => void;
-  readOnly: boolean;
-  /** Who changed it, for the line under the goal. */
-  who: string;
+  readOnly?: boolean;
+  className?: string;
 }) {
   const t = useTranslations("reviews.Form");
-  const words = useMeasureWords();
-  const [editing, setEditing] = useState(false);
-  const tStatus = useTranslations("reviews.Form.status");
-  const [grade, setGrade] = useState(String(Math.round((value?.grade ?? item.grade ?? 0) * 100)));
-  const [reason, setReason] = useState(value?.reason ?? "");
-  const shown = value?.grade ?? item.grade ?? 0;
+  const [open, setOpen] = useState(false);
+  const [grade, setGrade] = useState("");
+  const [reason, setReason] = useState("");
   const number = Number(grade);
   const valid = grade.trim() !== "" && Number.isFinite(number) && number >= 0 && number <= 100 && reason.trim().length > 0;
-  void side;
+  const start = (next: boolean) => {
+    if (next) { setGrade(String(Math.round((value?.grade ?? item.grade ?? 0) * 100))); setReason(value?.reason ?? ""); }
+    setOpen(next);
+  };
+  if (readOnly && !value) return null;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[22px] gap-y-1.5 border-t border-border px-1 py-3.5 first:border-t-0">
-      <div className="grid min-w-0 gap-0.5">
-        <span className="type-narrative text-[15.5px] font-medium text-foreground">{item.title}</span>
-        {/* The same two facts on every goal (B-458): where it got against its target, and its state. */}
-        <span className="flex flex-wrap items-center gap-x-2.5 text-[13px] text-muted-foreground">
-          <span>{words(item)}</span>
-          {item.status ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden className={cn("size-1.5 rounded-full", STATUS_DOT[item.status])} />{tStatus(item.status)}
-            </span>
-          ) : null}
-        </span>
-        {editing ? (
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-              <Input type="number" step="5" min={0} max={100} aria-label={t("grade")} className="h-8 w-20" value={grade} onChange={(e) => setGrade(e.target.value)} />%
-            </span>
-            <Input aria-label={t("why")} placeholder={t("why")} className="h-8 min-w-48 flex-1" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
-            <Button size="sm" disabled={!valid} onClick={() => { onChange({ grade: Math.round(number) / 100, reason: reason.trim() }); setEditing(false); }}>{t("setGrade")}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>{t("cancel")}</Button>
-          </div>
-        ) : value ? (
-          <span className="text-[13px] text-primary-ink">{t("changedBy", { who, reason: value.reason })}</span>
-        ) : null}
-      </div>
-      <div className="grid justify-items-end gap-1">
-        <Grade value={shown} words={words(item)} />
-        <span aria-hidden className="h-1.5 w-32 overflow-hidden rounded-full bg-inlay">
-          <span className={cn("block h-full rounded-full", shown >= 1 ? "bg-success" : "bg-warning")} style={{ width: `${Math.round(Math.min(1, Math.max(0, shown)) * 100)}%` }} />
-        </span>
-        <div className="flex items-center gap-2.5">
-          {value ? (
-            readOnly ? null : <button type="button" className="text-[12.5px] font-semibold text-primary-ink hover:underline" onClick={() => onChange(null)}>{t("useTheMeasure")}</button>
-          ) : <span className="text-xs text-muted-foreground">{t("ofItsTarget")}</span>}
-          {readOnly || editing ? null : (
-            <button type="button" className="text-[12.5px] font-semibold text-primary-ink hover:underline" onClick={() => setEditing(true)}>{t("change")}</button>
-          )}
-        </div>
-      </div>
-    </div>
+    <span className={cn("inline-flex items-center gap-3", className)}>
+      {value ? <span className="max-w-[28ch] truncate type-meta text-primary-ink" title={value.reason}>{t("changedTo", { grade: gradeShare(value.grade), reason: value.reason })}</span> : null}
+      {readOnly ? null : (
+        <Popover open={open} onOpenChange={start}>
+          <PopoverTrigger asChild>
+            <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground">
+              <Pencil data-icon="inline-start" aria-hidden />{t("change")}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="grid w-72 gap-3 p-4">
+            <label className="flex items-center gap-2 type-label text-foreground">
+              <Input type="number" step="5" min={0} max={100} aria-label={t("grade")} className="h-9 w-20" value={grade} onChange={(e) => setGrade(e.target.value)} />%
+            </label>
+            <Input aria-label={t("why")} placeholder={t("why")} className="h-9" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <div className="flex items-center gap-2">
+              {value ? <Button size="sm" variant="ghost" onClick={() => { onChange(null); setOpen(false); }}>{t("useTheMeasure")}</Button> : null}
+              <Button size="sm" className="ms-auto" disabled={!valid} onClick={() => { onChange({ grade: Math.round(number) / 100, reason: reason.trim() }); setOpen(false); }}>{t("setGrade")}</Button>
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
+    </span>
   );
 }
 
-/** The manager's potential, when the round asks for it (never shown to the person, D-24). */
 export function PotentialPick({ value, onPick, readOnly }: { value: ReviewPotential | null; onPick: (p: ReviewPotential) => void; readOnly: boolean }) {
   const t = useTranslations("reviews.Form");
   return (

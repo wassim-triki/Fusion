@@ -716,14 +716,14 @@ function NewUpdate({
           ) : null}
         </span>
         <Segmented<ObjectiveStatus>
-          tone="quiet"
-          className="justify-self-start bg-card"
+          variant="field"
+          className="justify-self-start"
           label={t("howItsGoing")}
           value={chosen}
           onChange={setStatus}
           options={(["OnTrack", "AtRisk", "OffTrack"] as const).map((s) => ({
             value: s,
-            label: <GoalState status={s} />,
+            label: <GoalState status={s} className="text-inherit" />,
           }))}
         />
       </div>

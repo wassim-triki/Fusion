@@ -15,9 +15,11 @@ import { buildShellUrl } from "@/lib/shell-url";
 import { SpreadBar } from "../calibration/calibration-spread";
 import { em } from "./year-next";
 import { SeenCard, type SeenCardData } from "./year-round";
+import { ResultsOut } from "./year-launched";
+
+const HOLD_MS = 1200;
 
 const BATCH = 8;
-const HOLD_MS = 1200;
 
 export interface ReleaseRun {
   done: number;
@@ -71,7 +73,7 @@ function nextYearName(name: string): string | null {
  * held to confirm; what goes out, after a look and still being written, the final spread and who it reaches. The same card
  * counts them out while it runs, and once out says what happened and what is next.
  */
-export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf, run, released, acknowledged, today, pending, caret, onRelease, onCancel }: {
+export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf, run, released, justOut, onPopupClosed, acknowledged, today, pending, caret, onRelease, onCancel }: {
   release: YearReleaseDto;
   yearName: string;
   affected: number;
@@ -81,6 +83,10 @@ export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf,
   run: ReleaseRun | null;
   /** After: how many went out, and when. */
   released: { count: number; when: string } | null;
+  /** Released on this page a moment ago, in a moment mounted afresh for after: the pop-up opens with it. */
+  justOut?: boolean;
+  /** The pop-up closed: a caller that remounts the moment keeps it closed. */
+  onPopupClosed?: () => void;
   /** After: who has acknowledged their result so far. */
   acknowledged: { count: number; faces: YearPersonDto[] };
   /** Today's date, as the eyebrow says it. */
@@ -93,6 +99,11 @@ export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf,
 }) {
   const t = useTranslations("year.Release");
   const phase = released ? "after" : run ? "running" : "before";
+  // The moment after: a pop-up, as after the year's launch, only when the release ran on this page just now.
+  const ran = useRef(false);
+  if (run) ran.current = true;
+  const [popped, setPopped] = useState(Boolean(justOut));
+  useEffect(() => { if (released && ran.current) setPopped(true); }, [released]);
   const out = released ? released.count : run ? run.done : affected;
   const share = phase === "running" && run ? run.done / Math.max(1, run.total) : 1;
   const kept = release.lookedAt.filter((d) => d.kept).length;
@@ -138,7 +149,7 @@ export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf,
           </div>
           {phase === "before" ? (
             <div className="flex shrink-0 items-center gap-2.5 pt-[22px]">
-              <HoldButton label={t("hold", { count: affected })} holding={t("keepHolding")} disabled={pending} onHeld={onRelease} />
+              <HoldButton label={t("hold", { count: affected })} disabled={pending} onHeld={onRelease} />
               {onCancel ? (
                 <Button variant="outline" size="icon" className="size-[52px] rounded-full text-muted-foreground" aria-label={t("notNow")} title={t("notNow")} onClick={onCancel}>
                   <X aria-hidden className="size-[18px]" />
@@ -197,6 +208,11 @@ export function ReleaseMoment({ release, yearName, affected, roundId, insteadOf,
           </>
         )}
       </section>
+      {released ? (
+        <ResultsOut open={popped} count={released.count} lookedAt={release.lookedAt.length} changed={release.lookedAt.length - kept}
+          stillWriting={release.stillWriting} faces={release.asRatedFaces.map((p) => ({ id: p.employeeId, name: p.name, photoUrl: null, hue: undefined }))}
+          onClose={() => { setPopped(false); onPopupClosed?.(); }} />
+      ) : null}
       {phase === "before" && roundId ? (
         <div className="flex items-center gap-3 rounded-surface bg-card px-9 py-4">
           <span className="type-control-strong text-foreground">{t("calibration", { looked: release.lookedAt.length, changed: release.lookedAt.length - kept })}</span>
@@ -231,7 +247,7 @@ function Column({ number, label, when, first = false, children }: { number: numb
 }
 
 /** Press and hold to confirm something final: the fill runs while held; letting go early stops it. */
-function HoldButton({ label, holding, disabled, onHeld }: { label: string; holding: string; disabled: boolean; onHeld: () => void }) {
+function HoldButton({ label, disabled, onHeld }: { label: string; disabled: boolean; onHeld: () => void }) {
   const [held, setHeld] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stop = () => {
@@ -258,7 +274,7 @@ function HoldButton({ label, holding, disabled, onHeld }: { label: string; holdi
       onContextMenu={(event) => event.preventDefault()}>
       <i aria-hidden className={cn("absolute inset-0 origin-left bg-black/15 ease-linear rtl:origin-right",
         held ? "scale-x-100 transition-transform" : "scale-x-0 transition-none")} style={{ transitionDuration: held ? `${HOLD_MS}ms` : undefined }} />
-      <span className="relative inline-flex items-center gap-2"><Send aria-hidden className="size-4" />{held ? holding : label}</span>
+      <span className="relative inline-flex items-center gap-2"><Send aria-hidden className="size-4" />{label}</span>
     </Button>
   );
 }

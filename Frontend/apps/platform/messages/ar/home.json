@@ -81,15 +81,15 @@
         "off": "Core HR مضمّنة مع كل شركة."
       },
       "Performance": {
-        "off": "الأهداف واللقاءات الفردية والملاحظات والتقييمات تغادر {company} لـ{people, plural, one {# شخص} other {# أشخاص}}. لا يُحذف شيء؛ إعادة التفعيل تعيدها.",
-        "on": "تظهر Performance في الشريط الجانبي لـ{people, plural, one {# شخص} other {# أشخاص}}. يُعدّ مسؤول الشركة السنة."
+        "off": "تغادر الأهداف ولقاءات 1:1 والملاحظات والتقييمات {company}. لا يُحذف شيء.",
+        "on": "يظهر Performance في الشريط الجانبي لـ{company}."
       },
       "Assistant": {
-        "off": "يغادر المساعد كل صفحات {company}. لا يُحذف شيء.",
-        "on": "يمكن للجميع في {company} سؤال Fusion عمّا يحق لهم رؤيته."
+        "off": "يغادر Ask Fusion {company}. لا يُحذف شيء.",
+        "on": "يظهر Ask Fusion في كل صفحات {company}."
       },
       "Learning": {
-        "on": "تظهر Learning في الشريط الجانبي لـ{people, plural, one {# شخص} other {# أشخاص}}.",
+        "on": "يظهر Learning في الشريط الجانبي لـ{company}.",
         "off": "تغادر Learning {company}. لا يُحذف شيء."
       },
       "Recruitment": {

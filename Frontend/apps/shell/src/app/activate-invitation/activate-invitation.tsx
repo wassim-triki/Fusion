@@ -34,7 +34,7 @@ import {
   takeSsoRefusal,
   useSsoRefusalText,
 } from "@repo/auth";
-import { Segmented } from "@repo/ds/choice";
+import { Switch } from "@repo/ds/components/ui/switch";
 import {
   createPlatformApiClient,
   type AccessProfileAssignmentSummaryDto,
@@ -548,7 +548,7 @@ function AccountForm({
 }
 
 /**
- * "Do you work at Carthage?" in one row with Yes and No beside it (D-123); yes reveals the job title in place. Only the
+ * "I work at Carthage" as a switch (D-123, compact since B-756); on, one input for the job title right under it. Only the
  * form's column grows: the company's side stays where it is.
  */
 function WorkHere({
@@ -567,30 +567,21 @@ function WorkHere({
   const say = useActivationSay();
   const question = say("form.worksHere", { tenant: company });
   return (
-    <div className="grid gap-3 rounded-control bg-inlay px-4 py-3">
-      <div className="flex items-center justify-between gap-4">
-        <p className="type-label text-foreground">{question}</p>
-        <Segmented
-          label={question}
-          size="sm"
-          value={worksHere ? "yes" : "no"}
-          onChange={(value) => onWorksHere(value === "yes")}
-          options={[
-            { value: "yes", label: say("form.worksHereYes") },
-            { value: "no", label: say("form.worksHereNo") },
-          ]}
-        />
-      </div>
+    <div className="grid gap-2.5">
+      <label className="flex cursor-pointer items-center gap-3">
+        <Switch checked={worksHere} onCheckedChange={onWorksHere} />
+        <span className="type-label text-foreground">{question}</span>
+      </label>
       {worksHere ? (
-        <div className="animate-in fade-in slide-in-from-top-1 duration-200">
-          <TextField
-            id="jobTitle"
-            label={say("form.jobTitle")}
-            autoComplete="organization-title"
-            value={jobTitle}
-            onChange={onJobTitle}
-          />
-        </div>
+        <Input
+          id="jobTitle"
+          aria-label={say("form.jobTitle")}
+          placeholder={say("form.jobTitle")}
+          autoComplete="organization-title"
+          value={jobTitle}
+          className="h-10 animate-in fade-in slide-in-from-top-1 duration-200"
+          onChange={(event) => onJobTitle(event.target.value)}
+        />
       ) : null}
     </div>
   );

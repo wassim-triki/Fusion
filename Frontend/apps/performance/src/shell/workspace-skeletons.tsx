@@ -40,20 +40,3 @@ export function WorkspaceSkeleton() {
     </PageContainer>
   );
 }
-
-export function RequestSkeleton() {
-  const t = useTranslations("conversations.RequestSkeleton");
-  return (
-    <PageContainer>
-      <div
-        role="status"
-        aria-label={t("loadingThisRequest")}
-        className="mx-auto max-w-3xl space-y-4"
-      >
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="mt-8 h-48 w-full rounded-surface" />
-      </div>
-    </PageContainer>
-  );
-}

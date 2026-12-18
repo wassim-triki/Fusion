@@ -48,7 +48,15 @@ public sealed record ReviewsWorkspaceSectionsDto(int ObjectivesDone, int Objecti
     int QuestionsDone, int Questions);
 public sealed record ReviewsWorkspaceOwnPeersDto(IReadOnlyList<string> Asked);
 public sealed record ReviewsWorkspaceNotIncludedDto(Guid RoundId, string RoundName, string? Reason);
-public sealed record ReviewsWorkspaceYearDto(decimal? PlanProgress, int Objectives, int Feedback, int Praise, int OneOnOnes);
+public sealed record ReviewsWorkspaceYearDto(decimal? PlanProgress, int Objectives, int Feedback, int Praise, int OneOnOnes)
+{
+    /// <summary>The approved plan's goals with their progress, for the self-review's start (B-764).</summary>
+    public IReadOnlyList<ReviewsWorkspaceGoalDto> Goals { get; init; } = [];
+    /// <summary>Who sent the person praise or shared feedback in the period, most recent first.</summary>
+    public IReadOnlyList<ReviewsWorkspacePersonDto> Writers { get; init; } = [];
+}
+public sealed record ReviewsWorkspaceGoalDto(Guid ObjectiveId, string Title, decimal? Progress, ObjectiveStatus? Status);
+public sealed record ReviewsWorkspacePersonDto(Guid EmployeeId, string DisplayName);
 
 /// <summary>One person whose review the viewer writes, as a run of steps: peers, self-assessment, peer input, the review.</summary>
 public sealed record ReviewsWorkspaceTeamRowDto(Guid ReviewId, Guid SubjectEmployeeId, string SubjectDisplayName, string? JobTitle,
@@ -207,18 +215,28 @@ public sealed class GetReviewsWorkspaceHandler(PerformanceDbContext db) : IQuery
             .Where(o => o.EmployeePlanId == plan.Id && o.State != ObjectiveLifecycleState.Archived).ToListAsync(token);
         var progress = plan?.State == PlanLifecycleState.Approved && objectives.Any(o => o.HasProgress)
             ? ProgressCalc.PlanProgress(objectives) : (decimal?)null;
-        return new ReviewsWorkspaceYearDto(progress, objectives.Count,
-            await db.Feedback.AsNoTracking().CountAsync(f => f.ReceiverEmployeeId == me && f.Visibility == FeedbackVisibility.Shared
-                && f.SentAt >= periodFrom && f.SentAt < periodTo, token),
-            await (from recipient in db.PraiseRecipients.AsNoTracking()
-                   join praise in db.Praise.AsNoTracking() on recipient.PraiseId equals praise.Id
-                   where recipient.EmployeeId == me && praise.DeletedAt == null && praise.GivenAt >= periodFrom && praise.GivenAt < periodTo
-                   select praise.Id).CountAsync(token),
-            await (from meeting in db.OneOnOneMeetings.AsNoTracking()
-                   join series in db.OneOnOneSeries.AsNoTracking() on meeting.SeriesId equals series.Id
-                   where series.ReportEmployeeId == me && meeting.State == OneOnOneMeetingState.Completed
-                         && meeting.ScheduledAt >= periodFrom && meeting.ScheduledAt < periodTo
-                   select meeting.Id).CountAsync(token));
+        var feedback = await db.Feedback.AsNoTracking().Where(f => f.ReceiverEmployeeId == me && f.Visibility == FeedbackVisibility.Shared
+                && f.SentAt >= periodFrom && f.SentAt < periodTo)
+            .Select(f => new { f.AuthorEmployeeId, f.AuthorName, At = f.SentAt }).ToListAsync(token);
+        var praise = await (from recipient in db.PraiseRecipients.AsNoTracking()
+                            join item in db.Praise.AsNoTracking() on recipient.PraiseId equals item.Id
+                            where recipient.EmployeeId == me && item.DeletedAt == null && item.GivenAt >= periodFrom && item.GivenAt < periodTo
+                            select new { item.AuthorEmployeeId, item.AuthorName, At = item.GivenAt }).ToListAsync(token);
+        var meetings = await (from meeting in db.OneOnOneMeetings.AsNoTracking()
+                              join series in db.OneOnOneSeries.AsNoTracking() on meeting.SeriesId equals series.Id
+                              where series.ReportEmployeeId == me && meeting.State == OneOnOneMeetingState.Completed
+                                    && meeting.ScheduledAt >= periodFrom && meeting.ScheduledAt < periodTo
+                              select meeting.Id).CountAsync(token);
+        var approved = plan?.State == PlanLifecycleState.Approved;
+        return new ReviewsWorkspaceYearDto(progress, objectives.Count, feedback.Count, praise.Count, meetings)
+        {
+            Goals = approved
+                ? objectives.OrderBy(o => o.CreatedAt).Select(o => new ReviewsWorkspaceGoalDto(o.Id, o.Title,
+                    o.HasProgress ? Math.Min(o.DerivedProgress, 100m) : null, o.CurrentStatus)).ToArray()
+                : [],
+            Writers = feedback.Concat(praise).Where(w => w.AuthorEmployeeId != me).OrderByDescending(w => w.At)
+                .DistinctBy(w => w.AuthorEmployeeId).Select(w => new ReviewsWorkspacePersonDto(w.AuthorEmployeeId, w.AuthorName)).ToArray(),
+        };
     }
 
     private sealed record TeamFacts(decimal? PlanProgress, int AtRisk, int Feedback, int Praise);

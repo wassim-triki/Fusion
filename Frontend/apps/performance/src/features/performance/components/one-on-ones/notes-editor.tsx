@@ -28,6 +28,7 @@ export function NotesEditor({
   revision,
   writable,
   save,
+  autoFocus = false,
 }: {
   id: string;
   label: string;
@@ -41,6 +42,7 @@ export function NotesEditor({
   writable: boolean;
   /** Saves and resolves to the revision the server now holds. */
   save: (text: string, expectedRevision: number) => Promise<number>;
+  autoFocus?: boolean;
 }) {
   const t = useTranslations("oneOnOnes.NotesEditor");
   const [value, setValue] = useState(text);
@@ -48,6 +50,10 @@ export function NotesEditor({
   const [state, setState] = useState<SaveState>("idle");
   const [theirs, setTheirs] = useState<OneOnOneNotesConflict | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // One save at a time, each against what the last one left: a blur during the idle save must not race it.
+  const saving = useRef<Promise<void>>(Promise.resolve());
+  const held = useRef(base);
+  held.current = base;
   const dirty = value !== base.text;
 
   // A newer revision from the server (the other person's save, or ours echoed back) replaces the text we hold
@@ -60,18 +66,31 @@ export function NotesEditor({
     }
   }, [text, revision, base.revision, dirty]);
 
-  async function flush(next = value, against = base.revision) {
+  function flush(next = value, forced?: number) {
     if (timer.current) clearTimeout(timer.current);
-    if (next === base.text && against === base.revision) return;
+    saving.current = saving.current.then(() => run(next, forced));
+    return saving.current;
+  }
+
+  async function run(next: string, forced?: number) {
+    const against = forced ?? held.current.revision;
+    if (next === held.current.text && against === held.current.revision) return;
     setState("saving");
     try {
       const saved = await save(next, against);
-      setBase({ text: next, revision: saved });
+      held.current = { text: next, revision: saved };
+      setBase(held.current);
       setTheirs(null);
       setState("saved");
     } catch (error) {
       const extra = error instanceof ApiError ? (error.details as { extra?: OneOnOneNotesConflict } | null)?.extra : null;
-      if (error instanceof ApiError && error.failureKind === "Stale" && extra) {
+      if (error instanceof ApiError && error.failureKind === "Stale" && extra && extra.text === next) {
+        // What's saved is already this text: nothing to choose between.
+        held.current = { text: next, revision: extra.revision };
+        setBase(held.current);
+        setTheirs(null);
+        setState("saved");
+      } else if (error instanceof ApiError && error.failureKind === "Stale" && extra) {
         setTheirs(extra);
         setState("conflict");
       } else {
@@ -104,6 +123,7 @@ export function NotesEditor({
       </div>
       <Textarea
         id={id}
+        autoFocus={autoFocus}
         value={value}
         readOnly={!writable}
         maxLength={NOTES_MAX}

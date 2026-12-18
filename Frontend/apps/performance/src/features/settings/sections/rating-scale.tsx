@@ -195,12 +195,12 @@ export function RatingScaleSettings({ section }: { section: FusionSettingsSectio
           </section>
 
           <section aria-label={t("inReview")} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="flex min-w-0 flex-col gap-4 rounded-surface bg-card p-6">
+            <div className="flex min-w-0 flex-col gap-4 rounded-surface bg-card p-surface">
               <span className="type-subsection-title text-foreground">{t("managerRating")}</span>
               <Scale levels={levels.map((item) => ({ ...item, label: item.label || t("unnamed") }))} value={level?.value ?? null}
                 onPick={(value) => setPicked(value - 1)} label={t("managerRating")} />
             </div>
-            <div className="flex min-w-0 flex-col gap-4 rounded-surface bg-card p-6">
+            <div className="flex min-w-0 flex-col gap-4 rounded-surface bg-card p-surface">
               <span className="type-subsection-title text-foreground">{t("inCalibration")}</span>
               <CalibrationBands levels={levels} current={current} saved={cycleSettings.data?.nineBoxBands} />
             </div>

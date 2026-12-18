@@ -124,7 +124,7 @@ export default function OrganizationUnitPage({ id }: { id: string }) {
       </section>
 
       <div className="mt-8 grid gap-6">
-        <section className="rounded-surface bg-card p-5" aria-labelledby="unit-people">
+        <section className="rounded-surface bg-card p-surface" aria-labelledby="unit-people">
           <h2 id="unit-people" className="type-section-title">{t("people")}</h2>
           {data.people.length ? (
             <div className="mt-4 grid gap-6">

@@ -48,7 +48,7 @@ function AvatarFallback({
   hue,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Fallback> & {
-  /** The person's name: tints their initials in their identity hue. */
+  /** The person's name (initials stay neutral, B-548). */
   hue?: string | null
 }) {
   const tint = hue ? personHueProps(hue) : null

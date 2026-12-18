@@ -10,12 +10,6 @@ export function useCalibration(roundId: string) {
   return useApiQuery(performanceQueryKeys.calibration(roundId), (signal) => performance.getCalibration(roundId, signal), { retry: false });
 }
 
-/** The full view (D-71): everyone's rating against their goals' grade, and the spread against last year. */
-export function useCalibrationEveryone(roundId: string, enabled: boolean) {
-  const { performance } = useApis();
-  return useApiQuery(performanceQueryKeys.calibrationEveryone(roundId), (signal) => performance.getCalibrationEveryone(roundId, signal), { enabled });
-}
-
 /**
  * Keep, change with a reason, or undo. Each refreshes the round's calibration, the year (its flagged and ready counts),
  * the Reviews page and Home's work.

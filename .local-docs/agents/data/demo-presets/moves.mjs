@@ -8,6 +8,20 @@ import { addDays, ymd } from "./year.mjs";
 
 const JOINER = { firstName: "Selim", lastName: "Haddad", title: "Structural Engineer" };
 
+/**
+ * 3.4's person to settle before reviews open (B-760): Oussama Gharbi moves from Karim Belhadj's team to Fatma Dhieb's
+ * on the build day. `people`: { name, email, employeeId }[]. Returns the names, for the log.
+ */
+export async function teamChange(people) {
+  const named = (name) => people.find((p) => p.name === name) ?? (() => { throw new Error(`No ${name} in this copy.`); })();
+  const [person, manager, admin] = [named("Oussama Gharbi"), named("Fatma Dhieb"), named("Nadia Ferjani")];
+  const unit = (await as(manager.email).get("/api/corehr/workforce/me")).employee.orgUnit.orgUnitId;
+  await as(admin.email).post(`/api/corehr/employees/people/E-${person.employeeId.replaceAll("-", "").toUpperCase()}/changes/job`, {
+    effectiveDate: `${ymd(new Date())}T00:00:00Z`, managerEmployeeId: manager.employeeId, orgUnitId: unit, note: "Joins the structures team in Sfax.",
+  });
+  return { person: person.name, manager: manager.name };
+}
+
 /** Returns what was done, for the build's log and manifest. */
 export async function joinerAndLeaver(people, D) {
   const byIndex = (i) => people.find((p) => p.index === i);

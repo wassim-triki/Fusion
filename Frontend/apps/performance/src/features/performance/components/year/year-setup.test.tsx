@@ -82,6 +82,7 @@ function setup(overrides: Partial<YearSetupDto> = {}): YearSetupDto {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/year/setup");
   m.setup = setup();
   m.administers = true;
   m.save.mockReset().mockResolvedValue({ id: "fy28", version: 3 });
@@ -126,23 +127,28 @@ describe("Setting up a year", () => {
     goTo("Who's in");
     goTo("Company goals");
 
-    // Written in the one composer (D-165): title, measure, owner; then it's a card with its figure.
-    fireEvent.click(screen.getByRole("button", { name: /Add a company goal/ }));
-    const composer = screen.getByRole("dialog");
+    // Written by hand in the page above the cards (B-738); then it's a card with its figure.
+    fireEvent.click(screen.getAllByRole("button", { name: /Write your own/ })[0]!);
+    const composer = screen.getByRole("region", { name: "The goal" });
     fireEvent.change(within(composer).getByRole("textbox", { name: "The goal" }), { target: { value: "Win 12 new public tenders" } });
-    fireEvent.change(within(composer).getByLabelText(/Baseline/), { target: { value: "4" } });
-    fireEvent.change(within(composer).getByLabelText(/Target/), { target: { value: "12" } });
+    fireEvent.change(within(composer).getByLabelText("Today"), { target: { value: "4" } });
+    fireEvent.change(within(composer).getByLabelText("Target"), { target: { value: "12" } });
+    fireEvent.change(within(composer).getByLabelText("What's counted"), { target: { value: "public tenders won" } });
+    fireEvent.click(within(composer).getByRole("button", { name: "In percent" })); // a count, not a share
     expect((within(composer).getByRole("button", { name: "Add to FY2028" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(within(composer).getByRole("combobox", { name: "Choose an owner" }));
     fireEvent.click(await screen.findByRole("option", { name: /Aicha Bouazizi/ }));
     fireEvent.click(within(composer).getByRole("button", { name: "Add to FY2028" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "The goal", hidden: true })).toBeNull());
     expect(screen.getByText("Win 12 new public tenders")).toBeTruthy();
+    // The row stays whole: the goal and three of Fusion's ideas.
+    expect(screen.getAllByRole("button", { name: "Use it" })).toHaveLength(3);
 
     goTo("Launch");
     await hold("Hold to launch for 5 people");
     await waitFor(() => expect(m.launch).toHaveBeenCalled());
     expect(m.save.mock.calls[0]![0].request.plan.newCompanyGoals).toEqual([{ id: null, title: "Win 12 new public tenders", ownerEmployeeId: "a",
-      measurement: { method: "NumericTarget", baseline: 4, target: 12, unit: "" } }]);
+      measurement: { method: "NumericTarget", baseline: 4, target: 12, unit: "public tenders won" } }]);
   });
 
   it("renames the year, picks a date on its month and drops the check-in, proposing the review moments a draft lacks", async () => {

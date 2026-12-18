@@ -267,11 +267,11 @@ export function AddPersonSkeleton() {
       </div>
       <div className="mt-7 grid items-start gap-8 lg:grid-cols-[18.75rem_minmax(0,1fr)]">
         <div className="grid gap-4.5">
-          <div className="grid gap-3.5 rounded-surface bg-card px-5 pt-5 pb-5.5">
+          <div className="grid gap-3.5 rounded-surface bg-card p-surface">
             <Skeleton className="h-5 w-20" />
             {[0, 1, 2].map((i) => <div key={i} className="grid gap-2"><Skeleton className="h-4 w-24" /><Skeleton className="h-9 rounded-control" /></div>)}
           </div>
-          <div className="grid gap-3.5 rounded-surface bg-card px-5 pt-5 pb-5.5">
+          <div className="grid gap-3.5 rounded-surface bg-card p-surface">
             <Skeleton className="h-5 w-12" />
             <Skeleton className="h-4 w-32" />
             <div className="flex flex-wrap gap-1.5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-8 grow basis-16 rounded-full" />)}</div>
@@ -280,11 +280,11 @@ export function AddPersonSkeleton() {
           </div>
         </div>
         <div className="grid gap-4.5">
-          <div className="grid gap-5 rounded-surface bg-card px-6 pt-5.5 pb-6">
+          <div className="grid gap-5 rounded-surface bg-card p-surface">
             <Skeleton className="h-6 w-28" />
             <div className="grid grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="grid justify-items-center gap-2"><Skeleton className="size-10 rounded-full" /><Skeleton className="h-4 w-24" /><Skeleton className="h-3 w-28" /></div>)}</div>
           </div>
-          <div className="grid gap-4 rounded-surface bg-card px-6 pt-5.5 pb-6">
+          <div className="grid gap-4 rounded-surface bg-card p-surface">
             <Skeleton className="h-5 w-16" />
             <div className="grid justify-items-center gap-6 rounded-inset bg-section p-6">
               <Skeleton className="h-28 w-56 rounded-surface" />
@@ -689,7 +689,7 @@ export default function AddPerson() {
 
   const rail = (
     <aside className="grid content-start gap-4.5">
-      <section className="grid gap-3.5 rounded-surface bg-card px-5 pt-5 pb-5.5">
+      <section className="grid gap-3.5 rounded-surface bg-card p-surface">
         <h2 className="type-subsection-title">{t("contact")}</h2>
         {text("workEmail", t("workEmail"), emailConflict ? (
           <p className="flex items-center gap-1.5 type-meta text-destructive">
@@ -705,7 +705,7 @@ export default function AddPerson() {
         {text("phone", t("phone"))}
         {text("preferredName", t("preferredName"))}
       </section>
-      <section className="grid gap-3.5 rounded-surface bg-card px-5 pt-5 pb-5.5">
+      <section className="grid gap-3.5 rounded-surface bg-card p-surface">
         <h2 className="type-subsection-title">{t("job")}</h2>
         {employmentTypes.length ? (
           <Field>
@@ -723,6 +723,7 @@ export default function AddPerson() {
           <FieldLabel>{t("employeeNumber")}</FieldLabel>
           <div className="grid gap-2.5">
             <Segmented
+              variant="field"
               fill
               size="md"
               label={t("employeeNumber")}
@@ -757,7 +758,7 @@ export default function AddPerson() {
 
   const managerFirst = manager?.displayName.split(" ")[0] ?? "";
   const offer = roles.length && manager ? (
-    <section className="grid gap-3 rounded-surface bg-card px-6 pt-5.5 pb-6" aria-labelledby="add-hiring">
+    <section className="grid gap-3 rounded-surface bg-card p-surface" aria-labelledby="add-hiring">
       <h2 id="add-hiring" className="type-section-title">{t("hiring", { name: managerFirst })}</h2>
       {roles.map((item) => {
         const on = item.id === form.openRoleId;
@@ -809,7 +810,7 @@ export default function AddPerson() {
   let shown = 0;
 
   const coming = (
-    <section className="grid gap-3.5 rounded-surface bg-card px-6 pt-5.5 pb-6" aria-labelledby="add-coming">
+    <section className="grid gap-3.5 rounded-surface bg-card p-surface" aria-labelledby="add-coming">
       <h2 id="add-coming" className="type-section-title">{t("comingUp")}</h2>
       {/* The road to day one (B-615): today, the invitation, the first day. The email and the date are the page's own
           fields: a stop that needs one jumps to it. Only choices that can be made are offered. */}
@@ -924,7 +925,7 @@ export default function AddPerson() {
 
   const node = "flex min-w-0 w-full items-center gap-2.5 rounded-inset bg-inlay px-3 py-2.5";
   const team = (
-    <section className="grid gap-4 rounded-surface bg-card px-6 pt-5.5 pb-6" aria-labelledby="add-team">
+    <section className="grid gap-4 rounded-surface bg-card p-surface" aria-labelledby="add-team">
       {manager ? (
         <div className="flex min-h-7 items-center justify-between gap-3">
           <h2 id="add-team" className="type-subsection-title">{t("team", { name: managerFirst })}</h2>

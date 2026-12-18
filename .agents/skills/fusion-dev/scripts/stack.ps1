@@ -222,7 +222,10 @@ if ((Want 'Mailpit') -and -not $NoMailpit) {
         Stop-Port $MailpitPorts
         $mp = Resolve-Mailpit
         if ($mp) {
-            Start-Process -FilePath $mp -WindowStyle Minimized | Out-Null
+            # Kept on disk and never pruned: a restart or a busy build must not lose a demo's launch emails (B-548).
+            $mailDb = Join-Path $env:LOCALAPPDATA 'Fusion\mailpit.db'
+            New-Item -ItemType Directory -Force (Split-Path $mailDb) | Out-Null
+            Start-Process -FilePath $mp -ArgumentList '--database', "`"$mailDb`"", '--max', '0' -WindowStyle Minimized | Out-Null
             Write-Ok "started ($mp)."
         } else {
             Write-Warn2 "mailpit.exe not found — install with: winget install axllent.mailpit"

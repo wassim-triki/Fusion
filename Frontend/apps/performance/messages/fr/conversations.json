@@ -38,9 +38,9 @@
   },
   "RequestComposer": {
     "askForFeedback": "Demander un feedback",
-    "howIsLanding": "Comment « {title} » est-il perçu ?",
     "yourQuestion": "Votre question",
-    "ask": "Demander",
+    "questionPlaceholder": "Sur quoi aimeriez-vous leur avis ?",
+    "ask": "Qui solliciter",
     "about": "Sujet",
     "answerBy": "Réponse attendue le",
     "cancel": "Annuler",
@@ -48,12 +48,6 @@
     "sendRequest": "Envoyer la demande",
     "askedColleague": "Demande envoyée à {length} collègue.",
     "askedColleagues": "Demande envoyée à {length} collègues."
-  },
-  "DueBlock": {
-    "overdue": "En retard",
-    "due": "Échéance",
-    "today": "Aujourd’hui",
-    "tomorrow": "Demain"
   },
   "FeedbackDrawer": {
     "aColleague": "Un collègue",
@@ -93,17 +87,27 @@
     "feedback": "Feedback",
     "askForFeedback": "Demander un feedback",
     "giveFeedback": "Donner un feedback",
-    "noFeedbackAboutYourTeam": "Aucun feedback sur votre équipe pour l’instant",
-    "toAnswer": "À répondre",
-    "whatYouGot": "Ce que vous avez reçu",
-    "aboutYourTeam": "À propos de votre équipe",
     "nothingYet": "Rien ne vous est demandé, rien reçu pour l'instant",
     "askAboutOneOfYourGoals": "Demander un avis sur l'un de vos objectifs",
-    "askAboutIt": "Demander"
-  },
-  "FeedbackPage": {
-    "feedback": "Feedback",
-    "showOlder": "Afficher les plus anciens"
+    "askAboutIt": "Demander",
+    "givePraise": "Féliciter",
+    "waitingOnYou": "En attente de vous",
+    "yourTeam": "Votre équipe",
+    "people": "{count, plural, one {# personne} other {# personnes}}",
+    "forYou": "Pour vous",
+    "sayThanks": "Dire merci",
+    "answeredName": "a répondu à {name}, {day}",
+    "answeredYou": "vous a répondu, {day}",
+    "helpedName": "a aidé {name}, {day}",
+    "praise": "Féliciter",
+    "praiseName": "Féliciter {name}",
+    "showMore": "Afficher {count} de plus",
+    "praiseKind": "Félicitations",
+    "feedbackKind": "Feedback",
+    "managerOnly": "Manager seulement",
+    "nothingYetAbout": "Rien pour l’instant",
+    "feedbackCount": "{count} feedback",
+    "praiseCount": "{count} félicitations"
   },
   "FeedbackCard": {
     "to": "à",
@@ -116,57 +120,15 @@
     "whatYouAsked": "Ce que vous avez demandé"
   },
   "AskedOfYou": {
-    "askedYou": "vous a demandé · {requestedAt}",
     "overdue": "En retard depuis le {dueDate}",
-    "by": "Avant le {dueDate}"
+    "by": "Avant le {dueDate}",
+    "answer": "Répondre",
+    "asksYou": "vous demande",
+    "question": "Question"
   },
   "YourRequest": {
-    "overdue": "En retard",
-    "due": "Échéance",
     "closed": "Clôturée",
     "ofAnswered": "{answered} sur {invited} ont répondu"
-  },
-  "RequestView": {
-    "askedYou": "{name} vous a demandé",
-    "open": "Ouvrir",
-    "closed": "Clôturé",
-    "asked": "Demandé le {requestedAt}",
-    "due": "· échéance le {dueDate}",
-    "closed2": "· clôturée le {closedAt}",
-    "closeRequest": "Clôturer la demande",
-    "askedOfYou": "Pour vous",
-    "yourRequests": "Vos demandes"
-  },
-  "FullView": {
-    "asked": "Demandé",
-    "answered": "{answered} ont répondu",
-    "declined": "· {declined} ont refusé",
-    "waiting": "· {length} en attente",
-    "answers": "Réponses",
-    "hasntAnsweredYet": "{name} n’a pas encore répondu",
-    "noAnswers": "Aucune réponse",
-    "declined2": "{name} a refusé : {declineReason}",
-    "statusAnswered": "Répondu",
-    "answeredOn": "Répondu le {day}",
-    "statusDeclined": "Refusé",
-    "statusWaiting": "En attente"
-  },
-  "InviteeView": {
-    "answered": "Répondu le {sentAt}",
-    "yourAnswer": "Votre réponse",
-    "youDeclinedThisRequest": "Vous avez refusé cette demande.",
-    "closedThisRequest": "{name} a clôturé cette demande.",
-    "yourFeedbackFor": "Votre feedback pour {name}",
-    "yourAnswerFor": "Votre réponse pour {name}",
-    "andTheirManagerReadIt": "{name} et son manager le lisent, avec votre nom",
-    "decline": "Refuser",
-    "sendAnswer": "Envoyer la réponse",
-    "reason": "Motif",
-    "optional": "(facultatif)",
-    "declineRequest": "Refuser la demande"
-  },
-  "RequestSkeleton": {
-    "loadingThisRequest": "Chargement de cette demande"
   },
   "RequestUpdateDialog": {
     "askForAnUpdate": "Demander une mise à jour à {personName}",
@@ -191,21 +153,6 @@
   "ObjectiveRequestMarker": {
     "asked": "{value} a demandé · {formatDate}"
   },
-  "RequestDrawer": {
-    "yourRequest": "Votre demande",
-    "yourRequestDue": "Votre demande · échéance {dueDate}",
-    "yourRequestClosed": "Votre demande · clôturée",
-    "asked": "Sollicités",
-    "answered": "Répondu",
-    "declined": "Refusé",
-    "waiting": "Pas encore",
-    "answers": "{count, plural, =0 {Réponses} other {Réponses · #}}",
-    "noAnswersYet": "Aucune réponse pour l’instant",
-    "aColleague": "Un collègue",
-    "openTheRequest": "Ouvrir la demande",
-    "unavailable": "Cette demande ne vous est pas accessible.",
-    "loading": "Chargement de la demande"
-  },
   "PraiseWall": {
     "praiseSomeone": "Saluer quelqu’un",
     "who": "Qui",
@@ -215,16 +162,14 @@
     "whatTheyDid": "Ce qu’ils ont fait",
     "whatDidNameDo": "Qu’a fait {name} ?",
     "whatDidTheyDo": "Qu’ont-ils fait ?",
-    "managerHears": "Le manager de {name} en est informé aussi",
-    "managersHear": "Leurs managers en sont informés aussi",
     "everyoneSees": "Toute l’entreprise la voit",
     "sendPraise": "Envoyer",
     "sentTo": "Reconnaissance envoyée à {names}",
     "undo": "Annuler",
-    "couldNotUndo": "Impossible de l’annuler"
-  },
-  "GotGroup": {
-    "ofAnswered": "{answered} sur {invited} ont répondu",
-    "hasntAnsweredYet": "{name} n'a pas encore répondu"
+    "couldNotUndo": "Impossible de l’annuler",
+    "praiseName": "Féliciter {name}",
+    "remove": "Retirer {name}",
+    "addSomeone": "Ajouter quelqu’un",
+    "whichValue": "Quelle valeur cela illustre ?"
   }
 }

@@ -107,10 +107,11 @@ internal static class ReviewRoundComposer
         DateOnly today, CancellationToken token)
     {
         var running = await RunningRoundAsync(db, round, token);
-        var included = subjects.Count(s => !s.IsExcluded);
+        // Someone without a settled reviewer waits without holding the others back (B-760).
+        var included = readiness.CanOpen(subjects).Count;
         var issues = RoundIssues(round, cycle, included, questions, running is not null, today);
         var subjectIssues = readiness.Issues.Values.Sum(values => values.Count);
-        return new ReviewRoundReadinessDto(issues.Count == 0 && subjectIssues == 0, included, subjectIssues, issues, running);
+        return new ReviewRoundReadinessDto(issues.Count == 0, included, subjectIssues, issues, running);
     }
 
     private static ReviewRoundFrozenConfigurationDto Configuration(ReviewRound round)

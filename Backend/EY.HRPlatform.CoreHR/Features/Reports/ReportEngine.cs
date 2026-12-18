@@ -2,6 +2,7 @@ using EY.HRPlatform.CoreHR.Features.Security;
 using System.Globalization;
 using System.Text.Json;
 using EY.HRPlatform.CoreHR.Domain.Entities;
+using EY.HRPlatform.CoreHR.Domain.Enums;
 using EY.HRPlatform.CoreHR.Features.EmployeeFields;
 using EY.HRPlatform.CoreHR.Features.Employees.Services;
 using EY.HRPlatform.CoreHR.Features.OrgChart;
@@ -14,11 +15,17 @@ using Microsoft.EntityFrameworkCore;
 namespace EY.HRPlatform.CoreHR.Features.Reports;
 
 /// <summary>One tenant-filtered engine for Reports, export and the Core HR front page. Reach precedes every aggregation.</summary>
-public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsReadService settings)
+public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsReadService settings, IPerformanceFields? performance = null)
 {
-    public static readonly string[] Measures = ["headcount", "joiners-leavers", "turnover", "tenure", "places", "jobs", "open-roles"];
+    public static readonly string[] Measures = ["headcount", "joiners-leavers", "turnover", "tenure", "open-roles"];
+    /// <summary>Time here in bands: under 1 year, 1 to 2, 2 to 5, 5 to 8, 8 or more.</summary>
+    public static readonly decimal[] TenureBands = [1, 2, 5, 8];
+    /// <summary>Groups smaller than this stay out of averages by group (one person's tenure is not a department's); Everyone counts them.</summary>
+    public const int SmallGroup = 3;
     private static readonly ReportFieldDto[] BuiltIns = [new("name", "Name", "person"), new("unit", "Unit"), new("division", "Division"),
-        new("job", "Job"), new("place", "Place"), new("first-day", "First day", "date"), new("tenure", "Time with the company", "number")];
+        new("job", "Job"), new("place", "Place"), new("manager", "Manager"), new("employment-type", "Employment type"),
+        new("first-day", "First day", "date"), new("tenure", "Time with the company", "number"),
+        new("event", "Joined or left"), new("on", "On", "date")];
 
     public static void Validate(ReportDefinition d)
     {
@@ -43,16 +50,37 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
         {
             "job" => OrgChartQueryHandler.CanViewField(policy, "jobTitle", jobAudience),
             "place" => OrgChartQueryHandler.CanViewField(policy, "workLocation", jobAudience),
-            "first-day" or "tenure" => OrgChartQueryHandler.CanViewField(policy, "hireDate", jobAudience),
+            "first-day" or "tenure" or "on" => OrgChartQueryHandler.CanViewField(policy, "hireDate", jobAudience),
+            "employment-type" => OrgChartQueryHandler.CanViewField(policy, "employmentType", jobAudience),
             _ => true,
         }).Select(f => f.Key == "division" ? f with { Label = unitLevel } : f).ToList();
         var custom = await db.EmployeeFieldDefinitions.AsNoTracking().Where(f => f.IsActive && f.SourceKey == null && f.Type != EmployeeFieldType.Section).ToListAsync(ct);
         built.AddRange(custom.Where(f => EmployeeFieldService.CanSee(f, Guid.Empty, f.Area == EmployeeFieldArea.Job ? jobAudience : audience, null)).Select(f => new ReportFieldDto("field:" + f.Key, f.Label, f.Type == EmployeeFieldType.Date ? "date" : f.Type == EmployeeFieldType.Tags ? "tags" : "choice")));
+        // Performance's columns exist only when Performance answers this viewer, named for the year they come from.
+        if (performance is not null)
+        {
+            var years = await performance.ForAsync([], ct);
+            if (years.RatingYear is { } ratingYear) built.Add(new("rating", $"Rating {ratingYear}"));
+            if (years.ReviewYear is { } reviewYear) built.Add(new("review", $"Review {reviewYear}"));
+        }
         return built;
     }
 
-    public async Task<ReportRunDto> RunAsync(ReportDefinition d, ReportViewer viewer, CancellationToken ct)
-        => (await RunCoreAsync(d, viewer, ct)).Run;
+    /// <summary>Runs a report; Focus picks the period whose people come back (the last by default).</summary>
+    public async Task<ReportRunDto> RunAsync(ReportDefinition d, ReportViewer viewer, CancellationToken ct, int? focus = null)
+        => (await RunCoreAsync(d, viewer, ct, focus: focus)).Run;
+
+    /// <summary>The front page's five questions, each over the last seven full years and this one, by the company's groups.</summary>
+    public async Task<ReportAnswersDto> AnswersAsync(ReportViewer viewer, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var from = new DateOnly(today.Year - 7, 1, 1);
+        async Task<ReportRunDto> Answer(string measure, bool onDate = false) => (await RunAsync(
+            new(measure, "division", onDate ? "date" : "range", onDate ? today : from, today, "year", [], []), viewer, ct)) with { People = [] };
+        var tenure = (await FieldsAsync(viewer, ct)).Any(f => f.Key == "tenure");
+        return new(await Answer("headcount"), await Answer("joiners-leavers"), await Answer("turnover"),
+            tenure ? await Answer("tenure", onDate: true) : null, await Answer("open-roles", onDate: true));
+    }
 
     public const int OptionLimit = 50;
 
@@ -71,7 +99,7 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
     }
 
     private async Task<(ReportRunDto Run, IReadOnlyList<ReportOptionDto>? Options)> RunCoreAsync(ReportDefinition d, ReportViewer viewer,
-        CancellationToken ct, FrontPageProjection? frontPage = null, string? optionsField = null)
+        CancellationToken ct, FrontPageProjection? frontPage = null, string? optionsField = null, int? focus = null)
     {
         if (!viewer.CanSee) throw new UnauthorizedAccessException();
         if (frontPage is null) Validate(d);
@@ -112,11 +140,17 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
         var personKeys = people.Values.Select(p => p.StableEmployeeKey).ToHashSet();
         var employments = await db.Employments.AsNoTracking().Where(e => ids.Contains(e.EmployeeId)).ToListAsync(ct);
         var assignments = await db.WorkAssignments.AsNoTracking().Where(a => ids.Contains(a.EmployeeId) && a.IsPrimary).ToListAsync(ct);
+        var managerLines = await db.ManagerRelationships.AsNoTracking()
+            .Where(r => ids.Contains(r.SubjectEmployeeId) && r.Type == ReportingRelationshipType.PrimaryManager).ToListAsync(ct);
         var custom = await db.EmployeeFieldDefinitions.AsNoTracking().Where(f => f.IsActive && f.SourceKey == null).ToDictionaryAsync(f => f.Id, ct);
         var customValues = await db.EmployeeFieldValues.AsNoTracking().Where(v => ids.Contains(v.EmployeeId)).ToListAsync(ct);
         var values = customValues.Where(v => custom.ContainsKey(v.FieldId) && allowed.Contains("field:" + custom[v.FieldId].Key))
             .ToDictionary(v => (v.EmployeeId, "field:" + custom[v.FieldId].Key), v => Value(v.ValueJson));
         var tagFields = custom.Values.Where(f => f.Type == EmployeeFieldType.Tags).Select(f => "field:" + f.Key).ToHashSet();
+        // Asked of Performance only when the report uses its columns, for exactly the people this viewer reaches.
+        var performanceKeys = new[] { "rating", "review" };
+        var usesPerformance = performance is not null && (d.Fields.Concat(d.Filters.Select(f => f.Field)).Append(d.GroupBy).Append(optionsField ?? "").Any(performanceKeys.Contains));
+        var performanceValues = usesPerformance ? await performance!.ForAsync(ids, ct) : PerformanceFieldValues.None;
         IEnumerable<string> CellValues(string key, string? value)
         {
             if (string.IsNullOrEmpty(value)) return [];
@@ -168,6 +202,12 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
         }
         var openRoles = await db.OpenRoles.AsNoTracking().Where(r => r.Status == OpenRoleStatus.Open
             && (branch == null || branch.Contains(r.ManagerEmployeeId) || r.ManagerEmployeeId == viewer.EmployeeId)).ToListAsync(ct);
+        var managerIds = managerLines.Select(r => r.ManagerEmployeeId).Concat(openRoles.Select(r => r.ManagerEmployeeId)).Distinct().ToList();
+        var managerNames = (await db.Employees.AsNoTracking().Where(e => managerIds.Contains(e.Id)).ToListAsync(ct)).ToDictionary(e => e.Id, e => e.DisplayName);
+        var focusIndex = Math.Clamp(focus ?? periods.Count - 1, 0, Math.Max(0, periods.Count - 1));
+        int[]? bands = d.Measure == "tenure" ? new int[TenureBands.Length + 1] : null;
+        var small = new HashSet<string>();
+        var roleRows = new List<ReportOpenRoleDto>();
 
         for (var index = 0; index < periods.Count; index++)
         {
@@ -204,14 +244,25 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
                         .OrderByDescending(a => a.EffectiveFrom).FirstOrDefault();
                     var datedUnits = OrgChartQueryHandler.UnitsAsOf(unitStates, DateOnly.FromDateTime(day));
                     var unit = assignment is null ? null : datedUnits.GetValueOrDefault(assignment.OrgUnitId);
+                    var line = managerLines.Where(r => r.SubjectEmployeeId == person.Id && r.EffectiveFrom <= day && (r.EffectiveTo == null || day < r.EffectiveTo))
+                        .OrderByDescending(r => r.EffectiveFrom).FirstOrDefault();
                     var cells = new Dictionary<string, string?>
                     {
                         ["name"] = person.DisplayName, ["unit"] = unit?.Name, ["division"] = unit?.DivisionName ?? unit?.Name,
                         ["job"] = assignment?.JobTitle, ["place"] = assignment?.WorkLocation,
+                        ["manager"] = line is null ? null : managerNames.GetValueOrDefault(line.ManagerEmployeeId),
+                        ["employment-type"] = employment.EmploymentType,
                         ["first-day"] = employment.EffectiveFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         ["tenure"] = Math.Max(0, (day - employment.EffectiveFrom).TotalDays / 365.25).ToString("0.0", CultureInfo.InvariantCulture),
+                        ["event"] = kind switch { "joiners" => "joined", "leavers" or "exit" => "left", _ => null },
+                        ["on"] = kind is "joiners" or "leavers" or "exit" ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null,
                     };
                     foreach (var key in allowed.Where(k => k.StartsWith("field:", StringComparison.Ordinal))) cells[key] = values.GetValueOrDefault((person.Id, key));
+                    if (performanceValues.People.TryGetValue(person.Id, out var performed))
+                    {
+                        if (allowed.Contains("rating")) cells["rating"] = performed.Rating;
+                        if (allowed.Contains("review")) cells["review"] = performed.Review;
+                    }
                     CollectOptions(cells);
                     if (peopleField || selectedPeople.Contains(person.StableEmployeeKey))
                         personOptions[person.StableEmployeeKey] = new(person.StableEmployeeKey, person.DisplayName, allowed.Contains("job") ? assignment?.JobTitle : null);
@@ -226,10 +277,13 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
                 {
                     var unit = units.GetValueOrDefault(role.OrgUnitId);
                     var cells = new Dictionary<string, string?> { ["name"] = role.JobTitle, ["job"] = role.JobTitle, ["place"] = role.PlaceName,
-                        ["unit"] = unit?.Name, ["division"] = unit?.DivisionName ?? unit?.Name };
+                        ["unit"] = unit?.Name, ["division"] = unit?.DivisionName ?? unit?.Name, ["manager"] = managerNames.GetValueOrDefault(role.ManagerEmployeeId) };
                     CollectOptions(cells);
-                    if (!d.Filters.Any(f => !Matches(f, cells)))
-                        rows.Add((cells.GetValueOrDefault(d.GroupBy) ?? "", "", Guid.Empty, cells, 1));
+                    if (d.Filters.Any(f => !Matches(f, cells))) continue;
+                    rows.Add((cells.GetValueOrDefault(d.GroupBy) ?? "", "", Guid.Empty, cells, 1));
+                    if (index == focusIndex)
+                        roleRows.Add(new(role.Id, allowed.Contains("job") ? role.JobTitle : null, cells["division"], allowed.Contains("place") ? role.PlaceName : null,
+                            people.GetValueOrDefault(role.ManagerEmployeeId)?.StableEmployeeKey, cells["manager"], role.TargetStartDate));
                 }
 
             decimal? Metric(IEnumerable<(string Group, string Event, Guid Person, Dictionary<string, string?> Cells, decimal Value)> source)
@@ -246,23 +300,39 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
                 return list.Sum(r => r.Value);
             }
 
+            bool Small(IEnumerable<(string Group, string Event, Guid Person, Dictionary<string, string?> Cells, decimal Value)> group) => d.Measure switch
+            {
+                "tenure" => group.Select(r => r.Person).Distinct().Count() < SmallGroup,
+                "turnover" => group.Count(r => r.Event is "opening" or "closing") < SmallGroup * 2,
+                _ => false,
+            };
             foreach (var group in rows.GroupBy(r => (r.Group, Event: d.Measure == "joiners-leavers" ? r.Event : "")))
             {
                 var key = group.Key.Group + (group.Key.Event.Length > 0 ? " · " + group.Key.Event : "");
                 if (!series.TryGetValue(key, out var numbers)) series[key] = numbers = d.Measure == "turnover" ? new decimal?[periods.Count] : Enumerable.Repeat<decimal?>(0m, periods.Count).ToArray();
-                numbers[index] = Metric(group);
+                var tooSmall = Small(group);
+                numbers[index] = tooSmall ? null : Metric(group);
+                if (tooSmall && index == focusIndex) small.Add(key);
             }
             totals[index] = Metric(rows);
             frontPage?.Capture(period.To, rows.Where(r => r.Person != Guid.Empty).DistinctBy(r => r.Person).Select(r => new ReportPersonDto(
                 people[r.Person].StableEmployeeKey, d.Fields.Distinct().ToDictionary(f => f, f => r.Cells.GetValueOrDefault(f)))).ToList());
-            if (index == periods.Count - 1)
-                details.AddRange(rows.Where(r => r.Person != Guid.Empty).DistinctBy(r => r.Person).Select(r => new ReportPersonDto(
-                    people[r.Person].StableEmployeeKey, d.Fields.Distinct().ToDictionary(f => f, f => r.Cells.GetValueOrDefault(f)))));
+            if (index == focusIndex)
+            {
+                // Flows list each joining and leaving; turnover lists who left; the others who was here.
+                var listed = rows.Where(r => r.Person != Guid.Empty && (d.Measure != "turnover" || r.Event == "exit"));
+                details.AddRange((d.Measure is "joiners-leavers" or "turnover" ? listed.DistinctBy(r => (r.Person, r.Event)) : listed.DistinctBy(r => r.Person))
+                    .Select(r => new ReportPersonDto(people[r.Person].StableEmployeeKey, d.Fields.Distinct().ToDictionary(f => f, f => r.Cells.GetValueOrDefault(f)))));
+                if (bands is not null)
+                    foreach (var row in rows.DistinctBy(r => r.Person))
+                        bands[TenureBands.Count(edge => row.Value >= edge)]++;
+            }
         }
         var byName = personOptions.Values.OrderBy(option => option.Label).ThenBy(option => option.Value);
         var run = new ReportRunDto(periods, series.OrderBy(pair => pair.Key).Select(pair => new ReportSeriesDto(pair.Key, pair.Key, pair.Value, pair.Value[^1] - pair.Value[0])).ToList(),
             totals, fields.Where(f => d.Fields.Contains(f.Key)).ToList(), details, d.Measure == "tenure" ? "years" : d.Measure == "turnover" ? "percent" : "people",
-            byName.Where(option => selectedPeople.Contains(option.Value)).ToList());
+            byName.Where(option => selectedPeople.Contains(option.Value)).ToList(), focusIndex, bands,
+            d.Measure == "open-roles" ? roleRows.OrderBy(r => r.Place).ThenBy(r => r.From).ToList() : null, small.Order().ToList());
         IReadOnlyList<ReportOptionDto>? options = optionsField is null ? null : peopleField ? byName.ToList()
             : optionValues.Order().Select(value => new ReportOptionDto(value, value)).ToList();
         return (run, options);
@@ -273,18 +343,21 @@ public sealed partial class ReportEngine(CoreHRDbContext db, ITenantSettingsRead
         if (d.Mode == "date") return [new(d.To, d.To)];
         var periods = new List<ReportPeriodDto>();
         var from = d.From;
+        DateOnly Boundary(DateOnly day) => d.Interval switch
+        {
+            "year" => new DateOnly(day.Year, 12, 31),
+            "quarter" => new DateOnly(day.Year, ((day.Month - 1) / 3 + 1) * 3, 1).AddMonths(1).AddDays(-1),
+            _ => new DateOnly(day.Year, day.Month, 1).AddMonths(1).AddDays(-1),
+        };
         while (from <= d.To && periods.Count <= 120)
         {
-            var boundary = d.Interval switch
-            {
-                "year" => new DateOnly(from.Year, 12, 31),
-                "quarter" => new DateOnly(from.Year, ((from.Month - 1) / 3 + 1) * 3, 1).AddMonths(1).AddDays(-1),
-                _ => new DateOnly(from.Year, from.Month, 1).AddMonths(1).AddDays(-1),
-            };
+            var boundary = Boundary(from);
             var end = boundary < d.To ? boundary : d.To;
             periods.Add(new(from, end));
             from = end.AddDays(1);
         }
+        // A rate over part of a year reads as a fall: turnover keeps whole periods only.
+        if (d.Measure == "turnover" && periods.Count > 1 && periods[^1].To < Boundary(periods[^1].From)) periods.RemoveAt(periods.Count - 1);
         return periods;
     }
 

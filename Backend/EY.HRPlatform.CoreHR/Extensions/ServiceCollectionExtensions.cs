@@ -53,6 +53,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICoreAccessPolicyService, CoreAccessPolicyService>();
         services.AddScoped<ITenantSettingsReadService, TenantSettingsReadService>();
         services.AddScoped<EmployeeFieldService>();
+        services.AddScoped<Features.Reports.IPerformanceFields, Features.Reports.PerformanceFields>();
         services.AddScoped<Features.Reports.ReportEngine>();
         services.AddScoped<Features.Reports.ReportService>();
         services.AddScoped<Features.People.PeopleExport>();

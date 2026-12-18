@@ -158,6 +158,13 @@ public sealed class PlatformCompaniesTests : IAsyncLifetime
         await ModuleVisits.RecordAsync(db, running, amira, TenantModule.Performance, now.AddDays(-7), default);
         Assert.Equal(ModuleVisitOutcome.NotEntitled, await ModuleVisits.RecordAsync(db, waiting, amira, TenantModule.Learning, now, default));
 
+        // Sfax's invitation went out: a sent delivery is no activity line, only a failed one is (it once read every
+        // attempt that wasn't "Succeeded" as undelivered, and delivery writes Sent).
+        db.TenantBootstrapAuditEvents.Add(TenantBootstrapAuditEvent.Create(
+            TenantBootstrapAuditEventType.InvitationDeliveryAttempted, waiting, Guid.NewGuid(),
+            nameof(InvitationDeliveryOutcome.Sent), occurredAt: DateTime.UtcNow));
+        await db.SaveChangesAsync();
+
         var core = new FakeCoreFacts();
         core.Facts[running] = new CoreCompanyFact(240, [
             new CoreImportFact(now.AddDays(-2), "Sami Gharbi", 12, 0),

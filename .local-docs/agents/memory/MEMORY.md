@@ -7,7 +7,8 @@
 - [Next dev/build output split](next-dev-build-output-split.md) — dev → `.next-dev`, build → `.next`.
 - [Build vs build:checked](next-build-checks-split.md) — our apps' `build` only compiles; `build:checked` before a commit, `build` after.
 - [Browser is Brave](browser-is-brave.md) — open pages in Brave, never Edge; say so in Codex briefs.
-- [Rendered verification via Playwright](rendered-verification-playwright.md) — only on request; repo Playwright, hydration-tolerant sign-in.
+- [Rendered verification via Playwright](rendered-verification-playwright.md) — repo Playwright, hydration-tolerant sign-in.
+- [Render UI before handover](check-ui-rendered-before-handover.md) — every UI change screenshotted and compared with its drawing, briefly, before sending.
 - [Presentation diagrams](presentation-diagrams.md) — `.local-docs/diagrams/`, Mermaid + PlantUML, `-v0` versioning.
 - [Audit/history deferred](audit-history-deferred.md) — change-history UI waits for a unified Perf+Core audit.
 - [Artifacts: one account](artifacts-one-account.md) — on "not found" ask for `/login`; snapshot answers to `plans/*.answers.json`.
@@ -43,6 +44,7 @@
 - [Section titles inside sections](section-titles-inside-sections.md) — title + actions in the container; fields darker than surface; DS pickers only.
 - [Failure pages](page-failure-family.md) — `PageFailure` (`@repo/auth`) picks, `PageState` (DS) draws; no hooks in `page-states.tsx`.
 - [Permission-gate: hide, don't deny](permission-gate-hide-not-deny.md) — hide inaccessible nav and actions.
+- [Colour for kinds, not people](color-for-kinds-not-people.md) — neutral avatars; `KindMark` hues for praise, feedback, question, task, goal, 1:1.
 
 ## ASP.NET gotchas
 - [Record validation attributes](aspnet-record-validation-attributes.md) — `[property: MaxLength]` on a request record 500s; use parameter targets.
@@ -60,6 +62,11 @@
 - ["Proceed" is not "next"](proceed-is-not-next.md) — accepting a review item never starts the next row; one big feature per decision page.
 - [Rehearse again after polish](rehearsal-rerun-after-polish.md) — a polished step is re-run as its beat before the next step.
 - [Rehearsal run log, I lead](rehearsal-run-log-i-lead.md) — log each step in the plan §9 as done; in the final run I drive.
+- [Demo video first, live now first](demo-video-first.md) — 2026-12-16: live demo is the priority, planned in `plans/B-756-live-demo-map.md`; video later.
+- [Rehearsal ≠ live demo map](rehearsal-vs-live-demo-map.md) — B-548 rehearsal (surfaces, fixes) and B-756 map (own session) are separate; never touch the map here.
+- [Live demo map style](live-demo-map-style.md) — one step at a time from the start, compact, with accounts, data and scripts; brush a role's screen on its only visit.
+- [Demo wording: no jargon](demo-wording-no-jargon.md) — scripted texts in everyday words; rewritten in the story overhaul.
+- [Cross-cutting features stand alone](cross-cutting-features-standalone.md) — languages, settings, Ask Fusion, the tour: one beat each, can ride another scene.
 - [Fresh session for applies](fresh-session-for-applies.md) — each coding task in a new session; cold-pickup recipe in STATE first.
 - [No delegation unless told](no-delegation-unless-told.md) — since 2026-12-13: no subagents, Codex or other models unless the user explicitly asks for that task.
 - [Minimize ETA, no fluff](minimize-eta-no-fluff.md) — shortest path, checks in background, few screenshots.
@@ -87,6 +94,7 @@
 - [Explorers show only new screens](explorers-show-only-new-screens.md) — accepted screens stay in the decisions file.
 - [Artifact db snapshots are frozen](artifact-db-snapshots-frozen.md) — clone `snap.data()` before using it as state.
 - [Port accepted drawings closely](port-accepted-drawings-closely.md) — build to the explorer's specs; reviewed side by side.
+- [Demo side pieces: pretty](demo-side-pieces-pretty.md) — around the main flow, panels and sidebars look good at a glance, not label lists.
 - [Liked parts stay as built](liked-parts-stay-as-built.md) — what the user likes is kept from the code and polished, never redrawn.
 - [Redesigns: bold, not tweaks](redesigns-bold-not-tweaks.md) — change structure from the surface's job.
 - [Reuse only if it fits](reuse-only-if-it-fits.md) — judge an existing pattern against the target design.
@@ -94,12 +102,16 @@
 - [Brain dumps are surface overhauls](brain-dumps-are-surface-overhauls.md) — screen complaints = rethink the surface; one item per surface.
 - [UI: no explanatory text](ui-no-explanatory-text.md) — carry state with structure, not captions.
 - [No gray caption text](no-gray-caption-text.md) — the user hates small muted sublines; fold into the main line or drop.
+- [No status-dot legends](no-status-dot-legends.md) — no coloured dot per status, no strip with a dot key; one sentence plus counts.
 - [No dot-joined status lines](no-dot-joined-status-lines.md) — never "A · B" meta lines; one plain fact or nothing.
 - [Actions say what happens](actions-say-what-happens.md) — a button tells its outcome before the click and confirms after.
 - [Fusion does the bookkeeping](fusion-does-the-bookkeeping.md) — nothing typed or ticked that Fusion can compute (D-35, D-40).
 - [No reduced-motion gating](no-reduced-motion-gating.md) — plain `animate-*`.
 - [Graduation demo and report](graduation-demo-and-report.md) — jury audience, real HRIS; report marks parity / improvement / new.
 - [PFE report](pfe-report.md) — LaTeX, English, ~40 pages, outside git; scope, framing, no AI mention; backups in `report-backups/`.
+- [School forms: human voice](school-forms-human-voice.md) — bilans + journal de bord in `deliverables/`, French, one at a time, draft → docx → PDF.
+- [No em dashes](no-em-dashes.md) — none in replies, drafts or deliverables.
+- [Academic writing: original](academic-writing-originality.md) — report and forms: fresh, specific, varied; no planted errors.
 - [Report prose: plain](report-prose-plain.md) — plain HR-terms explanation with a dated example; no slogan headings or contrasts.
 - [i18n speed mode](i18n-speed-mode.md) — FR+AR just working, no polish.
 - [Demo shows configurability](demo-shows-configurability.md) — settings an act needs are set on stage; presets carry them; act 1 brushes over Settings.
@@ -113,3 +125,4 @@
 - `.local-docs/agents/` is tracked publicly (`archive/`, screens, `data/*.local.json`, `.work/` stay local); this folder is a junction to `memory/`. Passwords live only in `FUSION_LOCAL_PASSWORD` and `FUSION_PG_PASSWORD`.
 - [Brand from outside](brand-from-outside.md) — B-332: research brands outside, not today's screens; brand before landing page.
 - [Builds reviewed at rehearsal](review-builds-at-rehearsal.md) — explorer-agreed builds aren't reviewed one by one; checked when the rehearsal reaches them.
+- [No canvas artboards](no-canvas-artboards.md) — Design-type artboards unhelpful; old HTML explorer, only the surface (no app frame), only good options.

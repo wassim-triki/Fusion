@@ -447,6 +447,56 @@ public sealed class CompanyImportRelationalTests(ITestOutputHelper output)
         });
     }
 
+    [RelationalDatabaseFact]
+    public async Task Former_employees_with_their_dates_come_in_as_history_and_leave_on_their_last_day()
+    {
+        await WithDatabaseAsync(async (cs, tenant) =>
+        {
+            const string history = """
+                Emp No,Full name,Email,Position,Dept,Reports to,Start,Last day,Status
+                ACM-001,Sami Ben Youssef,sami@acme.test,Chief Executive Officer,Acme,,2015-03-01,,
+                ACM-002,Rim Saidi,rim@acme.test,Designer,Design,ACM-001,2018-01-08,,
+                ACM-003,Nour Ben Ali,nour@acme.test,Designer,Design,ACM-001,2019-04-01,2022-06-30,Left
+                ACM-004,Karim Jlassi,,Designer,Design,ACM-003,2020-02-03,2023-09-15,
+                ACM-005,Ines Gharbi,,Designer,Design,ACM-001,,,Left
+                """;
+            Guid id;
+            await using (var db = Db(cs, tenant))
+                id = await Service(db, tenant).StartAsync([Csv("people.csv", history)], "Acme", Amira, default);
+            CompanyImportDto read;
+            await using (var db = Db(cs, tenant))
+                read = await Service(db, tenant).GetAsync(id, null, default);
+            // Ines has no dates: she stays out. Karim's manager left before him: the reference finds nobody still here.
+            Assert.Contains(read.LeftOut, item => item.Kind == "left" && item.Count == 1);
+            await using (var db = Db(cs, tenant))
+            {
+                var service = Service(db, tenant);
+                foreach (var check in read.Checks.Where(check => check.Answer is null))
+                    await service.AnswerAsync(id, (await service.GetAsync(id, null, default)).Version,
+                        new AnswerRequest(check.Key, check.Options.First(option => option.Lean).Key), default);
+                read = await service.GetAsync(id, null, default);
+            }
+            Assert.True(read.CanBringIn);
+            await using (var db = Db(cs, tenant))
+                await Service(db, tenant).BringInAsync(id, read.Version, read.Fingerprint, Amira, default);
+            await using (var db = Db(cs, tenant))
+                Assert.True(await BringIn(db, tenant).ExecuteAsync(id, default));
+
+            await using (var db = Db(cs, tenant))
+            {
+                Assert.Equal(4, await db.Employees.CountAsync());
+                var nour = await db.Employees.SingleAsync(item => item.EmployeeNumber == "ACM-003");
+                var employment = await db.Employments.SingleAsync(item => item.EmployeeId == nour.Id);
+                Assert.Equal((new DateTime(2019, 4, 1), new DateTime(2022, 7, 1)), (employment.EffectiveFrom.Date, employment.EffectiveTo!.Value.Date));
+                Assert.Equal(new DateTime(2022, 7, 1), (await db.WorkAssignments.SingleAsync(item => item.EmployeeId == nour.Id)).EffectiveTo!.Value.Date);
+                Assert.Equal(new DateTime(2022, 7, 1), (await db.ManagerRelationships.SingleAsync(item => item.SubjectEmployeeId == nour.Id)).EffectiveTo!.Value.Date);
+                var karim = await db.Employees.SingleAsync(item => item.EmployeeNumber == "ACM-004");
+                Assert.Equal(new DateTime(2023, 9, 16), (await db.Employments.SingleAsync(item => item.EmployeeId == karim.Id)).EffectiveTo!.Value.Date);
+                Assert.Equal(2, await db.Employments.CountAsync(item => item.EffectiveTo == null));
+            }
+        });
+    }
+
     private static CompanyImportService Service(CoreHRDbContext db, Guid tenant, ICompanyImportAi? ai = null)
         => new(db, TestTenantContext.WithTenant(tenant), new CompanyImportReader(new SafeTabularSourceReader(), ai ?? new NoAi()));
 

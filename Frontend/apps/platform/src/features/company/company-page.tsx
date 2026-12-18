@@ -1,19 +1,16 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   AlertTriangle,
   Archive,
-  Blocks,
   Briefcase,
   Languages,
   Lock,
-  LogIn,
   ShieldCheck,
-  Users,
   Check,
   Clock,
   MoreHorizontal,
@@ -37,7 +34,7 @@ import { Input } from "@repo/ds/components/ui/input";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
 import { Skeleton } from "@repo/ds/components/ui/skeleton";
 import { Switch } from "@repo/ds/components/ui/switch";
-import { formatLocale } from "@repo/ds/lib/dates";
+import { dateFormatter, formatLocale } from "@repo/ds/lib/dates";
 import { isEmailAddress } from "@repo/ds/lib/email";
 import { useSay } from "@repo/ds/lib/say";
 import { EmptyPage } from "@repo/ds/shell";
@@ -58,8 +55,10 @@ import { CompanyTile } from "@/features/companies/company-tile";
 import { industryLabel } from "@/features/companies/industry";
 import {
   broughtInAt,
+  colourOf,
   companyLaneFor,
   daysSince,
+  inkOn,
   markOf,
   MODULES,
   weekHolding,
@@ -68,6 +67,7 @@ import { useCompanies, useCompanyActivity } from "@/features/companies/queries";
 import { ActivityLine, useWhen } from "@/features/home/home-page";
 import { CompanyLane, HatchPattern } from "@/features/home/lanes";
 import { ExpandedRow } from "@/features/home/row-actions";
+import { MODULE_ICONS } from "@/features/open/module-icons";
 import { Passport } from "./passport";
 
 /** The big lane's width, the explorer's 760. */
@@ -131,7 +131,7 @@ export function CompanySkeleton() {
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-7">
         <div className="grid gap-[22px]">
-          <div className="grid gap-3 rounded-surface bg-card p-6">
+          <div className="grid gap-3 rounded-surface bg-card p-surface">
             <Skeleton className="h-6 w-32" />
             <div className="grid gap-2.5 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-24 rounded-inset" />)}</div>
           </div>
@@ -158,68 +158,77 @@ function Company({ company }: { company: CompanySummary }) {
   const lane = companyLaneFor(company, now, BIG_W);
   const movingIn = daysSince(company.openedAt, now) < MOVING_IN_DAYS;
 
+  const actions = archived ? null : (
+    <>
+      {paused ? (
+        <Button onClick={() => setStrip(strip === "pause" ? null : "pause")}>
+          <RotateCcw data-icon="inline-start" />
+          {t("resume")}
+        </Button>
+      ) : (
+        <Button variant="outline" onClick={() => setStrip(strip === "pause" ? null : "pause")}>
+          <Pause data-icon="inline-start" />
+          {t("pause")}
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="icon" aria-label={t("more")}>
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-[200px]">
+          <DropdownMenuItem onSelect={() => setStrip("rename")}>
+            <Pencil />
+            {t("rename")}
+          </DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onSelect={() => setStrip("archive")}>
+            <Archive />
+            {t("archive", { name: firstWord(company.name) })}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+
+  const colour = colourOf(company);
+  // The company's colour is the page's accent: switches, buttons and focus rings take it (B-765).
+  const accent = { "--primary": colour, "--primary-foreground": inkOn(colour), "--ring": colour } as CSSProperties;
+
   return (
-    <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14">
-      <div className="flex items-center gap-5">
-        {movingIn ? null : <CompanyTile company={company} size="lg" />}
-        <div className="grid min-w-0 flex-1 gap-1">
-          {/* Moving in, the passport carries the name and the logo; the header keeps the state and the actions. */}
-          <h1 className={movingIn ? "sr-only" : "type-moment truncate"}>{company.name}</h1>
-          <div className="flex flex-wrap items-center gap-3.5">
-            <span className="type-code text-muted-foreground">
-              {company.slug}
-            </span>
-            <StateWord company={company} />
-            <span className="type-meta text-muted-foreground">
-              {company.people === null
-                ? t("peopleUnknown")
-                : company.people > 0
-                  ? t("people", { count: company.people })
-                  : t("noPeople")}
-            </span>
+    <div className="grid content-start gap-[22px] px-10 pt-[30px] pb-14" style={accent}>
+      {/* Moving in, the passport is the header: name, logo, state and the actions (B-756). */}
+      {movingIn ? null : (
+        <div className="flex items-center gap-5">
+          <CompanyTile company={company} size="lg" />
+          <div className="grid min-w-0 flex-1 gap-1">
+            <h1 className="type-moment truncate">{company.name}</h1>
+            <div className="flex flex-wrap items-center gap-3.5">
+              <span className="type-code text-muted-foreground">{company.slug}</span>
+              <StateWord company={company} />
+              <span className="type-meta text-muted-foreground">
+                {company.people === null
+                  ? t("peopleUnknown")
+                  : company.people > 0
+                    ? t("people", { count: company.people })
+                    : t("noPeople")}
+              </span>
+            </div>
           </div>
+          {actions ? <div className="flex gap-2">{actions}</div> : null}
         </div>
-        {archived ? null : (
-          <div className="flex gap-2">
-            {paused ? (
-              <Button
-                onClick={() => setStrip(strip === "pause" ? null : "pause")}
-              >
-                <RotateCcw data-icon="inline-start" />
-                {t("resume")}
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                onClick={() => setStrip(strip === "pause" ? null : "pause")}
-              >
-                <Pause data-icon="inline-start" />
-                {t("pause")}
-              </Button>
-            )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label={t("more")}>
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[200px]">
-                <DropdownMenuItem onSelect={() => setStrip("rename")}>
-                  <Pencil />
-                  {t("rename")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => setStrip("archive")}
-                >
-                  <Archive />
-                  {t("archive", { name: firstWord(company.name) })}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+      )}
+
+      {/* Its first month, a company is moving in: its passport; after, its weeks of use (B-611). */}
+      {movingIn ? <Passport company={company} actions={actions} /> : (
+        <section className="grid grid-cols-[760px_minmax(0,1fr)] items-center gap-7 rounded-surface bg-card px-7 py-[22px]">
+          <HatchPattern />
+          <div className="overflow-hidden">
+            <BigLane company={company} lane={lane} />
           </div>
-        )}
-      </div>
+          <BigFigure company={company} now={now} />
+        </section>
+      )}
 
       {strip ? (
         <PreviewStrip
@@ -229,17 +238,6 @@ function Company({ company }: { company: CompanySummary }) {
           onClose={() => setStrip(null)}
         />
       ) : null}
-
-      {/* Its first month, a company is moving in: its passport; after, its weeks of use (B-611). */}
-      {movingIn ? <Passport company={company} /> : (
-        <section className="grid grid-cols-[760px_minmax(0,1fr)] items-center gap-7 rounded-surface bg-card px-7 py-[22px]">
-          <HatchPattern />
-          <div className="overflow-hidden">
-            <BigLane company={company} lane={lane} />
-          </div>
-          <BigFigure company={company} now={now} />
-        </section>
-      )}
 
       <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-7">
         <div className="grid gap-[22px]">
@@ -759,6 +757,7 @@ function Modules({ company }: { company: CompanySummary }) {
   const waiting = !company.activatedAt;
   const paused = company.standing === "Paused";
   const archived = company.standing === "Archived";
+  const colour = colourOf(company);
 
   return (
     <Card
@@ -768,20 +767,29 @@ function Modules({ company }: { company: CompanySummary }) {
         all: MODULES.length,
       })}
     >
-      <div className="grid gap-2.5 px-6 pb-4 sm:grid-cols-3">
+      <div className="grid gap-3 px-6 pb-4 sm:grid-cols-3">
         {MODULES.map((entry) => {
           const on = company.modules.includes(entry.module);
           const weeks = company.moduleUse.find((item) => item.module === entry.module)?.weeks ?? [];
           const use = weeks.at(-1)?.signedIn ?? 0;
           const top = Math.max(1, ...weeks.map((week) => week.signedIn));
+          const Icon = MODULE_ICONS[entry.module];
+          const live = on && !waiting && !paused && !archived;
           return (
-            <div key={entry.module} className={cn("grid content-start gap-2.5 rounded-inset p-3.5",
-              on ? "bg-warning/10 shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--warning)_45%,transparent)]" : "bg-inlay",
+            <div key={entry.module} className={cn("grid content-start gap-3 rounded-inset p-4",
+              on ? "bg-inlay" : "bg-transparent shadow-[inset_0_0_0_1px_var(--border)]",
               open === entry.module && "ring-2 ring-primary")}>
-              <div className="flex items-center gap-2">
-                <b className="type-label font-semibold">{entry.name}</b>
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={cn("grid size-7 shrink-0 place-items-center rounded-full", !on && "bg-inlay text-muted-foreground")}
+                  style={on ? { background: colour, color: inkOn(colour) } : undefined}
+                >
+                  <Icon className="size-3.5" />
+                </span>
+                <b className={cn("type-label truncate font-semibold", !on && "text-muted-foreground")}>{entry.name}</b>
                 {entry.fixed ? (
-                  <span className="ms-auto type-meta text-muted-foreground">{t("always")}</span>
+                  // Core HR comes with every company: on, and not for turning off.
+                  <Switch className="ms-auto" checked disabled aria-label={entry.name} />
                 ) : (
                   <Switch
                     className="ms-auto"
@@ -793,15 +801,15 @@ function Modules({ company }: { company: CompanySummary }) {
                   />
                 )}
               </div>
-              {on && !waiting && !paused && !archived && weeks.length ? (
-                <svg viewBox="0 0 70 24" preserveAspectRatio="none" className="h-6 w-full" aria-hidden>
-                  <polyline fill="none" stroke="var(--warning)" strokeWidth="2" vectorEffect="non-scaling-stroke"
-                    points={weeks.slice(-8).map((week, i, all) => `${(i / Math.max(1, all.length - 1)) * 70},${22 - (week.signedIn / top) * 20}`).join(" ")} />
-                </svg>
+              {live && weeks.length ? (
+                <div className="flex items-end gap-3">
+                  <svg viewBox="0 0 70 24" preserveAspectRatio="none" className="h-6 flex-1" aria-hidden>
+                    <polyline fill="none" stroke={colour} strokeWidth="2" vectorEffect="non-scaling-stroke"
+                      points={weeks.slice(-8).map((week, i, all) => `${(i / Math.max(1, all.length - 1)) * 70},${22 - (week.signedIn / top) * 20}`).join(" ")} />
+                  </svg>
+                  <span className="type-meta tabular-nums">{t("used", { count: use, n: fmt.number(use) })}</span>
+                </div>
               ) : null}
-              <span className="type-meta text-muted-foreground">
-                {!on ? t("off") : waiting ? t("nobodyYet") : paused || archived ? t(paused ? "paused" : "archived") : t("used", { count: use, n: fmt.number(use) })}
-              </span>
             </div>
           );
         })}
@@ -819,7 +827,6 @@ function Modules({ company }: { company: CompanySummary }) {
 
 function Administrators({ company }: { company: CompanySummary }) {
   const t = useTranslations("company.admins");
-  const fmt = useFormat();
   const when = useWhen();
   const [now] = useState(() => new Date());
   const rescue =
@@ -854,21 +861,17 @@ function Administrators({ company }: { company: CompanySummary }) {
           />
         </>
       ) : null}
+      {company.invitation ? <Invited company={company} /> : null}
       {company.administrators.map((admin) => (
-        <div
-          key={admin.userId}
-          className="flex items-center gap-3 border-t border-border px-6 py-3"
-        >
-          <PersonAvatar name={admin.name} size="sm" />
-          <div className="grid min-w-0 flex-1">
-            <span className="truncate type-control-strong">{admin.name}</span>
-            <span className="truncate type-meta text-muted-foreground">
-              {t("since", { date: fmt.date(admin.grantedAt) })}
-            </span>
-          </div>
+        <div key={admin.userId} className="flex items-center gap-3 border-t border-border px-6 py-3.5">
+          <PersonAvatar name={admin.name} size="md" />
+          <span className="grid min-w-0 flex-1">
+            <span className="type-label truncate">{admin.name}</span>
+            <span className="type-meta truncate text-muted-foreground">{admin.email}</span>
+          </span>
           <span
             className={cn(
-              "type-meta",
+              "inline-flex items-center gap-1.5 rounded-full bg-inlay px-3 py-1 type-meta",
               admin.canSignIn ? "text-muted-foreground" : "text-destructive"
             )}
           >
@@ -880,89 +883,100 @@ function Administrators({ company }: { company: CompanySummary }) {
           </span>
         </div>
       ))}
-      {company.invitation ? <Invited company={company} /> : null}
       {company.administrators.length === 0 && !company.invitation ? (
-        <p className="border-t border-border px-6 py-3 type-meta text-muted-foreground">
-          {t("none")}
-        </p>
+        <p className="border-t border-border px-6 py-3 type-meta text-muted-foreground">{t("none")}</p>
       ) : null}
     </Card>
   );
 }
 
-/** The first administrator's invitation while it waits: resend it, or withdraw it after saying what that does. */
+/**
+ * The first administrator's invitation while it waits (the handover's block, B-756): where it stands, who it went to and
+ * until when, then send it again, send it to someone else, or withdraw it after saying what that does.
+ */
 function Invited({ company }: { company: CompanySummary }) {
   const t = useTranslations("company.admins");
   const fmt = useFormat();
   const invitation = company.invitation!;
   const resend = useInvitationRecovery("resend");
   const reissue = useInvitationRecovery("reissue");
+  const replace = useInvitationRecovery("replace");
   const revoke = useInvitationRecovery("revoke");
-  const [withdrawing, setWithdrawing] = useState(false);
+  const [mode, setMode] = useState<"replace" | "withdraw" | null>(null);
+  const [email, setEmail] = useState("");
   const again = invitation.allowedActions.includes("resend")
     ? resend
     : invitation.allowedActions.includes("reissue")
       ? reissue
       : null;
-  const ids = {
-    tenantId: company.tenantId,
-    invitationId: invitation.invitationId,
-  };
-  const status =
+  const ids = { tenantId: company.tenantId, invitationId: invitation.invitationId };
+  const failed = invitation.lastDeliveryOutcome === "Failed";
+  const open = invitation.state !== "Expired" && invitation.state !== "Revoked";
+  const headline =
     invitation.state === "Expired"
       ? t("invitation.expired", { date: fmt.date(invitation.expiresAt) })
       : invitation.state === "Revoked"
         ? t("invitation.withdrawn")
-        : invitation.lastDeliveryOutcome === "Failed"
+        : failed
           ? t("invitation.notDelivered", { email: invitation.email })
-          : t("invitation.waiting", { date: fmt.date(invitation.expiresAt) });
+          : t("waitingOn", { first: firstWord(invitation.name) });
 
   return (
-    <>
-      <div className="flex items-center gap-3 border-t border-border px-6 py-3">
-        <PersonAvatar name={invitation.name} size="sm" />
-        <div className="grid min-w-0 flex-1">
-          <span className="truncate type-control-strong">
-            {invitation.name}
+    <div
+      className="mx-6 mb-4 grid gap-4 rounded-control p-5"
+      style={{ background: `color-mix(in oklab, ${colourOf(company)} 12%, var(--inlay))` }}
+    >
+      <span className={cn("type-subsection-title", (failed || !open) && "text-destructive")}>{headline}</span>
+      <div className="flex items-center gap-3">
+        <PersonAvatar name={invitation.name} photo={null} size="md" />
+        <span className="grid min-w-0">
+          <span className="type-label truncate">{invitation.name}</span>
+          <span className="type-meta truncate text-muted-foreground">{invitation.email}</span>
+        </span>
+        {open ? (
+          <span className="ms-auto inline-flex items-center gap-1.5 type-meta text-muted-foreground">
+            <Clock className="size-3.5" />
+            {t("linkUntil", { date: fmt.date(invitation.expiresAt) })}
           </span>
-          <span className="truncate type-meta text-warning">{status}</span>
-        </div>
-        {again ? (
-          <AsyncButton
-            size="sm"
-            variant="outline"
-            pending={again.isLoading}
-            onClick={async () => {
-              try {
-                await again.mutateAsync(ids);
-                toast.success(t("resent", { email: invitation.email }));
-              } catch {
-                toast.error(t("resendFailed"));
-              }
-            }}
-          >
-            <RefreshCw data-icon="inline-start" />
-            {t(again === reissue ? "reissue" : "resend")}
-          </AsyncButton>
-        ) : null}
-        {invitation.allowedActions.includes("revoke") ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setWithdrawing(true)}
-            disabled={withdrawing}
-          >
-            {t("withdraw")}
-          </Button>
         ) : null}
       </div>
-      {withdrawing ? (
-        <div className="mx-6 mt-0.5 mb-2.5 flex items-center gap-3 rounded-control bg-inlay px-4 py-3.5">
+      {mode === "replace" ? (
+        <form
+          className="flex items-center gap-3"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const next = email.trim();
+            if (!isEmailAddress(next)) return;
+            try {
+              await replace.mutateAsync({ ...ids, email: next });
+              toast.success(t("replaced", { email: next }));
+              setMode(null);
+              setEmail("");
+            } catch {
+              toast.error(t("replaceFailed"));
+            }
+          }}
+        >
+          <Input
+            autoFocus
+            type="email"
+            aria-label={t("replaceLabel")}
+            placeholder={t("replaceLabel")}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className="h-9 max-w-80 bg-card"
+          />
+          <AsyncButton size="sm" type="submit" pending={replace.isLoading} disabled={!isEmailAddress(email.trim())}>
+            {t("replace")}
+          </AsyncButton>
+          <Button size="sm" variant="ghost" type="button" onClick={() => setMode(null)}>
+            {t("cancel")}
+          </Button>
+        </form>
+      ) : mode === "withdraw" ? (
+        <div className="flex items-center gap-3">
           <p className="flex-1 type-body">
-            {t("withdrawConsequence", {
-              name: firstWord(invitation.name),
-              company: company.name,
-            })}
+            {t("withdrawConsequence", { name: firstWord(invitation.name), company: company.name })}
           </p>
           <AsyncButton
             size="sm"
@@ -972,7 +986,7 @@ function Invited({ company }: { company: CompanySummary }) {
               try {
                 await revoke.mutateAsync(ids);
                 toast.success(t("withdrawn", { name: invitation.name }));
-                setWithdrawing(false);
+                setMode(null);
               } catch {
                 toast.error(t("withdrawFailed"));
               }
@@ -980,16 +994,42 @@ function Invited({ company }: { company: CompanySummary }) {
           >
             {t("withdrawConfirm")}
           </AsyncButton>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setWithdrawing(false)}
-          >
+          <Button size="sm" variant="outline" onClick={() => setMode(null)}>
             {t("keepInvitation")}
           </Button>
         </div>
-      ) : null}
-    </>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          {again ? (
+            <AsyncButton
+              pending={again.isLoading}
+              onClick={async () => {
+                try {
+                  await again.mutateAsync(ids);
+                  toast.success(t("resent", { email: invitation.email }));
+                } catch {
+                  toast.error(t("resendFailed"));
+                }
+              }}
+            >
+              <RefreshCw data-icon="inline-start" />
+              {t(again === reissue ? "reissueTo" : "resendTo", { first: firstWord(invitation.name) })}
+            </AsyncButton>
+          ) : null}
+          {invitation.allowedActions.includes("replace") ? (
+            <Button variant="outline" className="bg-card" onClick={() => setMode("replace")}>
+              <UserPlus data-icon="inline-start" />
+              {t("someoneElseInstead")}
+            </Button>
+          ) : null}
+          {invitation.allowedActions.includes("revoke") ? (
+            <Button variant="ghost" className="text-muted-foreground hover:text-destructive" onClick={() => setMode("withdraw")}>
+              {t("withdrawInvitation")}
+            </Button>
+          ) : null}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -1027,7 +1067,6 @@ function Activity({ company, now }: { company: CompanySummary; now: Date }) {
         {present.length > 1 ? (
           <div className="ms-auto">
             <Segmented
-              tone="quiet"
               size="sm"
               label={t("kind")}
               value={kind}
@@ -1074,6 +1113,10 @@ function Activity({ company, now }: { company: CompanySummary; now: Date }) {
  * The rail (B-611): what Fusion sees as its promise, the counts it may read beside what it never reads, then what the
  * company set as tiles, its time zone with the time there now. The rest is on the passport or the cards.
  */
+/**
+ * The document's sidebar (B-765): unframed. Their time first, for whoever calls them; what they set for themselves;
+ * then Fusion's line: the counts it keeps, and what never leaves the company. Modules and stamps stay in the main column.
+ */
 function Rail({ company, movingIn }: { company: CompanySummary; movingIn: boolean }) {
   const t = useTranslations("company.rail");
   const fmt = useFormat();
@@ -1083,59 +1126,130 @@ function Rail({ company, movingIn }: { company: CompanySummary; movingIn: boolea
   const arrived = broughtInAt(company);
   const thisWeek = company.weeks.at(-1)?.signedIn ?? 0;
   const detail = tenant.data;
-  const there = detail ? new Intl.DateTimeFormat(reader, { hour: "2-digit", minute: "2-digit", timeZone: detail.timeZone }).format(new Date()) : null;
-  const counts = [
-    { icon: <Users />, value: company.people === null ? t("unknown") : fmt.number(company.people), label: t("people") },
-    { icon: <LogIn />, value: arrived ? fmt.number(thisWeek) : t("noneYet"), label: t("signedInThisWeek") },
-    { icon: <Blocks />, value: fmt.number(company.modules.length), label: t("modulesOn") },
-  ];
+  const now = useMinute();
 
   return (
-    <aside className="sticky top-bar-0 grid content-start gap-4">
-      <section className="grid gap-3 rounded-surface bg-card p-5">
-        <h2 className="flex items-center gap-2 type-label font-semibold"><ShieldCheck className="size-4 text-success" aria-hidden />{t("sees")}</h2>
-        <div className="grid grid-cols-3 gap-2">
-          {counts.map((item) => (
-            <div key={item.label} className="grid justify-items-start gap-1 rounded-inset bg-inlay p-2.5 [&_svg]:size-3.5 [&_svg]:text-muted-foreground">
-              {item.icon}
-              <b className="font-editorial text-xl font-medium leading-none tabular-nums">{item.value}</b>
-              <span className="text-[0.6875rem] leading-tight text-muted-foreground">{item.label}</span>
-            </div>
-          ))}
-        </div>
-        <div className="flex items-center gap-3 rounded-inset bg-[repeating-linear-gradient(135deg,var(--inlay)_0_6px,transparent_6px_12px)] p-3 shadow-[inset_0_0_0_1px_var(--border)]">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card text-muted-foreground"><Lock className="size-4" aria-hidden /></span>
-          <span className="grid gap-0.5">
-            <b className="type-label font-semibold">{t("never")}</b>
-            <span className="type-meta text-muted-foreground">{t("private")}</span>
-          </span>
-        </div>
-      </section>
-      <section className="grid gap-3 rounded-surface bg-card p-5">
-        <h2 className="type-label font-semibold">{t("setByCompany")}</h2>
+    <aside className="sticky top-bar-0 grid content-start gap-7 pt-2">
+      <section className="grid gap-3">
+        <h2 className="type-label font-semibold">{t("theirTime")}</h2>
         {tenant.error ? (
-          <span className="type-meta text-muted-foreground">{t("unavailable")}</span>
-        ) : !detail ? (
-          <Skeleton className="h-20 rounded-inset" />
+          <span className="type-body text-muted-foreground">{t("unavailable")}</span>
+        ) : !detail || !now ? (
+          <Skeleton className="h-36 rounded-inset" />
         ) : (
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { icon: <Clock />, value: there ?? "", label: detail.timeZone.split("/").at(-1)?.replace(/_/g, " ") ?? detail.timeZone },
-              { icon: <Languages />, value: languageName(detail.locale, reader), label: t("language") },
-              { icon: <Briefcase />, value: detail.industry ? industryLabel(detail.industry, sayProvisioning) : t("notGiven"), label: t("industry") },
-            ].map((item) => (
-              <div key={item.label} className="grid min-w-0 justify-items-start gap-1 rounded-inset bg-inlay p-2.5 [&_svg]:size-3.5 [&_svg]:text-muted-foreground">
-                {item.icon}
-                <b className="max-w-full break-words type-label font-semibold leading-tight [overflow-wrap:anywhere]">{item.value}</b>
-                <span className="max-w-full truncate text-[0.6875rem] text-muted-foreground">{item.label}</span>
-              </div>
-            ))}
+          <>
+            <Clock24 timeZone={detail.timeZone} now={now} reader={reader} />
+            <div className="flex flex-wrap gap-2 pt-1">
+              <span className="inline-flex h-8 items-center gap-2 rounded-full bg-card px-3 type-meta">
+                <Languages className="size-3.5 text-primary" aria-hidden />
+                {languageName(detail.locale, reader)}
+              </span>
+              {detail.industry ? (
+                <span className="inline-flex h-8 items-center gap-2 rounded-full bg-card px-3 type-meta">
+                  <Briefcase className="size-3.5 text-primary" aria-hidden />
+                  {industryLabel(detail.industry, sayProvisioning)}
+                </span>
+              ) : null}
+              {movingIn ? null : (
+                <span className="inline-flex h-8 items-center gap-2 rounded-full bg-card px-3 type-meta">
+                  {t("openedOn", { date: fmt.date(company.openedAt, { year: "always" }) })}
+                </span>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+      <section className="grid gap-4 border-t border-border pt-7">
+        <h2 className="flex items-center gap-2 type-label font-semibold">
+          <ShieldCheck className="size-4 text-success" aria-hidden />
+          {t("sees")}
+        </h2>
+        {company.people === null ? null : (
+          <div className="flex items-baseline gap-6">
+            <span className="flex items-baseline gap-2">
+              <b className="font-editorial text-[1.75rem] leading-none font-medium tabular-nums">{fmt.number(company.people)}</b>
+              <span className="type-body text-muted-foreground">{t("people")}</span>
+            </span>
+            <span className="flex items-baseline gap-2">
+              <b className="font-editorial text-[1.75rem] leading-none font-medium tabular-nums">{arrived ? fmt.number(thisWeek) : "0"}</b>
+              <span className="type-body text-muted-foreground">{t("signedInThisWeek")}</span>
+            </span>
           </div>
         )}
-        {movingIn ? null : <span className="type-meta text-muted-foreground">{t("openedOn", { date: fmt.date(company.openedAt, { year: "always" }) })}</span>}
+        <Redacted label={t("private")} />
       </section>
     </aside>
   );
+}
+
+/**
+ * What Fusion never sees, drawn: a company's roster with every name and record blurred out, sealed with a lock and
+ * the one line that says so. Decoration that carries the promise at a glance (B-765).
+ */
+function Redacted({ label }: { label: string }) {
+  const rows = [
+    ["w-24", "w-14"],
+    ["w-32", "w-10"],
+    ["w-20", "w-16"],
+    ["w-28", "w-12"],
+  ];
+  return (
+    <div className="relative overflow-hidden rounded-inset bg-card px-5 py-4">
+      <ul aria-hidden className="grid gap-3.5 blur-[2.5px] select-none">
+        {rows.map(([name, meta], index) => (
+          <li key={index} className="flex items-center gap-3">
+            <span className="size-7 shrink-0 rounded-full" style={{ background: `color-mix(in oklab, var(--primary) ${28 - index * 5}%, var(--inlay))` }} />
+            <span className={cn("h-2.5 rounded-full bg-foreground/25", name)} />
+            <span className={cn("ms-auto h-2.5 rounded-full bg-foreground/12", meta)} />
+          </li>
+        ))}
+      </ul>
+      <div className="absolute inset-0 grid place-items-center p-4">
+        <span className="flex max-w-[15rem] items-center gap-2.5 rounded-control bg-card px-4 py-3 type-label leading-snug shadow-lg">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+            <Lock className="size-4" aria-hidden />
+          </span>
+          {label}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The time where the company is, large, and how far it is from the reader's own. */
+function Clock24({ timeZone, now, reader }: { timeZone: string; now: Date; reader: string }) {
+  const t = useTranslations("company.rail");
+  const city = timeZone.split("/").at(-1)?.replace(/_/g, " ") ?? timeZone;
+  const time = dateFormatter({ hour: "2-digit", minute: "2-digit", timeZone }, formatLocale(reader)).format(now);
+  const hours = Math.round((offsetMinutes(timeZone, now) - offsetMinutes(undefined, now)) / 60);
+  return (
+    <div className="grid gap-1 rounded-inset bg-card px-5 py-4">
+      <span className="font-editorial text-[2.75rem] leading-none tabular-nums">{time}</span>
+      <span className="type-body">
+        {hours === 0
+          ? t("same", { city })
+          : t(hours > 0 ? "ahead" : "behind", { city, count: Math.abs(hours) })}
+      </span>
+    </div>
+  );
+}
+
+/** A time zone's distance from UTC at that moment, in minutes ("GMT+01:00" → 60); the reader's own when none is given. */
+function offsetMinutes(timeZone: string | undefined, now: Date): number {
+  const name = dateFormatter({ timeZone, timeZoneName: "longOffset" }).formatToParts(now).find((part) => part.type === "timeZoneName")?.value ?? "";
+  const match = /([+-])(\d{2}):?(\d{2})?/.exec(name);
+  return match ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3] ?? 0)) : 0;
+}
+
+/** The current minute, client-side only (null on the server, so nothing mismatches at hydration). */
+function useMinute(): Date | null {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const id = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return now;
 }
 
 /** The company's language, named in the reader's own. */

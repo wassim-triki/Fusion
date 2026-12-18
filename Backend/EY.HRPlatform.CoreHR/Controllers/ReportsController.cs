@@ -41,11 +41,16 @@ public sealed class ReportsController(ReportService reports, ReportEngine engine
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
 
+    [HttpGet("answers")]
+    public async Task<IActionResult> Answers(CancellationToken ct) => !Viewer.CanSee ? Forbid()
+        : Ok(ApiResponse<ReportAnswersDto>.Success(await engine.AnswersAsync(Viewer, ct)));
+
+    /// <summary>Runs a definition; focus is the period whose people come back (the last by default).</summary>
     [HttpPost("run")]
-    public async Task<IActionResult> Run([FromBody] ReportDefinition definition, CancellationToken ct)
+    public async Task<IActionResult> Run([FromBody] ReportDefinition definition, [FromQuery] int? focus, CancellationToken ct)
     {
         if (!Viewer.CanSee) return Forbid();
-        try { return Ok(ApiResponse<ReportRunDto>.Success(await engine.RunAsync(definition, Viewer, ct))); }
+        try { return Ok(ApiResponse<ReportRunDto>.Success(await engine.RunAsync(definition, Viewer, ct, focus))); }
         catch (UnauthorizedAccessException) { return Forbid(); }
     }
 
@@ -58,13 +63,13 @@ public sealed class ReportsController(ReportService reports, ReportEngine engine
     }
 
     [HttpPost("export")]
-    public async Task<IActionResult> Export([FromBody] ReportDefinition definition, [FromQuery] string format, CancellationToken ct)
+    public async Task<IActionResult> Export([FromBody] ReportDefinition definition, [FromQuery] string format, [FromQuery] int? focus, CancellationToken ct)
     {
         if (!Viewer.CanSee) return Forbid();
         if (format is not ("csv" or "xlsx")) return BadRequest();
         try
         {
-            var file = ReportService.Export(await engine.RunAsync(definition, Viewer, ct), format == "xlsx");
+            var file = ReportService.Export(await engine.RunAsync(definition, Viewer, ct, focus), format == "xlsx");
             return File(file.Bytes, file.ContentType, file.FileName);
         }
         catch (UnauthorizedAccessException) { return Forbid(); }

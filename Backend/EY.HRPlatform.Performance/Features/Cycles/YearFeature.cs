@@ -235,15 +235,21 @@ public static class YearComposer
         var teamsUnder = await db.Objectives.AsNoTracking()
             .Where(o => o.CycleId == cycleId && o.OwnershipScope == ObjectiveOwnershipScope.OrgUnit && o.State == ObjectiveLifecycleState.Published
                 && o.OrgUnitId != null && o.ParentObjectiveId != null && publishedIds.Contains(o.ParentObjectiveId.Value))
-            .GroupBy(o => o.ParentObjectiveId!.Value).Select(g => new { g.Key, Teams = g.Select(o => o.OrgUnitId).Distinct().Count() })
-            .ToDictionaryAsync(g => g.Key, g => g.Teams, token);
+            .Select(o => new { ParentId = o.ParentObjectiveId!.Value, OrgUnitId = o.OrgUnitId!.Value }).Distinct().ToListAsync(token);
+        var unitIds = teamsUnder.Select(t => t.OrgUnitId).Distinct().ToList();
+        var unitNames = (await db.Participants.AsNoTracking().Where(p => p.CycleId == cycleId && p.OrgUnitId != null && unitIds.Contains(p.OrgUnitId.Value))
+                .Select(p => new { OrgUnitId = p.OrgUnitId!.Value, p.OrgUnitName }).Distinct().ToListAsync(token))
+            .GroupBy(u => u.OrgUnitId).ToDictionary(g => g.Key, g => g.First().OrgUnitName ?? string.Empty);
+        List<string> TeamsOf(Guid goalId) => teamsUnder.Where(t => t.ParentId == goalId)
+            .Select(t => unitNames.GetValueOrDefault(t.OrgUnitId, string.Empty)).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
         return new YearCompanyGoalsDto(published.Count, fromYear,
             carried.Select(o => new YearCompanyGoalDto(o.Id, o.Title, PerformanceMappers.MeasurementSummary(o), o.Version)).ToList())
         {
             Goals = published.Select(o => new YearCompanyGoalDto(o.Id, o.Title, PerformanceMappers.MeasurementSummary(o), o.Version,
                 owners.GetValueOrDefault(o.AccountablePersonId), o.AccountablePersonId)
             {
-                Teams = teamsUnder.GetValueOrDefault(o.Id),
+                Teams = TeamsOf(o.Id).Count,
+                TeamNames = TeamsOf(o.Id),
                 Progress = o.CurrentPercentage,
                 Pace = ObjectivePace.On(o.StartDate, o.EndDate, PerformanceClock.Today),
             }).ToList(),
@@ -292,7 +298,10 @@ public static class YearComposer
             }).ToList(),
         }).ToList();
 
-        var move = actor.IsAdministrator && phase is not null ? await NextMoveAsync(db, cycle, phase.Value, today, everyone, token) : null;
+        var toSettle = actor.IsAdministrator && phase is CyclePhase.Execution or CyclePhase.Review
+            ? await ReviewerCases.ForYearAsync(db, workforce, cycle.Id, token) : null;
+        var waiting = toSettle?.Cases.SelectMany(c => c.People).Select(p => p.EmployeeId).ToHashSet() ?? [];
+        var move = actor.IsAdministrator && phase is not null ? await NextMoveAsync(db, cycle, phase.Value, today, everyone, token, waiting) : null;
         var review = actor.IsAdministrator && phase == CyclePhase.Review ? await ReviewRoundAsync(db, cycle, today, token) : null;
         var me = seen.FirstOrDefault(p => p.EmployeeId == actor.EmployeeId) is { } self
             ? new YearMeDto(self.EmployeeId, self.Step, self.Standing, self.Since, self.ManagerEmployeeId, self.ManagerName) : null;
@@ -300,6 +309,7 @@ public static class YearComposer
             scope, people.Count, steps, move, me, cycle.Version)
         {
             Review = review,
+            ReviewersToSettle = toSettle,
             CompanyGoals = actor.IsAdministrator && phase is CyclePhase.Planning or CyclePhase.Execution ? await CompanyGoalsAsync(db, cycle, token) : null,
             Execution = actor.IsAdministrator && phase == CyclePhase.Execution ? await ExecutionAsync(db, cycle.Id, today, token) : null,
         };
@@ -443,11 +453,12 @@ public static class YearComposer
 
     /// <summary>What the drafted round opens, read the day HR looks (the goals' grades are read again on the day it opens).</summary>
     private static async Task<YearRoundOpensDto> OpensAsync(PerformanceDbContext db, PerformanceCycle cycle, ReviewRound draft, DateOnly today,
-        CancellationToken token)
+        IReadOnlySet<Guid> waiting, CancellationToken token)
     {
-        var subjects = await db.ReviewRoundSubjects.AsNoTracking().Where(s => s.ReviewRoundId == draft.Id && !s.IsExcluded)
+        var subjects = (await db.ReviewRoundSubjects.AsNoTracking().Where(s => s.ReviewRoundId == draft.Id && !s.IsExcluded)
             .OrderBy(s => s.SubjectDisplayName)
-            .Select(s => new { s.SubjectEmployeeId, s.SubjectDisplayName, s.ReviewerEmployeeId, s.ReviewerDisplayName }).ToListAsync(token);
+            .Select(s => new { s.SubjectEmployeeId, s.SubjectDisplayName, s.ReviewerEmployeeId, s.ReviewerDisplayName }).ToListAsync(token))
+            .Where(s => !waiting.Contains(s.SubjectEmployeeId)).ToList();
         var ids = subjects.Select(s => s.SubjectEmployeeId).ToList();
         var goals = await (from objective in db.Objectives.AsNoTracking()
                            join plan in db.EmployeePlans.AsNoTracking() on objective.EmployeePlanId equals plan.Id
@@ -467,7 +478,7 @@ public static class YearComposer
 
     /// <summary>What HR's next move is from this phase, and who it changes for.</summary>
     public static async Task<YearMoveDto?> NextMoveAsync(PerformanceDbContext db, PerformanceCycle cycle, CyclePhase phase, DateOnly today,
-        IReadOnlyList<YearStandings.Person> everyone, CancellationToken token)
+        IReadOnlyList<YearStandings.Person> everyone, CancellationToken token, IReadOnlySet<Guid>? waiting = null)
     {
         switch (phase)
         {
@@ -490,7 +501,7 @@ public static class YearComposer
                     draft?.Id, null, affected.Count, affected)
                 {
                     OpensOn = draft?.OpensOn,
-                    Opens = draft is null ? null : await OpensAsync(db, cycle, draft, today, token),
+                    Opens = draft is null ? null : await OpensAsync(db, cycle, draft, today, waiting ?? new HashSet<Guid>(), token),
                 };
             }
             case CyclePhase.Review:
@@ -599,7 +610,7 @@ public sealed class GetYearPeopleHandler(PerformanceDbContext db, ICoreWorkforce
 /// Moves the year on as previewed: closing planning is the year's own move; Review and Results out go through the
 /// round's launch and release, so the year never says something the round didn't do.
 /// </summary>
-public sealed class MoveYearOnHandler(PerformanceDbContext db, IPerformanceAudit audit, ISender sender)
+public sealed class MoveYearOnHandler(PerformanceDbContext db, IPerformanceAudit audit, ISender sender, ICoreWorkforceClient? workforce = null)
     : ICommandHandler<MoveYearOnCommand, Result<YearDto>>
 {
     public async Task<Result<YearDto>> Handle(MoveYearOnCommand command, CancellationToken token)
@@ -642,7 +653,7 @@ public sealed class MoveYearOnHandler(PerformanceDbContext db, IPerformanceAudit
         }
 
         var moved = await db.Cycles.AsNoTracking().FirstAsync(c => c.Id == cycle.Id, token);
-        return await YearComposer.ComposeAsync(db, moved, command.Actor, token);
+        return await YearComposer.ComposeAsync(db, moved, command.Actor, token, workforce);
     }
 
     private Task<uint> RoundVersionAsync(Guid roundId, CancellationToken token)

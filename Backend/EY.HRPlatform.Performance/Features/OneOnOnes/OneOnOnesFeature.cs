@@ -29,6 +29,9 @@ public sealed record OneOnOnePersonDto(Guid EmployeeId, string DisplayName, stri
 /// <summary>A meeting on a series' rhythm: when it was or will be, and whether it was held.</summary>
 public sealed record OneOnOneBeatDto(DateTime At, OneOnOneMeetingState State);
 
+/// <summary>A real subject on the next meeting: a goal, feedback, praise, a request or a point someone added (not a starter or an action).</summary>
+public sealed record OneOnOneTopicDto(AgendaSourceKind? Kind, string Text);
+
 /// <summary>One of the caller's series in the 1:1s workspace.</summary>
 public sealed record OneOnOneRowDto(Guid SeriesId, OneOnOnePersonDto With, OneOnOneCadence Cadence, DateTime? NextMeetingAt,
     int OpenActions, int OverdueActions, bool Ended, DateTime? EndedAt)
@@ -36,6 +39,8 @@ public sealed record OneOnOneRowDto(Guid SeriesId, OneOnOnePersonDto With, OneOn
     public Guid? NextMeetingId { get; init; }
     /// <summary>Talking points already on the next meeting.</summary>
     public int AgendaCount { get; init; }
+    /// <summary>The next meeting's real subjects in agenda order, so a list can say what each 1:1 is about.</summary>
+    public IReadOnlyList<OneOnOneTopicDto> Topics { get; init; } = [];
     /// <summary>When the last held meeting was completed.</summary>
     public DateTime? LastMetAt { get; init; }
     /// <summary>Meetings in the rhythm window (<see cref="OneOnOneRhythm.LookBack"/>) and the next one, oldest first.</summary>
@@ -95,8 +100,10 @@ public sealed record OneOnOneSuggestionDto(AgendaSourceKind Kind, Guid SourceId,
     public DateOnly? DueDate { get; init; }
     /// <summary>For an update request: the goal it asks about, so the line can say whose request it is in the reader's words.</summary>
     public string? GoalTitle { get; init; }
-    /// <summary>For praise: its words, quoted on the agenda line.</summary>
+    /// <summary>For praise and feedback: its words, quoted on the agenda line.</summary>
     public string? Note { get; init; }
+    /// <summary>For feedback about a goal: that goal, so the feedback sits under it on the agenda.</summary>
+    public Guid? GoalId { get; init; }
 }
 
 /// <summary>The caller's own private note on a meeting; nobody else's is ever returned.</summary>
@@ -123,6 +130,9 @@ public sealed record OneOnOneGoalDto(Guid Id, Guid CycleId, string Title, Object
     public decimal Pace { get; init; }
     /// <summary>The note on the goal's latest update, when it has one.</summary>
     public string? LastNote { get; init; }
+    public DateTime? LastNoteAt { get; init; }
+    public DateOnly StartDate { get; init; }
+    public DateOnly EndDate { get; init; }
 }
 
 /// <summary>The latest praise the report received.</summary>
@@ -278,7 +288,12 @@ public sealed class OneOnOneSuggestions(PerformanceDbContext db)
         var values = await CompanyValues.NamesAsync(db, praise.Select(p => p.ValueId), token);
 
         suggestions.AddRange(feedback.Select(f => new OneOnOneSuggestionDto(AgendaSourceKind.Feedback, f.Id, null,
-            FeedbackLabel(f, competencies), null, PerformanceNotificationTemplates.FeedbackPath(f.Id), f.SentAt) { By = f.AuthorEmployeeId }));
+            FeedbackLabel(f, competencies), null, PerformanceNotificationTemplates.FeedbackPath(f.Id), f.SentAt)
+            {
+                By = f.AuthorEmployeeId,
+                Note = f.Message,
+                GoalId = f.SubjectKind == FeedbackSubjectKind.Objective ? f.ObjectiveId : null,
+            }));
         suggestions.AddRange(praise.Select(p => new OneOnOneSuggestionDto(AgendaSourceKind.Praise, p.Id, null,
             $"Praise from {p.AuthorName} for {values.GetValueOrDefault(p.ValueId) ?? "a company value"}", null,
             PerformanceNotificationTemplates.PraisePath(p.Id), p.GivenAt) { By = p.AuthorEmployeeId, Note = p.Message }));
@@ -507,13 +522,16 @@ public abstract class OneOnOneHandlerBase(PerformanceDbContext db, ICoreWorkforc
         var objectiveIds = objectives.Select(o => o.Id).ToList();
         var notes = (await db.ProgressUpdates.AsNoTracking()
                 .Where(u => objectiveIds.Contains(u.ObjectiveId) && u.ContextNote != null && u.ContextNote != "")
-                .OrderByDescending(u => u.RecordedAt).Select(u => new { u.ObjectiveId, u.ContextNote }).ToListAsync(token))
-            .GroupBy(u => u.ObjectiveId).ToDictionary(g => g.Key, g => g.First().ContextNote);
+                .OrderByDescending(u => u.RecordedAt).Select(u => new { u.ObjectiveId, u.ContextNote, u.RecordedAt }).ToListAsync(token))
+            .GroupBy(u => u.ObjectiveId).ToDictionary(g => g.Key, g => g.First());
         var today = PerformanceClock.Today;
         var goals = objectives.Select(o => new OneOnOneGoalDto(o.Id, o.CycleId, o.Title, o.CurrentStatus, o.CurrentPercentage)
         {
             Pace = ObjectivePace.On(o.StartDate, o.EndDate, today),
-            LastNote = notes.GetValueOrDefault(o.Id),
+            LastNote = notes.GetValueOrDefault(o.Id)?.ContextNote,
+            LastNoteAt = notes.GetValueOrDefault(o.Id)?.RecordedAt,
+            StartDate = o.StartDate,
+            EndDate = o.EndDate,
         }).ToList();
         var approved = plan?.State == PlanLifecycleState.Approved;
         var praise = await PraisePolicy.Readable(db.Praise.AsNoTracking())
@@ -599,7 +617,9 @@ public sealed class GetOneOnOnesHandler(PerformanceDbContext db, PerformanceView
         var windowStart = PerformanceClock.UtcNow - OneOnOneRhythm.LookBack;
         var meetings = (await db.OneOnOneMeetings.AsNoTracking()
                 .Where(m => ids.Contains(m.SeriesId) && (m.State == OneOnOneMeetingState.Upcoming || m.ScheduledAt >= windowStart))
-                .Select(m => new { m.Id, m.SeriesId, m.ScheduledAt, m.State, AgendaCount = m.Agenda.Count })
+                .Select(m => new { m.Id, m.SeriesId, m.ScheduledAt, m.State, AgendaCount = m.Agenda.Count,
+                    Topics = m.Agenda.Where(i => i.SourceKind == null || (i.SourceKind != AgendaSourceKind.Starter && i.SourceKind != AgendaSourceKind.Action))
+                        .OrderBy(i => i.Order).Select(i => new OneOnOneTopicDto(i.SourceKind, i.Text)).ToList() })
                 .ToListAsync(token))
             .ToLookup(m => m.SeriesId);
         var lastMet = await db.OneOnOneMeetings.AsNoTracking()
@@ -629,6 +649,7 @@ public sealed class GetOneOnOnesHandler(PerformanceDbContext db, PerformanceView
             {
                 NextMeetingId = next?.Id,
                 AgendaCount = next?.AgendaCount ?? 0,
+                Topics = next?.Topics ?? [],
                 LastMetAt = lastMet.GetValueOrDefault(s.Id),
                 Recent = meetings[s.Id].Where(m => m.State != OneOnOneMeetingState.Upcoming || m.Id == next?.Id)
                     .OrderBy(m => m.ScheduledAt).Select(m => new OneOnOneBeatDto(m.ScheduledAt, m.State)).ToList(),

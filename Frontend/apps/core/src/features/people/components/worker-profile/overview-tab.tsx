@@ -491,7 +491,7 @@ export function UpcomingRow({ item }: { item: UpcomingItem }) {
       ) : null}
     </>
   );
-  const className = "flex items-center gap-4 px-5 py-3";
+  const className = "flex items-center gap-4 px-surface py-3";
   return (
     <li>
       {item.href ? (

@@ -129,6 +129,7 @@ export function OpenRolePanel({
         </Block>
         <Block title={t("statusLabel")}>
           <Segmented
+            variant="field"
             label={t("statusLabel")}
             value={status}
             onChange={setStatus}

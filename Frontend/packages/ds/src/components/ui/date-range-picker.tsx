@@ -39,6 +39,7 @@ function DateRangePicker({
   "aria-label": ariaLabel,
   disabled,
   className,
+  variant = "field",
   numberOfMonths = 2,
 }: {
   "aria-label"?: string;
@@ -53,6 +54,8 @@ function DateRangePicker({
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  /** `field` in a form (carved in, like `DatePicker`); `control` in a toolbar, beside buttons (B-776). */
+  variant?: "field" | "control";
   numberOfMonths?: number;
 }) {
   const locale = useLocale();
@@ -83,11 +86,13 @@ function DateRangePicker({
           id={id}
           aria-label={ariaLabel}
           type="button"
-          variant="outline"
+          variant={variant === "control" ? "secondary" : "outline"}
           disabled={disabled}
           data-empty={!from}
           className={cn(
-            "justify-start text-start font-normal data-[empty=true]:text-muted-foreground",
+            variant === "control"
+              ? "justify-start text-start data-[empty=true]:text-muted-foreground"
+              : "justify-start border-input bg-field text-start type-body hover:bg-field dark:bg-field dark:hover:bg-field aria-invalid:border-destructive data-[empty=true]:text-muted-foreground",
             className
           )}
         >

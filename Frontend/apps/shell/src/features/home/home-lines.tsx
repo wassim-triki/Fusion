@@ -4,15 +4,18 @@ import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { FusionWorkItem, PersonSummaryObjectiveDto } from "@repo/api";
 import { Button, Skeleton, cn } from "@repo/ds";
-import { ArrowRight, Bell, ChevronRight, Check, ChevronDown, MessageSquare, MessagesSquare, OneOnOnes, Pencil } from "@repo/ds/icons";
+import { ArrowRight, Bell, ChevronRight, Check, ChevronDown, MessageSquare, MessagesSquare, OneOnOnes, Pencil, Undo2 } from "@repo/ds/icons";
 import { dateFormatter } from "@repo/ds/lib/dates";
 import { formatPercent } from "@repo/ds/lib/numbers";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
 import { StateWord, dueLabel, daysUntil, useDueWords } from "@repo/ds/shell";
 import { usePhoto } from "@repo/api/query";
-import { GoalLine, paceOn } from "@repo/performance-ui";
+import { GoalLine, PlanPanel, paceOn } from "@repo/performance-ui";
+import { useQueryClient } from "@tanstack/react-query";
+import { fusionAttentionQueryKeys } from "@repo/api";
 import { Lines, Mark, useAnswer } from "./home-row";
 import { useMyYear } from "./your-year";
+import { AnswerFeedbackButton, feedbackRequestId } from "./home-feedback";
 
 const LINES_SHOWN = 5;
 
@@ -39,7 +42,7 @@ const inReadingOrder = (items: FusionWorkItem[]) =>
 
 /**
  * What a manager owes, one line each (D-177): who and what, one button that says what happens. Five lines, then the
- * rest behind one more line, so a long team stays calm. The first goal off track opens in place.
+ * rest behind one more line, so a long team stays calm. Every line starts closed.
  */
 export function ManagerLines({ items }: { items: FusionWorkItem[] }) {
   const t = useTranslations("home.row");
@@ -48,7 +51,7 @@ export function ManagerLines({ items }: { items: FusionWorkItem[] }) {
   const shown = all ? ordered : ordered.slice(0, LINES_SHOWN);
   return (
     <div className="grid divide-y divide-border border-b border-border">
-      {shown.map((item, index) => <NeedLine key={item.id} item={item} startOpen={index === 0 && item.kind === "goals-off-track"} first={index === 0} />)}
+      {shown.map((item, index) => <NeedLine key={item.id} item={item} first={index === 0} />)}
       {ordered.length > shown.length ? (
         <button type="button" onClick={() => setAll(true)}
           className="px-6 py-3 text-start type-control-strong text-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
@@ -60,7 +63,7 @@ export function ManagerLines({ items }: { items: FusionWorkItem[] }) {
   );
 }
 
-function NeedLine({ item, startOpen, first }: { item: FusionWorkItem; startOpen: boolean; first: boolean }) {
+function NeedLine({ item, first }: { item: FusionWorkItem; first: boolean }) {
   switch (item.kind) {
     case "manager-assessment":
     case "review-self-late":
@@ -68,7 +71,7 @@ function NeedLine({ item, startOpen, first }: { item: FusionWorkItem; startOpen:
     case "plan-decision":
       return <PlanLine item={item} />;
     case "goals-off-track":
-      return <GoalLineRow item={item} startOpen={startOpen} />;
+      return <GoalLineRow item={item} />;
     case "feedback-request":
       return <FeedbackLine item={item} />;
     case "one-on-one-action":
@@ -79,13 +82,14 @@ function NeedLine({ item, startOpen, first }: { item: FusionWorkItem; startOpen:
 }
 
 /**
- * A review to write (D-185): who, where their self-review or your draft stands, how many colleagues answered, and the one
- * button; a late self-review is nudged in place. The first review to write is the primary action.
+ * A review to write (D-185): who, and the one button (Write, or Continue on a draft); a late self-review says so and is
+ * nudged in place. The first review to write is the primary action.
  */
 function ReviewLine({ item, primary }: { item: FusionWorkItem; primary: boolean }) {
   const t = useTranslations("home.row");
   const answer = useAnswer(item);
-  const [standing, peers] = item.lines ?? [];
+  // Only a late self-review says something: why it's Nudge and not Write.
+  const late = item.lines?.find((line) => line.tone === "warn");
   const nudge = item.actions?.find((action) => action.primary);
   let button: ReactNode;
   if (nudge) {
@@ -106,9 +110,8 @@ function ReviewLine({ item, primary }: { item: FusionWorkItem; primary: boolean 
     <div className="grid gap-2 px-6 py-3.5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1.5">
         <Mark item={item} />
-        <span className="min-w-0 flex-1 truncate type-label font-semibold text-foreground sm:flex-none sm:basis-44">{item.title}</span>
-        <span className={cn("min-w-0 flex-1 truncate type-label font-semibold", standing?.tone === "warn" ? "text-warning" : "text-foreground")}>{standing?.text}</span>
-        {peers ? <span className="hidden shrink-0 type-meta text-muted-foreground md:inline">{peers.text}</span> : null}
+        <span className="min-w-0 flex-1 truncate type-label font-semibold text-foreground">{item.title}</span>
+        {late ? <span className="shrink-0 type-meta text-warning">{late.text}</span> : null}
         {button}
       </div>
       {answer.error !== null ? <span role="alert" className="type-meta text-destructive">{answer.error || t("failed")}</span> : null}
@@ -145,42 +148,70 @@ function OpenButton({ open, onClick }: { open: boolean; onClick: () => void }) {
   );
 }
 
-/** A plan waiting on the manager: Open shows the goals' weights and the decision; Send back opens the plan's wide panel, where the note is written. */
+/**
+ * A plan waiting on the manager: Open shows the goals' weights and the decision. The goals, and Send back, open the
+ * whole plan in its panel over Home (B-754): each goal with its measure, steps and dates, the note written there.
+ */
 function PlanLine({ item }: { item: FusionWorkItem }) {
   const t = useTranslations("home.row");
   const answer = useAnswer(item);
+  const cache = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<"read" | "sendBack" | null>(null);
+  // Decided in the panel: the row goes once the panel closes, so the answer stays in view until then.
+  const [decided, setDecided] = useState(false);
   const first = item.subject?.displayName.split(" ")[0] ?? "";
+  // The row's address is the plan's own: /performance/cycles/{cycle}/plans/{plan}.
+  const [, cycleId, planId] = item.href.match(/cycles\/([^/]+)\/plans\/([^/?#]+)/) ?? [];
   if (answer.given) return null;
   return (
-    <Line item={item} button={<OpenButton open={open} onClick={() => setOpen((was) => !was)} />}
-      open={open ? (
-        <div className="grid gap-3.5 rounded-inset bg-inlay px-5 py-4 animate-in fade-in-0 duration-200">
-          {item.lines?.length ? <Lines lines={item.lines} /> : null}
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <span className="me-auto type-meta-strong text-muted-foreground">{t("toldCanStart", { name: first })}</span>
-            <Button asChild variant="ghost" size="sm">
-              <a href={item.href}>{t("sendBack")}</a>
-            </Button>
-            {item.decision ? (
-              <Button writes size="sm"
-                onClick={() => answer.give({ path: item.decision!.approvePath, body: {}, done: item.decision!.approved ?? { title: t("approved"), detail: item.title } })}>
-                <Check data-icon="inline-start" aria-hidden />
-                {item.decision.approveLabel ?? t("approve")}
-              </Button>
+    <>
+      <Line item={item} button={<OpenButton open={open} onClick={() => setOpen((was) => !was)} />}
+        open={open ? (
+          <div className="grid gap-3.5 rounded-inset bg-inlay px-5 py-4 animate-in fade-in-0 duration-200">
+            {item.lines?.length ? (
+              <button type="button" onClick={() => setPanel("read")} title={t("seePlan", { name: first })}
+                className="-m-2 rounded-inset p-2 text-start outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring">
+                <Lines lines={item.lines} />
+              </button>
             ) : null}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setPanel("sendBack")}>
+                <Undo2 data-icon="inline-start" aria-hidden />
+                {t("sendBack")}
+              </Button>
+              {item.decision ? (
+                <Button writes size="sm"
+                  onClick={() => answer.give({ path: item.decision!.approvePath, body: {}, done: item.decision!.approved ?? { title: t("approved"), detail: item.title } })}>
+                  <Check data-icon="inline-start" aria-hidden />
+                  {t("approve")}
+                </Button>
+              ) : null}
+            </div>
+            {answer.error !== null ? <span role="alert" className="type-meta text-destructive">{answer.error || t("failed")}</span> : null}
           </div>
-          {answer.error !== null ? <span role="alert" className="type-meta text-destructive">{answer.error || t("failed")}</span> : null}
-        </div>
-      ) : null} />
+        ) : null} />
+      {panel && cycleId && planId ? (
+        <PlanPanel
+          cycleId={cycleId}
+          planId={planId}
+          sendingBack={panel === "sendBack"}
+          onClose={() => {
+            setPanel(null);
+            if (decided) void cache.invalidateQueries({ queryKey: fusionAttentionQueryKeys.all() });
+          }}
+          onDecided={() => setDecided(true)}
+        />
+      ) : null}
+    </>
   );
 }
 
 /** Someone's goal off track: opened, the goal's line against the pace, their last note, and what to do about it. */
-function GoalLineRow({ item, startOpen }: { item: FusionWorkItem; startOpen: boolean }) {
+function GoalLineRow({ item }: { item: FusionWorkItem }) {
   const t = useTranslations("home.row");
   const answer = useAnswer(item);
-  const [open, setOpen] = useState(startOpen);
+  const [open, setOpen] = useState(false);
   if (answer.given) return null;
   return (
     <Line item={item} button={<OpenButton open={open} onClick={() => setOpen((was) => !was)} />}
@@ -275,12 +306,13 @@ function GoalAgainstPace({ goal }: { goal: PersonSummaryObjectiveDto }) {
 /** Feedback someone asked for: one button to answer where it lives. */
 function FeedbackLine({ item }: { item: FusionWorkItem }) {
   const t = useTranslations("home.row");
+  const requestId = feedbackRequestId(item.href);
   return (
-    <Line item={item} button={
+    <Line item={item} button={requestId ? <AnswerFeedbackButton requestId={requestId} quiet /> : (
       <Button asChild size="sm" variant="secondary" className="bg-inlay">
         <a href={item.href}><MessageSquare data-icon="inline-start" aria-hidden />{t("answer")}</a>
       </Button>
-    } />
+    )} />
   );
 }
 

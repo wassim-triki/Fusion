@@ -18,10 +18,22 @@ public sealed record ReportOptionDto(string Value, string Label, string? Detail 
 public sealed record ReportOptionsRequest(ReportDefinition Definition, string Field, string? Search);
 public sealed record ReportOptionsDto(IReadOnlyList<ReportOptionDto> Options, int Total);
 /// <summary>ChosenPeople names the people a name filter already picked, so their chips read as names.</summary>
+/// <summary>
+/// People are the focused period's (the last unless asked): who was here, or for flows who joined or left in it.
+/// Bands: for time here, how many people in each of <see cref="ReportEngine.TenureBands"/> in the focused period.
+/// Roles: the open roles, for that measure. Small: groups left out of averages for having under three people.
+/// </summary>
 public sealed record ReportRunDto(IReadOnlyList<ReportPeriodDto> Periods, IReadOnlyList<ReportSeriesDto> Series,
-    IReadOnlyList<decimal?> Totals, IReadOnlyList<ReportFieldDto> Fields, IReadOnlyList<ReportPersonDto> People, string Unit, IReadOnlyList<ReportOptionDto> ChosenPeople);
+    IReadOnlyList<decimal?> Totals, IReadOnlyList<ReportFieldDto> Fields, IReadOnlyList<ReportPersonDto> People, string Unit, IReadOnlyList<ReportOptionDto> ChosenPeople,
+    int Focus = 0, IReadOnlyList<int>? Bands = null, IReadOnlyList<ReportOpenRoleDto>? Roles = null, IReadOnlyList<string>? Small = null);
+/// <summary>An open role: Job and Place only where the viewer may see them; From is the hoped-for first day.</summary>
+public sealed record ReportOpenRoleDto(Guid Id, string? Job, string? Department, string? Place, string? ManagerKey, string? ManagerName, DateOnly? From);
 public sealed record SavedReportDto(Guid Id, string Name, ReportDefinition Definition, bool CanEdit, IReadOnlyList<Guid> RoleIds);
-public sealed record ReportSummaryDto(Guid Id, string Name, bool CanEdit);
+/// <summary>Shared: the roles' names it's shared with (the owner's view only). Total: today's figure, when the viewer can run it.</summary>
+public sealed record ReportSummaryDto(Guid Id, string Name, bool CanEdit, string Measure = "headcount", string GroupBy = "division",
+    IReadOnlyList<string>? Shared = null, bool Mine = false, decimal? Total = null);
+/// <summary>The Reports front page: the five questions, each answered from the same engine and reach as a report.</summary>
+public sealed record ReportAnswersDto(ReportRunDto Headcount, ReportRunDto Flows, ReportRunDto Turnover, ReportRunDto? Tenure, ReportRunDto OpenRoles);
 public sealed record ReportRoleDto(Guid Id, string Name, bool Held);
 
 // Constructed only from authenticated claims. A saved definition never carries authority.

@@ -85,7 +85,7 @@ public sealed class PerformanceReview : PerformanceAggregate
         Guid ratingScaleVersionId, string ratingScaleSnapshotJson, string subjectDisplayName, string? subjectJobTitle,
         Guid? subjectOrgUnitId, string? subjectOrgUnitName, string reviewerDisplayName, ReviewerBasis reviewerBasis, DateTime openedAt)
     {
-        if (round.State != ReviewRoundState.Draft) throw new InvalidOperationException("A review can only be created from a Draft round being launched.");
+        if (round.State == ReviewRoundState.Closed) throw new InvalidOperationException("A closed round opens no review.");
         if (subject.ReviewRoundId != round.Id || subject.IsExcluded)
             throw new ArgumentException("Only an included subject of this round can be reviewed.", nameof(subject));
         if (subject.ReviewerEmployeeId is not Guid reviewerId || reviewerId == Guid.Empty)

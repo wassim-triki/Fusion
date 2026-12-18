@@ -9,17 +9,17 @@ import { useApis } from "../../api/use-performance";
 import { useWorkspaceContext } from "../../api/use-workspace";
 
 /**
- * Goals to start an empty plan from (D-59), suggested once from the person's job and the goals they may support. Read
- * while the plan is empty and kept for the session, so the rest stay as goals are added one by one. AI never shows an
+ * Goals to start from (D-59), suggested once from the person's job and the goals they may support. Read
+ * while the plan is written and kept for the session; the writer leaves out what the plan holds (B-750). AI never shows an
  * error (D-26): no answer, no section.
  */
-export function usePlanStarters(cycleId: string, empty: boolean) {
+export function usePlanStarters(cycleId: string, drafting: boolean) {
   const { performance } = useApis();
   const context = useWorkspaceContext();
   const available = context.data?.capabilities.aiGoalSuggestions === true;
   // Outside Performance's own keys: saving a goal refreshes those, and must not ask the model again.
   return useApiQuery(["plan-starters", cycleId], (signal) => performance.planStarters(cycleId, signal), {
-    enabled: available && empty,
+    enabled: available && drafting,
     staleTime: Infinity,
     retry: false,
     refetchOnWindowFocus: false,

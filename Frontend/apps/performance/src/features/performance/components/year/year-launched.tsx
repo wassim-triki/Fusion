@@ -11,7 +11,8 @@ import {
   DialogTitle,
 } from "@repo/ds/components/ui/dialog";
 import { PersonAvatar } from "@repo/ds/components/ui/person-avatar";
-import { ArrowRight, Rocket } from "@repo/ds/icons";
+import { ArrowRight, Rocket, Send } from "@repo/ds/icons";
+import { buildShellUrl } from "@/lib/shell-url";
 import { daysFromToday, formatDateParts } from "@repo/ds/lib/dates";
 
 /** Someone the launch reached, as the moment draws them around the rocket. */
@@ -171,7 +172,7 @@ const SPOTS = Array.from({ length: 18 }, (_, i) => {
 });
 
 /** The band: faces pop in and drift, the rocket disc lands and bobs, two rings spread, confetti bursts and falls. */
-function Stage({ faces, hues }: { faces: LaunchedFace[]; hues: string[] }) {
+function Stage({ faces, hues, icon }: { faces: LaunchedFace[]; hues: string[]; icon?: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
   const shown = faces.slice(0, SPOTS.length);
   const photos = usePhotos(shown.map((f) => f.photoUrl));
@@ -320,10 +321,55 @@ function Stage({ faces, hues }: { faces: LaunchedFace[]; hues: string[] }) {
           className="relative grid size-[92px] place-items-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-[0_10px_30px_color-mix(in_oklab,var(--primary)_45%,transparent)]"
         >
           <span data-rocket className="block">
-            <Rocket className="size-10" />
+            {icon ?? <Rocket className="size-10" />}
           </span>
         </span>
       </div>
     </div>
+  );
+}
+
+/**
+ * The moment after a release, in the same grammar as the launch: the people it reached pop in around the disc, the
+ * count of results out ticks up, what was looked at and what is still being written, and where to see how it ended.
+ */
+export function ResultsOut({ open, count, lookedAt, changed, stillWriting, faces, onClose }: {
+  open: boolean;
+  count: number;
+  lookedAt: number;
+  changed: number;
+  stillWriting: number;
+  faces: LaunchedFace[];
+  onClose: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent showCloseButton={false} className="w-[min(32rem,calc(100vw-2rem))] max-w-none gap-0 overflow-hidden p-0 sm:max-w-none">
+        <OutMoment count={count} lookedAt={lookedAt} changed={changed} stillWriting={stillWriting} faces={faces} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function OutMoment({ count, lookedAt, changed, stillWriting, faces }: { count: number; lookedAt: number; changed: number; stillWriting: number; faces: LaunchedFace[] }) {
+  const t = useTranslations("year.Release.out");
+  const out = useCount(count, 500, 900);
+  return (
+    <>
+      <Stage faces={faces} hues={[]} icon={<Send className="size-10" />} />
+      <div className="grid justify-items-center gap-2 px-8 pt-6 text-center">
+        <DialogTitle className="type-display text-foreground">{t("title", { count: out })}</DialogTitle>
+        <DialogDescription className="type-body text-foreground">{t("told")}</DialogDescription>
+      </div>
+      <div className="mx-6 mt-6 grid grid-cols-2 gap-3">
+        <Fact label={t("lookedAtLabel")}>{t("lookedAt", { count: lookedAt, changed })}</Fact>
+        <Fact label={t("writingLabel")}>{stillWriting}</Fact>
+      </div>
+      <div className="p-6">
+        <Button asChild size="lg" className="w-full">
+          <a href={buildShellUrl("/core/insights/performance").toString()}>{t("seeHow")}<ArrowRight className="size-4 rtl:rotate-180" /></a>
+        </Button>
+      </div>
+    </>
   );
 }

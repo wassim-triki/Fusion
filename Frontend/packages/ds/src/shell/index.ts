@@ -65,6 +65,8 @@ export { RECORD_PANEL_WIDTH, RecordPanel, RecordPanelBody, RecordPanelFact, Reco
 export { LinkTabs } from "./link-tabs";
 export { Said } from "./said";
 export type { SaidProps } from "./said";
+export { KindMark, KIND_ICON, KIND_TEXT } from "./kind-mark";
+export type { Kind } from "./kind-mark";
 export type { LinkTab, LinkTabsProps } from "./link-tabs";
 export type { SectionProps } from "./section";
 export type {

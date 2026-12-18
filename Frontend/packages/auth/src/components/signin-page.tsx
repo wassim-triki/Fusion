@@ -33,7 +33,7 @@ import {
   wasSessionExpired,
 } from "@repo/api";
 import { FusionLockup, FusionSeam } from "@repo/ds/brand";
-import { LanguageMenu, PageStateDrawing } from "@repo/ds/shell";
+import { LanguageMenu, PageStateDrawing, ThemeProvider } from "@repo/ds/shell";
 import { isLocale } from "@repo/i18n/config";
 
 const client = createPlatformApiClient();
@@ -512,8 +512,9 @@ export interface SignInBrand {
 
 /**
  * Sign-in's frame (D-02, B-210): the company's side (logo, name and its welcome line, in a wash of its colour, with a
- * ring shape drawn in that colour behind them) beside the form; Fusion's own side when no company is named. It follows the
+ * a dot field in that colour behind them) beside the form; Fusion's own side when no company is named. It follows the
  * device's light or dark (B-541, round 4 S5 a and S6 a): Fusion's column stays graphite, a company's stays deep in its colour.
+ * On a wide screen the column floats as a rounded panel on the page's ground (B-756's sign-in explorer, Panel).
  * The brand studio previews this frame.
  */
 export function SignInFrame({
@@ -547,7 +548,7 @@ export function SignInFrame({
           <FusionTagline className="relative max-w-[12ch] text-[1.75rem]" />
         </div>
         <aside
-          className={`fusion-column relative hidden flex-col justify-between overflow-hidden bg-(--column) px-16 py-14 lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
+          className={`fusion-column relative hidden flex-col justify-between overflow-hidden bg-(--column) px-16 py-14 lg:m-4 lg:rounded-surface lg:flex ${screen ? "lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)]" : ""}`}
         >
           <FusionSeam left="var(--column-half)" className="pointer-events-none absolute -end-[150px] -bottom-[140px] h-[800px] w-[760px]" />
           <FusionLockup className="relative h-10 w-auto self-start" />
@@ -569,7 +570,7 @@ export function SignInFrame({
     >
       {behind ? <CoverLayer cover={cover} className={`hidden lg:block ${screen ? "fixed" : "absolute"}`} /> : null}
       <aside
-        className={`${behind ? "" : columnClass} relative hidden flex-col justify-between overflow-hidden px-16 py-14 text-(--column-fg) lg:flex ${screen ? "lg:sticky lg:top-0 lg:h-dvh" : ""}`}
+        className={`${behind ? "" : `${columnClass} lg:m-4 lg:rounded-surface`} relative hidden flex-col justify-between overflow-hidden px-16 py-14 text-(--column-fg) lg:flex ${screen ? (behind ? "lg:sticky lg:top-0 lg:h-dvh" : "lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)]") : ""}`}
       >
         {pending ? <span className="absolute inset-0 bg-linear-160 from-(--column) to-(--column-end)" /> : behind ? null : <CoverLayer cover={cover} className="absolute" />}
         <div className="relative flex flex-col items-start gap-7">
@@ -602,7 +603,7 @@ export function SignInFrame({
 }
 
 /**
- * What the cover draws, filling its box: Fusion's dots and rings on the colour (none), the colour alone (band), one of
+ * What the cover draws, filling its box: Fusion's dots on the colour (none), the colour alone (band), one of
  * three patterns on it, or the photo under a wash of the colour so the name stays readable on it.
  */
 function CoverLayer({ cover, className }: { cover: SignInCover | null; className: string }) {
@@ -663,13 +664,32 @@ function SignInFormColumn({
   // Under the band, the form sits right below it, clear of the language menu.
   const height = besideBand ? "pt-18 pb-10 lg:min-h-dvh lg:py-10" : "min-h-dvh py-10";
   return (
-    <main className={`relative flex justify-center px-6 ${screen ? `${height} items-center` : "items-center py-8"}`}>
-      {language ? <div className="absolute end-6 top-6">{language}</div> : null}
-      {/* The form sits on a card, so its fields read as carved into it, never black on black. */}
-      <div className="w-full max-w-[28rem] rounded-surface bg-card px-8 py-7">{children}</div>
-    </main>
+    // Sign-in comes before any choice in Settings, so it follows the device's light or dark.
+    <ThemeProvider defaultTheme="system">
+      <main className={`relative flex justify-center overflow-hidden px-6 ${screen ? `${height} items-center` : "items-center py-8"}`}>
+        {/* The dot field carries over from the company's side and fades out towards the far edge. */}
+        <span aria-hidden className="pointer-events-none absolute inset-0 [mask-position:121.4%_50%] rtl:[mask-position:-21.4%_50%]" style={{ ...DOTS, ...SEAM_DIAMOND }} />
+        {language ? <div className="absolute end-6 top-6 z-10">{language}</div> : null}
+        {/* The form sits on a card, so its fields read as carved into it, never black on black. */}
+        <div className="relative w-full max-w-[28rem] rounded-surface bg-card px-8 py-7">{children}</div>
+      </main>
+    </ThemeProvider>
   );
 }
+
+/** A blurred diamond, stretched over each column and centred on the seam between them, so the two halves meet as one. */
+const SEAM_DIAMOND: React.CSSProperties = {
+  maskImage: `url("data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><filter id="b"><feGaussianBlur stdDeviation="26"/></filter><polygon points="100,30 170,100 100,170 30,100" filter="url(#b)"/></svg>'
+  )}")`,
+  maskSize: "170% 140%",
+  maskRepeat: "no-repeat",
+};
+
+const DOTS: React.CSSProperties = {
+  backgroundImage: "radial-gradient(circle, color-mix(in oklab, var(--primary) 45%, transparent) 1.3px, transparent 1.7px)",
+  backgroundSize: "22px 22px",
+};
 
 /** Fusion's line, white on graphite. */
 function FusionTagline({ className }: { className: string }) {
@@ -677,37 +697,24 @@ function FusionTagline({ className }: { className: string }) {
   return <p className={`font-editorial leading-[1.04] font-semibold tracking-tight text-white ${className}`}>{t("tagline")}</p>;
 }
 
-/** The column's shape: a soft dot field and the rings of the logo's circle, in the column's text colour, running off the corner. */
+/** The column's shape: a dot field in the column's text colour. */
 function BrandMark() {
+  // One dot field across the screen, a soft diamond centred on the seam (B-756).
   return (
-    <>
-      <svg aria-hidden className="pointer-events-none absolute inset-0 size-full [mask-image:radial-gradient(70%_60%_at_20%_15%,black,transparent)]">
-        <defs>
-          <pattern id="signin-dots" width="22" height="22" patternUnits="userSpaceOnUse">
-            <circle cx="2" cy="2" r="1.4" fill="currentColor" fillOpacity={0.28} />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#signin-dots)" />
-      </svg>
-      <svg
-        viewBox="0 0 760 760"
-        aria-hidden
-        className="pointer-events-none absolute -bottom-[220px] -end-[180px] size-[760px]"
-      >
-        <g fill="none" stroke="currentColor" strokeOpacity={0.22}>
-          <circle cx="380" cy="380" r="300" strokeWidth="70" />
-          <circle cx="380" cy="380" r="170" strokeWidth="2" />
-          <circle cx="380" cy="380" r="370" strokeWidth="2" />
-        </g>
-        <rect x="350" y="80" width="60" height="150" rx="14" fill="currentColor" fillOpacity={0.18} />
-      </svg>
-    </>
+    <svg aria-hidden className="pointer-events-none absolute inset-0 size-full [mask-position:-21.4%_50%] rtl:[mask-position:121.4%_50%]" style={SEAM_DIAMOND}>
+      <defs>
+        <pattern id="signin-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.4" fill="currentColor" fillOpacity={0.3} />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#signin-dots)" />
+    </svg>
   );
 }
 
 function BrandLogo({ name, logoUrl }: SignInBrand) {
   if (logoUrl) {
-    return <img src={logoUrl} alt="" className="size-[96px] rounded-surface bg-card object-contain p-2 ring-1 ring-foreground/10" />;
+    return <img src={logoUrl} alt="" className="size-[96px] rounded-surface bg-white object-contain p-2 ring-1 ring-black/10" />;
   }
   return (
     <span className="grid size-[96px] place-items-center rounded-surface bg-(--column-fg) font-heading text-4xl font-bold text-(--column)">

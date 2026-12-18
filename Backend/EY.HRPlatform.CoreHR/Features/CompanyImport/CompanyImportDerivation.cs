@@ -69,6 +69,8 @@ public static class CompanyImportDerivation
         public string? Number { get; set; }
         public string? PersonId { get; set; }
         public string? Email { get; set; }
+        /// <summary>A former employee's last day: they come in with their history and leave on it.</summary>
+        public DateOnly? LastDay { get; init; }
         /// <summary>The person already in Fusion this row is, matched by employee number or work email.</summary>
         public CompanyImportSnapshot.Person? Existing { get; set; }
         public Dictionary<string, (string Value, CompanyImportOrigin Origin)> Values { get; } = new(StringComparer.Ordinal);
@@ -339,10 +341,17 @@ public static class CompanyImportDerivation
                     if (first is null && last is null) { nameless++; continue; }
                     if (first is null || last is null) { oneName.Add(first ?? last!); continue; }
                     var end = ParseDate(sheet.Value(row, F.EndDate), sheet.DateOrder);
+                    DateOnly? lastDay = null;
                     if (IsFormer(sheet.Value(row, F.Status)) || end is { } ended && ended <= snapshot.Today)
                     {
-                        left.Add($"{first} {last}");
-                        continue;
+                        // A former employee with both dates is history and comes in; without them there is nothing to place.
+                        var started = ParseDate(sheet.Value(row, F.StartDate), sheet.DateOrder);
+                        if (end is not { } until || until > snapshot.Today || started is not { } from || from >= until)
+                        {
+                            left.Add($"{first} {last}");
+                            continue;
+                        }
+                        lastDay = until;
                     }
                     var person = new PersonRow
                     {
@@ -354,6 +363,7 @@ public static class CompanyImportDerivation
                         Number = sheet.Value(row, F.EmployeeNumber)?.ToUpperInvariant(),
                         PersonId = sheet.Value(row, F.PersonId)?.ToUpperInvariant(),
                         Email = NormalizeEmail(sheet.Value(row, F.WorkEmail)),
+                        LastDay = lastDay,
                     };
                     foreach (var field in new[] { F.JobTitle, F.JobLevel, F.JobFamily, F.Unit, F.Manager, F.Place, F.StartDate })
                         if (sheet.Value(row, field) is { } value) person.Values[field] = (value, person.Origin);
@@ -383,7 +393,7 @@ public static class CompanyImportDerivation
                     : person.Email is not null && existingByEmail.ContainsKey(person.Email) ? "email" : null;
                 var hit = by == "number" ? existingByNumber[person.Number!] : by == "email" ? existingByEmail[person.Email!] : null;
                 if (hit is null) { current.Add(person); continue; }
-                if (!hit.Employed || matched.ContainsKey(hit.Id)) { former.Add(person); continue; }
+                if (!hit.Employed || matched.ContainsKey(hit.Id) || person.LastDay is not null) { former.Add(person); continue; }
                 person.Existing = hit;
                 person.Number ??= hit.Number?.ToUpperInvariant();
                 matched[hit.Id] = person.Key;
@@ -407,8 +417,9 @@ public static class CompanyImportDerivation
 
             // Who is who, for manager and head references: number, then reference, email and a unique full name.
             var index = new Dictionary<string, string>(StringComparer.Ordinal);
-            var ambiguousNames = current.GroupBy(p => CatalogName.Normalize(p.FullName)).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-            foreach (var person in current)
+            // Former employees manage and head nobody: only people still here are found by reference.
+            var ambiguousNames = current.Where(p => p.LastDay is null).GroupBy(p => CatalogName.Normalize(p.FullName)).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+            foreach (var person in current.Where(p => p.LastDay is null))
             {
                 if (person.Number is not null) index.TryAdd($"n:{person.Number}", person.Key);
                 if (person.PersonId is not null) index.TryAdd($"i:{person.PersonId}", person.Key);
@@ -602,7 +613,7 @@ public static class CompanyImportDerivation
                 var managerKey = r.ManagerKey is not null && outKeys.Contains(r.ManagerKey) ? null : r.ManagerKey;
                 people.Add(new ProposedPerson(r.Row.Key, r.Row.First, r.Row.Last, r.Row.Preferred, r.Row.Number, r.Row.Email,
                     jobByTitle[CatalogName.Normalize(r.Title)], r.UnitKey, r.Place is null ? null : placeByName[CatalogName.Normalize(r.Place)],
-                    managerKey, r.ExistingManager, r.Start ?? snapshot.Today, r.Start is null, r.Row.Origin, r.Fixes, r.Row.Existing?.Id));
+                    managerKey, r.ExistingManager, r.Start ?? snapshot.Today, r.Start is null, r.Row.Origin, r.Fixes, r.Row.Existing?.Id, LastDay: r.Row.LastDay));
             }
             BreakManagerLoops();
             ManagerFacts(foundBy);

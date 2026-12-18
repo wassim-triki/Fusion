@@ -69,9 +69,12 @@
   "FeedbackSection": {
     "askForFeedbackOnThis": "Demander un feedback à ce sujet",
     "giveFeedback": "Donner un feedback",
-    "noFeedbackAboutThisObjective": "Aucun feedback sur cet objectif pour l’instant",
     "feedback": "Feedback · {length}",
-    "feedback2": "Feedback"
+    "feedback2": "Feedback",
+    "waitingOn": "En attente de {names}",
+    "dueOn": "Pour le {date}",
+    "overdueSince": "En retard depuis le {date}",
+    "aColleague": "Un collègue"
   },
   "StatusSection": {
     "theReviewer": "l’évaluateur",
@@ -108,18 +111,11 @@
     },
     "planWaiting": "plan en attente d’approbation"
   },
-  "back": {
-    "myPlan": "Mon plan",
-    "theirPlan": "Plan de {name}",
-    "their": "Son",
-    "direction": "Orientation de l’organisation"
-  },
   "GoalPanel": {
     "thisGoal": "Cet objectif",
     "supportsNothingAbove": "Ne soutient rien au-dessus",
     "companyGoal": "Objectif de l’entreprise",
     "unitGoal": "Objectif d’unité",
-    "ofThePlan": "{weight} % du plan",
     "status": {
       "OnTrack": "En bonne voie",
       "AtRisk": "À risque",
@@ -178,5 +174,21 @@
     "AtRisk": "À risque",
     "OffTrack": "Hors trajectoire",
     "since": "depuis le {day}"
+  },
+  "DetailsSection": {
+    "measurement": "Mesure",
+    "stepCount": "{count, plural, one {# étape} other {# étapes}}",
+    "target": "Cible",
+    "number": "Un nombre",
+    "stepsMethod": "Étapes",
+    "byHand": "Un pourcentage que vous avancez",
+    "timeline": "Période",
+    "starts": "Début",
+    "ends": "Fin",
+    "days": "{count} jours",
+    "months": "{count} mois",
+    "planWeight": "Poids dans le plan",
+    "shareOfPlan": "Part de votre plan",
+    "from": "Départ"
   }
 }

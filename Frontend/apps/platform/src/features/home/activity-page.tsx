@@ -69,7 +69,6 @@ export function ActivityPage() {
               ))}
           </NativeSelect>
           <Segmented
-            tone="quiet"
             size="sm"
             label={t("kind")}
             value={kind}

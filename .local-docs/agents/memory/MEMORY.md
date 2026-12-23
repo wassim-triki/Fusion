@@ -84,6 +84,7 @@
 - [Names of people and roles](names-people-and-roles.md) — Employee, Manager, HR, Administrator, Platform Administrator, everywhere; reference `plans/names.md`.
 - [Name people with their roles](name-people-with-roles.md) — "Amira Khelifi, the administrator".
 - [Walkthrough: one step at a time](walkthrough-one-step-at-a-time.md) — one step per message, stable numbering.
+- [Hosting: detailed heads-ups](hosting-user-drives-aws.md) — agent does the work since 2026-12-23, but says what, how and why before each step.
 - [Board categories](board-essentials-definition.md) — Big features · Polish · Before hosting · Cleanup and tooling · Parked.
 - [Colleague modules must not break](colleague-modules-only-must-not-break.md) — don't wait on them; product plans may hide or replace them.
 - [Built is not trusted](built-is-not-trusted.md) — judge every built feature: needed, right shape, wired, displayed; walk it, don't assume.

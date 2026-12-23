@@ -79,8 +79,15 @@ Exact values: `deploy/compose.yml`. The module apps need no public address (`NEX
 Caddy needs a wildcard certificate so a company opened live works at once. That takes the DNS method: a Caddy build with the DNS provider's plugin, and a token for the domain's DNS. So pick a domain whose DNS has a Caddy plugin (Cloudflare does).
 Rejected: a certificate per company on first visit. It needs a new endpoint, and the first visit would wait on stage.
 Built 2026-12-23: Route 53 holds the domain's DNS and the server proves it through its AWS role, so no DNS key is stored (the role needs the certificate's TXT records only; the metadata hop limit must be 2, or containers can't reach the role). Tried on the laptop with a self-made certificate: every address, the jump from http, the inbox's login (it shows password reset links, so `MAIL_LOGIN` must be set or knowingly empty).
-First setup of a server: `server.sh <domain>` (tried in an empty Ubuntu 24.04), the search model into `/srv/models`, the AI keys, `update.sh <commit>`, then `laptop.ps1 -CopyTo`. Not tried yet: `-CopyTo` with `restore.sh`, and Route 53 itself.
+First setup of a server: `server.sh <domain>` (tried in an empty Ubuntu 24.04), the search model into `/srv/models`, the AI keys, `update.sh <commit>`, then `laptop.ps1 -CopyTo`. Not tried yet: `-CopyTo` with `restore.sh`. Route 53 on the real server failed first: the plugin does not wait for AWS to spread the TXT record, so Let's Encrypt looked too early; `wait_for_route53_sync` in the Caddyfile fixed it (a first certificate takes about 100 seconds). Off and on tried: off in 25 seconds, answering again 23 seconds after the start, by itself.
 Cost target (user 2026-12-23): 10 to 20 dollars from now until just after the demo, so the server is off when nobody uses it. All twelve containers used about 1.1 GB idle, so 4 GB may do if money gets tight.
+
+**The real server, 2026-12-23** (the user made the zone, the server and the address by hand to learn it, then "ill let you do the rest"):
+- AWS free plan, $100 credit, account ends when it runs out or 2027-06-23. Stockholm. `m7i-flex.large`, Ubuntu 24.04, 25 GB encrypted disk, Elastic IP; about $0.10 an hour on, $6 a month off, $0.50 a month for the zone.
+- Role `fusion-server` with policy `fusion-certificate`: tested from a container on the server; it writes the `_acme-challenge` TXT record and is refused an A record and EC2.
+- GitHub: variable `FUSION_HOST`; environment `production` (only `main`) with `SERVER`, `SERVER_KEY`, `SERVER_IDENTITY`. Its key is tied to `update.sh`: any other command and a version not on `main` are refused (tested).
+- From the laptop: `ssh fusionhr.app` (key and shortcut in the user's `.ssh`). AWS sign-in: `aws login --region eu-north-1 --profile fusion`, 12 hours.
+- A new server's first start makes roles but no account, so data has to be copied or a first administrator made.
 
 ## Pipeline
 `.github/workflows/pipeline.yml` and `deploy/update.sh`, written fresh 2026-12-23; the two old workflow files are deleted (user: "scrapping the existing GitHub test files. We can do better").
@@ -120,7 +127,7 @@ Push → 1. check → 2. package → 3. update the server. A failed step stops t
 ## Decisions for the user
 - Server: **AWS, settled by the user 2026-12-23** (EC2, 8 GB). Fallback if the account or its credit falls through: Hetzner CX33, about €9 a month; the containers run the same on both.
 - Files and backups: S3, next to the server (proposed with AWS); everything else on the one server. Left out, with the reason for the report: Kubernetes and a load balancer (one server), a managed database (first thing to add with paying companies), a queue or cache service (PostgreSQL does it).
-- Domain: the user's Student Pack page offers a free first year at Name.com (`.app`, `.dev`), Namecheap (`.me`) and `.tech`. Recommended `.app`, auto-renew off. Name not picked.
+- Domain: the user's Student Pack page offers a free first year at Name.com (`.app`, `.dev`), Namecheap (`.me`) and `.tech`. Recommended `.app`, auto-renew off. Got it 2026-12-23: **`fusionhr.app`**, free until 2027-12-23, name servers moved to Route 53.
 - One address for the landing page and Fusion? Recommended: yes (replaces D-153's `app.<domain>`).
 - Demo date: unknown, it depends on the supervisor and could be days or a month away (user 2026-12-23). So: online as soon as the pieces are ready, server stopped between uses to save the credit, only small checked updates once it has been rehearsed, laptop copy as the backup.
 - Real inbox for the HR admin on stage, or Mailpit only?

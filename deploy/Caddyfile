@@ -2,7 +2,11 @@
 # SCHEME is https on the server and http on the laptop. With https, one certificate covers every name under the domain:
 # Caddy proves the domain is ours through Route 53, as the server itself (its AWS role), and renews it on its own.
 {
-	acme_dns route53
+	acme_dns route53 {
+		# Off by default, and then the certificate authority looks before every AWS name server has the proof (2026-12-23).
+		wait_for_route53_sync true
+		route53_max_wait 2m
+	}
 }
 
 {$SCHEME}://{$FUSION_HOST} {

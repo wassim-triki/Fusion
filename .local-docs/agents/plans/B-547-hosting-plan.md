@@ -1,7 +1,7 @@
 # B-547 Hosting plan: architecture and audit
 
 Written 2026-12-23 from reading the code, the libraries' docs and read-only database queries. Nothing here was built or run on Linux.
-**On hold (user 2026-12-23):** "hold off on write mode for now, keep it read only … let us finishup with the other chats before". No code until they lift it.
+Hold lifted by the user 2026-12-23 ("you have persmisison to everything you need"). In progress: Fusion from its packaged images on the laptop, `deploy/` (`laptop.ps1 -Settings, -Build, -CopyData, -Up, -Down`).
 
 Agreed: one rented server, Docker Compose, a simple pipeline, no colleague modules. First purpose: the live demo in front of the jury, laptop as backup. Later: LinkedIn and GitHub.
 
@@ -56,14 +56,15 @@ File name case in imports across our four apps and packages (0 mismatches), imag
 ## Size
 - Databases: Performance 410 MB, Identity 95 MB, Core HR 67 MB (half of Performance is sent-message history).
 - Memory now, in development, idle: 5 backend services 587 MB, PostgreSQL up to 671 MB (shared memory counted more than once). Built frontends not measured; my guess is 100 to 150 MB each.
-- Guess: about 2 GB in use. 8 GB is comfortable, 4 GB may do. Measure before renting.
+- **Measured 2026-12-23, packaged, after light use by a few people:** 2.2 GB for all 12 containers (PostgreSQL 570 MB, Performance 480, Core HR 410, Identity 170, each app 65 to 125); 1.1 GB just after a start. Rent 8 GB: 4 GB would run it, with little left for a jury clicking at once, the system and backups. Not measured with many people at once.
+- Images 4.4 GB on disk in all, data 1.3 GB. Full build about 20 minutes the first time, start 35 to 50 seconds.
 - Pick an x64 (Intel/AMD) server, the same kind GitHub builds on.
 
 ## Settings the server needs (names only)
 | Where | Settings |
 |---|---|
 | All services | `ASPNETCORE_ENVIRONMENT=Production`, `Hosting:AllowNonLoopbackBinding`, `ForwardedHeaders:KnownProxies` (fixed container addresses), `Jwt:Issuer`, `Jwt:Audience`, `Jwt:PublicKey`, `InternalServiceAuthentication` |
-| Gateway | `ReverseProxy` addresses |
+| Gateway | `ReverseProxy` addresses, `ServiceUrls:IdentityApiBaseUrl` |
 | Identity | `Jwt:PrivateKey`, token lifetimes, `ConnectionStrings:IdentityDb`, `Application:PublicBaseUrl`, `Sso:PublicOrigin`, `Sso:Microsoft`, `Sso:Google`, `WorkforceInvitationEmail`, bootstrap invitation email |
 | Core HR | `ConnectionStrings:CoreHRDb`, `Database:AutoMigrate`, `Photos:LocalRootPath`, `Notifications`, `Ai`, `Embeddings:ModelDirectory`, `ServiceUrls:IdentityApiBaseUrl` |
 | Performance | `ConnectionStrings:PerformanceDb`, `Database:AutoMigrate`, `Evidence:LocalRootPath`, `Notifications`, AI, `Embeddings:ModelDirectory`, `ServiceUrls` |
@@ -72,23 +73,43 @@ File name case in imports across our four apps and packages (0 mismatches), imag
 | Core HR and Platform apps | `CORE_GATEWAY_URL` (Core HR), `NEXT_PUBLIC_SHELL_URL` (Performance too) |
 | Landing page, at build | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEMO_EMAIL` |
 
-Exact values and Gateway routes are in the `appsettings` files. Reading them was blocked for this chat, so writing the Docker files needs the user's OK or a list from another chat.
+Exact values: `deploy/compose.yml`. The module apps need no public address (`NEXT_PUBLIC_SHELL_URL` only serves pages drawn on the server, and none of its uses is), so only the landing page's build knows the domain.
 
 ## Certificates
 Caddy needs a wildcard certificate so a company opened live works at once. That takes the DNS method: a Caddy build with the DNS provider's plugin, and a token for the domain's DNS. So pick a domain whose DNS has a Caddy plugin (Cloudflare does).
 Rejected: a certificate per company on first visit. It needs a new endpoint, and the first visit would wait on stage.
 
 ## Pipeline
-Push → GitHub builds and tests → images stored on GitHub → one button updates the server: back up the databases, pull, restart, check it answers. If it breaks, rerun with the previous version. A changed database may also need its backup.
-- Today's workflows run on `main` and `develop`, not `wassim/develop`; the fork has no runs.
-- They use `postgres:16` without pgvector and also run Training and its migrations.
-- Expect a few rounds before the first green run.
+`.github/workflows/pipeline.yml` and `deploy/update.sh`, written fresh 2026-12-23; the two old workflow files are deleted (user: "scrapping the existing GitHub test files. We can do better").
+Push → 1. check → 2. package → 3. update the server. A failed step stops the rest and the live site stays as it is.
 
-## Order once the hold is lifted
-1. Finish step 1: compile, 2 test sets, 4 type-checks.
-2. Docker files, landing page prefix, run it all on the laptop with the app closed, measure memory.
+**Branches** (settled 2026-12-23): `wassim/develop` ("dev") is only checked; `main` is the live site, so a push there goes all the way. Replaces "2nd", every push live: unfinished work is pushed too. User: "I'd rather have us call it as main ... Most people will know main and dev"; no pull request ("in case of a solo developer ... will just a merge do that?"): nobody to review, the tests are the gate and run again on `main`. Freeze = stop merging to `main`.
+
+**Why it is shaped so** (for the defence)
+- One pipeline: screens and services change together, so they are checked and published together.
+- Our apps and services only; the colleagues' modules aren't on the site.
+- Tests run against a real PostgreSQL, the same image as the server's: some rules live in the database.
+- Built once, on GitHub: what was tested is what runs, and the server only downloads.
+- The commit is the version label, never "latest": always known what is live, and what to go back to.
+- GitHub calls the server, rather than the server looking for updates: one run shows the whole trip, red or green.
+- GitHub's key can only name a version; the server refuses anything not on our `main` (GitHub serves any fork's commits under our address, so the commit alone proves nothing). Passwords and keys never leave the server.
+- Compose, not Kubernetes: one server.
+
+**Limits, said openly:** a short interruption while it restarts; going back is by hand (re-run that version's update on GitHub, or `update.sh <commit>`), and a changed database may need its backup (last five kept in `deploy/backups`). The version before the current one stays on the server, so going back works even when GitHub is down (user agreed 2026-12-23).
+
+**To set on GitHub when there is a server:** variable `FUSION_HOST` (and `DEMO_EMAIL`); environment `production`, limited to `main`, with secrets `SERVER`, `SERVER_KEY`, `SERVER_IDENTITY`. Until `FUSION_HOST` exists the update is skipped and the landing page carries the laptop's addresses, so the images can be tried on the laptop. Then also: HTTPS in the Caddyfile and compose (443, the DNS plugin), the text-search model files on the server.
+`main` doesn't exist on the fork yet. If its first push brings no new commit, GitHub may not start by itself: start it by hand from the Actions page.
+
+## Order
+1. Step 1: done (`4a2b862c`), photo storage tests owed.
+2. Docker files, landing page prefix, run it all on the laptop: done 2026-12-23; the user signed in ("It works").
+   They found Home showing the landing page: both live at `/`, the landing page carried no caching rule, so the browser reused it after sign-in. User: "we don't do any band-aid fixes, please. If things have to do fundamentally change, so be it." So the two no longer share an address (D-153, as approved 2026-11-19): the landing page on the domain, Fusion at `app.`, each company beside it (`atlas.<domain>`, never `atlas.app.<domain>`). The shell no longer serves the landing page; `app`, `mail` and `www` can't be a company's. In development the landing page is `localhost:3008` and `localhost:3000/` signed out asks to sign in. Checked 2026-12-23: Identity tests 329 passed; in the browser, landing page → sign in → Home, back, forward, reload, sign out, on Fusion's address and a company's.
+   Checked through the front door: landing page (en, fr), sign-in as HR administrator, employee, manager and platform administrator, 11 pages with no failed request or page error, photos, test inbox and email links, Ask Fusion (Gemini was busy, Groq answered), a review PDF, stop and start with nothing lost. Not checked: uploading a photo or file, Arabic in a PDF, SSO, HTTPS, live notifications.
+   Found: the shell's health check must not ask for "/" (the landing page comes from the front door, which waits for the shell); Core HR and Performance must start after Identity.
+   Before going online: `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.3 has a known moderate vulnerability (NU1902 in the build), update it; the local database holds 164 companies, nearly all old builds and tests, so the server's copy should keep only the demo's.
+   Then: delete our replaced Docker files (root `docker-compose*.yml`, the per-service and shell/core Dockerfiles, `appsettings.Docker.json`), keeping the colleagues' parts.
 3. Copy command: databases and both folders.
-4. Pipeline.
+4. Pipeline: written 2026-12-23, never run on GitHub yet; expect a few rounds before the first green run.
 5. B-841, then B-506.
 6. User: server, domain, DNS token, email sender, Microsoft and Google apps.
 7. Go online behind a password, rehearse the whole demo there, last copy, change the administrator's password, open.

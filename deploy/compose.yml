@@ -1,0 +1,261 @@
+# Fusion as it runs on one server (B-547): the front door, four apps, five services, the database and the test inbox.
+# Only the front door is reachable from outside. Values and keys come from settings.env, which never enters git.
+name: fusion
+
+x-frontend: &frontend
+  restart: ${RESTART:-unless-stopped}
+  networks: [fusion]
+
+x-service: &service
+  restart: ${RESTART:-unless-stopped}
+  networks: [fusion]
+  depends_on:
+    db: { condition: service_healthy }
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 40s
+
+x-service-settings: &service-settings
+  Hosting__AllowNonLoopbackBinding: "true" # no service has a published port: only this network reaches them
+  Jwt__PublicKey: ${JWT_PUBLIC_KEY:?run deploy/laptop.ps1 -Settings first}
+  InternalServiceAuthentication__ActiveKeyId: v1
+  InternalServiceAuthentication__Keys__v1: ${INTERNAL_KEY:?}
+  ServiceUrls__GatewayBaseUrl: http://gateway:8080
+  ServiceUrls__IdentityApiBaseUrl: http://identity:8080
+  ServiceUrls__CoreHRApiBaseUrl: http://corehr:8080
+  ForwardedHeaders__KnownProxies__0: 10.89.0.12 # the Gateway
+
+x-ai-keys: &ai-keys
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+
+x-notifications: &notifications
+  Notifications__Enabled: "true"
+  Notifications__Smtp__Host: mail
+  Notifications__Smtp__Port: "1025"
+  Notifications__Smtp__UseSsl: "false"
+  Notifications__Smtp__From: ${MAIL_FROM:-no-reply@fusion.local}
+
+services:
+  front:
+    <<: *frontend
+    image: ${IMAGES:-fusion}/front:${VERSION:-local}
+    build:
+      context: ../Frontend
+      dockerfile: ../deploy/frontend.Dockerfile
+      target: front
+      args:
+        SITE_URL: ${SCHEME:?}://${FUSION_HOST:?}
+        APP_URL: ${SCHEME}://app.${FUSION_HOST}
+        DEMO_EMAIL: ${DEMO_EMAIL:-}
+    environment:
+      FUSION_HOST: ${FUSION_HOST:?}
+    ports:
+      - ${LISTEN:-0.0.0.0}:80:80
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    networks:
+      fusion: { ipv4_address: 10.89.0.10 }
+    depends_on:
+      shell: { condition: service_healthy }
+
+  shell:
+    <<: *frontend
+    image: ${IMAGES:-fusion}/shell:${VERSION:-local}
+    build: &app-build
+      context: ../Frontend
+      dockerfile: ../deploy/frontend.Dockerfile
+      target: app
+      args: { APP: shell }
+    environment:
+      GATEWAY_URL: http://gateway:8080
+      FUSION_HOST: ${FUSION_HOST}
+      FUSION_TRUSTED_PROXIES: 10.89.0.10 # the front door
+    networks:
+      fusion: { ipv4_address: 10.89.0.11 }
+    depends_on:
+      gateway: { condition: service_healthy }
+
+  core-app:
+    <<: *frontend
+    image: ${IMAGES:-fusion}/core-app:${VERSION:-local}
+    build:
+      <<: *app-build
+      args: { APP: core }
+
+  performance-app:
+    <<: *frontend
+    image: ${IMAGES:-fusion}/performance-app:${VERSION:-local}
+    build:
+      <<: *app-build
+      args: { APP: performance }
+
+  platform-app:
+    <<: *frontend
+    image: ${IMAGES:-fusion}/platform-app:${VERSION:-local}
+    build:
+      <<: *app-build
+      args: { APP: platform }
+
+  gateway:
+    <<: *service
+    image: ${IMAGES:-fusion}/gateway:${VERSION:-local}
+    build: &service-build
+      context: ../Backend
+      dockerfile: ../deploy/backend.Dockerfile
+      args: { SERVICE: Gateway }
+    command: [EY.HRPlatform.Gateway.dll]
+    environment:
+      <<: *service-settings
+      InternalServiceAuthentication__CallerName: gateway
+      ForwardedHeaders__KnownProxies__0: 10.89.0.11 # the shell
+      ReverseProxy__Clusters__identity-cluster__Destinations__destination1__Address: http://identity:8080/
+      ReverseProxy__Clusters__corehr-cluster__Destinations__destination1__Address: http://corehr:8080/
+      ReverseProxy__Clusters__performance-cluster__Destinations__destination1__Address: http://performance:8080/
+      ReverseProxy__Clusters__assistant-cluster__Destinations__destination1__Address: http://assistant:8080/
+    networks:
+      fusion: { ipv4_address: 10.89.0.12 }
+    healthcheck: { <<: *health, test: [CMD, curl, -fsS, "http://localhost:8080/health"] }
+    depends_on:
+      identity: { condition: service_healthy }
+
+  identity:
+    <<: *service
+    image: ${IMAGES:-fusion}/identity:${VERSION:-local}
+    build:
+      <<: *service-build
+      args: { SERVICE: Identity }
+    command: [EY.HRPlatform.Identity.dll]
+    environment:
+      <<: *service-settings
+      InternalServiceAuthentication__CallerName: identity
+      InternalServiceAuthentication__AllowedCallers__0: gateway
+      InternalServiceAuthentication__AllowedCallers__1: corehr
+      InternalServiceAuthentication__AllowedCallers__2: performance
+      Jwt__PrivateKey: ${JWT_PRIVATE_KEY:?}
+      ConnectionStrings__IdentityDb: Host=db;Database=hris_identity;Username=fusion;Password=${DB_PASSWORD:?}
+      Application__PublicBaseUrl: ${SCHEME}://app.${FUSION_HOST}
+      Cors__AllowedOrigins__0: ${SCHEME}://app.${FUSION_HOST}
+      Sso__PublicOrigin: ${SCHEME}://app.${FUSION_HOST}
+      Sso__Microsoft__ClientId: ${SSO_MICROSOFT_CLIENT_ID:-}
+      Sso__Microsoft__ClientSecret: ${SSO_MICROSOFT_CLIENT_SECRET:-}
+      Sso__Google__ClientId: ${SSO_GOOGLE_CLIENT_ID:-}
+      Sso__Google__ClientSecret: ${SSO_GOOGLE_CLIENT_SECRET:-}
+      WorkforceInvitationEmail__Enabled: "true"
+      WorkforceInvitationEmail__SmtpHost: mail
+      WorkforceInvitationEmail__SmtpPort: "1025"
+      WorkforceInvitationEmail__UseSsl: "false"
+      WorkforceInvitationEmail__FromEmail: ${MAIL_FROM:-no-reply@fusion.local}
+      BootstrapInvitationEmail__Enabled: "true"
+      BootstrapInvitationEmail__SmtpHost: mail
+      BootstrapInvitationEmail__SmtpPort: "1025"
+      BootstrapInvitationEmail__UseSsl: "false"
+      BootstrapInvitationEmail__FromEmail: ${MAIL_FROM:-no-reply@fusion.local}
+    healthcheck: { <<: *health, test: [CMD, curl, -fsS, "http://localhost:8080/health"] }
+
+  corehr:
+    <<: *service
+    image: ${IMAGES:-fusion}/corehr:${VERSION:-local}
+    build:
+      <<: *service-build
+      args: { SERVICE: CoreHR }
+    command: [EY.HRPlatform.CoreHR.dll]
+    depends_on: # its background work asks Identity from the first second
+      db: { condition: service_healthy }
+      identity: { condition: service_healthy }
+    environment:
+      <<: [*service-settings, *notifications, *ai-keys]
+      InternalServiceAuthentication__CallerName: corehr
+      InternalServiceAuthentication__AllowedCallers__0: identity
+      InternalServiceAuthentication__AllowedCallers__1: performance
+      ConnectionStrings__CoreHRDb: Host=db;Database=hris_corehr;Username=fusion;Password=${DB_PASSWORD}
+      Database__AutoMigrate: "true"
+      Notifications__UnsubscribeKey: ${COREHR_UNSUBSCRIBE_KEY:?}
+      Photos__LocalRootPath: /data
+      Embeddings__ModelDirectory: /models
+    volumes:
+      - photos:/data
+      - ${MODEL_DIR:?}:/models:ro
+    healthcheck: { <<: *health, test: [CMD, curl, -fsS, "http://localhost:8080/health/ready"] }
+
+  performance:
+    <<: *service
+    image: ${IMAGES:-fusion}/performance:${VERSION:-local}
+    build:
+      <<: *service-build
+      args: { SERVICE: Performance }
+    command: [EY.HRPlatform.Performance.dll]
+    depends_on: # its background work asks Identity from the first second
+      db: { condition: service_healthy }
+      identity: { condition: service_healthy }
+    environment:
+      <<: [*service-settings, *notifications, *ai-keys]
+      InternalServiceAuthentication__CallerName: performance
+      ConnectionStrings__PerformanceDb: Host=db;Database=hris_performance;Username=fusion;Password=${DB_PASSWORD}
+      Database__AutoMigrate: "true"
+      Notifications__UnsubscribeKey: ${PERFORMANCE_UNSUBSCRIBE_KEY:?}
+      Evidence__LocalRootPath: /data
+      Embeddings__ModelDirectory: /models
+    volumes:
+      - evidence:/data
+      - ${MODEL_DIR}:/models:ro
+    healthcheck: { <<: *health, test: [CMD, curl, -fsS, "http://localhost:8080/health/ready"] }
+
+  assistant:
+    <<: *service
+    image: ${IMAGES:-fusion}/assistant:${VERSION:-local}
+    build:
+      <<: *service-build
+      args: { SERVICE: Assistant }
+    command: [EY.HRPlatform.Assistant.dll]
+    environment:
+      <<: [*service-settings, *ai-keys]
+    healthcheck: { <<: *health, test: [CMD, curl, -fsS, "http://localhost:8080/health/live"] }
+
+  db:
+    image: pgvector/pgvector:pg18
+    restart: ${RESTART:-unless-stopped}
+    environment:
+      POSTGRES_USER: fusion
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: postgres
+    shm_size: 256mb
+    volumes:
+      - database:/var/lib/postgresql
+      - ./databases.sql:/docker-entrypoint-initdb.d/databases.sql:ro
+    networks: [fusion]
+    healthcheck:
+      test: [CMD, pg_isready, -h, localhost, -U, fusion, -d, hris_performance]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  mail:
+    image: axllent/mailpit:latest
+    restart: ${RESTART:-unless-stopped}
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "0" # keep every message
+      MP_UI_AUTH: ${MAIL_LOGIN:-}
+    volumes:
+      - mail:/data
+    networks: [fusion]
+
+networks:
+  fusion:
+    ipam:
+      config:
+        - subnet: 10.89.0.0/24
+          ip_range: 10.89.0.128/25 # the fixed addresses above stay out of the automatic ones
+
+volumes:
+  database:
+  photos:
+  evidence:
+  mail:
+  caddy:

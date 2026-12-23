@@ -1,0 +1,28 @@
+# The only public door. FUSION_HOST is the domain: the landing page on it, Fusion at app., each company at its own name.
+# HTTP only, for the laptop. The server's certificate for both names is the next step of B-547.
+http://{$FUSION_HOST} {
+	root * /srv/site
+	# Files under /_next/static are named by their content and never change; pages are asked for again after an update.
+	@page not path /_next/static/*
+	header @page Cache-Control no-cache
+	header /_next/static/* Cache-Control "public, max-age=31536000, immutable"
+	try_files {path} {path}.html
+	file_server
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}
+
+http://*.{$FUSION_HOST} {
+	reverse_proxy shell:3000
+}
+
+# The test inbox.
+http://mail.{$FUSION_HOST} {
+	reverse_proxy mail:8025
+}
+
+http://www.{$FUSION_HOST} {
+	redir http://{$FUSION_HOST}{uri}
+}

@@ -1,0 +1,155 @@
+# From a push to the live site: check, package, update the server. A failed step stops the ones after it.
+# wassim/develop is only checked. main is what the live site runs, so a push there goes all the way.
+# The reasons behind each step: .local-docs/agents/plans/B-547-hosting-plan.md
+name: Pipeline
+
+on:
+  push:
+    branches: [main, wassim/develop]
+    paths-ignore: [".local-docs/**", ".agents/**", ".claude/**", "**/*.md"]
+  workflow_dispatch:
+
+# One run at a time per branch. A newer push replaces a check still running, but never interrupts an update.
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check-screens:
+    name: Check the screens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run: { working-directory: Frontend }
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      TURBO_TELEMETRY_DISABLED: 1
+      OURS: --filter=shell... --filter=site... --filter=core... --filter=performance... --filter=platform...
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { package_json_file: Frontend/package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: Frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile $OURS
+      - name: Lint, types and tests
+        run: pnpm exec turbo run lint type-check test $OURS --ui=stream
+
+  check-services:
+    name: Check ${{ matrix.service }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [Identity, CoreHR, Performance, Assistant]
+    services:
+      # The same database as the server's. It lives as long as the job; its password protects nothing.
+      postgres:
+        image: pgvector/pgvector:pg18
+        env: { POSTGRES_PASSWORD: throwaway }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h localhost" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+      # Without these the database tests are skipped, not failed.
+      FUSION_TEST_PG: &database Host=localhost;Port=5432;Username=postgres;Password=throwaway
+      FUSION_COREHR_RELATIONAL_TEST_CONNECTION: *database
+      FUSION_PERFORMANCE_RELATIONAL_TEST_CONNECTION: *database
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet test Backend/EY.HRPlatform.${{ matrix.service }}.Tests --filter "Category!=Slow"
+
+  package:
+    name: Package ${{ matrix.image }}
+    needs: [check-screens, check-services]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write # to store the images beside the code, on GitHub
+    strategy:
+      matrix:
+        include:
+          - { image: gateway, context: Backend, recipe: backend, args: SERVICE=Gateway }
+          - { image: identity, context: Backend, recipe: backend, args: SERVICE=Identity }
+          - { image: corehr, context: Backend, recipe: backend, args: SERVICE=CoreHR }
+          - { image: performance, context: Backend, recipe: backend, args: SERVICE=Performance }
+          - { image: assistant, context: Backend, recipe: backend, args: SERVICE=Assistant }
+          - { image: shell, context: Frontend, recipe: frontend, target: app, args: APP=shell }
+          - { image: core-app, context: Frontend, recipe: frontend, target: app, args: APP=core }
+          - { image: performance-app, context: Frontend, recipe: frontend, target: app, args: APP=performance }
+          - { image: platform-app, context: Frontend, recipe: frontend, target: app, args: APP=platform }
+          # The landing page has its addresses written into it. Until there is a domain, the laptop's.
+          - image: front
+            context: Frontend
+            recipe: frontend
+            target: front
+            args: |
+              SITE_URL=${{ vars.FUSION_HOST && format('https://{0}', vars.FUSION_HOST) || 'http://fusion.localhost' }}
+              APP_URL=${{ vars.FUSION_HOST && format('https://app.{0}', vars.FUSION_HOST) || 'http://app.fusion.localhost' }}
+              DEMO_EMAIL=${{ vars.DEMO_EMAIL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: deploy/${{ matrix.recipe }}.Dockerfile
+          target: ${{ matrix.target }}
+          build-args: ${{ matrix.args }}
+          push: true
+          # The commit is the version: ten images, one label, and the code behind each is never in doubt.
+          tags: ghcr.io/wassim-triki/fusion/${{ matrix.image }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+  update:
+    name: Update the server
+    needs: package
+    # Skipped until there is a server: FUSION_HOST is its domain, in the repository's variables.
+    if: vars.FUSION_HOST != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://app.${{ vars.FUSION_HOST }}
+    env:
+      HOST: ${{ vars.FUSION_HOST }}
+    steps:
+      # The server ties this key to deploy/update.sh, so the only thing it can ask for is a version.
+      - name: Hand the version to the server
+        env:
+          SERVER: ${{ secrets.SERVER }}
+          SERVER_KEY: ${{ secrets.SERVER_KEY }}
+          SERVER_IDENTITY: ${{ secrets.SERVER_IDENTITY }}
+        run: |
+          umask 077
+          printf '%s\n' "$SERVER_KEY" > key
+          printf '%s\n' "$SERVER_IDENTITY" > known_hosts
+          ssh -i key -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=known_hosts \
+            -o ServerAliveInterval=30 "$SERVER" "$GITHUB_SHA"
+      # From outside, as a visitor: the landing page opens, and Fusion asks who you are (401) all the way down.
+      - name: Check the live site answers
+        run: |
+          curl -fsS --retry 10 --retry-delay 5 --retry-all-errors -o /dev/null "https://$HOST/"
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "https://app.$HOST/api/performance/context")
+          echo "Fusion answered $code (401 expected)"
+          [ "$code" = 401 ]

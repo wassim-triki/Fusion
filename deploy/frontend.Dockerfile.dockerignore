@@ -1,0 +1,21 @@
+# Our apps and the shared packages; not the colleagues' apps, builds, or anyone's local settings.
+apps/interview
+apps/learning
+apps/onboarding
+apps/recruitment
+**/node_modules
+**/.next
+**/.next-dev
+**/out
+**/dist
+**/coverage
+**/.turbo
+**/.lsmcp
+**/.vscode
+**/.idea
+**/*.log
+**/*.tsbuildinfo
+**/.env*
+**/test-results
+**/playwright-report
+e2e

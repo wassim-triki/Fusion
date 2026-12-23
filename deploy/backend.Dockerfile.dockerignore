@@ -1,0 +1,17 @@
+# Only what our five services need; never a developer's settings or keys.
+*
+!EY.HRPlatform.SharedKernel
+!EY.HRPlatform.TextSearch
+!EY.HRPlatform.Gateway
+!EY.HRPlatform.Identity
+!EY.HRPlatform.CoreHR
+!EY.HRPlatform.Performance
+!EY.HRPlatform.Assistant
+**/bin
+**/obj
+**/App_Data
+**/*.user
+**/*.log
+**/.env*
+**/appsettings.*.json
+**/artifacts

@@ -176,3 +176,8 @@ nul
 
 # Local references and academic material
 refrences and academic stuff/
+
+# Keys and passwords of the packaged Fusion (deploy/laptop.ps1, B-547)
+deploy/settings.env
+deploy/version.env
+deploy/backups/

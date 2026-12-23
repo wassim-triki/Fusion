@@ -222,13 +222,10 @@
     },
     "find": "ابحث عن شخص تعرفه",
     "new": "جديدة",
-    "inFusion": "موجودة في Fusion",
     "unit": "وحدة",
     "noFamily": "بلا عائلة",
     "allJobs": "الوظائف",
     "jobs": "{count, plural, one {وظيفة واحدة} two {وظيفتان} few {# وظائف} many {# وظيفة} other {# وظيفة}}",
-    "fromTitles": "من {count} مسميات",
-    "lookAlike": "يشبه مسمى آخر",
     "crumb": "المراجعة",
     "nothing": "لا شيء لاستيراده",
     "n": {
@@ -242,8 +239,6 @@
     "familyName": "اسم العائلة الوظيفية",
     "moveThere": "نقل {title} إليها",
     "cancel": "إلغاء",
-    "changeFamily": "تغيير عائلة {title}",
-    "familyOf": "{title} ضمن",
     "newFamily": "عائلة جديدة",
     "fusionsFamily": "العودة إلى قراءة Fusion",
     "ask": {
@@ -277,7 +272,6 @@
     "startsOn": "البدء",
     "noDate": "لا تاريخ بعد",
     "next": "التالي: {what}",
-    "jobQuestion": "وظيفة واحدة أم اثنتان؟",
     "holders": "{count, plural, one {شخص واحد} other {# شخصًا}}"
   },
   "check": {

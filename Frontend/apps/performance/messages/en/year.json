@@ -340,9 +340,7 @@
     "unfinished": "{count, plural, one {# unfinished goal} other {# unfinished goals}}",
     "intoDrafts": " into their owners' drafts",
     "aWeekday": "A {weekday}",
-    "inOf": "{count} of {total}",
     "noUnit": "No unit",
-    "leftOutBy": "Left out: {rule}",
     "leaveOutPerson": "Leave {name} out",
     "companyGoals": "Company goals",
     "rule": {
@@ -403,8 +401,6 @@
       "managerLeft": "Manager left",
       "top": "Top of the company"
     },
-    "toSortOut": "To sort out",
-    "leaveOutRule": "Leave out {rule}",
     "joinersIn": "New hires join this year",
     "joinersNextYear": "New hires wait for next year",
     "reason": {
@@ -413,10 +409,7 @@
     },
     "noOneByThatName": "No one by that name",
     "byName": "By name",
-    "takesPart": "{name} takes part",
     "pickSomeone": "Pick someone or a team to see who reviews them",
-    "cantBeIn": "Can't be in yet: {why}",
-    "takesPartShort": "Takes part",
     "takesPartByName": "Takes part, brought back by name",
     "reviewedBy": "Reviewed by",
     "noOne": "No one",
@@ -441,7 +434,6 @@
     "peopleCount": "{count, plural, one {# person} other {# people}}",
     "whoHeading": "Who takes part",
     "teamAllIn": "{count, plural, one {# in} other {All # in}}",
-    "teamSomeIn": "{count} of {total} in",
     "showTeam": "Show all",
     "hideTeam": "Fold",
     "notReviewed": "Nobody reviews the top of the company",

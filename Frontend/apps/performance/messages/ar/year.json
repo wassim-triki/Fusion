@@ -340,9 +340,7 @@
     "unfinished": "{count, plural, one {هدف غير مكتمل} other {# أهداف غير مكتملة}}",
     "intoDrafts": " إلى مسودات أصحابها",
     "aWeekday": "يوم {weekday}",
-    "inOf": "{count} من {total}",
     "noUnit": "بلا وحدة",
-    "leftOutBy": "مستبعد: {rule}",
     "leaveOutPerson": "استبعاد {name}",
     "companyGoals": "أهداف الشركة",
     "rule": {
@@ -403,8 +401,6 @@
       "managerLeft": "غادر المدير",
       "top": "رأس الشركة"
     },
-    "toSortOut": "للتسوية",
-    "leaveOutRule": "استبعاد {rule}",
     "joinersIn": "ينضم الموظفون الجدد إلى هذه السنة",
     "joinersNextYear": "ينتظر الموظفون الجدد السنة القادمة",
     "reason": {
@@ -413,10 +409,7 @@
     },
     "noOneByThatName": "لا أحد بهذا الاسم",
     "byName": "بالاسم",
-    "takesPart": "{name} يشارك",
     "pickSomeone": "اختر شخصًا أو فريقًا لترى من يقيّمه",
-    "cantBeIn": "لا يمكنه المشاركة بعد: {why}",
-    "takesPartShort": "يشارك",
     "takesPartByName": "يشارك، أُعيد بالاسم",
     "reviewedBy": "يقيّمه",
     "noOne": "لا أحد",
@@ -441,7 +434,6 @@
     "peopleCount": "{count, plural, one {# شخص} other {# أشخاص}}",
     "whoHeading": "من يشارك",
     "teamAllIn": "{count, plural, one {# مشارك} other {كل الـ # مشاركون}}",
-    "teamSomeIn": "{count} من {total}",
     "showTeam": "عرض الكل",
     "hideTeam": "طي",
     "notReviewed": "لا أحد يقيّم رأس الشركة",

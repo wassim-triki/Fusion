@@ -86,9 +86,7 @@
     "company": "Company",
     "orgUnit": "Unit",
     "employee": "Employee",
-    "yourUnit": "Your {type}",
     "yourOrganization": "Your company",
-    "companyObjective": "Company goal",
     "companyStrategy": "Company strategy",
     "organizational": "Organizational"
   },
@@ -228,7 +226,6 @@
     "cancel": "Cancel",
     "add": "Add to your plan",
     "failed": "Couldn't add the goal",
-    "another": "Another goal",
     "steps": "{count} steps",
     "byHand": "A percentage you move"
   }

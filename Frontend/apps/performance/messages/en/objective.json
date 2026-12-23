@@ -108,8 +108,7 @@
       "numeric": "Numeric value",
       "milestones": "{count, plural, one {# milestone} other {# milestones}}",
       "single": "Single percentage"
-    },
-    "planWaiting": "plan waiting for approval"
+    }
   },
   "GoalPanel": {
     "expected": "{word}, {value} expected by today",

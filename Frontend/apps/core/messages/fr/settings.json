@@ -219,14 +219,11 @@
         "detail": "Rien n’est renvoyé"
       }
     },
-    "expiresAfter": "L’invitation expire après",
     "expiresAfterInDays": "L’invitation expire après, en jours",
     "cooldown": "Délai avant de demander un nouveau lien",
     "cooldownInHours": "Délai avant de demander un nouveau lien, en heures",
     "days": "jours",
     "hours": "heures",
-    "dayCount": "{count, plural, one {# jour} other {# jours}}",
-    "hourCount": "{count, plural, one {# heure} other {# heures}}",
     "role": "Rôle des nouveaux comptes",
     "reinviteTitle": "Inviter une personne qui a déjà une invitation",
     "consequence": {
@@ -247,7 +244,12 @@
     "firstDay": "Inviter les nouveaux le jour de leur arrivée",
     "on": "Activé",
     "off": "Désactivé",
-    "title": "Invitations"
+    "title": "Invitations",
+    "rule": {
+      "expires": "Les invitations expirent après {n} {count, plural, one {jour} other {jours}}.",
+      "remind": "Les personnes qui n’ont pas accepté sont relancées après {n} {count, plural, one {jour} other {jours}}.",
+      "cooldown": "Un nouveau lien peut être demandé après {n} {count, plural, one {heure} other {heures}}."
+    }
   },
   "roles": {
     "title": "Rôles",
@@ -331,7 +333,6 @@
     "whoHasIt": "Membres",
     "whatItCanDo": "Ce que {role} peut faire",
     "rule": "Règle",
-    "also": "Aussi",
     "conditionKinds": {
       "job": "Poste",
       "place": "Lieu",
@@ -341,7 +342,6 @@
     "or": "ou",
     "and": "et",
     "holderKind": "Membres : {kind}",
-    "condition": "Condition",
     "person": "Personne",
     "addValue": "Ajouter : {kind}",
     "findValue": "Chercher : {kind}",
@@ -351,9 +351,6 @@
     "remove": "Retirer {name}",
     "showThem": "Les voir",
     "hideThem": "Masquer",
-    "byRule": "Règle",
-    "chosenTag": "Choisie",
-    "updatesOnSave": "Qui l'a se met à jour à l'enregistrement",
     "unknownValue": "Supprimé",
     "administrators": {
       "name": "Administrateurs",
@@ -363,7 +360,6 @@
       "who": "Qui",
       "whatTheyCanDo": "Ce qu'ils peuvent faire",
       "historyTitle": "Historique",
-      "progressShort": "{count} sur {recommended} recommandés",
       "progress": "{count, plural, one {# administrateur} other {# administrateurs}}",
       "since": "Depuis le {date}",
       "sinceToday": "Depuis aujourd'hui",
@@ -466,7 +462,6 @@
     "panel": {
       "eyebrow": "Rôle",
       "close": "Fermer",
-      "givenTo": "Attribué à",
       "holding": "{count, plural, =0 {<b>{name}</b> l'a.} one {<b>{name}</b> et # autre l'ont.} other {<b>{name}</b> et # autres l'ont.}}",
       "nobody": "Personne ne l'a encore.",
       "theyCan": "Ce qu’ils peuvent faire",
@@ -589,7 +584,8 @@
     "yesterday": "Hier, {date}",
     "find": "Trouver un changement",
     "by": "Par",
-    "noMatchFor": "Rien ne correspond à « {what} »."
+    "noMatchFor": "Rien ne correspond à « {what} ».",
+    "everyone": "Tout le monde"
   },
   "sso": {
     "title": "Authentification unique",

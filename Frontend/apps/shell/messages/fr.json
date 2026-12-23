@@ -90,8 +90,6 @@
       "submit": "Créer mon compte",
       "haveAccount": "Vous avez déjà un compte Fusion ? <signIn>Connectez-vous</signIn> pour continuer",
       "worksHere": "Je travaille chez {tenant}",
-      "worksHereYes": "Oui",
-      "worksHereNo": "Non",
       "jobTitle": "Votre poste",
       "orCreatePassword": "ou créez un mot de passe",
       "yourRole": "Votre rôle"
@@ -476,7 +474,8 @@
         "Back": "Dire bonjour à {name}"
       },
       "backDays": "De retour après {days, plural, one {# jour} other {# jours}}",
-      "backWeeks": "De retour après {weeks, plural, one {# semaine} other {# semaines}}"
+      "backWeeks": "De retour après {weeks, plural, one {# semaine} other {# semaines}}",
+      "givePraise": "Féliciter"
     },
     "welcome": {
       "onFusion": "sur Fusion",
@@ -496,7 +495,8 @@
         "more": "et {count} autres",
         "years": "{count, plural, one {# an ici} other {# ans ici}}",
         "joined": "Arrivé·e en {month}",
-        "bookOneOnOne": "Planifier un premier 1:1 avec {name}"
+        "bookOneOnOne": "Planifier un premier 1:1 avec {name}",
+        "titleTeam": "Votre équipe"
       },
       "week": {
         "title": "Votre première semaine",
@@ -513,16 +513,18 @@
         "aboutSample": "« Bonjour, je suis {name}. J'aime… »",
         "done": "Fait"
       },
-      "openProfile": "Ouvrir votre profil"
+      "openProfile": "Ouvrir votre profil",
+      "jobIn": "{job}, {unit}",
+      "addPhoto": "Ajouter votre photo"
     },
     "dayOfJoiner": "{day} · votre {n, selectordinal, one {#er} other {#e}} jour",
     "org": {
       "you": "Vous",
       "manager": "{name}, votre manager",
       "new": "Nouveau",
-      "sayHi": "Dire bonjour",
       "anniversary": "{context} {day}",
-      "more": "+{count} autres"
+      "more": "+{count} autres",
+      "team": "{count, plural, one {Votre équipe : # personne} other {Votre équipe : # personnes}}"
     },
     "line": {
       "title": "Les 30 prochains jours",

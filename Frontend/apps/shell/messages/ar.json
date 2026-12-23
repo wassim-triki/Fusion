@@ -90,8 +90,6 @@
       "submit": "إنشاء حسابي",
       "haveAccount": "لديك حساب في Fusion؟ <signIn>سجّل الدخول</signIn> للمتابعة",
       "worksHere": "أعمل في {tenant}",
-      "worksHereYes": "نعم",
-      "worksHereNo": "لا",
       "jobTitle": "مسمّاك الوظيفي",
       "orCreatePassword": "أو أنشئ كلمة مرور",
       "yourRole": "دورك"
@@ -476,7 +474,8 @@
         "Back": "سلّم على {name}"
       },
       "backDays": "عاد بعد {days, plural, one {يوم} two {يومين} few {# أيام} other {# يومًا}}",
-      "backWeeks": "عاد بعد {weeks, plural, one {أسبوع} two {أسبوعين} few {# أسابيع} other {# أسبوعًا}}"
+      "backWeeks": "عاد بعد {weeks, plural, one {أسبوع} two {أسبوعين} few {# أسابيع} other {# أسبوعًا}}",
+      "givePraise": "قدّم إشادة"
     },
     "welcome": {
       "onFusion": "على Fusion",
@@ -496,7 +495,8 @@
         "more": "و{count} آخرون",
         "years": "{count, plural, one {سنة هنا} two {سنتان هنا} few {# سنوات هنا} many {# سنة هنا} other {# سنة هنا}}",
         "joined": "انضم في {month}",
-        "bookOneOnOne": "احجز أول 1:1 مع {name}"
+        "bookOneOnOne": "احجز أول 1:1 مع {name}",
+        "titleTeam": "فريقك"
       },
       "week": {
         "title": "أسبوعك الأول",
@@ -513,16 +513,18 @@
         "aboutSample": "«مرحبًا، أنا {name}. أحب…»",
         "done": "تم"
       },
-      "openProfile": "افتح ملفك الشخصي"
+      "openProfile": "افتح ملفك الشخصي",
+      "jobIn": "{job} في {unit}",
+      "addPhoto": "أضف صورتك"
     },
     "dayOfJoiner": "{day} · يومك رقم {n}",
     "org": {
       "you": "أنت",
       "manager": "{name}، مديرك",
       "new": "جديد",
-      "sayHi": "قل مرحبا",
       "anniversary": "{context} {day}",
-      "more": "+{count} آخرون"
+      "more": "+{count} آخرون",
+      "team": "{count, plural, one {شخص واحد في فريقك} two {شخصان في فريقك} few {# أشخاص في فريقك} many {# شخصًا في فريقك} other {# شخص في فريقك}}"
     },
     "line": {
       "title": "الأيام الثلاثون القادمة",

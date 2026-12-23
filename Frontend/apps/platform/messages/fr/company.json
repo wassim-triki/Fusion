@@ -136,11 +136,9 @@
     "never": "Jamais",
     "noneYet": "Aucun pour l'instant",
     "unknown": "Inconnu pour l'instant",
-    "setByCompany": "Choisi par l'entreprise",
     "timeZone": "Fuseau horaire",
     "language": "Langue",
     "industry": "Secteur",
-    "notGiven": "Non renseigné",
     "unavailable": "Illisible pour l'instant",
     "opened": "Ouverte",
     "openedOn": "Ouverte le {date}",
@@ -149,9 +147,6 @@
     "ahead": "À {city}, {count, plural, one {# heure} other {# heures}} d'avance sur vous",
     "behind": "À {city}, {count, plural, one {# heure} other {# heures}} de retard sur vous",
     "neverTitle": "Ne quitte jamais l'entreprise",
-    "neverNames": "Les noms",
-    "neverRecords": "Les dossiers des employés",
-    "neverReviews": "Les évaluations et objectifs",
     "counts": "{people, plural, one {<b>#</b> personne} other {<b>#</b> personnes}}, <b>{signed}</b> connectées cette semaine"
   },
   "passport": {

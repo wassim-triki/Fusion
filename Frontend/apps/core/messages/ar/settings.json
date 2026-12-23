@@ -219,14 +219,11 @@
         "detail": "لا يُرسل شيء مجددًا"
       }
     },
-    "expiresAfter": "تنتهي صلاحية الدعوة بعد",
     "expiresAfterInDays": "تنتهي صلاحية الدعوة بعد، بالأيام",
     "cooldown": "يمكن طلب دعوة جديدة بعد",
     "cooldownInHours": "يمكن طلب دعوة جديدة بعد، بالساعات",
     "days": "أيام",
     "hours": "ساعات",
-    "dayCount": "{count, plural, one {يوم واحد} two {يومان} other {# أيام}}",
-    "hourCount": "{count, plural, one {ساعة واحدة} two {ساعتان} other {# ساعات}}",
     "role": "دور الحسابات الجديدة",
     "reinviteTitle": "دعوة شخص لديه دعوة بالفعل",
     "consequence": {
@@ -247,7 +244,12 @@
     "firstDay": "دعوة المنضمين في يومهم الأول",
     "on": "مفعّل",
     "off": "معطّل",
-    "title": "الدعوات"
+    "title": "الدعوات",
+    "rule": {
+      "expires": "تنتهي صلاحية الدعوات بعد {n} {count, plural, few {أيام} many {يومًا} other {يوم}}.",
+      "remind": "يُذكَّر من لم يقبل الدعوة بعد {n} {count, plural, few {أيام} many {يومًا} other {يوم}}.",
+      "cooldown": "يمكن طلب رابط جديد بعد {n} {count, plural, few {ساعات} other {ساعة}}."
+    }
   },
   "roles": {
     "title": "الأدوار",
@@ -331,7 +333,6 @@
     "whoHasIt": "الأعضاء",
     "whatItCanDo": "ما يمكن لـ {role} فعله",
     "rule": "القاعدة",
-    "also": "أيضًا",
     "conditionKinds": {
       "job": "الوظيفة",
       "place": "المكان",
@@ -341,7 +342,6 @@
     "or": "أو",
     "and": "و",
     "holderKind": "الأعضاء: {kind}",
-    "condition": "شرط",
     "person": "شخص",
     "addValue": "إضافة: {kind}",
     "findValue": "بحث: {kind}",
@@ -351,9 +351,6 @@
     "remove": "إزالة {name}",
     "showThem": "عرضهم",
     "hideThem": "إخفاء",
-    "byRule": "قاعدة",
-    "chosenTag": "مختار",
-    "updatesOnSave": "تُحدَّث القائمة عند الحفظ",
     "unknownValue": "محذوف",
     "administrators": {
       "name": "المسؤولون",
@@ -363,7 +360,6 @@
       "who": "من",
       "whatTheyCanDo": "ما يمكنهم فعله",
       "historyTitle": "السجل",
-      "progressShort": "{count} من {recommended} موصى بهم",
       "progress": "{count, plural, one {مسؤول واحد} two {مسؤولان} few {# مسؤولين} many {# مسؤولًا} other {# مسؤول}}",
       "since": "منذ {date}",
       "sinceToday": "منذ اليوم",
@@ -466,7 +462,6 @@
     "panel": {
       "eyebrow": "دور",
       "close": "إغلاق",
-      "givenTo": "يُمنح لـ",
       "holding": "{count, plural, =0 {<b>{name}</b> لديه هذا الدور.} other {<b>{name}</b> و# آخرون لديهم هذا الدور.}}",
       "nobody": "لا أحد لديه هذا الدور بعد.",
       "theyCan": "ما يمكنهم فعله",
@@ -589,7 +584,8 @@
     "yesterday": "أمس، {date}",
     "find": "ابحث عن تغيير",
     "by": "بواسطة",
-    "noMatchFor": "لا شيء يطابق «{what}»."
+    "noMatchFor": "لا شيء يطابق «{what}».",
+    "everyone": "الجميع"
   },
   "sso": {
     "title": "تسجيل الدخول الموحّد",

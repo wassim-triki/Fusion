@@ -86,9 +86,7 @@
     "company": "Entreprise",
     "orgUnit": "Unité",
     "employee": "Collaborateur",
-    "yourUnit": "Votre {type}",
     "yourOrganization": "Votre entreprise",
-    "companyObjective": "Objectif de l’entreprise",
     "companyStrategy": "Stratégie de l’entreprise",
     "organizational": "Organisationnel"
   },
@@ -228,7 +226,6 @@
     "cancel": "Annuler",
     "add": "Ajouter à votre plan",
     "failed": "Impossible d'ajouter l'objectif",
-    "another": "Un autre objectif",
     "steps": "{count} étapes",
     "byHand": "Un pourcentage que vous avancez"
   }

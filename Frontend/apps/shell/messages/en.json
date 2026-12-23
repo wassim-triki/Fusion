@@ -90,8 +90,6 @@
       "submit": "Create my account",
       "haveAccount": "Already have a Fusion account? <signIn>Sign in</signIn> to continue",
       "worksHere": "I work at {tenant}",
-      "worksHereYes": "Yes",
-      "worksHereNo": "No",
       "jobTitle": "Your job title",
       "orCreatePassword": "or create a password",
       "yourRole": "Your role"
@@ -524,7 +522,6 @@
       "you": "You",
       "manager": "{name}, your manager",
       "new": "New",
-      "sayHi": "Say hi",
       "anniversary": "{context} {day}",
       "more": "+{count} more",
       "team": "{count, plural, one {Your # person} other {Your # people}}"

@@ -340,9 +340,7 @@
     "unfinished": "{count, plural, one {# objectif inachevé} other {# objectifs inachevés}}",
     "intoDrafts": " dans les brouillons de leurs propriétaires",
     "aWeekday": "Un {weekday}",
-    "inOf": "{count} sur {total}",
     "noUnit": "Sans unité",
-    "leftOutBy": "Exclu : {rule}",
     "leaveOutPerson": "Exclure {name}",
     "companyGoals": "Objectifs de l'entreprise",
     "rule": {
@@ -403,8 +401,6 @@
       "managerLeft": "Manager parti",
       "top": "Tête de l'entreprise"
     },
-    "toSortOut": "À régler",
-    "leaveOutRule": "Exclure {rule}",
     "joinersIn": "Les nouvelles recrues rejoignent cette année",
     "joinersNextYear": "Les nouvelles recrues attendent l'année suivante",
     "reason": {
@@ -413,10 +409,7 @@
     },
     "noOneByThatName": "Personne de ce nom",
     "byName": "Nommément",
-    "takesPart": "{name} participe",
     "pickSomeone": "Choisissez une personne ou une équipe pour voir qui l'évalue",
-    "cantBeIn": "Ne peut pas encore participer : {why}",
-    "takesPartShort": "Participe",
     "takesPartByName": "Participe, réintégré nommément",
     "reviewedBy": "Évalué par",
     "noOne": "Personne",
@@ -441,7 +434,6 @@
     "peopleCount": "{count, plural, one {# personne} other {# personnes}}",
     "whoHeading": "Qui participe",
     "teamAllIn": "{count, plural, one {# participe} other {Les # participent}}",
-    "teamSomeIn": "{count} sur {total}",
     "showTeam": "Tout voir",
     "hideTeam": "Replier",
     "notReviewed": "Personne n'évalue la tête de l'entreprise",

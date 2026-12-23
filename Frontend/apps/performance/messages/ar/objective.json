@@ -108,8 +108,7 @@
       "numeric": "قيمة رقمية",
       "milestones": "{count, plural, one {مرحلة واحدة} two {مرحلتان} other {# مراحل}}",
       "single": "نسبة واحدة"
-    },
-    "planWaiting": "خطة بانتظار الاعتماد"
+    }
   },
   "GoalPanel": {
     "expected": "{word}، والمتوقع حتى اليوم {value}",

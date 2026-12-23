@@ -136,11 +136,9 @@
     "never": "Never",
     "noneYet": "None yet",
     "unknown": "Unknown for now",
-    "setByCompany": "Set by the company",
     "timeZone": "Time zone",
     "language": "Language",
     "industry": "Industry",
-    "notGiven": "Not given",
     "unavailable": "Couldn't be read just now",
     "opened": "Opened",
     "openedOn": "Opened {date}",
@@ -149,9 +147,6 @@
     "ahead": "In {city}, {count, plural, one {# hour} other {# hours}} ahead of you",
     "behind": "In {city}, {count, plural, one {# hour} other {# hours}} behind you",
     "neverTitle": "Never leaves the company",
-    "neverNames": "Names",
-    "neverRecords": "Employee records",
-    "neverReviews": "Reviews and goals",
     "counts": "{people, plural, one {<b>#</b> person} other {<b>#</b> people}}, <b>{signed}</b> signed in this week"
   },
   "passport": {

@@ -136,11 +136,9 @@
     "never": "أبدًا",
     "noneYet": "لا أحد بعد",
     "unknown": "غير معروف حاليًا",
-    "setByCompany": "ما حدّدته الشركة",
     "timeZone": "المنطقة الزمنية",
     "language": "اللغة",
     "industry": "القطاع",
-    "notGiven": "غير محدّد",
     "unavailable": "تعذّرت القراءة حاليًا",
     "opened": "فُتحت",
     "openedOn": "فُتحت في {date}",
@@ -149,9 +147,6 @@
     "ahead": "في {city}، متقدمون عنك {count, plural, one {بساعة} two {بساعتين} few {بـ# ساعات} many {بـ# ساعة} other {بـ# ساعة}}",
     "behind": "في {city}، متأخرون عنك {count, plural, one {بساعة} two {بساعتين} few {بـ# ساعات} many {بـ# ساعة} other {بـ# ساعة}}",
     "neverTitle": "لا يغادر الشركة أبدًا",
-    "neverNames": "الأسماء",
-    "neverRecords": "ملفات الموظفين",
-    "neverReviews": "التقييمات والأهداف",
     "counts": "{people, plural, one {<b>شخص واحد</b>} other {<b>#</b> شخص}}، <b>{signed}</b> دخلوا هذا الأسبوع"
   },
   "passport": {

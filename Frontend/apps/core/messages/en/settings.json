@@ -219,14 +219,11 @@
         "detail": "Nothing is sent again"
       }
     },
-    "expiresAfter": "Invitation expires after",
     "expiresAfterInDays": "Invitation expires after, in days",
     "cooldown": "People can ask for a new one after",
     "cooldownInHours": "People can ask for a new one after, in hours",
     "days": "days",
     "hours": "hours",
-    "dayCount": "{count, plural, one {# day} other {# days}}",
-    "hourCount": "{count, plural, one {# hour} other {# hours}}",
     "role": "Role for new accounts",
     "reinviteTitle": "Inviting someone who already has an invitation",
     "consequence": {
@@ -336,7 +333,6 @@
     "whoHasIt": "Members",
     "whatItCanDo": "What {role} can do",
     "rule": "Rule",
-    "also": "Also",
     "conditionKinds": {
       "job": "Job",
       "place": "Place",
@@ -346,7 +342,6 @@
     "or": "or",
     "and": "and",
     "holderKind": "Members: {kind}",
-    "condition": "Condition",
     "person": "Person",
     "addValue": "Add a {kind}",
     "findValue": "Find a {kind}",
@@ -356,9 +351,6 @@
     "remove": "Remove {name}",
     "showThem": "Show them",
     "hideThem": "Hide them",
-    "byRule": "Rule",
-    "chosenTag": "Chosen",
-    "updatesOnSave": "Who has it updates when you save",
     "unknownValue": "Removed",
     "administrators": {
       "name": "Administrators",
@@ -368,7 +360,6 @@
       "who": "Who",
       "whatTheyCanDo": "What they can do",
       "historyTitle": "History",
-      "progressShort": "{count} of {recommended} recommended",
       "progress": "{count, plural, one {# administrator} other {# administrators}}",
       "since": "Since {date}",
       "sinceToday": "Since today",
@@ -471,7 +462,6 @@
     "panel": {
       "eyebrow": "Role",
       "close": "Close",
-      "givenTo": "Given to",
       "holding": "{count, plural, =0 {<b>{name}</b> has it.} one {<b>{name}</b> and # more have it.} other {<b>{name}</b> and # more have it.}}",
       "nobody": "Nobody has it yet.",
       "theyCan": "What they can do",

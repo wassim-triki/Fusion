@@ -108,8 +108,7 @@
       "numeric": "Valeur numérique",
       "milestones": "{count, plural, one {# jalon} other {# jalons}}",
       "single": "Pourcentage unique"
-    },
-    "planWaiting": "plan en attente d’approbation"
+    }
   },
   "GoalPanel": {
     "expected": "{word}, {value} attendus à ce jour",

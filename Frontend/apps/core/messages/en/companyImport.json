@@ -222,13 +222,10 @@
     },
     "find": "Find someone you know",
     "new": "New",
-    "inFusion": "Already in Fusion",
     "unit": "Unit",
     "noFamily": "No family",
     "allJobs": "Jobs",
     "jobs": "{count, plural, one {# job} other {# jobs}}",
-    "fromTitles": "from {count} titles",
-    "lookAlike": "looks like another title",
     "crumb": "Review",
     "nothing": "Nothing to bring in",
     "n": {
@@ -242,8 +239,6 @@
     "familyName": "Family name",
     "moveThere": "Move {title} there",
     "cancel": "Cancel",
-    "changeFamily": "Change the family of {title}",
-    "familyOf": "{title} is in",
     "newFamily": "A new family",
     "fusionsFamily": "Back to what Fusion read",
     "ask": {
@@ -277,7 +272,6 @@
     "startsOn": "Starts",
     "noDate": "No date yet",
     "next": "Next: {what}",
-    "jobQuestion": "One job or two?",
     "holders": "{count, plural, one {# person} other {# people}}"
   },
   "check": {

@@ -86,9 +86,7 @@
     "company": "الشركة",
     "orgUnit": "وحدة",
     "employee": "موظف",
-    "yourUnit": "{type} الخاص بك",
     "yourOrganization": "شركتك",
-    "companyObjective": "هدف الشركة",
     "companyStrategy": "استراتيجية الشركة",
     "organizational": "تنظيمي"
   },
@@ -228,7 +226,6 @@
     "cancel": "إلغاء",
     "add": "أضف إلى خطتك",
     "failed": "تعذّر إضافة الهدف",
-    "another": "هدف آخر",
     "steps": "{count} مراحل",
     "byHand": "نسبة تحرّكها بنفسك"
   }

@@ -222,13 +222,10 @@
     },
     "find": "Trouver quelqu’un que vous connaissez",
     "new": "Nouvelle",
-    "inFusion": "Déjà dans Fusion",
     "unit": "Unité",
     "noFamily": "Sans famille",
     "allJobs": "Postes",
     "jobs": "{count, plural, one {# poste} other {# postes}}",
-    "fromTitles": "à partir de {count} intitulés",
-    "lookAlike": "ressemble à un autre intitulé",
     "crumb": "Vérification",
     "nothing": "Rien à importer",
     "n": {
@@ -242,8 +239,6 @@
     "familyName": "Nom de la famille",
     "moveThere": "Y placer {title}",
     "cancel": "Annuler",
-    "changeFamily": "Changer la famille de {title}",
-    "familyOf": "{title} est dans",
     "newFamily": "Une nouvelle famille",
     "fusionsFamily": "Revenir à la lecture de Fusion",
     "ask": {
@@ -277,7 +272,6 @@
     "startsOn": "Arrivée",
     "noDate": "Pas encore de date",
     "next": "Suivant : {what}",
-    "jobQuestion": "Un poste ou deux ?",
     "holders": "{count, plural, one {# personne} other {# personnes}}"
   },
   "check": {

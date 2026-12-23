@@ -40,7 +40,8 @@ jobs:
           cache-dependency-path: Frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile $OURS
       - name: Lint, types and tests
-        run: pnpm exec turbo run lint type-check test $OURS --continue --ui=stream # one run shows every failure
+        # Two at a time: each suite already uses every core, and ten at once made slow tests time out. One run shows every failure.
+        run: pnpm exec turbo run lint type-check test $OURS --concurrency=2 --continue --ui=stream
 
   check-services:
     name: Check ${{ matrix.service }}

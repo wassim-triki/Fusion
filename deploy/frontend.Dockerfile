@@ -51,5 +51,10 @@ ARG DEMO_EMAIL=
 ENV NEXT_PUBLIC_SITE_URL=$SITE_URL NEXT_PUBLIC_APP_URL=$APP_URL NEXT_PUBLIC_DEMO_EMAIL=$DEMO_EMAIL
 RUN pnpm --filter site build
 
-FROM caddy:2 AS front
+# Caddy with the part that proves the domain through Route 53, needed for a certificate that covers every company.
+FROM caddy:2.11.9-builder AS caddy
+RUN xcaddy build v2.11.9 --with github.com/caddy-dns/route53@v1.6.3
+
+FROM caddy:2.11.9 AS front
+COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
 COPY --from=site /repo/apps/site/out /srv/site

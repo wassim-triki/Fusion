@@ -1,6 +1,11 @@
 # The only public door. FUSION_HOST is the domain: the landing page on it, Fusion at app., each company at its own name.
-# HTTP only, for the laptop. The server's certificate for both names is the next step of B-547.
-http://{$FUSION_HOST} {
+# SCHEME is https on the server and http on the laptop. With https, one certificate covers every name under the domain:
+# Caddy proves the domain is ours through Route 53, as the server itself (its AWS role), and renews it on its own.
+{
+	acme_dns route53
+}
+
+{$SCHEME}://{$FUSION_HOST} {
 	root * /srv/site
 	# Files under /_next/static are named by their content and never change; pages are asked for again after an update.
 	@page not path /_next/static/*
@@ -14,15 +19,15 @@ http://{$FUSION_HOST} {
 	}
 }
 
-http://*.{$FUSION_HOST} {
+{$SCHEME}://*.{$FUSION_HOST} {
 	reverse_proxy shell:3000
 }
 
-# The test inbox.
-http://mail.{$FUSION_HOST} {
+# The test inbox, behind its own login on the server: it shows every email, password resets included.
+{$SCHEME}://mail.{$FUSION_HOST} {
 	reverse_proxy mail:8025
 }
 
-http://www.{$FUSION_HOST} {
-	redir http://{$FUSION_HOST}{uri}
+{$SCHEME}://www.{$FUSION_HOST} {
+	redir {$SCHEME}://{$FUSION_HOST}{uri}
 }

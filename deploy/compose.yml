@@ -52,9 +52,11 @@ services:
         APP_URL: ${SCHEME}://app.${FUSION_HOST}
         DEMO_EMAIL: ${DEMO_EMAIL:-}
     environment:
+      SCHEME: ${SCHEME}
       FUSION_HOST: ${FUSION_HOST:?}
     ports:
       - ${LISTEN:-0.0.0.0}:80:80
+      - ${LISTEN:-0.0.0.0}:443:443
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data
@@ -241,7 +243,7 @@ services:
     environment:
       MP_DATABASE: /data/mailpit.db
       MP_MAX_MESSAGES: "0" # keep every message
-      MP_UI_AUTH: ${MAIL_LOGIN:-}
+      MP_UI_AUTH: ${MAIL_LOGIN?name:password, or empty on a laptop}
     volumes:
       - mail:/data
     networks: [fusion]

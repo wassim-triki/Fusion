@@ -78,6 +78,9 @@ Exact values: `deploy/compose.yml`. The module apps need no public address (`NEX
 ## Certificates
 Caddy needs a wildcard certificate so a company opened live works at once. That takes the DNS method: a Caddy build with the DNS provider's plugin, and a token for the domain's DNS. So pick a domain whose DNS has a Caddy plugin (Cloudflare does).
 Rejected: a certificate per company on first visit. It needs a new endpoint, and the first visit would wait on stage.
+Built 2026-12-23: Route 53 holds the domain's DNS and the server proves it through its AWS role, so no DNS key is stored (the role needs the certificate's TXT records only; the metadata hop limit must be 2, or containers can't reach the role). Tried on the laptop with a self-made certificate: every address, the jump from http, the inbox's login (it shows password reset links, so `MAIL_LOGIN` must be set or knowingly empty).
+First setup of a server: `server.sh <domain>` (tried in an empty Ubuntu 24.04), the search model into `/srv/models`, the AI keys, `update.sh <commit>`, then `laptop.ps1 -CopyTo`. Not tried yet: `-CopyTo` with `restore.sh`, and Route 53 itself.
+Cost target (user 2026-12-23): 10 to 20 dollars from now until just after the demo, so the server is off when nobody uses it. All twelve containers used about 1.1 GB idle, so 4 GB may do if money gets tight.
 
 ## Pipeline
 `.github/workflows/pipeline.yml` and `deploy/update.sh`, written fresh 2026-12-23; the two old workflow files are deleted (user: "scrapping the existing GitHub test files. We can do better").

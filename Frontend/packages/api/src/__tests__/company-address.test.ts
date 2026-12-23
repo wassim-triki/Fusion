@@ -13,6 +13,7 @@ describe("companyFromHost (B-542)", () => {
 
   it("is null on Fusion's own address and on any other host", () => {
     expect(companyFromHost("localhost:3000", "localhost")).toBeNull();
+    expect(companyFromHost("app.fusion.example", "fusion.example")).toBeNull();
     expect(companyFromHost("carthage.evil.example", "localhost")).toBeNull();
     expect(companyFromHost("evillocalhost:3000", "localhost")).toBeNull();
     expect(companyFromHost(null, "localhost")).toBeNull();

@@ -1,5 +1,3 @@
-import { asset } from "@/content";
-
 export type Crop = { x: number; y: number; w: number; h: number };
 
 const FULL: Crop = { x: 0, y: 0, w: 1440, h: 900 };
@@ -17,7 +15,7 @@ export function Screen({ name, alt, hidden }: { name: string; alt: string; hidde
           key={theme}
           className={`t-${theme}`}
           loading="lazy"
-          src={asset(`/screens/${theme}/${name}.jpg`)}
+          src={`/screens/${theme}/${name}.jpg`}
           alt={alt}
           hidden={hidden}
         />

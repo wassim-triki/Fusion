@@ -109,14 +109,17 @@ Push → 1. check → 2. package → 3. update the server. A failed step stops t
    Before going online: `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.3 has a known moderate vulnerability (NU1902 in the build), update it; the local database holds 164 companies, nearly all old builds and tests, so the server's copy should keep only the demo's.
    Then: delete our replaced Docker files (root `docker-compose*.yml`, the per-service and shell/core Dockerfiles, `appsettings.Docker.json`), keeping the colleagues' parts.
 3. Copy command: databases and both folders.
-4. Pipeline: written 2026-12-23, never run on GitHub yet; expect a few rounds before the first green run.
+4. Pipeline: checks green on GitHub 2026-12-23, third run (51395332533, `cc006057`), under four minutes. The first two failed on texts only (9 missing, 82 unused), which had also kept four apps' own tests from starting. Packaging and the server update have never run: they need `main`.
 5. B-841, then B-506.
 6. User: server, domain, DNS token, email sender, Microsoft and Google apps.
 7. Go online behind a password, rehearse the whole demo there, last copy, change the administrator's password, open.
 
 ## Decisions for the user
+- Server: **AWS, settled by the user 2026-12-23** (EC2, 8 GB). Fallback if the account or its credit falls through: Hetzner CX33, about €9 a month; the containers run the same on both.
+- Files and backups: S3, next to the server (proposed with AWS); everything else on the one server. Left out, with the reason for the report: Kubernetes and a load balancer (one server), a managed database (first thing to add with paying companies), a queue or cache service (PostgreSQL does it).
+- Domain: the user's Student Pack page offers a free first year at Name.com (`.app`, `.dev`), Namecheap (`.me`) and `.tech`. Recommended `.app`, auto-renew off. Name not picked.
 - One address for the landing page and Fusion? Recommended: yes (replaces D-153's `app.<domain>`).
-- Demo date: sets the last rebuild and copy.
+- Demo date: unknown, it depends on the supervisor and could be days or a month away (user 2026-12-23). So: online as soon as the pieces are ready, server stopped between uses to save the credit, only small checked updates once it has been rehearsed, laptop copy as the backup.
 - Real inbox for the HR admin on stage, or Mailpit only?
 - Microsoft sign-in on stage, yes or no? It decides whether B-546 is needed.
 

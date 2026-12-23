@@ -137,6 +137,9 @@ public class Tenant
         };
     }
 
+    /// <summary>Names in front of Fusion's domain that are Fusion's own (<c>app.fusion.example</c>), so no company's.</summary>
+    public static readonly IReadOnlySet<string> ReservedSlugs = new HashSet<string> { "app", "mail", "www" };
+
     public static string GenerateSlug(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -159,6 +162,9 @@ public class Tenant
         if (slug.Length == 0)
             slug = "tenant";
 
+        if (ReservedSlugs.Contains(slug))
+            slug += "-company";
+
         return slug;
     }
 
@@ -173,6 +179,9 @@ public class Tenant
 
         if (!System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"))
             throw new ArgumentException("Slug must contain only lowercase letters, digits, and hyphens, and cannot start or end with a hyphen.", nameof(slug));
+
+        if (ReservedSlugs.Contains(trimmed))
+            throw new ArgumentException("Slug is reserved for Fusion.", nameof(slug));
     }
 
     /// <summary>

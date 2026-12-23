@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { companyFromHost } from "@repo/api";
 
 // Routes that don't require authentication
 const AUTH_PATHS = ["/auth/signin", "/auth/signup"] as const;
@@ -31,17 +30,6 @@ const PUBLIC_ROUTES = [
   { path: "/learning/verify", descendants: true },
 ] as const;
 
-// The public landing page (`apps/site`, D-153): its own static app, served here locally. Hosted, it is the bare
-// domain and the shell lives at `app.`; signed in, `/` stays Home.
-const SITE_URL = process.env.SITE_URL || "http://localhost:3008";
-const SITE_PAGES = ["/privacy", "/terms", "/fr", "/fr/privacy", "/fr/terms", "/ar", "/ar/privacy", "/ar/terms"];
-
-/** The landing page is Fusion's own: on a company's address (`tms-consult.…`) a signed-out `/` is that company's
- *  sign-in, never Fusion's marketing (user, 2026-12-02). */
-export function sitePage(pathname: string, signedIn: boolean, onCompanyAddress = false): boolean {
-  return pathname === "/" ? !signedIn && !onCompanyAddress : SITE_PAGES.includes(pathname);
-}
-
 export function matchesRouteSegment(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(`${route}/`);
 }
@@ -59,11 +47,6 @@ export function middleware(request: NextRequest) {
   // browser likely has a session; each MFE and every backend still validates the
   // real session and authority before rendering or serving protected data.
   const sessionHint = request.cookies.get("ey_hr_authenticated")?.value === "true";
-
-  const onCompanyAddress = companyFromHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host"), process.env.FUSION_HOST || "localhost") !== null;
-  if (sitePage(pathname, sessionHint, onCompanyAddress)) {
-    return NextResponse.rewrite(new URL(`${pathname}${request.nextUrl.search}`, SITE_URL));
-  }
 
   // If authenticated and trying to access auth pages, redirect to home
   if (
@@ -88,7 +71,6 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/platform/_next") ||
     pathname.startsWith("/performance/_next") ||
-    pathname.startsWith("/site-static/") ||
     pathname.startsWith("/api") ||
     pathname.includes(".")
   ) {

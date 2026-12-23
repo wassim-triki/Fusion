@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LANGS, contentFor, pathFor, type Lang, type Page } from "@/content";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3008";
 
 export function pageMetadata(lang: Lang, page: Page = ""): Metadata {
   const c = contentFor(lang);

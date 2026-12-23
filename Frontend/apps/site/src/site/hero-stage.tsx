@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { asset } from "@/content";
 import { cropStyle } from "./screen";
 
 const MIN = 20;
@@ -55,10 +54,10 @@ export function HeroStage({ alt, handleLabel }: { alt: string; handleLabel: stri
         onPointerCancel={() => (dragging.current = false)}
       >
         <div className="crop" style={cropStyle(CROP)}>
-          <img src={asset("/screens/dark/amira-core-front.jpg")} alt={alt} fetchPriority="high" />
+          <img src="/screens/dark/amira-core-front.jpg" alt={alt} fetchPriority="high" />
         </div>
         <div className="crop lit" aria-hidden="true" style={cropStyle(CROP)}>
-          <img src={asset("/screens/light/amira-core-front.jpg")} alt="" />
+          <img src="/screens/light/amira-core-front.jpg" alt="" />
         </div>
         <svg className="seam-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <line x1={p} y1="0" x2={p - SLANT} y2="100" />

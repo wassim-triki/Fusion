@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { companyFromHost } from "@repo/api";
 
-/** Fusion's own host, without a port; a company's address is one label in front of it (B-542). */
+/** Fusion's domain, without a port; a company's address is one label in front of it (B-542). */
 export function fusionHost(): string {
   return process.env.FUSION_HOST || "localhost";
 }

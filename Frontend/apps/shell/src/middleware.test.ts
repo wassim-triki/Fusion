@@ -38,16 +38,8 @@ describe("Shell middleware", () => {
     expect(isPublicRoute(path)).toBe(false);
   });
 
-  it("shows the landing page at / signed out and Home signed in", () => {
-    expect(middleware(request("/")).headers.get("x-middleware-rewrite")).toBe("http://localhost:3008/");
-    const signedIn = middleware(request("/", true));
-    expect(signedIn.headers.get("x-middleware-rewrite")).toBeNull();
-    expect(signedIn.headers.get("location")).toBeNull();
-  });
-
-  it("sends a signed-out / on a company's address to that company's sign-in, not the landing page", () => {
-    const atCompany = middleware(new NextRequest("http://tms-consult.localhost:3000/", { headers: { host: "tms-consult.localhost:3000" } }));
-    expect(atCompany.headers.get("x-middleware-rewrite")).toBeNull();
-    expect(atCompany.headers.get("location")).toContain("/auth/signin");
+  it("keeps / for Home: signed out it asks to sign in", () => {
+    expect(middleware(request("/")).headers.get("location")).toContain("/auth/signin");
+    expect(middleware(request("/", true)).headers.get("location")).toBeNull();
   });
 });
